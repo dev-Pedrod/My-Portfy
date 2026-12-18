@@ -1,5 +1,7 @@
 package com.myportfy.services.serviceImpl;
 
+import com.myportfy.mappers.UserMapper;
+
 import com.myportfy.domain.User;
 import com.myportfy.domain.enums.Role;
 import com.myportfy.dto.PasswordDto;
@@ -20,7 +22,6 @@ import com.myportfy.utils.FillNullProperty;
 import com.myportfy.utils.validators.password.PasswordValidator;
 import com.myportfy.utils.image.ImageUtils;
 import lombok.extern.slf4j.Slf4j;
-import org.modelmapper.ModelMapper;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -59,25 +60,23 @@ public class UserServiceImpl implements IUserService {
     private final BCryptPasswordEncoder bCryptPasswordEncoder;
     private final IImageStorageService imageStorageService;
     private final IEmailService emailService;
-    private final ModelMapper modelMapper;
 
     private final CurrentUserProvider currentUser;
 
-    public UserServiceImpl(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, IImageStorageService imageStorageService, @Lazy IEmailService emailService, ModelMapper modelMapper, CurrentUserProvider currentUser) {
+    public UserServiceImpl(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, IImageStorageService imageStorageService, @Lazy IEmailService emailService, CurrentUserProvider currentUser) {
         this.currentUser = currentUser;
         this.userRepository = userRepository;
         this.postRepository = postRepository;
         this.bCryptPasswordEncoder = bCryptPasswordEncoder;
         this.imageStorageService = imageStorageService;
         this.emailService = emailService;
-        this.modelMapper = modelMapper;
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<UserGetDto> findAll(Pageable pageable) {
         log.info("Fetching all users");
-        return userRepository.findAll(pageable).map(x -> modelMapper.map(x, UserGetDto.class));
+        return userRepository.findAll(pageable).map(UserMapper::toDto);
     }
 
     @Override

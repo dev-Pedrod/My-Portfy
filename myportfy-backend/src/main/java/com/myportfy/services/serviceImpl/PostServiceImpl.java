@@ -1,5 +1,7 @@
 package com.myportfy.services.serviceImpl;
 
+import com.myportfy.mappers.PostMapper;
+
 import com.myportfy.security.CurrentUserProvider;
 
 import com.myportfy.domain.Category;
@@ -18,7 +20,6 @@ import com.myportfy.services.exceptions.ObjectNotFoundException;
 import com.myportfy.utils.FillNullProperty;
 import com.myportfy.utils.image.ImageUtils;
 import lombok.extern.slf4j.Slf4j;
-import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -50,17 +51,15 @@ public class PostServiceImpl implements IPostService {
     private final IUserService userService;
     private final ICategoryService categoryService;
     private final IImageStorageService imageStorageService;
-    private final ModelMapper modelMapper;
 
     private final CurrentUserProvider currentUser;
 
-    public PostServiceImpl(PostRepository postRepository, IUserService userService, ICategoryService categoryService, IImageStorageService imageStorageService, ModelMapper modelMapper, CurrentUserProvider currentUser) {
+    public PostServiceImpl(PostRepository postRepository, IUserService userService, ICategoryService categoryService, IImageStorageService imageStorageService, CurrentUserProvider currentUser) {
         this.currentUser = currentUser;
         this.postRepository = postRepository;
         this.userService = userService;
         this.categoryService = categoryService;
         this.imageStorageService = imageStorageService;
-        this.modelMapper = modelMapper;
     }
 
     @Override
@@ -80,7 +79,7 @@ public class PostServiceImpl implements IPostService {
             // Inicializa as categorias da página (evita N+1/lazy fora da tx).
             postRepository.findAllPosts(posts.stream().collect(Collectors.toList()));
         }
-        return posts.map(x -> modelMapper.map(x, PostGetDto.class));
+        return posts.map(PostMapper::toDto);
     }
 
     /**

@@ -1,0 +1,54 @@
+package com.myportfy.mappers;
+
+import com.myportfy.domain.Post;
+import com.myportfy.dto.post.PostCreateDto;
+import com.myportfy.dto.post.PostGetDto;
+import com.myportfy.dto.post.PostUpdateDto;
+
+import java.util.stream.Collectors;
+
+/** Conversão explícita Post ↔ DTO; ver {@link UserMapper}. */
+public final class PostMapper {
+
+    private PostMapper() {
+    }
+
+    public static PostGetDto toDto(Post post) {
+        if (post == null) {
+            return null;
+        }
+        PostGetDto dto = new PostGetDto();
+        dto.setId(post.getId());
+        dto.setCreatedAt(post.getCreatedAt());
+        dto.setUpdatedAt(post.getUpdatedAt());
+        dto.setDisabledAt(post.getDisabledAt());
+        dto.setTitle(post.getTitle());
+        dto.setContent(post.getContent());
+        dto.setDescription(post.getDescription());
+        dto.setImageURL(post.getImageURL());
+        dto.setAuthor(UserMapper.toDto(post.getAuthor()));
+        if (post.getCategories() != null) {
+            dto.setCategories(post.getCategories().stream()
+                    .map(CategoryMapper::toDto)
+                    .collect(Collectors.toList()));
+        }
+        return dto;
+    }
+
+    public static Post toEntity(PostCreateDto dto) {
+        Post post = new Post();
+        post.setTitle(dto.getTitle());
+        post.setContent(dto.getContent());
+        post.setDescription(dto.getDescription());
+        return post;
+    }
+
+    public static Post toEntity(PostUpdateDto dto) {
+        Post post = new Post();
+        post.setId(dto.getId());
+        post.setTitle(dto.getTitle());
+        post.setContent(dto.getContent());
+        post.setDescription(dto.getDescription());
+        return post;
+    }
+}

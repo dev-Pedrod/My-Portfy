@@ -12,7 +12,6 @@ import com.myportfy.services.exceptions.EmailException;
 import com.myportfy.services.serviceImpl.EmailServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.modelmapper.ModelMapper;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -51,7 +50,6 @@ class EmailProviderSelectionTest {
                 mock(EmailRepository.class),
                 mock(IUserService.class),
                 mock(IConfirmationTokenService.class),
-                mock(ModelMapper.class),
                 List.of(providers),
                 new AppProperties("http://localhost:8080", "http://localhost:3000"));
     }

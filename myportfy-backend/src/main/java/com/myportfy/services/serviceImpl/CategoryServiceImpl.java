@@ -1,5 +1,7 @@
 package com.myportfy.services.serviceImpl;
 
+import com.myportfy.mappers.CategoryMapper;
+
 import com.myportfy.domain.Category;
 import com.myportfy.dto.category.CategoryDto;
 import com.myportfy.repositories.CategoryRepository;
@@ -7,7 +9,6 @@ import com.myportfy.services.ICategoryService;
 import com.myportfy.services.exceptions.DataIntegrityException;
 import com.myportfy.services.exceptions.ObjectNotFoundException;
 import lombok.extern.slf4j.Slf4j;
-import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -26,18 +27,16 @@ public class CategoryServiceImpl implements ICategoryService {
     private final String DATA_INTEGRITY_MESSAGE = "Não é possível deletar categorias que possuem posts.";
 
     private final CategoryRepository categoryRepository;
-    private final ModelMapper modelMapper;
 
-    public CategoryServiceImpl(CategoryRepository categoryRepository, ModelMapper modelMapper) {
+    public CategoryServiceImpl(CategoryRepository categoryRepository) {
         this.categoryRepository = categoryRepository;
-        this.modelMapper = modelMapper;
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<CategoryDto> findAll(Pageable pageable) {
         log.info("Returning all categories");
-        return categoryRepository.findAll(pageable).map(x -> modelMapper.map(x, CategoryDto.class));
+        return categoryRepository.findAll(pageable).map(CategoryMapper::toDto);
     }
 
     @Override

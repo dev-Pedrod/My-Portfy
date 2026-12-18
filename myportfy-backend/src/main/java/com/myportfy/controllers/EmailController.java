@@ -1,5 +1,7 @@
 package com.myportfy.controllers;
 
+import com.myportfy.mappers.EmailMapper;
+
 import com.myportfy.security.CurrentUserProvider;
 
 import com.myportfy.domain.Email;
@@ -8,7 +10,6 @@ import com.myportfy.dto.email.EmailDto;
 import com.myportfy.services.IEmailService;
 import com.myportfy.services.IUserService;
 import com.myportfy.services.exceptions.AuthorizationException;
-import org.springframework.beans.BeanUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -35,8 +36,7 @@ public class EmailController {
 
     @PostMapping("/send")
     public ResponseEntity<Void> sendEmail(@Valid @RequestBody EmailDto emailDto){
-        Email email = new Email();
-        BeanUtils.copyProperties(emailDto, email);
+        Email email = EmailMapper.toEntity(emailDto);
         email.setEmailFrom(userService.findById(currentUser.id()).getEmail());
         emailService.sendPrivateEmail(email, userService.findById(currentUser.id()));
         return ResponseEntity.created(ServletUriComponentsBuilder.fromCurrentRequest()

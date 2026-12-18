@@ -8,7 +8,6 @@ import com.myportfy.repositories.UserRepository;
 import com.myportfy.services.serviceImpl.UserServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.modelmapper.ModelMapper;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,7 +29,7 @@ class UserServiceImplCreateTest {
         emailService = mock(IEmailService.class);
         service = new UserServiceImpl(userRepository, mock(PostRepository.class),
                 new BCryptPasswordEncoder(), mock(IImageStorageService.class),
-                emailService, new ModelMapper(),
+                emailService,
                 new com.myportfy.security.CurrentUserProvider());
     }
 
@@ -84,7 +83,7 @@ class UserServiceImplCreateTest {
         User user = femaleUser();
         user.setId(7L);
 
-        UserGetDto dto = new ModelMapper().map(user, UserGetDto.class);
+        UserGetDto dto = com.myportfy.mappers.UserMapper.toDto(user);
 
         assertThat(dto.getGender()).isEqualTo(Gender.FEMALE);
         assertThat(dto.getProfilePictureURL()).isNull();

@@ -1,5 +1,7 @@
 package com.myportfy.services.serviceImpl;
 
+import com.myportfy.mappers.EmailMapper;
+
 import com.myportfy.domain.ConfirmationToken;
 import com.myportfy.domain.Email;
 import com.myportfy.domain.User;
@@ -14,7 +16,6 @@ import com.myportfy.services.exceptions.AuthorizationException;
 import com.myportfy.services.exceptions.EmailException;
 import com.myportfy.services.exceptions.ObjectNotFoundException;
 import lombok.extern.slf4j.Slf4j;
-import org.modelmapper.ModelMapper;
 import com.myportfy.config.properties.AppProperties;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -43,7 +44,6 @@ public class EmailServiceImpl implements IEmailService {
     private final EmailRepository emailRepository;
     private final IUserService userService;
     private final IConfirmationTokenService tokenService;
-    private final ModelMapper modelMapper;
 
     /**
      * Provedores de entrega registrados como beans, ordenados por
@@ -59,13 +59,11 @@ public class EmailServiceImpl implements IEmailService {
     public EmailServiceImpl(EmailRepository emailRepository,
                             IUserService userService,
                             IConfirmationTokenService tokenService,
-                            ModelMapper modelMapper,
                             List<EmailProvider> providers,
                             AppProperties appProperties) {
         this.emailRepository = emailRepository;
         this.userService = userService;
         this.tokenService = tokenService;
-        this.modelMapper = modelMapper;
         this.providers = providers.stream()
                 .sorted(Comparator.comparingInt(EmailProvider::priority))
                 .toList();
@@ -79,7 +77,7 @@ public class EmailServiceImpl implements IEmailService {
     @Transactional(readOnly = true)
     public Page<EmailDto> findAll(Pageable pageable) {
         log.info("Fetching all emails");
-        return emailRepository.findAll(pageable).map(x -> modelMapper.map(x, EmailDto.class));
+        return emailRepository.findAll(pageable).map(EmailMapper::toDto);
     }
 
     @Override

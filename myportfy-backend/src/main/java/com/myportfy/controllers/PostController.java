@@ -1,5 +1,7 @@
 package com.myportfy.controllers;
 
+import com.myportfy.mappers.PostMapper;
+
 import com.myportfy.security.CurrentUserProvider;
 
 import com.myportfy.domain.Post;
@@ -10,8 +12,6 @@ import com.myportfy.services.ICategoryService;
 import com.myportfy.services.IPostService;
 import com.myportfy.services.IUserService;
 import com.myportfy.utils.image.ImageUtils;
-import org.modelmapper.ModelMapper;
-import org.springframework.beans.BeanUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -32,16 +32,14 @@ public class PostController {
     private final IPostService postService;
     private final ICategoryService categoryService;
     private final IUserService userService;
-    private final ModelMapper modelMapper;
 
     private final CurrentUserProvider currentUser;
 
-    public PostController(IPostService postService, ICategoryService categoryService, IUserService userService, ModelMapper modelMapper, CurrentUserProvider currentUser) {
+    public PostController(IPostService postService, ICategoryService categoryService, IUserService userService, CurrentUserProvider currentUser) {
         this.currentUser = currentUser;
         this.postService = postService;
         this.categoryService = categoryService;
         this.userService = userService;
-        this.modelMapper = modelMapper;
     }
 
     /**
@@ -61,13 +59,12 @@ public class PostController {
     }
     @GetMapping("/{id}")
     public ResponseEntity<PostGetDto> getById(@PathVariable Long id){
-        return ResponseEntity.ok(modelMapper.map(postService.findById(id), PostGetDto.class));
+        return ResponseEntity.ok(PostMapper.toDto(postService.findById(id)));
     }
 
     @PostMapping
     public ResponseEntity<Long> createPost(@Valid @RequestBody PostCreateDto object){
-        Post post = new Post();
-        BeanUtils.copyProperties(object, post);
+        Post post = PostMapper.toEntity(object);
         postService.create(post, object.getCategoriesId());
         return ResponseEntity.created(ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
@@ -89,7 +86,7 @@ public class PostController {
     @PutMapping("/{id}")
     public ResponseEntity<Post> UpdatePost(@Valid @RequestBody PostUpdateDto object, @PathVariable Long id) {
         object.setId(id);
-        Post post = modelMapper.map(object, Post.class);
+        Post post = PostMapper.toEntity(object);
         post.getCategories().clear();
         return ResponseEntity.ok(postService.update(post, object.getCategoriesId()));
     }
@@ -104,7 +101,7 @@ public class PostController {
     public ResponseEntity<List<PostGetDto>> getByTitle(@PathVariable String title) {
         return ResponseEntity.ok(postService.findByTitle(title)
                 .stream()
-                .map(x -> modelMapper.map(x, PostGetDto.class))
+                .map(PostMapper::toDto)
                 .collect(Collectors.toList()));
     }
 
@@ -112,7 +109,7 @@ public class PostController {
     public ResponseEntity<List<PostGetDto>> getByAuthor(@PathVariable Long idAuthor) {
         return ResponseEntity.ok(postService.findByAuthor(idAuthor)
                 .stream()
-                .map(x -> modelMapper.map(x, PostGetDto.class))
+                .map(PostMapper::toDto)
                 .collect(Collectors.toList()));
     }
 
@@ -120,7 +117,7 @@ public class PostController {
     public ResponseEntity<List<PostGetDto>> getByContent(@PathVariable String content) {
         return ResponseEntity.ok(postService.findByContent(content)
                 .stream()
-                .map(x -> modelMapper.map(x, PostGetDto.class))
+                .map(PostMapper::toDto)
                 .collect(Collectors.toList()));
     }
 

@@ -1,5 +1,7 @@
 package com.myportfy.controllers;
 
+import com.myportfy.mappers.UserMapper;
+
 import com.myportfy.security.CurrentUserProvider;
 
 import com.myportfy.domain.User;
@@ -14,7 +16,6 @@ import com.myportfy.dto.user.UserUpdateDto;
 import com.myportfy.services.IConfirmationTokenService;
 import com.myportfy.services.IUserService;
 import com.myportfy.utils.image.ImageUtils;
-import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -35,15 +36,13 @@ public class UserController {
 
     private final IUserService userService;
     private final IConfirmationTokenService tokenService;
-    private final ModelMapper modelMapper;
 
     private final CurrentUserProvider currentUser;
 
-    public UserController(IUserService userService, IConfirmationTokenService tokenService, ModelMapper modelMapper, CurrentUserProvider currentUser) {
+    public UserController(IUserService userService, IConfirmationTokenService tokenService, CurrentUserProvider currentUser) {
         this.currentUser = currentUser;
         this.userService = userService;
         this.tokenService = tokenService;
-        this.modelMapper = modelMapper;
     }
     @GetMapping("")
     public ResponseEntity<Page<? extends DtoDomain>> getAll(Pageable pageable) {
@@ -84,7 +83,7 @@ public class UserController {
      */
     @PostMapping
     public ResponseEntity<Map<String, Boolean>> createUser(@Valid @RequestBody UserCreateDto object) {
-        User user = modelMapper.map(object, User.class);
+        User user = UserMapper.toEntity(object);
         boolean emailConfirmationSent = userService.create(user);
         return ResponseEntity.created(ServletUriComponentsBuilder
                 .fromCurrentRequest()
@@ -97,7 +96,7 @@ public class UserController {
     public ResponseEntity<Void> updateUser(@Valid @RequestBody UserUpdateDto object, @PathVariable Long id) {
         userService.isCurrentUserLoggedIn(id);
         object.setId(id);
-        userService.update(modelMapper.map(object, User.class));
+        userService.update(UserMapper.toEntity(object));
         return ResponseEntity.ok().build();
     }
 
@@ -118,19 +117,19 @@ public class UserController {
     @GetMapping("/by-name/{name}")
     public ResponseEntity<List<UserGetDto>> getByName(@PathVariable String name) {
         return ResponseEntity.ok(userService.findByName(name).stream()
-                .map(x -> modelMapper.map(x, UserGetDto.class))
+                .map(UserMapper::toDto)
                 .collect(Collectors.toList()));
     }
 
     @GetMapping("/by-email/{email}")
     public ResponseEntity<UserGetDto> getByEmail(@PathVariable String email) {
-        return ResponseEntity.ok(modelMapper.map(userService.findByEmailIgnoreCase(email), UserGetDto.class));
+        return ResponseEntity.ok(UserMapper.toDto(userService.findByEmailIgnoreCase(email)));
     }
 
     @GetMapping("/by-username/{username}")
     public ResponseEntity<List<UserGetDto>> getByUsername(@PathVariable String username) {
         return ResponseEntity.ok(userService.findByUsername(username).stream()
-                .map(x -> modelMapper.map(x, UserGetDto.class))
+                .map(UserMapper::toDto)
                 .collect(Collectors.toList()));
     }
 
