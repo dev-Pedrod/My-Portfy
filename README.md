@@ -32,11 +32,15 @@ Online platform for you to create your portfolio.
   illustrations): home with a stronger hero and template previews, split
   login/sign-up screens with tabs, and a community feed with search, filter
   chips and post cards.
-- **Portfolio editor** with a toolbar, sections sidebar (show/hide and add
-  sections), live preview and a customization panel (palette colors and
-  Montserrat/Open Sans fonts applied in real time). Customization is
-  currently preview-only; persisting each user's portfolio content on the
-  server is the next step.
+- **Per-user portfolio, persisted on the server**: each user gets an
+  editable default portfolio (display name, headline, bio, photo, accent
+  color, fonts and ordered sections — hero, about, projects, skills,
+  experience, contact and custom sections with items). The **portfolio
+  editor** (`/editor`) loads it from `GET /templates/me`, edits content,
+  sections (show/hide, reorder, add/remove) and theme in a customization
+  panel, and saves everything with `PUT /templates/me`. The public page
+  `/:username` renders that user's real portfolio in read-only mode via
+  `GET /templates/by-username/{username}`.
 - **Authentication** with an httpOnly cookie, email confirmation and
   password reset.
 - **Posts** with image upload, authorship checks and a community feed.
@@ -109,10 +113,12 @@ npm run build   # typecheck + production build
   backend on login; the frontend never stores the token. If frontend and
   backend run on different sites in production, serve both over HTTPS and
   review the cookie `SameSite` policy.
-- Public portfolio route: `/:username` renders the portfolio template in
-  read-only mode. The API still resolves templates by numeric id
-  (`GET /templates/:id`), so username-based data loading is pending a
-  dedicated endpoint.
+- Public portfolio route: `/:username` renders that user's saved
+  portfolio in read-only mode (`GET /templates/by-username/{username}`,
+  public). Writing is owner-only: `GET`/`PUT /templates/me` always act on
+  the authenticated user's portfolio. `GET /templates/:id` remains
+  available for compatibility. The portfolio photo is set by URL in the
+  editor; there is no dedicated photo upload endpoint yet.
 - Rotate `JWT_SECRET` on deploy: older tokens are invalidated and users
   need to log in again.
 
