@@ -4,7 +4,7 @@ import com.myportfy.config.jwt.JWTAuthenticationFilter;
 import com.myportfy.config.jwt.JWTAuthorizationFilter;
 import com.myportfy.config.jwt.JwtUtil;
 import com.myportfy.services.IUserService;
-import org.springframework.beans.factory.annotation.Value;
+import com.myportfy.config.properties.AppProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
@@ -40,11 +40,11 @@ public class SecurityConfig {
     public SecurityConfig(Environment environment,
                           @Lazy IUserService userService, // circular dependency
                           JwtUtil jwtUtil,
-                          @Value("${FrontBaseURL}") String allowedOrigin) {
+                          AppProperties appProperties) {
         this.environment = environment;
         this.userService = userService;
         this.jwtUtil = jwtUtil;
-        this.allowedOrigin = allowedOrigin;
+        this.allowedOrigin = appProperties.frontBaseUrl();
     }
 
     private static final String[] PUBLIC_MATCHERS_GET = {

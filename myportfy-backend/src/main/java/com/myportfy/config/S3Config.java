@@ -1,6 +1,7 @@
 package com.myportfy.config;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.myportfy.config.properties.AwsProperties;
+import com.myportfy.config.properties.S3Properties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
@@ -10,7 +11,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 
 /**
  * Cliente S3 do AWS SDK v2. Mantém compatibilidade com as properties atuais
- * ({@code aws.access_key_id} / {@code aws.secret_access_key}, vindas das envs
+ * ({@code aws.access-key-id} / {@code aws.secret-access-key}, vindas das envs
  * AWS_KEY_ID / AWS_SECRET_KEY). Se elas estiverem vazias, o SDK usa a cadeia
  * padrão de credenciais (envs AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY,
  * arquivo ~/.aws, IAM role etc.).
@@ -22,12 +23,10 @@ public class S3Config {
     private final String awsKey;
     private final String region;
 
-    public S3Config(@Value("${aws.access_key_id:}") String awsId,
-                    @Value("${aws.secret_access_key:}") String awsKey,
-                    @Value("${s3.region:us-east-1}") String region) {
-        this.awsId = awsId;
-        this.awsKey = awsKey;
-        this.region = region;
+    public S3Config(AwsProperties aws, S3Properties s3) {
+        this.awsId = aws.accessKeyId();
+        this.awsKey = aws.secretAccessKey();
+        this.region = s3.region();
     }
 
     @Bean

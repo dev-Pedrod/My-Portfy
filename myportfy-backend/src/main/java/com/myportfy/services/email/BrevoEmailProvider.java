@@ -1,7 +1,8 @@
 package com.myportfy.services.email;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
+import com.myportfy.config.properties.BrevoProperties;
+import com.myportfy.config.properties.EmailProperties;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -32,13 +33,11 @@ public class BrevoEmailProvider implements EmailProvider {
     private final String apiKey;
     private final EmailSenderAddress sender;
 
-    public BrevoEmailProvider(RestClient.Builder builder,
-                            @Value("${brevo.api-key:}") String apiKey,
-                            @Value("${email.from:onboarding@resend.dev}") String from,
-                            @Value("${brevo.base-url:https://api.brevo.com}") String baseUrl) {
-        this.restClient = builder.baseUrl(baseUrl).build();
-        this.apiKey = apiKey;
-        this.sender = EmailSenderAddress.parse(from);
+    public BrevoEmailProvider(RestClient.Builder builder, BrevoProperties brevo,
+                              EmailProperties email) {
+        this.restClient = builder.baseUrl(brevo.baseUrl()).build();
+        this.apiKey = brevo.apiKey();
+        this.sender = EmailSenderAddress.parse(email.from());
     }
 
     @Override

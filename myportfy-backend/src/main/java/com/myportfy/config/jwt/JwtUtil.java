@@ -4,7 +4,8 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Value;
+import com.myportfy.config.properties.CookieProperties;
+import com.myportfy.config.properties.JwtProperties;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
@@ -38,18 +39,16 @@ public class JwtUtil {
     private final boolean cookieSecure;
     private final String cookieSameSite;
 
-    public JwtUtil(@Value("${jwt.secret}") String secret,
-                   @Value("${jwt.expiration}") long expiration,
-                   @Value("${cookie.secure:false}") boolean cookieSecure,
-                   @Value("${cookie.samesite:Lax}") String cookieSameSite) {
+    public JwtUtil(JwtProperties jwt, CookieProperties cookie) {
+        String secret = jwt.secret();
         if (secret == null || secret.isBlank()) {
             throw new IllegalStateException(
                     "jwt.secret não configurado: defina a variável de ambiente JWT_SECRET.");
         }
         this.signingKey = Keys.hmacShaKeyFor(sha512(secret));
-        this.expiration = expiration;
-        this.cookieSecure = cookieSecure;
-        this.cookieSameSite = cookieSameSite;
+        this.expiration = jwt.expiration();
+        this.cookieSecure = cookie.secure();
+        this.cookieSameSite = cookie.samesite();
     }
 
     private static byte[] sha512(String secret) {

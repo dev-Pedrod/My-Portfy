@@ -1,5 +1,7 @@
 package com.myportfy.services.email;
 
+import com.myportfy.config.properties.EmailProperties;
+import com.myportfy.config.properties.ResendProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -23,8 +25,7 @@ class ResendEmailProviderTest {
 
     @Test
     void notConfiguredWithoutApiKey() {
-        ResendEmailProvider client = new ResendEmailProvider(
-                RestClient.builder(), "", "onboarding@resend.dev", "https://api.resend.com");
+        ResendEmailProvider client = new ResendEmailProvider(RestClient.builder(), new ResendProperties("", "https://api.resend.com"), new EmailProperties("onboarding@resend.dev"));
         assertFalse(client.isConfigured());
     }
 
@@ -32,8 +33,7 @@ class ResendEmailProviderTest {
     void sendsPayloadWithBearerAuth() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        ResendEmailProvider client = new ResendEmailProvider(
-                builder, "re_test_key", "onboarding@resend.dev", "https://api.resend.com");
+        ResendEmailProvider client = new ResendEmailProvider(builder, new ResendProperties("re_test_key", "https://api.resend.com"), new EmailProperties("onboarding@resend.dev"));
         assertTrue(client.isConfigured());
 
         server.expect(requestTo("https://api.resend.com/emails"))
@@ -54,8 +54,7 @@ class ResendEmailProviderTest {
     void apiErrorPropagates() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        ResendEmailProvider client = new ResendEmailProvider(
-                builder, "re_bad_key", "onboarding@resend.dev", "https://api.resend.com");
+        ResendEmailProvider client = new ResendEmailProvider(builder, new ResendProperties("re_bad_key", "https://api.resend.com"), new EmailProperties("onboarding@resend.dev"));
 
         server.expect(requestTo("https://api.resend.com/emails"))
                 .andRespond(withStatus(HttpStatus.UNAUTHORIZED)

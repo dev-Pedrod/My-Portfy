@@ -3,7 +3,7 @@ package com.myportfy.services.storage;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.myportfy.services.exceptions.FileException;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
+import com.myportfy.config.properties.CloudinaryProperties;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
@@ -50,14 +50,11 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
     private final String apiSecret;
 
     public CloudinaryImageStorageProvider(RestClient.Builder builder,
-                                 @Value("${cloudinary.cloud-name:}") String cloudName,
-                                 @Value("${cloudinary.api-key:}") String apiKey,
-                                 @Value("${cloudinary.api-secret:}") String apiSecret,
-                                 @Value("${cloudinary.base-url:https://api.cloudinary.com/v1_1}") String baseUrl) {
-        this.restClient = builder.baseUrl(baseUrl).build();
-        this.cloudName = cloudName;
-        this.apiKey = apiKey;
-        this.apiSecret = apiSecret;
+                                          CloudinaryProperties cloudinary) {
+        this.restClient = builder.baseUrl(cloudinary.baseUrl()).build();
+        this.cloudName = cloudinary.cloudName();
+        this.apiKey = cloudinary.apiKey();
+        this.apiSecret = cloudinary.apiSecret();
     }
 
     @Override

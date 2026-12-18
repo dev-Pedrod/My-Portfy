@@ -1,7 +1,8 @@
 package com.myportfy.services.email;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
+import com.myportfy.config.properties.EmailProperties;
+import com.myportfy.config.properties.ResendProperties;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -27,13 +28,11 @@ public class ResendEmailProvider implements EmailProvider {
     private final String apiKey;
     private final String from;
 
-    public ResendEmailProvider(RestClient.Builder builder,
-                             @Value("${resend.api-key:}") String apiKey,
-                             @Value("${email.from:onboarding@resend.dev}") String from,
-                             @Value("${resend.base-url:https://api.resend.com}") String baseUrl) {
-        this.restClient = builder.baseUrl(baseUrl).build();
-        this.apiKey = apiKey;
-        this.from = from;
+    public ResendEmailProvider(RestClient.Builder builder, ResendProperties resend,
+                               EmailProperties email) {
+        this.restClient = builder.baseUrl(resend.baseUrl()).build();
+        this.apiKey = resend.apiKey();
+        this.from = email.from();
     }
 
     @Override

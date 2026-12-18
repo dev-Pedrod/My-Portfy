@@ -1,5 +1,6 @@
 package com.myportfy.services.storage;
 
+import com.myportfy.config.properties.CloudinaryProperties;
 import com.myportfy.services.exceptions.FileException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -24,8 +25,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 class CloudinaryImageStorageProviderTest {
 
     private CloudinaryImageStorageProvider service(RestClient.Builder builder) {
-        return new CloudinaryImageStorageProvider(builder, "demo-cloud", "123456", "test-secret",
-                "https://api.cloudinary.com/v1_1");
+        return new CloudinaryImageStorageProvider(builder, new CloudinaryProperties("demo-cloud", "123456", "test-secret", "https://api.cloudinary.com/v1_1"));
     }
 
     @Test
@@ -44,11 +44,11 @@ class CloudinaryImageStorageProviderTest {
     void isConfiguredExigeAsTresCredenciais() {
         RestClient.Builder builder = RestClient.builder();
         assertThat(service(builder).isConfigured()).isTrue();
-        assertThat(new CloudinaryImageStorageProvider(builder, "", "k", "s", "https://x")
+        assertThat(new CloudinaryImageStorageProvider(builder, new CloudinaryProperties("", "k", "s", "https://x"))
                 .isConfigured()).isFalse();
-        assertThat(new CloudinaryImageStorageProvider(builder, "c", "", "s", "https://x")
+        assertThat(new CloudinaryImageStorageProvider(builder, new CloudinaryProperties("c", "", "s", "https://x"))
                 .isConfigured()).isFalse();
-        assertThat(new CloudinaryImageStorageProvider(builder, "c", "k", " ", "https://x")
+        assertThat(new CloudinaryImageStorageProvider(builder, new CloudinaryProperties("c", "k", " ", "https://x"))
                 .isConfigured()).isFalse();
     }
 
@@ -78,8 +78,8 @@ class CloudinaryImageStorageProviderTest {
 
     @Test
     void uploadSemConfigRetornaErroClaro() {
-        CloudinaryImageStorageProvider service = new CloudinaryImageStorageProvider(
-                RestClient.builder(), "", "", "", "https://api.cloudinary.com/v1_1");
+        CloudinaryImageStorageProvider service = new CloudinaryImageStorageProvider(RestClient.builder(),
+                new CloudinaryProperties("", "", "", "https://api.cloudinary.com/v1_1"));
 
         assertThatThrownBy(() -> service.uploadFile(
                 new ByteArrayInputStream(new byte[]{1}), "POST-x", "image"))

@@ -1,5 +1,6 @@
 package com.myportfy.services.storage;
 
+import com.myportfy.config.properties.S3Properties;
 import com.myportfy.services.exceptions.FileException;
 import org.junit.jupiter.api.Test;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -14,7 +15,7 @@ class S3ImageStorageProviderTest {
 
     @Test
     void bucketAusenteRetornaErroClaroDeNaoConfigurado() {
-        S3ImageStorageProvider service = new S3ImageStorageProvider(mock(S3Client.class), "");
+        S3ImageStorageProvider service = new S3ImageStorageProvider(mock(S3Client.class), new S3Properties("", "us-east-1"));
 
         assertThatThrownBy(() -> service.uploadFile(
                 new ByteArrayInputStream(new byte[]{1}), "POST-x", "image"))
@@ -27,9 +28,9 @@ class S3ImageStorageProviderTest {
     @Test
     void ownsReconheceUrlDoS3EChaveLegadaQuandoConfigurado() {
         S3ImageStorageProvider configured =
-                new S3ImageStorageProvider(mock(S3Client.class), "bucket");
+                new S3ImageStorageProvider(mock(S3Client.class), new S3Properties("bucket", "us-east-1"));
         S3ImageStorageProvider unconfigured =
-                new S3ImageStorageProvider(mock(S3Client.class), "");
+                new S3ImageStorageProvider(mock(S3Client.class), new S3Properties("", "us-east-1"));
 
         assertThat(configured.owns("https://bucket.s3.amazonaws.com/POST-x")).isTrue();
         assertThat(configured.owns("POST-legado")).isTrue();

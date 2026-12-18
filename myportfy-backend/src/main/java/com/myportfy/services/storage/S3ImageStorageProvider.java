@@ -2,7 +2,7 @@ package com.myportfy.services.storage;
 
 import com.myportfy.services.exceptions.FileException;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
+import com.myportfy.config.properties.S3Properties;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.awscore.exception.AwsServiceException;
 import software.amazon.awssdk.core.exception.SdkClientException;
@@ -27,9 +27,9 @@ public class S3ImageStorageProvider implements ImageStorageProvider {
     private final S3Client s3Client;
     private final String bucketName;
 
-    public S3ImageStorageProvider(S3Client s3Client, @Value("${s3.bucket}") String bucketName) {
+    public S3ImageStorageProvider(S3Client s3Client, S3Properties s3) {
         this.s3Client = s3Client;
-        this.bucketName = bucketName;
+        this.bucketName = s3.bucket();
     }
 
     @Override

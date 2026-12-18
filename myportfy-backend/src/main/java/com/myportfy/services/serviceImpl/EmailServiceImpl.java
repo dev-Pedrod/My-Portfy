@@ -15,7 +15,7 @@ import com.myportfy.services.exceptions.EmailException;
 import com.myportfy.services.exceptions.ObjectNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Value;
+import com.myportfy.config.properties.AppProperties;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
@@ -52,12 +52,16 @@ public class EmailServiceImpl implements IEmailService {
      * EmailProvider. Ver docs/architecture.md.
      */
     private final List<EmailProvider> providers;
+    private final String urlConfirmAccount;
+    private final String urlReactivateAccount;
+    private final String urlResetPassword;
 
     public EmailServiceImpl(EmailRepository emailRepository,
                             IUserService userService,
                             IConfirmationTokenService tokenService,
                             ModelMapper modelMapper,
-                            List<EmailProvider> providers) {
+                            List<EmailProvider> providers,
+                            AppProperties appProperties) {
         this.emailRepository = emailRepository;
         this.userService = userService;
         this.tokenService = tokenService;
@@ -65,14 +69,11 @@ public class EmailServiceImpl implements IEmailService {
         this.providers = providers.stream()
                 .sorted(Comparator.comparingInt(EmailProvider::priority))
                 .toList();
+        this.urlConfirmAccount = appProperties.baseUrl() + "/users/confirm-account?token=";
+        this.urlReactivateAccount = appProperties.baseUrl() + "/users/reactivate-user?token=";
+        this.urlResetPassword = appProperties.frontBaseUrl() + "/reset-password/";
     }
 
-    @Value("${BaseURL}/users/confirm-account?token=")
-    private String URL_CONFIRM_ACCOUNT;
-    @Value("${BaseURL}/users/reactivate-user?token=")
-    private String URL_REACTIVATE_ACCOUNT;
-    @Value("${FrontBaseURL}/reset-password/")
-    private String URL_RESET_PASSWORD;
 
     @Override
     @Transactional(readOnly = true)
@@ -132,7 +133,7 @@ public class EmailServiceImpl implements IEmailService {
         sendSystemEmail(new Email(
                 user.getEmail(),
                 "Confirmação de conta",
-                buildEmailConfirmAccount(user.getUsername(),URL_CONFIRM_ACCOUNT + token )));
+                buildEmailConfirmAccount(user.getUsername(),urlConfirmAccount + token )));
     }
 
     @Override
@@ -157,7 +158,7 @@ public class EmailServiceImpl implements IEmailService {
         sendSystemEmail(new Email(
                 user.getEmail(),
                 "Recuperar conta",
-                buildEmailResetPassword(user.getUsername(), URL_RESET_PASSWORD + token)));
+                buildEmailResetPassword(user.getUsername(), urlResetPassword + token)));
     }
 
     @Override
@@ -193,7 +194,7 @@ public class EmailServiceImpl implements IEmailService {
         sendSystemEmailUserDisabled(new Email(
                 email,
                 "Reative sua conta",
-                buildEmailReactivateUser(URL_REACTIVATE_ACCOUNT + token)));
+                buildEmailReactivateUser(urlReactivateAccount + token)));
     }
 
     @Override

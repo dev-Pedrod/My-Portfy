@@ -1,5 +1,6 @@
 package com.myportfy.services;
 
+import com.myportfy.config.properties.AppProperties;
 import com.myportfy.domain.Email;
 import com.myportfy.repositories.EmailRepository;
 import com.myportfy.services.email.BrevoEmailProvider;
@@ -51,7 +52,8 @@ class EmailProviderSelectionTest {
                 mock(IUserService.class),
                 mock(IConfirmationTokenService.class),
                 mock(ModelMapper.class),
-                List.of(providers));
+                List.of(providers),
+                new AppProperties("http://localhost:8080", "http://localhost:3000"));
     }
 
     private Email email() {

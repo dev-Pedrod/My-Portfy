@@ -1,5 +1,6 @@
 package com.myportfy.services.email;
 
+import org.springframework.boot.autoconfigure.mail.MailProperties;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,7 @@ class SmtpEmailProviderTest {
         JavaMailSender mailSender = mock(JavaMailSender.class);
         MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
         when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
-        SmtpEmailProvider provider = new SmtpEmailProvider(mailSender, "conta@example.com");
+        SmtpEmailProvider provider = new SmtpEmailProvider(mailSender, mailProperties("conta@example.com"));
 
         provider.send(new EmailMessage(
                 "author@example.com", "user@example.com", "Assunto", "<p>oi</p>"));
@@ -32,11 +33,17 @@ class SmtpEmailProviderTest {
     @Test
     void semUsuarioSmtpNaoPrometeEntregaMasContinuaFallback() {
         SmtpEmailProvider provider =
-                new SmtpEmailProvider(mock(JavaMailSender.class), "");
+                new SmtpEmailProvider(mock(JavaMailSender.class), mailProperties(""));
 
         // Fallback final: sempre selecionável, mas sem usuário SMTP
         // configurado o cadastro não pode prometer o e-mail.
         assertTrue(provider.isConfigured());
         assertFalse(provider.canDeliverToAnyRecipient());
+    }
+
+    private static MailProperties mailProperties(String username) {
+        MailProperties properties = new MailProperties();
+        properties.setUsername(username);
+        return properties;
     }
 }

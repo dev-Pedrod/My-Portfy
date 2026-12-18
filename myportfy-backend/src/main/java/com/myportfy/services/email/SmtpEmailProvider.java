@@ -2,7 +2,7 @@ package com.myportfy.services.email;
 
 import jakarta.mail.internet.MimeMessage;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.mail.MailProperties;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
@@ -27,10 +27,9 @@ public class SmtpEmailProvider implements EmailProvider {
     private final JavaMailSender emailSender;
     private final String mailUsername;
 
-    public SmtpEmailProvider(JavaMailSender emailSender,
-                             @Value("${spring.mail.username:}") String mailUsername) {
+    public SmtpEmailProvider(JavaMailSender emailSender, MailProperties mailProperties) {
         this.emailSender = emailSender;
-        this.mailUsername = mailUsername;
+        this.mailUsername = mailProperties.getUsername();
     }
 
     @Override
