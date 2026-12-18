@@ -8,25 +8,22 @@ import com.myportfy.repositories.EmailRepository;
 import com.myportfy.services.IConfirmationTokenService;
 import com.myportfy.services.IEmailService;
 import com.myportfy.services.IUserService;
-import com.myportfy.services.email.BrevoEmailClient;
-import com.myportfy.services.email.ResendEmailClient;
+import com.myportfy.services.email.EmailMessage;
+import com.myportfy.services.email.EmailProvider;
 import com.myportfy.services.exceptions.AuthorizationException;
 import com.myportfy.services.exceptions.EmailException;
 import com.myportfy.services.exceptions.ObjectNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 import org.springframework.transaction.annotation.Transactional;
 
-import jakarta.mail.internet.MimeMessage;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -43,20 +40,32 @@ public class EmailServiceImpl implements IEmailService {
     private final String AUTHORIZATION_EXCEPTION_MESSAGE = "Você precisa confirmar sua conta para enviar emails!";
     private final String EMAIL_EXCEPTION_MESSAGE = "Houve um erro ao tentar enviar este email... 😥";
 
-    @Autowired
-    private EmailRepository emailRepository;
-    @Autowired
-    private JavaMailSender emailSender;
-    @Autowired
-    private IUserService userService;
-    @Autowired
-    private IConfirmationTokenService tokenService;
-    @Autowired
-    private ModelMapper modelMapper;
-    @Autowired
-    private BrevoEmailClient brevoEmailClient;
-    @Autowired
-    private ResendEmailClient resendEmailClient;
+    private final EmailRepository emailRepository;
+    private final IUserService userService;
+    private final IConfirmationTokenService tokenService;
+    private final ModelMapper modelMapper;
+
+    /**
+     * Provedores de entrega registrados como beans, ordenados por
+     * prioridade (hoje Brevo, Resend, SMTP). Adicionar um provedor
+     * novo não toca nesta classe: basta o novo @Component implementar
+     * EmailProvider. Ver docs/architecture.md.
+     */
+    private final List<EmailProvider> providers;
+
+    public EmailServiceImpl(EmailRepository emailRepository,
+                            IUserService userService,
+                            IConfirmationTokenService tokenService,
+                            ModelMapper modelMapper,
+                            List<EmailProvider> providers) {
+        this.emailRepository = emailRepository;
+        this.userService = userService;
+        this.tokenService = tokenService;
+        this.modelMapper = modelMapper;
+        this.providers = providers.stream()
+                .sorted(Comparator.comparingInt(EmailProvider::priority))
+                .toList();
+    }
 
     @Value("${BaseURL}/users/confirm-account?token=")
     private String URL_CONFIRM_ACCOUNT;
@@ -64,8 +73,6 @@ public class EmailServiceImpl implements IEmailService {
     private String URL_REACTIVATE_ACCOUNT;
     @Value("${FrontBaseURL}/reset-password/")
     private String URL_RESET_PASSWORD;
-    @Value("${spring.mail.username:}")
-    private String mailUsername;
 
     @Override
     @Transactional(readOnly = true)
@@ -191,44 +198,29 @@ public class EmailServiceImpl implements IEmailService {
 
     @Override
     public boolean canDeliverToAnyRecipient() {
-        if (brevoEmailClient.isConfigured()) {
-            // Brevo com sender verificado entrega a qualquer destinatário;
-            // com o remetente de teste/inválido, a API rejeitaria o envio.
-            return brevoEmailClient.hasDeliverableSender();
-        }
-        if (resendEmailClient.isConfigured()) {
-            // Domínio de teste do Resend só entrega ao dono da conta:
-            // o envio "funciona", mas não chega ao usuário cadastrado.
-            return !resendEmailClient.usesTestDomainSender();
-        }
-        // Fallback SMTP: sem usuário configurado não há entrega.
-        return StringUtils.hasText(mailUsername);
+        // Quem decide é o provedor que entregaria: se ele só entrega
+        // ao dono da conta (domínio de teste) ou não tem remetente
+        // válido, o cadastro não pode prometer o e-mail.
+        return activeProvider()
+                .map(EmailProvider::canDeliverToAnyRecipient)
+                .orElse(false);
     }
 
     /**
-     * Entrega o e-mail pelo provedor configurado, nesta prioridade: Brevo
-     * (API HTTPS, sender verificado sem domínio próprio) quando
-     * BREVO_API_KEY está presente; Resend (API HTTPS) quando RESEND_API_KEY
-     * está presente — necessário em hosts que bloqueiam SMTP, como o Render
-     * free — e Google SMTP nos demais casos.
+     * Entrega pelo primeiro provedor configurado, na ordem de
+     * prioridade (hoje Brevo > Resend > SMTP).
      */
     private void deliver(String from, String to, String subject, String html) throws Exception {
-        if (brevoEmailClient.isConfigured()) {
-            brevoEmailClient.send(to, subject, html, from);
-            return;
-        }
-        if (resendEmailClient.isConfigured()) {
-            resendEmailClient.send(to, subject, html, from);
-            return;
-        }
-        MimeMessage mimeMessage = emailSender.createMimeMessage();
-        MimeMessageHelper mail = new MimeMessageHelper(mimeMessage, "utf-8");
-        if (from != null) {
-            mail.setFrom(from);
-        }
-        mail.setTo(to);
-        mail.setSubject(subject);
-        mail.setText(html, true);
-        emailSender.send(mimeMessage);
+        EmailProvider provider = activeProvider()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Nenhum provedor de e-mail configurado"));
+        provider.send(new EmailMessage(from, to, subject, html));
     }
+
+    private Optional<EmailProvider> activeProvider() {
+        return providers.stream()
+                .filter(EmailProvider::isConfigured)
+                .findFirst();
+    }
+
 }
