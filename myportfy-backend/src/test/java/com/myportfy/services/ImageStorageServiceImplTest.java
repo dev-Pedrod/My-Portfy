@@ -1,14 +1,16 @@
 package com.myportfy.services;
 
 import com.myportfy.services.exceptions.FileException;
-import com.myportfy.services.serviceImpl.CloudinaryServiceImpl;
 import com.myportfy.services.serviceImpl.ImageStorageServiceImpl;
-import com.myportfy.services.serviceImpl.S3ServiceImpl;
+import com.myportfy.services.storage.CloudinaryImageStorageProvider;
+import com.myportfy.services.storage.ImageStorageProvider;
+import com.myportfy.services.storage.S3ImageStorageProvider;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.net.URI;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -21,33 +23,40 @@ import static org.mockito.Mockito.when;
 
 class ImageStorageServiceImplTest {
 
-    private final CloudinaryServiceImpl cloudinary = mock(CloudinaryServiceImpl.class);
-    private final S3ServiceImpl s3 = mock(S3ServiceImpl.class);
-    private final ImageStorageServiceImpl selector =
-            new ImageStorageServiceImpl(cloudinary, s3);
+    private final CloudinaryImageStorageProvider cloudinary =
+            mock(CloudinaryImageStorageProvider.class);
+    private final S3ImageStorageProvider s3 = mock(S3ImageStorageProvider.class);
     private final InputStream image = new ByteArrayInputStream(new byte[]{1});
 
+    private ImageStorageServiceImpl selector(ImageStorageProvider... providers) {
+        // Prioridades reais dos provedores, como o Spring entregaria.
+        when(cloudinary.priority()).thenReturn(10);
+        when(s3.priority()).thenReturn(20);
+        return new ImageStorageServiceImpl(List.of(providers));
+    }
+
     @Test
-    void prefereCloudinaryQuandoConfigurado() {
+    void prefereMenorPrioridadeQuandoConfigurado() {
         when(cloudinary.isConfigured()).thenReturn(true);
         when(s3.isConfigured()).thenReturn(true);
         when(cloudinary.uploadFile(any(), anyString(), anyString()))
                 .thenReturn(URI.create("https://res.cloudinary.com/demo/image/upload/myportfy/POST-x.jpg"));
 
-        URI uri = selector.uploadFile(image, "POST-x", "image");
+        // Lista fora de ordem de propósito: quem manda é a prioridade.
+        URI uri = selector(s3, cloudinary).uploadFile(image, "POST-x", "image");
 
         assertThat(uri.getHost()).isEqualTo("res.cloudinary.com");
         verify(s3, never()).uploadFile(any(), anyString(), anyString());
     }
 
     @Test
-    void caiParaS3SemCloudinary() {
+    void caiParaProximoProvedorSemOPreferencial() {
         when(cloudinary.isConfigured()).thenReturn(false);
         when(s3.isConfigured()).thenReturn(true);
         when(s3.uploadFile(any(), anyString(), anyString()))
                 .thenReturn(URI.create("https://bucket.s3.amazonaws.com/POST-x"));
 
-        URI uri = selector.uploadFile(image, "POST-x", "image");
+        URI uri = selector(cloudinary, s3).uploadFile(image, "POST-x", "image");
 
         assertThat(uri.getHost()).isEqualTo("bucket.s3.amazonaws.com");
         verify(cloudinary, never()).uploadFile(any(), anyString(), anyString());
@@ -57,6 +66,7 @@ class ImageStorageServiceImplTest {
     void semNenhumProvedorRetornaErroClaro() {
         when(cloudinary.isConfigured()).thenReturn(false);
         when(s3.isConfigured()).thenReturn(false);
+        ImageStorageServiceImpl selector = selector(cloudinary, s3);
 
         assertThat(selector.isConfigured()).isFalse();
         assertThatThrownBy(() -> selector.uploadFile(image, "POST-x", "image"))
@@ -67,8 +77,23 @@ class ImageStorageServiceImplTest {
     }
 
     @Test
-    void deleteRoteiaPelaUrlSalva() {
-        when(s3.isConfigured()).thenReturn(true);
+    void semProvedorRegistradoRetornaErroClaro() {
+        ImageStorageServiceImpl selector = new ImageStorageServiceImpl(List.of());
+
+        assertThat(selector.isConfigured()).isFalse();
+        assertThatThrownBy(() -> selector.uploadFile(image, "POST-x", "image"))
+                .isInstanceOf(FileException.class)
+                .extracting("code")
+                .isEqualTo(FileException.IMAGE_STORAGE_NOT_CONFIGURED);
+    }
+
+    @Test
+    void deleteRoteiaParaQuemReconheceAUrl() {
+        when(cloudinary.owns(anyString())).thenAnswer(invocation ->
+                ((String) invocation.getArgument(0)).contains("res.cloudinary.com"));
+        when(s3.owns(anyString())).thenAnswer(invocation ->
+                ((String) invocation.getArgument(0)).contains("amazonaws.com"));
+        ImageStorageServiceImpl selector = selector(cloudinary, s3);
 
         selector.deletePicture(
                 "https://res.cloudinary.com/demo/image/upload/v1/myportfy/POST-x.jpg");
@@ -77,5 +102,44 @@ class ImageStorageServiceImplTest {
         verify(cloudinary).deletePicture(
                 "https://res.cloudinary.com/demo/image/upload/v1/myportfy/POST-x.jpg");
         verify(s3).deletePicture("https://bucket.s3.amazonaws.com/POST-y");
+    }
+
+    @Test
+    void deleteSemDonoTentaProvedorAtivoENuncaLanca() {
+        when(cloudinary.isConfigured()).thenReturn(true);
+        ImageStorageServiceImpl selector = selector(cloudinary, s3);
+
+        selector.deletePicture("https://exemplo.com/POST-z.jpg");
+        selector.deletePicture(null);
+        selector.deletePicture("  ");
+
+        verify(cloudinary).deletePicture("https://exemplo.com/POST-z.jpg");
+    }
+
+    /**
+     * Plug-and-play de verdade: um provedor que não existia quando o
+     * seletor foi escrito entra só pela lista (como o Spring faria com
+     * um novo @Component), sem alterar ImageStorageServiceImpl.
+     */
+    @Test
+    void provedorNovoEntraSemAlterarOSeletor() {
+        ImageStorageProvider novoProvedor = new ImageStorageProvider() {
+            @Override public String name() { return "novo"; }
+            @Override public int priority() { return 5; }
+            @Override public boolean isConfigured() { return true; }
+            @Override public boolean owns(String urlOrKey) {
+                return urlOrKey != null && urlOrKey.contains("novo.example");
+            }
+            @Override public URI uploadFile(InputStream is, String fileName, String contentType) {
+                return URI.create("https://novo.example/" + fileName);
+            }
+            @Override public void deletePicture(String urlOrKey) { }
+        };
+        when(cloudinary.isConfigured()).thenReturn(true);
+
+        URI uri = selector(cloudinary, novoProvedor).uploadFile(image, "POST-x", "image");
+
+        assertThat(uri.getHost()).isEqualTo("novo.example");
+        verify(cloudinary, never()).uploadFile(any(), anyString(), anyString());
     }
 }

@@ -6,11 +6,13 @@ import java.net.URI;
 /**
  * Armazenamento de imagens (foto de perfil e imagem de post).
  *
- * Implementações: Cloudinary (preferencial, plano free) e S3 (fallback).
  * Quem injeta esta interface recebe o seletor
- * {@code ImageStorageServiceImpl} (@Primary), que escolhe o provedor
- * configurado; sem nenhum configurado, o upload falha com
- * {@code FileException} de código {@code IMAGE_STORAGE_NOT_CONFIGURED}.
+ * {@code ImageStorageServiceImpl} (@Primary), que escolhe entre os
+ * {@code ImageStorageProvider} registrados (hoje Cloudinary, depois
+ * S3) o primeiro configurado; sem nenhum configurado, o upload falha
+ * com {@code FileException} de código
+ * {@code IMAGE_STORAGE_NOT_CONFIGURED}. O domínio não conhece provedor
+ * nenhum — ver {@code docs/architecture.md}.
  */
 public interface IImageStorageService {
 
@@ -30,6 +32,6 @@ public interface IImageStorageService {
      */
     void deletePicture(String urlOrKey);
 
-    /** True quando as credenciais deste provedor estão presentes. */
+    /** True quando algum provedor de imagens está configurado. */
     boolean isConfigured();
 }
