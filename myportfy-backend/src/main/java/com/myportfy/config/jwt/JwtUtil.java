@@ -36,10 +36,12 @@ public class JwtUtil {
     private final SecretKey signingKey;
     private final long expiration;
     private final boolean cookieSecure;
+    private final String cookieSameSite;
 
     public JwtUtil(@Value("${jwt.secret}") String secret,
                    @Value("${jwt.expiration}") long expiration,
-                   @Value("${cookie.secure:false}") boolean cookieSecure) {
+                   @Value("${cookie.secure:false}") boolean cookieSecure,
+                   @Value("${cookie.samesite:Lax}") String cookieSameSite) {
         if (secret == null || secret.isBlank()) {
             throw new IllegalStateException(
                     "jwt.secret não configurado: defina a variável de ambiente JWT_SECRET.");
@@ -47,6 +49,7 @@ public class JwtUtil {
         this.signingKey = Keys.hmacShaKeyFor(sha512(secret));
         this.expiration = expiration;
         this.cookieSecure = cookieSecure;
+        this.cookieSameSite = cookieSameSite;
     }
 
     private static byte[] sha512(String secret) {
@@ -110,7 +113,7 @@ public class JwtUtil {
         return ResponseCookie.from(COOKIE_NAME, token)
                 .httpOnly(true)
                 .secure(cookieSecure)
-                .sameSite("Lax")
+                .sameSite(cookieSameSite)
                 .path("/")
                 .maxAge(Duration.ofMillis(expiration))
                 .build();
@@ -120,7 +123,7 @@ public class JwtUtil {
         return ResponseCookie.from(COOKIE_NAME, "")
                 .httpOnly(true)
                 .secure(cookieSecure)
-                .sameSite("Lax")
+                .sameSite(cookieSameSite)
                 .path("/")
                 .maxAge(Duration.ZERO)
                 .build();

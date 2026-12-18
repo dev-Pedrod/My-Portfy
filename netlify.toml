@@ -1,0 +1,24 @@
+# Frontend deploy (Netlify) — branch dev
+# The /api proxy keeps the browser same-site with the backend, so the
+# httpOnly auth cookie can stay SameSite=Lax (no cross-site cookie issues).
+[build]
+  base = "myportfy-frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_API_BASE_URL = "/api"
+
+# API proxy to the Render backend (update the host if the service name changes)
+[[redirects]]
+  from = "/api/*"
+  to = "https://myportfy-api.onrender.com/:splat"
+  status = 200
+  force = true
+
+# SPA fallback
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

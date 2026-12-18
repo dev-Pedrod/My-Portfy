@@ -48,6 +48,7 @@ public class SecurityConfig {
     }
 
     private static final String[] PUBLIC_MATCHERS_GET = {
+            "/health",
             "/users/confirm-account",
             "/emails/send-reactivate-user",
             "/users/reactivate-user",

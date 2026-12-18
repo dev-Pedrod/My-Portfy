@@ -1,0 +1,49 @@
+# Backend deploy (Render free web service, Docker) — branch dev
+# Database: Neon Postgres free tier (Render's free Postgres expires in 30 days).
+# Create the service from this Blueprint, then fill the sync:false env vars
+# in the Render dashboard. Never commit real secrets.
+services:
+  - type: web
+    name: myportfy-api
+    runtime: docker
+    plan: free
+    branch: dev
+    rootDir: myportfy-backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: APP_PROFILE
+        value: dev
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: Lax
+      # Public frontend origin (CORS + password-reset links)
+      - key: FRONT_BASE_URL
+        value: https://dev-myportfy.netlify.app
+      - key: BASE_URL
+        value: https://myportfy-api.onrender.com
+      # Filled in the dashboard (sync: false = not stored in git)
+      - key: JWT_SECRET
+        sync: false
+      # JDBC URL from Neon, e.g.
+      # jdbc:postgresql://<host>/<db>?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      # Optional: email (note: Render free blocks outbound SMTP ports,
+      # so Gmail SMTP will not work on the free plan) and S3 image storage
+      - key: EMAIL
+        sync: false
+      - key: GMAIL_TOKEN
+        sync: false
+      - key: AWS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_KEY
+        sync: false
+      - key: S3_BUCKET
+        sync: false

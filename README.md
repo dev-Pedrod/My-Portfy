@@ -122,6 +122,37 @@ npm run build   # typecheck + production build
 - Rotate `JWT_SECRET` on deploy: older tokens are invalidated and users
   need to log in again.
 
+## Deploy (free tier, branch `dev`)
+
+Architecture: **Netlify** (frontend + `/api` proxy) → **Render** free web
+service (backend Docker) → **Neon** Postgres free. The Netlify proxy keeps
+the browser same-site with the API, so the httpOnly auth cookie stays
+`SameSite=Lax` with `COOKIE_SECURE=true`. Every push to `dev` auto-deploys
+both sides.
+
+1. **Database (Neon)** — create a free project at
+   [neon.tech](https://neon.tech) and copy the connection details.
+2. **Backend (Render)** — at [render.com](https://render.com), create a
+   Blueprint from this repo (`render.yaml`, branch `dev`, free plan) and fill
+   the env vars in the dashboard: `JWT_SECRET` (long random value),
+   `DATABASE_URL` as a JDBC URL
+   (`jdbc:postgresql://<neon-host>/<db>?sslmode=require`),
+   `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD` from Neon.
+   Health check: `GET /health`.
+3. **Frontend (Netlify)** — import this repo, production branch `dev`;
+   `netlify.toml` already sets base directory, build command, SPA fallback
+   and the `/api/*` proxy to `https://myportfy-api.onrender.com` (update the
+   host there if your Render service gets a different name).
+
+Free-tier limits to expect: the Render service spins down after ~15 minutes
+idle (first request takes up to ~1 minute to wake), 750 free instance
+hours/month, and outbound SMTP ports are blocked on Render free — so Gmail
+SMTP (account confirmation / password reset emails) does not work there;
+use an HTTPS email API or a paid instance for real email. Neon free:
+1 GB storage and 100 CU-hours per project/month, compute scales to zero
+after 5 idle minutes. Netlify free is credit-based (300 credits/month;
+a production deploy costs 15).
+
 ## Images
 
 ### PC
