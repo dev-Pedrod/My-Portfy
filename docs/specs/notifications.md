@@ -1,0 +1,19 @@
+# Spec — notificações
+
+- Geradas por listener de Domain Events após commit
+  (`PostReactedEvent`, `PostCommentedEvent`); outbox só se virar crítico.
+- Tipos: `POST_REACTION`, `POST_COMMENT`, `COMMENT_REPLY`. Nunca
+  notifica a si mesmo; resposta notifica autor do comentário pai e
+  autor do post (sem duplicar). Reação repetida do mesmo ator no mesmo
+  post não empilha notificação não lida (dedupe por `group_key`).
+- API: `GET /notifications` (cursor, recentes primeiro),
+  `GET /notifications/unread-count`, `POST /notifications/{id}/read`,
+  `POST /notifications/read-all`. Notificação de outro usuário é 404.
+- Front: sino com badge e dropdown na navbar, polling leve de 45s do
+  contador (pausado com aba oculta), clique marca lida e leva ao post.
+  Sem tempo real na v1 (Render free). E-mail: só 1h depois
+  (`email_due_at`) e apenas se ainda não vista no site; job leve a cada
+  5 min agrupa por usuário num e-mail só via provedor plug-and-play e
+  marca `email_sent_at` após o envio.
+- Apagar o post remove as notificações dele (cascade). Retenção
+  automática fica para depois.

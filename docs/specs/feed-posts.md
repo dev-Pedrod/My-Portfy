@@ -17,6 +17,34 @@
 - Imagem: compressão no browser (máx. 1600px, WebP q0.82) antes do
   upload; provedor plug-and-play (ver providers.md).
 - Só o autor (ou ADMIN) edita/deleta o próprio post/imagem.
+
+## Interação: reações e comentários
+
+- Reações: tipos `LIGHTNING` (⚡, padrão), `LIKE` (❤️), `CLAP` (👏) e
+  `IDEA` (💡), um tipo por usuário/post (trocar substitui, contador não
+  muda). `PUT/DELETE /posts/{id}/reactions/me` idempotentes;
+  `GET /posts/{id}/reactions` lista quem reagiu (cursor). Feed traz
+  `reactionCount`, `reactedByMe` e `myReactionType` (1 query por página).
+  Contador desnormalizado em `_post.reaction_count`, incremento atômico.
+  Contador zero é escondido na UI; visitante clicando vai para o login.
+  Reagir no próprio post é permitido, mas não notifica. Exige e-mail
+  confirmado, como publicar.
+- Comentários com respostas: `GET/POST /posts/{id}/comments`,
+  `GET .../{commentId}/replies`, `PUT/DELETE .../{commentId}`.
+  Adjacency + `path` materializado, profundidade infinita nos dados
+  (UI limita só a indentação e continua a thread), soft delete com placeholder
+  mantendo filhos, contador `comment_count` só de visíveis, paginação
+  por cursor, raízes mais antigas primeiro, limite de 2000 caracteres,
+  edição livre só do autor, apagar autor, ADMIN ou autor do post
+  (moderação no próprio post). Exige e-mail confirmado para comentar.
+  Comentários também têm reações (mesmos tipos; tabela
+  `comment_reactions` espelhando `post_reactions`, um tipo por usuário).
+  Ordenação `sort=recent|relevant`; relevância = reações decaindo com a
+  idade (`reaction_count / (idadeHoras+2)^1.5`), calculada no banco.
+  Comentário aceita imagem/GIF: upload em
+  `POST /posts/{id}/comments/upload-image` (JPG/PNG/WebP/GIF até 5MB,
+  magic bytes validados, GIF animado sem conversão) e `imageUrl` na
+  criação; texto pode ser vazio quando há imagem.
 - Layout do feed em 3 colunas estilo LinkedIn: esquerda com perfil
   do usuário (avatar, nome, username, links pro portfólio/editor/
   perfil/configurações), centro com filtros, criar publicação e
