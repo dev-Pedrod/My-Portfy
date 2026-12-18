@@ -22,7 +22,7 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Build and test
-        run: ./mvnw -B verify
+        run: chmod +x ./mvnw && ./mvnw -B verify
 
   frontend:
     name: Frontend (Node 22)
