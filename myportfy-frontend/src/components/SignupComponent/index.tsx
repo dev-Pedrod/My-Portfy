@@ -138,11 +138,28 @@ export const Signup = () => {
     try {
       const response = await createUser(newUser);
       if (response.status === 201) {
-        showToast(
-          `Olá ${data.username.trim()}! Enviamos um e-mail de confirmação para você 😉`,
-          true,
+        // Só promete o e-mail se o back confirmar o envio. Se ele não
+        // saiu (false ou campo ausente em API antiga), avisa sem
+        // prometer e leva direto ao perfil, onde fica o botão
+        // "Reenviar e-mail de confirmação".
+        const emailConfirmationSent =
+          response.data?.emailConfirmationSent === true;
+        if (emailConfirmationSent) {
+          showToast(
+            `Olá ${data.username.trim()}! Enviamos um e-mail de confirmação para você 😉`,
+            true,
+          );
+        } else {
+          showToast(
+            `Olá ${data.username.trim()}! Sua conta foi criada, mas não foi possível enviar o e-mail de confirmação agora. Confirme depois em Perfil > Reenviar e-mail de confirmação.`,
+            false,
+          );
+        }
+        await login(
+          data.username.trim(),
+          password.password,
+          emailConfirmationSent ? "/feed" : "/profile",
         );
-        await login(data.username.trim(), password.password);
       }
     } catch (signupError) {
       const errorValues: UserError = {};

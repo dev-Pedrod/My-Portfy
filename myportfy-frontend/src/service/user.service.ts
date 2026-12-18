@@ -6,8 +6,17 @@ export async function getUserById(id: string | number) {
   return response.data;
 }
 
+/**
+ * Resposta do cadastro (POST /users). `emailConfirmationSent` diz se o
+ * e-mail de confirmação realmente saiu; ausente em APIs antigas, caso
+ * em que o front não deve prometer o envio.
+ */
+export type CreateUserResponse = {
+  emailConfirmationSent?: boolean;
+};
+
 export async function createUser(data: User) {
-  return api.post("/users", data);
+  return api.post<CreateUserResponse>("/users", data);
 }
 
 export async function resetPassword(token: string, data: Password) {

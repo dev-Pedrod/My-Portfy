@@ -6,7 +6,6 @@ import {
   type FormEvent,
 } from "react";
 
-import PeopleAvatar from "../../../assets/images/PeopleAvatar.svg";
 import { AuthContext } from "../../../contexts/auth";
 import { useToast } from "../../../contexts/toast";
 import { resendConfirmationEmail } from "../../../service/auth.service";
@@ -25,6 +24,7 @@ import {
   getApiFieldErrors,
   getApiStatus,
 } from "../../../utils/api-error";
+import { resolveAvatarUrl } from "../../../utils/avatar";
 import { TextComponent } from "../../TextComponent";
 import * as Styled from "./styles";
 
@@ -320,7 +320,7 @@ export const PostModal = ({
         <Styled.TopDiv>
           <Styled.UserDiv>
             <Styled.AuthorImage
-              src={user?.profilePictureURL ?? PeopleAvatar}
+              src={resolveAvatarUrl(user)}
               alt=""
             />
             <TextComponent>@{user?.username}</TextComponent>
@@ -428,7 +428,7 @@ export const PostModal = ({
               Adicionar Imagem
               <Styled.AddImageInput
                 type="file"
-                accept="image/jpeg, image/png"
+                accept="image/jpeg, image/png, image/webp"
                 title="Clique para adicionar"
                 aria-label="Adicionar imagem"
                 onChange={imageHandler}

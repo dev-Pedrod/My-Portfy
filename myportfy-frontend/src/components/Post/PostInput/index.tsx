@@ -9,6 +9,7 @@ import { PostModal } from '../PostModal';
 
 // context
 import {AuthContext} from "../../../contexts/auth";
+import { resolveAvatarUrl } from "../../../utils/avatar";
 
 type PostInputProps = {
   toggle: () => void;
@@ -20,7 +21,7 @@ export const PostInputComponent = ({toggle, showForm}: PostInputProps) => {
   return (
       <Styled.Container>
       <Styled.DivInput>
-        <Styled.AuthorImage src={user?.profilePictureURL} alt=""/>
+        <Styled.AuthorImage src={resolveAvatarUrl(user)} alt=""/>
         <Styled.InputButton onClick={() => toggle()}>
           <TextComponent>Criar publicação</TextComponent>
         </Styled.InputButton>

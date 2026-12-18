@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.setConfig({ testTimeout: 20000 });
 import { AuthContext, type AuthContextValue } from "../../contexts/auth";
+import { ToastProvider } from "../../contexts/toast";
 import { createUser } from "../../service/user.service";
 import { renderWithProviders } from "../../test/render";
 import { todayISODate } from "../../utils/validation";
@@ -17,20 +18,24 @@ vi.mock("../../service/user.service", () => ({
 const createUserMock = vi.mocked(createUser);
 
 function renderSignup() {
+  const login = vi.fn(async () => undefined);
   const value: AuthContextValue = {
     user: null,
     authenticated: false,
     loading: false,
-    login: vi.fn(async () => undefined),
+    login,
     logout: vi.fn(async () => undefined),
     setUser: vi.fn(),
   };
-  return renderWithProviders(
-    <AuthContext.Provider value={value}>
-      <Signup />
-    </AuthContext.Provider>,
+  const result = renderWithProviders(
+    <ToastProvider>
+      <AuthContext.Provider value={value}>
+        <Signup />
+      </AuthContext.Provider>
+    </ToastProvider>,
     "/signup",
   );
+  return { login, ...result };
 }
 
 async function fillValidForm() {
@@ -139,4 +144,56 @@ describe("Signup", () => {
       await screen.findByText(/já esta em uso/i),
     ).toBeInTheDocument();
   });
+  it("com e-mail enviado, promete a confirmação e entra no feed", async () => {
+    createUserMock.mockResolvedValueOnce({
+      status: 201,
+      data: { emailConfirmationSent: true },
+    } as never);
+    const { login } = renderSignup();
+    await fillValidForm();
+    await userEvent.click(screen.getByRole("button", { name: "Cadastrar" }));
+
+    expect(
+      await screen.findByText(/enviamos um e-mail de confirmação para você/i),
+    ).toBeInTheDocument();
+    expect(login).toHaveBeenCalledWith("joao.pedro", "Senha123", "/feed");
+  });
+
+  it("sem e-mail enviado (false), avisa sem prometer e leva ao perfil", async () => {
+    createUserMock.mockResolvedValueOnce({
+      status: 201,
+      data: { emailConfirmationSent: false },
+    } as never);
+    const { login } = renderSignup();
+    await fillValidForm();
+    await userEvent.click(screen.getByRole("button", { name: "Cadastrar" }));
+
+    expect(
+      await screen.findByText(
+        /conta foi criada, mas não foi possível enviar o e-mail de confirmação agora/i,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/perfil > reenviar e-mail de confirmação/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/enviamos um e-mail de confirmação para você/i),
+    ).not.toBeInTheDocument();
+    expect(login).toHaveBeenCalledWith("joao.pedro", "Senha123", "/profile");
+  });
+
+  it("sem o campo na resposta, também não promete o e-mail", async () => {
+    createUserMock.mockResolvedValueOnce({ status: 201, data: {} } as never);
+    const { login } = renderSignup();
+    await fillValidForm();
+    await userEvent.click(screen.getByRole("button", { name: "Cadastrar" }));
+
+    expect(
+      await screen.findByText(
+        /não foi possível enviar o e-mail de confirmação agora/i,
+      ),
+    ).toBeInTheDocument();
+    expect(login).toHaveBeenCalledWith("joao.pedro", "Senha123", "/profile");
+  });
+
 });

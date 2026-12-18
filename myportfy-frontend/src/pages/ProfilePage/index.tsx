@@ -7,13 +7,13 @@ import {
   type FormEvent,
 } from "react";
 
-import PeopleAvatar from "../../assets/images/PeopleAvatar.svg";
 import { AuthContext } from "../../contexts/auth";
 import { useToast } from "../../contexts/toast";
 import { resendConfirmationEmail } from "../../service/auth.service";
 import { getCurrentUser, updateCurrentUser } from "../../service/user.service";
 import { Gender, type User } from "../../types/user";
 import { getApiErrorMessage, getApiFieldErrors } from "../../utils/api-error";
+import { resolveAvatarUrl } from "../../utils/avatar";
 import {
   todayISODate,
   validateBirthDate,
@@ -210,7 +210,7 @@ export const ProfilePage = () => {
           <Styled.Card>
             <Styled.ProfileHead>
               <Styled.Avatar
-                src={account?.profilePictureURL || PeopleAvatar}
+                src={resolveAvatarUrl(account ?? contextUser)}
                 alt="Foto de perfil"
               />
               <div>

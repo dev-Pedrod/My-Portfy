@@ -4,8 +4,8 @@ import { FaBars, FaPlus, FaSearch } from "react-icons/fa";
 
 import { AuthContext } from "../../contexts/auth";
 import LogoMP from "../../assets/images/logo.svg";
-import PeopleAvatar from "../../assets/images/PeopleAvatar.svg";
 import { Dropdown } from "../Dropdown";
+import { resolveAvatarUrl } from "../../utils/avatar";
 import * as Styled from "./styles";
 
 type NavbarProps = {
@@ -84,7 +84,7 @@ export const Navbar = ({
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
               >
-                <img src={user.profilePictureURL ?? PeopleAvatar} alt="" />
+                <img src={resolveAvatarUrl(user)} alt="" />
                 <span>{user.username}</span>
               </Styled.ProfileButton>
               <Dropdown

@@ -1,6 +1,7 @@
 import { api } from "../api/api";
 import type { Page } from "../types/page";
 import type { Post } from "../types/post";
+import { compressImage } from "../utils/image-compression";
 
 export type GetPostsParams = {
   /** Termo de busca textual (título/conteúdo/descrição/autor). */
@@ -36,9 +37,13 @@ export async function deletePostImage(id: number) {
   return api.delete(`/posts/delete-image/${id}`);
 }
 
-export async function uploadPostImage(id: number, image: Blob) {
+export async function uploadPostImage(id: number, image: File) {
+  // Comprime/redimensiona no cliente antes de subir (foto de celular
+  // de vários MB vira WebP de no máximo 1600px); imagem já otimizada,
+  // GIF animado ou falha de compressão sobem como estão.
+  const compressed = await compressImage(image);
   const formData = new FormData();
-  formData.append("file", image);
+  formData.append("file", compressed);
   return api.post(`/posts/upload-image/${id}`, formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });

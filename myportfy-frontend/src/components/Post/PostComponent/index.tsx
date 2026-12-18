@@ -7,6 +7,7 @@ import { useToast } from "../../../contexts/toast";
 import { deletePost } from "../../../service/post.service";
 import type { Post as PostType } from "../../../types/post";
 import { getApiErrorMessage, getApiStatus } from "../../../utils/api-error";
+import { resolveAvatarUrl } from "../../../utils/avatar";
 import { timeDifference } from "../../../utils/time-difference";
 import { ConfirmAction } from "../../ConfirmAction";
 import { PostModal } from "../PostModal";
@@ -176,7 +177,7 @@ export const Post = ({ props, toggleUpdated }: PostProps) => {
         <Styled.BottomDiv>
           <Styled.AuthorRow>
             <Styled.AuthorImage
-              src={props.author?.profilePictureURL}
+              src={resolveAvatarUrl(props.author)}
               alt={props.author ? `Foto de ${props.author.fullName}` : ""}
             />
             <Styled.AuthorContentDiv>
