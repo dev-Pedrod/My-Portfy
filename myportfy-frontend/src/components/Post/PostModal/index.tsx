@@ -20,6 +20,7 @@ import {
 import type { Category } from "../../../types/category";
 import type { Post } from "../../../types/post";
 import {
+  getApiErrorCode,
   getApiErrorMessage,
   getApiFieldErrors,
   getApiStatus,
@@ -44,11 +45,13 @@ const MESSAGES = {
 
 /**
  * 403 de e-mail não confirmado: a sessão é válida, só falta confirmar
- * o e-mail. Detecta pela mensagem do back para oferecer o reenvio em
- * vez de tratar como sessão inválida.
+ * o e-mail. Detecta pelo código estável do back (com fallback para a
+ * mensagem validada) para oferecer o reenvio em vez de tratar como
+ * sessão inválida.
  */
 function isEmailConfirmationError(error: unknown): boolean {
   if (getApiStatus(error) !== 403) return false;
+  if (getApiErrorCode(error) === "EMAIL_NOT_CONFIRMED") return true;
   const message = getApiErrorMessage(error, "").toLowerCase();
   // "confirmar seu e-mail", "confirme o e-mail", "email not confirmed"...
   return message.includes("confirm");
