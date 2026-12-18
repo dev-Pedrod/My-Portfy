@@ -57,6 +57,14 @@ export const formInputStyles = css`
       color: ${theme.colors.textMuted};
     }
 
+    /* Só a borda externa (wrapper :focus-within) aparece. */
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      border: none;
+      box-shadow: none;
+    }
+
     &:disabled {
       color: ${theme.colors.disabledText};
       cursor: not-allowed;

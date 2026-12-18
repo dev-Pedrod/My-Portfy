@@ -117,14 +117,22 @@ export const SearchBox = styled.label`
     transition: ${theme.transitions.fast};
 
     &:focus-within {
-      border-color: ${theme.colors.mintStrong};
-      box-shadow: 0 0 0 0.2rem ${theme.colors.mint};
+      border-color: ${theme.colors.mintDark};
+      box-shadow: ${theme.shadows.focus};
     }
 
     input {
       width: 100%;
       border: none;
       outline: none;
+      box-shadow: none;
+
+      &:focus,
+      &:focus-visible {
+        outline: none;
+        border: none;
+        box-shadow: none;
+      }
       background: transparent;
       color: ${theme.colors.navy};
       font-size: 1.4rem;

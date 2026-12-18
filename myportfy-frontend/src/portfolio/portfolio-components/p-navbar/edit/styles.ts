@@ -165,6 +165,13 @@ export const Inputs = styled.input<{$widthAuto?: boolean}>`
     color: ${theme.colors.darkGray};
     width: ${$widthAuto? 'auto' : '100%'};
     height: auto;
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      border: none;
+      box-shadow: none;
+    }
   `}
 `;
 
@@ -177,6 +184,13 @@ export const Select = styled.select<{$widthAuto?: boolean}>`
     color: ${theme.colors.darkGray};
     width: ${$widthAuto? 'auto' : '100%'};
     height: auto;
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      border: none;
+      box-shadow: none;
+    }
   `}
 `;
 

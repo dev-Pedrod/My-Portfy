@@ -352,7 +352,8 @@ export const FieldRow = styled.label`
       color: ${theme.colors.navy};
       cursor: pointer;
 
-      &:focus {
+      &:focus,
+      &:focus-visible {
         outline: none;
         border-color: ${theme.colors.mintDark};
         box-shadow: ${theme.shadows.focus};
@@ -742,7 +743,8 @@ export const CustomSectionInput = styled.input`
     font-weight: 800;
     color: ${theme.colors.navy};
 
-    &:focus {
+    &:focus,
+      &:focus-visible {
       outline: none;
       border-color: var(--pf-accent, ${theme.colors.mintStrong});
     }
@@ -762,7 +764,8 @@ export const CustomSectionText = styled.textarea`
     color: ${theme.colors.textMuted};
     resize: vertical;
 
-    &:focus {
+    &:focus,
+      &:focus-visible {
       outline: none;
       border-color: var(--pf-accent, ${theme.colors.mintStrong});
     }
@@ -839,7 +842,8 @@ export const EditorField = styled.label`
       color: ${theme.colors.navy};
       resize: vertical;
 
-      &:focus {
+      &:focus,
+      &:focus-visible {
         outline: none;
         border-color: var(--pf-accent, ${theme.colors.mintStrong});
         box-shadow: 0 0 0 0.3rem ${theme.colors.mintSoft};
@@ -890,7 +894,8 @@ export const ItemEdit = styled.div`
       color: ${theme.colors.navy};
       resize: vertical;
 
-      &:focus {
+      &:focus,
+      &:focus-visible {
         outline: none;
         border-color: var(--pf-accent, ${theme.colors.mintStrong});
       }

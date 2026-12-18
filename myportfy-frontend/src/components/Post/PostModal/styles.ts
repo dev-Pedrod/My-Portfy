@@ -146,19 +146,36 @@ export const Inputs = styled.input`
     width: 100%;
     outline: none;
     padding-left: .7rem;
+    transition: .2s;
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      border-color: ${theme.colors.mintDark};
+      box-shadow: ${theme.shadows.focus};
+    }
   `}
 `;
 
 export const TextArea = styled.textarea`
   ${({ theme }) => css`
-    padding-top: 1rem;
-    border: 0;
+    padding: 1rem;
+    border: .1rem solid ${theme.colors.Gray};
+    border-radius: .5rem;
     color: ${theme.colors.black};
     font-size: ${theme.font.sizes.xsmall};
     height: 23rem;
     outline: 0;
     resize: none;
     width: 100%;
+    transition: .2s;
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      border-color: ${theme.colors.mintDark};
+      box-shadow: ${theme.shadows.focus};
+    }
 
     @media ${theme.media.lteMedium} {
       max-height: 25rem;

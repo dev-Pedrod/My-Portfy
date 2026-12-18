@@ -44,7 +44,10 @@ export const GlobalStyles = createGlobalStyle`
       font-family: inherit;
     }
 
-    :focus-visible {
+    /* Campos (input/textarea/select) indicam o foco na borda do
+       wrapper ou na própria borda; o anel global aqui criaria uma
+       segunda borda interna ao redor do texto. */
+    :focus-visible:not(input):not(textarea):not(select) {
       outline: 0.3rem solid ${theme.colors.focusRing};
       outline-offset: 0.2rem;
     }
