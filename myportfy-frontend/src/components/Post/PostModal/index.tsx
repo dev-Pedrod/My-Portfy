@@ -41,6 +41,10 @@ const MESSAGES = {
   error: "Ops! Não foi possível finalizar a ação.. 😬",
   emailConfirmation:
     "Você precisa confirmar seu e-mail para fazer postagens. Confira sua caixa de entrada ou reenvie o e-mail de confirmação.",
+  imageFailedAfterCreate:
+    "Publicação criada, mas não foi possível enviar a imagem. Ela foi publicada sem imagem.",
+  imageFailedAfterUpdate:
+    "Alterações salvas, mas não foi possível enviar a imagem.",
 } as const;
 
 /**
@@ -197,18 +201,50 @@ export const PostModal = ({
     }
   }
 
+  /**
+   * Id do post criado: corpo numérico da resposta ou, em APIs antigas,
+   * o header Location. Nunca 0/NaN (isso chamava upload-image/0 e o
+   * back respondia "Nenhuma postagem encontrada").
+   */
+  function createdPostId(response: {
+    data?: unknown;
+    headers?: Record<string, unknown>;
+  }): number | null {
+    const fromBody = Number(response.data);
+    if (Number.isInteger(fromBody) && fromBody > 0) return fromBody;
+    const location = response.headers?.location;
+    if (typeof location === "string") {
+      const fromLocation = Number(location.split("/").filter(Boolean).pop());
+      if (Number.isInteger(fromLocation) && fromLocation > 0) {
+        return fromLocation;
+      }
+    }
+    return null;
+  }
+
   async function submitImage(id: number, updating: boolean) {
     if (!image) {
       return;
     }
     setLoadingText("Processando imagem");
-    const response = await uploadPostImage(id, image);
-    if (response.status === 201) {
-      toggle();
-      if (updating) {
-        toggleUpdated?.();
+    try {
+      const response = await uploadPostImage(id, image);
+      if (response.status !== 201) {
+        throw new Error("Upload de imagem não confirmado.");
       }
       showToast(updating ? MESSAGES.update : MESSAGES.create, true);
+    } catch {
+      // O post já existe: falha de imagem (ex.: S3 não configurado)
+      // não pode parecer que a publicação inteira falhou.
+      showToast(
+        updating
+          ? MESSAGES.imageFailedAfterUpdate
+          : MESSAGES.imageFailedAfterCreate,
+        false,
+      );
+    } finally {
+      toggle();
+      toggleUpdated?.();
     }
   }
 
@@ -244,9 +280,13 @@ export const PostModal = ({
           categoriesId: selectedCategoryId ? [selectedCategoryId] : [],
         });
         if (response.status === 201) {
-          if (image) {
-            // Contrato atual da API: o corpo da resposta é o id criado.
-            await submitImage(Number(response.data), false);
+          const postId = createdPostId(response);
+          if (image && postId !== null) {
+            await submitImage(postId, false);
+          } else if (image) {
+            showToast(MESSAGES.imageFailedAfterCreate, false);
+            toggle();
+            toggleUpdated?.();
           } else {
             showToast(MESSAGES.create, true);
             toggle();

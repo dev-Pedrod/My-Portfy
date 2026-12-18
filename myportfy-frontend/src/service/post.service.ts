@@ -45,7 +45,8 @@ export async function uploadPostImage(id: number, image: Blob) {
 }
 
 export async function createPost(data: Post) {
-  return api.post("/posts", data);
+  // Contrato: 201 com o id criado no corpo e Location /posts/{id}.
+  return api.post<number>("/posts", data);
 }
 
 export async function updatePost(id: number, data: Post) {
