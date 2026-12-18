@@ -2,7 +2,7 @@ import { useContext, useState, type FormEvent } from "react";
 import { useLocation } from "react-router-dom";
 
 import { AuthContext } from "../../contexts/auth";
-import { getApiStatus } from "../../utils/api-error";
+import { getApiErrorMessage, getApiStatus } from "../../utils/api-error";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 
 import { AuthTabs } from "../AuthLayout";
@@ -36,11 +36,13 @@ export const Login = () => {
       const state = location.state as LoginLocationState | null;
       await login(username.trim(), password, state?.from ?? "/feed");
     } catch (loginError) {
-      setError(
+      // Mostra a mensagem vinda da API (ex.: 401 "Usuário ou senha
+      // incorretos."); sem mensagem no corpo, usa o fallback.
+      const fallback =
         getApiStatus(loginError) === 401
-          ? "Usuário e/ou senha inválido."
-          : "Ops! Houve um problema ao fazer login 😬",
-      );
+          ? "Usuário ou senha incorretos."
+          : "Ops! Houve um problema ao fazer login 😬";
+      setError(getApiErrorMessage(loginError, fallback));
     } finally {
       setSubmitting(false);
     }
@@ -54,6 +56,11 @@ export const Login = () => {
         <Styled.FormSubtitle>
           Entre para continuar construindo seu portfólio.
         </Styled.FormSubtitle>
+        {(location.state as LoginLocationState | null)?.message && (
+          <Styled.Notice role="status">
+            {(location.state as LoginLocationState).message}
+          </Styled.Notice>
+        )}
 
             <Styled.FormLabel htmlFor="username">Nome de usuário ou e-mail</Styled.FormLabel>
             <Styled.DivInput $hasError={error !== null}>

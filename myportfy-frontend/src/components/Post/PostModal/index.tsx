@@ -9,6 +9,7 @@ import {
 import PeopleAvatar from "../../../assets/images/PeopleAvatar.svg";
 import { AuthContext } from "../../../contexts/auth";
 import { useToast } from "../../../contexts/toast";
+import { resendConfirmationEmail } from "../../../service/auth.service";
 import { getCategories } from "../../../service/category.service";
 import {
   createPost,
@@ -37,7 +38,21 @@ const MESSAGES = {
   update: "Publicação editada com sucesso!",
   create: "Publicação bem-sucedida! 🤩",
   error: "Ops! Não foi possível finalizar a ação.. 😬",
+  emailConfirmation:
+    "Você precisa confirmar seu e-mail para fazer postagens. Confira sua caixa de entrada ou reenvie o e-mail de confirmação.",
 } as const;
+
+/**
+ * 403 de e-mail não confirmado: a sessão é válida, só falta confirmar
+ * o e-mail. Detecta pela mensagem do back para oferecer o reenvio em
+ * vez de tratar como sessão inválida.
+ */
+function isEmailConfirmationError(error: unknown): boolean {
+  if (getApiStatus(error) !== 403) return false;
+  const message = getApiErrorMessage(error, "").toLowerCase();
+  // "confirmar seu e-mail", "confirme o e-mail", "email not confirmed"...
+  return message.includes("confirm");
+}
 
 export const PostModal = ({
   toggle,
@@ -48,6 +63,11 @@ export const PostModal = ({
   const { logout, user } = useContext(AuthContext);
   const { showToast } = useToast();
   const [errors, setErrors] = useState<string | null>(null);
+  const [emailConfirmationPending, setEmailConfirmationPending] =
+    useState(false);
+  const [resendState, setResendState] = useState<
+    "idle" | "sending" | "sent"
+  >("idle");
   const [isLoading, setLoading] = useState(false);
   const [loadingText, setLoadingText] = useState("processando");
   const [fileName, setFileName] = useState<string | null>(null);
@@ -106,7 +126,7 @@ export const PostModal = ({
   ) {
     const { name, value } = event.target;
     setPost((current) => ({ ...current, [name]: value }));
-    if (name === "content") {
+    if (name === "content" && !emailConfirmationPending) {
       setErrors(null);
     }
   }
@@ -130,20 +150,47 @@ export const PostModal = ({
   function handleApiError(error: unknown) {
     const status = getApiStatus(error);
     const fieldErrors = getApiFieldErrors(error);
-    if (status === 422 && fieldErrors.length > 0) {
+    if (isEmailConfirmationError(error)) {
+      // Sessão válida, só falta confirmar o e-mail: mantém o usuário
+      // logado, mostra o aviso no modal e oferece o reenvio (#50).
+      setErrors(getApiErrorMessage(error, MESSAGES.emailConfirmation));
+      setEmailConfirmationPending(true);
+      setResendState("idle");
+    } else if (status === 422 && fieldErrors.length > 0) {
       setErrors(fieldErrors[0].message);
-    } else if (status === 403) {
-      setErrors(getApiErrorMessage(error, MESSAGES.error));
-      setTimeout(() => {
-        showToast("Você foi desconectado por motivos de segurança.", false);
-        void logout();
-      }, 3000);
+    } else if (status === 401) {
+      // Só sessão realmente inválida/expirada desloga. 403 é falta de
+      // permissão para a ação, não sessão inválida.
+      showToast("Você foi desconectado por motivos de segurança.", false);
+      void logout();
     } else if (status === 500) {
       toggle();
       toggleUpdated?.();
       showToast(MESSAGES.error, false);
     } else {
       setErrors(getApiErrorMessage(error, MESSAGES.error));
+    }
+  }
+
+  async function handleResendConfirmation() {
+    if (resendState !== "idle") return;
+    setResendState("sending");
+    try {
+      await resendConfirmationEmail();
+      setResendState("sent");
+      showToast(
+        "E-mail de confirmação reenviado. Confira sua caixa de entrada.",
+        true,
+      );
+    } catch (error) {
+      setResendState("idle");
+      showToast(
+        getApiErrorMessage(
+          error,
+          "Não foi possível reenviar o e-mail de confirmação. Tente de novo.",
+        ),
+        false,
+      );
     }
   }
 
@@ -296,9 +343,24 @@ export const PostModal = ({
               </Styled.CategoryChips>
             </Styled.CategoryFieldset>
           )}
-          <Styled.ErrorMessage role={errors ? "alert" : undefined}>
-            {errors}
-          </Styled.ErrorMessage>
+          {errors && (
+            <Styled.ErrorBox>
+              <Styled.ErrorMessage role="alert">{errors}</Styled.ErrorMessage>
+              {emailConfirmationPending && (
+                <Styled.ResendButton
+                  type="button"
+                  disabled={resendState !== "idle"}
+                  onClick={() => void handleResendConfirmation()}
+                >
+                  {resendState === "sending"
+                    ? "Reenviando..."
+                    : resendState === "sent"
+                      ? "E-mail de confirmação reenviado"
+                      : "Reenviar e-mail de confirmação"}
+                </Styled.ResendButton>
+              )}
+            </Styled.ErrorBox>
+          )}
 
           {imagePreview && (
             <Styled.ImagePreviewDiv>

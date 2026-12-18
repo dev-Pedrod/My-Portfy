@@ -175,7 +175,7 @@ export const Tags = styled.ul`
   `}
 `;
 
-export const CardLink = styled.a`
+const cardActionCss = css`
   ${({ theme }) => css`
     display: inline-flex;
     align-items: center;
@@ -187,8 +187,31 @@ export const CardLink = styled.a`
     font-weight: ${theme.font.weight.bold};
     text-decoration: none;
 
-    &:hover {
+    &:hover:not(:disabled) {
       text-decoration: underline;
     }
+
+    &:focus-visible {
+      outline: 0.2rem solid ${theme.colors.mintDark};
+      outline-offset: 0.3rem;
+      border-radius: 0.4rem;
+    }
   `}
+`;
+
+export const CardLink = styled.a`
+  ${cardActionCss}
+`;
+
+export const CardButton = styled.button`
+  ${cardActionCss}
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
 `;

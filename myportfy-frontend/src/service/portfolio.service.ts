@@ -13,6 +13,26 @@ export async function saveMyPortfolio(portfolio: Portfolio): Promise<Portfolio> 
   return response.data;
 }
 
+/** Preset visual de um template da home (cor de destaque + fontes). */
+export type TemplatePreset = {
+  accentColor: string;
+  headingFont: string;
+  bodyFont: string;
+};
+
+/**
+ * Aplica o preset visual de um template ao portfólio do usuário
+ * logado, preservando todo o conteúdo (nome, headline, bio, foto e
+ * seções): busca o portfólio atual e salva de volta só trocando
+ * cor/fontes.
+ */
+export async function applyTemplatePreset(
+  preset: TemplatePreset,
+): Promise<Portfolio> {
+  const current = await getMyPortfolio();
+  return saveMyPortfolio({ ...current, ...preset });
+}
+
 /** Portfólio público por username (somente leitura, sem login). */
 export async function getPortfolioByUsername(
   username: string,

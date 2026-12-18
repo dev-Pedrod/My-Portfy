@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
 } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -37,6 +38,17 @@ import type {
   PortfolioSection,
   SectionType,
 } from "../../../types/template";
+import {
+  getApiErrorMessage,
+  getApiFieldErrors,
+} from "../../../utils/api-error";
+import {
+  PORTFOLIO_LIMITS,
+  hasPortfolioFieldErrors,
+  isHttpUrl,
+  safeHttpUrl,
+  validatePortfolioFields,
+} from "../../validation";
 import * as Styled from "./styles";
 
 type GenericTemplateProps = {
@@ -72,6 +84,21 @@ const PROJECT_ART = [portfolioImg, personalData, customization];
 
 const sectionKey = (section: PortfolioSection, index: number) =>
   `${section.type.toLowerCase()}-${section.id ?? index}`;
+
+/**
+ * Id de âncora da seção no portfólio público/editor: a primeira seção
+ * de cada tipo ganha o id semântico (`pf-projects`, `pf-contact`...)
+ * para os links do topo e os botões do hero rolarem até ela; seções
+ * repetidas usam a chave única.
+ */
+const sectionAnchorId = (
+  sections: PortfolioSection[],
+  section: PortfolioSection,
+  index: number,
+) =>
+  sections.slice(0, index).some((other) => other.type === section.type)
+    ? `pf-${sectionKey(section, index)}`
+    : `pf-${section.type.toLowerCase()}`;
 
 const initials = (name: string | null) =>
   (name ?? "?")
@@ -201,20 +228,43 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     updateSections(portfolio.sections.filter((_, i) => i !== index));
   };
 
-  const scrollToSection = (key: string) => {
-    setActiveKey(key);
-    canvasRef.current
-      ?.querySelector(`#pf-${key}`)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const scrollToAnchor = (anchorId: string) => {
+    const target =
+      canvasRef.current?.querySelector(`#${anchorId}`) ??
+      document.getElementById(anchorId);
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  const scrollToSection = (section: PortfolioSection, index: number) => {
+    if (!portfolio) return;
+    setActiveKey(sectionKey(section, index));
+    scrollToAnchor(sectionAnchorId(portfolio.sections, section, index));
+  };
+
+  const hasVisibleSection = (type: SectionType) =>
+    portfolio?.sections.some(
+      (section) => section.type === type && section.visible,
+    ) ?? false;
 
   const scrollToType = (type: SectionType) => {
     if (!portfolio) return;
     const index = portfolio.sections.findIndex(
       (section) => section.type === type && section.visible,
     );
-    if (index >= 0) scrollToSection(sectionKey(portfolio.sections[index], index));
+    if (index >= 0) {
+      scrollToAnchor(
+        sectionAnchorId(portfolio.sections, portfolio.sections[index], index),
+      );
+    }
   };
+
+  /** Clique numa âncora do portfólio: rola suave sem recarregar nem trocar de rota. */
+  const handleAnchorClick =
+    (type: SectionType) =>
+    (event: ReactMouseEvent<HTMLAnchorElement>) => {
+      event.preventDefault();
+      scrollToType(type);
+    };
 
   const share = async () => {
     const url = portfolio?.username
@@ -228,16 +278,48 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     }
   };
 
+  const fieldErrors = portfolio ? validatePortfolioFields(portfolio) : {};
+  const hasInvalidProjectLink =
+    portfolio?.sections.some(
+      (section) =>
+        section.type === "PROJECTS" &&
+        section.items.some(
+          (item) => item.linkUrl?.trim() && !isHttpUrl(item.linkUrl),
+        ),
+    ) ?? false;
+
   const save = async () => {
     if (!portfolio || saving) return;
+    // Não salva inválido: os erros já estão inline nos campos (#53).
+    if (hasPortfolioFieldErrors(fieldErrors) || hasInvalidProjectLink) {
+      showToast(
+        "Confira os campos destacados antes de salvar o portfólio.",
+        false,
+      );
+      return;
+    }
     setSaving(true);
     try {
-      const saved = await saveMyPortfolio(portfolio);
+      const saved = await saveMyPortfolio({
+        ...portfolio,
+        displayName: portfolio.displayName?.trim() ?? null,
+        headline: portfolio.headline?.trim() || null,
+        bio: portfolio.bio?.trim() || null,
+        photoUrl: portfolio.photoUrl?.trim() || null,
+      });
       setPortfolio(saved);
       setDirty(false);
       showToast("Portfólio salvo com sucesso!", true);
-    } catch {
-      showToast("Não foi possível salvar o portfólio. Tente de novo.", false);
+    } catch (error) {
+      const [firstFieldError] = getApiFieldErrors(error);
+      showToast(
+        firstFieldError?.message ??
+          getApiErrorMessage(
+            error,
+            "Não foi possível salvar o portfólio. Tente de novo.",
+          ),
+        false,
+      );
     } finally {
       setSaving(false);
     }
@@ -314,6 +396,31 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               }
             />
           )}
+          {section.type === "PROJECTS" && (
+            <>
+              <input
+                aria-label={`Link do projeto ${itemIndex + 1}`}
+                aria-invalid={
+                  item.linkUrl?.trim()
+                    ? !isHttpUrl(item.linkUrl)
+                    : undefined
+                }
+                value={item.linkUrl ?? ""}
+                placeholder="Link do projeto (https://..., opcional)"
+                onChange={(event) =>
+                  patchItem(sectionIndex, itemIndex, {
+                    linkUrl: event.target.value || null,
+                  })
+                }
+              />
+              {item.linkUrl?.trim() && !isHttpUrl(item.linkUrl) && (
+                <Styled.FieldError role="alert">
+                  Use um link válido começando com http:// ou https:// —
+                  ou deixe o campo vazio.
+                </Styled.FieldError>
+              )}
+            </>
+          )}
           <Styled.SmallButton
             type="button"
             onClick={() =>
@@ -352,37 +459,48 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const renderSection = (section: PortfolioSection, index: number) => {
     if (!section.visible) return null;
     const key = sectionKey(section, index);
+    const anchorId = sectionAnchorId(portfolio.sections, section, index);
 
     switch (section.type) {
-      case "HERO":
+      case "HERO": {
+        // Foto legada com esquema inválido (ex.: javascript:) nunca
+        // vai para o <img>: cai na ilustração padrão (#53).
+        const photoUrl = safeHttpUrl(portfolio.photoUrl);
         return (
-          <Styled.PortfolioSection key={key} id={`pf-${key}`}>
+          <Styled.PortfolioSection key={key} id={anchorId}>
             <Styled.HeroGrid>
               <div>
                 <Styled.HeroTitle>
                   {portfolio.headline ?? portfolio.displayName}
                 </Styled.HeroTitle>
                 <Styled.HeroText>{portfolio.bio}</Styled.HeroText>
-                <Styled.HeroActions>
-                  <Styled.AccentButton
-                    type="button"
-                    onClick={() => scrollToType("PROJECTS")}
-                  >
-                    Ver meu trabalho
-                  </Styled.AccentButton>
-                  <Styled.GhostButton
-                    type="button"
-                    onClick={() => scrollToType("CONTACT")}
-                  >
-                    Falar comigo
-                  </Styled.GhostButton>
-                </Styled.HeroActions>
+                {(hasVisibleSection("PROJECTS") ||
+                  hasVisibleSection("CONTACT")) && (
+                  <Styled.HeroActions>
+                    {hasVisibleSection("PROJECTS") && (
+                      <Styled.AccentLink
+                        href="#pf-projects"
+                        onClick={handleAnchorClick("PROJECTS")}
+                      >
+                        Ver meu trabalho
+                      </Styled.AccentLink>
+                    )}
+                    {hasVisibleSection("CONTACT") && (
+                      <Styled.GhostLink
+                        href="#pf-contact"
+                        onClick={handleAnchorClick("CONTACT")}
+                      >
+                        Falar comigo
+                      </Styled.GhostLink>
+                    )}
+                  </Styled.HeroActions>
+                )}
               </div>
               <Styled.HeroArt>
                 <img
-                  src={portfolio.photoUrl ?? customization}
+                  src={photoUrl ?? customization}
                   alt={
-                    portfolio.photoUrl
+                    photoUrl
                       ? `Foto de ${portfolio.displayName ?? "portfólio"}`
                       : "Ilustração do portfólio"
                   }
@@ -391,10 +509,11 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             </Styled.HeroGrid>
           </Styled.PortfolioSection>
         );
+      }
       case "ABOUT":
       case "CUSTOM":
         return (
-          <Styled.PortfolioSection key={key} id={`pf-${key}`}>
+          <Styled.PortfolioSection key={key} id={anchorId}>
             {editing ? (
               <>
                 <Styled.CustomSectionInput
@@ -423,35 +542,55 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         );
       case "PROJECTS":
         return (
-          <Styled.PortfolioSection key={key} id={`pf-${key}`}>
+          <Styled.PortfolioSection key={key} id={anchorId}>
             <Styled.SectionHeading>
               {section.title ?? "Projetos em destaque"}
             </Styled.SectionHeading>
             <Styled.ProjectsGrid>
-              {section.items.map((item, itemIndex) => (
-                <Styled.ProjectCard key={itemIndex}>
-                  <img
-                    src={item.imageUrl ?? PROJECT_ART[itemIndex % PROJECT_ART.length]}
-                    alt=""
-                  />
-                  <div>
-                    <h3>{item.title}</h3>
-                    <p>{item.description}</p>
-                    {item.linkUrl && (
-                      <a href={item.linkUrl} target="_blank" rel="noreferrer">
-                        Ver projeto
-                      </a>
-                    )}
-                  </div>
-                </Styled.ProjectCard>
-              ))}
+              {section.items.map((item, itemIndex) => {
+                const linkUrl = safeHttpUrl(item.linkUrl);
+                const imageUrl =
+                  safeHttpUrl(item.imageUrl) ??
+                  PROJECT_ART[itemIndex % PROJECT_ART.length];
+                const cardContent = (
+                  <>
+                    <img src={imageUrl} alt="" />
+                    <div>
+                      <h3>{item.title}</h3>
+                      <p>{item.description}</p>
+                      {linkUrl && (
+                        <Styled.ProjectCardCta>
+                          Ver projeto
+                        </Styled.ProjectCardCta>
+                      )}
+                    </div>
+                  </>
+                );
+                // Com link http/https válido o card inteiro é clicável;
+                // sem link é só um card, sem parecer botão morto (#58).
+                return linkUrl ? (
+                  <Styled.ProjectCardLink
+                    key={itemIndex}
+                    href={linkUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Ver projeto ${item.title ?? ""} (abre em nova aba)`}
+                  >
+                    {cardContent}
+                  </Styled.ProjectCardLink>
+                ) : (
+                  <Styled.ProjectCard key={itemIndex}>
+                    {cardContent}
+                  </Styled.ProjectCard>
+                );
+              })}
             </Styled.ProjectsGrid>
             {editing && renderItemsEditor(section, index)}
           </Styled.PortfolioSection>
         );
       case "SKILLS":
         return (
-          <Styled.PortfolioSection key={key} id={`pf-${key}`}>
+          <Styled.PortfolioSection key={key} id={anchorId}>
             <Styled.SectionHeading>
               {section.title ?? "Habilidades"}
             </Styled.SectionHeading>
@@ -465,7 +604,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         );
       case "EXPERIENCE":
         return (
-          <Styled.PortfolioSection key={key} id={`pf-${key}`}>
+          <Styled.PortfolioSection key={key} id={anchorId}>
             <Styled.SectionHeading>
               {section.title ?? "Experiência"}
             </Styled.SectionHeading>
@@ -483,7 +622,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         );
       case "CONTACT":
         return (
-          <Styled.PortfolioSection key={key} id={`pf-${key}`}>
+          <Styled.PortfolioSection key={key} id={anchorId}>
             <Styled.ContactBox>
               {editing ? (
                 <>
@@ -539,22 +678,30 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           {portfolio.displayName}
         </span>
         <span className="links">
-          <button type="button" onClick={() => scrollToType("PROJECTS")}>
-            Projetos
-          </button>
-          <button type="button" onClick={() => scrollToType("ABOUT")}>
-            Sobre
-          </button>
-          <button type="button" onClick={() => scrollToType("CONTACT")}>
-            Contato
-          </button>
+          {hasVisibleSection("PROJECTS") && (
+            <a href="#pf-projects" onClick={handleAnchorClick("PROJECTS")}>
+              Projetos
+            </a>
+          )}
+          {hasVisibleSection("ABOUT") && (
+            <a href="#pf-about" onClick={handleAnchorClick("ABOUT")}>
+              Sobre
+            </a>
+          )}
+          {hasVisibleSection("CONTACT") && (
+            <a href="#pf-contact" onClick={handleAnchorClick("CONTACT")}>
+              Contato
+            </a>
+          )}
         </span>
-        <Styled.HireButton
-          type="button"
-          onClick={() => scrollToType("CONTACT")}
-        >
-          Contrate-me
-        </Styled.HireButton>
+        {hasVisibleSection("CONTACT") && (
+          <Styled.HireLink
+            href="#pf-contact"
+            onClick={handleAnchorClick("CONTACT")}
+          >
+            Contrate-me
+          </Styled.HireLink>
+        )}
       </Styled.PortfolioNav>
 
       {portfolio.sections.map(renderSection)}
@@ -632,7 +779,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                     <button
                       type="button"
                       className="section-name"
-                      onClick={() => scrollToSection(key)}
+                      onClick={() => scrollToSection(section, index)}
                     >
                       {label}
                     </button>
@@ -700,36 +847,86 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               Nome exibido
               <input
                 value={portfolio.displayName ?? ""}
+                maxLength={PORTFOLIO_LIMITS.displayName}
+                aria-invalid={fieldErrors.displayName ? true : undefined}
+                aria-describedby={
+                  fieldErrors.displayName
+                    ? "pf-display-name-error"
+                    : undefined
+                }
                 onChange={(event) =>
                   update({ displayName: event.target.value })
                 }
               />
+              {fieldErrors.displayName && (
+                <Styled.FieldError id="pf-display-name-error" role="alert">
+                  {fieldErrors.displayName}
+                </Styled.FieldError>
+              )}
             </Styled.EditorField>
             <Styled.EditorField>
               Headline
               <textarea
                 rows={2}
                 value={portfolio.headline ?? ""}
+                maxLength={PORTFOLIO_LIMITS.headline}
+                aria-invalid={fieldErrors.headline ? true : undefined}
+                aria-describedby={
+                  fieldErrors.headline ? "pf-headline-error" : undefined
+                }
                 onChange={(event) => update({ headline: event.target.value })}
               />
+              <Styled.FieldHint>
+                {(portfolio.headline ?? "").length}/
+                {PORTFOLIO_LIMITS.headline} caracteres
+              </Styled.FieldHint>
+              {fieldErrors.headline && (
+                <Styled.FieldError id="pf-headline-error" role="alert">
+                  {fieldErrors.headline}
+                </Styled.FieldError>
+              )}
             </Styled.EditorField>
             <Styled.EditorField>
               Bio
               <textarea
                 rows={3}
                 value={portfolio.bio ?? ""}
+                maxLength={PORTFOLIO_LIMITS.bio}
+                aria-invalid={fieldErrors.bio ? true : undefined}
+                aria-describedby={
+                  fieldErrors.bio ? "pf-bio-error" : undefined
+                }
                 onChange={(event) => update({ bio: event.target.value })}
               />
+              <Styled.FieldHint>
+                {(portfolio.bio ?? "").length}/{PORTFOLIO_LIMITS.bio}{" "}
+                caracteres
+              </Styled.FieldHint>
+              {fieldErrors.bio && (
+                <Styled.FieldError id="pf-bio-error" role="alert">
+                  {fieldErrors.bio}
+                </Styled.FieldError>
+              )}
             </Styled.EditorField>
             <Styled.EditorField>
               URL da foto
               <input
                 value={portfolio.photoUrl ?? ""}
                 placeholder="https://..."
+                maxLength={PORTFOLIO_LIMITS.photoUrl}
+                aria-invalid={fieldErrors.photoUrl ? true : undefined}
+                aria-describedby={
+                  fieldErrors.photoUrl ? "pf-photo-url-error" : undefined
+                }
                 onChange={(event) =>
                   update({ photoUrl: event.target.value || null })
                 }
               />
+              {fieldErrors.photoUrl && (
+                <Styled.FieldError id="pf-photo-url-error" role="alert">
+                  {fieldErrors.photoUrl}
+                </Styled.FieldError>
+              )}
             </Styled.EditorField>
 
             <h3>Cores</h3>

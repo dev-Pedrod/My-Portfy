@@ -64,7 +64,7 @@ export const FooterLinksItems = styled.div`
   `}
 `;
 
-export const FooterLinkTitle = styled.h1`
+export const FooterLinkTitle = styled.h2`
   ${({theme}) => css`
     font-size: 1.4rem;
     margin-bottom: ${theme.spacings.xsmall};
@@ -137,9 +137,9 @@ export const WebsiteRights = styled.p`
 export const SocailIcons = styled.div`
   ${({theme}) => css`
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
-    width: 24rem;
+    gap: 1.6rem;
   `}
 `;
 

@@ -13,6 +13,8 @@ import { ToastProvider } from "./contexts/toast";
 import { ForgotPage } from "./pages/ForgotPage";
 import { HomePage } from "./pages/Home";
 import { LoginPage } from "./pages/LoginPage";
+import { ProfilePage } from "./pages/ProfilePage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { SignupPage } from "./pages/SignupPage";
 import { UpdatePasswordPage } from "./pages/UpdatePasswordPage";
 // Feed e template do portfólio são baixados sob demanda.
@@ -34,12 +36,19 @@ const Private = ({ children }: { children: ReactNode }) => {
   }
   if (!authenticated) {
     // O destino original vai no state da rota (sem localStorage) e o
-    // login volta para ele após autenticar.
+    // login volta para ele após autenticar. A mensagem explica o
+    // redirecionamento na tela de login.
     return (
       <Navigate
         to="/signin"
         replace
-        state={{ from: `${location.pathname}${location.search}` }}
+        state={{
+          from: `${location.pathname}${location.search}`,
+          message:
+            location.pathname === "/feed"
+              ? "Faça login para acessar a comunidade."
+              : "Faça login para continuar.",
+        }}
       />
     );
   }
@@ -70,6 +79,24 @@ export const MyRoutes = () => {
                   <Suspense fallback={<Loading />}>
                     <FeedPage />
                   </Suspense>
+                </Private>
+              }
+            />
+
+            {/* Conta: antes da rota dinâmica /:username */}
+            <Route
+              path="/profile"
+              element={
+                <Private>
+                  <ProfilePage />
+                </Private>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <Private>
+                  <SettingsPage />
                 </Private>
               }
             />

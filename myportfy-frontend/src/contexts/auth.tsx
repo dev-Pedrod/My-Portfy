@@ -11,6 +11,7 @@ import { useNavigate } from "react-router-dom";
 import { authenticate, logoutSession } from "../service/auth.service";
 import { getUserById } from "../service/user.service";
 import type { User } from "../types/user";
+import { useToast } from "./toast";
 
 /** Chave com os dados públicos do usuário logado (nunca o token). */
 const CURRENT_USER_KEY = "my-portfy:_current";
@@ -53,6 +54,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUserState] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const { showToast } = useToast();
 
   useEffect(() => {
     setUserState(readStoredUser());
@@ -93,13 +95,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       await logoutSession();
     } catch {
-      // Mesmo se a chamada falhar (ex.: sessão já expirada), a UI
-      // deve sair do estado autenticado.
+      // Mesmo se a chamada falhar (ex.: sessão já expirada ou 403 sem
+      // cookie), o estado local é limpo e o usuário sai da área logada.
     } finally {
       setUser(null);
       navigate("/signin", { replace: true });
+      showToast("Sessão encerrada. Até logo!", true);
     }
-  }, [navigate, setUser]);
+  }, [navigate, setUser, showToast]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

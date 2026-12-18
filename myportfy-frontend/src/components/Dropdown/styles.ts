@@ -110,3 +110,22 @@ export const P = styled.p`
     font-size: ${theme.font.sizes.xsmall};
   `}
 `;
+
+/** Item de ação do menu (ex.: Sair): botão, sem href morto. */
+export const ButtonOptions = styled.button`
+  ${({theme}) => css`
+    display: flex;
+    text-decoration: none;
+    color: ${theme.colors.black};
+    align-items: center;
+    height: 25%;
+    position: relative;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  `}
+`;

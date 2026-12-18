@@ -10,6 +10,11 @@ export type User = {
   gender?: Gender;
   email: string;
   profilePictureURL?: string;
+  /** Confirmação de e-mail, conforme exposto por GET /users/me. */
+  emailConfirmed?: boolean;
+  /** Nome legado do mesmo status no domínio do back-end. */
+  isEmailEnabled?: boolean;
+  emailVerified?: boolean;
 }
 
 export enum Gender {
@@ -26,6 +31,7 @@ export type Password = {
 export type UserError = {
   username?: string | null;
   password?: string | null;
+  confirmPassword?: string | null;
   fullName?: string | null;
   birthDate?: string | null;
   gender?: string | null;

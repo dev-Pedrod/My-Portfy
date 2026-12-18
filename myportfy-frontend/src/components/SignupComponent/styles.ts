@@ -130,3 +130,25 @@ export const PWDRequisiteDiv = styled.div`
     color: ${theme.colors.black};
   `}
 `;
+
+export const TogglePassword = styled.button`
+  ${({ theme }) => css`
+    display: inline-flex;
+    padding: 0.6rem;
+    border: none;
+    border-radius: 0.8rem;
+    background: transparent;
+    color: ${theme.colors.textMuted};
+    font-size: 1.9rem;
+    cursor: pointer;
+
+    &:hover {
+      color: ${theme.colors.mintDark};
+    }
+
+    &:focus-visible {
+      outline: 0.3rem solid ${theme.colors.focusRing};
+      outline-offset: 0.2rem;
+    }
+  `}
+`;

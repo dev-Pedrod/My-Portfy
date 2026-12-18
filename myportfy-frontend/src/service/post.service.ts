@@ -2,8 +2,29 @@ import { api } from "../api/api";
 import type { Page } from "../types/page";
 import type { Post } from "../types/post";
 
-export async function getAllPosts(query = "?sort=createdAt,desc") {
-  const response = await api.get<Page<Post>>(`/posts${query}`);
+export type GetPostsParams = {
+  /** Termo de busca textual (título/conteúdo/descrição/autor). */
+  search?: string;
+  /** Categoria real do back-end, quando conhecida. */
+  categoryId?: number;
+};
+
+/**
+ * Lista publicações. Busca e categoria vão como query params para a
+ * API filtrar no servidor; se uma versão antiga da API ignorar os
+ * params, o feed ainda filtra no client com os mesmos critérios.
+ */
+export async function getAllPosts(params: GetPostsParams = {}) {
+  const search = params.search?.trim();
+  const response = await api.get<Page<Post>>("/posts", {
+    params: {
+      sort: "createdAt,desc",
+      ...(search ? { search } : {}),
+      ...(params.categoryId !== undefined
+        ? { categoryId: params.categoryId }
+        : {}),
+    },
+  });
   return response.data;
 }
 

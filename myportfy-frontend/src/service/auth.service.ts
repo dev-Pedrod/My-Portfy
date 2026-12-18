@@ -22,3 +22,13 @@ export async function logoutSession() {
 export async function forgotPassword(email: string) {
   return api.post("/auth/forgot-password", null, { params: { email } });
 }
+
+/**
+ * Reenvia o e-mail de confirmação para o usuário logado (sessão pelo
+ * cookie httpOnly). Usado quando uma ação é bloqueada com 403 por
+ * e-mail ainda não confirmado — a sessão continua válida.
+ */
+export async function resendConfirmationEmail() {
+  return api.post("/auth/resend-confirmation");
+}
+

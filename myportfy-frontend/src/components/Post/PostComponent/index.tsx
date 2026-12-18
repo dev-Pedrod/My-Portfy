@@ -63,11 +63,11 @@ export const Post = ({ props, toggleUpdated }: PostProps) => {
       setError(
         getApiErrorMessage(deleteError, "Ops! Não foi possível excluir a publicação."),
       );
-      if (getApiStatus(deleteError) === 403) {
-        setTimeout(() => {
-          showToast("Você foi desconectado por motivos de segurança.", false);
-          void logout();
-        }, 3000);
+      // 403 é falta de permissão (ex.: e-mail não confirmado), não
+      // sessão inválida: só 401 encerra a sessão (#50).
+      if (getApiStatus(deleteError) === 401) {
+        showToast("Você foi desconectado por motivos de segurança.", false);
+        void logout();
       }
     }
   };

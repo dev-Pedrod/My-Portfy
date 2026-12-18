@@ -38,6 +38,16 @@ export const Sidebar = ({ isOpen, toggle }: SidebarProps) => {
           <Styled.SidebarLink to="/editor" onClick={toggle}>
             Meu portfólio
           </Styled.SidebarLink>
+          {user && (
+            <>
+              <Styled.SidebarLink to="/profile" onClick={toggle}>
+                Perfil
+              </Styled.SidebarLink>
+              <Styled.SidebarLink to="/settings" onClick={toggle}>
+                Configurações
+              </Styled.SidebarLink>
+            </>
+          )}
         </Styled.SidebarMenu>
         {user ? (<>
         <Styled.SideBtnWrap>

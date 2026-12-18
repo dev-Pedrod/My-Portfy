@@ -113,3 +113,18 @@ export const UsernameIcon = styled(IoPersonCircle)`
 export const PasswordIcon = styled(IoMdKey)`
   ${formIconStyles}
 `;
+
+/** Aviso vindo do redirecionamento (ex.: login para ver a comunidade). */
+export const Notice = styled.p`
+  ${({ theme }) => css`
+    margin: 0 0 2rem;
+    padding: 1.2rem 1.6rem;
+    border: 0.1rem solid ${theme.colors.mintStrong};
+    border-radius: 1.2rem;
+    background: ${theme.colors.mintSoft};
+    color: ${theme.colors.navy};
+    font-size: 1.45rem;
+    font-weight: ${theme.font.weight.semibold};
+    text-align: center;
+  `}
+`;

@@ -7,8 +7,14 @@ export function getApiStatus(error: unknown): number | undefined {
 }
 
 export function getApiErrorMessage(error: unknown, fallback: string): string {
-  if (axios.isAxiosError<ApiErrorBody>(error)) {
-    return error.response?.data?.message ?? fallback;
+  if (axios.isAxiosError<ApiErrorBody | string>(error)) {
+    const data = error.response?.data;
+    if (typeof data === "string" && data.trim()) {
+      return data;
+    }
+    if (data && typeof data === "object" && data.message?.trim()) {
+      return data.message;
+    }
   }
   return fallback;
 }

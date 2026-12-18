@@ -4,12 +4,22 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from "react";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 
 import { AuthContext } from "../../contexts/auth";
 import { useToast } from "../../contexts/toast";
 import { createUser } from "../../service/user.service";
 import type { Gender, Password, User, UserError } from "../../types/user";
-import { getApiFieldErrors } from "../../utils/api-error";
+import { getApiErrorMessage, getApiFieldErrors } from "../../utils/api-error";
+import {
+  todayISODate,
+  validateBirthDate,
+  validateEmail,
+  validateFullName,
+  validatePassword,
+  validatePasswordConfirmation,
+  validateUsername,
+} from "../../utils/validation";
 import { AuthTabs } from "../AuthLayout";
 import { PWDRequisite } from "../PWDRequisite";
 import * as Styled from "./styles";
@@ -37,6 +47,8 @@ export const Signup = () => {
     password: "",
     confirmPassword: "",
   });
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [pwdRequisite, setPWDRequisite] = useState(false);
   const [checks, setChecks] = useState({
@@ -46,8 +58,7 @@ export const Signup = () => {
     isValidPassword: false,
   });
 
-  const handleOnKeyUp = (event: { currentTarget: HTMLInputElement }) => {
-    const { value } = event.currentTarget;
+  const updatePasswordChecks = (value: string) => {
     const capsLetterCheck = /[A-Z]/.test(value);
     const numberCheck = /[0-9]/.test(value);
     const pwdLengthCheck = value.length >= 8;
@@ -55,7 +66,13 @@ export const Signup = () => {
       capsLetterCheck,
       numberCheck,
       pwdLengthCheck,
-      isValidPassword: capsLetterCheck && numberCheck && pwdLengthCheck,
+      isValidPassword:
+        capsLetterCheck &&
+        numberCheck &&
+        pwdLengthCheck &&
+        /[a-z]/.test(value) &&
+        !/\s/.test(value) &&
+        value.length <= 32,
     });
   };
 
@@ -64,22 +81,55 @@ export const Signup = () => {
   ) {
     const { name, value } = event.target;
     if (name === "password" || name === "confirmPassword") {
-      setPassword({ ...password, [name]: value });
+      setPassword((current) => ({ ...current, [name]: value }));
+      if (name === "password") {
+        updatePasswordChecks(value);
+      }
     } else {
-      setData({ ...data, [name]: value });
+      setData((current) => ({ ...current, [name]: value }));
     }
-    setErrors({ ...errors, [name]: null });
+    setErrors((current) => ({ ...current, [name]: null }));
+  }
+
+  /** Validação client-side espelhando o back-end, antes de enviar. */
+  function validate(): UserError {
+    const validation: UserError = {};
+    const emailError = validateEmail(data.email);
+    if (emailError) validation.email = emailError;
+    const fullNameError = validateFullName(data.fullName);
+    if (fullNameError) validation.fullName = fullNameError;
+    const usernameError = validateUsername(data.username);
+    if (usernameError) validation.username = usernameError;
+    const passwordError = validatePassword(password.password);
+    if (passwordError) validation.password = passwordError;
+    const confirmError = validatePasswordConfirmation(
+      password.password,
+      password.confirmPassword,
+    );
+    if (confirmError) validation.confirmPassword = confirmError;
+    const birthDateError = validateBirthDate(data.birthDate);
+    if (birthDateError) validation.birthDate = birthDateError;
+    return validation;
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    const validation = validate();
+    if (Object.keys(validation).length > 0) {
+      setErrors(validation);
+      const firstInvalid = Object.keys(validation)[0];
+      document.getElementById(firstInvalid)?.focus();
+      return;
+    }
+
     window.scrollTo(0, 0);
     setSubmitting(true);
 
     const newUser: User = {
-      email: data.email,
-      fullName: data.fullName,
-      username: data.username,
+      email: data.email.trim(),
+      fullName: data.fullName.trim(),
+      username: data.username.trim(),
       password,
       ...(data.birthDate ? { birthDate: data.birthDate } : {}),
       ...(data.gender ? { gender: data.gender } : {}),
@@ -89,10 +139,10 @@ export const Signup = () => {
       const response = await createUser(newUser);
       if (response.status === 201) {
         showToast(
-          `Olá ${data.username}! Enviamos um e-mail de confirmação para você 😉`,
+          `Olá ${data.username.trim()}! Enviamos um e-mail de confirmação para você 😉`,
           true,
         );
-        await login(data.username, password.password);
+        await login(data.username.trim(), password.password);
       }
     } catch (signupError) {
       const errorValues: UserError = {};
@@ -103,12 +153,27 @@ export const Signup = () => {
           errorValues.fullName = item.message;
         } else if (item.fieldName === "username") {
           errorValues.username = item.message;
-        } else if (item.fieldName === "password.password") {
+        } else if (item.fieldName === "birthDate") {
+          errorValues.birthDate = item.message;
+        } else if (item.fieldName === "gender") {
+          errorValues.gender = item.message;
+        } else if (
+          item.fieldName === "password.password" ||
+          item.fieldName === "password"
+        ) {
           errorValues.password = item.message;
+        } else if (item.fieldName === "password.confirmPassword") {
+          errorValues.confirmPassword = item.message;
         }
       });
       if (Object.keys(errorValues).length === 0) {
-        showToast("Ops! Houve um problema ao criar sua conta 😬", false);
+        showToast(
+          getApiErrorMessage(
+            signupError,
+            "Ops! Houve um problema ao criar sua conta 😬",
+          ),
+          false,
+        );
       }
       setErrors(errorValues);
     } finally {
@@ -119,7 +184,7 @@ export const Signup = () => {
   return (
     <Styled.SignupContainer>
       <AuthTabs active="signup" />
-      <Styled.Form onSubmit={handleSubmit}>
+      <Styled.Form onSubmit={handleSubmit} noValidate>
         <Styled.FormTitle>Crie sua conta grátis</Styled.FormTitle>
         <Styled.FormSubtitle>
           Em poucos minutos seu portfólio está no ar.
@@ -136,10 +201,11 @@ export const Signup = () => {
                 placeholder="E-mail"
                 value={data.email}
                 aria-invalid={errors.email != null || undefined}
+                aria-describedby={errors.email ? "email-error" : undefined}
                 onChange={onChange}
               />
             </Styled.DivInput>
-            <Styled.ErrorMessage>{errors.email}</Styled.ErrorMessage>
+            <Styled.ErrorMessage id="email-error" role={errors.email ? "alert" : undefined}>{errors.email}</Styled.ErrorMessage>
 
             <Styled.FormLabel htmlFor="fullName">Nome*</Styled.FormLabel>
             <Styled.DivInput $hasError={errors.fullName != null}>
@@ -155,10 +221,11 @@ export const Signup = () => {
                 placeholder="Nome Completo"
                 value={data.fullName}
                 aria-invalid={errors.fullName != null || undefined}
+                aria-describedby={errors.fullName ? "fullName-error" : undefined}
                 onChange={onChange}
               />
             </Styled.DivInput>
-            <Styled.ErrorMessage>{errors.fullName}</Styled.ErrorMessage>
+            <Styled.ErrorMessage id="fullName-error" role={errors.fullName ? "alert" : undefined}>{errors.fullName}</Styled.ErrorMessage>
 
             <Styled.FormLabel htmlFor="username">Nome de usuário*</Styled.FormLabel>
             <Styled.DivInput $hasError={errors.username != null}>
@@ -174,10 +241,11 @@ export const Signup = () => {
                 placeholder="Nome de usuário"
                 value={data.username}
                 aria-invalid={errors.username != null || undefined}
+                aria-describedby={errors.username ? "username-error" : undefined}
                 onChange={onChange}
               />
             </Styled.DivInput>
-            <Styled.ErrorMessage>{errors.username}</Styled.ErrorMessage>
+            <Styled.ErrorMessage id="username-error" role={errors.username ? "alert" : undefined}>{errors.username}</Styled.ErrorMessage>
 
             <Styled.FormLabel htmlFor="password">Senha*</Styled.FormLabel>
             <Styled.DivInput
@@ -193,7 +261,7 @@ export const Signup = () => {
               <Styled.PasswordIcon aria-hidden="true" />
               <Styled.FormInput
                 id="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 required
                 minLength={8}
                 maxLength={32}
@@ -202,12 +270,21 @@ export const Signup = () => {
                 placeholder="Senha"
                 value={password.password}
                 aria-invalid={errors.password != null || undefined}
+                aria-describedby={errors.password ? "password-error" : undefined}
                 onChange={onChange}
-                onKeyUp={handleOnKeyUp}
                 onBlur={() => setPWDRequisite(false)}
                 onFocus={() => setPWDRequisite(true)}
               />
+              <Styled.TogglePassword
+                type="button"
+                onClick={() => setShowPassword((value) => !value)}
+                aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? <FaEyeSlash aria-hidden="true" /> : <FaEye aria-hidden="true" />}
+              </Styled.TogglePassword>
             </Styled.DivInput>
+            <Styled.ErrorMessage id="password-error" role={errors.password ? "alert" : undefined}>{errors.password}</Styled.ErrorMessage>
 
             <Styled.PWDRequisiteDiv>
               {pwdRequisite && (
@@ -223,9 +300,9 @@ export const Signup = () => {
               Confirme a senha*
             </Styled.FormLabel>
             <Styled.DivInput
-              $hasError={errors.password != null}
+              $hasError={errors.confirmPassword != null}
               $borderColor={
-                checks.isValidPassword &&
+                password.confirmPassword !== "" &&
                 password.password === password.confirmPassword
                   ? "#0E7A4F"
                   : password.confirmPassword !== ""
@@ -236,7 +313,7 @@ export const Signup = () => {
               <Styled.PasswordIcon aria-hidden="true" />
               <Styled.FormInput
                 id="confirmPassword"
-                type="password"
+                type={showConfirmPassword ? "text" : "password"}
                 required
                 minLength={8}
                 maxLength={32}
@@ -244,37 +321,52 @@ export const Signup = () => {
                 autoComplete="new-password"
                 placeholder="Confirme a senha"
                 value={password.confirmPassword}
-                aria-invalid={errors.password != null || undefined}
-                onChange={(event) => {
-                  onChange(event);
-                  setErrors({ ...errors, password: null });
-                }}
+                aria-invalid={errors.confirmPassword != null || undefined}
+                aria-describedby={errors.confirmPassword ? "confirmPassword-error" : undefined}
+                onChange={onChange}
               />
+              <Styled.TogglePassword
+                type="button"
+                onClick={() => setShowConfirmPassword((value) => !value)}
+                aria-label={
+                  showConfirmPassword
+                    ? "Ocultar confirmação de senha"
+                    : "Mostrar confirmação de senha"
+                }
+                aria-pressed={showConfirmPassword}
+              >
+                {showConfirmPassword ? <FaEyeSlash aria-hidden="true" /> : <FaEye aria-hidden="true" />}
+              </Styled.TogglePassword>
             </Styled.DivInput>
-            <Styled.ErrorMessage>{errors.password}</Styled.ErrorMessage>
+            <Styled.ErrorMessage id="confirmPassword-error" role={errors.confirmPassword ? "alert" : undefined}>{errors.confirmPassword}</Styled.ErrorMessage>
 
             <Styled.FormLabel htmlFor="birthDate">
               Data de nascimento
             </Styled.FormLabel>
-            <Styled.DivInput>
+            <Styled.DivInput $hasError={errors.birthDate != null}>
               <Styled.CalendarIcon aria-hidden="true" />
               <Styled.FormInput
                 id="birthDate"
                 type="date"
                 name="birthDate"
                 autoComplete="bday"
+                max={todayISODate()}
                 value={data.birthDate}
+                aria-invalid={errors.birthDate != null || undefined}
+                aria-describedby={errors.birthDate ? "birthDate-error" : undefined}
                 onChange={onChange}
               />
             </Styled.DivInput>
+            <Styled.ErrorMessage id="birthDate-error" role={errors.birthDate ? "alert" : undefined}>{errors.birthDate}</Styled.ErrorMessage>
 
             <Styled.FormLabel htmlFor="gender">Gênero</Styled.FormLabel>
-            <Styled.DivInput>
+            <Styled.DivInput $hasError={errors.gender != null}>
               <Styled.GenderIcon aria-hidden="true" />
               <Styled.FormSelect
                 id="gender"
                 name="gender"
                 value={data.gender}
+                aria-invalid={errors.gender != null || undefined}
                 onChange={onChange}
               >
                 <Styled.FormOption value="" disabled>
@@ -285,6 +377,7 @@ export const Signup = () => {
                 <Styled.FormOption value="OTHER">Outro</Styled.FormOption>
               </Styled.FormSelect>
             </Styled.DivInput>
+            <Styled.ErrorMessage>{errors.gender}</Styled.ErrorMessage>
 
             <Styled.FormButton
               type="submit"

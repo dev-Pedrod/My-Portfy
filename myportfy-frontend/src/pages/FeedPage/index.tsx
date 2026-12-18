@@ -15,9 +15,12 @@ import { getApiStatus } from "../../utils/api-error";
 import * as Styled from "./styles";
 
 /**
- * Chips de filtro da comunidade. Como os posts nem sempre trazem
- * categoria do back, o filtro é textual e honesto: procura os termos
- * no título, conteúdo, descrição e nomes de categoria do post.
+ * Chips de filtro da comunidade. São temas, não categorias do back
+ * (não têm categoryId), então o filtro do chip é textual: procura os
+ * termos no título, conteúdo, descrição e nomes de categoria do post.
+ * A busca, por outro lado, vai para a API (`?search=`, com debounce)
+ * e também é aplicada aqui — assim o resultado é o mesmo mesmo se a
+ * API ignorar o parâmetro, e busca + categoria sempre se combinam.
  */
 const FILTERS = [
   { id: "all", label: "Todos", terms: [] as string[] },
@@ -62,8 +65,17 @@ export const FeedPage = () => {
   const [updated, setUpdated] = useState(false);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
+  // Busca enviada à API, com debounce leve para não disparar uma
+  // requisição por tecla. O filtro client-side usa `search` na hora,
+  // então a lista responde imediatamente e a API confirma em seguida.
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
   const toggleUpdated = useCallback(() => setUpdated((value) => !value), []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   useEffect(() => {
     document.title = "Comunidade | MyPortfy";
@@ -74,7 +86,7 @@ export const FeedPage = () => {
 
     async function loadPosts() {
       try {
-        const postsPage = await getAllPosts();
+        const postsPage = await getAllPosts({ search: debouncedSearch });
         if (!cancelled) {
           setPage(postsPage);
           setLoadError(null);
@@ -83,7 +95,9 @@ export const FeedPage = () => {
         if (cancelled) {
           return;
         }
-        if (getApiStatus(error) === 403 || getApiStatus(error) === 401) {
+        // Só 401 (sessão inválida/expirada) desloga. 403 é falta de
+        // permissão para a ação e não pode derrubar a sessão (#50).
+        if (getApiStatus(error) === 401) {
           showToast("Você foi desconectado por motivos de segurança.", false);
           await logout();
           return;
@@ -100,7 +114,13 @@ export const FeedPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [logout, showForm, updated, showToast]);
+  }, [logout, showForm, updated, showToast, debouncedSearch]);
+
+  // Buscar NÃO reseta a categoria ativa: busca e chip se combinam
+  // (postMatches exige os dois) e o chip continua selecionado (#56).
+  const handleSearchChange = useCallback((value: string) => {
+    setSearch(value);
+  }, []);
 
   const visiblePosts = useMemo(() => {
     const active = FILTERS.find((item) => item.id === filter) ?? FILTERS[0];
@@ -120,7 +140,7 @@ export const FeedPage = () => {
         isOpen={dropdown}
         showSidebar={() => setSidebar((value) => !value)}
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={handleSearchChange}
         onNewPost={() => setShowForm(true)}
       />
       <Sidebar

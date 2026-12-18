@@ -192,6 +192,47 @@ export const ErrorMessage = styled.p`
   `}
 `;
 
+export const ErrorBox = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+
+  ${ErrorMessage} {
+    margin-bottom: 0;
+  }
+`;
+
+export const ResendButton = styled.button`
+  ${({ theme }) => css`
+    padding: 0.9rem 1.8rem;
+    border: 0.2rem solid ${theme.colors.mintStrong};
+    border-radius: 5rem;
+    background: ${theme.colors.mint};
+    color: ${theme.colors.navy};
+    font-family: ${theme.font.family.heading};
+    font-size: ${theme.font.sizes.xxsmall};
+    font-weight: ${theme.font.weight.bold};
+    cursor: pointer;
+    transition: ${theme.transitions.fast};
+
+    &:hover:not(:disabled) {
+      background: ${theme.colors.mintStrong};
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.65;
+    }
+
+    &:focus-visible {
+      outline: 0.2rem solid ${theme.colors.mintDark};
+      outline-offset: 0.2rem;
+    }
+  `}
+`;
+
 export const Footer = styled.div`
   ${({ theme }) => css`
     align-items: center;

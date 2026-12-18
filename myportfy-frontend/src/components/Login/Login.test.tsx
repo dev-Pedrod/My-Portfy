@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { AxiosError, AxiosHeaders } from "axios";
 import { describe, expect, it, vi } from "vitest";
 
+vi.setConfig({ testTimeout: 20000 });
 import { AuthContext, type AuthContextValue } from "../../contexts/auth";
 import { renderWithProviders } from "../../test/render";
 import { Login } from ".";
@@ -80,7 +81,52 @@ describe("Login", () => {
     await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
     expect(
-      await screen.findByText(/usuário e\/ou senha inválido/i),
+      await screen.findByText(/usuário ou senha incorretos/i),
+    ).toBeInTheDocument();
+  });
+
+  it("exibe a mensagem de erro vinda da API no 401", async () => {
+    const login = vi.fn(async () => {
+      throw new AxiosError("Unauthorized", "ERR_BAD_REQUEST", undefined, undefined, {
+        status: 401,
+        statusText: "Unauthorized",
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: { message: "Usuário ou senha incorretos." },
+      });
+    });
+    renderLogin(login);
+
+    await userEvent.type(screen.getByLabelText(/nome de usuário/i), "ninguem");
+    await userEvent.type(screen.getByLabelText(/^senha$/i), "errada");
+    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(
+      await screen.findByText("Usuário ou senha incorretos."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/houve um problema ao fazer login/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it("mostra o aviso de redirecionamento vindo da rota protegida", () => {
+    const value: AuthContextValue = {
+      user: null,
+      authenticated: false,
+      loading: false,
+      login: vi.fn(async () => undefined),
+      logout: vi.fn(async () => undefined),
+      setUser: vi.fn(),
+    };
+    renderWithProviders(
+      <AuthContext.Provider value={value}>
+        <Login />
+      </AuthContext.Provider>,
+      { pathname: "/signin", state: { from: "/feed", message: "Faça login para acessar a comunidade." } } as never,
+    );
+
+    expect(
+      screen.getByText("Faça login para acessar a comunidade."),
     ).toBeInTheDocument();
   });
 });

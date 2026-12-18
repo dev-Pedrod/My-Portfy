@@ -402,9 +402,20 @@ export const Portfolio = styled.div`
   font-family: var(--pf-body, "Open Sans", sans-serif);
   color: #101522;
   background: #fcfcfc;
+  /* Texto longo sem espaços (headline/bio/títulos) quebra em vez de
+     esticar o canvas e empurrar o resto para fora da tela (#57). */
+  overflow-wrap: anywhere;
+  word-break: break-word;
 
   h1, h2, h3 {
     font-family: var(--pf-heading, "Montserrat", sans-serif);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  p, li, span, strong {
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 `;
 
@@ -431,16 +442,22 @@ export const PortfolioNav = styled.nav`
       gap: 2rem;
       margin-left: auto;
 
-      button {
-        border: none;
-        background: none;
+      a {
         font-size: 1.45rem;
         font-weight: 600;
         color: ${theme.colors.navy};
+        text-decoration: none;
         cursor: pointer;
 
         &:hover {
           color: ${theme.colors.mintDark};
+          text-decoration: underline;
+        }
+
+        &:focus-visible {
+          outline: 0.2rem solid ${theme.colors.mintDark};
+          outline-offset: 0.3rem;
+          border-radius: 0.4rem;
         }
       }
 
@@ -466,8 +483,10 @@ export const Avatar = styled.span`
   `}
 `;
 
-export const HireButton = styled.button`
+const hireCss = css`
   ${({ theme }) => css`
+    display: inline-flex;
+    align-items: center;
     padding: 1rem 2rem;
     border: none;
     border-radius: ${theme.radii.pill};
@@ -476,8 +495,22 @@ export const HireButton = styled.button`
     font-family: var(--pf-heading, "Montserrat", sans-serif);
     font-size: 1.45rem;
     font-weight: 700;
+    text-decoration: none;
     cursor: pointer;
+
+    &:focus-visible {
+      outline: 0.2rem solid ${theme.colors.mintDark};
+      outline-offset: 0.3rem;
+    }
   `}
+`;
+
+export const HireButton = styled.button`
+  ${hireCss}
+`;
+
+export const HireLink = styled.a`
+  ${hireCss}
 `;
 
 export const PortfolioSection = styled.section`
@@ -494,12 +527,16 @@ export const PortfolioSection = styled.section`
 export const HeroGrid = styled.div`
   ${({ theme }) => css`
     display: grid;
-    grid-template-columns: 1.15fr 0.85fr;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
     align-items: center;
     gap: 3.2rem;
 
+    > div {
+      min-width: 0;
+    }
+
     @media ${theme.media.lteMedium} {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   `}
 `;
@@ -508,6 +545,8 @@ export const HeroTitle = styled.h1`
   font-size: clamp(3.2rem, 4vw, 4.8rem);
   font-weight: 800;
   line-height: 1.12;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 
   em {
     font-style: normal;
@@ -523,6 +562,8 @@ export const HeroText = styled.p`
     font-size: 1.65rem;
     line-height: 1.65;
     color: ${theme.colors.textMuted};
+    overflow-wrap: anywhere;
+    word-break: break-word;
   `}
 `;
 
@@ -533,8 +574,11 @@ export const HeroActions = styled.div`
   margin-top: 3rem;
 `;
 
-export const AccentButton = styled.button`
+const accentCss = css`
   ${({ theme }) => css`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 1.4rem 2.6rem;
     border: none;
     border-radius: ${theme.radii.pill};
@@ -543,12 +587,29 @@ export const AccentButton = styled.button`
     font-family: var(--pf-heading, "Montserrat", sans-serif);
     font-size: 1.55rem;
     font-weight: 700;
+    text-decoration: none;
     cursor: pointer;
+
+    &:focus-visible {
+      outline: 0.2rem solid ${theme.colors.mintDark};
+      outline-offset: 0.3rem;
+    }
   `}
 `;
 
-export const GhostButton = styled.button`
+export const AccentButton = styled.button`
+  ${accentCss}
+`;
+
+export const AccentLink = styled.a`
+  ${accentCss}
+`;
+
+const ghostCss = css`
   ${({ theme }) => css`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 1.4rem 2.6rem;
     border: 0.2rem solid ${theme.colors.border};
     border-radius: ${theme.radii.pill};
@@ -557,12 +618,26 @@ export const GhostButton = styled.button`
     font-family: var(--pf-heading, "Montserrat", sans-serif);
     font-size: 1.55rem;
     font-weight: 600;
+    text-decoration: none;
     cursor: pointer;
 
     &:hover {
       border-color: var(--pf-accent, ${theme.colors.mintStrong});
     }
+
+    &:focus-visible {
+      outline: 0.2rem solid ${theme.colors.mintDark};
+      outline-offset: 0.3rem;
+    }
   `}
+`;
+
+export const GhostButton = styled.button`
+  ${ghostCss}
+`;
+
+export const GhostLink = styled.a`
+  ${ghostCss}
 `;
 
 export const HeroArt = styled.div`
@@ -599,6 +674,8 @@ export const HeroArt = styled.div`
 export const SectionHeading = styled.h2`
   font-size: 2.8rem;
   font-weight: 800;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 `;
 
 export const SectionLead = styled.p`
@@ -608,28 +685,34 @@ export const SectionLead = styled.p`
     font-size: 1.6rem;
     line-height: 1.65;
     color: ${theme.colors.textMuted};
+    overflow-wrap: anywhere;
+    word-break: break-word;
   `}
 `;
 
 export const ProjectsGrid = styled.div`
   ${({ theme }) => css`
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 2rem;
     margin-top: 3rem;
 
     @media ${theme.media.lteMedium} {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   `}
 `;
 
-export const ProjectCard = styled.article`
+const projectCardCss = css`
   ${({ theme }) => css`
+    display: block;
+    min-width: 0;
     overflow: hidden;
     border: 0.1rem solid ${theme.colors.border};
     border-radius: 1.8rem;
     background: ${theme.colors.surface};
+    color: ${theme.colors.navy};
+    text-decoration: none;
 
     img {
       width: 100%;
@@ -645,6 +728,8 @@ export const ProjectCard = styled.article`
 
     h3 {
       font-size: 1.7rem;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
 
     p {
@@ -652,7 +737,45 @@ export const ProjectCard = styled.article`
       font-size: 1.4rem;
       line-height: 1.55;
       color: ${theme.colors.textMuted};
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
+  `}
+`;
+
+export const ProjectCard = styled.article`
+  ${projectCardCss}
+`;
+
+/** Card clicável (só quando o projeto tem link http/https válido). */
+export const ProjectCardLink = styled.a`
+  ${projectCardCss}
+
+  ${({ theme }) => css`
+    cursor: pointer;
+    transition: ${theme.transitions.fast};
+
+    &:hover {
+      border-color: var(--pf-accent, ${theme.colors.mintStrong});
+      box-shadow: ${theme.shadows.cardHover};
+      transform: translateY(-0.3rem);
+    }
+
+    &:focus-visible {
+      outline: 0.25rem solid ${theme.colors.mintDark};
+      outline-offset: 0.3rem;
+    }
+  `}
+`;
+
+export const ProjectCardCta = styled.span`
+  ${({ theme }) => css`
+    display: inline-block;
+    margin-top: 1.2rem;
+    color: ${theme.colors.mintDark};
+    font-family: var(--pf-heading, "Montserrat", sans-serif);
+    font-size: 1.4rem;
+    font-weight: 700;
   `}
 `;
 
@@ -842,6 +965,10 @@ export const EditorField = styled.label`
       color: ${theme.colors.navy};
       resize: vertical;
 
+      &[aria-invalid="true"] {
+        border-color: ${theme.colors.crimson};
+      }
+
       &:focus,
       &:focus-visible {
         outline: none;
@@ -849,6 +976,26 @@ export const EditorField = styled.label`
         box-shadow: 0 0 0 0.3rem ${theme.colors.mintSoft};
       }
     }
+  `}
+`;
+
+export const FieldError = styled.span`
+  ${({ theme }) => css`
+    display: block;
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: ${theme.colors.crimsonDark};
+    overflow-wrap: anywhere;
+  `}
+`;
+
+export const FieldHint = styled.span`
+  ${({ theme }) => css`
+    font-size: 1.25rem;
+    font-weight: 400;
+    color: ${theme.colors.textMuted};
+    text-align: right;
   `}
 `;
 
@@ -893,6 +1040,10 @@ export const ItemEdit = styled.div`
       font-size: 1.45rem;
       color: ${theme.colors.navy};
       resize: vertical;
+
+      &[aria-invalid="true"] {
+        border-color: ${theme.colors.crimson};
+      }
 
       &:focus,
       &:focus-visible {
