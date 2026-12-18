@@ -1,42 +1,55 @@
-import styled, { css, keyframes } from "styled-components";
-
-const spin = keyframes`
-  to { transform: rotate(360deg); }
-`;
+import styled, { css } from "styled-components";
 
 export const LoadingContainer = styled.div`
   ${({ theme }) => css`
-    position: fixed;
-    inset: 0;
-    z-index: 50;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
     display: flex;
-    flex-direction: column;
+    position: fixed;
     align-items: center;
     justify-content: center;
-    gap: ${theme.spacings.small};
-    background: ${theme.colors.background};
+    text-align: center;
   `}
 `;
 
-export const Spinner = styled.div`
+export const LoadingWrapper = styled.div`
   ${({ theme }) => css`
-    width: 4.4rem;
-    height: 4.4rem;
-    border-radius: 50%;
-    border: 0.5rem solid ${theme.colors.mintSoft};
-    border-top-color: ${theme.colors.mintDark};
-    animation: ${spin} 0.9s linear infinite;
+    margin-top: -10rem;
+  `}
+`;
 
-    @media (prefers-reduced-motion: reduce) {
-      animation-duration: 2.4s;
+export const Logo = styled.img`
+  ${({ theme }) => css`
+    width: 20rem;
+  `}
+`;
+
+export const LoadingBar = styled.div`
+  ${({ theme }) => css`
+    margin-top: -1rem ;
+    width: 20rem;
+    height: .4rem;
+    background: ${theme.colors.Gray};
+    position: relative;
+    border-radius: 5rem;
+    overflow: hidden;
+
+    &::before{
+      content: "";
+      width: 6.8rem;
+      height: .4rem;
+      background: ${theme.colors.primaryColor_II};
+      position: absolute;
+      left: -3.4rem;
+      animation: grenbar 1.5s infinite ease;
     }
-  `}
-`;
 
-export const LoadingText = styled.p`
-  ${({ theme }) => css`
-    margin: 0;
-    font-size: ${theme.font.sizes.xsmall};
-    color: ${theme.colors.textMuted};
+    @keyframes grenbar {
+      50% {
+        left: 16rem;
+      }
+    }
   `}
 `;

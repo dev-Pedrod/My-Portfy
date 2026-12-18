@@ -33,5 +33,5 @@
   (compact/normal/spacious), raio das bordas
   (square/rounded/pill) e estilo de botão (solid/outline/soft).
   Front aplica via CSS variables; preview ao vivo no editor.
-- Loading de página é simples: spinner + texto centralizados, sem
-  card/logo/skeleton.
+- Loading de página é o original da master: logo + barra animada,
+  sem card/spinner/skeleton/texto visível.
