@@ -50,7 +50,9 @@ public class SecurityConfig {
     private static final String[] PUBLIC_MATCHERS_GET = {
             "/users/confirm-account",
             "/emails/send-reactivate-user",
-            "/users/reactivate-user"
+            "/users/reactivate-user",
+            // Portfólio público por username (somente leitura).
+            "/templates/by-username/**"
     };
 
     private static final String[] PUBLIC_MATCHERS_POST = {
