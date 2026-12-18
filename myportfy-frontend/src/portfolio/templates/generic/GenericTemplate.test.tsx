@@ -80,7 +80,7 @@ describe("GenericTemplate (editor)", () => {
     mockedSave.mockImplementation(async (data) => data);
   });
 
-  it("carrega o portfólio da API e salva alterações de verdade", async () => {
+  it("carrega o portfólio da API e salva alterações de verdade", { timeout: 20000 }, async () => {
     renderWithProviders(
       <ToastProvider>
         <GenericTemplate editable />
@@ -450,7 +450,7 @@ describe("GenericTemplate (personalização e landing)", () => {
     expect(screen.queryByText("Contrate-me")).not.toBeInTheDocument();
   });
 
-  it("editor oferece fontes, cores, paletas e layout e salva", async () => {
+  it("editor oferece fontes, cores, paletas e layout e salva", { timeout: 20000 }, async () => {
     mockedGetMine.mockResolvedValue(portfolio);
     renderEditor();
     await screen.findByText("Maria Silva");

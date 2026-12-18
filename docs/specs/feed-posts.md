@@ -17,3 +17,13 @@
 - Imagem: compressão no browser (máx. 1600px, WebP q0.82) antes do
   upload; provedor plug-and-play (ver providers.md).
 - Só o autor (ou ADMIN) edita/deleta o próprio post/imagem.
+- Layout do feed em 3 colunas estilo LinkedIn: esquerda com perfil
+  do usuário (avatar, nome, username, links pro portfólio/editor/
+  perfil/configurações), centro com filtros, criar publicação e
+  posts em coluna única, direita com categorias em alta (clique
+  filtra) e criadores para conhecer (autores dos posts, link pro
+  portfólio). Responsivo: direita some abaixo de 1180px; abaixo de
+  820px vira 1 coluna com o perfil em cima.
+- Modais de post (criar/editar) e confirmação renderizam em portal
+  no `body`: nunca dentro do card do post, cujo overflow/transform
+  clipava o modal de edição.
