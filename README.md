@@ -146,12 +146,11 @@ both sides.
    `DATABASE_URL` as a JDBC URL
    (`jdbc:postgresql://<neon-host>/<db>?sslmode=require`),
    `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD` from Neon,
-   plus `RESEND_API_KEY` for email (free key at
-   [resend.com](https://resend.com), 100 emails/day) and the
-   `CLOUDINARY_*` vars for image upload. `EMAIL_FROM` defaults to the
-   `onboarding@resend.dev` test sender, which only delivers to the
-   Resend account owner — verify your own domain for production (see
-   [Email in production](#email-in-production-resend)). Health check:
+   plus `BREVO_API_KEY` and `EMAIL_FROM` for email (free account at
+   [brevo.com](https://www.brevo.com), 300 emails/day, verified single
+   sender — no domain needed) and the `CLOUDINARY_*` vars for image
+   upload (see [Email in production](#email-in-production-brevo)).
+   Health check:
    `GET /health`.
 3. **Frontend (Netlify)** — import this repo, production branch `dev`;
    `netlify.toml` already sets base directory, build command, SPA fallback
@@ -161,10 +160,10 @@ both sides.
 Free-tier limits to expect: the Render service spins down after ~15 minutes
 idle (first request takes up to ~1 minute to wake), 750 free instance
 hours/month, and outbound SMTP ports are blocked on Render free — so Gmail
-SMTP does not work there. Email therefore goes through the Resend HTTPS API
-when `RESEND_API_KEY` is set (account confirmation / password reset);
-without it, the backend falls back to Google SMTP, which only works where
-SMTP ports are open (e.g. locally). Neon free:
+SMTP does not work there. Email therefore goes through an HTTPS API
+(account confirmation / password reset), in this priority: **Brevo**
+(`BREVO_API_KEY`), then **Resend** (`RESEND_API_KEY`), then Google SMTP,
+which only works where SMTP ports are open (e.g. locally). Neon free:
 1 GB storage and 100 CU-hours per project/month, compute scales to zero
 after 5 idle minutes. Netlify free is credit-based (300 credits/month;
 a production deploy costs 15).
@@ -200,28 +199,44 @@ fill `AWS_KEY_ID`, `AWS_SECRET_KEY`, `S3_BUCKET` and `S3_REGION`
 instead (`S3_URL` is no longer read; the public URL comes from the
 AWS SDK).
 
-## Email in production (Resend)
+## Email in production (Brevo)
 
-Account confirmation and password reset go through the Resend HTTPS API
-when `RESEND_API_KEY` is set (Render free blocks SMTP). The default
-sender, `onboarding@resend.dev`, is Resend's **test domain: it only
-delivers to the email of the Resend account owner**, not to real users.
-Sign-up is honest about that: `POST /users` always creates the account
-and returns `201` with `{"emailConfirmationSent": false}` while the
-sender cannot deliver to any recipient (test domain, missing provider,
-or a send failure), and `true` only when the email was actually sent
-from a deliverable sender.
+Account confirmation and password reset go through an HTTPS email API
+(Render free blocks SMTP), in this priority: **Brevo** when
+`BREVO_API_KEY` is set, then **Resend** when `RESEND_API_KEY` is set,
+then Google SMTP.
 
-For production:
+Brevo is the preferred provider because its **free plan (300
+emails/day)** lets you verify a **single sender** — for example a Gmail
+address — and send to **any recipient without owning a domain**. (The
+Resend fallback cannot do that: its default sender,
+`onboarding@resend.dev`, is a test domain that only delivers to the
+Resend account owner; Resend in production requires a verified domain
+with SPF/DKIM DNS records.)
 
-1. In Resend, add your own domain (Domains → Add domain).
-2. Create the DNS records Resend shows for it (SPF and DKIM TXT/CNAME
-   records) at your DNS provider and wait for the domain to show as
-   **Verified**.
-3. Set `EMAIL_FROM` to an address on that domain (e.g.
-   `My-Portfy <no-reply@yourdomain.com>`) and keep `RESEND_API_KEY`
-   set. From then on, confirmation/reset emails reach any recipient and
-   sign-up returns `emailConfirmationSent: true`.
+Sign-up is honest about deliverability: `POST /users` always creates
+the account and returns `201` with `{"emailConfirmationSent": false}`
+while the configured sender cannot deliver to any recipient (test
+domain, invalid/missing sender, missing provider, or a send failure),
+and `true` only when the email was actually sent from a deliverable
+sender — e.g. Brevo configured with a verified sender.
+
+To enable Brevo:
+
+1. Create a free account at [brevo.com](https://www.brevo.com).
+2. Verify your sender: **Settings → Senders & IP → Senders → Add a
+   sender**, enter the name and email (e.g. your Gmail) and click the
+   verification link Brevo emails to that address.
+3. Generate an API key: **Settings → SMTP & API → API Keys → Generate
+   a new API key**. Do **not** enable authorized-IP blocking for the
+   key — the backend's outbound IPs (e.g. on Render) are not fixed, so
+   sends would be rejected.
+4. Set the env vars where the backend runs (on Render, in the
+   service's Environment tab; declared as `sync: false` in
+   `render.yaml`): `BREVO_API_KEY` with the key and `EMAIL_FROM` with
+   the verified sender, as `My-Portfy <you@gmail.com>` or just the
+   email. From then on, confirmation/reset emails reach any recipient
+   and sign-up returns `emailConfirmationSent: true`.
 
 ## Images
 

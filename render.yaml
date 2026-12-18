@@ -35,15 +35,25 @@ services:
         sync: false
       - key: SPRING_DATASOURCE_PASSWORD
         sync: false
-      # Email via Resend HTTPS API (Render free blocks outbound SMTP ports,
-      # so Gmail SMTP does not work here). Get a free key at resend.com;
-      # EMAIL_FROM defaults to onboarding@resend.dev (test domain) — verify
-      # your own domain in Resend for production sending.
+      # Email providers (HTTPS APIs; Render free blocks outbound SMTP
+      # ports, so Gmail SMTP does not work here), in priority order:
+      # Brevo > Resend > SMTP. Brevo is preferred: its free plan
+      # (300 emails/day) lets you verify a single sender (e.g. a Gmail
+      # address) and email any recipient without owning a domain.
+      # Create the free account at brevo.com, verify the sender under
+      # Settings > Senders, then generate an API key under SMTP & API.
+      # Do NOT enable authorized-IP blocking for the key — Render's
+      # outbound IPs are not fixed, so sends would be rejected.
+      # EMAIL_FROM must be that verified sender, as "Name <email>" or
+      # just the email. RESEND_API_KEY is only a fallback (its default
+      # onboarding@resend.dev sender only delivers to the account owner).
+      - key: BREVO_API_KEY
+        sync: false
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM
         sync: false
-      # Optional: Gmail SMTP fallback (only used when RESEND_API_KEY is
+      # Optional: Gmail SMTP fallback (only used when both API keys are
       # empty; blocked on Render free).
       # Image upload (post/profile): Cloudinary free is the preferred
       # provider — create a free account at cloudinary.com and copy
