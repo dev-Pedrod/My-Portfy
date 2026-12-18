@@ -1,30 +1,774 @@
 import styled, { css } from "styled-components";
+import { Link } from "react-router-dom";
 
-// icons
-import { FaPencilAlt } from "react-icons/fa";
+/* ---------- Shell do editor ---------- */
 
-export const DivEdit = styled.div`
+export const EditorShell = styled.div`
   ${({ theme }) => css`
-    display: flex;
-    position: fixed;
-    justify-content: center;
-    align-items: center;
-    border-radius: 5rem;
-    background: ${theme.colors.white} ;
-    width: 5rem;
-    height: 5rem;
-    cursor: pointer;
-    z-index: 99;
-    box-shadow: 0 0 1em rgba(0,0,0,.3);
-    bottom: 3rem;
-    right: 2rem;
+    min-height: 100vh;
+    background: #eef3f0;
+    color: ${theme.colors.navy};
   `}
-`
+`;
 
-export const EditIcon = styled(FaPencilAlt)`
+export const Toolbar = styled.header`
+  ${({ theme }) => css`
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    height: 6.4rem;
+    padding: 0 2rem;
+    background: ${theme.colors.surface};
+    border-bottom: 0.1rem solid ${theme.colors.border};
+  `}
+`;
+
+export const ToolbarBrand = styled(Link)`
+  ${({ theme }) => css`
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    color: ${theme.colors.navy};
+    font-family: ${theme.font.family.heading};
+    font-weight: 800;
+    font-size: 1.7rem;
+    text-decoration: none;
+
+    img {
+      height: 2.8rem;
+      width: auto;
+    }
+
+    @media ${theme.media.lteMedium} {
+      span {
+        display: none;
+      }
+    }
+  `}
+`;
+
+export const ToolbarDivider = styled.span`
+  ${({ theme }) => css`
+    width: 0.1rem;
+    height: 3.2rem;
+    background: ${theme.colors.border};
+  `}
+`;
+
+export const PortfolioName = styled.span`
+  ${({ theme }) => css`
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-family: ${theme.font.family.heading};
+    font-size: 1.5rem;
+    font-weight: ${theme.font.weight.semibold};
+
+    @media ${theme.media.lteMedium} {
+      display: none;
+    }
+  `}
+`;
+
+export const SavedStatus = styled.span`
+  ${({ theme }) => css`
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 1.35rem;
+    color: ${theme.colors.textMuted};
+
+    &::before {
+      content: "";
+      width: 0.9rem;
+      height: 0.9rem;
+      border-radius: 50%;
+      background: ${theme.colors.mintStrong};
+    }
+  `}
+`;
+
+export const ToolbarActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-left: auto;
+`;
+
+export const ToolbarButton = styled.button<{ $primary?: boolean }>`
+  ${({ theme, $primary }) => css`
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 1rem 1.8rem;
+    border: 0.2rem solid ${$primary ? "transparent" : theme.colors.border};
+    border-radius: ${theme.radii.pill};
+    background: ${$primary ? theme.colors.mintStrong : theme.colors.surface};
+    color: ${theme.colors.navy};
+    font-family: ${theme.font.family.heading};
+    font-size: 1.45rem;
+    font-weight: ${theme.font.weight.bold};
+    cursor: pointer;
+    transition: ${theme.transitions.fast};
+
+    &:hover {
+      background: ${$primary ? theme.colors.mint : theme.colors.mintSoft};
+    }
+  `}
+`;
+
+export const EditorBody = styled.div<{ $preview?: boolean }>`
+  ${({ theme, $preview }) => css`
+    display: grid;
+    grid-template-columns: ${$preview ? "1fr" : "24rem 1fr 28rem"};
+    gap: 0;
+    align-items: start;
+
+    @media (max-width: 1100px) {
+      grid-template-columns: ${$preview ? "1fr" : "20rem 1fr"};
+    }
+
+    @media ${theme.media.lteMedium} {
+      grid-template-columns: 1fr;
+    }
+  `}
+`;
+
+export const SectionsPanel = styled.aside`
+  ${({ theme }) => css`
+    position: sticky;
+    top: 6.4rem;
+    height: calc(100vh - 6.4rem);
+    padding: 2.4rem 1.6rem;
+    background: ${theme.colors.surface};
+    border-right: 0.1rem solid ${theme.colors.border};
+    overflow-y: auto;
+
+    h2 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 0.8rem;
+      font-size: 1.5rem;
+      font-weight: ${theme.font.weight.bold};
+    }
+
+    @media ${theme.media.lteMedium} {
+      position: static;
+      height: auto;
+      border-right: none;
+      border-bottom: 0.1rem solid ${theme.colors.border};
+    }
+  `}
+`;
+
+export const SectionList = styled.ul`
+  ${({ theme }) => css`
+    display: grid;
+    gap: 0.4rem;
+    margin-top: 1.6rem;
+    list-style: none;
+
+    @media ${theme.media.lteMedium} {
+      display: flex;
+      flex-wrap: wrap;
+    }
+  `}
+`;
+
+export const SectionItem = styled.li<{ $active?: boolean; $hidden?: boolean }>`
+  ${({ theme, $active, $hidden }) => css`
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.4rem 0.6rem 0.4rem 1.2rem;
+    border-radius: 1.2rem;
+    background: ${$active ? theme.colors.mintSoft : "transparent"};
+    border-left: 0.4rem solid ${$active ? theme.colors.mintStrong : "transparent"};
+    opacity: ${$hidden ? 0.55 : 1};
+
+    button {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: ${theme.colors.navy};
+    }
+
+    .section-name {
+      flex: 1;
+      padding: 0.8rem 0;
+      text-align: left;
+      font-size: 1.45rem;
+      font-weight: ${$active ? theme.font.weight.bold : theme.font.weight.medium};
+      font-family: ${theme.font.family.body};
+    }
+
+    .eye {
+      display: inline-flex;
+      padding: 0.7rem;
+      border-radius: 0.8rem;
+      color: ${theme.colors.textMuted};
+
+      &:hover {
+        background: ${theme.colors.mintSoft};
+        color: ${theme.colors.mintDark};
+      }
+    }
+  `}
+`;
+
+export const AddSectionButton = styled.button`
   ${({ theme }) => css`
     display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    width: 100%;
+    margin-top: 2rem;
+    padding: 1.2rem;
+    border: 0.2rem dashed ${theme.colors.border};
+    border-radius: 1.2rem;
+    background: transparent;
+    color: ${theme.colors.mintDark};
+    font-family: ${theme.font.family.heading};
+    font-size: 1.45rem;
+    font-weight: ${theme.font.weight.bold};
+    cursor: pointer;
+
+    &:hover {
+      border-color: ${theme.colors.mintStrong};
+      background: ${theme.colors.mintSoft};
+    }
+  `}
+`;
+
+export const CanvasWrap = styled.div`
+  ${({ theme }) => css`
+    padding: 2.4rem;
+    min-width: 0;
+
+    @media ${theme.media.lteMedium} {
+      padding: 1.6rem;
+    }
+  `}
+`;
+
+export const Canvas = styled.div`
+  ${({ theme }) => css`
+    max-width: 108rem;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 2rem;
+    background: ${theme.colors.surface};
+    box-shadow: ${theme.shadows.cardHover};
+  `}
+`;
+
+export const CustomizePanel = styled.aside`
+  ${({ theme }) => css`
+    position: sticky;
+    top: 6.4rem;
+    height: calc(100vh - 6.4rem);
+    padding: 2.4rem;
+    background: ${theme.colors.surface};
+    border-left: 0.1rem solid ${theme.colors.border};
+    overflow-y: auto;
+
+    h2 {
+      font-size: 1.6rem;
+      font-weight: ${theme.font.weight.bold};
+    }
+
+    h3 {
+      margin-top: 2.8rem;
+      font-size: 1.35rem;
+      font-weight: ${theme.font.weight.bold};
+      color: ${theme.colors.textMuted};
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    @media (max-width: 1100px) {
+      display: none;
+    }
+
+    @media ${theme.media.lteMedium} {
+      display: block;
+      position: static;
+      height: auto;
+      border-left: none;
+      border-top: 0.1rem solid ${theme.colors.border};
+    }
+  `}
+`;
+
+export const Swatches = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.4rem;
+`;
+
+export const Swatch = styled.button<{ $color: string; $active?: boolean }>`
+  ${({ theme, $color, $active }) => css`
+    width: 3.8rem;
+    height: 3.8rem;
+    border-radius: 50%;
+    border: 0.3rem solid ${$active ? theme.colors.mintDark : theme.colors.border};
+    background: ${$color};
+    color: ${theme.colors.white};
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    transition: ${theme.transitions.fast};
+
+    &:hover {
+      transform: scale(1.08);
+    }
+  `}
+`;
+
+export const FieldRow = styled.label`
+  ${({ theme }) => css`
+    display: grid;
+    gap: 0.6rem;
+    margin-top: 1.4rem;
+    font-size: 1.4rem;
+    font-weight: ${theme.font.weight.semibold};
+    color: ${theme.colors.navy};
+
+    select {
+      padding: 1.1rem 1.2rem;
+      border: 0.2rem solid ${theme.colors.border};
+      border-radius: 1.2rem;
+      background: ${theme.colors.surface};
+      font-size: 1.45rem;
+      color: ${theme.colors.navy};
+      cursor: pointer;
+
+      &:focus {
+        outline: none;
+        border-color: ${theme.colors.mintDark};
+        box-shadow: ${theme.shadows.focus};
+      }
+    }
+  `}
+`;
+
+export const PanelActions = styled.div`
+  display: flex;
+  gap: 1rem;
+  margin-top: 3.2rem;
+`;
+
+export const PanelButton = styled.button<{ $primary?: boolean }>`
+  ${({ theme, $primary }) => css`
+    flex: 1;
+    padding: 1.2rem;
+    border: 0.2rem solid ${$primary ? "transparent" : theme.colors.border};
+    border-radius: 1.2rem;
+    background: ${$primary ? theme.colors.mintStrong : theme.colors.surface};
+    color: ${theme.colors.navy};
+    font-family: ${theme.font.family.heading};
+    font-size: 1.45rem;
+    font-weight: ${theme.font.weight.bold};
+    cursor: pointer;
+
+    &:hover {
+      background: ${$primary ? theme.colors.mint : theme.colors.mintSoft};
+    }
+  `}
+`;
+
+export const PanelNote = styled.p`
+  ${({ theme }) => css`
+    margin-top: 1.6rem;
+    font-size: 1.3rem;
+    line-height: 1.5;
+    color: ${theme.colors.textMuted};
+  `}
+`;
+
+/* ---------- Canvas do portfólio ---------- */
+
+export const Portfolio = styled.div`
+  font-family: var(--pf-body, "Open Sans", sans-serif);
+  color: #101522;
+  background: #fcfcfc;
+
+  h1, h2, h3 {
+    font-family: var(--pf-heading, "Montserrat", sans-serif);
+  }
+`;
+
+export const PortfolioNav = styled.nav`
+  ${({ theme }) => css`
+    display: flex;
+    align-items: center;
+    gap: 2.4rem;
+    padding: 1.8rem 3.2rem;
+    border-bottom: 0.1rem solid ${theme.colors.border};
+    background: ${theme.colors.surface};
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-family: var(--pf-heading, "Montserrat", sans-serif);
+      font-weight: 800;
+      font-size: 1.6rem;
+    }
+
+    .links {
+      display: flex;
+      gap: 2rem;
+      margin-left: auto;
+
+      button {
+        border: none;
+        background: none;
+        font-size: 1.45rem;
+        font-weight: 600;
+        color: ${theme.colors.navy};
+        cursor: pointer;
+
+        &:hover {
+          color: ${theme.colors.mintDark};
+        }
+      }
+
+      @media ${theme.media.lteMedium} {
+        display: none;
+      }
+    }
+  `}
+`;
+
+export const Avatar = styled.span`
+  ${({ theme }) => css`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.6rem;
+    height: 3.6rem;
+    border-radius: 50%;
+    background: var(--pf-accent, ${theme.colors.mintStrong});
+    color: ${theme.colors.navy};
+    font-size: 1.35rem;
+    font-weight: 800;
+  `}
+`;
+
+export const HireButton = styled.button`
+  ${({ theme }) => css`
+    padding: 1rem 2rem;
+    border: none;
+    border-radius: ${theme.radii.pill};
+    background: var(--pf-accent, ${theme.colors.mintStrong});
+    color: ${theme.colors.navy};
+    font-family: var(--pf-heading, "Montserrat", sans-serif);
+    font-size: 1.45rem;
+    font-weight: 700;
+    cursor: pointer;
+  `}
+`;
+
+export const PortfolioSection = styled.section`
+  ${({ theme }) => css`
+    padding: 4.8rem 3.2rem;
+    scroll-margin-top: 8rem;
+
+    @media ${theme.media.lteMedium} {
+      padding: 3.2rem 2rem;
+    }
+  `}
+`;
+
+export const HeroGrid = styled.div`
+  ${({ theme }) => css`
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    align-items: center;
+    gap: 3.2rem;
+
+    @media ${theme.media.lteMedium} {
+      grid-template-columns: 1fr;
+    }
+  `}
+`;
+
+export const HeroTitle = styled.h1`
+  font-size: clamp(3.2rem, 4vw, 4.8rem);
+  font-weight: 800;
+  line-height: 1.12;
+
+  em {
+    font-style: normal;
+    background: linear-gradient(transparent 62%, var(--pf-accent, #5cebae) 62%);
+    padding: 0 0.4rem;
+  }
+`;
+
+export const HeroText = styled.p`
+  ${({ theme }) => css`
+    margin-top: 1.8rem;
+    max-width: 48rem;
+    font-size: 1.65rem;
+    line-height: 1.65;
+    color: ${theme.colors.textMuted};
+  `}
+`;
+
+export const HeroActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.4rem;
+  margin-top: 3rem;
+`;
+
+export const AccentButton = styled.button`
+  ${({ theme }) => css`
+    padding: 1.4rem 2.6rem;
+    border: none;
+    border-radius: ${theme.radii.pill};
+    background: var(--pf-accent, ${theme.colors.mintStrong});
+    color: ${theme.colors.navy};
+    font-family: var(--pf-heading, "Montserrat", sans-serif);
+    font-size: 1.55rem;
+    font-weight: 700;
+    cursor: pointer;
+  `}
+`;
+
+export const GhostButton = styled.button`
+  ${({ theme }) => css`
+    padding: 1.4rem 2.6rem;
+    border: 0.2rem solid ${theme.colors.border};
+    border-radius: ${theme.radii.pill};
+    background: ${theme.colors.surface};
+    color: ${theme.colors.navy};
+    font-family: var(--pf-heading, "Montserrat", sans-serif);
+    font-size: 1.55rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--pf-accent, ${theme.colors.mintStrong});
+    }
+  `}
+`;
+
+export const HeroArt = styled.div`
+  ${({ theme }) => css`
+    position: relative;
+    padding: 2.4rem;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 46% 54% 52% 48% / 44% 46% 54% 56%;
+      background: var(--pf-accent, ${theme.colors.mint});
+      opacity: 0.45;
+    }
+
+    img {
+      position: relative;
+      width: 100%;
+      max-height: 36rem;
+      object-fit: contain;
+    }
+  `}
+`;
+
+export const SectionHeading = styled.h2`
+  font-size: 2.8rem;
+  font-weight: 800;
+`;
+
+export const SectionLead = styled.p`
+  ${({ theme }) => css`
+    margin-top: 1.2rem;
+    max-width: 62rem;
+    font-size: 1.6rem;
+    line-height: 1.65;
+    color: ${theme.colors.textMuted};
+  `}
+`;
+
+export const ProjectsGrid = styled.div`
+  ${({ theme }) => css`
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    margin-top: 3rem;
+
+    @media ${theme.media.lteMedium} {
+      grid-template-columns: 1fr;
+    }
+  `}
+`;
+
+export const ProjectCard = styled.article`
+  ${({ theme }) => css`
+    overflow: hidden;
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 1.8rem;
+    background: ${theme.colors.surface};
+
+    img {
+      width: 100%;
+      height: 15rem;
+      object-fit: contain;
+      padding: 1.6rem;
+      background: ${theme.colors.mintSoft};
+    }
+
+    div {
+      padding: 1.8rem;
+    }
+
+    h3 {
+      font-size: 1.7rem;
+    }
+
+    p {
+      margin-top: 0.6rem;
+      font-size: 1.4rem;
+      line-height: 1.55;
+      color: ${theme.colors.textMuted};
+    }
+  `}
+`;
+
+export const SkillsList = styled.ul`
+  ${({ theme }) => css`
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 2.4rem;
+    list-style: none;
+
+    li {
+      padding: 0.8rem 1.6rem;
+      border-radius: ${theme.radii.pill};
+      background: ${theme.colors.mintSoft};
+      color: ${theme.colors.mintDark};
+      font-size: 1.4rem;
+      font-weight: ${theme.font.weight.semibold};
+    }
+  `}
+`;
+
+export const Timeline = styled.ul`
+  ${({ theme }) => css`
+    display: grid;
+    gap: 2rem;
+    margin-top: 2.8rem;
+    list-style: none;
+
+    li {
+      padding-left: 2.4rem;
+      border-left: 0.3rem solid var(--pf-accent, ${theme.colors.mintStrong});
+    }
+
+    strong {
+      font-family: var(--pf-heading, "Montserrat", sans-serif);
+      font-size: 1.65rem;
+    }
+
+    span {
+      display: block;
+      margin-top: 0.2rem;
+      font-size: 1.35rem;
+      color: ${theme.colors.mintDark};
+      font-weight: ${theme.font.weight.semibold};
+    }
+
+    p {
+      margin-top: 0.6rem;
+      font-size: 1.5rem;
+      line-height: 1.6;
+      color: ${theme.colors.textMuted};
+    }
+  `}
+`;
+
+export const ContactBox = styled.div`
+  ${({ theme }) => css`
+    padding: 3.6rem;
+    border-radius: 2.4rem;
+    background: ${theme.colors.navy};
+    color: ${theme.colors.white};
+    text-align: center;
+
+    h2 {
+      color: ${theme.colors.white};
+      font-size: 2.8rem;
+    }
+
+    p {
+      margin: 1.2rem auto 2.4rem;
+      max-width: 48rem;
+      font-size: 1.55rem;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.8);
+    }
+  `}
+`;
+
+export const CustomSectionInput = styled.input`
+  ${({ theme }) => css`
+    width: 100%;
+    border: none;
+    border-bottom: 0.2rem dashed ${theme.colors.border};
+    background: transparent;
+    font-family: var(--pf-heading, "Montserrat", sans-serif);
     font-size: 2.8rem;
-    color: ${theme.colors.black};
+    font-weight: 800;
+    color: ${theme.colors.navy};
+
+    &:focus {
+      outline: none;
+      border-color: var(--pf-accent, ${theme.colors.mintStrong});
+    }
+  `}
+`;
+
+export const CustomSectionText = styled.textarea`
+  ${({ theme }) => css`
+    width: 100%;
+    margin-top: 1.6rem;
+    padding: 1.4rem;
+    border: 0.2rem dashed ${theme.colors.border};
+    border-radius: 1.4rem;
+    background: transparent;
+    font-size: 1.6rem;
+    line-height: 1.6;
+    color: ${theme.colors.textMuted};
+    resize: vertical;
+
+    &:focus {
+      outline: none;
+      border-color: var(--pf-accent, ${theme.colors.mintStrong});
+    }
+  `}
+`;
+
+export const PublicWrap = styled.main`
+  ${({ theme }) => css`
+    max-width: 116rem;
+    margin: 0 auto;
+    padding: 2.4rem;
+
+    @media ${theme.media.lteMedium} {
+      padding: 1.2rem;
+    }
   `}
 `;
