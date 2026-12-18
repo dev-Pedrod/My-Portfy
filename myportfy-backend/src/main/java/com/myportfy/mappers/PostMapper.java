@@ -27,6 +27,8 @@ public final class PostMapper {
         dto.setDescription(post.getDescription());
         dto.setImageURL(post.getImageURL());
         dto.setAuthor(UserMapper.toDto(post.getAuthor()));
+        dto.setReactionCount(post.getReactionCount());
+        dto.setCommentCount(post.getCommentCount());
         if (post.getCategories() != null) {
             dto.setCategories(post.getCategories().stream()
                     .map(CategoryMapper::toDto)

@@ -3,7 +3,9 @@ package com.myportfy.repositories;
 import com.myportfy.domain.Post;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -19,4 +21,13 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     // N+1 query problem
     @Query("SELECT obj FROM _post obj JOIN FETCH obj.categories WHERE obj IN :posts")
     List<Post> findAllPosts(List<Post> posts);
+
+    @Modifying(clearAutomatically=true) @Query("update _post p set p.reactionCount = p.reactionCount + :delta where p.id = :id and p.reactionCount + :delta >= 0")
+    int addReactionCount(@Param("id") Long id, @Param("delta") int delta);
+
+    @Modifying(clearAutomatically=true) @Query("update _post p set p.commentCount = p.commentCount + :delta where p.id = :id and p.commentCount + :delta >= 0")
+    int addCommentCount(@Param("id") Long id, @Param("delta") int delta);
+
+    @Query("select p.reactionCount from _post p where p.id = :id")
+    Integer reactionCount(@Param("id") Long id);
 }

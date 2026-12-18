@@ -1,0 +1,19 @@
+package com.myportfy.repositories;
+import com.myportfy.domain.Notification;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.*;
+import org.springframework.data.repository.query.Param;
+import java.time.Instant;
+import java.util.*;
+public interface NotificationRepository extends JpaRepository<Notification,Long>{
+ @Query("select n from Notification n join fetch n.actor join fetch n.post where n.recipient.id=:recipientId and (:cursorAt is null or n.createdAt<:cursorAt or (n.createdAt=:cursorAt and n.id<:cursorId)) order by n.createdAt desc,n.id desc")
+ List<Notification> findPage(@Param("recipientId") Long recipientId,@Param("cursorAt") Instant cursorAt,@Param("cursorId") Long cursorId,Pageable pageable);
+ long countByRecipientIdAndReadAtIsNull(Long recipientId);
+ Optional<Notification> findByIdAndRecipientId(Long id,Long recipientId);
+ boolean existsByRecipientIdAndActorIdAndGroupKeyAndReadAtIsNull(Long recipientId,Long actorId,String groupKey);
+ java.util.Optional<Notification> findFirstByRecipientIdAndGroupKeyAndReadAtIsNullOrderByCreatedAtDesc(Long recipientId,String groupKey);
+ @Query("select n from Notification n join fetch n.recipient join fetch n.actor join fetch n.post where n.readAt is null and n.emailSentAt is null and n.emailDueAt is not null and n.emailDueAt<=:now order by n.recipient.id,n.createdAt")
+ List<Notification> findEmailDue(@Param("now") Instant now,Pageable pageable);
+ @Modifying(clearAutomatically=true) @Query("update Notification n set n.readAt=:now where n.recipient.id=:recipientId and n.readAt is null")
+ int markAllRead(@Param("recipientId") Long recipientId,@Param("now") Instant now);
+}

@@ -20,6 +20,7 @@ public interface IPostService {
      */
     Page<PostGetDto> findAll(Pageable pageable, String search, Long categoryId, String categoryName);
     Post findById(Long id);
+    boolean reactedByMe(Long postId);
     void create(Post object, Set<Long> categoriesId);
     Post update(Post object, Set<Long> categoriesId);
     void delete(Long id);

@@ -196,6 +196,21 @@ public class EmailServiceImpl implements IEmailService {
     }
 
     @Override
+    public void sendNotificationDigest(User user, java.util.List<String> lines) {
+        StringBuilder html = new StringBuilder("<p>Você tem notificações não vistas no My-Portfy:</p><ul>");
+        for (String line : lines) {
+            html.append("<li>").append(line.replace("<", "&lt;")).append("</li>");
+        }
+        html.append("</ul><p>Entre no site para ver tudo.</p>");
+        try {
+            deliver(null, user.getEmail(), "Suas notificações no My-Portfy", html.toString());
+        } catch (Exception e) {
+            log.error("Failed to send notification digest to {}", user.getEmail(), e);
+            throw new EmailException(EMAIL_EXCEPTION_MESSAGE);
+        }
+    }
+
+    @Override
     public boolean canDeliverToAnyRecipient() {
         // Quem decide é o provedor que entregaria: se ele só entrega
         // ao dono da conta (domínio de teste) ou não tem remetente

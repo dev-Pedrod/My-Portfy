@@ -9,6 +9,8 @@ import com.myportfy.domain.Post;
 import com.myportfy.domain.User;
 import com.myportfy.dto.UserPrincipal;
 import com.myportfy.dto.post.PostGetDto;
+import com.myportfy.domain.enums.ReactionType;
+import com.myportfy.repositories.PostReactionRepository;
 import com.myportfy.repositories.PostRepository;
 import com.myportfy.services.ICategoryService;
 import com.myportfy.services.IPostService;
@@ -48,15 +50,17 @@ public class PostServiceImpl implements IPostService {
     private final String UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você não pode alterar a postagem de outras pessoas... 🤨";
 
     private final PostRepository postRepository;
+    private final PostReactionRepository postReactionRepository;
     private final IUserService userService;
     private final ICategoryService categoryService;
     private final IImageStorageService imageStorageService;
 
     private final CurrentUserProvider currentUser;
 
-    public PostServiceImpl(PostRepository postRepository, IUserService userService, ICategoryService categoryService, IImageStorageService imageStorageService, CurrentUserProvider currentUser) {
+    public PostServiceImpl(PostRepository postRepository, PostReactionRepository postReactionRepository, IUserService userService, ICategoryService categoryService, IImageStorageService imageStorageService, CurrentUserProvider currentUser) {
         this.currentUser = currentUser;
         this.postRepository = postRepository;
+        this.postReactionRepository = postReactionRepository;
         this.userService = userService;
         this.categoryService = categoryService;
         this.imageStorageService = imageStorageService;
@@ -79,7 +83,23 @@ public class PostServiceImpl implements IPostService {
             // Inicializa as categorias da página (evita N+1/lazy fora da tx).
             postRepository.findAllPosts(posts.stream().collect(Collectors.toList()));
         }
-        return posts.map(PostMapper::toDto);
+        // reactedByMe da página inteira em 1 query indexada (sem N+1).
+        java.util.Map<Long, ReactionType> myReactions = java.util.Map.of();
+        if (currentUser.id() != null && !posts.isEmpty()) {
+            myReactions = postReactionRepository.findMyReactions(
+                    currentUser.id(),
+                    posts.stream().map(Post::getId).collect(Collectors.toList()))
+                    .stream().collect(Collectors.toMap(
+                            row -> (Long) row[0], row -> (ReactionType) row[1]));
+        }
+        java.util.Map<Long, ReactionType> mine = myReactions;
+        return posts.map(post -> {
+            PostGetDto dto = PostMapper.toDto(post);
+            ReactionType type = mine.get(post.getId());
+            dto.setReactedByMe(type != null);
+            dto.setMyReactionType(type == null ? null : type.name());
+            return dto;
+        });
     }
 
     /**
@@ -147,6 +167,13 @@ public class PostServiceImpl implements IPostService {
 
 
     @Override
+    @Transactional(readOnly = true)
+    public boolean reactedByMe(Long postId) {
+        return currentUser.id() != null && postReactionRepository
+                .findByPostIdAndUserId(postId, currentUser.id()).isPresent();
+    }
+
+    @Override
     @Transactional
     public void create(Post object, Set<Long> categoriesId) {
         addCategoriesToPost(object, categoriesId, true);
@@ -188,9 +215,15 @@ public class PostServiceImpl implements IPostService {
             object.setCategories(updateObject.getCategories());
         }
 
+        int reactionCount = updateObject.getReactionCount();
+        int commentCount = updateObject.getCommentCount();
         FillNullProperty.copyNonNullProperties(object, updateObject);
+        updateObject.setReactionCount(reactionCount);
+        updateObject.setCommentCount(commentCount);
 
         updateObject.setCreatedAt(createAt);
+        // Contadores são mantidos pelas features de interação, nunca pelo update do post.
+        // (FillNullProperty copia primitivos do DTO; restaurar os valores reais.)
         updateObject.setUpdatedAt(now());
         log.info("Post {} updated by {}", updateObject.getId(), user.getUsername());
         return postRepository.save(updateObject);

@@ -59,7 +59,9 @@ public class PostController {
     }
     @GetMapping("/{id}")
     public ResponseEntity<PostGetDto> getById(@PathVariable Long id){
-        return ResponseEntity.ok(PostMapper.toDto(postService.findById(id)));
+        PostGetDto dto = PostMapper.toDto(postService.findById(id));
+        dto.setReactedByMe(postService.reactedByMe(id));
+        return ResponseEntity.ok(dto);
     }
 
     @PostMapping

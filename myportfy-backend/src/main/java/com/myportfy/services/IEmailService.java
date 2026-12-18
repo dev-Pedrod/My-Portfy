@@ -25,4 +25,6 @@ public interface IEmailService {
     void sendSystemEmail(Email email);
     void sendSystemEmailUserDisabled(Email email);
     void sendEmailReactivateUser(String email);
+    /** Resumo de notificações não vistas; síncrono para o job só marcar enviado após sucesso. */
+    void sendNotificationDigest(User user, java.util.List<String> lines);
 }
