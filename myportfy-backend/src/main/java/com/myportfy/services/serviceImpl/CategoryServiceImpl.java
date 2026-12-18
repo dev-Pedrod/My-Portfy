@@ -113,6 +113,20 @@ public class CategoryServiceImpl implements ICategoryService {
         return categoryRepository.findAllById(categoriesIds);
     }
 
+    public static final String BASE_CATEGORY_NAME = "Geral";
+
+    @Override
+    @Transactional
+    public Category findOrCreateBaseCategory() {
+        return categoryRepository.findFirstByNameIgnoreCase(BASE_CATEGORY_NAME)
+                .orElseGet(() -> {
+                    log.info("Base category not found, creating '{}'", BASE_CATEGORY_NAME);
+                    Category base = new Category(BASE_CATEGORY_NAME);
+                    base.setCreatedAt(now());
+                    return categoryRepository.saveAndFlush(base);
+                });
+    }
+
     @Override
     @Transactional()
     public void updateAllCategories(List<Category> objects) {

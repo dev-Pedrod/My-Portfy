@@ -86,7 +86,7 @@ public class PostServiceImpl implements IPostService {
 
     @Override
     public void create(Post object, Object arg) {
-        addCategoriesToPost(object, arg);
+        addCategoriesToPost(object, arg, true);
 
         User author = userService.findById(userService.currentUserLoggedIn().getId());
         if (!author.getIsEmailEnabled()) {
@@ -121,7 +121,7 @@ public class PostServiceImpl implements IPostService {
         }
 
         clearProps(object);
-        addCategoriesToPost(object, arg);
+        addCategoriesToPost(object, arg, false);
 
         if (object.getCategories().isEmpty()) {
             object.setCategories(updateObject.getCategories());
@@ -241,14 +241,23 @@ public class PostServiceImpl implements IPostService {
         object.setTitle(cleanTitle);
     }
 
-    private void addCategoriesToPost(Post object, Object args) {
-        List<Category> categories = categoryService.findAllById(new ArrayList<>((Set<Long>) args));
+    /**
+     * Resolve as categorias do post. Ids inexistentes sao ignorados
+     * (findAllById so retorna os que existem). Sem nenhuma categoria valida:
+     * na criacao usa a categoria base ("Geral", criada se nao existir) para
+     * nunca bloquear o post; na edicao deixa vazio para manter as atuais.
+     */
+    private void addCategoriesToPost(Post object, Object args, boolean fallbackToBase) {
+        @SuppressWarnings("unchecked")
+        Set<Long> ids = args instanceof Set ? (Set<Long>) args : Set.of();
+        List<Category> categories = ids.isEmpty()
+                ? List.of()
+                : categoryService.findAllById(new ArrayList<>(ids));
         if (!categories.isEmpty()) {
             object.getCategories().addAll(categories);
-        } else {
-            // Add base category
-            log.info("No category found, adding base category to post: {}", object.getId());
-            object.getCategories().add(categoryService.findById(1L));
+        } else if (fallbackToBase) {
+            log.info("No valid category, adding base category to post");
+            object.getCategories().add(categoryService.findOrCreateBaseCategory());
         }
     }
 }

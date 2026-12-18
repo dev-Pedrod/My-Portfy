@@ -121,4 +121,55 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
                         .content("{\"title\": \"x\", \"content\": \"y\"}"))
                 .andExpect(status().isForbidden());
     }
+
+    private long createPostRaw(LoginResult login, String body) throws Exception {
+        MvcResult result = mockMvc.perform(post("/posts")
+                        .cookie(login.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String location = result.getResponse().getHeader(HttpHeaders.LOCATION);
+        assertThat(location).isNotBlank();
+        return Long.parseLong(location.substring(location.lastIndexOf('/') + 1));
+    }
+
+    @Test
+    void criarPostSemCategoriaUsaCategoriaBase() throws Exception {
+        // Mesmo sem nenhuma categoria semeada (banco de producao), o post
+        // deve ser criado e a categoria base "Geral" criada/usada.
+        categoryRepository.deleteAll();
+
+        long postId = createPostRaw(author,
+                "{\"title\": \"Sem categoria\", \"content\": \"Conteudo\"}");
+
+        mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categories[0].name").value("Geral"));
+        assertThat(categoryRepository.findFirstByNameIgnoreCase("Geral")).isPresent();
+    }
+
+    @Test
+    void criarPostComCategoriaValidaUsaAEscolhida() throws Exception {
+        Long tecnologiaId = categoryRepository.saveAndFlush(new Category("Tecnologia")).getId();
+
+        long postId = createPostRaw(author, """
+                {"title": "Tech", "content": "Conteudo", "categoriesId": [%d]}
+                """.formatted(tecnologiaId));
+
+        mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categories[0].name").value("Tecnologia"));
+    }
+
+    @Test
+    void criarPostComCategoriaInexistenteNaoQuebra() throws Exception {
+        long postId = createPostRaw(author, """
+                {"title": "Invalida", "content": "Conteudo", "categoriesId": [999999]}
+                """);
+
+        mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categories[0].name").value("Geral"));
+    }
 }
