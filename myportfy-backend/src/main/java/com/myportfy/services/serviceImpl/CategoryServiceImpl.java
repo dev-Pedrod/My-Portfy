@@ -39,10 +39,6 @@ public class CategoryServiceImpl implements ICategoryService {
         return categoryRepository.findAll(pageable).map(CategoryMapper::toDto);
     }
 
-    @Override
-    public Page<?> findAllGeneric(Pageable pageable) {
-        return null;
-    }
 
 
     @Override
@@ -66,8 +62,6 @@ public class CategoryServiceImpl implements ICategoryService {
         return true;
     }
 
-    @Override
-    public void create(Category object, Object arg) {}
 
     @Override
     @Transactional
@@ -80,10 +74,6 @@ public class CategoryServiceImpl implements ICategoryService {
         return categoryRepository.saveAndFlush(updateObject);
     }
 
-    @Override
-    public Category update(Category object, Object arg) {
-        return null;
-    }
 
     @Override
     @Transactional

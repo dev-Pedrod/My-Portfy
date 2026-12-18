@@ -11,7 +11,12 @@ import java.awt.image.BufferedImage;
 import java.net.URI;
 import java.util.List;
 
-public interface IUserService extends IGenericService<User, UserGetDto>, UserDetailsService {
+public interface IUserService extends UserDetailsService {
+    org.springframework.data.domain.Page<UserGetDto> findAll(
+            org.springframework.data.domain.Pageable pageable);
+    User findById(Long id);
+    User update(User object);
+    void delete(Long id);
     /**
      * Cadastra o usuário e tenta enviar o e-mail de confirmação.
      * Retorna {@code true} só se o envio não falhou E o provedor
@@ -19,7 +24,6 @@ public interface IUserService extends IGenericService<User, UserGetDto>, UserDet
      * Resend, por exemplo, só entrega ao dono da conta). Falha de
      * e-mail nunca derruba o cadastro já salvo.
      */
-    @Override
     boolean create(User object);
     List<User> findByName(String name);
     User findByEmailIgnoreCase(String email);

@@ -47,15 +47,7 @@ public class TemplateServiceImpl implements ITemplateService {
         this.userRepository = userRepository;
     }
 
-    @Override
-    public Page<DtoDomain> findAll(Pageable pageable) {
-        return null;
-    }
 
-    @Override
-    public Page<?> findAllGeneric(Pageable pageable) {
-        return null;
-    }
 
     @Override
     @Transactional(readOnly = true)
@@ -71,23 +63,9 @@ public class TemplateServiceImpl implements ITemplateService {
         return true;
     }
 
-    @Override
-    public void create(Template object, Object arg) {}
 
-    @Override
-    public Template update(Template object) {
-        return null;
-    }
 
-    @Override
-    public Template update(Template object, Object arg) {
-        return null;
-    }
 
-    @Override
-    public void delete(Long id) {
-
-    }
 
     @Override
     public void saveNavbar(NavbarDto navbar) {

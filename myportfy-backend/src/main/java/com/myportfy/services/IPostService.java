@@ -8,14 +8,21 @@ import org.springframework.data.domain.Pageable;
 import java.awt.image.BufferedImage;
 import java.net.URI;
 import java.util.List;
+import java.util.Set;
 
-public interface IPostService extends IGenericService<Post, PostGetDto> {
+/** Posts do feed. Só operações reais (ISP), categorias tipadas. */
+public interface IPostService {
+    Page<PostGetDto> findAll(Pageable pageable);
     /**
      * Listagem paginada do feed com filtros opcionais combináveis:
      * busca textual e categoria (por id e/ou nome). Nulo/vazio desliga
      * o filtro correspondente.
      */
     Page<PostGetDto> findAll(Pageable pageable, String search, Long categoryId, String categoryName);
+    Post findById(Long id);
+    void create(Post object, Set<Long> categoriesId);
+    Post update(Post object, Set<Long> categoriesId);
+    void delete(Long id);
     List<Post> findByTitle(String title);
     List<Post> findByAuthor(Long idAuthor);
     List<Post> findByContent(String content);

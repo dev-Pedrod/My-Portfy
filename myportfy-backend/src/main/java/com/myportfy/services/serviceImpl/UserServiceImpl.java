@@ -79,10 +79,6 @@ public class UserServiceImpl implements IUserService {
         return userRepository.findAll(pageable).map(UserMapper::toDto);
     }
 
-    @Override
-    public Page<?> findAllGeneric(Pageable pageable) {
-        return null;
-    }
 
     @Override
     @Transactional(readOnly = true)
@@ -118,8 +114,6 @@ public class UserServiceImpl implements IUserService {
         return event.isConfirmationEmailSent();
     }
 
-    @Override
-    public void create(User object, Object arg) {}
 
     @Override
     @Transactional(propagation = REQUIRED)
@@ -150,10 +144,6 @@ public class UserServiceImpl implements IUserService {
         return userRepository.save(updateObject);
     }
 
-    @Override
-    public User update(User object, Object arg) {
-        return null;
-    }
 
     @Override
     @Transactional(propagation = REQUIRED)

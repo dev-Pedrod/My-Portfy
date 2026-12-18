@@ -32,22 +32,8 @@ public class ConfirmationTokenServiceImpl implements IConfirmationTokenService {
         this.userService = userService;
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public Page<DtoDomain> findAll(Pageable pageable) {
-        return null;
-    }
 
-    @Override
-    public Page<?> findAllGeneric(Pageable pageable) {
-        log.info("Returning all confirmation tokens");
-        return confirmationTokenRepository.findAll(pageable);
-    }
 
-    @Override
-    public ConfirmationToken findById(Long id) {
-        return null;
-    }
 
     @Override
     @Transactional
@@ -58,10 +44,6 @@ public class ConfirmationTokenServiceImpl implements IConfirmationTokenService {
         return true;
     }
 
-    @Override
-    public void create(ConfirmationToken object, Object arg) {
-
-    }
 
     @Override
     @Transactional
@@ -71,14 +53,7 @@ public class ConfirmationTokenServiceImpl implements IConfirmationTokenService {
         return confirmationTokenRepository.saveAndFlush(object);
     }
 
-    @Override
-    public ConfirmationToken update(ConfirmationToken object, Object arg) {
-        return null;
-    }
 
-    @Override
-    public void delete(Long id) {
-    }
 
     @Override
     @Transactional(readOnly = true)

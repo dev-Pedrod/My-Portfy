@@ -133,10 +133,6 @@ public class PostServiceImpl implements IPostService {
         return categoryName.trim().toLowerCase();
     }
 
-    @Override
-    public Page<?> findAllGeneric(Pageable pageable) {
-        return null;
-    }
 
     @Override
     @Transactional(readOnly = true)
@@ -149,14 +145,10 @@ public class PostServiceImpl implements IPostService {
         });
     }
 
-    @Override
-    public boolean create(Post object) {
-        return true;
-    }
 
     @Override
-    public void create(Post object, Object arg) {
-        addCategoriesToPost(object, arg, true);
+    public void create(Post object, Set<Long> categoriesId) {
+        addCategoriesToPost(object, categoriesId, true);
 
         User author = userService.findById(currentUser.id());
         if (!Boolean.TRUE.equals(author.getIsEmailEnabled())) {
@@ -174,14 +166,9 @@ public class PostServiceImpl implements IPostService {
         log.info("New post by {} created. id: {}", author.getUsername(), object.getId());
     }
 
-    @Override
-    @Transactional
-    public Post update(Post object) {
-        return null;
-    }
 
     @Override
-    public Post update(Post object, Object arg) {
+    public Post update(Post object, Set<Long> categoriesId) {
         Post updateObject = findById(object.getId());
         LocalDateTime createAt = updateObject.getCreatedAt();
 
@@ -193,7 +180,7 @@ public class PostServiceImpl implements IPostService {
         }
 
         clearProps(object);
-        addCategoriesToPost(object, arg, false);
+        addCategoriesToPost(object, categoriesId, false);
 
         if (object.getCategories().isEmpty()) {
             object.setCategories(updateObject.getCategories());
@@ -320,9 +307,8 @@ public class PostServiceImpl implements IPostService {
      * na criacao usa a categoria base ("Geral", criada se nao existir) para
      * nunca bloquear o post; na edicao deixa vazio para manter as atuais.
      */
-    private void addCategoriesToPost(Post object, Object args, boolean fallbackToBase) {
-        @SuppressWarnings("unchecked")
-        Set<Long> ids = args instanceof Set ? (Set<Long>) args : Set.of();
+    private void addCategoriesToPost(Post object, Set<Long> categoriesId, boolean fallbackToBase) {
+        Set<Long> ids = categoriesId == null ? Set.of() : categoriesId;
         List<Category> categories = ids.isEmpty()
                 ? List.of()
                 : categoryService.findAllById(new ArrayList<>(ids));
