@@ -134,6 +134,22 @@ describe("FeedPage - busca e categoria (#56)", () => {
     );
   });
 
+  it("layout em 3 colunas: perfil, posts e criadores sugeridos", async () => {
+    renderFeed();
+    expect(await screen.findByText("Meu projeto em React")).toBeInTheDocument();
+    expect(screen.getByLabelText("Seu perfil")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Meu portfólio" })).toHaveAttribute(
+      "href",
+      "/maria",
+    );
+    expect(
+      screen.getByRole("link", { name: "Editar portfólio" }),
+    ).toHaveAttribute("href", "/editor");
+    expect(screen.getByText("Criadores para conhecer")).toBeInTheDocument();
+    expect(screen.getAllByText("@joao").length).toBeGreaterThan(1);
+    expect(screen.getAllByText("Ver portfólio").length).toBeGreaterThan(0);
+  });
+
   it("403 ao carregar o feed nao desloga (#50)", async () => {
     vi.mocked(getAllPosts).mockRejectedValue({
       isAxiosError: true,
