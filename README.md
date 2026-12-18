@@ -13,9 +13,9 @@ Online platform for you to create your portfolio.
 - Spring Boot 3.4 (Web, Data JPA, Security, Mail, Validation)
 - JWT (jjwt 0.12) with httpOnly cookie + Bearer header
 - PostgreSQL 16 + Flyway migrations (H2 on the `test` profile)
-- Cloudinary (free tier, signed HTTP upload) for images, with AWS S3
-  (AWS SDK for Java v2) as fallback
-- Resend (HTTPS email API) with Google SMTP fallback
+- Pluggable providers for images (Cloudinary free tier preferred,
+  AWS S3 fallback) and email (Brevo preferred, Resend, then Google
+  SMTP) — see [Providers](#providers-plug-and-play)
 - Maven
 
 ### Frontend (`myportfy-frontend`)
@@ -167,6 +167,22 @@ which only works where SMTP ports are open (e.g. locally). Neon free:
 1 GB storage and 100 CU-hours per project/month, compute scales to zero
 after 5 idle minutes. Netlify free is credit-based (300 credits/month;
 a production deploy costs 15).
+
+## Providers (plug-and-play)
+
+Image storage and email delivery are **pluggable providers**: the
+domain depends only on an interface, each provider is a Spring bean
+that declares a priority and whether it is configured, and a selector
+uses the first configured provider. Adding a provider means writing
+one new class — no changes to the selector or the domain code.
+
+| Concern | Interface | Providers (priority order) |
+|---|---|---|
+| Images | `ImageStorageProvider` | Cloudinary (10) → S3 (20) |
+| Email | `EmailProvider` | Brevo (10) → Resend (20) → SMTP (30) |
+
+Full design, diagrams and the step-by-step to add a provider:
+[docs/architecture.md](docs/architecture.md).
 
 ## Image storage (Cloudinary free, S3 fallback)
 
