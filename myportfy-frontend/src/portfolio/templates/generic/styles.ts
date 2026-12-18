@@ -583,6 +583,8 @@ export const HeroArt = styled.div`
       width: 100%;
       max-height: 36rem;
       object-fit: contain;
+      /* foto recortada (fundo transparente) integrada à forma menta */
+      filter: drop-shadow(0 1.6rem 2.4rem rgba(16, 21, 34, 0.18));
     }
   `}
 `;
