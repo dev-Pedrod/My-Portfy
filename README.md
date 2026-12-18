@@ -25,6 +25,24 @@ Online platform for you to create your portfolio.
 - Axios (credentials/cookie based auth)
 - Vitest + Testing Library
 
+## Features
+
+- **New interface** in the project's identity (light background, mint green
+  `#A0F3D0`/`#5CEBAE`, navy `#101522`, Montserrat/Open Sans, flat
+  illustrations): home with a stronger hero and template previews, split
+  login/sign-up screens with tabs, and a community feed with search, filter
+  chips and post cards.
+- **Portfolio editor** with a toolbar, sections sidebar (show/hide and add
+  sections), live preview and a customization panel (palette colors and
+  Montserrat/Open Sans fonts applied in real time). Customization is
+  currently preview-only; persisting each user's portfolio content on the
+  server is the next step.
+- **Authentication** with an httpOnly cookie, email confirmation and
+  password reset.
+- **Posts** with image upload, authorship checks and a community feed.
+- **CI** on GitHub Actions: backend (Java 21, `./mvnw verify`) and frontend
+  (Node 22, tests + build) on every push/PR to `master` and `dev`.
+
 ## Run
 
 ### With Docker (backend + database)
