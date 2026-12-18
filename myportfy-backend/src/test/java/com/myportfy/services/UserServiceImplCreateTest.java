@@ -27,9 +27,16 @@ class UserServiceImplCreateTest {
     void setUp() {
         userRepository = mock(UserRepository.class);
         emailService = mock(IEmailService.class);
+        // Publisher síncrono com o listener real: mesmo caminho da produção.
+        var listener = new com.myportfy.services.email.UserRegisteredEmailListener(emailService);
+        org.springframework.context.ApplicationEventPublisher publisher = event -> {
+            if (event instanceof com.myportfy.domain.events.UserRegisteredEvent registered) {
+                listener.onUserRegistered(registered);
+            }
+        };
         service = new UserServiceImpl(userRepository, mock(PostRepository.class),
                 new BCryptPasswordEncoder(), mock(IImageStorageService.class),
-                emailService,
+                publisher,
                 new com.myportfy.security.CurrentUserProvider());
     }
 

@@ -11,7 +11,8 @@ import com.myportfy.dto.user.UserGetDto;
 import com.myportfy.dto.user.UserMeUpdateDto;
 import com.myportfy.repositories.PostRepository;
 import com.myportfy.repositories.UserRepository;
-import com.myportfy.services.IEmailService;
+import com.myportfy.domain.events.UserRegisteredEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import com.myportfy.services.IImageStorageService;
 import com.myportfy.services.IUserService;
 import com.myportfy.services.exceptions.AuthorizationException;
@@ -22,7 +23,6 @@ import com.myportfy.utils.FillNullProperty;
 import com.myportfy.utils.validators.password.PasswordValidator;
 import com.myportfy.utils.image.ImageUtils;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import com.myportfy.security.CurrentUserProvider;
@@ -59,17 +59,17 @@ public class UserServiceImpl implements IUserService {
     private final PostRepository postRepository;
     private final BCryptPasswordEncoder bCryptPasswordEncoder;
     private final IImageStorageService imageStorageService;
-    private final IEmailService emailService;
+    private final ApplicationEventPublisher eventPublisher;
 
     private final CurrentUserProvider currentUser;
 
-    public UserServiceImpl(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, IImageStorageService imageStorageService, @Lazy IEmailService emailService, CurrentUserProvider currentUser) {
+    public UserServiceImpl(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, IImageStorageService imageStorageService, ApplicationEventPublisher eventPublisher, CurrentUserProvider currentUser) {
         this.currentUser = currentUser;
         this.userRepository = userRepository;
         this.postRepository = postRepository;
         this.bCryptPasswordEncoder = bCryptPasswordEncoder;
         this.imageStorageService = imageStorageService;
-        this.emailService = emailService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -111,20 +111,11 @@ public class UserServiceImpl implements IUserService {
         object.setProfilePictureURL(null);
         userRepository.saveAndFlush(object);
         log.info("New user created: {}", object.getUsername());
-        try {
-            emailService.sendAccountConfirmation(object);
-            boolean canDeliver = emailService.canDeliverToAnyRecipient();
-            if (!canDeliver) {
-                log.warn("Confirmation email for {} may not be delivered: "
-                        + "provider cannot deliver to any recipient "
-                        + "(test sender or not configured)", object.getUsername());
-            }
-            return canDeliver;
-        } catch (Exception e) {
-            log.error("Failed to send confirmation email to {} (user already saved)",
-                    object.getEmail(), e);
-            return false;
-        }
+        // Efeito colateral via evento de domínio: o listener de e-mail
+        // roda síncrono e marca se a confirmação saiu de verdade.
+        UserRegisteredEvent event = new UserRegisteredEvent(object);
+        eventPublisher.publishEvent(event);
+        return event.isConfirmationEmailSent();
     }
 
     @Override
