@@ -13,7 +13,7 @@ type LogoLinkProps = {
 export const LogoLink = ({ text, srcImg, link }: LogoLinkProps) => {
   return (
     <Heading size="small" uppercase>
-      <Styled.Container to={link} onClick={() => window.scrollTo(0, 0)}>
+      <Styled.Container to={link ?? "/"} onClick={() => window.scrollTo(0, 0)}>
         {!!srcImg && <img src={srcImg} alt={text} />}
         {!srcImg && text}
       </Styled.Container>

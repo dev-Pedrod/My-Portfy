@@ -1,4 +1,4 @@
-import React from "react";
+import { useEffect } from "react";
 
 // components
 import { LogoLink } from "../../components/LogoLink";
@@ -12,8 +12,10 @@ import logo from "../../assets/images/logo.svg";
 import { LogoDiv } from "./styles";
 
 export const SignupPage = () => {
-  document.title = "Signup | MyPortfy"
-  window.scrollTo(0, 0);
+  useEffect(() => {
+    document.title = "Signup | MyPortfy";
+    window.scrollTo(0, 0);
+  }, []);
   return (
     <>
       <LogoDiv>

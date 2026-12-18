@@ -22,7 +22,7 @@ export const PSection = ({id, children, editActive}: PSectionProps) => {
   return (
     <>
       <SectionEdit isOpen={showConfigs} toggle={toggleConfigs}/>
-      <Styled.Container id={id} isOpen={showConfigs}>
+      <Styled.Container id={id} $isOpen={showConfigs}>
         <Styled.Wrapper>{children}</Styled.Wrapper>
         {editActive && (
           <Styled.EditIcon

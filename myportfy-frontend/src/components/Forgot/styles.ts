@@ -5,6 +5,15 @@ import { IoMailOutline } from "react-icons/io5";
 
 // components
 import { Container as Text } from "../TextComponent/styles";
+import {
+  divInputStyles,
+  errorMessageStyles,
+  formButtonStyles,
+  formIconStyles,
+  formInputStyles,
+  formLabelStyles,
+} from "../../assets/styles/form-styles";
+
 
 
 export const ForgotContainer = styled.div`
@@ -70,65 +79,28 @@ ${({ theme }) => css`
   `}
 `;
 
-export const DivInput = styled.div<{hasError: boolean}>`
-  ${({ theme, hasError }) => css`
-    align-items: center;
-    display: flex;
-    background: ${theme.colors.white};
-    margin-bottom: 3rem;
-    padding: 1rem 1rem;
-    border: 0.2rem solid ${hasError? theme.colors.secondaryColor : theme.colors.black};
-    border-radius: 5rem;
-    width: 100%;
-    height: 60%;
-  `}
+export const DivInput = styled.div<{ $hasError?: boolean }>`
+  ${divInputStyles}
 `;
 
 export const ErrorMessage = styled.p`
-  ${({ theme }) => css`
-    font-size: ${theme.font.sizes.xxsmall};
-    color: ${theme.colors.secondaryColor};
-    text-align: center;
-    margin-top: -3rem;
-    padding: 0 2rem;
-    margin-bottom: .5rem;
-  `}
+  ${errorMessageStyles}
+  margin-top: -3rem;
+  padding: 0 2rem;
+  margin-bottom: 0.5rem;
+  min-height: 2rem;
 `;
 
 export const EmailIcon = styled(IoMailOutline)`
-    height: 3rem;
-    width: 3rem;
-    color: black;
-    margin-right: 1rem;
+  ${formIconStyles}
 `;
 
 export const FormInput = styled.input`
-${({ theme }) => css`
-    width: 100%;
-    height: 100%;
-    outline: none;
-    border: none;
-    color: ${theme.colors.black}
-    border-radius: 0 5rem 5rem 0;
-    font-size: 2rem;
-  `}
+  ${formInputStyles}
 `;
 
-export const FormButton = styled.button<{isCursorDisabled: boolean}>`
-${({ theme, isCursorDisabled }) => css`
-    background: ${theme.colors.primaryColor};
-    padding: 1.4rem 0;
-    border: none;
-    border-radius: 5rem;
-    color: ${theme.colors.black};
-    font-size: 2rem;
-    cursor: ${isCursorDisabled? `not-allowed` : `pointer`};
-
-    &:hover {
-        transition: all 0.2s ease-in-out;
-        background: ${theme.colors.primaryColor_II};
-    }
-  `}
+export const FormButton = styled.button`
+  ${formButtonStyles}
 `;
 
 export const TextTimer = styled.span`

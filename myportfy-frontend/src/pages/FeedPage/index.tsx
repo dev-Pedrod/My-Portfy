@@ -1,110 +1,125 @@
-import React, { useContext, useEffect, useState } from "react";
-import {AxiosError, AxiosResponse} from "axios";
+import { useCallback, useContext, useEffect, useState } from "react";
 
-// types
-import {Page} from "../../types/page";
-import {Post} from "../../types/post";
-
-// api
-import {getAll} from "../../service/post.service";
-
-// context
-import { AuthContext } from "../../contexts/auth";
-
-// styles
-import { Line } from "./styles";
-
-// components
 import { GridThreeColumn } from "../../components/Grids/GridThreeColumn";
+import { Loading } from "../../components/Loading";
 import { Navbar } from "../../components/Navbar";
 import { NavbarBottom } from "../../components/NavbarBottom";
 import { Post as PostComponent } from "../../components/Post/PostComponent";
 import { PostInputComponent } from "../../components/Post/PostInput";
-import { Sidebar } from "../../components/Sides/Sidebar";
-import { Loading } from "../../components/Loading";
-import { Message } from "../../components/SystemMessage";
-import { RightSide } from "../../components/Sides/RightSide";
 import { LeftSide } from "../../components/Sides/LeftSide";
+import { RightSide } from "../../components/Sides/RightSide";
+import { Sidebar } from "../../components/Sides/Sidebar";
+import { AuthContext } from "../../contexts/auth";
+import { useToast } from "../../contexts/toast";
+import { getAllPosts } from "../../service/post.service";
+import type { Page } from "../../types/page";
+import type { Post } from "../../types/post";
+import { getApiStatus } from "../../utils/api-error";
+import { FeedMessage, Line } from "./styles";
 
 export const FeedPage = () => {
-  document.title = "Feed | MyPortfy";
   const { logout } = useContext(AuthContext);
-  const [page, setPage] = useState<Page<Post>>();
-  const [showForm, setShowForm] = useState<boolean>(false);
-  const [dropdown, setDropdown] = useState<boolean>(false);
-  const [sidebar, setSidebar] = useState<boolean>(false);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [updated, setUpdated] = useState<boolean>(false)
+  const { showToast } = useToast();
+  const [page, setPage] = useState<Page<Post> | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [dropdown, setDropdown] = useState(false);
+  const [sidebar, setSidebar] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [updated, setUpdated] = useState(false);
 
-  const showSidebar = () => {
-    setSidebar(!sidebar);
-  };
-
-  const showDropdown = () => {
-    setDropdown(!dropdown);
-  };
-
-  const toggleUpdated = () => {
-    setUpdated(!updated);
-  };
-
-  const toggleForm = () => {
-    setShowForm(!showForm);
-  };
+  const toggleUpdated = useCallback(() => setUpdated((value) => !value), []);
 
   useEffect(() => {
-    const data = "?sort=createdAt,desc"
-    function onSuccess(response: AxiosResponse){
-      const page = response.data;
-      setPage(page);
-      setLoading(false);
-    }
+    document.title = "Feed | MyPortfy";
+  }, []);
 
-    function onError(error: AxiosError){
-      if (error.response.status === 403) {
-        setLoading(false);
-        return logout();
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadPosts() {
+      try {
+        const postsPage = await getAllPosts();
+        if (!cancelled) {
+          setPage(postsPage);
+          setLoadError(null);
+        }
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+        if (getApiStatus(error) === 403 || getApiStatus(error) === 401) {
+          showToast("Você foi desconectado por motivos de segurança.", false);
+          await logout();
+          return;
+        }
+        setLoadError("Não foi possível carregar o feed. Tente novamente.");
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
-    getAll({onError, onSuccess, data})
-  }, [logout, showForm, updated]);
 
-  let message = localStorage.getItem("Message");
-  let isSuccess = JSON.parse(localStorage.getItem("isSuccess"));
+    void loadPosts();
+    return () => {
+      cancelled = true;
+    };
+  }, [logout, showForm, updated, showToast]);
+
+  if (loading) {
+    return <Loading />;
+  }
 
   return (
     <>
-      {loading? <Loading/>:
-        <>
-          <Message text={message} isSuccess={isSuccess}/>
-          <Navbar toggle={showDropdown} isOpen={dropdown} showSidebar={showSidebar} />
-          <Sidebar isOpen={sidebar} toggle={showSidebar} />
-          <GridThreeColumn
-            leftComponent={<LeftSide
-              firstComponent={"Teste primeiro componente teste primeiro componente"}
-              secondComponent={"Teste segundo componente"}
-            />}
-
-            middleComponent={
-              <>
-                <PostInputComponent showForm={showForm} toggle={toggleForm} />
-                <Line />
-                {page.content.map((post) => (
-                  <PostComponent key={post.id} props={post} toggleUpdated={toggleUpdated}/>
-                ))}
-              </>
-            }
-
-            rightComponent={
-              <RightSide
-                Title="Testando lado direito"
-                firstComponent={"Teste Primeiro componente componente"}
-                secondComponent={"Teste segundo componente"}
-              />}
+      <Navbar
+        toggle={() => setDropdown((value) => !value)}
+        isOpen={dropdown}
+        showSidebar={() => setSidebar((value) => !value)}
+      />
+      <Sidebar
+        isOpen={sidebar}
+        toggle={() => setSidebar((value) => !value)}
+      />
+      <GridThreeColumn
+        leftComponent={
+          <LeftSide
+            firstComponent="Teste primeiro componente teste primeiro componente"
+            secondComponent="Teste segundo componente"
           />
-          <NavbarBottom />
-        </>
-      }
+        }
+        middleComponent={
+          <>
+            <PostInputComponent
+              showForm={showForm}
+              toggle={() => setShowForm((value) => !value)}
+            />
+            <Line />
+            {loadError && <FeedMessage role="alert">{loadError}</FeedMessage>}
+            {!loadError && page?.content.length === 0 && (
+              <FeedMessage>
+                Nenhum post por aqui ainda. Que tal publicar o primeiro?
+              </FeedMessage>
+            )}
+            {page?.content.map((post) => (
+              <PostComponent
+                key={post.id}
+                props={post}
+                toggleUpdated={toggleUpdated}
+              />
+            ))}
+          </>
+        }
+        rightComponent={
+          <RightSide
+            Title="Testando lado direito"
+            firstComponent="Teste Primeiro componente componente"
+            secondComponent="Teste segundo componente"
+          />
+        }
+      />
+      <NavbarBottom />
     </>
   );
 };

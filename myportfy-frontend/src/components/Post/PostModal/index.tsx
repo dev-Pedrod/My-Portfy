@@ -1,244 +1,208 @@
-import React, {useContext, useEffect, useState} from "react";
-import {AxiosError, AxiosResponse} from "axios";
+import {
+  useContext,
+  useEffect,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 
-// api
+import PeopleAvatar from "../../../assets/images/PeopleAvatar.svg";
+import { AuthContext } from "../../../contexts/auth";
+import { useToast } from "../../../contexts/toast";
 import {
   createPost,
   deletePostImage,
-  update,
-  uploadImage,
+  updatePost,
+  uploadPostImage,
 } from "../../../service/post.service";
-
-// contexts
-import {AuthContext} from "../../../contexts/auth";
-
-// assets
-import PeopleAvatar from "../../../assets/images/PeopleAvatar.svg"
-
-// styles
+import type { Post } from "../../../types/post";
+import {
+  getApiErrorMessage,
+  getApiFieldErrors,
+  getApiStatus,
+} from "../../../utils/api-error";
+import { TextComponent } from "../../TextComponent";
 import * as Styled from "./styles";
 
-// components
-import {TextComponent} from "../../TextComponent";
-
-// utils
-import {setMessage} from "../../../utils/set-message";
-
-// types
-import {Post, updatePostType, uploadImageType} from "../../../types/post";
-
 type PostModalProps = {
-  toggle?: Function;
-  isUpdate?: Boolean;
+  toggle: () => void;
+  isUpdate?: boolean;
   postProps?: Post;
-  toggleUpdated?: Function;
-}
+  toggleUpdated?: () => void;
+};
 
-const messages = new Map<string, string>([
-  ["messageUpdate", "Publicação editada com sucesso!"],
-  ["messageCreate", "Publicação bem-sucedida! 🤩"],
-  ["messageError", "Ops! Não foi possível finalizar a ação.. 😬"]
-]);
+const MESSAGES = {
+  update: "Publicação editada com sucesso!",
+  create: "Publicação bem-sucedida! 🤩",
+  error: "Ops! Não foi possível finalizar a ação.. 😬",
+} as const;
 
-export const PostModal = ({toggle, isUpdate, postProps, toggleUpdated}: PostModalProps) => {
-  const {logout, user} = useContext(AuthContext);
-  const [errors, setErrors] = useState("");
-
-  // loading
+export const PostModal = ({
+  toggle,
+  isUpdate = false,
+  postProps,
+  toggleUpdated,
+}: PostModalProps) => {
+  const { logout, user } = useContext(AuthContext);
+  const { showToast } = useToast();
+  const [errors, setErrors] = useState<string | null>(null);
   const [isLoading, setLoading] = useState(false);
-  const [loadingText, setText] = useState("processando")
-
-  // Image preview
-  const [fileName, setFileName] = useState(null);
-  const [imagePreview, setImagePreview] = useState(null);
+  const [loadingText, setLoadingText] = useState("processando");
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
-
-  // Post
-  let [image, setImage] = useState(null);
-  let [post, setPost] = useState<Post>({
+  const [image, setImage] = useState<File | null>(null);
+  const [post, setPost] = useState<Post>({
     title: "",
     content: "",
     description: "",
   });
 
   useEffect(() => {
-    if (isUpdate) {
-      if (postProps !== null) {
-        setPost(postProps);
-        if (postProps.imageURL !== undefined) {
-          setImagePreview(postProps.imageURL)
-          setFileName(postProps.imageURL.substring(35, 76))
-        }
+    if (isUpdate && postProps) {
+      setPost(postProps);
+      if (postProps.imageURL) {
+        setImagePreview(postProps.imageURL);
+        setFileName(postProps.imageURL.substring(35, 76));
       }
     }
   }, [postProps, isUpdate]);
 
-  function onChange(ev) {
-    const {name, value} = ev.target;
-    setPost({...post, [name]: value});
+  function onChange(
+    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) {
+    const { name, value } = event.target;
+    setPost((current) => ({ ...current, [name]: value }));
     if (name === "content") {
-      setErrors(null)
+      setErrors(null);
     }
   }
 
-  const imageHandler = (e) => {
-    setFileName(e.target.files[0].name);
-    setImage(e.target.files[0]);
+  const imageHandler = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+    setFileName(file.name);
+    setImage(file);
     const reader = new FileReader();
     reader.onload = () => {
-      if (reader.readyState === 2) {
+      if (reader.readyState === 2 && typeof reader.result === "string") {
         setImagePreview(reader.result);
       }
     };
-    reader.readAsDataURL(e.target.files[0]);
+    reader.readAsDataURL(file);
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setLoading(true);
-    if (isUpdate) {
-      const id = postProps.id;
-      updatePost({id, post})
+  function handleApiError(error: unknown) {
+    const status = getApiStatus(error);
+    const fieldErrors = getApiFieldErrors(error);
+    if (status === 422 && fieldErrors.length > 0) {
+      setErrors(fieldErrors[0].message);
+    } else if (status === 403) {
+      setErrors(getApiErrorMessage(error, MESSAGES.error));
+      setTimeout(() => {
+        showToast("Você foi desconectado por motivos de segurança.", false);
+        void logout();
+      }, 3000);
+    } else if (status === 500) {
+      toggle();
+      toggleUpdated?.();
+      showToast(MESSAGES.error, false);
     } else {
-      savePost(post)
+      setErrors(getApiErrorMessage(error, MESSAGES.error));
     }
-  };
-
-  // UPDATE POST
-  const updatePost = (data: updatePostType) => {
-    function onSuccess(response: AxiosResponse) {
-      if (response.status === 200) {
-        if (image === null) {
-          if (removeImage) deleteImage(data.id)
-          toggle();
-          toggleUpdated();
-          setMessage(messages.get("messageUpdate"), true);
-        } else {
-          const id = data.id;
-          submitImage({image, id}, true)
-        }
-      }
-    }
-
-    function onError(err: AxiosError) {
-      switch (err.response.status) {
-        case 422:
-          setErrors(err.response.data.errors[0].message)
-          break;
-        case 403:
-          setErrors(err.response.data.message)
-          setTimeout(() => {
-            setMessage("Você foi desconectado por motivos de segurança.", false);
-            logout();
-          }, 3000);
-          break;
-        case 500:
-          setLoading(false);
-          toggle();
-          toggleUpdated();
-          setMessage(messages.get("messageError"), false)
-          break;
-      }
-      setLoading(false);
-    }
-
-    update({onError, onSuccess, data})
   }
 
-  // CREATE POST
-  const savePost = (data: Post) => {
-    window.scrollTo(0, 0);
-
-    function onSuccess(response: AxiosResponse) {
-      if (response.status === 201) {
-        if (image === null) {
-          setMessage(messages.get("messageCreate"), true);
-          toggle();
-        } else {
-          const id = response.data;
-          submitImage({image, id})
-        }
-      }
+  async function submitImage(id: number, updating: boolean) {
+    if (!image) {
+      return;
     }
-
-    function onError(err: AxiosError) {
-      switch (err.response.status) {
-        case 422:
-          setErrors(err.response.data.errors[0].message)
-          break;
-        case 500:
-          toggle();
-          setMessage(messages.get("messageError"), false);
-          break;
-        default:
-          setErrors(err.response.data.message)
-          break;
+    setLoadingText("Processando imagem");
+    const response = await uploadPostImage(id, image);
+    if (response.status === 201) {
+      toggle();
+      if (updating) {
+        toggleUpdated?.();
       }
-      setLoading(false);
+      showToast(updating ? MESSAGES.update : MESSAGES.create, true);
     }
-
-    createPost({onError, onSuccess, data})
   }
 
-  // DELETE POST IMAGE
-  const deleteImage = (data: number) => {
-    function onSuccess(response: AxiosResponse) {
-      if (response.status === 204) {
-        toggle();
-        toggleUpdated();
-        setMessage(messages.get("messageUpdate"), true);
-      }
-      setLoading(false);
-    }
-
-    deletePostImage({onSuccess, data})
-  };
-
-  // SAVE POST IMAGE
-  const submitImage = (data: uploadImageType, isUpdate = false) => {
-    setText("Processando imagem")
-
-    function onSuccess(response: AxiosResponse) {
-      if (response.status === 201) {
-        if (isUpdate) {
-          toggle();
-          toggleUpdated();
-          setMessage(messages.get("messageUpdate"), true);
-        } else {
-          toggle();
-          setMessage(messages.get("messageCreate"), true);
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setLoading(true);
+    try {
+      if (isUpdate) {
+        const id = postProps?.id;
+        if (id === undefined) {
+          throw new Error("Publicação sem id para edição.");
+        }
+        const response = await updatePost(id, post);
+        if (response.status === 200) {
+          if (image) {
+            await submitImage(id, true);
+          } else {
+            if (removeImage) {
+              await deletePostImage(id);
+            }
+            toggle();
+            toggleUpdated?.();
+            showToast(MESSAGES.update, true);
+          }
+        }
+      } else {
+        window.scrollTo(0, 0);
+        const response = await createPost(post);
+        if (response.status === 201) {
+          if (image) {
+            // Contrato atual da API: o corpo da resposta é o id criado.
+            await submitImage(Number(response.data), false);
+          } else {
+            showToast(MESSAGES.create, true);
+            toggle();
+          }
         }
       }
+    } catch (error) {
+      handleApiError(error);
+    } finally {
       setLoading(false);
     }
-
-    uploadImage({onSuccess, data});
   };
 
   return (
     <>
-      <Styled.Overlay onClick={() => toggle()}/>
-      <Styled.ContainerModal>
+      <Styled.Overlay onClick={toggle} />
+      <Styled.ContainerModal role="dialog" aria-modal="true">
         <Styled.Header>
-          {isUpdate ?
-            <TextComponent>Editar publicação</TextComponent>
-            :
-            <TextComponent>Criar publicação</TextComponent>
-          }
-          <Styled.HeaderBtn onClick={() => toggle()}>
-            <Styled.CloseIcon/>
+          <TextComponent>
+            {isUpdate ? "Editar publicação" : "Criar publicação"}
+          </TextComponent>
+          <Styled.HeaderBtn
+            type="button"
+            aria-label="Fechar"
+            onClick={toggle}
+          >
+            <Styled.CloseIcon />
           </Styled.HeaderBtn>
         </Styled.Header>
 
         <Styled.TopDiv>
           <Styled.UserDiv>
-            <Styled.AuthorImage src={user ? user.profilePictureURL : PeopleAvatar}/>
-            <TextComponent>@{user.username}</TextComponent>
+            <Styled.AuthorImage
+              src={user?.profilePictureURL ?? PeopleAvatar}
+              alt=""
+            />
+            <TextComponent>@{user?.username}</TextComponent>
           </Styled.UserDiv>
 
           <Styled.PostTopDiv>
-            <Styled.FormLabel>Título (opcional)</Styled.FormLabel>
+            <Styled.FormLabel htmlFor="post-title">
+              Título (opcional)
+            </Styled.FormLabel>
             <Styled.Inputs
+              id="post-title"
               type="text"
               name="title"
               value={post.title}
@@ -246,8 +210,11 @@ export const PostModal = ({toggle, isUpdate, postProps, toggleUpdated}: PostModa
               maxLength={50}
               onChange={onChange}
             />
-            <Styled.FormLabel>Descrição (opcional)</Styled.FormLabel>
+            <Styled.FormLabel htmlFor="post-description">
+              Descrição (opcional)
+            </Styled.FormLabel>
             <Styled.Inputs
+              id="post-description"
               name="description"
               type="text"
               value={post.description}
@@ -260,6 +227,7 @@ export const PostModal = ({toggle, isUpdate, postProps, toggleUpdated}: PostModa
 
         <Styled.PostForm onSubmit={handleSubmit}>
           <Styled.TextArea
+            aria-label="Conteúdo da publicação"
             placeholder="Começar publicação"
             name="content"
             value={post.content}
@@ -267,7 +235,9 @@ export const PostModal = ({toggle, isUpdate, postProps, toggleUpdated}: PostModa
             required
             maxLength={1500}
           />
-          <Styled.ErrorMessage>{errors}</Styled.ErrorMessage>
+          <Styled.ErrorMessage role={errors ? "alert" : undefined}>
+            {errors}
+          </Styled.ErrorMessage>
 
           {imagePreview && (
             <Styled.ImagePreviewDiv>
@@ -279,37 +249,39 @@ export const PostModal = ({toggle, isUpdate, postProps, toggleUpdated}: PostModa
                   setImage(null);
                 }}
               />
-              <Styled.ImagePreview src={imagePreview}/>
-              <TextComponent>{fileName.substring(0, 36) + "..."}</TextComponent>
+              <Styled.ImagePreview src={imagePreview} alt="" />
+              {fileName && (
+                <TextComponent>{`${fileName.substring(0, 36)}...`}</TextComponent>
+              )}
             </Styled.ImagePreviewDiv>
           )}
 
           <Styled.Footer>
-            <Styled.AddImageBtn>
-              <Styled.AddImage/>
+            <Styled.AddImageBtn type="button">
+              <Styled.AddImage aria-hidden="true" />
               Adicionar Imagem
               <Styled.AddImageInput
                 type="file"
                 accept="image/jpeg, image/png"
                 title="Clique para adicionar"
+                aria-label="Adicionar imagem"
                 onChange={imageHandler}
-                onClick={(e) => {
-                  let target = e.target as HTMLInputElement;
-                  target.value = null;
+                onClick={(event) => {
+                  event.currentTarget.value = "";
                 }}
               />
             </Styled.AddImageBtn>
 
-            {isLoading ?
-              <Styled.LoadingDiv>
-                <Styled.Loading/>
+            {isLoading ? (
+              <Styled.LoadingDiv aria-live="polite">
+                <Styled.Loading />
                 <Styled.LoadingText>{loadingText}</Styled.LoadingText>
               </Styled.LoadingDiv>
-              :
+            ) : (
               <Styled.InputButton type="submit">
                 {isUpdate ? "Salvar" : "Publicar"}
               </Styled.InputButton>
-            }
+            )}
           </Styled.Footer>
         </Styled.PostForm>
       </Styled.ContainerModal>

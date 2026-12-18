@@ -2,6 +2,15 @@ import styled, { css } from "styled-components";
 
 //assets
 import { IoMdKey } from "react-icons/io";
+import {
+  divInputStyles,
+  errorMessageStyles,
+  formButtonStyles,
+  formIconStyles,
+  formInputStyles,
+  formLabelStyles,
+} from "../../assets/styles/form-styles";
+
 
 export const ResetContainer = styled.div`
   ${({ theme }) => css`
@@ -56,59 +65,24 @@ ${({ theme }) => css`
 `;
 
 export const FormLabel = styled.label`
-  ${({ theme }) => css`
-    text-align: start;
-    margin-bottom: 0.8rem;
-    font-size: ${theme.font.sizes.small};
-    color: ${theme.colors.black};
-  `}
+  ${formLabelStyles}
 `;
 
-export const DivInput = styled.div<{hasError?: boolean, borderColor?: string}>`
-  ${({ theme, hasError, borderColor }) => css`
-    align-items: center;
-    display: flex;
-    background: ${theme.colors.white};
-    margin-bottom: 3rem;
-    padding: 1rem 1rem;
-    border: 0.2rem solid ${hasError? theme.colors.secondaryColor : borderColor};
-    border-radius: 5rem;
-    width: 100%;
-    height: 60%;
-  `}
+export const DivInput = styled.div<{
+  $hasError?: boolean;
+  $borderColor?: string;
+}>`
+  ${divInputStyles}
 `;
 
 export const PasswordIcon = styled(IoMdKey)`
-    height: 3rem;
-    width: 3rem;
-    margin-right: 1rem;
+  ${formIconStyles}
 `;
 
 export const FormInput = styled.input`
-${({ theme }) => css`
-    width: 100%;
-    height: 100%;
-    outline: none;
-    border: none;
-    color: ${theme.colors.black}
-    border-radius: 0 5rem 5rem 0;
-    font-size: 2rem;
-  `}
+  ${formInputStyles}
 `;
 
 export const FormButton = styled.button`
-${({ theme }) => css`
-    background: ${theme.colors.primaryColor};
-    padding: 1.6rem 0;
-    border: none;
-    border-radius: 5rem;
-    color: ${theme.colors.black};
-    font-size: 2rem;
-    cursor: pointer;
-
-    &:hover {
-        transition: all 0.2s ease-in-out;
-        background: ${theme.colors.primaryColor_II};
-    }
-  `}
+  ${formButtonStyles}
 `;

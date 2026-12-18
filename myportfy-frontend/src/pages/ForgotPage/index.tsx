@@ -1,4 +1,4 @@
-import React from 'react'
+import { useEffect } from 'react';
 
 // images
 import email from "../../assets/images/email.svg";
@@ -12,8 +12,10 @@ import {LogoDiv} from '../LoginPage/styles';
 import {Footer} from '../../components/Footer';
 
 export const ForgotPage = () => {
-  document.title = "Forgot | MyPortfy"
-  window.scrollTo(0, 0);
+  useEffect(() => {
+    document.title = "Forgot | MyPortfy";
+    window.scrollTo(0, 0);
+  }, []);
   return (
     <>
       <LogoDiv>

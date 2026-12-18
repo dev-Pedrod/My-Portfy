@@ -1,4 +1,3 @@
-import React from 'react'
 
 // assets
 import LogoMP from '../../assets/images/logo.svg';

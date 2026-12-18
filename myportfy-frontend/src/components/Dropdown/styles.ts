@@ -1,15 +1,15 @@
 import {Link} from "react-router-dom";
 import styled, {css} from "styled-components";
 
-export const Container = styled.div<{ isOpen: boolean }>`
-  ${({theme, isOpen}) => css`
-    opacity: ${isOpen ? "100%" : "0"};
+export const Container = styled.div<{ $isOpen: boolean }>`
+  ${({theme, $isOpen}) => css`
+    opacity: ${$isOpen ? "100%" : "0"};
     top: 6.5rem;
     transition: opacity 75ms linear, transform 75ms ease-out;
     z-index: 10;
     right: 0;
     box-sizing: border-box;
-    display: ${isOpen ? "flex" : "none"};;
+    display: ${$isOpen ? "flex" : "none"};;
     flex-direction: column;
     white-space: nowrap;
     height: 19.8rem;

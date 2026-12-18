@@ -1,4 +1,4 @@
-import React, {useState} from 'react'
+import { useEffect, useState } from 'react'
 
 // images
 import bugImage from "../../assets/images/Bug.svg";
@@ -17,7 +17,10 @@ import {TemplatesSection} from "../../components/Sections/TemplatesSection";
 import {homeData} from "./data";
 
 export const HomePage = () => {
-  document.title = "MyPortfy";
+  useEffect(() => {
+    document.title = "MyPortfy";
+    window.scrollTo(0, 0);
+  }, []);
   // Sidebars
   const [dropdown, setDropdown] = useState<boolean>(false);
   const [sidebar, setSidebar] = useState<boolean>(false);

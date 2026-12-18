@@ -1,153 +1,166 @@
-import {useState} from "react";
-import {useNavigate, useParams} from "react-router-dom";
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 
-// api
-import {resetPassword} from "../../service/user.service";
-
-// components
-import {PWDRequisite} from "../PWDRequisite";
-import {ErrorMessage, PWDRequisiteDiv} from "../SignupComponent/styles";
-
-// styles
+import { useToast } from "../../contexts/toast";
+import { resetPassword } from "../../service/user.service";
+import type { Password } from "../../types/user";
+import {
+  getApiErrorMessage,
+  getApiFieldErrors,
+  getApiStatus,
+} from "../../utils/api-error";
+import { PWDRequisite } from "../PWDRequisite";
+import { ErrorMessage, PWDRequisiteDiv } from "../SignupComponent/styles";
 import * as Styled from "./styles";
-
-// types
-import {Password} from "../../types/user";
-import {AxiosError, AxiosResponse} from "axios";
 
 export const UpdatePassword = () => {
   const navigate = useNavigate();
-  const {token} = useParams();
-  const [errors, setErrors] = useState(null);
+  const { token } = useParams();
+  const { showToast } = useToast();
+  const [errors, setErrors] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [data, setData] = useState<Password>({
     password: "",
     confirmPassword: "",
   });
+  const [pwdRequisite, setPWDRequisite] = useState(false);
+  const [checks, setChecks] = useState({
+    capsLetterCheck: false,
+    numberCheck: false,
+    pwdLengthCheck: false,
+    isValidPassword: false,
+  });
 
-  function onChange(ev) {
-    const {name, value} = ev.target;
-    setData({...data, [name]: value});
+  function onChange(event: ChangeEvent<HTMLInputElement>) {
+    const { name, value } = event.target;
+    setData({ ...data, [name]: value });
     setErrors(null);
   }
 
-  function onError(error: AxiosError) {
-    if (error.response.status === 422) {
-      setErrors(error.response.data.errors[0].message);
-    } else if (error.response.status !== 422 && error.response.status !== 200) {
-      setErrors(error.response.data.message);
-    }
-  }
-
-  function onSuccess(response: AxiosResponse) {
-    if (response.status === 200) {
-      navigate('/signin', {state: {message: 'Senha alterada com sucesso!'}})
-    }
-  }
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    resetPassword(token, {onError, onSuccess, data})
+  const handleOnKeyUp = (event: { currentTarget: HTMLInputElement }) => {
+    const { value } = event.currentTarget;
+    const capsLetterCheck = /[A-Z]/.test(value);
+    const numberCheck = /[0-9]/.test(value);
+    const pwdLengthCheck = value.length >= 8;
+    setChecks({
+      capsLetterCheck,
+      numberCheck,
+      pwdLengthCheck,
+      isValidPassword: capsLetterCheck && numberCheck && pwdLengthCheck,
+    });
   };
 
-// Password strength checker
-const [pwdRequisite, setPWDRequisite] = useState(false);
-const [checks, setChecks] = useState({
-  capsLetterCheck: false,
-  numberCheck: false,
-  pwdLengthCheck: false,
-  isValidPassword: false,
-});
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!token) {
+      setErrors("Link de recuperação inválido ou expirado.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await resetPassword(token, data);
+      showToast("Senha alterada com sucesso!", true);
+      navigate("/signin");
+    } catch (resetError) {
+      const fieldErrors = getApiFieldErrors(resetError);
+      setErrors(
+        getApiStatus(resetError) === 422 && fieldErrors.length > 0
+          ? fieldErrors[0].message
+          : getApiErrorMessage(resetError, "Ops! Houve um problema ao alterar a senha."),
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-const handleOnKeyUp = (e) => {
-  const {value} = e.target;
-  const capsLetterCheck = /[A-Z]/.test(value);
-  const numberCheck = /[0-9]/.test(value);
-  const pwdLengthCheck = value.length >= 8;
-  const isValidPassword = capsLetterCheck && numberCheck && pwdLengthCheck;
-  setChecks({
-    capsLetterCheck,
-    numberCheck,
-    pwdLengthCheck,
-    isValidPassword,
-  });
-};
-
-return (
-  <Styled.ResetContainer>
-    <Styled.FormWrap>
-      <Styled.FormContent>
-        <Styled.Form onSubmit={handleSubmit}>
-          <Styled.FormH1>Crie uma nova senha</Styled.FormH1>
-          <Styled.FormLabel htmlFor="password">Senha</Styled.FormLabel>
-          <Styled.DivInput
-            hasError={errors != null}
-            borderColor={
-              checks.isValidPassword
-                ? `green`
-                : data.password !== "" ? `#dc143c` : `#000000`
-            }>
-            <Styled.PasswordIcon/>
-            <Styled.FormInput
-              type="password"
-              required
-              minLength={8}
-              maxLength={32}
-              name="password"
-              placeholder="Senha"
-              onChange={onChange}
-              onKeyUp={handleOnKeyUp}
-              onBlur={() => {
-                setPWDRequisite(false)
-              }}
-              onFocus={() => {
-                setPWDRequisite(true)
-              }}
-            />
-          </Styled.DivInput>
-
-          <PWDRequisiteDiv>
-            {pwdRequisite ? (
-              <PWDRequisite
-                capsLetterFlag={checks.capsLetterCheck}
-                numberFlag={checks.numberCheck}
-                lengthFlag={checks.pwdLengthCheck}
+  return (
+    <Styled.ResetContainer>
+      <Styled.FormWrap>
+        <Styled.FormContent>
+          <Styled.Form onSubmit={handleSubmit}>
+            <Styled.FormH1>Crie uma nova senha</Styled.FormH1>
+            <Styled.FormLabel htmlFor="password">Senha</Styled.FormLabel>
+            <Styled.DivInput
+              $hasError={errors != null}
+              $borderColor={
+                checks.isValidPassword
+                  ? "#0E7A4F"
+                  : data.password !== ""
+                    ? "#DC143C"
+                    : undefined
+              }
+            >
+              <Styled.PasswordIcon aria-hidden="true" />
+              <Styled.FormInput
+                id="password"
+                type="password"
+                required
+                minLength={8}
+                maxLength={32}
+                name="password"
+                autoComplete="new-password"
+                placeholder="Senha"
+                value={data.password}
+                onChange={onChange}
+                onKeyUp={handleOnKeyUp}
+                onBlur={() => setPWDRequisite(false)}
+                onFocus={() => setPWDRequisite(true)}
               />
-            ) : null}
-          </PWDRequisiteDiv>
+            </Styled.DivInput>
 
-          <Styled.FormLabel htmlFor="password">
-            Confirme a senha
-          </Styled.FormLabel>
-          <Styled.DivInput
-            hasError={errors != null}
-            borderColor={
-              checks.isValidPassword &&
-              data.password === data.confirmPassword
-                ? `green`
-                : data.confirmPassword !== ""
-                  ? `#dc143c`
-                  : `#000000`
-            }
-          >
-            <Styled.PasswordIcon/>
-            <Styled.FormInput
-              type="password"
-              placeholder="Senha"
-              name="confirmPassword"
-              required
-              minLength={8}
-              maxLength={32}
-              onChange={onChange}
-            />
-          </Styled.DivInput>
+            <PWDRequisiteDiv>
+              {pwdRequisite && (
+                <PWDRequisite
+                  capsLetterFlag={checks.capsLetterCheck}
+                  numberFlag={checks.numberCheck}
+                  lengthFlag={checks.pwdLengthCheck}
+                />
+              )}
+            </PWDRequisiteDiv>
 
-          <ErrorMessage>{errors}</ErrorMessage>
+            <Styled.FormLabel htmlFor="confirmPassword">
+              Confirme a senha
+            </Styled.FormLabel>
+            <Styled.DivInput
+              $hasError={errors != null}
+              $borderColor={
+                checks.isValidPassword &&
+                data.password === data.confirmPassword
+                  ? "#0E7A4F"
+                  : data.confirmPassword !== ""
+                    ? "#DC143C"
+                    : undefined
+              }
+            >
+              <Styled.PasswordIcon aria-hidden="true" />
+              <Styled.FormInput
+                id="confirmPassword"
+                type="password"
+                placeholder="Senha"
+                name="confirmPassword"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                maxLength={32}
+                value={data.confirmPassword}
+                onChange={onChange}
+              />
+            </Styled.DivInput>
 
-          <Styled.FormButton type="submit">Enviar</Styled.FormButton>
-        </Styled.Form>
-      </Styled.FormContent>
-    </Styled.FormWrap>
-  </Styled.ResetContainer>
-);
-}
-;
+            <ErrorMessage role={errors ? "alert" : undefined}>
+              {errors}
+            </ErrorMessage>
+
+            <Styled.FormButton
+              type="submit"
+              disabled={submitting}
+              aria-busy={submitting || undefined}
+            >
+              {submitting ? "Enviando..." : "Enviar"}
+            </Styled.FormButton>
+          </Styled.Form>
+        </Styled.FormContent>
+      </Styled.FormWrap>
+    </Styled.ResetContainer>
+  );
+};

@@ -16,15 +16,15 @@ import {Button} from "../Button";
 import * as Styled from "./styles";
 
 type NavbarProps = {
-  toggle: Function;
+  toggle: () => void;
   isOpen: boolean;
-  showSidebar: Function;
+  showSidebar: () => void;
 }
 
 export const Navbar = ({ toggle, isOpen, showSidebar }: NavbarProps) => {
   const { logout, user } = useContext(AuthContext);
   const handleLogout = () => {
-    logout();
+    void logout();
   };
 
   return (
@@ -34,13 +34,13 @@ export const Navbar = ({ toggle, isOpen, showSidebar }: NavbarProps) => {
           <LogoLink link="/" text="My Portfy" srcImg={LogoMP}/>
 
           <Styled.ProfileDiv>
-            <Styled.ProfileMobile src={user? user.profilePictureURL : PeopleAvatar}/>
+            <Styled.ProfileMobile src={user?.profilePictureURL ?? PeopleAvatar} alt="" />
           </Styled.ProfileDiv>
 
           <Styled.NavSearch>
             <Styled.SearchDiv>
               <Styled.IconSearch type="submit" />
-              <Styled.Search placeholder="Pesquisar" />
+              <Styled.Search placeholder="Pesquisar" aria-label="Pesquisar" />
             </Styled.SearchDiv>
           </Styled.NavSearch>
 
@@ -74,7 +74,7 @@ export const Navbar = ({ toggle, isOpen, showSidebar }: NavbarProps) => {
             </Styled.NavLinks>
           </Styled.NavMenuIcons>
 
-          <Styled.NavMenuIcons display={true}>
+          <Styled.NavMenuIcons $display>
 
             <Styled.MobileIcon onClick={() => showSidebar()}>
               <Styled.FaBarsI />
@@ -83,10 +83,10 @@ export const Navbar = ({ toggle, isOpen, showSidebar }: NavbarProps) => {
             {user ? (
               <Styled.ProfileButton onClick={() => toggle()}>
               <Styled.DivItens>
-                <Styled.ProfileI src={user? user.profilePictureURL : PeopleAvatar}/>
+                <Styled.ProfileI src={user?.profilePictureURL ?? PeopleAvatar} alt="" />
               </Styled.DivItens>
               <Styled.NavP>{user.username}</Styled.NavP>
-              <Dropdown toggle={toggle} isOpen={isOpen} logout={handleLogout}/>
+              <Dropdown toggle={toggle} isOpen={isOpen} logout={handleLogout} username={user.username} />
               </Styled.ProfileButton> ) : (
 
             <Styled.NavBtn>

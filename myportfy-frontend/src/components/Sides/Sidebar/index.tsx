@@ -1,5 +1,4 @@
-import React from "react";
-import { useContext } from "react";
+import { useContext, type MouseEvent } from "react";
 
 // context
 import { AuthContext } from "../../../contexts/auth";
@@ -10,16 +9,21 @@ import {Button} from "../../Button";
 // styles
 import * as Styled from "./styles";
 
-export const Sidebar = ({ isOpen, toggle }) => {
+type SidebarProps = {
+  isOpen: boolean;
+  toggle: () => void;
+};
+
+export const Sidebar = ({ isOpen, toggle }: SidebarProps) => {
   const { logout, user } = useContext(AuthContext);
 
-  const handleLogout = (e: React.MouseEvent<HTMLElement>) => {
+  const handleLogout = (e: MouseEvent<HTMLElement>) => {
     e.preventDefault();
-    logout();
+    void logout();
   };
 
   return (
-    <Styled.SidebarContainer isOpen={isOpen} onClick={toggle}>
+    <Styled.SidebarContainer $isOpen={isOpen} onClick={toggle}>
       <Styled.Icon onClick={toggle}>
         <Styled.CloseIcon />
       </Styled.Icon>

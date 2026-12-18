@@ -13,13 +13,3 @@ export type Post = {
   imageURL?: string;
   categories?: Array<Category>;
 }
-
-export type uploadImageType = {
-  id: number;
-  image: string | Blob
-}
-
-export type updatePostType = {
-  id: number;
-  post: Post
-}

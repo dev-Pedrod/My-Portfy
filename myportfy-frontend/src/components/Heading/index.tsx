@@ -20,10 +20,10 @@ export const Heading = ({
 }: HeadingProps) => {
   return (
     <Styled.Title
-      colorDark={colorDark}
+       $colorDark={colorDark}
       as={as}
-      size={size}
-      uppercase={uppercase}
+       $size={size}
+       $uppercase={uppercase}
     >
       {children}
     </Styled.Title>

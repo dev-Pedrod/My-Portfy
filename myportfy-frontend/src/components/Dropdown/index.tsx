@@ -1,4 +1,4 @@
-import React from "react";
+import { useEffect } from "react";
 
 // icons
 import {IoPersonCircleOutline} from "react-icons/io5";
@@ -10,21 +10,33 @@ import {CgLogOut} from "react-icons/cg";
 import * as Styled from "./styles";
 
 type DropdownProps = {
-  toggle: Function;
+  toggle: () => void;
   isOpen: boolean;
-  logout: Function;
+  logout: () => void;
+  username?: string;
 }
 
-export const Dropdown = ({toggle, isOpen, logout}: DropdownProps) => {
-  document.addEventListener("mouseup", function (e: MouseEvent) {
-    let modal = document.getElementById("dropdown");
-    if (e.target instanceof HTMLElement && modal !== null && !modal.contains(e.target) && isOpen) {
-      toggle();
+export const Dropdown = ({toggle, isOpen, logout, username}: DropdownProps) => {
+  useEffect(() => {
+    if (!isOpen) {
+      return;
     }
-  })
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      const modal = document.getElementById("dropdown");
+      if (
+        event.target instanceof HTMLElement &&
+        modal !== null &&
+        !modal.contains(event.target)
+      ) {
+        toggle();
+      }
+    };
+    document.addEventListener("mouseup", closeOnOutsideClick);
+    return () => document.removeEventListener("mouseup", closeOnOutsideClick);
+  }, [isOpen, toggle]);
 
   return (
-    <Styled.Container isOpen={isOpen} onClick={() => toggle()} id='dropdown'>
+    <Styled.Container $isOpen={isOpen} onClick={() => toggle()} id='dropdown'>
       <Styled.DivArrow/>
       <Styled.DivWrap>
         <Styled.LinkOptions to={"#"}>
@@ -38,7 +50,7 @@ export const Dropdown = ({toggle, isOpen, logout}: DropdownProps) => {
           </Styled.DivOptions>
         </Styled.LinkOptions>
 
-        <Styled.LinkOptions to={"#"}>
+        <Styled.LinkOptions to={username ? `/${username}` : "#"}>
           <Styled.DivOptions>
             <Styled.DivIcon>
               <RiFileList2Line/>

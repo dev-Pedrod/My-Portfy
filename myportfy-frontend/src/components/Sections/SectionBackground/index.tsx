@@ -14,7 +14,7 @@ type SectionBackgroundProps = {
 
 export const SectionBackground = ({children, id, background = false}: SectionBackgroundProps) => {
   return (
-    <Styled.Container background={background}>
+    <Styled.Container $background={background}>
       <SectionContainer id={id}>{children}</SectionContainer>
     </Styled.Container>
   );

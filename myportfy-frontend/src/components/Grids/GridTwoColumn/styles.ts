@@ -4,18 +4,18 @@ import styled, {css} from "styled-components";
 import {Title} from "../../Heading/styles";
 import {Container as Text} from "../../TextComponent/styles";
 
-export const Container = styled.div<{ imgStart: boolean }>`
-  ${({theme, imgStart}) => css`
+export const Container = styled.div<{ $imgStart: boolean }>`
+  ${({theme, $imgStart}) => css`
     display: grid;
     grid-template-columns: minmax(auto, 1fr);
     align-items: center;
     cursor: default;
     justify-content: center;
     gap: ${theme.spacings.large};
-    grid-template-areas: ${imgStart ? `'col2 col1'` : `'col1 col2'`};
+    grid-template-areas: ${$imgStart ? `'col2 col1'` : `'col1 col2'`};
 
     @media ${theme.media.lteMedium} {
-      grid-template-areas: ${imgStart ? `'col1 col1' 'col2 col2'` : `'col2 col2' 'col1 col1'`};
+      grid-template-areas: ${$imgStart ? `'col1 col1' 'col2 col2'` : `'col2 col2' 'col1 col1'`};
       text-align: center;
     }
 
@@ -61,12 +61,12 @@ export const Column2Wrapper = styled.div`
   height: 100%;
 `;
 
-export const Image = styled.img<{ displayNone: boolean }>`
-  ${({theme, displayNone}) => css`
+export const Image = styled.img<{ $displayNone: boolean }>`
+  ${({theme, $displayNone}) => css`
     width: 90%;
 
     @media ${theme.media.lteMedium} {
-      display: ${displayNone && 'none'};
+      display: ${$displayNone && 'none'};
     }
   `}
 `;

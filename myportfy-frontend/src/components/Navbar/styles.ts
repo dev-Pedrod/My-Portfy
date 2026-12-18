@@ -16,7 +16,8 @@ export const Nav = styled.nav`
     display: flex;
     justify-content: center;
     align-items: center;
-    border-bottom: .1rem solid ${theme.colors.Gray};
+    border-bottom: .1rem solid ${theme.colors.border};
+    box-shadow: ${theme.shadows.card};
     position: sticky;
     z-index: 10;
     top: 0;
@@ -99,12 +100,21 @@ export const NavSearch = styled.form`
 `;
 
 export const SearchDiv = styled.div`
-  display: flex;
-  align-items: center;
-  height: 40%;
-  justify-content: center;
-  border-radius: 5rem;
-  border: 0.2rem solid;
+  ${({ theme }) => css`
+    display: flex;
+    align-items: center;
+    height: 40%;
+    justify-content: center;
+    border-radius: ${theme.radii.pill};
+    border: 0.2rem solid ${theme.colors.border};
+    background: ${theme.colors.surface};
+    transition: ${theme.transitions.fast};
+
+    &:focus-within {
+      border-color: ${theme.colors.mintDark};
+      box-shadow: ${theme.shadows.focus};
+    }
+  `}
 `;
 
 export const IconSearch = styled(FaSearch)`
@@ -133,8 +143,20 @@ ${({ theme }) => css`
     font-weight: ${theme.font.weight.medium};
     font-size: ${theme.font.sizes.small};
     padding: ${theme.spacings.small};
-    color: ${theme.colors.black};
+    color: ${theme.colors.navy};
     position: relative;
+    border-radius: ${theme.radii.medium};
+    transition: ${theme.transitions.fast};
+
+    &:hover {
+      color: ${theme.colors.mintDark};
+      background: ${theme.colors.mintSoft};
+    }
+
+    &:focus-visible {
+      outline: .3rem solid ${theme.colors.focusRing};
+      outline-offset: -.3rem;
+    }
   `}
 `;
 
@@ -239,8 +261,8 @@ export const CreateI = styled(IoIosAddCircle)`
   `}
 `;
 
-export const NavMenuIcons = styled.ul<{display?: boolean}>`
-  ${({ theme, display }) => css`
+export const NavMenuIcons = styled.ul<{$display?: boolean}>`
+  ${({ theme, $display }) => css`
       justify-content: space-between;
       display: flex;
       margin-left: -1rem;
@@ -249,7 +271,7 @@ export const NavMenuIcons = styled.ul<{display?: boolean}>`
       font-size: 1.3rem;
 
     @media ${theme.media.lteMedium} {
-      display: ${display ? 'flex' : 'none'};
+      display: ${$display ? 'flex' : 'none'};
     }
   `}
 `;

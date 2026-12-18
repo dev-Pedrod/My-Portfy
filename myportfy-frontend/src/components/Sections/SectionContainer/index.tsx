@@ -5,7 +5,7 @@ import * as Styled from './styles';
 
 type SectionProps = {
   children: React.ReactNode;
-  id: string;
+  id?: string;
 }
 
 export const SectionContainer = ({children, id}: SectionProps) => {

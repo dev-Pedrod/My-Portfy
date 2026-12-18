@@ -9,3 +9,16 @@ export const Line = styled.hr`
     background-color: ${theme.colors.Gray};
   `}
 `;
+
+export const FeedMessage = styled.p`
+  ${({ theme }) => css`
+    margin: 2rem 0;
+    padding: 2rem;
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: ${theme.radii.medium};
+    background: ${theme.colors.surface};
+    color: ${theme.colors.textMuted};
+    font-size: ${theme.font.sizes.xsmall};
+    text-align: center;
+  `}
+`;

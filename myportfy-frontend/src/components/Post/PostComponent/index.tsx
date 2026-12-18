@@ -1,38 +1,26 @@
-import {useContext, useState} from "react";
-import {AxiosError, AxiosResponse} from "axios";
+import { useContext, useEffect, useState } from "react";
+import { BsThreeDotsVertical, BsTrashFill } from "react-icons/bs";
+import { MdEdit, MdReport } from "react-icons/md";
 
-// assets
-import {BsThreeDotsVertical, BsTrashFill} from "react-icons/bs";
-import {MdEdit, MdReport} from "react-icons/md";
-
-// api
-import {deletePost} from "../../../service/post.service";
-
-// context
-import {AuthContext} from "../../../contexts/auth";
-
-// utils
-import {timeDifference} from "../../../utils/time-difference";
-import {setMessage} from "../../../utils/set-message";
-
-// components
-import {ConfirmAction} from "../../ConfirmAction";
-import {PostModal} from "../PostModal";
-
-// styles
+import { AuthContext } from "../../../contexts/auth";
+import { useToast } from "../../../contexts/toast";
+import { deletePost } from "../../../service/post.service";
+import type { Post as PostType } from "../../../types/post";
+import { getApiErrorMessage, getApiStatus } from "../../../utils/api-error";
+import { timeDifference } from "../../../utils/time-difference";
+import { ConfirmAction } from "../../ConfirmAction";
+import { PostModal } from "../PostModal";
 import * as Styled from "./styles";
-
-// types
-import {Post as PostType} from "../../../types/post";
 
 type PostProps = {
   props: PostType;
-  toggleUpdated: Function;
-}
+  toggleUpdated: () => void;
+};
 
-export const Post = ({props, toggleUpdated}: PostProps) => {
-  const {logout, user} = useContext(AuthContext);
-  const [error, setError] = useState(null);
+export const Post = ({ props, toggleUpdated }: PostProps) => {
+  const { logout, user } = useContext(AuthContext);
+  const { showToast } = useToast();
+  const [error, setError] = useState<string | null>(null);
   const [showOptions, setShowOptions] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [showUpdate, setShowUpdate] = useState(false);
@@ -40,185 +28,191 @@ export const Post = ({props, toggleUpdated}: PostProps) => {
   const [isLiked, setLike] = useState(false);
   const [isDeleted, setDeleted] = useState(false);
 
-  const toggleOptions = () => {
-    setShowOptions(!showOptions);
+  const isAuthor = user?.id !== undefined && user.id === props.author?.id;
+
+  useEffect(() => {
+    if (!showOptions) {
+      return;
+    }
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      const options = document.getElementById("options");
+      if (
+        event.target instanceof HTMLElement &&
+        options !== null &&
+        !options.contains(event.target)
+      ) {
+        setShowOptions(false);
+      }
+    };
+    document.addEventListener("mouseup", closeOnOutsideClick);
+    return () => document.removeEventListener("mouseup", closeOnOutsideClick);
+  }, [showOptions]);
+
+  const handleDelete = async () => {
+    if (props.id === undefined) {
+      return;
+    }
+    try {
+      const response = await deletePost(props.id);
+      if (response.status === 204) {
+        setDeleted(true);
+        setShowDelete(false);
+        showToast("Publicação removida.", true);
+      }
+    } catch (deleteError) {
+      setError(
+        getApiErrorMessage(deleteError, "Ops! Não foi possível excluir a publicação."),
+      );
+      if (getApiStatus(deleteError) === 403) {
+        setTimeout(() => {
+          showToast("Você foi desconectado por motivos de segurança.", false);
+          void logout();
+        }, 3000);
+      }
+    }
   };
 
-  const toggleDeleted = () => {
-    setDeleted(!isDeleted)
+  if (isDeleted) {
+    return (
+      <Styled.Container>
+        <Styled.PostContent>
+          <Styled.H2>Publicação removida</Styled.H2>
+          <Styled.Texts>Essa publicação foi deletada.</Styled.Texts>
+        </Styled.PostContent>
+      </Styled.Container>
+    );
   }
-
-  const toggleDelete = () => {
-    setShowDelete(!showDelete)
-    setError(null)
-  }
-
-  const toggleUpdate = () => {
-    setShowUpdate(!showUpdate)
-  }
-
-  const toggleBtn = () => {
-    setShowMore((prevState) => !prevState);
-  };
-
-  const onError = (error: AxiosError) => {
-    if (error.response.status === 403) {
-      setError(error.response.data.message)
-      setTimeout(() => {
-        setMessage("Você foi desconectado por motivos de segurança.", false);
-        logout();
-      }, 3000);
-    } else if (error.response.status !== 204) {
-      setError(error.response.data.message)
-    }
-  }
-
-  const onSuccess = (response: AxiosResponse) => {
-    if (response.status === 204) {
-      toggleDeleted();
-      toggleDelete();
-    }
-  }
-
-  const handleDelete = () => {
-    let data = props.id
-    deletePost({onError, onSuccess, data})
-  };
-
-  document.addEventListener("mouseup", function (e: MouseEvent) {
-    let options = document.getElementById("options");
-    if (e.target instanceof HTMLElement && options !== null && !options.contains(e.target) && showOptions) {
-      toggleOptions();
-    }
-  })
 
   return (
     <>
       {showDelete && (
         <ConfirmAction
           isOpen={showDelete}
-          toggle={toggleDelete}
+          toggle={() => {
+            setShowDelete(false);
+            setError(null);
+          }}
           actionTitle="Você está prestes a deletar essa publicação"
           confirmAction={handleDelete}
-          errors={error}/>)}
-      {isDeleted ? (
-        <>
+          errors={error}
+        />
+      )}
+      <Styled.Container>
+        {showUpdate && (
+          <PostModal
+            toggle={() => setShowUpdate(false)}
+            isUpdate={true}
+            postProps={props}
+            toggleUpdated={toggleUpdated}
+          />
+        )}
 
-          {/* ------ Deleted post ------ */}
-          <Styled.Container>
-            <Styled.PostContent>
-              <Styled.H2>Publicação removida</Styled.H2>
-              <Styled.Texts>Essa publicação foi deletada.</Styled.Texts>
-            </Styled.PostContent>
-          </Styled.Container>
-        </>
-      ) : (
-        <>
-          <Styled.Container>
-            {/* ------ Update post ------ */}
-            {showUpdate && (
-              <PostModal
-                toggle={toggleUpdate}
-                isUpdate={true}
-                postProps={props}
-                toggleUpdated={toggleUpdated}
-              />
+        <Styled.Header>
+          <Styled.AuthorImage
+            src={props.author?.profilePictureURL}
+            alt={props.author ? `Foto de ${props.author.fullName}` : ""}
+          />
+          <Styled.AuthorContentDiv>
+            <Styled.H2 $capitalize>@{props.author?.username}</Styled.H2>
+            <Styled.Texts $fontSmall $capitalize>
+              {props.author?.fullName}
+              {isAuthor && " • Você"}
+            </Styled.Texts>
+            {props.updatedAt && (
+              <>
+                <Styled.PencilIcon aria-hidden="true" />
+                <Styled.EditSpan>• Editado</Styled.EditSpan>
+              </>
             )}
+          </Styled.AuthorContentDiv>
 
-            {/* ------ Current post ------ */}
-            <Styled.Header>
-              <Styled.AuthorImage src={props.author.profilePictureURL}/>
-              <Styled.AuthorContentDiv>
-                <Styled.H2 capitalize={true}>
-                  @{props.author.username}
-                </Styled.H2>
-                <Styled.Texts fontSmall={true} capitalize={true}>
-                  {props.author.fullName}
-                  {user.id === props.author.id && " • Você"}
-                </Styled.Texts>
-                {props.updatedAt &&
-                  <>
-                    <Styled.PencilIcon/>
-                    <Styled.EditSpan>• Editado</Styled.EditSpan>
-                  </>
-                }
-              </Styled.AuthorContentDiv>
+          <Styled.PostOptionsDiv
+            onClick={() => setShowOptions((value) => !value)}
+          >
+            <BsThreeDotsVertical aria-hidden="true" />
+            <Styled.PostOptionsWrapper $isOpen={showOptions} id="options">
+              <Styled.DivOptions>
+                <Styled.DivIcon>
+                  <MdReport aria-hidden="true" />
+                </Styled.DivIcon>
+                <Styled.DivText>Denunciar</Styled.DivText>
+              </Styled.DivOptions>
 
-              <Styled.PostOptionsDiv onClick={toggleOptions}>
-                <BsThreeDotsVertical/>
-                <Styled.PostOptionsWrapper isOpen={showOptions} id="options">
+              {isAuthor && (
+                <>
                   <Styled.DivOptions>
                     <Styled.DivIcon>
-                      <MdReport/>
+                      <MdEdit aria-hidden="true" />
                     </Styled.DivIcon>
-                    <Styled.DivText>Denunciar</Styled.DivText>
+                    <Styled.DivText onClick={() => setShowUpdate(true)}>
+                      Editar
+                    </Styled.DivText>
                   </Styled.DivOptions>
 
-                  {user.id === props.author.id && (
-                    <>
-                      <Styled.DivOptions>
-                        <Styled.DivIcon>
-                          <MdEdit/>
-                        </Styled.DivIcon>
-                        <Styled.DivText onClick={toggleUpdate}>
-                          Editar
-                        </Styled.DivText>
-                      </Styled.DivOptions>
-
-                      <Styled.DivOptions>
-                        <Styled.DivIcon>
-                          <BsTrashFill/>
-                        </Styled.DivIcon>
-                        <Styled.DivText onClick={() => {
-                          setShowDelete(true)
-                        }}>
-                          Excluir
-                        </Styled.DivText>
-                      </Styled.DivOptions>
-                    </>
-                  )}
-                </Styled.PostOptionsWrapper>
-              </Styled.PostOptionsDiv>
-            </Styled.Header>
-
-            <Styled.PostContent>
-              {props.title && (
-                <Styled.H2 margin={true} capitalize={true}>
-                  {props.title}
-                </Styled.H2>
+                  <Styled.DivOptions>
+                    <Styled.DivIcon>
+                      <BsTrashFill aria-hidden="true" />
+                    </Styled.DivIcon>
+                    <Styled.DivText onClick={() => setShowDelete(true)}>
+                      Excluir
+                    </Styled.DivText>
+                  </Styled.DivOptions>
+                </>
               )}
+            </Styled.PostOptionsWrapper>
+          </Styled.PostOptionsDiv>
+        </Styled.Header>
 
-              <Styled.Texts>
-                {showMore
-                  ? props.content
-                  : props.content.substring(0, 99) + "..."}
-                {props.content.length > 99 && (
-                  <Styled.ShowMore onClick={toggleBtn}>
-                    {!showMore ? "Ver mais" : "Ocultar"}
-                  </Styled.ShowMore>
-                )}
-              </Styled.Texts>
+        <Styled.PostContent>
+          {props.title && (
+            <Styled.H2 $margin $capitalize>
+              {props.title}
+            </Styled.H2>
+          )}
 
-            </Styled.PostContent>
-
-            {props.imageURL && (
-              <Styled.ImageDiv>
-                <Styled.PostImage src={props.imageURL}/>
-              </Styled.ImageDiv>
+          <Styled.Texts>
+            {showMore
+              ? props.content
+              : `${props.content.substring(0, 99)}...`}
+            {props.content.length > 99 && (
+              <Styled.ShowMore
+                type="button"
+                onClick={() => setShowMore((value) => !value)}
+              >
+                {!showMore ? "Ver mais" : "Ocultar"}
+              </Styled.ShowMore>
             )}
+          </Styled.Texts>
+        </Styled.PostContent>
 
-            <Styled.BottomDiv>
-              <Styled.BoostDiv onClick={() => setLike(!isLiked)}>
-                {isLiked ? <Styled.LightningFill/> : <Styled.Lightning/>}
-              </Styled.BoostDiv>
+        {props.imageURL && (
+          <Styled.ImageDiv>
+            <Styled.PostImage src={props.imageURL} alt="" />
+          </Styled.ImageDiv>
+        )}
 
-              <Styled.Texts fontSmall={true}>
-                {timeDifference(props.createdAt)}
-              </Styled.Texts>
-            </Styled.BottomDiv>
-          </Styled.Container>
-        </>
-      )}
+        <Styled.BottomDiv>
+          <Styled.BoostDiv
+            role="button"
+            tabIndex={0}
+            aria-pressed={isLiked}
+            aria-label="Impulsionar publicação"
+            onClick={() => setLike((value) => !value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                setLike((value) => !value);
+              }
+            }}
+          >
+            {isLiked ? <Styled.LightningFill /> : <Styled.Lightning />}
+          </Styled.BoostDiv>
+
+          <Styled.Texts $fontSmall>
+            {props.createdAt ? timeDifference(props.createdAt) : ""}
+          </Styled.Texts>
+        </Styled.BottomDiv>
+      </Styled.Container>
     </>
   );
 };

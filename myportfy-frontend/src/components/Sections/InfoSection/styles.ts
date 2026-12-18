@@ -44,7 +44,7 @@ export const InfoWrapper = styled.div`
 
 export const TopLine = styled.p`
   ${({theme}) => css`
-    color: ${theme.colors.primaryColor_II};
+    color: ${theme.colors.mintDark};
     font-weight: ${theme.font.weight.bold};
     line-height: 1.6rem;
     letter-spacing: 0.1rem;

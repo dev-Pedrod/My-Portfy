@@ -5,16 +5,16 @@ import styled, {css} from 'styled-components';
 import {BsGear} from "react-icons/bs";
 import {FaBars} from "react-icons/fa";
 
-export const Nav = styled.nav<{background: string, border: boolean, shadow: boolean}>`
-  ${({background, border, shadow}) => css`
-    background: ${background};
+export const Nav = styled.nav<{$background: string, $border: boolean, $shadow: boolean}>`
+  ${({$background, $border, $shadow}) => css`
+    background: ${$background};
     height: 6rem;
     display: flex;
     justify-content: center;
     align-items: center;
     font-size: 1rem;
-    border-bottom: ${border && '1px solid #e5e5e5'};
-    box-shadow: ${shadow ? '0 2px 4px rgb(0 0 0 / 10%)' : 'none'};
+    border-bottom: ${$border && '1px solid #e5e5e5'};
+    box-shadow: ${$shadow ? '0 2px 4px rgb(0 0 0 / 10%)' : 'none'};
     position: sticky;
     top: 0;
     z-index: 10;
@@ -25,10 +25,10 @@ export const Nav = styled.nav<{background: string, border: boolean, shadow: bool
   `}
 `;
 
-export const NavbarContainer = styled.div<{justifyContent: string}>`
-  ${({justifyContent}) => css`
+export const NavbarContainer = styled.div<{$justifyContent: string}>`
+  ${({$justifyContent}) => css`
     display: flex;
-    justify-content: ${justifyContent};
+    justify-content: ${$justifyContent};
     height: 6rem;
     z-index: 1;
     width: 100%;
@@ -42,13 +42,13 @@ export const NavbarContainer = styled.div<{justifyContent: string}>`
   `}
 `;
 
-export const Logo = styled.p<{textColor: string, logoSize: string, fontFamily: string, logoBold:boolean, logoItalic: boolean}>`
-  ${({theme, textColor, logoSize, fontFamily, logoBold, logoItalic}) => css`
-    font-family: ${fontFamily ? fontFamily : theme.font.family.default};
-    color: ${textColor};
-    font-size: ${logoSize};
-    font-weight: ${logoBold && '700'};
-    font-style: ${logoItalic && 'italic'};
+export const Logo = styled.p<{$textColor: string, $logoSize: string, $fontFamily: string, $logoBold:boolean, $logoItalic: boolean}>`
+  ${({theme, $textColor, $logoSize, $fontFamily, $logoBold, $logoItalic}) => css`
+    font-family: ${$fontFamily ? $fontFamily : theme.font.family.default};
+    color: ${$textColor};
+    font-size: ${$logoSize};
+    font-weight: ${$logoBold && '700'};
+    font-style: ${$logoItalic && 'italic'};
     letter-spacing: .2rem;
     padding: 0 3rem;
     align-items: center;
@@ -61,13 +61,13 @@ export const Logo = styled.p<{textColor: string, logoSize: string, fontFamily: s
   `}
 `;
 
-export const LogoDiv = styled.div<{height: string}>`
-  ${({theme, height}) => css`
+export const LogoDiv = styled.div<{$height: string}>`
+  ${({theme, $height}) => css`
     display: flex;
     align-items: center;
     justify-content: center;
     width: 20rem;
-    height: ${height};
+    height: ${$height};
     padding: .3rem 0;
 
     @media ${theme.media.lteMedium} {
@@ -161,13 +161,13 @@ export const NavItem = styled.li`
   height: 6rem;
 `
 
-export const NavLinks = styled(LinkS)<{textColor: string, linkBorderColor: string, fontFamily: string, linkBold: boolean, linkItalic: boolean, linkSize: string}>`
-  ${({theme, textColor, linkBorderColor, fontFamily, linkBold, linkItalic, linkSize}) => css`
-    font-size: ${linkSize};
-    font-family: ${fontFamily ? fontFamily : theme.font.family.secondary};
-    color: ${textColor};
-    font-weight: ${linkBold && '700'};
-    font-style: ${linkItalic && 'italic'};
+export const NavLinks = styled(LinkS)<{$textColor: string, $linkBorderColor: string, $fontFamily: string, $linkBold: boolean, $linkItalic: boolean, $linkSize: string}>`
+  ${({theme, $textColor, $linkBorderColor, $fontFamily, $linkBold, $linkItalic, $linkSize}) => css`
+    font-size: ${$linkSize};
+    font-family: ${$fontFamily ? $fontFamily : theme.font.family.secondary};
+    color: ${$textColor};
+    font-weight: ${$linkBold && '700'};
+    font-style: ${$linkItalic && 'italic'};
     display: flex;
     align-items: center;
     text-decoration: none;
@@ -177,8 +177,13 @@ export const NavLinks = styled(LinkS)<{textColor: string, linkBorderColor: strin
     cursor: pointer;
 
     &:hover {
-      border-bottom: .3rem solid ${linkBorderColor? linkBorderColor : 'none'};
+      border-bottom: .3rem solid ${$linkBorderColor ? $linkBorderColor : 'transparent'};
       transition: all 0.1s ease-in-out;
+    }
+
+    &:focus-visible {
+      outline: .3rem solid ${theme.colors.focusRing};
+      outline-offset: -.3rem;
     }
   `}
 `;

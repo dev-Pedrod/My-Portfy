@@ -1,74 +1,117 @@
-import React, {createContext, useEffect, useState} from "react";
-import {useNavigate} from "react-router-dom";
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { useNavigate } from "react-router-dom";
 
-// api
-import {getUserById} from "../service/user.service";
-import {authenticate} from "../service/auth.service";
+import { authenticate, logoutSession } from "../service/auth.service";
+import { getUserById } from "../service/user.service";
+import type { User } from "../types/user";
 
-// types
-import {User} from "../types/user";
+/** Chave com os dados públicos do usuário logado (nunca o token). */
+const CURRENT_USER_KEY = "my-portfy:_current";
 
-export interface AuthContextTiping {
-  setUser?: React.Dispatch<React.SetStateAction<User | null>>;
-  user?: User;
+export type AuthContextValue = {
+  user: User | null;
   authenticated: boolean;
   loading: boolean;
-  login: Function;
-  logout: Function;
-}
+  login: (username: string, password: string, redirectTo?: string) => Promise<void>;
+  logout: () => Promise<void>;
+  setUser: (user: User | null) => void;
+};
 
-export const AuthContext = createContext<AuthContextTiping>({
-  setUser: null,
+export const AuthContext = createContext<AuthContextValue>({
+  user: null,
   authenticated: false,
-  loading: false,
-  login: null,
-  logout: null,
+  loading: true,
+  login: async () => undefined,
+  logout: async () => undefined,
+  setUser: () => undefined,
 });
 
-export const AuthProvider = ({children}) => {
-  const [user, setUser] = useState<User>(null);
+function readStoredUser(): User | null {
+  try {
+    const raw = localStorage.getItem(CURRENT_USER_KEY);
+    return raw ? (JSON.parse(raw) as User) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sessão baseada no cookie httpOnly `myportfy_token`, definido pelo
+ * back-end no login e enviado automaticamente (axios withCredentials).
+ * O front guarda apenas os dados do usuário para restaurar a UI após
+ * um reload; se o cookie expirar, as chamadas à API retornam 401/403
+ * e os fluxos existentes chamam `logout`.
+ */
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const [user, setUserState] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const recoveredUser = JSON.parse(localStorage.getItem("my-portfy:_current"));
-    if (recoveredUser) {
-      setUser(recoveredUser);
-    }
+    setUserState(readStoredUser());
     setLoading(false);
   }, []);
 
-  const login = async (username: string, password: string, onError: Function) => {
-    let pathname = "/feed";
-    if(localStorage.getItem("redirect_pathname") !== null){
-      pathname = localStorage.getItem("redirect_pathname");
+  const setUser = useCallback((nextUser: User | null) => {
+    setUserState(nextUser);
+    if (nextUser) {
+      // Garante que nenhum token vá para o storage, mesmo que a API
+      // um dia devolva um no corpo do usuário.
+      const { password: _password, ...publicUser } = nextUser;
+      localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(publicUser));
+    } else {
+      localStorage.removeItem(CURRENT_USER_KEY);
     }
-    const response = await authenticate({onError, username, password})
-    const data = response.headers.user_id;
-    localStorage.setItem("my-portfy:_section", response.headers.authorization);
+  }, []);
 
-    await getUserById({data}).then((response) => {
-      setUser(response.data);
-      localStorage.setItem("my-portfy:_current", JSON.stringify(response.data));
-    });
+  const login = useCallback(
+    async (username: string, password: string, redirectTo = "/feed") => {
+      const response = await authenticate({ username, password });
+      const userId =
+        (response.headers["user_id"] as string | undefined) ??
+        (response.data as { id?: number } | undefined)?.id;
 
-    navigate(pathname)
-    localStorage.removeItem("redirect_pathname");
-  };
+      if (userId === undefined || userId === null || userId === "") {
+        throw new Error("Resposta de login sem o id do usuário.");
+      }
 
-  const logout = () => {
-    localStorage.removeItem("my-portfy:_username");
-    localStorage.removeItem("my-portfy:_section");
-    localStorage.removeItem("my-portfy:_id");
-    localStorage.removeItem("my-portfy:_current");
-
-    setUser(null);
-    navigate("/signin");
-  };
-
-  return (
-    <AuthContext.Provider value={{authenticated: !!user, user, loading, login, logout}}>
-      {children}
-    </AuthContext.Provider>
+      const currentUser = await getUserById(userId);
+      setUser(currentUser);
+      navigate(redirectTo, { replace: true });
+    },
+    [navigate, setUser],
   );
+
+  const logout = useCallback(async () => {
+    try {
+      await logoutSession();
+    } catch {
+      // Mesmo se a chamada falhar (ex.: sessão já expirada), a UI
+      // deve sair do estado autenticado.
+    } finally {
+      setUser(null);
+      navigate("/signin", { replace: true });
+    }
+  }, [navigate, setUser]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      authenticated: user !== null,
+      loading,
+      login,
+      logout,
+      setUser,
+    }),
+    [user, loading, login, logout, setUser],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

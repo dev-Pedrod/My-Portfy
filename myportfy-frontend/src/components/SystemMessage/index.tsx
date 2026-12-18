@@ -1,43 +1,40 @@
-import React, {useEffect, useState} from "react";
-
-// styles
 import * as Styled from "./styles";
 
 type MessageProps = {
   isSuccess: boolean;
-  text: string
-}
+  text: string;
+  onClose?: () => void;
+};
 
-export const Message = ({ isSuccess, text }: MessageProps) => {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    if (!text) {
-      setVisible(false);
-      return;
-    }
-    setVisible(true);
-    const timer = setTimeout(() => {
-      setVisible(false);
-    }, 5000);
-    return () => clearTimeout(timer);
-  }, [text]);
+export const Message = ({ isSuccess, text, onClose }: MessageProps) => {
+  if (!text) {
+    return null;
+  }
 
   return (
-    <>
-      {visible && (
-        <Styled.MessageContainer>
-          <Styled.MessageWrapper isSuccess={isSuccess}>
-            <Styled.DivIcon>
-              {isSuccess? <Styled.Success/> : <Styled.Error/> }
-            </Styled.DivIcon>
-            <Styled.MessageDiv>
-              <Styled.MessageText>{text}</Styled.MessageText>
-              <Styled.LoadingBar />
-            </Styled.MessageDiv>
-          </Styled.MessageWrapper>
-        </Styled.MessageContainer>
-      )}
-    </>
+    <Styled.MessageContainer>
+      <Styled.MessageWrapper
+        $isSuccess={isSuccess}
+        role={isSuccess ? "status" : "alert"}
+        aria-live={isSuccess ? "polite" : "assertive"}
+      >
+        <Styled.DivIcon aria-hidden="true">
+          {isSuccess ? <Styled.Success /> : <Styled.Error />}
+        </Styled.DivIcon>
+        <Styled.MessageDiv>
+          <Styled.MessageText>{text}</Styled.MessageText>
+          <Styled.LoadingBar aria-hidden="true" />
+        </Styled.MessageDiv>
+        {onClose && (
+          <Styled.CloseButton
+            type="button"
+            aria-label="Fechar mensagem"
+            onClick={onClose}
+          >
+            ×
+          </Styled.CloseButton>
+        )}
+      </Styled.MessageWrapper>
+    </Styled.MessageContainer>
   );
 };

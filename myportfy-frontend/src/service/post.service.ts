@@ -1,73 +1,32 @@
-import {ServiceType} from "../types/serviceType";
-import {api} from "../api/api";
-import {AxiosError} from "axios";
-import {Post, updatePostType, uploadImageType} from "../types/post";
+import { api } from "../api/api";
+import type { Page } from "../types/page";
+import type { Post } from "../types/post";
 
-export async function getAll({onError, onSuccess, data}: ServiceType<string>) {
-  return await api
-    .get(`/posts${data}`)
-    .then((response) => {
-      return onSuccess ? onSuccess(response) : response
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      return onError ? onError(err) : err
-    })
+export async function getAllPosts(query = "?sort=createdAt,desc") {
+  const response = await api.get<Page<Post>>(`/posts${query}`);
+  return response.data;
 }
 
-export async function deletePost({onError, onSuccess, data}: ServiceType<number>) {
-  return await api
-    .delete(`/posts/${data}`)
-    .then((response) => {
-      return onSuccess ? onSuccess(response) : response
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      return onError ? onError(err) : err
-    })
+export async function deletePost(id: number) {
+  return api.delete(`/posts/${id}`);
 }
 
-export async function deletePostImage({onError, onSuccess, data}: ServiceType<number>) {
-  return await api
-    .delete(`/posts/delete-image/${data}`)
-    .then((response) => {
-      return onSuccess ? onSuccess(response) : response
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      return onError ? onError(err) : err
-    })
+export async function deletePostImage(id: number) {
+  return api.delete(`/posts/delete-image/${id}`);
 }
 
-export async function uploadImage({onError, onSuccess, data}: ServiceType<uploadImageType>) {
-  const config = {headers: {"Content-Type": `multipart/form-data;`}};
-  let formData = new FormData();
-  formData.append("file", data.image);
-
-  return await api.post(`/posts/upload-image/${data.id}`, formData, config)
-    .then((response) => {
-      return onSuccess ? onSuccess(response) : response
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      return onError ? onError(err) : err
-    })
+export async function uploadPostImage(id: number, image: Blob) {
+  const formData = new FormData();
+  formData.append("file", image);
+  return api.post(`/posts/upload-image/${id}`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
 }
 
-export async function createPost({onError, onSuccess, data}: ServiceType<Post>) {
-  return await api
-    .post("/posts", data)
-    .then((response) => {
-      return onSuccess ? onSuccess(response) : response
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      return onError ? onError(err) : err
-    })
+export async function createPost(data: Post) {
+  return api.post("/posts", data);
 }
 
-export async function update({onError, onSuccess, data}: ServiceType<updatePostType>) {
-  return await api
-    .put(`/posts/${data.id}`, data.post)
-    .then((response) => {
-      return onSuccess ? onSuccess(response) : response
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      return onError ? onError(err) : err
-    })
+export async function updatePost(id: number, data: Post) {
+  return api.put(`/posts/${id}`, data);
 }

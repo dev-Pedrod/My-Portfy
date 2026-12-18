@@ -9,6 +9,14 @@ import { GiPerson } from "react-icons/gi";
 // components
 import { Title } from "../Heading/styles";
 import { Container as Text } from "../TextComponent/styles";
+import {
+  divInputStyles,
+  errorMessageStyles,
+  formButtonStyles,
+  formIconStyles,
+  formInputStyles,
+  formLabelStyles,
+} from "../../assets/styles/form-styles";
 
 export const SignupContainer = styled.div`
   ${({ theme }) => css`
@@ -20,8 +28,8 @@ export const SignupContainer = styled.div`
     }
 
     ${Text} {
-      color: ${theme.colors.black};
-      text-decoration: underline ${theme.colors.black};
+      color: ${theme.colors.mintDark};
+      text-decoration: underline ${theme.colors.mintDark};
       font-size: ${theme.font.sizes.xxsmall};
       font-weight: ${theme.font.weight.bold};
     }
@@ -70,51 +78,23 @@ export const Form = styled.form`
 `;
 
 export const FormLabel = styled.label`
-  ${({ theme }) => css`
-    text-align: start;
-    margin-bottom: 0.8rem;
-    font-size: ${theme.font.sizes.small};
-    color: ${theme.colors.black};
-  `}
+  ${formLabelStyles}
 `;
 
-export const DivInput = styled.div<{hasError?: boolean, borderColor?: string}>`
-  ${({ theme, hasError, borderColor }) => css`
-    align-items: center;
-    display: flex;
-    background: ${theme.colors.white};
-    margin-bottom: 3rem;
-    padding: 1rem 1rem;
-    border: 0.2rem solid ${hasError? theme.colors.secondaryColor : borderColor};
-    border-radius: 5rem;
-    width: 100%;
-    height: 60%;
-  `}
+export const DivInput = styled.div<{
+  $hasError?: boolean;
+  $borderColor?: string;
+}>`
+  ${divInputStyles}
 `;
 
 export const FormInput = styled.input`
-  ${({ theme }) => css`
-    width: 100%;
-    height: 100%;
-    outline: none;
-    border: none;
-    color: ${theme.colors.black};
-    border-radius: 0 5rem 5rem 0;
-    font-size: ${theme.font.sizes.small};
-  `}
+  ${formInputStyles}
 `;
 
 export const FormSelect = styled.select`
-  ${({ theme }) => css`
-    width: 100%;
-    height: 100%;
-    outline: none;
-    border: none;
-    background-color: ${theme.colors.white}
-    color: ${theme.colors.black};
-    border-radius: 0 5rem 5rem 0;
-    font-size: ${theme.font.sizes.small};
-  `}
+  ${formInputStyles}
+  cursor: pointer;
 `;
 
 export const FormOption = styled.option`
@@ -125,20 +105,7 @@ export const FormOption = styled.option`
 `;
 
 export const FormButton = styled.button`
-  ${({ theme }) => css`
-    background: ${theme.colors.primaryColor};
-    padding: ${theme.spacings.xsmall} ${theme.spacings.large};
-    border: none;
-    border-radius: 5rem;
-    color: ${theme.colors.black};
-    font-size: ${theme.font.sizes.small};
-    cursor: pointer;
-
-    &:hover {
-      transition: all 0.2s ease-in-out;
-      background: ${theme.colors.primaryColor_II};
-    }
-  `}
+  ${formButtonStyles}
 `;
 
 export const DivLinks = styled.div`
@@ -158,62 +125,35 @@ export const Link = styled(LinkR)`
 `;
 
 export const UsernameIcon = styled(IoPersonCircle)`
-  ${({ theme }) => css`
-    height: 3rem;
-    width: 3rem;
-    margin-right: 1rem;
-  `}
+  ${formIconStyles}
 `;
 
 export const PasswordIcon = styled(IoMdKey)`
-  ${({ theme }) => css`
-    height: 3rem;
-    width: 3rem;
-    margin-right: 1rem;
-  `}
+  ${formIconStyles}
 `;
 
 export const EmailIcon = styled(IoMailOutline)`
-  ${({ theme }) => css`
-    height: 3rem;
-    width: 3rem;
-    margin-right: 1rem;
-  `}
+  ${formIconStyles}
 `;
 
 export const Personicon = styled(IoMdPerson)`
-  ${({ theme }) => css`
-    height: 3rem;
-    width: 3rem;
-    margin-right: 1rem;
-  `}
+  ${formIconStyles}
 `;
 
 export const CalendarIcon = styled(IoMdCalendar)`
-  ${({ theme }) => css`
-    height: 3rem;
-    width: 3rem;
-    margin-right: 1rem;
-  `}
+  ${formIconStyles}
 `;
 
 export const GenderIcon = styled(GiPerson)`
-  ${({ theme }) => css`
-    height: 3rem;
-    width: 3rem;
-    margin-right: 1rem;
-  `}
+  ${formIconStyles}
 `;
 
 export const ErrorMessage = styled.p`
-  ${({ theme }) => css`
-    font-size: ${theme.font.sizes.xxsmall};
-    color: ${theme.colors.secondaryColor};
-    text-align: center;
-    margin-top: -3rem;
-    margin-bottom: 1rem;
-    padding: 0 2rem;
-  `}
+  ${errorMessageStyles}
+  margin-top: -3rem;
+  margin-bottom: 1rem;
+  padding: 0 2rem;
+  min-height: 2rem;
 `;
 
 export const PWDRequisiteDiv = styled.div`

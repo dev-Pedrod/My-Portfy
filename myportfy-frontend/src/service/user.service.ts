@@ -1,37 +1,15 @@
-import {ServiceType} from "../types/serviceType";
-import {api} from "../api/api";
-import {AxiosError} from "axios";
-import {Password, User} from "../types/user";
+import { api } from "../api/api";
+import type { Password, User } from "../types/user";
 
-export async function getUserById({onError, onSuccess, data}: ServiceType<string>) {
-  return await api
-    .get(`/users/${data}`)
-    .then((response) => {
-      return onSuccess ? onSuccess(response) : response
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      return onError ? onError(err) : err
-    })
+export async function getUserById(id: string | number) {
+  const response = await api.get<User>(`/users/${id}`);
+  return response.data;
 }
 
-export async function createUser({onError, onSuccess, data}: ServiceType<User>) {
-  return await api
-    .post("/users", data)
-    .then((response) => {
-      return onSuccess ? onSuccess(response) : response
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      return onError ? onError(err) : err
-    })
+export async function createUser(data: User) {
+  return api.post("/users", data);
 }
 
-export async function resetPassword(token: string, {onError, onSuccess, data}: ServiceType<Password>) {
-  return await api
-    .put(`/users/reset-password?token=${token}`, data)
-    .then((response) => {
-      return onSuccess ? onSuccess(response) : response
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      return onError ? onError(err) : err
-    })
+export async function resetPassword(token: string, data: Password) {
+  return api.put("/users/reset-password", data, { params: { token } });
 }

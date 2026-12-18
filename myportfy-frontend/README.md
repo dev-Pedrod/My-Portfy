@@ -1,70 +1,96 @@
-# Getting Started with Create React App
+# MyPortfy — Front-end
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Interface web do My-Portfy (plataforma de portfólios): home, login,
+cadastro, feed, recuperação de senha e o template público de
+portfólio.
 
-## Available Scripts
+## Stack
 
-In the project directory, you can run:
+- React 19 + TypeScript (modo `strict`)
+- Vite (dev server, build e preview) — substituiu o Create React App
+- styled-components 6 (tema em `src/assets/styles/theme.ts`)
+- react-router-dom 7
+- axios 1
+- Vitest + Testing Library
 
-### `npm start`
+O gerenciador de pacotes é o **npm** (`package-lock.json`); o antigo
+`yarn.lock` foi removido na migração para o Vite. Não use yarn neste
+projeto para não gerar lockfiles divergentes.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Como rodar
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+Requer Node 20+ (desenvolvido com Node 24).
 
-### `npm test`
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Outros scripts:
 
-### `npm run build`
+```bash
+npm run build      # typecheck (tsc --noEmit) + build em dist/
+npm run preview    # serve o build de produção
+npm test           # Vitest (run único)
+npm run typecheck  # apenas o TypeScript
+```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Configuração
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+A URL da API é definida pela variável `VITE_API_BASE_URL`
+(veja `.env.example`). Sem ela, o front usa `http://localhost:8080`.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## Autenticação
 
-### `npm run eject`
+A sessão é mantida pelo cookie **httpOnly** `myportfy_token`,
+definido pelo back-end no login (`POST /login`) e limpo no
+`POST /auth/logout`. O front não lê nem guarda o token: o axios usa
+`withCredentials: true` e o navegador envia o cookie. No
+`localStorage` ficam apenas os dados públicos do usuário
+(`my-portfy:_current`), para restaurar a interface após um reload;
+se o cookie expirar, a API responde 401/403 e o front desloga.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+Mensagens de feedback (sucesso/erro) são exibidas por um toast em
+memória (`src/contexts/toast.tsx`), sem uso de `localStorage`.
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## Rotas
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+| Rota                    | Descrição                                  |
+| ----------------------- | ------------------------------------------ |
+| `/`                     | Home                                       |
+| `/signin`               | Login                                      |
+| `/signup`               | Cadastro                                   |
+| `/forgot`               | Esqueci a senha                            |
+| `/reset-password/:token`| Definir nova senha                         |
+| `/feed`                 | Feed (requer login)                        |
+| `/test`, `/test/:id`    | Template do portfólio em modo de edição    |
+| `/:username`            | Portfólio público (somente leitura)        |
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+Limitação conhecida: a API atual só resolve o template pelo id
+numérico (`GET /templates/:id`), então `/:username` ainda renderiza
+o template genérico sem buscar os dados do usuário. Quando existir
+um endpoint por username, a busca deve ser feita em
+`src/portfolio/portfolio-components/p-navbar` (ou no template).
 
-## Learn More
+## Identidade visual
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+Fundo claro `#FCFCFC`, verde-menta `#A0F3D0`/`#5CEBAE` como cor de
+destaque, navy `#101522` para texto, carmesim `#DC143C` para erros,
+Montserrat nos títulos e Open Sans no texto. Como o menta puro não
+tem contraste suficiente para texto sobre fundo claro, textos e
+links usam o menta escuro `#0E7A4F` (contraste AA) e o texto sobre
+fundos em menta é sempre navy. Os tokens ficam em
+`src/assets/styles/theme.ts`.
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## Notas da migração
 
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- `font-picker-react` (incompatível com React 19 e dependente de uma
+  chave da Google Fonts embutida no código) e `react-color` foram
+  substituídos por controles nativos (`select` de fontes e
+  `input type="color"`) no editor da navbar do portfólio.
+- O componente de teste `IconPicker`, que importava todos os pacotes
+  do `react-icons` e era renderizado até no portfólio público, foi
+  removido: ele colocava ~30 MB no bundle. Se o seletor de ícones
+  voltar, deve usar um conjunto curado de ícones.
+- Feed e template do portfólio são carregados sob demanda
+  (`React.lazy` nas rotas).

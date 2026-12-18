@@ -24,10 +24,10 @@ export type Password = {
 }
 
 export type UserError = {
-  username?: string;
-  password?: string;
-  fullName?: string;
-  birthDate?: string;
-  gender?: string;
-  email?: string;
+  username?: string | null;
+  password?: string | null;
+  fullName?: string | null;
+  birthDate?: string | null;
+  gender?: string | null;
+  email?: string | null;
 }

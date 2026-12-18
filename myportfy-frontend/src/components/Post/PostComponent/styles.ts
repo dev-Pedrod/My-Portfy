@@ -9,19 +9,24 @@ import { MdEdit } from "react-icons/md";
 
 export const Container = styled.div`
   ${({ theme }) => css`
-    background: ${theme.colors.white};
+    background: ${theme.colors.surface};
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
     align-items: flex-start;
-    border: .1rem solid ${theme.colors.Gray};
-    border-radius: .5rem;
+    border: .1rem solid ${theme.colors.border};
+    border-radius: ${theme.radii.medium};
+    box-shadow: ${theme.shadows.card};
     max-height: 300rem;
     width: 100%;
     padding: 1rem;
     transition: all 0.2s ease-in-out;
     margin-bottom: ${theme.spacings.small};
     cursor: default;
+
+    &:hover {
+      box-shadow: ${theme.shadows.cardHover};
+    }
 
     ${Button} {
       @media ${theme.media.lteMedium} {
@@ -34,7 +39,8 @@ export const Container = styled.div`
 export const ShowMore = styled.button`
   ${({ theme }) => css`
     font-size: ${theme.font.sizes.xxsmall};
-    color: ${theme.colors.darkGray};
+    color: ${theme.colors.mintDark};
+    font-weight: ${theme.font.weight.bold};
     background: none;
     border: none;
     margin-left: .8rem;
@@ -42,21 +48,20 @@ export const ShowMore = styled.button`
 
     &:hover {
       transition: all 0.2s ease-in-out;
-      color: #004b7c;
-      border-bottom:1px solid #004b7c;
+      text-decoration: underline;
     }
   `}
 `;
 
-export const Texts = styled.p<{capitalize?: boolean, fontSmall?: boolean}>`
-  ${({ theme, capitalize = false, fontSmall = false }) => css`
-    font-size: ${fontSmall? theme.font.sizes.xxsmall : theme.font.sizes.xsmall};
+export const Texts = styled.p<{$capitalize?: boolean, $fontSmall?: boolean}>`
+  ${({ theme, $capitalize = false, $fontSmall = false }) => css`
+    font-size: ${$fontSmall? theme.font.sizes.xxsmall : theme.font.sizes.xsmall};
     word-wrap: break-word;
     width: auto;
     height: auto;
     cursor: default;
     white-space: pre-line;
-    text-transform: ${capitalize ? 'capitalize' : ''};
+    text-transform: ${$capitalize ? 'capitalize' : 'none'};
   `}
 `;
 
@@ -87,13 +92,13 @@ export const PostOptionsDiv = styled.div`
   `}
 `;
 
-export const PostOptionsWrapper = styled.div<{isOpen: boolean}>`
-  ${({ theme, isOpen }) => css`
+export const PostOptionsWrapper = styled.div<{$isOpen: boolean}>`
+  ${({ theme, $isOpen }) => css`
     margin-top: 2rem;
-    opacity: ${isOpen ? "100%" : "0"};
+    opacity: ${$isOpen ? "100%" : "0"};
     transition: opacity 75ms linear, transform 75ms ease-out, top none;
     z-index: 99;
-    display: ${isOpen ? `flex` : `none`};
+    display: ${$isOpen ? `flex` : `none`};
     flex-direction: column;
     white-space: nowrap;
     height: auto;
@@ -130,8 +135,8 @@ ${({ theme }) => css`
     width: auto;
     padding: 0 .5rem 0 .5rem;
 
-    &:hover{
-        background: #f8f8f8;
+    &:hover {
+        background: ${theme.colors.mintSoft};
     }
   `}
 `;
@@ -232,14 +237,14 @@ export const PostContent = styled.div`
   `}
 `;
 
-export const H2 = styled.h2<{capitalize?: boolean, margin?: boolean}>`
-  ${({ theme, capitalize = false, margin = false }) => css`
+export const H2 = styled.h2<{$capitalize?: boolean, $margin?: boolean}>`
+  ${({ theme, $capitalize = false, $margin = false }) => css`
     font-size: ${theme.font.sizes.xsmall};
-    margin-bottom: ${margin? (theme.spacings.xxsmall) : `0`};
+    margin-bottom: ${$margin? (theme.spacings.xxsmall) : `0`};
     word-wrap: break-word;
     cursor: inherit;
     ::first-letter {
-      text-transform ${capitalize ? 'capitalize' : ''}
+      text-transform: ${$capitalize ? 'uppercase' : 'none'};
     }
   `}
 `;
@@ -273,7 +278,8 @@ export const BoostDiv = styled.div`
 
     &:hover {
       transition: all 0.2s ease-in-out;
-      background: ${theme.colors.mediumGray};
+      background: ${theme.colors.mintSoft};
+      color: ${theme.colors.mintDark};
     }
   `}
 `;
@@ -282,7 +288,7 @@ export const LightningFill = styled(BsLightningChargeFill)`
   ${({ theme }) => css`
       display: inline-block;
       overflow: hidden;
-      color: orange;
+      color: ${theme.colors.mintDark};
       font-size: 2.4rem;
       position: relative;
       cursor: pointer;
