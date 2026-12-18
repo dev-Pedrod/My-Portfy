@@ -11,6 +11,7 @@ import com.myportfy.services.IPostService;
 import com.myportfy.services.IS3Service;
 import com.myportfy.services.IUserService;
 import com.myportfy.services.exceptions.AuthorizationException;
+import com.myportfy.services.exceptions.EmailNotConfirmedException;
 import com.myportfy.services.exceptions.ObjectNotFoundException;
 import com.myportfy.utils.FillNullProperty;
 import com.myportfy.utils.image.ImageUtils;
@@ -40,7 +41,7 @@ import static java.time.LocalDateTime.now;
 public class PostServiceImpl implements IPostService {
 
     private final String POST_NOT_FOUND_MESSAGE = "Nenhuma postagem encontrada... 😥";
-    private final String CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você precisa confirmar seu e-mail para fazer postagens...";
+    private final String CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você precisa confirmar seu e-mail para fazer postagens.";
     private final String DELETE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você não pode deletar a postagem de outras pessoas... 🤨";
     private final String UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você não pode alterar a postagem de outras pessoas... 🤨";
 
@@ -58,10 +59,38 @@ public class PostServiceImpl implements IPostService {
     @Override
     @Transactional(readOnly = true)
     public Page<PostGetDto> findAll(Pageable pageable) {
-        log.info("Fetching all posts");
-        Page<Post> posts = postRepository.findAll(pageable);
-        postRepository.findAllPosts(posts.stream().collect(Collectors.toList()));
+        return findAll(pageable, null, null, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<PostGetDto> findAll(Pageable pageable, String search, Long categoryId, String categoryName) {
+        log.info("Fetching posts (search={}, categoryId={}, category={})", search, categoryId, categoryName);
+        Page<Post> posts = postRepository.findAllFiltered(
+                normalizeSearch(search), categoryId, normalizeCategoryName(categoryName), pageable);
+        if (!posts.isEmpty()) {
+            // Inicializa as categorias da página (evita N+1/lazy fora da tx).
+            postRepository.findAllPosts(posts.stream().collect(Collectors.toList()));
+        }
         return posts.map(x -> modelMapper.map(x, PostGetDto.class));
+    }
+
+    /** Termo em minúsculas e com curingas do LIKE escapados; vazio vira nulo. */
+    private String normalizeSearch(String search) {
+        if (search == null || search.isBlank()) {
+            return null;
+        }
+        return search.trim().toLowerCase()
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+    }
+
+    private String normalizeCategoryName(String categoryName) {
+        if (categoryName == null || categoryName.isBlank()) {
+            return null;
+        }
+        return categoryName.trim().toLowerCase();
     }
 
     @Override
@@ -89,9 +118,11 @@ public class PostServiceImpl implements IPostService {
         addCategoriesToPost(object, arg, true);
 
         User author = userService.findById(userService.currentUserLoggedIn().getId());
-        if (!author.getIsEmailEnabled()) {
-            log.error("Authorization exception for user {} on create post", author.getUsername());
-            throw new AuthorizationException(CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
+        if (!Boolean.TRUE.equals(author.getIsEmailEnabled())) {
+            log.error("Email not confirmed for user {} on create post", author.getUsername());
+            // 403 com code EMAIL_NOT_CONFIRMED: o front mantém a sessão e
+            // oferece o reenvio, sem confundir com sessão inválida.
+            throw new EmailNotConfirmedException(CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
         clearProps(object);
 

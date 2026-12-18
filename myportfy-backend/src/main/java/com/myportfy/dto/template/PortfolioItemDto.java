@@ -1,5 +1,6 @@
 package com.myportfy.dto.template;
 
+import com.myportfy.utils.validators.HttpUrl;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -16,8 +17,10 @@ public class PortfolioItemDto {
     private String subtitle;
     @Size(max = 1000, message = "A descrição do item deve ter no máximo 1000 caracteres.")
     private String description;
+    @HttpUrl(message = "A URL da imagem deve ser uma URL válida começando com http:// ou https://.")
     @Size(max = 500, message = "A URL da imagem deve ter no máximo 500 caracteres.")
     private String imageUrl;
+    @HttpUrl(message = "A URL do link deve ser uma URL válida começando com http:// ou https://.")
     @Size(max = 500, message = "A URL do link deve ter no máximo 500 caracteres.")
     private String linkUrl;
     private Integer sortOrder;

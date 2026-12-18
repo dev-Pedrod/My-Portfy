@@ -3,8 +3,11 @@ package com.myportfy.controllers;
 import com.myportfy.domain.User;
 import com.myportfy.dto.DtoDomain;
 import com.myportfy.dto.PasswordDto;
+import com.myportfy.dto.user.ChangePasswordDto;
 import com.myportfy.dto.user.UserCreateDto;
 import com.myportfy.dto.user.UserGetDto;
+import com.myportfy.dto.user.UserMeDto;
+import com.myportfy.dto.user.UserMeUpdateDto;
 import com.myportfy.dto.user.UserUpdateDto;
 import com.myportfy.services.IConfirmationTokenService;
 import com.myportfy.services.IUserService;
@@ -41,6 +44,26 @@ public class UserController {
     @GetMapping("")
     public ResponseEntity<Page<? extends DtoDomain>> getAll(Pageable pageable) {
         return ResponseEntity.ok(userService.findAll(pageable));
+    }
+
+    /** Dados da conta do usuário logado (Perfil/Configurações). */
+    @GetMapping("/me")
+    public ResponseEntity<UserMeDto> getMe() {
+        return ResponseEntity.ok(UserMeDto.from(
+                userService.findById(userService.currentUserLoggedIn().getId())));
+    }
+
+    /** Edita o próprio perfil; username e e-mail são imutáveis aqui. */
+    @PutMapping("/me")
+    public ResponseEntity<UserMeDto> updateMe(@Valid @RequestBody UserMeUpdateDto object) {
+        return ResponseEntity.ok(UserMeDto.from(userService.updateCurrentUserProfile(object)));
+    }
+
+    /** Troca a própria senha conferindo a atual (401 se errada, 422 se inválida). */
+    @PutMapping("/me/password")
+    public ResponseEntity<Void> changeMyPassword(@Valid @RequestBody ChangePasswordDto object) {
+        userService.changeCurrentUserPassword(object);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}")

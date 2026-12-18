@@ -4,15 +4,20 @@ import com.myportfy.domain.User;
 import com.myportfy.domain.enums.Role;
 import com.myportfy.dto.PasswordDto;
 import com.myportfy.dto.UserPrincipal;
+import com.myportfy.dto.user.ChangePasswordDto;
 import com.myportfy.dto.user.UserGetDto;
+import com.myportfy.dto.user.UserMeUpdateDto;
 import com.myportfy.repositories.PostRepository;
 import com.myportfy.repositories.UserRepository;
 import com.myportfy.services.IEmailService;
 import com.myportfy.services.IS3Service;
 import com.myportfy.services.IUserService;
 import com.myportfy.services.exceptions.AuthorizationException;
+import com.myportfy.services.exceptions.InvalidCredentialsException;
+import com.myportfy.services.exceptions.InvalidPasswordException;
 import com.myportfy.services.exceptions.ObjectNotFoundException;
 import com.myportfy.utils.FillNullProperty;
+import com.myportfy.utils.validators.password.PasswordValidator;
 import com.myportfy.utils.image.ImageUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -208,6 +213,48 @@ public class UserServiceImpl implements IUserService {
         user.setPassword(bCryptPasswordEncoder.encode(passwordUpdate.getPassword()));
         user.setUpdatedAt(now());
         log.info("Updating user password for user: {}", user.getUsername());
+        userRepository.saveAndFlush(user);
+    }
+
+    @Override
+    @Transactional(propagation = REQUIRED)
+    public User updateCurrentUserProfile(UserMeUpdateDto object) {
+        User user = findById(currentUserLoggedIn().getId());
+        user.setFullName(object.getFullName().trim());
+        if (object.getBirthDate() != null) {
+            user.setBirthDate(object.getBirthDate());
+        }
+        if (object.getGender() != null) {
+            user.setGender(object.getGender());
+        }
+        user.setUpdatedAt(now());
+        log.info("Updating own profile, id: {}", user.getId());
+        return userRepository.saveAndFlush(user);
+    }
+
+    @Override
+    @Transactional(propagation = REQUIRED)
+    public void changeCurrentUserPassword(ChangePasswordDto object) {
+        User user = findById(currentUserLoggedIn().getId());
+        if (!bCryptPasswordEncoder.matches(object.getCurrentPassword(), user.getPassword())) {
+            log.error("Wrong current password on password change for user {}", user.getUsername());
+            throw new InvalidCredentialsException(
+                    "INVALID_CURRENT_PASSWORD", "A senha atual está incorreta.");
+        }
+        if (!PasswordValidator.validatePassword(object.getNewPassword())) {
+            throw new InvalidPasswordException(
+                    "A senha deve conter letras maiúsculas, minúsculas e números.");
+        }
+        if (!object.getConfirmPassword().equals(object.getNewPassword())) {
+            throw new InvalidPasswordException("As senhas devem ser iguais.");
+        }
+        if (object.getNewPassword().equals(object.getCurrentPassword())) {
+            throw new InvalidPasswordException(
+                    "A nova senha deve ser diferente da senha atual.");
+        }
+        user.setPassword(bCryptPasswordEncoder.encode(object.getNewPassword()));
+        user.setUpdatedAt(now());
+        log.info("Password changed by user: {}", user.getUsername());
         userRepository.saveAndFlush(user);
     }
 

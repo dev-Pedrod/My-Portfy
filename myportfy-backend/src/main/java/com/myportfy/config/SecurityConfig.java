@@ -58,7 +58,10 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_MATCHERS_POST = {
             "/users",
-            "/auth/forgot-password"
+            "/auth/forgot-password",
+            // Logout idempotente: sempre 204 limpando o cookie, mesmo sem
+            // cookie, com sessão expirada ou token inválido.
+            "/auth/logout"
     };
 
     private static final String[] PUBLIC_MATCHERS_PUT = {

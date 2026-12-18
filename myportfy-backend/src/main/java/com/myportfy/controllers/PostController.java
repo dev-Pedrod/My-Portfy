@@ -40,9 +40,20 @@ public class PostController {
     @Value("${S3URL}")
     private URI S3URI;
 
+    /**
+     * Feed paginado com filtros opcionais combináveis: {@code search}
+     * (ou {@code q}) busca em título/conteúdo/descrição; {@code categoryId}
+     * e {@code category} (nome exato, ex.: Projetos) filtram por categoria.
+     * Sem parâmetros, mantém a listagem atual.
+     */
     @GetMapping("")
-    public ResponseEntity<Page<?>> getAll(Pageable pageable){
-       return ResponseEntity.ok(postService.findAll(pageable));
+    public ResponseEntity<Page<?>> getAll(Pageable pageable,
+                                          @RequestParam(required = false) String search,
+                                          @RequestParam(required = false) String q,
+                                          @RequestParam(required = false) Long categoryId,
+                                          @RequestParam(required = false) String category){
+       String term = (search != null && !search.isBlank()) ? search : q;
+       return ResponseEntity.ok(postService.findAll(pageable, term, categoryId, category));
     }
     @GetMapping("/{id}")
     public ResponseEntity<PostGetDto> getById(@PathVariable Long id){

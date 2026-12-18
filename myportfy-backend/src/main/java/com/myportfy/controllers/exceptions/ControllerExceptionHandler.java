@@ -38,7 +38,7 @@ public class ControllerExceptionHandler {
                         .timeStamp(now())
                         .status(UNPROCESSABLE_ENTITY)
                         .statusCode(UNPROCESSABLE_ENTITY.value())
-                        .message("Validation error.")
+                        .message("Erro de validação.")
                         .path(request.getRequestURI())
                         .build();
         for (FieldError x : e.getBindingResult().getFieldErrors()) {
@@ -69,6 +69,37 @@ public class ControllerExceptionHandler {
                 .path(request.getRequestURI())
                 .build();
         return ResponseEntity.status(FORBIDDEN).body(response);
+    }
+
+    /**
+     * E-mail não confirmado: 403 distinguível pelo code, para o front NÃO
+     * tratar como sessão inválida (sem logout forçado) e oferecer o reenvio
+     * da confirmação (POST /auth/resend-confirmation).
+     */
+    @ExceptionHandler(EmailNotConfirmedException.class)
+    public ResponseEntity<Response> emailNotConfirmed(EmailNotConfirmedException e, HttpServletRequest request) {
+        Response response = Response.builder()
+                .timeStamp(now())
+                .status(FORBIDDEN)
+                .statusCode(FORBIDDEN.value())
+                .code(EmailNotConfirmedException.CODE)
+                .message(e.getMessage())
+                .path(request.getRequestURI())
+                .build();
+        return ResponseEntity.status(FORBIDDEN).body(response);
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<Response> invalidCredentials(InvalidCredentialsException e, HttpServletRequest request) {
+        Response response = Response.builder()
+                .timeStamp(now())
+                .status(UNAUTHORIZED)
+                .statusCode(UNAUTHORIZED.value())
+                .code(e.getCode())
+                .message(e.getMessage())
+                .path(request.getRequestURI())
+                .build();
+        return ResponseEntity.status(UNAUTHORIZED).body(response);
     }
 
     @ExceptionHandler(EmailException.class)
