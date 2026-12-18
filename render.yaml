@@ -35,8 +35,16 @@ services:
         sync: false
       - key: SPRING_DATASOURCE_PASSWORD
         sync: false
-      # Optional: email (note: Render free blocks outbound SMTP ports,
-      # so Gmail SMTP will not work on the free plan) and S3 image storage
+      # Email via Resend HTTPS API (Render free blocks outbound SMTP ports,
+      # so Gmail SMTP does not work here). Get a free key at resend.com;
+      # EMAIL_FROM defaults to onboarding@resend.dev (test domain) — verify
+      # your own domain in Resend for production sending.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      # Optional: Gmail SMTP fallback (only used when RESEND_API_KEY is
+      # empty; blocked on Render free) and S3 image storage
       - key: EMAIL
         sync: false
       - key: GMAIL_TOKEN

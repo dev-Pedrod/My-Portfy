@@ -8,6 +8,7 @@ import com.myportfy.repositories.EmailRepository;
 import com.myportfy.services.IConfirmationTokenService;
 import com.myportfy.services.IEmailService;
 import com.myportfy.services.IUserService;
+import com.myportfy.services.email.ResendEmailClient;
 import com.myportfy.services.exceptions.AuthorizationException;
 import com.myportfy.services.exceptions.EmailException;
 import com.myportfy.services.exceptions.ObjectNotFoundException;
@@ -50,6 +51,8 @@ public class EmailServiceImpl implements IEmailService {
     private IConfirmationTokenService tokenService;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private ResendEmailClient resendEmailClient;
 
     @Value("${BaseURL}/users/confirm-account?token=")
     private String URL_CONFIRM_ACCOUNT;
@@ -89,16 +92,9 @@ public class EmailServiceImpl implements IEmailService {
         userService.findByEmailIgnoreCase(object.getEmailTo());
 
         try {
-            MimeMessage mimeMessage = emailSender.createMimeMessage();
-            MimeMessageHelper mail = new MimeMessageHelper(mimeMessage, "utf-8");
-
-            mail.setFrom(object.getEmailFrom());
-            mail.setTo(object.getEmailTo());
-            mail.setSubject(object.getSubject());
-            mail.setText("<h1>Você recebeu um email de: "+object.getEmailFrom()+"</h1>" + object.getContent(),true);
-
             log.info("Sending email from {} to: {}", object.getEmailFrom(), object.getEmailTo());
-            emailSender.send(mimeMessage);
+            deliver(object.getEmailFrom(), object.getEmailTo(), object.getSubject(),
+                    "<h1>Você recebeu um email de: "+object.getEmailFrom()+"</h1>" + object.getContent());
             object.setStatusEmail(SENT);
 
         } catch (Exception e) {
@@ -152,14 +148,9 @@ public class EmailServiceImpl implements IEmailService {
     public void sendSystemEmail(Email email) {
         userService.findByEmailIgnoreCase(email.getEmailTo());
         try {
-            MimeMessage mimeMessage = emailSender.createMimeMessage();
-            MimeMessageHelper mail = new MimeMessageHelper(mimeMessage, "utf-8");
-            mail.setTo(email.getEmailTo());
-            mail.setSubject(email.getSubject());
-            mail.setText(email.getContent(), true);
-            emailSender.send(mimeMessage);
+            deliver(null, email.getEmailTo(), email.getSubject(), email.getContent());
         } catch (Exception e) {
-            log.error("Failed to send system email", e);
+            log.error("Failed to send system email to {}", email.getEmailTo(), e);
             throw new EmailException(EMAIL_EXCEPTION_MESSAGE);
         }
     }
@@ -168,15 +159,10 @@ public class EmailServiceImpl implements IEmailService {
     @Async
     public void sendSystemEmailUserDisabled(Email email) {
         try {
-            MimeMessage mimeMessage = emailSender.createMimeMessage();
-            MimeMessageHelper mail = new MimeMessageHelper(mimeMessage, "utf-8");
-            mail.setTo(email.getEmailTo());
-            mail.setSubject(email.getSubject());
-            mail.setText(email.getContent(), true);
-            emailSender.send(mimeMessage);
+            deliver(null, email.getEmailTo(), email.getSubject(), email.getContent());
             log.info("Sending email to deactivated user: {}", email.getEmailTo());
         } catch (Exception e) {
-            log.error("Failed to send system email", e);
+            log.error("Failed to send system email to {}", email.getEmailTo(), e);
             throw new EmailException("Falha ao enviar email");
         }
     }
@@ -191,5 +177,26 @@ public class EmailServiceImpl implements IEmailService {
                 email,
                 "Reative sua conta",
                 buildEmailReactivateUser(URL_REACTIVATE_ACCOUNT + token)));
+    }
+
+    /**
+     * Entrega o e-mail pelo provedor configurado: Resend (API HTTPS) quando
+     * RESEND_API_KEY esta presente — necessario em hosts que bloqueiam SMTP,
+     * como o Render free — e Google SMTP nos demais casos.
+     */
+    private void deliver(String from, String to, String subject, String html) throws Exception {
+        if (resendEmailClient.isConfigured()) {
+            resendEmailClient.send(to, subject, html, from);
+            return;
+        }
+        MimeMessage mimeMessage = emailSender.createMimeMessage();
+        MimeMessageHelper mail = new MimeMessageHelper(mimeMessage, "utf-8");
+        if (from != null) {
+            mail.setFrom(from);
+        }
+        mail.setTo(to);
+        mail.setSubject(subject);
+        mail.setText(html, true);
+        emailSender.send(mimeMessage);
     }
 }

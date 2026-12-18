@@ -14,7 +14,7 @@ Online platform for you to create your portfolio.
 - JWT (jjwt 0.12) with httpOnly cookie + Bearer header
 - PostgreSQL 16 + Flyway migrations (H2 on the `test` profile)
 - AWS S3 (AWS SDK for Java v2)
-- Google SMTP
+- Resend (HTTPS email API) with Google SMTP fallback
 - Maven
 
 ### Frontend (`myportfy-frontend`)
@@ -137,8 +137,11 @@ both sides.
    the env vars in the dashboard: `JWT_SECRET` (long random value),
    `DATABASE_URL` as a JDBC URL
    (`jdbc:postgresql://<neon-host>/<db>?sslmode=require`),
-   `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD` from Neon.
-   Health check: `GET /health`.
+   `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD` from Neon,
+   plus `RESEND_API_KEY` for email (free key at
+   [resend.com](https://resend.com), 100 emails/day; `EMAIL_FROM` defaults
+   to the `onboarding@resend.dev` test sender — verify your own domain in
+   Resend for production). Health check: `GET /health`.
 3. **Frontend (Netlify)** — import this repo, production branch `dev`;
    `netlify.toml` already sets base directory, build command, SPA fallback
    and the `/api/*` proxy to `https://myportfy-api.onrender.com` (update the
@@ -147,8 +150,10 @@ both sides.
 Free-tier limits to expect: the Render service spins down after ~15 minutes
 idle (first request takes up to ~1 minute to wake), 750 free instance
 hours/month, and outbound SMTP ports are blocked on Render free — so Gmail
-SMTP (account confirmation / password reset emails) does not work there;
-use an HTTPS email API or a paid instance for real email. Neon free:
+SMTP does not work there. Email therefore goes through the Resend HTTPS API
+when `RESEND_API_KEY` is set (account confirmation / password reset);
+without it, the backend falls back to Google SMTP, which only works where
+SMTP ports are open (e.g. locally). Neon free:
 1 GB storage and 100 CU-hours per project/month, compute scales to zero
 after 5 idle minutes. Netlify free is credit-based (300 credits/month;
 a production deploy costs 15).
