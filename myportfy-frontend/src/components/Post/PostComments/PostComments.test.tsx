@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthContext, type AuthContextValue } from "../../../contexts/auth";
 import { ToastProvider } from "../../../contexts/toast";
-import { getComments } from "../../../service/interaction.service";
+import { createComment, getComments } from "../../../service/interaction.service";
+import type { PostComment } from "../../../types/interaction";
 import { renderWithProviders } from "../../../test/render";
 import { PostComments } from ".";
 
@@ -28,6 +29,27 @@ function auth(): AuthContextValue {
     logout: vi.fn(async () => undefined),
     setUser: vi.fn(),
   };
+}
+
+
+function comment(partial: Partial<PostComment>): PostComment {
+  return {
+    id: 10, postId: 3, parentId: null, depth: 0, content: "pai",
+    imageUrl: null,
+    author: { id: 1, username: "joao", fullName: "João", email: "" },
+    createdAt: "2026-12-18T20:00:00Z", editedAt: null, deleted: false,
+    replyCount: 0, reactionCount: 0, reactedByMe: false,
+    myReactionType: null, replies: [], ...partial,
+  };
+}
+function renderComments() {
+  return renderWithProviders(
+    <AuthContext.Provider value={auth()}>
+      <ToastProvider>
+        <PostComments postId={3} />
+      </ToastProvider>
+    </AuthContext.Provider>,
+  );
 }
 
 describe("PostComments attachment", () => {
@@ -73,5 +95,71 @@ describe("PostComments attachment", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText("foto-grande.jpg")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Comentar" })).toBeDisabled();
+  });
+});
+
+describe("PostComments thread e envio imediato", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    URL.createObjectURL = vi.fn(() => "blob:preview");
+    URL.revokeObjectURL = vi.fn();
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it("usa ícone react-icons no anexo, sem emoji de UI", async () => {
+    vi.mocked(getComments).mockResolvedValue({ items: [], nextCursor: null });
+    const { container } = renderComments();
+    await screen.findByText(/Nenhum comentário ainda/);
+    const input = screen.getByLabelText("Anexar imagem ou GIF ao comentário");
+    expect(input.closest("label")?.querySelector("svg")).not.toBeNull();
+    expect(container.textContent).not.toContain("🖼️");
+  });
+
+  it("renderiza respostas aninhadas na thread com avatar", async () => {
+    const reply = comment({ id: 11, parentId: 10, depth: 1, content: "resposta" });
+    vi.mocked(getComments).mockResolvedValue({
+      items: [comment({ replyCount: 1, replies: [reply] })],
+      nextCursor: null,
+    });
+    const { container } = renderComments();
+    expect(await screen.findByText("pai")).toBeInTheDocument();
+    expect(screen.getByText("resposta")).toBeInTheDocument();
+    const parent = container.querySelector('[data-comment-id="10"]');
+    const child = container.querySelector('[data-comment-id="11"]');
+    expect(parent?.contains(child)).toBe(true);
+    expect(parent?.querySelectorAll("img").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("mostra o comentário na hora, antes da API responder", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getComments).mockResolvedValue({ items: [], nextCursor: null });
+    let resolveCreate!: (value: PostComment) => void;
+    vi.mocked(createComment).mockImplementation(
+      () => new Promise<PostComment>((resolve) => { resolveCreate = resolve; }),
+    );
+    renderComments();
+    await screen.findByText(/Nenhum comentário ainda/);
+    await user.type(screen.getByLabelText("Novo comentário"), "top demais");
+    await user.click(screen.getByRole("button", { name: "Comentar" }));
+    // Ainda sem resposta da API, já aparece.
+    expect(await screen.findByText("top demais")).toBeInTheDocument();
+    resolveCreate(comment({ id: 99, content: "top demais" }));
+    await waitFor(() =>
+      expect(screen.getAllByText("top demais")).toHaveLength(1),
+    );
+  });
+
+  it("remove o otimista e avisa se a API falhar", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getComments).mockResolvedValue({ items: [], nextCursor: null });
+    vi.mocked(createComment).mockRejectedValue(new Error("falhou"));
+    renderComments();
+    await screen.findByText(/Nenhum comentário ainda/);
+    await user.type(screen.getByLabelText("Novo comentário"), "vai falhar");
+    await user.click(screen.getByRole("button", { name: "Comentar" }));
+    await waitFor(() =>
+      expect(document.querySelector("[data-comment-id]")).toBeNull(),
+    );
+    expect(screen.getByLabelText("Novo comentário")).toHaveValue("vai falhar");
   });
 });

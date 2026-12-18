@@ -51,8 +51,8 @@ export const Primary = styled.button`
 `;
 export const Ghost = styled.button`
   ${({ theme }) => css`
-    min-height: 3.6rem;
-    padding: 0 1rem;
+    min-height: 3.2rem;
+    padding: 0 0.8rem;
     border: none;
     border-radius: ${theme.radii.pill};
     background: transparent;
@@ -63,16 +63,63 @@ export const Ghost = styled.button`
     &:hover { background: ${theme.colors.mintSoft}; }
   `}
 `;
-export const CommentBox = styled.div<{ $depth: number }>`
-  ${({ theme, $depth }) => css`
-    margin-left: ${Math.min($depth, 2) * 2.4}rem;
-    padding: 1rem 1.2rem;
-    border-radius: 1.2rem;
+export const CommentItem = styled.div`
+  display: flex;
+  gap: 0.8rem;
+  min-width: 0;
+`;
+export const AvatarColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 0 auto;
+`;
+export const Avatar = styled.img<{ $small?: boolean }>`
+  ${({ theme, $small }) => css`
+    width: ${$small ? "3.2rem" : "4rem"};
+    height: ${$small ? "3.2rem" : "4rem"};
+    border-radius: 50%;
+    object-fit: cover;
+    background: ${theme.colors.mintSoft};
+    flex: 0 0 auto;
+  `}
+`;
+export const ThreadLine = styled.span`
+  ${({ theme }) => css`
+    flex: 1;
+    width: 0.2rem;
+    min-height: 1.2rem;
+    margin-top: 0.4rem;
+    border-radius: ${theme.radii.pill};
+    background: ${theme.colors.border};
+  `}
+`;
+export const CommentMain = styled.div`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+`;
+export const Bubble = styled.div`
+  ${({ theme }) => css`
+    padding: 0.8rem 1.2rem;
+    border-radius: 0 1.2rem 1.2rem 1.2rem;
     background: ${theme.colors.background};
-    border: 0.1rem solid ${theme.colors.border};
     min-width: 0;
     overflow-wrap: anywhere;
+    align-self: flex-start;
+    max-width: 100%;
   `}
+`;
+export const Replies = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 0.8rem;
+  margin-left: -2rem;
+  padding-left: 2rem;
+  min-width: 0;
 `;
 export const Author = styled.p`
   ${({ theme }) => css`

@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BsThreeDotsVertical, BsTrashFill } from "react-icons/bs";
 import { MdEdit, MdReport } from "react-icons/md";
+import { FaChevronDown, FaRegComment } from "react-icons/fa";
 
 import { AuthContext } from "../../../contexts/auth";
 import { useToast } from "../../../contexts/toast";
@@ -307,7 +308,7 @@ export const Post = ({ props, toggleUpdated }: PostProps) => {
                   setShowReactionPicker((value) => !value);
                 }}
               >
-                ▾
+                <FaChevronDown aria-hidden="true" size={10} />
               </Styled.PickerButton>
               {reactionCount > 0 && (
                 <Styled.CountButton
@@ -357,7 +358,7 @@ export const Post = ({ props, toggleUpdated }: PostProps) => {
               aria-label={`Comentários, ${commentCount}`}
               onClick={() => setShowComments((value) => !value)}
             >
-              💬{commentCount > 0 && <Styled.Count>{commentCount}</Styled.Count>}
+              <FaRegComment aria-hidden="true" size={18} />{commentCount > 0 && <Styled.Count>{commentCount}</Styled.Count>}
             </Styled.CommentButton>
             <Styled.Texts $fontSmall>
               {props.createdAt ? timeDifference(props.createdAt) : ""}
