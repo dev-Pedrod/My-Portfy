@@ -58,9 +58,10 @@ public class TemplateServiceImpl implements ITemplateService {
     }
 
     @Override
-    public void create(Template object) {
+    public boolean create(Template object) {
         object.setOwner(userService.findById(userService.currentUserLoggedIn().getId()));
         templateRepository.save(object);
+        return true;
     }
 
     @Override

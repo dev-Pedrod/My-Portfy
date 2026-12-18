@@ -57,11 +57,12 @@ public class CategoryServiceImpl implements ICategoryService {
 
     @Override
     @Transactional
-    public void create(Category object) {
+    public boolean create(Category object) {
         object.setId(null);
         object.setCreatedAt(now());
         log.info("New category created: {}", object.getName());
         categoryRepository.saveAndFlush(object);
+        return true;
     }
 
     @Override

@@ -221,7 +221,7 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
     @Test
     void uploadDeImagemNoPostCriadoPersisteUrl() throws Exception {
         long postId = createPost(author);
-        when(s3Service.uploadFile(any(), anyString(), anyString()))
+        when(imageStorageService.uploadFile(any(), anyString(), anyString()))
                 .thenReturn(URI.create("https://cdn.example.com/POST-teste.jpg"));
 
         mockMvc.perform(multipart("/posts/upload-image/" + postId)
@@ -236,7 +236,7 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
     @Test
     void falhaDeUploadNaoApagaPostCriado() throws Exception {
         long postId = createPost(author);
-        when(s3Service.uploadFile(any(), anyString(), anyString()))
+        when(imageStorageService.uploadFile(any(), anyString(), anyString()))
                 .thenThrow(new com.myportfy.services.exceptions.FileException(
                         "Upload de imagens não está configurado no servidor (S3_BUCKET ausente).",
                         com.myportfy.services.exceptions.FileException.IMAGE_STORAGE_NOT_CONFIGURED));

@@ -11,6 +11,14 @@ public interface IEmailService {
     Page<EmailDto> findAll(Pageable pageable);
     void sendPrivateEmail(Email object, User author);
     void sendAccountConfirmation(User user);
+    /**
+     * True quando o provedor configurado entrega a qualquer
+     * destinatário. False com o remetente de teste do Resend
+     * ({@code onboarding@resend.dev}, que só entrega ao dono da conta)
+     * ou sem provedor configurado — nesses casos não dá para afirmar
+     * que o e-mail de confirmação chegou ao usuário.
+     */
+    boolean canDeliverToAnyRecipient();
     void sendPasswordUpdateConfirmation(User user);
     void sendResetPassword(User user);
     void sendSystemEmail(Email email);

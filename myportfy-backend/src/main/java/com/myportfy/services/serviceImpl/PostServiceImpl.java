@@ -8,7 +8,7 @@ import com.myportfy.dto.post.PostGetDto;
 import com.myportfy.repositories.PostRepository;
 import com.myportfy.services.ICategoryService;
 import com.myportfy.services.IPostService;
-import com.myportfy.services.IS3Service;
+import com.myportfy.services.IImageStorageService;
 import com.myportfy.services.IUserService;
 import com.myportfy.services.exceptions.AuthorizationException;
 import com.myportfy.services.exceptions.EmailNotConfirmedException;
@@ -52,7 +52,7 @@ public class PostServiceImpl implements IPostService {
     @Autowired
     private ICategoryService categoryService;
     @Autowired
-    private IS3Service s3Service;
+    private IImageStorageService imageStorageService;
     @Autowired
     private ModelMapper modelMapper;
 
@@ -144,7 +144,8 @@ public class PostServiceImpl implements IPostService {
     }
 
     @Override
-    public void create(Post object) {
+    public boolean create(Post object) {
+        return true;
     }
 
     @Override
@@ -254,12 +255,12 @@ public class PostServiceImpl implements IPostService {
 
     @Override
     @Transactional
-    public void uploadImage(BufferedImage image, Post post, String fileName, Long userLoggedInId) {
+    public URI uploadImage(BufferedImage image, Post post, String fileName, Long userLoggedInId) {
         if (!post.getAuthor().getId().equals(userLoggedInId)) {
             log.error("Authorization exception for user {} on delete post", userLoggedInId);
             throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
-        URI uri = s3Service.uploadFile(
+        URI uri = imageStorageService.uploadFile(
                 ImageUtils.getInputStream(image, "jpg"),
                 fileName,
                 "image");
@@ -270,6 +271,7 @@ public class PostServiceImpl implements IPostService {
         post.setImageURL(uri.toString());
         postRepository.saveAndFlush(post);
         log.info("Image added to post: {}", post.getId());
+        return uri;
     }
 
     @Override
@@ -282,8 +284,9 @@ public class PostServiceImpl implements IPostService {
             throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
 
-        String imageUrl = post.getImageURL();
-        s3Service.deletePicture(imageUrl.substring(imageUrl.length() - 41));
+        // URL inteira: cada provedor extrai sua chave/public_id dela
+        // (o antigo substring dos últimos 41 chars só servia pro S3).
+        imageStorageService.deletePicture(post.getImageURL());
         post.setImageURL(null);
         postRepository.saveAndFlush(post);
         log.info("Image deleted from post: {}", post.getId());

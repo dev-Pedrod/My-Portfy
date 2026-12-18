@@ -27,7 +27,7 @@ class ImageUploadIntegrationTest extends IntegrationTestSupport {
     @Test
     void uploadDePngValidoEhAceito() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
-        when(s3Service.uploadFile(any(), anyString(), anyString()))
+        when(imageStorageService.uploadFile(any(), anyString(), anyString()))
                 .thenReturn(URI.create("https://my-portfy.s3.amazonaws.com/USER-teste"));
 
         MockMultipartFile file = new MockMultipartFile(

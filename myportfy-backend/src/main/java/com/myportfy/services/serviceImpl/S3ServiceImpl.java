@@ -2,9 +2,9 @@ package com.myportfy.services.serviceImpl;
 
 import com.myportfy.services.IS3Service;
 import com.myportfy.services.exceptions.FileException;
+import com.myportfy.utils.image.ImageUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.awscore.exception.AwsServiceException;
 import software.amazon.awssdk.core.exception.SdkClientException;
@@ -31,8 +31,13 @@ public class S3ServiceImpl implements IS3Service {
     }
 
     @Override
+    public boolean isConfigured() {
+        return bucketName != null && !bucketName.isBlank();
+    }
+
+    @Override
     public URI uploadFile(InputStream is, String fileName, String contentType) {
-        if (bucketName == null || bucketName.isBlank()) {
+        if (!isConfigured()) {
             throw new FileException(
                     "Upload de imagens não está configurado no servidor (S3_BUCKET ausente).",
                     FileException.IMAGE_STORAGE_NOT_CONFIGURED);
@@ -41,6 +46,12 @@ public class S3ServiceImpl implements IS3Service {
             // RequestBody.fromInputStream exige o tamanho; as imagens já vêm
             // processadas em memória, então ler os bytes é o caminho simples.
             byte[] bytes = is.readAllBytes();
+            if (bytes.length == 0) {
+                throw new FileException("Nenhum arquivo de imagem foi enviado.");
+            }
+            if (bytes.length > ImageUtils.MAX_IMAGE_SIZE_BYTES) {
+                throw new FileException("A imagem deve ter no máximo 5MB.");
+            }
             log.info("Upload started for file: {}", fileName);
             s3Client.putObject(PutObjectRequest.builder()
                             .bucket(bucketName)
@@ -53,6 +64,8 @@ public class S3ServiceImpl implements IS3Service {
                     .bucket(bucketName)
                     .key(fileName)
                     .build()).toURI();
+        } catch (FileException e) {
+            throw e;
         } catch (IOException e) {
             throw new FileException("Erro ao ler arquivo para upload.");
         } catch (AwsServiceException | SdkClientException e) {
@@ -70,13 +83,38 @@ public class S3ServiceImpl implements IS3Service {
         }
     }
 
+    /**
+     * Aceita a URL pública salva ou a chave legada; extrai a chave do
+     * último segmento do caminho. Tolerante a falha (só loga).
+     */
     @Override
-    @Async
-    public synchronized void deletePicture(String key) {
-        log.info("Deleting image: {}", key);
-        s3Client.deleteObject(DeleteObjectRequest.builder()
-                .bucket(bucketName)
-                .key(key)
-                .build());
+    public void deletePicture(String urlOrKey) {
+        try {
+            if (!isConfigured()) {
+                log.warn("S3 não configurado; imagem não removida: {}", urlOrKey);
+                return;
+            }
+            String key = extractKey(urlOrKey);
+            log.info("Deleting image: {}", key);
+            s3Client.deleteObject(DeleteObjectRequest.builder()
+                    .bucket(bucketName)
+                    .key(key)
+                    .build());
+        } catch (Exception e) {
+            log.warn("Falha ao remover imagem do S3 ({}): {}", urlOrKey, e.getMessage());
+        }
+    }
+
+    static String extractKey(String urlOrKey) {
+        if (urlOrKey == null) {
+            return null;
+        }
+        String value = urlOrKey.trim();
+        if (value.startsWith("http://") || value.startsWith("https://")) {
+            String path = URI.create(value).getPath();
+            int slash = path.lastIndexOf('/');
+            return slash >= 0 ? path.substring(slash + 1) : path;
+        }
+        return value;
     }
 }

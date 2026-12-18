@@ -9,9 +9,19 @@ import com.myportfy.dto.user.UserMeUpdateDto;
 import org.springframework.security.core.userdetails.UserDetailsService;
 
 import java.awt.image.BufferedImage;
+import java.net.URI;
 import java.util.List;
 
 public interface IUserService extends IGenericService<User, UserGetDto>, UserDetailsService {
+    /**
+     * Cadastra o usuário e tenta enviar o e-mail de confirmação.
+     * Retorna {@code true} só se o envio não falhou E o provedor
+     * consegue entregar a qualquer destinatário (remetente de teste do
+     * Resend, por exemplo, só entrega ao dono da conta). Falha de
+     * e-mail nunca derruba o cadastro já salvo.
+     */
+    @Override
+    boolean create(User object);
     List<User> findByName(String name);
     User findByEmailIgnoreCase(String email);
     List<User> findByUsername(String username);
@@ -24,7 +34,8 @@ public interface IUserService extends IGenericService<User, UserGetDto>, UserDet
     void changeCurrentUserPassword(ChangePasswordDto object);
     void enableUser(Long id);
     void resetPassword(PasswordDto passwordUpdate, User user);
-    void uploadProfilePicture(BufferedImage jpgImage, String fileName, User user);
+    /** Envia a foto de perfil e retorna a URL pública salva. */
+    URI uploadProfilePicture(BufferedImage jpgImage, String fileName, User user);
     void deleteProfilePicture(User user);
     void reactivateUser(String email);
 }

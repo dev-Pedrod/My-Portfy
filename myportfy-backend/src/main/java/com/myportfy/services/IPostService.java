@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.awt.image.BufferedImage;
+import java.net.URI;
 import java.util.List;
 
 public interface IPostService extends IGenericService<Post, PostGetDto> {
@@ -18,6 +19,7 @@ public interface IPostService extends IGenericService<Post, PostGetDto> {
     List<Post> findByTitle(String title);
     List<Post> findByAuthor(Long idAuthor);
     List<Post> findByContent(String content);
-    void uploadImage(BufferedImage image, Post post, String fileName, Long userLoggedInId);
+    /** Envia a imagem do post e retorna a URL pública salva. */
+    URI uploadImage(BufferedImage image, Post post, String fileName, Long userLoggedInId);
     void deleteImage(Post post, Long userLoggedInId);
 }

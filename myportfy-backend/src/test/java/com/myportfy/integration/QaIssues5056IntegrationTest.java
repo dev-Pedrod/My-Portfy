@@ -196,7 +196,9 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.username").value("maria"))
                 .andExpect(jsonPath("$.fullName").value("Maria Silva"))
                 .andExpect(jsonPath("$.email").value("maria@example.com"))
-                .andExpect(jsonPath("$.profilePictureURL").isNotEmpty())
+                // Sem foto padrão fixa: null (omitido) até enviar uma foto;
+                // o front escolhe o avatar pelo gênero.
+                .andExpect(jsonPath("$.profilePictureURL").doesNotExist())
                 .andExpect(jsonPath("$.gender").value("FEMALE"))
                 .andExpect(jsonPath("$.emailConfirmed").value(true));
 

@@ -6,7 +6,7 @@ import com.myportfy.domain.User;
 import com.myportfy.repositories.ConfirmationTokenRepository;
 import com.myportfy.repositories.UserRepository;
 import com.myportfy.services.IEmailService;
-import com.myportfy.services.IS3Service;
+import com.myportfy.services.IImageStorageService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.servlet.http.Cookie;
@@ -29,7 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Base dos testes de integração: contexto completo com H2 (perfil test),
- * e-mail e S3 mockados (nenhum serviço externo é chamado) e rollback ao
+ * e-mail e armazenamento de imagens mockados (nenhum serviço externo
+ * é chamado) e rollback ao
  * final de cada teste.
  */
 @SpringBootTest
@@ -50,7 +51,7 @@ public abstract class IntegrationTestSupport {
     @MockitoBean
     protected IEmailService emailService;
     @MockitoBean
-    protected IS3Service s3Service;
+    protected IImageStorageService imageStorageService;
 
     @PersistenceContext
     protected EntityManager entityManager;

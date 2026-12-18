@@ -22,6 +22,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.mail.internet.MimeMessage;
@@ -60,6 +61,8 @@ public class EmailServiceImpl implements IEmailService {
     private String URL_REACTIVATE_ACCOUNT;
     @Value("${FrontBaseURL}/reset-password/")
     private String URL_RESET_PASSWORD;
+    @Value("${spring.mail.username:}")
+    private String mailUsername;
 
     @Override
     @Transactional(readOnly = true)
@@ -106,8 +109,12 @@ public class EmailServiceImpl implements IEmailService {
         }
     }
 
+    /**
+     * Síncrono de propósito (sem @Async): quem chama no cadastro precisa
+     * saber se o envio falhou para responder com honestidade
+     * (emailConfirmationSent). O custo é o cadastro esperar o provedor.
+     */
     @Override
-    @Async
     public synchronized void sendAccountConfirmation(User user) {
         String token = UUID.randomUUID().toString();
         tokenService.create(new ConfirmationToken(token, now().plusMinutes(20), user));
@@ -177,6 +184,17 @@ public class EmailServiceImpl implements IEmailService {
                 email,
                 "Reative sua conta",
                 buildEmailReactivateUser(URL_REACTIVATE_ACCOUNT + token)));
+    }
+
+    @Override
+    public boolean canDeliverToAnyRecipient() {
+        if (resendEmailClient.isConfigured()) {
+            // Domínio de teste do Resend só entrega ao dono da conta:
+            // o envio "funciona", mas não chega ao usuário cadastrado.
+            return !resendEmailClient.usesTestDomainSender();
+        }
+        // Fallback SMTP: sem usuário configurado não há entrega.
+        return StringUtils.hasText(mailUsername);
     }
 
     /**

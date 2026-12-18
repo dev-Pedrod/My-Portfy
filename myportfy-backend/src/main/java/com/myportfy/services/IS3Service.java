@@ -1,9 +1,8 @@
 package com.myportfy.services;
 
-import java.io.InputStream;
-import java.net.URI;
-
-public interface IS3Service {
-    URI uploadFile(InputStream is, String fileName, String contentType);
-    void deletePicture(String key);
+/**
+ * Provedor S3 de imagens. Mantido como tipo próprio (fallback do
+ * Cloudinary); o restante do código injeta {@link IImageStorageService}.
+ */
+public interface IS3Service extends IImageStorageService {
 }

@@ -11,7 +11,6 @@ import com.myportfy.utils.image.ImageUtils;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -37,8 +36,6 @@ public class PostController {
     private IUserService userService;
     @Autowired
     private ModelMapper modelMapper;
-    @Value("${S3URL}")
-    private URI S3URI;
 
     /**
      * Feed paginado com filtros opcionais combináveis: {@code search}
@@ -74,8 +71,7 @@ public class PostController {
     @PostMapping("/upload-image/{postId}")
     public ResponseEntity<Void> uploadImage(@RequestParam(name = "file") MultipartFile image, @PathVariable Long postId) {
         String fileName = "POST-" + UUID.randomUUID();
-        URI uri = URI.create(S3URI + fileName);
-        postService.uploadImage(
+        URI uri = postService.uploadImage(
                 ImageUtils.getJpgImageFromFile(image),
                 postService.findById(postId),
                 fileName,

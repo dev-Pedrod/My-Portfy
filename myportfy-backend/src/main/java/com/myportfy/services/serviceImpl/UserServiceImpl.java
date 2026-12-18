@@ -10,7 +10,7 @@ import com.myportfy.dto.user.UserMeUpdateDto;
 import com.myportfy.repositories.PostRepository;
 import com.myportfy.repositories.UserRepository;
 import com.myportfy.services.IEmailService;
-import com.myportfy.services.IS3Service;
+import com.myportfy.services.IImageStorageService;
 import com.myportfy.services.IUserService;
 import com.myportfy.services.exceptions.AuthorizationException;
 import com.myportfy.services.exceptions.InvalidCredentialsException;
@@ -25,7 +25,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -51,7 +50,10 @@ public class UserServiceImpl implements IUserService {
 
     private final String USER_NOT_FOUND_MESSAGE = "Não encontrei nenhum usuário.. 😫";
     private final String AUTHORIZARTION_EXCEPTION_MESSAGE = "Acesso não autorizado.";
-    private final String DEFAULT_PICTURE = "https://my-portfy.s3.amazonaws.com/People.svg";
+    /** Avatar fixo gravado em cadastros antigos; não é mais aplicado
+     *  a novos usuários (foto fica null e o front escolhe pelo gênero).
+     *  Mantido só para não tentar apagar esse arquivo compartilhado. */
+    private final String LEGACY_DEFAULT_PICTURE = "https://my-portfy.s3.amazonaws.com/People.svg";
 
     @Autowired
     private UserRepository userRepository;
@@ -60,7 +62,7 @@ public class UserServiceImpl implements IUserService {
     @Autowired
     private BCryptPasswordEncoder bCryptPasswordEncoder;
     @Autowired
-    private IS3Service s3Service;
+    private IImageStorageService imageStorageService;
     @Autowired @Lazy
     private IEmailService emailService;
     @Autowired
@@ -89,16 +91,36 @@ public class UserServiceImpl implements IUserService {
         });
     }
 
+    /**
+     * Sem @Transactional de propósito: o saveAndFlush commita o usuário
+     * antes do e-mail, então uma falha no provedor de e-mail nunca
+     * desfaz o cadastro. Retorna se a confirmação foi enviada de
+     * verdade (ver IUserService.create).
+     */
     @Override
-    @Transactional(propagation = REQUIRED)
-    public void create(User object) {
+    public boolean create(User object) {
         object.setId(null);
         object.setPassword(bCryptPasswordEncoder.encode(object.getPassword()));
         object.setCreatedAt(now());
-        object.setProfilePictureURL(DEFAULT_PICTURE);
+        // Sem foto padrão fixa: fica null e o front mostra o avatar
+        // conforme o gênero (UserGetDto.gender).
+        object.setProfilePictureURL(null);
         userRepository.saveAndFlush(object);
         log.info("New user created: {}", object.getUsername());
-        emailService.sendAccountConfirmation(object);
+        try {
+            emailService.sendAccountConfirmation(object);
+            boolean canDeliver = emailService.canDeliverToAnyRecipient();
+            if (!canDeliver) {
+                log.warn("Confirmation email for {} may not be delivered: "
+                        + "provider cannot deliver to any recipient "
+                        + "(test sender or not configured)", object.getUsername());
+            }
+            return canDeliver;
+        } catch (Exception e) {
+            log.error("Failed to send confirmation email to {} (user already saved)",
+                    object.getEmail(), e);
+            return false;
+        }
     }
 
     @Override
@@ -277,19 +299,19 @@ public class UserServiceImpl implements IUserService {
     }
 
     @Override
-    @Async
     @Transactional(propagation = REQUIRED)
-    public void uploadProfilePicture(BufferedImage jpgImage, String fileName, User user) {
-        URI uri = s3Service.uploadFile(
+    public URI uploadProfilePicture(BufferedImage jpgImage, String fileName, User user) {
+        URI uri = imageStorageService.uploadFile(
                 ImageUtils.getInputStream(jpgImage, "JPG"),
                 fileName,
                 "image");
-        if (user.getProfilePictureURL() != null && !Objects.equals(user.getProfilePictureURL(), DEFAULT_PICTURE)) {
+        if (user.getProfilePictureURL() != null && !Objects.equals(user.getProfilePictureURL(), LEGACY_DEFAULT_PICTURE)) {
             deleteProfilePicture(user);
         }
         user.setProfilePictureURL(uri.toString());
         log.info("Profile picture added to user: {}", user.getUsername());
         userRepository.saveAndFlush(user);
+        return uri;
     }
 
     @Override
@@ -300,8 +322,11 @@ public class UserServiceImpl implements IUserService {
             log.error("User profile picture not found, user: {}", user.getUsername());
             throw new ObjectNotFoundException("Você não possui foto de perfil.");
         }
-        String key = urlPicture.substring(urlPicture.length() - 41);
-        s3Service.deletePicture(key);
+        // URL inteira: cada provedor extrai sua chave/public_id dela.
+        // O avatar legado compartilhado não é apagado do storage.
+        if (!Objects.equals(urlPicture, LEGACY_DEFAULT_PICTURE)) {
+            imageStorageService.deletePicture(urlPicture);
+        }
         user.setProfilePictureURL(null);
         log.info("Removing the user's profile picture: {}", user.getUsername());
         userRepository.saveAndFlush(user);

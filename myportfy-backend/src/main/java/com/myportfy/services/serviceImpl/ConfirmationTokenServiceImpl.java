@@ -49,10 +49,11 @@ public class ConfirmationTokenServiceImpl implements IConfirmationTokenService {
 
     @Override
     @Transactional
-    public void create(ConfirmationToken object) {
+    public boolean create(ConfirmationToken object) {
         object.setCreatedAt(now());
         confirmationTokenRepository.saveAndFlush(object);
         log.info("New confirmation token created for user: {}", object.getUser().getUsername());
+        return true;
     }
 
     @Override

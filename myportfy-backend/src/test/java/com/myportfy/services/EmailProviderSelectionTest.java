@@ -10,7 +10,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -70,5 +72,31 @@ class EmailProviderSelectionTest {
 
         assertThrows(EmailException.class,
                 () -> service.sendSystemEmail(new Email("user@example.com", "Assunto", "<p>oi</p>")));
+    }
+
+    @Test
+    void canDeliverFalseComRemetenteDeTesteDoResend() {
+        when(resend.isConfigured()).thenReturn(true);
+        when(resend.usesTestDomainSender()).thenReturn(true);
+
+        assertFalse(service.canDeliverToAnyRecipient());
+    }
+
+    @Test
+    void canDeliverTrueComDominioVerificadoDoResend() {
+        when(resend.isConfigured()).thenReturn(true);
+        when(resend.usesTestDomainSender()).thenReturn(false);
+
+        assertTrue(service.canDeliverToAnyRecipient());
+    }
+
+    @Test
+    void canDeliverSemResendDependeDoSmtpConfigurado() {
+        when(resend.isConfigured()).thenReturn(false);
+        ReflectionTestUtils.setField(service, "mailUsername", "");
+        assertFalse(service.canDeliverToAnyRecipient());
+
+        ReflectionTestUtils.setField(service, "mailUsername", "conta@example.com");
+        assertTrue(service.canDeliverToAnyRecipient());
     }
 }

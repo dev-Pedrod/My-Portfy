@@ -13,7 +13,8 @@ Online platform for you to create your portfolio.
 - Spring Boot 3.4 (Web, Data JPA, Security, Mail, Validation)
 - JWT (jjwt 0.12) with httpOnly cookie + Bearer header
 - PostgreSQL 16 + Flyway migrations (H2 on the `test` profile)
-- AWS S3 (AWS SDK for Java v2)
+- Cloudinary (free tier, signed HTTP upload) for images, with AWS S3
+  (AWS SDK for Java v2) as fallback
 - Resend (HTTPS email API) with Google SMTP fallback
 - Maven
 
@@ -62,10 +63,14 @@ The API starts on `http://localhost:8080` and PostgreSQL on `localhost:5432`.
 Optional environment variables: `EMAIL`/`GMAIL_TOKEN` (Google SMTP app
 password), `BASE_URL`, `FRONT_BASE_URL` (CORS origin, default
 `http://localhost:5173`) and `COOKIE_SECURE` (`true` behind HTTPS).
-Image upload requires all of `AWS_KEY_ID`, `AWS_SECRET_KEY`, `S3_BUCKET`,
-`S3_REGION` and `S3_URL` (on Render, fill them in the dashboard; they are
-declared in `render.yaml`). Without them, posts still publish without an
-image and the upload endpoint returns `IMAGE_STORAGE_NOT_CONFIGURED`.
+Image upload uses Cloudinary when `CLOUDINARY_CLOUD_NAME`,
+`CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` are set (preferred,
+free tier — see [Image storage](#image-storage-cloudinary-free-s3-fallback)),
+and falls back to S3 (`AWS_KEY_ID`, `AWS_SECRET_KEY`, `S3_BUCKET`,
+`S3_REGION`) when they are not. On Render, fill them in the
+dashboard; they are declared in `render.yaml`. With neither provider
+configured, posts still publish without an image and the upload
+endpoint returns `IMAGE_STORAGE_NOT_CONFIGURED`.
 
 ### Backend locally
 
@@ -142,9 +147,12 @@ both sides.
    (`jdbc:postgresql://<neon-host>/<db>?sslmode=require`),
    `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD` from Neon,
    plus `RESEND_API_KEY` for email (free key at
-   [resend.com](https://resend.com), 100 emails/day; `EMAIL_FROM` defaults
-   to the `onboarding@resend.dev` test sender — verify your own domain in
-   Resend for production). Health check: `GET /health`.
+   [resend.com](https://resend.com), 100 emails/day) and the
+   `CLOUDINARY_*` vars for image upload. `EMAIL_FROM` defaults to the
+   `onboarding@resend.dev` test sender, which only delivers to the
+   Resend account owner — verify your own domain for production (see
+   [Email in production](#email-in-production-resend)). Health check:
+   `GET /health`.
 3. **Frontend (Netlify)** — import this repo, production branch `dev`;
    `netlify.toml` already sets base directory, build command, SPA fallback
    and the `/api/*` proxy to `https://myportfy-api.onrender.com` (update the
@@ -160,6 +168,60 @@ SMTP ports are open (e.g. locally). Neon free:
 1 GB storage and 100 CU-hours per project/month, compute scales to zero
 after 5 idle minutes. Netlify free is credit-based (300 credits/month;
 a production deploy costs 15).
+
+## Image storage (Cloudinary free, S3 fallback)
+
+Profile and post images go to **Cloudinary** when it is configured, and
+to **S3** only as a fallback. With neither configured, posts still
+publish without an image and the upload endpoint returns
+`IMAGE_STORAGE_NOT_CONFIGURED`.
+
+To enable Cloudinary (free plan):
+
+1. Create a free account at [cloudinary.com](https://cloudinary.com).
+2. On the dashboard, copy the **cloud name**, **API key** and **API
+   secret**.
+3. Set them where the backend runs — on Render, in the service's
+   Environment tab (declared as `sync: false` in `render.yaml`, so they
+   are never stored in git): `CLOUDINARY_CLOUD_NAME`,
+   `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Never commit the API
+   secret; uploads are signed server-side (SHA-1) with it.
+
+Uploads are validated before storage (PNG/JPG/WebP, max 5MB) and the
+saved URL already carries the delivery transformation
+`f_auto,q_auto,w_1600,c_limit` (automatic format/quality, max width
+1600px). Together with the frontend compressing the image before
+upload, that keeps bandwidth and free-plan credits low; the original
+file stays stored untouched. Deleting an image removes it from
+whichever provider its saved URL points to.
+
+S3 remains available as a fallback when the Cloudinary vars are empty:
+fill `AWS_KEY_ID`, `AWS_SECRET_KEY`, `S3_BUCKET` and `S3_REGION`
+instead (`S3_URL` is no longer read; the public URL comes from the
+AWS SDK).
+
+## Email in production (Resend)
+
+Account confirmation and password reset go through the Resend HTTPS API
+when `RESEND_API_KEY` is set (Render free blocks SMTP). The default
+sender, `onboarding@resend.dev`, is Resend's **test domain: it only
+delivers to the email of the Resend account owner**, not to real users.
+Sign-up is honest about that: `POST /users` always creates the account
+and returns `201` with `{"emailConfirmationSent": false}` while the
+sender cannot deliver to any recipient (test domain, missing provider,
+or a send failure), and `true` only when the email was actually sent
+from a deliverable sender.
+
+For production:
+
+1. In Resend, add your own domain (Domains → Add domain).
+2. Create the DNS records Resend shows for it (SPF and DKIM TXT/CNAME
+   records) at your DNS provider and wait for the domain to show as
+   **Verified**.
+3. Set `EMAIL_FROM` to an address on that domain (e.g.
+   `My-Portfy <no-reply@yourdomain.com>`) and keep `RESEND_API_KEY`
+   set. From then on, confirmation/reset emails reach any recipient and
+   sign-up returns `emailConfirmationSent: true`.
 
 ## Images
 

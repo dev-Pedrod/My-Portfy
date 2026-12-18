@@ -41,6 +41,15 @@ public class ResendEmailClient {
     }
 
     /**
+     * Remetente do domínio de teste do Resend: só entrega para o e-mail
+     * do dono da conta, não para usuários reais. Produção exige domínio
+     * próprio verificado (SPF/DKIM) e EMAIL_FROM desse domínio.
+     */
+    public boolean usesTestDomainSender() {
+        return from != null && from.toLowerCase().contains("onboarding@resend.dev");
+    }
+
+    /**
      * @param replyTo remetente original (e-mails privados entre usuarios);
      *                o "from" e sempre o endereco configurado, pois o Resend
      *                so aceita dominios verificados (ou onboarding@resend.dev).
