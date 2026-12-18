@@ -1,8 +1,10 @@
 package com.myportfy.services.exceptions;
 
-public class AuthorizationException extends RuntimeException{
+import org.springframework.http.HttpStatus;
+
+public class AuthorizationException extends DomainException {
 
     public AuthorizationException(String msg) {
-        super(msg);
+        super(HttpStatus.FORBIDDEN, "FORBIDDEN", msg);
     }
 }

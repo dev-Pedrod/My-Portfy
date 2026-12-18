@@ -1,8 +1,10 @@
 package com.myportfy.services.exceptions;
 
-public class ObjectNotFoundException extends RuntimeException{
+import org.springframework.http.HttpStatus;
+
+public class ObjectNotFoundException extends DomainException {
 
     public ObjectNotFoundException(String msg) {
-        super(msg);
+        super(HttpStatus.NOT_FOUND, "NOT_FOUND", msg);
     }
 }
