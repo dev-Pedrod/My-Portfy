@@ -252,3 +252,128 @@ export const LightningFill = styled(BsLightningChargeFill)`
 export const Lightning = styled(BsLightningCharge)`
   font-size: 2rem;
 `;
+
+export const Count = styled.span`
+  ${({ theme }) => css`
+    font-size: 1.4rem;
+    font-weight: ${theme.font.weight.bold};
+    color: ${theme.colors.navy};
+  `}
+`;
+
+export const CommentButton = styled.button`
+  ${({ theme }) => css`
+    display: inline-flex;
+    min-height: 4rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 1rem;
+    border: none;
+    border-radius: 1rem;
+    background: transparent;
+    color: ${theme.colors.textMuted};
+    font-size: 1.6rem;
+    cursor: pointer;
+    transition: ${theme.transitions.fast};
+    &:hover {
+      background: ${theme.colors.mintSoft};
+      color: ${theme.colors.mintDark};
+    }
+  `}
+`;
+
+export const ReactionWrap = styled.div`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+`;
+
+export const PickerButton = styled.button`
+  ${({ theme }) => css`
+    width: 2.8rem;
+    height: 4rem;
+    border: none;
+    border-radius: 1rem;
+    background: transparent;
+    color: ${theme.colors.textMuted};
+    cursor: pointer;
+    &:hover { background: ${theme.colors.mintSoft}; color: ${theme.colors.mintDark}; }
+  `}
+`;
+
+export const CountButton = styled.button`
+  ${({ theme }) => css`
+    min-width: 3.2rem;
+    height: 4rem;
+    padding: 0 0.6rem;
+    border: none;
+    border-radius: 1rem;
+    background: transparent;
+    color: ${theme.colors.navy};
+    font-size: 1.4rem;
+    font-weight: ${theme.font.weight.bold};
+    cursor: pointer;
+    &:hover { background: ${theme.colors.mintSoft}; }
+  `}
+`;
+
+export const ReactionPicker = styled.div`
+  ${({ theme }) => css`
+    position: absolute;
+    bottom: 4.6rem;
+    left: 0;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    min-width: 18rem;
+    padding: 0.6rem;
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 1.4rem;
+    background: ${theme.colors.surface};
+    box-shadow: ${theme.shadows.cardHover};
+  `}
+`;
+
+export const ReactionOption = styled.button`
+  ${({ theme }) => css`
+    display: flex;
+    gap: 0.8rem;
+    align-items: center;
+    min-height: 4rem;
+    padding: 0 1rem;
+    border: none;
+    border-radius: 1rem;
+    background: transparent;
+    color: ${theme.colors.navy};
+    font-size: 1.45rem;
+    cursor: pointer;
+    text-align: left;
+    &:hover { background: ${theme.colors.mintSoft}; }
+  `}
+`;
+
+export const ReactorsList = styled.div`
+  ${({ theme }) => css`
+    position: absolute;
+    bottom: 4.6rem;
+    left: 0;
+    z-index: 90;
+    min-width: 24rem;
+    max-height: 28rem;
+    overflow-y: auto;
+    padding: 0.8rem;
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 1.4rem;
+    background: ${theme.colors.surface};
+    box-shadow: ${theme.shadows.cardHover};
+  `}
+`;
+
+export const ReactorItem = styled.p`
+  ${({ theme }) => css`
+    padding: 0.6rem 0.8rem;
+    font-size: 1.4rem;
+    color: ${theme.colors.navy};
+  `}
+`;

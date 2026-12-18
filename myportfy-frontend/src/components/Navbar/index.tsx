@@ -5,6 +5,7 @@ import { FaBars, FaPlus, FaSearch } from "react-icons/fa";
 import { AuthContext } from "../../contexts/auth";
 import LogoMP from "../../assets/images/logo.svg";
 import { Dropdown } from "../Dropdown";
+import { NotificationBell } from "../NotificationBell";
 import { resolveAvatarUrl } from "../../utils/avatar";
 import * as Styled from "./styles";
 
@@ -77,6 +78,7 @@ export const Navbar = ({
               ) : (
                 <Styled.PrimaryLink to="/feed">Comunidade</Styled.PrimaryLink>
               )}
+              <NotificationBell />
               <Styled.ProfileButton
                
                 type="button"

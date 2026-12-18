@@ -1,10 +1,22 @@
 import { useContext, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { BsThreeDotsVertical, BsTrashFill } from "react-icons/bs";
 import { MdEdit, MdReport } from "react-icons/md";
 
 import { AuthContext } from "../../../contexts/auth";
 import { useToast } from "../../../contexts/toast";
 import { deletePost } from "../../../service/post.service";
+import {
+  getPostReactions,
+  reactToPost,
+  unreactToPost,
+} from "../../../service/interaction.service";
+import {
+  REACTION_OPTIONS,
+  type ReactionType,
+  type ReactionUser,
+} from "../../../types/interaction";
+import { PostComments } from "../PostComments";
 import type { Post as PostType } from "../../../types/post";
 import { getApiErrorMessage, getApiStatus } from "../../../utils/api-error";
 import { resolveAvatarUrl } from "../../../utils/avatar";
@@ -20,34 +32,96 @@ type PostProps = {
 
 export const Post = ({ props, toggleUpdated }: PostProps) => {
   const { logout, user } = useContext(AuthContext);
+  const navigate = useNavigate();
   const { showToast } = useToast();
   const [error, setError] = useState<string | null>(null);
   const [showOptions, setShowOptions] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [showUpdate, setShowUpdate] = useState(false);
   const [showMore, setShowMore] = useState(props.content.length < 100);
-  const [isLiked, setLike] = useState(false);
+  const [isLiked, setLike] = useState(Boolean(props.reactedByMe));
+  const [reactionCount, setReactionCount] = useState(props.reactionCount ?? 0);
+  const [commentCount, setCommentCount] = useState(props.commentCount ?? 0);
+  const [showComments, setShowComments] = useState(false);
+  const [reacting, setReacting] = useState(false);
   const [isDeleted, setDeleted] = useState(false);
-
-  const isAuthor = user?.id !== undefined && user.id === props.author?.id;
+  const [myReaction, setMyReaction] = useState<ReactionType | null>(
+    props.myReactionType ?? (props.reactedByMe ? "LIGHTNING" : null),
+  );
+  const [showReactionPicker, setShowReactionPicker] = useState(false);
+  const [showReactors, setShowReactors] = useState(false);
+  const [reactors, setReactors] = useState<ReactionUser[]>([]);
 
   useEffect(() => {
-    if (!showOptions) {
+    setLike(Boolean(props.reactedByMe));
+    setMyReaction(
+      props.myReactionType ?? (props.reactedByMe ? "LIGHTNING" : null),
+    );
+    setReactionCount(props.reactionCount ?? 0);
+    setCommentCount(props.commentCount ?? 0);
+  }, [
+    props.reactedByMe,
+    props.myReactionType,
+    props.reactionCount,
+    props.commentCount,
+  ]);
+
+  const toggleReaction = async (type: ReactionType = "LIGHTNING") => {
+    if (props.id === undefined || reacting) return;
+    if (!user) {
+      navigate("/signin");
       return;
     }
-    const closeOnOutsideClick = (event: MouseEvent) => {
-      const options = document.getElementById("options");
-      if (
-        event.target instanceof HTMLElement &&
-        options !== null &&
-        !options.contains(event.target)
-      ) {
-        setShowOptions(false);
-      }
-    };
-    document.addEventListener("mouseup", closeOnOutsideClick);
-    return () => document.removeEventListener("mouseup", closeOnOutsideClick);
-  }, [showOptions]);
+    const previous = { liked: isLiked, count: reactionCount, mine: myReaction };
+    const removing = previous.mine === type;
+    // Otimista: acende na hora e reconcilia com a resposta da API.
+    setLike(!removing);
+    setMyReaction(removing ? null : type);
+    setReactionCount(
+      Math.max(
+        0,
+        previous.count + (removing ? -1 : previous.mine ? 0 : 1),
+      ),
+    );
+    setShowReactionPicker(false);
+    setReacting(true);
+    try {
+      const result = removing
+        ? await unreactToPost(props.id)
+        : await reactToPost(props.id, type);
+      setLike(result.reactedByMe);
+      setMyReaction(result.reactedByMe ? result.type : null);
+      setReactionCount(result.reactionCount);
+    } catch (reactionError) {
+      setLike(previous.liked);
+      setMyReaction(previous.mine);
+      setReactionCount(previous.count);
+      showToast(
+        getApiErrorMessage(reactionError, "Não foi possível registrar a reação."),
+        false,
+      );
+    } finally {
+      setReacting(false);
+    }
+  };
+
+  const toggleReactors = async () => {
+    if (props.id === undefined) return;
+    const next = !showReactors;
+    setShowReactors(next);
+    if (!next) return;
+    try {
+      const page = await getPostReactions(props.id);
+      setReactors(page.items);
+    } catch (reactorsError) {
+      showToast(
+        getApiErrorMessage(reactorsError, "Não foi possível listar quem reagiu."),
+        false,
+      );
+    }
+  };
+
+  const isAuthor = user?.id !== undefined && user.id === props.author?.id;
 
   const handleDelete = async () => {
     if (props.id === undefined) {
@@ -98,7 +172,7 @@ export const Post = ({ props, toggleUpdated }: PostProps) => {
           errors={error}
         />
       )}
-      <Styled.Container>
+      <Styled.Container id={props.id ? `post-${props.id}` : undefined}>
         {showUpdate && (
           <PostModal
             toggle={() => setShowUpdate(false)}
@@ -193,26 +267,111 @@ export const Post = ({ props, toggleUpdated }: PostProps) => {
           </Styled.AuthorRow>
 
           <Styled.MetaRow>
-            <Styled.BoostDiv
-              role="button"
-              tabIndex={0}
-              aria-pressed={isLiked}
-              aria-label="Impulsionar publicação"
-              onClick={() => setLike((value) => !value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  setLike((value) => !value);
+            <Styled.ReactionWrap>
+              <Styled.BoostDiv
+                role="button"
+                tabIndex={0}
+                aria-pressed={isLiked}
+                aria-label={
+                  isLiked
+                    ? `Remover reação, ${reactionCount} reações`
+                    : `Reagir à publicação, ${reactionCount} reações`
                 }
-              }}
+                onClick={() => void toggleReaction(myReaction ?? "LIGHTNING")}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    void toggleReaction(myReaction ?? "LIGHTNING");
+                  }
+                }}
+              >
+                {myReaction && myReaction !== "LIGHTNING" ? (
+                  <span aria-hidden="true">
+                    {REACTION_OPTIONS.find((o) => o.type === myReaction)?.emoji}
+                  </span>
+                ) : isLiked ? (
+                  <Styled.LightningFill />
+                ) : (
+                  <Styled.Lightning />
+                )}
+              </Styled.BoostDiv>
+              <Styled.PickerButton
+                type="button"
+                aria-label="Escolher tipo de reação"
+                aria-expanded={showReactionPicker}
+                onClick={() => {
+                  if (!user) {
+                    navigate("/signin");
+                    return;
+                  }
+                  setShowReactionPicker((value) => !value);
+                }}
+              >
+                ▾
+              </Styled.PickerButton>
+              {reactionCount > 0 && (
+                <Styled.CountButton
+                  type="button"
+                  aria-label={`Ver quem reagiu, ${reactionCount} reações`}
+                  aria-expanded={showReactors}
+                  onClick={() => void toggleReactors()}
+                >
+                  {reactionCount}
+                </Styled.CountButton>
+              )}
+              {showReactionPicker && (
+                <Styled.ReactionPicker role="menu" aria-label="Tipos de reação">
+                  {REACTION_OPTIONS.map((option) => (
+                    <Styled.ReactionOption
+                      key={option.type}
+                      type="button"
+                      role="menuitem"
+                      aria-pressed={myReaction === option.type}
+                      onClick={() => void toggleReaction(option.type)}
+                    >
+                      <span aria-hidden="true">{option.emoji}</span> {option.label}
+                    </Styled.ReactionOption>
+                  ))}
+                </Styled.ReactionPicker>
+              )}
+              {showReactors && (
+                <Styled.ReactorsList aria-label="Quem reagiu">
+                  {reactors.length === 0 ? (
+                    <Styled.ReactorItem>Carregando...</Styled.ReactorItem>
+                  ) : (
+                    reactors.map((reactor, index) => (
+                      <Styled.ReactorItem key={`${reactor.user?.id ?? index}-${reactor.type}`}>
+                        <span aria-hidden="true">
+                          {REACTION_OPTIONS.find((o) => o.type === reactor.type)?.emoji}
+                        </span>{" "}
+                        {reactor.user?.fullName} (@{reactor.user?.username})
+                      </Styled.ReactorItem>
+                    ))
+                  )}
+                </Styled.ReactorsList>
+              )}
+            </Styled.ReactionWrap>
+            <Styled.CommentButton
+              type="button"
+              aria-expanded={showComments}
+              aria-label={`Comentários, ${commentCount}`}
+              onClick={() => setShowComments((value) => !value)}
             >
-              {isLiked ? <Styled.LightningFill /> : <Styled.Lightning />}
-            </Styled.BoostDiv>
+              💬{commentCount > 0 && <Styled.Count>{commentCount}</Styled.Count>}
+            </Styled.CommentButton>
             <Styled.Texts $fontSmall>
               {props.createdAt ? timeDifference(props.createdAt) : ""}
             </Styled.Texts>
           </Styled.MetaRow>
         </Styled.BottomDiv>
+        {showComments && props.id !== undefined && (
+          <PostComments
+            postId={props.id}
+            onCountChange={(delta) =>
+              setCommentCount((value) => Math.max(0, value + delta))
+            }
+          />
+        )}
       </Styled.Container>
     </>
   );

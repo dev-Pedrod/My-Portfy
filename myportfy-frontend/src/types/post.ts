@@ -1,5 +1,6 @@
 import {User} from "./user";
 import {Category} from "./category";
+import type { ReactionType } from "./interaction";
 
 export type Post = {
   id?: number;
@@ -13,4 +14,8 @@ export type Post = {
   imageURL?: string;
   categories?: Array<Category>;
   categoriesId?: Array<number>;
+  reactionCount?: number;
+  reactedByMe?: boolean;
+  myReactionType?: ReactionType | null;
+  commentCount?: number;
 }
