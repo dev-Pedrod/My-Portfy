@@ -1,5 +1,7 @@
 package com.myportfy.services.serviceImpl;
 
+import com.myportfy.security.CurrentUserProvider;
+
 import com.myportfy.domain.Category;
 import com.myportfy.domain.Post;
 import com.myportfy.domain.User;
@@ -50,7 +52,10 @@ public class PostServiceImpl implements IPostService {
     private final IImageStorageService imageStorageService;
     private final ModelMapper modelMapper;
 
-    public PostServiceImpl(PostRepository postRepository, IUserService userService, ICategoryService categoryService, IImageStorageService imageStorageService, ModelMapper modelMapper) {
+    private final CurrentUserProvider currentUser;
+
+    public PostServiceImpl(PostRepository postRepository, IUserService userService, ICategoryService categoryService, IImageStorageService imageStorageService, ModelMapper modelMapper, CurrentUserProvider currentUser) {
+        this.currentUser = currentUser;
         this.postRepository = postRepository;
         this.userService = userService;
         this.categoryService = categoryService;
@@ -154,7 +159,7 @@ public class PostServiceImpl implements IPostService {
     public void create(Post object, Object arg) {
         addCategoriesToPost(object, arg, true);
 
-        User author = userService.findById(userService.currentUserLoggedIn().getId());
+        User author = userService.findById(currentUser.id());
         if (!Boolean.TRUE.equals(author.getIsEmailEnabled())) {
             log.error("Email not confirmed for user {} on create post", author.getUsername());
             // 403 com code EMAIL_NOT_CONFIRMED: o front mantém a sessão e
@@ -182,7 +187,7 @@ public class PostServiceImpl implements IPostService {
         LocalDateTime createAt = updateObject.getCreatedAt();
 
         // Checagem de autoria antes de qualquer mutacao da entidade.
-        UserPrincipal user = userService.currentUserLoggedIn();
+        UserPrincipal user = currentUser.principal();
         if (!user.hasRole(ADMIN) && !updateObject.getAuthor().getId().equals(user.getId())) {
             log.error("Authorization exception for user {} on update post", user.getUsername());
             throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
@@ -207,7 +212,7 @@ public class PostServiceImpl implements IPostService {
     @Transactional
     public void delete(Long id) {
         Post post = findById(id);
-        UserPrincipal user = userService.currentUserLoggedIn();
+        UserPrincipal user = currentUser.principal();
         if (!user.hasRole(ADMIN) && !post.getAuthor().getId().equals(user.getId())) {
             log.error("Authorization exception for user {} on delete post", user.getUsername());
             throw new AuthorizationException(DELETE_AUTHORIZARTION_EXCEPTION_MESSAGE);

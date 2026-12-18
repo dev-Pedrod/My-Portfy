@@ -30,7 +30,8 @@ class UserServiceImplCreateTest {
         emailService = mock(IEmailService.class);
         service = new UserServiceImpl(userRepository, mock(PostRepository.class),
                 new BCryptPasswordEncoder(), mock(IImageStorageService.class),
-                emailService, new ModelMapper());
+                emailService, new ModelMapper(),
+                new com.myportfy.security.CurrentUserProvider());
     }
 
     private User femaleUser() {

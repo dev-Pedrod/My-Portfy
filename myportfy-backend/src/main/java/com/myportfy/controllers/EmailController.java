@@ -1,5 +1,7 @@
 package com.myportfy.controllers;
 
+import com.myportfy.security.CurrentUserProvider;
+
 import com.myportfy.domain.Email;
 import com.myportfy.domain.User;
 import com.myportfy.dto.email.EmailDto;
@@ -23,7 +25,10 @@ public class EmailController {
     private final IEmailService emailService;
     private final IUserService userService;
 
-    public EmailController(IEmailService emailService, IUserService userService) {
+    private final CurrentUserProvider currentUser;
+
+    public EmailController(IEmailService emailService, IUserService userService, CurrentUserProvider currentUser) {
+        this.currentUser = currentUser;
         this.emailService = emailService;
         this.userService = userService;
     }
@@ -32,8 +37,8 @@ public class EmailController {
     public ResponseEntity<Void> sendEmail(@Valid @RequestBody EmailDto emailDto){
         Email email = new Email();
         BeanUtils.copyProperties(emailDto, email);
-        email.setEmailFrom(userService.findById(userService.currentUserLoggedIn().getId()).getEmail());
-        emailService.sendPrivateEmail(email, userService.findById(userService.currentUserLoggedIn().getId()));
+        email.setEmailFrom(userService.findById(currentUser.id()).getEmail());
+        emailService.sendPrivateEmail(email, userService.findById(currentUser.id()));
         return ResponseEntity.created(ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(email.getId())
@@ -42,7 +47,7 @@ public class EmailController {
 
     @GetMapping("send-account-confirmation")
     public ResponseEntity<String> sendAccountConfirmation() {
-        emailService.sendAccountConfirmation(userService.findById(userService.currentUserLoggedIn().getId()));
+        emailService.sendAccountConfirmation(userService.findById(currentUser.id()));
         return ResponseEntity.ok("E-mail enviado com sucesso!");
     }
 
@@ -60,7 +65,7 @@ public class EmailController {
 
     @GetMapping("/send-password-change")
     public ResponseEntity<String> updatePassword() {
-        User user = userService.findById(userService.currentUserLoggedIn().getId());
+        User user = userService.findById(currentUser.id());
         if (!user.getIsEmailEnabled()) {
             throw new AuthorizationException("Confirme seu e-mail para alterar sua senha!");
         }

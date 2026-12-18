@@ -1,5 +1,7 @@
 package com.myportfy.services.serviceImpl;
 
+import com.myportfy.security.CurrentUserProvider;
+
 import com.myportfy.domain.PortfolioItem;
 import com.myportfy.domain.PortfolioSection;
 import com.myportfy.domain.Template;
@@ -36,7 +38,10 @@ public class TemplateServiceImpl implements ITemplateService {
     private final IUserService userService;
     private final UserRepository userRepository;
 
-    public TemplateServiceImpl(TemplateRepository templateRepository, IUserService userService, UserRepository userRepository) {
+    private final CurrentUserProvider currentUser;
+
+    public TemplateServiceImpl(TemplateRepository templateRepository, IUserService userService, UserRepository userRepository, CurrentUserProvider currentUser) {
+        this.currentUser = currentUser;
         this.templateRepository = templateRepository;
         this.userService = userService;
         this.userRepository = userRepository;
@@ -61,7 +66,7 @@ public class TemplateServiceImpl implements ITemplateService {
 
     @Override
     public boolean create(Template object) {
-        object.setOwner(userService.findById(userService.currentUserLoggedIn().getId()));
+        object.setOwner(userService.findById(currentUser.id()));
         templateRepository.save(object);
         return true;
     }
@@ -123,10 +128,10 @@ public class TemplateServiceImpl implements ITemplateService {
     }
 
     private User currentUser() {
-        if (userService.currentUserLoggedIn() == null) {
+        if (currentUser.principal() == null) {
             throw new AuthorizationException("Usuário não autenticado.");
         }
-        return userService.findById(userService.currentUserLoggedIn().getId());
+        return userService.findById(currentUser.id());
     }
 
     private Template getOrCreateTemplate(User owner) {

@@ -1,5 +1,7 @@
 package com.myportfy.controllers;
 
+import com.myportfy.security.CurrentUserProvider;
+
 import com.myportfy.config.jwt.JwtUtil;
 import com.myportfy.controllers.exceptions.Response;
 import com.myportfy.domain.User;
@@ -24,7 +26,10 @@ public class AuthController {
     private final IUserService userService;
     private final IEmailService emailService;
 
-    public AuthController(JwtUtil jwtUtil, IUserService userService, IEmailService emailService) {
+    private final CurrentUserProvider currentUser;
+
+    public AuthController(JwtUtil jwtUtil, IUserService userService, IEmailService emailService, CurrentUserProvider currentUser) {
+        this.currentUser = currentUser;
         this.jwtUtil = jwtUtil;
         this.userService = userService;
         this.emailService = emailService;
@@ -32,7 +37,7 @@ public class AuthController {
 
     @PostMapping("/refresh-token")
     public ResponseEntity<Void> refreshToken(HttpServletResponse response) {
-        String token = jwtUtil.generateToken(userService.currentUserLoggedIn().getUsername());
+        String token = jwtUtil.generateToken(currentUser.username());
         jwtUtil.addAuthCookie(response, token);
         response.addHeader("Authorization", "Bearer " + token);
         response.addHeader("access-control-expose-headers", "Authorization");
@@ -60,7 +65,7 @@ public class AuthController {
      */
     @PostMapping("/resend-confirmation")
     public ResponseEntity<?> resendConfirmation(HttpServletRequest request) {
-        User user = userService.findById(userService.currentUserLoggedIn().getId());
+        User user = userService.findById(currentUser.id());
         if (Boolean.TRUE.equals(user.getIsEmailEnabled())) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Response.builder()
                     .timeStamp(LocalDateTime.now())

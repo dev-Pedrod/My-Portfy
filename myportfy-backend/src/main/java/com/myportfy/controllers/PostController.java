@@ -1,5 +1,7 @@
 package com.myportfy.controllers;
 
+import com.myportfy.security.CurrentUserProvider;
+
 import com.myportfy.domain.Post;
 import com.myportfy.dto.post.PostCreateDto;
 import com.myportfy.dto.post.PostGetDto;
@@ -32,7 +34,10 @@ public class PostController {
     private final IUserService userService;
     private final ModelMapper modelMapper;
 
-    public PostController(IPostService postService, ICategoryService categoryService, IUserService userService, ModelMapper modelMapper) {
+    private final CurrentUserProvider currentUser;
+
+    public PostController(IPostService postService, ICategoryService categoryService, IUserService userService, ModelMapper modelMapper, CurrentUserProvider currentUser) {
+        this.currentUser = currentUser;
         this.postService = postService;
         this.categoryService = categoryService;
         this.userService = userService;
@@ -77,7 +82,7 @@ public class PostController {
                 ImageUtils.getJpgImageFromFile(image),
                 postService.findById(postId),
                 fileName,
-                userService.currentUserLoggedIn().getId());
+                currentUser.id());
         return ResponseEntity.created(uri).build();
     }
 
@@ -121,7 +126,7 @@ public class PostController {
 
     @DeleteMapping("/delete-image/{id}")
     public ResponseEntity<Void> deleteImage(@PathVariable Long id) {
-        postService.deleteImage(postService.findById(id), userService.currentUserLoggedIn().getId());
+        postService.deleteImage(postService.findById(id), currentUser.id());
         return ResponseEntity.noContent().build();
     }
 }

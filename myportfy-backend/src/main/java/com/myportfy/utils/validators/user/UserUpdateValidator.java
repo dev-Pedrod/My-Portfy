@@ -1,10 +1,11 @@
 package com.myportfy.utils.validators.user;
 
+import com.myportfy.security.CurrentUserProvider;
+
 import com.myportfy.controllers.exceptions.FieldMessage;
 import com.myportfy.domain.User;
 import com.myportfy.dto.user.UserUpdateDto;
 import com.myportfy.repositories.UserRepository;
-import com.myportfy.services.IUserService;
 import com.myportfy.utils.validators.NameValidator;
 
 import jakarta.validation.ConstraintValidator;
@@ -15,11 +16,12 @@ import java.util.List;
 public class UserUpdateValidator implements ConstraintValidator<UserUpdate, UserUpdateDto> {
 
     private final UserRepository userRepository;
-    private final IUserService userService;
 
-    public UserUpdateValidator(UserRepository userRepository, IUserService userService) {
+    private final CurrentUserProvider currentUser;
+
+    public UserUpdateValidator(UserRepository userRepository, CurrentUserProvider currentUser) {
+        this.currentUser = currentUser;
         this.userRepository = userRepository;
-        this.userService = userService;
     }
 
     @Override
@@ -33,7 +35,7 @@ public class UserUpdateValidator implements ConstraintValidator<UserUpdate, User
         List<FieldMessage> fieldMessages = new ArrayList<>();
 
         User userAux = userRepository.findByEmailIgnoreCase(object.getEmail());
-        if (userAux != null && !userService.currentUserLoggedIn().getId().equals(userAux.getId()) ) {
+        if (userAux != null && !currentUser.id().equals(userAux.getId()) ) {
             fieldMessages.add(new FieldMessage("email", "Este e-mail já esta em uso."));
         }
 

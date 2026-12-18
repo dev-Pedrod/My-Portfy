@@ -1,5 +1,7 @@
 package com.myportfy.controllers;
 
+import com.myportfy.security.CurrentUserProvider;
+
 import com.myportfy.domain.User;
 import com.myportfy.dto.DtoDomain;
 import com.myportfy.dto.PasswordDto;
@@ -35,7 +37,10 @@ public class UserController {
     private final IConfirmationTokenService tokenService;
     private final ModelMapper modelMapper;
 
-    public UserController(IUserService userService, IConfirmationTokenService tokenService, ModelMapper modelMapper) {
+    private final CurrentUserProvider currentUser;
+
+    public UserController(IUserService userService, IConfirmationTokenService tokenService, ModelMapper modelMapper, CurrentUserProvider currentUser) {
+        this.currentUser = currentUser;
         this.userService = userService;
         this.tokenService = tokenService;
         this.modelMapper = modelMapper;
@@ -49,7 +54,7 @@ public class UserController {
     @GetMapping("/me")
     public ResponseEntity<UserMeDto> getMe() {
         return ResponseEntity.ok(UserMeDto.from(
-                userService.findById(userService.currentUserLoggedIn().getId())));
+                userService.findById(currentUser.id())));
     }
 
     /** Edita o próprio perfil; username e e-mail são imutáveis aqui. */
@@ -144,7 +149,7 @@ public class UserController {
 
     @PostMapping("/picture")
     public ResponseEntity<Void> uploadProfilePicture(@RequestParam(name = "file") MultipartFile multipartFile) {
-        User user = userService.findById(userService.currentUserLoggedIn().getId());
+        User user = userService.findById(currentUser.id());
         String fileName = "USER-" + UUID.randomUUID();
         URI uri = userService.uploadProfilePicture(
                 ImageUtils.resize(
@@ -162,7 +167,7 @@ public class UserController {
 
     @DeleteMapping("/delete-profile-picture")
     public ResponseEntity<Void> deleteProfilePicture() {
-        userService.deleteProfilePicture(userService.findById(userService.currentUserLoggedIn().getId()));
+        userService.deleteProfilePicture(userService.findById(currentUser.id()));
         return ResponseEntity.noContent().build();
     }
 }

@@ -2,7 +2,6 @@ package com.myportfy.services;
 
 import com.myportfy.domain.User;
 import com.myportfy.dto.PasswordDto;
-import com.myportfy.dto.UserPrincipal;
 import com.myportfy.dto.user.ChangePasswordDto;
 import com.myportfy.dto.user.UserGetDto;
 import com.myportfy.dto.user.UserMeUpdateDto;
@@ -25,7 +24,6 @@ public interface IUserService extends IGenericService<User, UserGetDto>, UserDet
     List<User> findByName(String name);
     User findByEmailIgnoreCase(String email);
     List<User> findByUsername(String username);
-    UserPrincipal currentUserLoggedIn();
     void isCurrentUserLoggedIn(Long id);
     void updatePassword(PasswordDto passwordUpdate);
     /** Edita o perfil do usuário logado (username/e-mail imutáveis). */

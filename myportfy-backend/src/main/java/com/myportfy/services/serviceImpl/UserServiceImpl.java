@@ -24,7 +24,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.core.context.SecurityContextHolder;
+import com.myportfy.security.CurrentUserProvider;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -61,7 +61,10 @@ public class UserServiceImpl implements IUserService {
     private final IEmailService emailService;
     private final ModelMapper modelMapper;
 
-    public UserServiceImpl(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, IImageStorageService imageStorageService, @Lazy IEmailService emailService, ModelMapper modelMapper) {
+    private final CurrentUserProvider currentUser;
+
+    public UserServiceImpl(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, IImageStorageService imageStorageService, @Lazy IEmailService emailService, ModelMapper modelMapper, CurrentUserProvider currentUser) {
+        this.currentUser = currentUser;
         this.userRepository = userRepository;
         this.postRepository = postRepository;
         this.bCryptPasswordEncoder = bCryptPasswordEncoder;
@@ -131,7 +134,7 @@ public class UserServiceImpl implements IUserService {
     @Override
     @Transactional(propagation = REQUIRED)
     public User update(User object) {
-        UserPrincipal user = currentUserLoggedIn();
+        UserPrincipal user = currentUser.principal();
         if (!user.hasRole(ADMIN) && !object.getId().equals(user.getId())) {
             log.error("Authorization exception for user {} on update user {}", user.getUsername(), object.getUsername());
             throw new AuthorizationException(AUTHORIZARTION_EXCEPTION_MESSAGE);
@@ -165,7 +168,7 @@ public class UserServiceImpl implements IUserService {
     @Override
     @Transactional(propagation = REQUIRED)
     public void delete(Long id) {
-        UserPrincipal userPrincipal = currentUserLoggedIn();
+        UserPrincipal userPrincipal = currentUser.principal();
         if(!userPrincipal.hasRole(ADMIN) && !id.equals(userPrincipal.getId())){
             log.error("Authorization exception for user {} on delete user by id {}", userPrincipal.getUsername(), id);
             throw new AuthorizationException(AUTHORIZARTION_EXCEPTION_MESSAGE);
@@ -214,18 +217,10 @@ public class UserServiceImpl implements IUserService {
         return users;
     }
 
-    @Override
-    public UserPrincipal currentUserLoggedIn() {
-        try { return (UserPrincipal) SecurityContextHolder.getContext().getAuthentication().getPrincipal(); }
-        catch (Exception e) {
-            log.error("Exception on get current user logged in", e);
-            return null;
-        }
-    }
 
     @Override
     public void isCurrentUserLoggedIn(Long id) {
-        if (this.currentUserLoggedIn() == null){
+        if (currentUser.principal() == null){
             throw new AuthorizationException(AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
     }
@@ -233,7 +228,7 @@ public class UserServiceImpl implements IUserService {
     @Override
     @Transactional(propagation = REQUIRED)
     public void updatePassword(PasswordDto passwordUpdate) {
-        User user = findById(currentUserLoggedIn().getId());
+        User user = findById(currentUser.id());
         user.setPassword(bCryptPasswordEncoder.encode(passwordUpdate.getPassword()));
         user.setUpdatedAt(now());
         log.info("Updating user password for user: {}", user.getUsername());
@@ -243,7 +238,7 @@ public class UserServiceImpl implements IUserService {
     @Override
     @Transactional(propagation = REQUIRED)
     public User updateCurrentUserProfile(UserMeUpdateDto object) {
-        User user = findById(currentUserLoggedIn().getId());
+        User user = findById(currentUser.id());
         user.setFullName(object.getFullName().trim());
         if (object.getBirthDate() != null) {
             user.setBirthDate(object.getBirthDate());
@@ -259,7 +254,7 @@ public class UserServiceImpl implements IUserService {
     @Override
     @Transactional(propagation = REQUIRED)
     public void changeCurrentUserPassword(ChangePasswordDto object) {
-        User user = findById(currentUserLoggedIn().getId());
+        User user = findById(currentUser.id());
         if (!bCryptPasswordEncoder.matches(object.getCurrentPassword(), user.getPassword())) {
             log.error("Wrong current password on password change for user {}", user.getUsername());
             throw new InvalidCredentialsException(
