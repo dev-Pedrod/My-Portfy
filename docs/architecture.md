@@ -106,3 +106,66 @@ EmailServiceImpl                (domínio: tokens, templates, status;
   regra de processamento, não provedor externo.
 - **Front-end**: não conhece provedor nenhum — fala só com a API
   (a compressão de imagem no browser continua igual).
+
+## Backend: camadas e padrões (auditoria 2026-12-18)
+
+Desenho atual — **Hexagonal pragmática**, não Clean Architecture
+completa: as portas são as interfaces que já existiam onde há troca
+real de implementação (provedores de imagem/e-mail = adapters), e o
+restante segue o layering clássico do Spring, que é o que o projeto
+já usava bem.
+
+```
+controllers (HTTP, validação de entrada, DTO)
+    │  mappers/ (conversão explícita entidade ↔ DTO)
+services (regras de negócio; interfaces só com operações reais)
+    ├── domain/events + listeners (efeitos colaterais desacoplados)
+    ├── services/storage|email (ports & adapters plug-and-play)
+    └── repositories (Spring Data; Specification no feed)
+config/properties (configuração tipada) · security (usuário atual)
+```
+
+Padrões aplicados e onde:
+
+- **Ports & Adapters / Strategy**: `ImageStorageProvider` e
+  `EmailProvider` (acima). É também a **Anti-Corruption Layer**:
+  payloads/assinaturas de Cloudinary/Brevo/Resend/S3/SMTP não vazam
+  para o domínio, que só conhece `EmailMessage`/URL pública.
+- **Domain Events**: `UserRegisteredEvent` — cadastro publica o fato,
+  `UserRegisteredEmailListener` envia a confirmação. Quebrou o ciclo
+  UserService ↔ EmailService (antes resolvido com `@Lazy`).
+- **Specification**: filtros combináveis do feed (`PostServiceImpl`).
+- **Builder**: DTO de erro (`Response.builder()`) e requests do SDK S3.
+- **Injeção por construtor** em tudo (sem field injection): dependência
+  explícita, `final`, testável sem reflexão.
+- **Configuração tipada**: records `@ConfigurationProperties` em
+  `config/properties/` no lugar de `@Value` espalhado. Envs inalteradas.
+- **Exceções de domínio**: `DomainException` carrega status + código
+  estável; um handler só traduz. Erro novo = subclasse nova.
+- **Mappers explícitos** (`mappers/`): campo exposto na API é decisão
+  visível; ModelMapper (reflexão) foi removido.
+- **ISP**: interfaces de service só com operações reais. A antiga
+  `IGenericService` forçava stubs retornando `null` — removida.
+- **Usuário atual**: `security/CurrentUserProvider` é o único ponto
+  que lê o `SecurityContextHolder` (fora o filtro JWT).
+- **Transações explícitas** nos métodos de escrita; cadastro sem
+  `@Transactional` de propósito (e-mail não desfaz a conta).
+
+### O que NÃO aplicar (overengineering para este projeto)
+
+- **Clean Architecture completa** (entities/use-cases/interfaces em
+  módulos separados, domínio sem JPA/Spring): o domínio é CRUD com
+  regras pontuais; separar em camadas puras custaria reescrever
+  entidades/DTOs/repositories sem ganho proporcional. Se um dia
+  houver regra de negócio complexa e independente de framework,
+  revisitar por módulo, não no projeto inteiro.
+- **Result/Either** no lugar de exceções: o fluxo já é exception-driven
+  de ponta a ponta (handler global + códigos estáveis); misturar os
+  dois estilos piora a consistência.
+- **Factory** para services/entidades: Spring já é o container;
+  criação de objetos é trivial (`new` + mappers).
+- **CQRS/Event Sourcing/Outbox**: sem necessidade de escala/auditoria
+  que justifique; eventos de domínio síncronos bastam hoje. Se o
+  e-mail virar crítico, o próximo passo é outbox, não CQRS.
+- **MapStruct**: mappers manuais são poucos e explícitos; gerar código
+  adicionaria build complexity sem ganho.
