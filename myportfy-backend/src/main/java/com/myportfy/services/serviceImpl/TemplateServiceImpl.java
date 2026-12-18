@@ -117,8 +117,10 @@ public class TemplateServiceImpl implements ITemplateService {
     private Template getOrCreateTemplate(User owner) {
         return templateRepository.findByOwnerId(owner.getId())
                 .map(template -> {
-                    // Template antigo (só navbar): completa com o conteúdo padrão.
-                    if (template.getDisplayName() == null || template.getSections().isEmpty()) {
+                    // Template antigo (só navbar, sem conteúdo): completa com o
+                    // padrão. Seções vazias com displayName são escolha do
+                    // usuário e nunca devem sobrescrever conteúdo/tema salvos.
+                    if (template.getDisplayName() == null) {
                         applyDefaults(template, owner);
                         template.setUpdatedAt(now());
                         return templateRepository.save(template);
@@ -142,6 +144,20 @@ public class TemplateServiceImpl implements ITemplateService {
         template.setAccentColor(dto.getAccentColor() != null ? dto.getAccentColor() : "#5CEBAE");
         template.setHeadingFont(dto.getHeadingFont() != null ? dto.getHeadingFont() : "Montserrat");
         template.setBodyFont(dto.getBodyFont() != null ? dto.getBodyFont() : "Open Sans");
+        template.setBackgroundColor(blankToNull(dto.getBackgroundColor()));
+        template.setTextColor(blankToNull(dto.getTextColor()));
+        template.setHeadingColor(blankToNull(dto.getHeadingColor()));
+        template.setButtonColor(blankToNull(dto.getButtonColor()));
+        template.setButtonTextColor(blankToNull(dto.getButtonTextColor()));
+        template.setLogoColor(blankToNull(dto.getLogoColor()));
+        template.setLogoText(blankToNull(dto.getLogoText()));
+        template.setCtaText(blankToNull(dto.getCtaText()));
+        template.setShowNavbar(dto.getShowNavbar());
+        template.setHeroAlignment(blankToNull(dto.getHeroAlignment()));
+        template.setContainerWidth(blankToNull(dto.getContainerWidth()));
+        template.setSectionSpacing(blankToNull(dto.getSectionSpacing()));
+        template.setBorderRadius(blankToNull(dto.getBorderRadius()));
+        template.setButtonStyle(blankToNull(dto.getButtonStyle()));
 
         List<PortfolioSectionDto> sectionDtos =
                 dto.getSections() != null ? dto.getSections() : List.of();
@@ -223,6 +239,10 @@ public class TemplateServiceImpl implements ITemplateService {
         template.getSections().addAll(sections);
     }
 
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
     private PortfolioSection section(Template template, SectionType type, String title,
                                      String text, int sortOrder, List<PortfolioItem> items) {
         PortfolioSection section = new PortfolioSection(type, title, text, true, sortOrder);
@@ -271,6 +291,20 @@ public class TemplateServiceImpl implements ITemplateService {
                 template.getAccentColor(),
                 template.getHeadingFont(),
                 template.getBodyFont(),
+                template.getBackgroundColor(),
+                template.getTextColor(),
+                template.getHeadingColor(),
+                template.getButtonColor(),
+                template.getButtonTextColor(),
+                template.getLogoColor(),
+                template.getLogoText(),
+                template.getCtaText(),
+                template.getShowNavbar(),
+                template.getHeroAlignment(),
+                template.getContainerWidth(),
+                template.getSectionSpacing(),
+                template.getBorderRadius(),
+                template.getButtonStyle(),
                 sections);
     }
 }

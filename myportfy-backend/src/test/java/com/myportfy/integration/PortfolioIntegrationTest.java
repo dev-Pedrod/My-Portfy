@@ -118,6 +118,57 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void salvarPersonalizacaoAvancadaEReler() throws Exception {
+        String json = """
+                {
+                  "displayName": "Maria Dev",
+                  "accentColor": "#5CEBAE",
+                  "headingFont": "Playfair Display",
+                  "bodyFont": "Inter",
+                  "backgroundColor": "#FFF8E7",
+                  "textColor": "#333333",
+                  "headingColor": "#101522",
+                  "buttonColor": "#DC143C",
+                  "buttonTextColor": "#FFFFFF",
+                  "logoColor": "#FF8A7A",
+                  "logoText": "MD",
+                  "ctaText": "Vamos conversar",
+                  "showNavbar": false,
+                  "heroAlignment": "center",
+                  "containerWidth": "wide",
+                  "sectionSpacing": "spacious",
+                  "borderRadius": "square",
+                  "buttonStyle": "outline",
+                  "sections": []
+                }
+                """;
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.backgroundColor").value("#FFF8E7"))
+                .andExpect(jsonPath("$.logoText").value("MD"))
+                .andExpect(jsonPath("$.ctaText").value("Vamos conversar"))
+                .andExpect(jsonPath("$.showNavbar").value(false))
+                .andExpect(jsonPath("$.heroAlignment").value("center"))
+                .andExpect(jsonPath("$.buttonStyle").value("outline"));
+        mockMvc.perform(get("/templates/by-username/maria"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.headingFont").value("Playfair Display"))
+                .andExpect(jsonPath("$.containerWidth").value("wide"));
+    }
+
+    @Test
+    void personalizacaoInvalidaRetorna422() throws Exception {
+        String json = """
+                {"displayName": "Maria Dev", "backgroundColor": "vermelho",
+                 "heroAlignment": "right", "sections": []}
+                """;
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
     void meExigeAutenticacao() throws Exception {
         mockMvc.perform(get("/templates/me"))
                 .andExpect(status().is4xxClientError());

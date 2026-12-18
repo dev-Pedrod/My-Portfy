@@ -36,6 +36,33 @@ public class PortfolioDto {
     private String headingFont;
     @Size(max = 50, message = "A fonte do texto deve ter no máximo 50 caracteres.")
     private String bodyFont;
+    @Pattern(regexp = "^$|^#[0-9a-fA-F]{6}$", message = "A cor de fundo deve ser um hexadecimal como #FCFCFC.")
+    private String backgroundColor;
+    @Pattern(regexp = "^$|^#[0-9a-fA-F]{6}$", message = "A cor do texto deve ser um hexadecimal como #2F2E41.")
+    private String textColor;
+    @Pattern(regexp = "^$|^#[0-9a-fA-F]{6}$", message = "A cor dos títulos deve ser um hexadecimal como #101522.")
+    private String headingColor;
+    @Pattern(regexp = "^$|^#[0-9a-fA-F]{6}$", message = "A cor dos botões deve ser um hexadecimal como #5CEBAE.")
+    private String buttonColor;
+    @Pattern(regexp = "^$|^#[0-9a-fA-F]{6}$", message = "A cor do texto dos botões deve ser um hexadecimal como #101522.")
+    private String buttonTextColor;
+    @Pattern(regexp = "^$|^#[0-9a-fA-F]{6}$", message = "A cor da logo deve ser um hexadecimal como #5CEBAE.")
+    private String logoColor;
+    @Size(max = 30, message = "O texto da logo deve ter no máximo 30 caracteres.")
+    private String logoText;
+    @Size(max = 40, message = "O texto do botão de contato deve ter no máximo 40 caracteres.")
+    private String ctaText;
+    private Boolean showNavbar;
+    @Pattern(regexp = "^$|^(left|center)$", message = "O alinhamento do hero deve ser left ou center.")
+    private String heroAlignment;
+    @Pattern(regexp = "^$|^(narrow|normal|wide|full)$", message = "A largura do conteúdo é inválida.")
+    private String containerWidth;
+    @Pattern(regexp = "^$|^(compact|normal|spacious)$", message = "O espaçamento das seções é inválido.")
+    private String sectionSpacing;
+    @Pattern(regexp = "^$|^(square|rounded|pill)$", message = "O raio das bordas é inválido.")
+    private String borderRadius;
+    @Pattern(regexp = "^$|^(solid|outline|soft)$", message = "O estilo de botão é inválido.")
+    private String buttonStyle;
     @Valid
     @Size(max = 20, message = "Um portfólio pode ter no máximo 20 seções.")
     private List<PortfolioSectionDto> sections = new ArrayList<>();

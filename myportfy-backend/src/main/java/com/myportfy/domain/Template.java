@@ -35,6 +35,24 @@ public class Template extends DomainEntity {
     private String accentColor;
     private String headingFont;
     private String bodyFont;
+    // Personalizacao avancada (opcional; null = visual padrao no front).
+    private String backgroundColor;
+    private String textColor;
+    private String headingColor;
+    private String buttonColor;
+    private String buttonTextColor;
+    // Colunas prefixadas: a navbar embutida ja tem logo_color/logo_text.
+    @Column(name = "pf_logo_color")
+    private String logoColor;
+    @Column(name = "pf_logo_text")
+    private String logoText;
+    private String ctaText;
+    private Boolean showNavbar;
+    private String heroAlignment;
+    private String containerWidth;
+    private String sectionSpacing;
+    private String borderRadius;
+    private String buttonStyle;
 
     @OneToMany(mappedBy = "template", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder ASC")
