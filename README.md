@@ -6,13 +6,6 @@ Online platform for you to create your portfolio.
 > [![Netlify Status](https://api.netlify.com/api/v1/badges/e614ff05-ffac-4bbc-b65a-28829f98133e/deploy-status)](https://dev-myportfy.netlify.app/)
 > [![CI](https://github.com/dev-Pedrod/My-Portfy/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/dev-Pedrod/My-Portfy/actions/workflows/ci.yml)
 
-## Screens
-
-UI/UX refresh proposal, keeping the project identity (light background, mint
-green `#A0F3D0`, navy `#101522`, Montserrat/Open Sans and flat illustrations):
-
-![UI/UX proposal — Home, Login/Signup, Feed and Portfolio Editor](docs/images/ui-proposal.webp)
-
 ## Technologies
 
 ### Backend (`myportfy-backend`)
@@ -108,11 +101,23 @@ npm run build   # typecheck + production build
 ## Images
 
 ### PC
- ![ezgif-5-3deeb7a464](https://user-images.githubusercontent.com/86006066/168493066-f34d6b5f-c01d-4646-af21-2f6a1a4520a9.gif)
+
+![Home page](docs/images/home.png)
+
+![Login page](docs/images/login.png)
+
+![Sign up page](docs/images/signup.png)
+
+![Feed with portfolio posts](docs/images/feed.png)
+
+![Portfolio editor](docs/images/portfolio-editor.png)
 
 ### Mobile
+
 <p align="center">
- <img alt="Mobile-gif" src="https://user-images.githubusercontent.com/86006066/168493070-7d39ca0f-8413-4bfe-b78f-4b4537d37fee.gif">
+  <img alt="Home page on mobile" src="docs/images/home-mobile.png" width="260">
+  <img alt="Login page on mobile" src="docs/images/login-mobile.png" width="260">
+  <img alt="Feed on mobile" src="docs/images/feed-mobile.png" width="260">
 </p>
 
 ---
