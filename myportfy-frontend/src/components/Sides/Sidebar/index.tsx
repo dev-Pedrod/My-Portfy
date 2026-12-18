@@ -29,20 +29,20 @@ export const Sidebar = ({ isOpen, toggle }: SidebarProps) => {
       </Styled.Icon>
       <Styled.SidebarWrapper>
         <Styled.SidebarMenu>
-          <Styled.SidebarLink to="/Feed" onClick={toggle}>
-            Feed
+          <Styled.SidebarLink to="/feed" onClick={toggle}>
+            Comunidade
           </Styled.SidebarLink>
           <Styled.SidebarLink to="/" onClick={toggle}>
-            Home
+            Início
           </Styled.SidebarLink>
-          <Styled.SidebarLink to="/Criar" onClick={toggle}>
-            Criar
+          <Styled.SidebarLink to="/test" onClick={toggle}>
+            Meu portfólio
           </Styled.SidebarLink>
         </Styled.SidebarMenu>
         {user ? (<>
         <Styled.SideBtnWrap>
-          <Button type={"link"} background={true} to="#">
-            Perfil
+          <Button type={"link"} background={true} to="/feed">
+            Comunidade
           </Button>
         </Styled.SideBtnWrap>
         <Styled.SideBtnWrap >
@@ -52,7 +52,7 @@ export const Sidebar = ({ isOpen, toggle }: SidebarProps) => {
         </Styled.SideBtnWrap></>) : (<>
         <Styled.SideBtnWrap>
           <Button type={"link"} background={true} to="/signin">
-            Login
+            Entrar
           </Button>
         </Styled.SideBtnWrap>
         <Styled.SideBtnWrap>

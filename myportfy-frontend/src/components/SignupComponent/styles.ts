@@ -1,14 +1,9 @@
 import styled, { css } from "styled-components";
 import { Link as LinkR } from "react-router-dom";
-
-// icons
 import { IoPersonCircle, IoMailOutline } from "react-icons/io5";
 import { IoMdKey, IoMdPerson, IoMdCalendar } from "react-icons/io";
 import { GiPerson } from "react-icons/gi";
 
-// components
-import { Title } from "../Heading/styles";
-import { Container as Text } from "../TextComponent/styles";
 import {
   divInputStyles,
   errorMessageStyles,
@@ -18,67 +13,33 @@ import {
   formLabelStyles,
 } from "../../assets/styles/form-styles";
 
-export const SignupContainer = styled.div`
-  ${({ theme }) => css`
-    color: ${theme.colors.black};
-
-    ${Title} {
-      text-align: center;
-      margin-top: 3rem;
-    }
-
-    ${Text} {
-      color: ${theme.colors.mintDark};
-      text-decoration: underline ${theme.colors.mintDark};
-      font-size: ${theme.font.sizes.xxsmall};
-      font-weight: ${theme.font.weight.bold};
-    }
-  `}
-`;
-
-export const FormWrap = styled.div`
-  ${({ theme }) => css`
-    height: 100%;
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-
-    @media ${theme.media.lteMedium} {
-      height: 80%;
-    }
-  `}
-`;
-
-export const FormContent = styled.div`
-  ${({ theme }) => css`
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-
-    @media ${theme.media.lteMedium} {
-      padding: 1rem;
-    }
-  `}
-`;
+export const SignupContainer = styled.div``;
 
 export const Form = styled.form`
-  ${({ theme }) => css`
-    max-width: 40rem;
-    height: auto;
-    width: 100%;
-    display: grid;
-    margin: 0 auto;
-    padding: 3rem 5rem;
+  display: grid;
+`;
 
-    @media ${theme.media.lteMedium} {
-      padding: 3rem 3rem;
-    }
+export const FormTitle = styled.h1`
+  ${({ theme }) => css`
+    font-size: 2.6rem;
+    font-weight: 800;
+    text-align: center;
+    color: ${theme.colors.navy};
+  `}
+`;
+
+export const FormSubtitle = styled.p`
+  ${({ theme }) => css`
+    margin: 0.8rem 0 2.4rem;
+    font-size: 1.45rem;
+    text-align: center;
+    color: ${theme.colors.textMuted};
   `}
 `;
 
 export const FormLabel = styled.label`
   ${formLabelStyles}
+  font-size: 1.45rem;
 `;
 
 export const DivInput = styled.div<{
@@ -86,6 +47,7 @@ export const DivInput = styled.div<{
   $borderColor?: string;
 }>`
   ${divInputStyles}
+  margin-bottom: 0.8rem;
 `;
 
 export const FormInput = styled.input`
@@ -106,21 +68,29 @@ export const FormOption = styled.option`
 
 export const FormButton = styled.button`
   ${formButtonStyles}
+  width: 100%;
+  margin-top: 1.2rem;
+  font-size: 1.6rem;
 `;
 
-export const DivLinks = styled.div`
+export const SwitchText = styled.p`
   ${({ theme }) => css`
-    display: flex;
-    margin-top: 0.8rem;
-    justify-content: space-evenly;
+    margin-top: 2rem;
+    font-size: 1.45rem;
+    text-align: center;
+    color: ${theme.colors.textMuted};
   `}
 `;
 
 export const Link = styled(LinkR)`
   ${({ theme }) => css`
+    color: ${theme.colors.mintDark};
+    font-weight: ${theme.font.weight.bold};
     text-decoration: none;
-    align-items: center;
-    text-align: center;
+
+    &:hover {
+      text-decoration: underline;
+    }
   `}
 `;
 
@@ -150,14 +120,13 @@ export const GenderIcon = styled(GiPerson)`
 
 export const ErrorMessage = styled.p`
   ${errorMessageStyles}
-  margin-top: -3rem;
-  margin-bottom: 1rem;
-  padding: 0 2rem;
-  min-height: 2rem;
+  margin-bottom: 0.4rem;
+  min-height: 1.6rem;
+  text-align: left;
 `;
 
 export const PWDRequisiteDiv = styled.div`
   ${({ theme }) => css`
-    color: ${theme.colors.black}
+    color: ${theme.colors.black};
   `}
 `;

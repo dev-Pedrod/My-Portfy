@@ -10,9 +10,8 @@ import { useToast } from "../../contexts/toast";
 import { createUser } from "../../service/user.service";
 import type { Gender, Password, User, UserError } from "../../types/user";
 import { getApiFieldErrors } from "../../utils/api-error";
-import { Heading } from "../Heading";
+import { AuthTabs } from "../AuthLayout";
 import { PWDRequisite } from "../PWDRequisite";
-import { TextComponent } from "../TextComponent";
 import * as Styled from "./styles";
 
 type SignupForm = {
@@ -119,10 +118,12 @@ export const Signup = () => {
 
   return (
     <Styled.SignupContainer>
-      <Heading size="medium">Crie sua conta</Heading>
-      <Styled.FormWrap>
-        <Styled.FormContent>
-          <Styled.Form onSubmit={handleSubmit}>
+      <AuthTabs active="signup" />
+      <Styled.Form onSubmit={handleSubmit}>
+        <Styled.FormTitle>Crie sua conta grátis</Styled.FormTitle>
+        <Styled.FormSubtitle>
+          Em poucos minutos seu portfólio está no ar.
+        </Styled.FormSubtitle>
             <Styled.FormLabel htmlFor="email">E-mail*</Styled.FormLabel>
             <Styled.DivInput $hasError={errors.email != null}>
               <Styled.EmailIcon aria-hidden="true" />
@@ -292,14 +293,10 @@ export const Signup = () => {
             >
               {submitting ? "Cadastrando..." : "Cadastrar"}
             </Styled.FormButton>
-            <Styled.DivLinks>
-              <Styled.Link to="/signin">
-                <TextComponent>Ou faça login</TextComponent>
-              </Styled.Link>
-            </Styled.DivLinks>
-          </Styled.Form>
-        </Styled.FormContent>
-      </Styled.FormWrap>
+            <Styled.SwitchText>
+              Já tem conta? <Styled.Link to="/signin">Entrar</Styled.Link>
+            </Styled.SwitchText>
+      </Styled.Form>
     </Styled.SignupContainer>
   );
 };

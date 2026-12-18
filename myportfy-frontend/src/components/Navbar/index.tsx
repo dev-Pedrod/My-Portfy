@@ -1,103 +1,121 @@
 import { useContext } from "react";
+import { useLocation } from "react-router-dom";
+import { FaBars, FaPlus, FaSearch } from "react-icons/fa";
 
-// context
 import { AuthContext } from "../../contexts/auth";
-
-// assets
 import LogoMP from "../../assets/images/logo.svg";
-import PeopleAvatar from "../../assets/images/PeopleAvatar.svg"
-
-// components
-import { LogoLink } from "../LogoLink";
+import PeopleAvatar from "../../assets/images/PeopleAvatar.svg";
 import { Dropdown } from "../Dropdown";
-import {Button} from "../Button";
-
-// styles
 import * as Styled from "./styles";
 
 type NavbarProps = {
   toggle: () => void;
   isOpen: boolean;
   showSidebar: () => void;
-}
+  /** `navy` é o header da comunidade (feed), como na proposta. */
+  variant?: "light" | "navy";
+  search?: string;
+  onSearchChange?: (value: string) => void;
+  onNewPost?: () => void;
+};
 
-export const Navbar = ({ toggle, isOpen, showSidebar }: NavbarProps) => {
+export const Navbar = ({
+  toggle,
+  isOpen,
+  showSidebar,
+  variant = "light",
+  search,
+  onSearchChange,
+  onNewPost,
+}: NavbarProps) => {
   const { logout, user } = useContext(AuthContext);
-  const handleLogout = () => {
-    void logout();
-  };
+  const { pathname } = useLocation();
+  const navy = variant === "navy";
 
   return (
-    <>
-      <Styled.Nav>
-        <Styled.NavbarContainer>
-          <LogoLink link="/" text="My Portfy" srcImg={LogoMP}/>
+    <Styled.Nav $navy={navy}>
+      <Styled.NavbarContainer>
+        <Styled.Brand to="/" $navy={navy} aria-label="MyPortfy — início">
+          <img src={LogoMP} alt="" />
+        </Styled.Brand>
 
-          <Styled.ProfileDiv>
-            <Styled.ProfileMobile src={user?.profilePictureURL ?? PeopleAvatar} alt="" />
-          </Styled.ProfileDiv>
+        <Styled.NavMenu aria-label="Principal">
+          <Styled.NavLinkItem to="/" $navy={navy} $active={pathname === "/"}>
+            Início
+          </Styled.NavLinkItem>
+          <Styled.NavAnchor href="/#templates" $navy={navy}>
+            Templates
+          </Styled.NavAnchor>
+          <Styled.NavLinkItem
+            to="/feed"
+            $navy={navy}
+            $active={pathname === "/feed"}
+          >
+            Comunidade
+          </Styled.NavLinkItem>
+          <Styled.NavAnchor href="/#sobre" $navy={navy}>
+            Sobre
+          </Styled.NavAnchor>
+        </Styled.NavMenu>
 
-          <Styled.NavSearch>
-            <Styled.SearchDiv>
-              <Styled.IconSearch type="submit" />
-              <Styled.Search placeholder="Pesquisar" aria-label="Pesquisar" />
-            </Styled.SearchDiv>
-          </Styled.NavSearch>
+        {navy && onSearchChange && (
+          <Styled.SearchBox>
+            <FaSearch aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Buscar publicações..."
+              aria-label="Buscar publicações"
+              value={search ?? ""}
+              onChange={(event) => onSearchChange(event.target.value)}
+            />
+          </Styled.SearchBox>
+        )}
 
-          <Styled.NavMenuIcons>
-            <Styled.NavLinks to={"/feed"} onClick={() => window.scrollTo(0, 0)}>
-              <Styled.DivItens>
-                <Styled.FaHomeI/>
-                <Styled.NavP>Início</Styled.NavP>
-              </Styled.DivItens>
-            </Styled.NavLinks>
-
-            <Styled.NavLinks to={"/"} onClick={() => window.scrollTo(0, 0)}>
-              <Styled.DivItens>
-                <Styled.CreateI/>
-                <Styled.NavP>Publicar</Styled.NavP>
-              </Styled.DivItens>
-            </Styled.NavLinks>
-
-            <Styled.NavLinks to={"/"} onClick={() => window.scrollTo(0, 0)}>
-              <Styled.DivItens>
-                <Styled.FriendsI/>
-                <Styled.NavP>Amigos</Styled.NavP>
-              </Styled.DivItens>
-            </Styled.NavLinks>
-
-            <Styled.NavLinks to={"/"} onClick={() => window.scrollTo(0, 0)}>
-              <Styled.DivItens>
-                <Styled.NotificationsI/>
-                <Styled.NavP>Notificações</Styled.NavP>
-              </Styled.DivItens>
-            </Styled.NavLinks>
-          </Styled.NavMenuIcons>
-
-          <Styled.NavMenuIcons $display>
-
-            <Styled.MobileIcon onClick={() => showSidebar()}>
-              <Styled.FaBarsI />
-            </Styled.MobileIcon>
-
-            {user ? (
-              <Styled.ProfileButton onClick={() => toggle()}>
-              <Styled.DivItens>
-                <Styled.ProfileI src={user?.profilePictureURL ?? PeopleAvatar} alt="" />
-              </Styled.DivItens>
-              <Styled.NavP>{user.username}</Styled.NavP>
-              <Dropdown toggle={toggle} isOpen={isOpen} logout={handleLogout} username={user.username} />
-              </Styled.ProfileButton> ) : (
-
-            <Styled.NavBtn>
-              <Button type='link' background={true} to="/signin"> Entrar </Button>
-              <Button type='link' background={false} to="/signup"> Cadastrar </Button>
-            </Styled.NavBtn>)}
-          </Styled.NavMenuIcons>
-
-        </Styled.NavbarContainer>
-      </Styled.Nav>
-
-    </>
+        <Styled.Actions>
+          {user ? (
+            <>
+              {onNewPost ? (
+                <Styled.PrimaryButton type="button" onClick={onNewPost}>
+                  <FaPlus aria-hidden="true" /> Nova publicação
+                </Styled.PrimaryButton>
+              ) : (
+                <Styled.PrimaryLink to="/feed">Comunidade</Styled.PrimaryLink>
+              )}
+              <Styled.ProfileButton
+                $navy={navy}
+                type="button"
+                onClick={toggle}
+                aria-haspopup="menu"
+                aria-expanded={isOpen}
+              >
+                <img src={user.profilePictureURL ?? PeopleAvatar} alt="" />
+                <span>{user.username}</span>
+              </Styled.ProfileButton>
+              <Dropdown
+                toggle={toggle}
+                isOpen={isOpen}
+                logout={() => void logout()}
+                username={user.username}
+              />
+            </>
+          ) : (
+            <>
+              <Styled.LoginLink to="/signin" $navy={navy}>
+                Entrar
+              </Styled.LoginLink>
+              <Styled.PrimaryLink to="/signup">Começar grátis</Styled.PrimaryLink>
+            </>
+          )}
+          <Styled.MobileButton
+            type="button"
+            onClick={showSidebar}
+            aria-label="Abrir menu"
+            $navy={navy}
+          >
+            <FaBars aria-hidden="true" />
+          </Styled.MobileButton>
+        </Styled.Actions>
+      </Styled.NavbarContainer>
+    </Styled.Nav>
   );
 };

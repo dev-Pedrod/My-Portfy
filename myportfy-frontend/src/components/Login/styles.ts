@@ -1,13 +1,8 @@
 import styled, { css } from "styled-components";
 import { Link as LinkR } from "react-router-dom";
-
-// icons
 import { IoPersonCircle } from "react-icons/io5";
 import { IoMdKey } from "react-icons/io";
 
-// components
-import { Title } from "../Heading/styles";
-import { Container as Text } from "../TextComponent/styles";
 import {
   divInputStyles,
   errorMessageStyles,
@@ -17,68 +12,33 @@ import {
   formLabelStyles,
 } from "../../assets/styles/form-styles";
 
-export const LoginContainer = styled.div`
-  ${({ theme }) => css`
-    background: ${theme.colors.white};
-    color: ${theme.colors.black};
-
-    ${Title} {
-      margin-bottom: 10%;
-      text-align: center;
-    }
-
-    ${Text} {
-      color: ${theme.colors.mintDark};
-      text-decoration: underline ${theme.colors.mintDark};
-      font-size: ${theme.font.sizes.xxsmall};
-      font-weight: ${theme.font.weight.bold};;
-    }
-  `}
-`;
-
-export const FormWrap = styled.div`
-  ${({ theme }) => css`
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-
-    @media ${theme.media.lteMedium} {
-      height: 80%;
-    }
-  `}
-`;
-
-export const FormContent = styled.div`
-  ${({ theme }) => css`
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-
-    @media ${theme.media.lteMedium} {
-      padding: 1rem;
-    }
-  `}
-`;
+export const LoginContainer = styled.div``;
 
 export const Form = styled.form`
-  ${({ theme }) => css`
-    max-width: 40rem;
-    height: auto;
-    width: 100%;
-    display: grid;
-    margin: 0 auto;
-    padding: 3rem 5rem;
+  display: grid;
+`;
 
-    @media ${theme.media.lteMedium} {
-      padding: 2rem 2rem;
-    }
+export const FormTitle = styled.h1`
+  ${({ theme }) => css`
+    font-size: 2.6rem;
+    font-weight: 800;
+    text-align: center;
+    color: ${theme.colors.navy};
+  `}
+`;
+
+export const FormSubtitle = styled.p`
+  ${({ theme }) => css`
+    margin: 0.8rem 0 2.8rem;
+    font-size: 1.45rem;
+    text-align: center;
+    color: ${theme.colors.textMuted};
   `}
 `;
 
 export const FormLabel = styled.label`
   ${formLabelStyles}
+  font-size: 1.45rem;
 `;
 
 export const DivInput = styled.div<{ $hasError?: boolean }>`
@@ -89,30 +49,60 @@ export const FormInput = styled.input`
   ${formInputStyles}
 `;
 
+export const TogglePassword = styled.button`
+  ${({ theme }) => css`
+    display: inline-flex;
+    padding: 0.6rem;
+    border: none;
+    border-radius: 0.8rem;
+    background: transparent;
+    color: ${theme.colors.textMuted};
+    font-size: 1.9rem;
+    cursor: pointer;
+
+    &:hover {
+      color: ${theme.colors.mintDark};
+    }
+  `}
+`;
+
+export const ForgotRow = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  margin: -0.4rem 0 1.6rem;
+`;
+
 export const ErrorMessage = styled.p`
   ${errorMessageStyles}
-  margin-top: -2.5rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.8rem;
   min-height: 2rem;
+  text-align: left;
 `;
 
 export const FormButton = styled.button`
   ${formButtonStyles}
+  width: 100%;
+  font-size: 1.6rem;
 `;
 
-export const DivLinks = styled.div`
+export const SwitchText = styled.p`
   ${({ theme }) => css`
-    display: flex;
-    margin-top: 0.5rem;
-    justify-content: space-evenly;
+    margin-top: 2rem;
+    font-size: 1.45rem;
+    text-align: center;
+    color: ${theme.colors.textMuted};
   `}
 `;
 
 export const Link = styled(LinkR)`
   ${({ theme }) => css`
+    color: ${theme.colors.mintDark};
+    font-weight: ${theme.font.weight.bold};
     text-decoration: none;
-    align-items: center;
-    text-align: center;
+
+    &:hover {
+      text-decoration: underline;
+    }
   `}
 `;
 

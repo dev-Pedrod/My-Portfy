@@ -25,13 +25,13 @@ export const divInputStyles = css<{
     align-items: center;
     display: flex;
     background: ${theme.colors.surface};
-    margin-bottom: 3rem;
-    padding: 1rem;
+    margin-bottom: 1.6rem;
+    padding: 1.2rem 1.4rem;
     border: 0.2rem solid
       ${$hasError
         ? theme.colors.crimson
         : ($borderColor ?? theme.colors.border)};
-    border-radius: ${theme.radii.pill};
+    border-radius: 1.2rem;
     width: 100%;
     transition: ${theme.transitions.fast};
 
@@ -66,14 +66,14 @@ export const formInputStyles = css`
 
 export const formButtonStyles = css`
   ${({ theme }) => css`
-    background: ${theme.colors.mint};
-    padding: ${theme.spacings.xsmall} ${theme.spacings.large};
+    background: ${theme.colors.mintStrong};
+    padding: 1.4rem ${theme.spacings.large};
     border: 0.2rem solid transparent;
     border-radius: ${theme.radii.pill};
     color: ${theme.colors.navy};
     font-family: ${theme.font.family.heading};
     font-size: ${theme.font.sizes.small};
-    font-weight: ${theme.font.weight.medium};
+    font-weight: ${theme.font.weight.bold};
     cursor: pointer;
     transition: ${theme.transitions.fast};
 
@@ -109,8 +109,8 @@ export const errorMessageStyles = css`
 
 export const formIconStyles = css`
   ${({ theme }) => css`
-    height: 3rem;
-    width: 3rem;
+    height: 2.2rem;
+    width: 2.2rem;
     flex-shrink: 0;
     color: ${theme.colors.navy};
     margin-right: 1rem;

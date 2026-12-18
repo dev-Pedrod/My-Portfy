@@ -3,8 +3,9 @@ import { useLocation } from "react-router-dom";
 
 import { AuthContext } from "../../contexts/auth";
 import { getApiStatus } from "../../utils/api-error";
-import { Heading } from "../Heading";
-import { TextComponent } from "../TextComponent";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
+
+import { AuthTabs } from "../AuthLayout";
 import * as Styled from "./styles";
 
 type LoginLocationState = {
@@ -19,6 +20,7 @@ export const Login = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -46,10 +48,12 @@ export const Login = () => {
 
   return (
     <Styled.LoginContainer>
-      <Styled.FormWrap>
-        <Styled.FormContent>
-          <Styled.Form onSubmit={handleSubmit} noValidate>
-            <Heading size="small">Faça login em sua conta</Heading>
+      <AuthTabs active="signin" />
+      <Styled.Form onSubmit={handleSubmit} noValidate>
+        <Styled.FormTitle>Que bom te ver de novo</Styled.FormTitle>
+        <Styled.FormSubtitle>
+          Entre para continuar construindo seu portfólio.
+        </Styled.FormSubtitle>
 
             <Styled.FormLabel htmlFor="username">Nome de usuário</Styled.FormLabel>
             <Styled.DivInput $hasError={error !== null}>
@@ -76,7 +80,7 @@ export const Login = () => {
               <Styled.FormInput
                 id="password"
                 name="password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 required
                 autoComplete="current-password"
                 placeholder="Senha"
@@ -87,7 +91,18 @@ export const Login = () => {
                   setError(null);
                 }}
               />
+              <Styled.TogglePassword
+                type="button"
+                onClick={() => setShowPassword((value) => !value)}
+                aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? <FaEyeSlash /> : <FaEye />}
+              </Styled.TogglePassword>
             </Styled.DivInput>
+            <Styled.ForgotRow>
+              <Styled.Link to="/forgot">Esqueci a senha</Styled.Link>
+            </Styled.ForgotRow>
 
             <Styled.ErrorMessage role={error ? "alert" : undefined}>
               {error}
@@ -99,17 +114,10 @@ export const Login = () => {
             >
               {submitting ? "Entrando..." : "Entrar"}
             </Styled.FormButton>
-            <Styled.DivLinks>
-              <Styled.Link to="/signup">
-                <TextComponent>Crie uma conta</TextComponent>
-              </Styled.Link>
-              <Styled.Link to="/forgot">
-                <TextComponent>Esqueci a senha</TextComponent>
-              </Styled.Link>
-            </Styled.DivLinks>
-          </Styled.Form>
-        </Styled.FormContent>
-      </Styled.FormWrap>
+            <Styled.SwitchText>
+              Novo por aqui? <Styled.Link to="/signup">Criar conta</Styled.Link>
+            </Styled.SwitchText>
+      </Styled.Form>
     </Styled.LoginContainer>
   );
 };

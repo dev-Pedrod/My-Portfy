@@ -1,7 +1,6 @@
 import styled, { css } from "styled-components";
-
-//assets
 import { IoMdKey } from "react-icons/io";
+
 import {
   divInputStyles,
   errorMessageStyles,
@@ -11,61 +10,27 @@ import {
   formLabelStyles,
 } from "../../assets/styles/form-styles";
 
-
-export const ResetContainer = styled.div`
-  ${({ theme }) => css`
-    background: ${theme.colors.white};
-    color: ${theme.colors.black};
-  `}
-`;
-
-export const FormWrap = styled.div`
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-
-    @media screen and (max-width: 40rem) {
-        height: 80%;
-    }
-`;
-
-export const FormContent = styled.div`
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-`;
+export const ResetContainer = styled.div``;
+export const FormWrap = styled.div``;
+export const FormContent = styled.div``;
 
 export const Form = styled.form`
-    align-items: center;
-    justify-content: center;
-    max-width: 35.5rem;
-    height: auto;
-    width: 100%;
-    z-index: 1;
-    display: grid;
-    margin: 0 auto;
-    padding: 0 3.2rem 3rem;
-
-    @media screen and (max-width: 480px) {
-        padding: 3.2rem 2rem;
-  }
+  display: grid;
 `;
 
 export const FormH1 = styled.h1`
-${({ theme }) => css`
-    font-weight: bold;
-    margin-top: 20%;
-    margin-bottom: 10%;
-    color: ${theme.colors.black};
-    font-size: ${theme.font.sizes.medium};
+  ${({ theme }) => css`
+    margin-bottom: 2.8rem;
+    font-size: 2.6rem;
+    font-weight: 800;
     text-align: center;
+    color: ${theme.colors.navy};
   `}
 `;
 
 export const FormLabel = styled.label`
   ${formLabelStyles}
+  font-size: 1.45rem;
 `;
 
 export const DivInput = styled.div<{
@@ -85,4 +50,10 @@ export const FormInput = styled.input`
 
 export const FormButton = styled.button`
   ${formButtonStyles}
+  width: 100%;
+  font-size: 1.6rem;
+`;
+
+export const ErrorMessage = styled.p`
+  ${errorMessageStyles}
 `;

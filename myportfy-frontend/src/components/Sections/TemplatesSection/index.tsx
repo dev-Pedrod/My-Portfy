@@ -1,41 +1,80 @@
+import { Link } from "react-router-dom";
+import { FaArrowRight, FaHeart } from "react-icons/fa";
 
-// styles
+import personalData from "../../../assets/images/personal-data.svg";
+import personalFile from "../../../assets/images/personal-file.svg";
+import customization from "../../../assets/images/customization.svg";
+import portfolio from "../../../assets/images/portfolio.svg";
 import * as Styled from "./styles";
 
-// images
-import Icon1 from "../../../assets/images/personal-data.svg";
-import Icon2 from "../../../assets/images/personal-file.svg";
-import Icon3 from "../../../assets/images/customization.svg";
+const templates = [
+  {
+    name: "Essencial",
+    description: "Direto ao ponto: quem você é, o que faz e como falar com você.",
+    tags: ["Currículo", "Minimalista"],
+    image: personalData,
+    alt: "Pré-visualização do template Essencial",
+  },
+  {
+    name: "Criativo",
+    description: "Espaço de sobra para projetos, imagens e a sua personalidade.",
+    tags: ["Design", "Projetos"],
+    image: portfolio,
+    alt: "Pré-visualização do template Criativo",
+  },
+  {
+    name: "Profissional",
+    description: "Estrutura completa para experiência, habilidades e conquistas.",
+    tags: ["Carreira", "Experiência"],
+    image: personalFile,
+    alt: "Pré-visualização do template Profissional",
+  },
+  {
+    name: "Personalizável",
+    description: "Cores, fontes e seções do seu jeito, com edição visual simples.",
+    tags: ["Cores", "Fontes"],
+    image: customization,
+    alt: "Pré-visualização do template Personalizável",
+  },
+];
 
-// components
-import {Heading} from '../../Heading';
-import {TextComponent} from '../../TextComponent';
+export const TemplatesSection = () => (
+  <Styled.Section id="templates">
+    <Styled.Inner>
+      <Styled.Eyebrow>Templates</Styled.Eyebrow>
+      <Styled.Title>Comece com um template que você ama</Styled.Title>
+      <Styled.Subtitle>
+        Modelos pensados para apresentar seu trabalho com clareza — escolha um
+        e personalize em minutos.
+      </Styled.Subtitle>
 
-export const TemplatesSection = () => {
-  return (
-    <Styled.ServiceContainer>
-      <Heading size={'big'}>Templates</Heading>
-      <Styled.ServicesWrapper>
-
-        <Styled.ServicesCard>
-          <Styled.ServicesIcon src={Icon1}/>
-          <Styled.ServicesH2>Lorem ipsum</Styled.ServicesH2>
-          <TextComponent>Lorem ipsum dolor sit amet consectetur, adipisicing elit.</TextComponent>
-        </Styled.ServicesCard>
-
-        <Styled.ServicesCard>
-          <Styled.ServicesIcon src={Icon2}/>
-          <Styled.ServicesH2>Lorem ipsum</Styled.ServicesH2>
-          <TextComponent>Lorem ipsum dolor sit amet consectetur, adipisicing elit.</TextComponent>
-        </Styled.ServicesCard>
-
-        <Styled.ServicesCard>
-          <Styled.ServicesIcon src={Icon3}/>
-          <Styled.ServicesH2>Lorem ipsum</Styled.ServicesH2>
-          <TextComponent>Lorem ipsum dolor sit amet consectetur, adipisicing elit.</TextComponent>
-        </Styled.ServicesCard>
-
-      </Styled.ServicesWrapper>
-    </Styled.ServiceContainer>
-  )
-}
+      <Styled.Grid>
+        {templates.map((template) => (
+          <Styled.Card key={template.name}>
+            <Styled.Preview>
+              <Styled.PreviewBar aria-hidden="true">
+                <span /><span /><span />
+              </Styled.PreviewBar>
+              <img src={template.image} alt={template.alt} loading="lazy" />
+              <Styled.Favorite aria-hidden="true">
+                <FaHeart />
+              </Styled.Favorite>
+            </Styled.Preview>
+            <Styled.CardBody>
+              <h3>{template.name}</h3>
+              <p>{template.description}</p>
+              <Styled.Tags>
+                {template.tags.map((tag) => (
+                  <li key={tag}>{tag}</li>
+                ))}
+              </Styled.Tags>
+              <Styled.CardLink as={Link} to="/signup">
+                Usar este template <FaArrowRight aria-hidden="true" />
+              </Styled.CardLink>
+            </Styled.CardBody>
+          </Styled.Card>
+        ))}
+      </Styled.Grid>
+    </Styled.Inner>
+  </Styled.Section>
+);

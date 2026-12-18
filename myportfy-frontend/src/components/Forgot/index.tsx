@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { forgotPassword } from "../../service/auth.service";
 import { getApiErrorMessage } from "../../utils/api-error";
+import { Link } from "react-router-dom";
 import { TextComponent } from "../TextComponent";
 import * as Styled from "./styles";
 
@@ -62,6 +63,9 @@ export const Forgot = () => {
         <Styled.FormContent>
           <Styled.Form onSubmit={handleSubmit}>
             <Styled.FormH1>{h1}</Styled.FormH1>
+            <Styled.FormSubtitle>
+              Enviaremos um link para você criar uma nova senha.
+            </Styled.FormSubtitle>
             <Styled.DivInput $hasError={error != null}>
               <Styled.EmailIcon aria-hidden="true" />
               <Styled.FormInput
@@ -85,6 +89,10 @@ export const Forgot = () => {
             <Styled.FormButton type="submit" disabled={btnDisabled}>
               {btnPlaceHolder}
             </Styled.FormButton>
+
+            <Styled.SwitchText>
+              Lembrou a senha? <Link to="/signin">Voltar para entrar</Link>
+            </Styled.SwitchText>
 
             {showMessage && (
               <>
