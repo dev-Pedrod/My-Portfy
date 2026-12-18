@@ -54,8 +54,8 @@ public class PostReactionServiceImpl implements IPostReactionService {
  private int count(Long postId){Integer c=posts.reactionCount(postId);return c==null?0:c;}
  @Override @Transactional(readOnly=true)
  public CursorPage<ReactionUserDto> list(Long postId,String cursorRaw,Integer limit){
-  post(postId); Cursor cursor=Cursor.decode(cursorRaw); int size=Cursor.clampLimit(limit);
-  List<PostReaction> rows=reactions.findPage(postId,cursor==null?null:cursor.createdAt(),cursor==null?null:cursor.id(),PageRequest.of(0,size+1));
+  post(postId); Cursor cursor=Cursor.decodeDesc(cursorRaw); int size=Cursor.clampLimit(limit);
+  List<PostReaction> rows=reactions.findPage(postId,cursor.createdAt(),cursor.id(),PageRequest.of(0,size+1));
   boolean more=rows.size()>size; if(more) rows=rows.subList(0,size);
   String next=more&&!rows.isEmpty()?Cursor.encode(rows.get(rows.size()-1).getCreatedAt(),rows.get(rows.size()-1).getId()):null;
   return new CursorPage<>(rows.stream().map(r->new ReactionUserDto(UserMapper.toDto(r.getUser()),r.getType(),r.getCreatedAt())).toList(),next);

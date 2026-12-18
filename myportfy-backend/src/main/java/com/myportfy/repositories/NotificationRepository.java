@@ -6,7 +6,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.Instant;
 import java.util.*;
 public interface NotificationRepository extends JpaRepository<Notification,Long>{
- @Query("select n from Notification n join fetch n.actor join fetch n.post where n.recipient.id=:recipientId and (:cursorAt is null or n.createdAt<:cursorAt or (n.createdAt=:cursorAt and n.id<:cursorId)) order by n.createdAt desc,n.id desc")
+ @Query("select n from Notification n join fetch n.actor join fetch n.post where n.recipient.id=:recipientId and (n.createdAt<:cursorAt or (n.createdAt=:cursorAt and n.id<:cursorId)) order by n.createdAt desc,n.id desc")
  List<Notification> findPage(@Param("recipientId") Long recipientId,@Param("cursorAt") Instant cursorAt,@Param("cursorId") Long cursorId,Pageable pageable);
  long countByRecipientIdAndReadAtIsNull(Long recipientId);
  Optional<Notification> findByIdAndRecipientId(Long id,Long recipientId);

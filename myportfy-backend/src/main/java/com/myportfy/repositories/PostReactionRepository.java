@@ -12,6 +12,6 @@ public interface PostReactionRepository extends JpaRepository<PostReaction,Long>
  java.util.Optional<PostReaction> findByPostIdAndUserId(Long postId,Long userId);
  @Modifying(clearAutomatically=true) @Query("delete from PostReaction r where r.post.id=:postId and r.user.id=:userId and r.type=:type")
  int deleteReaction(@Param("postId") Long postId,@Param("userId") Long userId,@Param("type") ReactionType type);
- @Query("select r from PostReaction r join fetch r.user where r.post.id=:postId and (:cursorAt is null or r.createdAt<:cursorAt or (r.createdAt=:cursorAt and r.id<:cursorId)) order by r.createdAt desc,r.id desc")
+ @Query("select r from PostReaction r join fetch r.user where r.post.id=:postId and (r.createdAt<:cursorAt or (r.createdAt=:cursorAt and r.id<:cursorId)) order by r.createdAt desc,r.id desc")
  List<PostReaction> findPage(@Param("postId") Long postId,@Param("cursorAt") Instant cursorAt,@Param("cursorId") Long cursorId,org.springframework.data.domain.Pageable pageable);
 }

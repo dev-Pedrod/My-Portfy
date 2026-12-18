@@ -47,7 +47,7 @@ public class PostCommentServiceImpl implements IPostCommentService {
   post(postId); int size=Cursor.clampLimit(limit);
   List<PostComment> rows; String next=null;
   if("relevant".equalsIgnoreCase(sort)){
-   Double cursorScore=null; Long cursorId=null;
+   Double cursorScore=Double.MAX_VALUE; Long cursorId=0L;
    if(cursorRaw!=null&&!cursorRaw.isBlank()){
     try{String[] parts=new String(Base64.getUrlDecoder().decode(cursorRaw),StandardCharsets.UTF_8).split(":");
      cursorScore=Double.parseDouble(parts[0]); cursorId=Long.parseLong(parts[1]);}
@@ -61,15 +61,15 @@ public class PostCommentServiceImpl implements IPostCommentService {
     next=Base64.getUrlEncoder().withoutPadding().encodeToString(((score==null?0:score)+":"+last.getId()).getBytes(StandardCharsets.UTF_8));
    }
   } else {
-   Cursor cursor=Cursor.decode(cursorRaw);
-   rows=comments.findRoots(postId,cursor==null?null:cursor.createdAt(),cursor==null?null:cursor.id(),PageRequest.of(0,size+1));
+   Cursor cursor=Cursor.decodeAsc(cursorRaw);
+   rows=comments.findRoots(postId,cursor.createdAt(),cursor.id(),PageRequest.of(0,size+1));
    boolean more=rows.size()>size; if(more) rows=new ArrayList<>(rows.subList(0,size));
    next=more&&!rows.isEmpty()?Cursor.encode(rows.get(rows.size()-1).getCreatedAt(),rows.get(rows.size()-1).getId()):null;
   }
   Map<Long,Long> counts=replyCounts(rows);
   Map<Long,ReactionType> mine=myReactions(rows);
   List<CommentDto> items=rows.stream().map(c->{
-   List<PostComment> first=comments.findReplies(c.getId(),null,null,PageRequest.of(0,5));
+   List<PostComment> first=comments.findReplies(c.getId(),Cursor.firstAsc().createdAt(),Cursor.firstAsc().id(),PageRequest.of(0,5));
    return toDto(c,counts.getOrDefault(c.getId(),0L),mine.get(c.getId()),withReplies(first));
   }).toList();
   return new CursorPage<>(items,next);
@@ -87,8 +87,8 @@ public class PostCommentServiceImpl implements IPostCommentService {
  }
  @Override @Transactional(readOnly=true)
  public CursorPage<CommentDto> replies(Long postId,Long commentId,String cursorRaw,Integer limit){
-  post(postId); comment(postId,commentId); Cursor cursor=Cursor.decode(cursorRaw); int size=Cursor.clampLimit(limit);
-  List<PostComment> rows=comments.findReplies(commentId,cursor==null?null:cursor.createdAt(),cursor==null?null:cursor.id(),PageRequest.of(0,size+1));
+  post(postId); comment(postId,commentId); Cursor cursor=Cursor.decodeAsc(cursorRaw); int size=Cursor.clampLimit(limit);
+  List<PostComment> rows=comments.findReplies(commentId,cursor.createdAt(),cursor.id(),PageRequest.of(0,size+1));
   boolean more=rows.size()>size; if(more) rows=new ArrayList<>(rows.subList(0,size));
   String next=more&&!rows.isEmpty()?Cursor.encode(rows.get(rows.size()-1).getCreatedAt(),rows.get(rows.size()-1).getId()):null;
   return new CursorPage<>(withReplies(rows),next);

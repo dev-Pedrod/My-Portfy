@@ -20,8 +20,8 @@ public class NotificationServiceImpl implements INotificationService {
  private Long me(){Long id=currentUser.id(); if(id==null) throw new InteractionException(HttpStatus.UNAUTHORIZED,"UNAUTHORIZED","Você precisa estar logado."); return id;}
  @Override @Transactional(readOnly=true)
  public CursorPage<NotificationDto> list(String cursorRaw,Integer limit){
-  Cursor cursor=Cursor.decode(cursorRaw); int size=Cursor.clampLimit(limit);
-  List<Notification> rows=notifications.findPage(me(),cursor==null?null:cursor.createdAt(),cursor==null?null:cursor.id(),PageRequest.of(0,size+1));
+  Cursor cursor=Cursor.decodeDesc(cursorRaw); int size=Cursor.clampLimit(limit);
+  List<Notification> rows=notifications.findPage(me(),cursor.createdAt(),cursor.id(),PageRequest.of(0,size+1));
   boolean more=rows.size()>size; if(more) rows=new ArrayList<>(rows.subList(0,size));
   String next=more&&!rows.isEmpty()?Cursor.encode(rows.get(rows.size()-1).getCreatedAt(),rows.get(rows.size()-1).getId()):null;
   return new CursorPage<>(rows.stream().map(n->new NotificationDto(n.getId(),n.getType(),UserMapper.toDto(n.getActor()),n.getActorCount(),n.getPost().getId(),n.getPost().getTitle(),n.getComment()==null?null:n.getComment().getId(),n.getReadAt()!=null,n.getCreatedAt())).toList(),next);
