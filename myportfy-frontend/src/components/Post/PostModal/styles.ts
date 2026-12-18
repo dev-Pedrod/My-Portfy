@@ -87,7 +87,6 @@ export const UserDiv = styled.div`
       margin-top: .2rem;
       color: ${theme.colors.black};
       font-size: ${theme.font.sizes.small};
-      text-transform: capitalize ;
     }
   `}
 `;
@@ -333,6 +332,50 @@ export const Loading = styled(AiOutlineLoading3Quarters)`
       to {
         transform: rotate(360deg);
       }
+    }
+  `}
+`;
+
+export const CategoryFieldset = styled.fieldset`
+  border: 0;
+  margin: 0;
+  padding: 0 1rem;
+`;
+
+export const CategoryLegend = styled.legend`
+  ${({ theme }) => css`
+    color: ${theme.colors.textMuted};
+    font-size: ${theme.font.sizes.small};
+    margin-bottom: .5rem;
+    padding: 0;
+  `}
+`;
+
+export const CategoryChips = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+`;
+
+export const CategoryChip = styled.button<{ $selected: boolean }>`
+  ${({ theme, $selected }) => css`
+    background: ${$selected ? theme.colors.mint : theme.colors.white};
+    border: .1rem solid ${$selected ? theme.colors.mintDark : theme.colors.Gray};
+    border-radius: 5rem;
+    color: ${theme.colors.darkBlue};
+    cursor: pointer;
+    font-size: ${theme.font.sizes.small};
+    font-weight: ${$selected ? 700 : 400};
+    padding: .4rem 1rem;
+    transition: .2s;
+
+    &:hover {
+      border-color: ${theme.colors.mintDark};
+    }
+
+    &:focus-visible {
+      outline: .2rem solid ${theme.colors.mintDark};
+      outline-offset: .2rem;
     }
   `}
 `;

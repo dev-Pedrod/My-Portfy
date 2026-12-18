@@ -9,12 +9,14 @@ import {
 import PeopleAvatar from "../../../assets/images/PeopleAvatar.svg";
 import { AuthContext } from "../../../contexts/auth";
 import { useToast } from "../../../contexts/toast";
+import { getCategories } from "../../../service/category.service";
 import {
   createPost,
   deletePostImage,
   updatePost,
   uploadPostImage,
 } from "../../../service/post.service";
+import type { Category } from "../../../types/category";
 import type { Post } from "../../../types/post";
 import {
   getApiErrorMessage,
@@ -52,11 +54,42 @@ export const PostModal = ({
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
   const [image, setImage] = useState<File | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
+    null,
+  );
   const [post, setPost] = useState<Post>({
     title: "",
     content: "",
     description: "",
   });
+
+  // Categoria e opcional: se a lista falhar ou vier vazia, publica mesmo
+  // assim (o back usa a categoria base "Geral").
+  useEffect(() => {
+    let cancelled = false;
+    getCategories()
+      .then((list) => {
+        if (cancelled) return;
+        setCategories(list);
+        setSelectedCategoryId((current) => {
+          if (current !== null) return current;
+          const existingId = postProps?.categories?.[0]?.id;
+          if (existingId !== undefined) return existingId;
+          const base = list.find(
+            (category) => category.name.toLowerCase() === "geral",
+          );
+          return base?.id ?? null;
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setCategories([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (isUpdate && postProps) {
@@ -138,7 +171,10 @@ export const PostModal = ({
         if (id === undefined) {
           throw new Error("Publicação sem id para edição.");
         }
-        const response = await updatePost(id, post);
+        const response = await updatePost(id, {
+          ...post,
+          categoriesId: selectedCategoryId ? [selectedCategoryId] : [],
+        });
         if (response.status === 200) {
           if (image) {
             await submitImage(id, true);
@@ -153,7 +189,10 @@ export const PostModal = ({
         }
       } else {
         window.scrollTo(0, 0);
-        const response = await createPost(post);
+        const response = await createPost({
+          ...post,
+          categoriesId: selectedCategoryId ? [selectedCategoryId] : [],
+        });
         if (response.status === 201) {
           if (image) {
             // Contrato atual da API: o corpo da resposta é o id criado.
@@ -235,6 +274,28 @@ export const PostModal = ({
             required
             maxLength={1500}
           />
+          {categories.length > 0 && (
+            <Styled.CategoryFieldset>
+              <Styled.CategoryLegend>Categoria</Styled.CategoryLegend>
+              <Styled.CategoryChips>
+                {categories.map((category) => (
+                  <Styled.CategoryChip
+                    key={category.id}
+                    type="button"
+                    aria-pressed={selectedCategoryId === category.id}
+                    $selected={selectedCategoryId === category.id}
+                    onClick={() =>
+                      setSelectedCategoryId((current) =>
+                        current === category.id ? null : category.id,
+                      )
+                    }
+                  >
+                    {category.name}
+                  </Styled.CategoryChip>
+                ))}
+              </Styled.CategoryChips>
+            </Styled.CategoryFieldset>
+          )}
           <Styled.ErrorMessage role={errors ? "alert" : undefined}>
             {errors}
           </Styled.ErrorMessage>

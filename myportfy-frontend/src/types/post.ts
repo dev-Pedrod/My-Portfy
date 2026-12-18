@@ -12,4 +12,5 @@ export type Post = {
   author?: User;
   imageURL?: string;
   categories?: Array<Category>;
+  categoriesId?: Array<number>;
 }
