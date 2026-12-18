@@ -35,7 +35,7 @@ export const Sidebar = ({ isOpen, toggle }: SidebarProps) => {
           <Styled.SidebarLink to="/" onClick={toggle}>
             Início
           </Styled.SidebarLink>
-          <Styled.SidebarLink to="/test" onClick={toggle}>
+          <Styled.SidebarLink to="/editor" onClick={toggle}>
             Meu portfólio
           </Styled.SidebarLink>
         </Styled.SidebarMenu>
