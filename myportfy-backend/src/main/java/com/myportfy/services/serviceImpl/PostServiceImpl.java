@@ -113,6 +113,13 @@ public class PostServiceImpl implements IPostService {
         Post updateObject = findById(object.getId());
         LocalDateTime createAt = updateObject.getCreatedAt();
 
+        // Checagem de autoria antes de qualquer mutacao da entidade.
+        UserPrincipal user = userService.currentUserLoggedIn();
+        if (!user.hasRole(ADMIN) && !updateObject.getAuthor().getId().equals(user.getId())) {
+            log.error("Authorization exception for user {} on update post", user.getUsername());
+            throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
+        }
+
         clearProps(object);
         addCategoriesToPost(object, arg);
 
@@ -121,12 +128,6 @@ public class PostServiceImpl implements IPostService {
         }
 
         FillNullProperty.copyNonNullProperties(object, updateObject);
-
-        UserPrincipal user = userService.currentUserLoggedIn();
-        if (!user.hasRole(ADMIN) && !updateObject.getAuthor().getId().equals(user.getId())) {
-            log.error("Authorization exception for user {} on update post", user.getUsername());
-            throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
-        }
 
         updateObject.setCreatedAt(createAt);
         updateObject.setUpdatedAt(now());

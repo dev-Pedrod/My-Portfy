@@ -1,8 +1,7 @@
 package com.myportfy.controllers.exceptions;
 
-import com.amazonaws.AmazonClientException;
-import com.amazonaws.AmazonServiceException;
-import com.amazonaws.services.s3.model.AmazonS3Exception;
+import software.amazon.awssdk.awscore.exception.AwsServiceException;
+import software.amazon.awssdk.core.exception.SdkClientException;
 import com.myportfy.services.exceptions.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -11,7 +10,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 import java.sql.SQLException;
 
@@ -120,40 +119,16 @@ public class ControllerExceptionHandler {
         return ResponseEntity.status(BAD_REQUEST).body(response);
     }
 
-    @ExceptionHandler(AmazonServiceException.class)
-    public ResponseEntity<Response> amazonService (AmazonServiceException e, HttpServletRequest request) {
+    @ExceptionHandler({AwsServiceException.class, SdkClientException.class})
+    public ResponseEntity<Response> awsSdk (RuntimeException e, HttpServletRequest request) {
         Response response = Response.builder()
                 .timeStamp(now())
-                .status(BAD_REQUEST)
-                .statusCode(HttpStatus.valueOf(e.getErrorCode()).value())
-                .message(e.getMessage())
+                .status(BAD_GATEWAY)
+                .statusCode(BAD_GATEWAY.value())
+                .message("Erro ao acessar o serviço de arquivos.")
                 .path(request.getRequestURI())
                 .build();
-        return ResponseEntity.status(HttpStatus.valueOf(e.getErrorCode())).body(response);
-    }
-
-    @ExceptionHandler(AmazonClientException.class)
-    public ResponseEntity<Response> amazonClient (AmazonClientException e, HttpServletRequest request) {
-        Response response = Response.builder()
-                .timeStamp(now())
-                .status(BAD_REQUEST)
-                .statusCode(BAD_REQUEST.value())
-                .message(e.getMessage())
-                .path(request.getRequestURI())
-                .build();
-        return ResponseEntity.status(BAD_REQUEST).body(response);
-    }
-
-    @ExceptionHandler(AmazonS3Exception.class)
-    public ResponseEntity<Response> amazonS3 (AmazonS3Exception e, HttpServletRequest request) {
-        Response response = Response.builder()
-                .timeStamp(now())
-                .status(BAD_REQUEST)
-                .statusCode(BAD_REQUEST.value())
-                .message(e.getMessage())
-                .path(request.getRequestURI())
-                .build();
-        return ResponseEntity.status(BAD_REQUEST).body(response);
+        return ResponseEntity.status(BAD_GATEWAY).body(response);
     }
 
     // Data integrity violation for disabled user fields

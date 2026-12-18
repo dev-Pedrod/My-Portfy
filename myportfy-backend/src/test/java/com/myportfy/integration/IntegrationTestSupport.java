@@ -1,0 +1,110 @@
+package com.myportfy.integration;
+
+import com.myportfy.config.jwt.JwtUtil;
+import com.myportfy.domain.ConfirmationToken;
+import com.myportfy.domain.User;
+import com.myportfy.repositories.ConfirmationTokenRepository;
+import com.myportfy.repositories.UserRepository;
+import com.myportfy.services.IEmailService;
+import com.myportfy.services.IS3Service;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.servlet.http.Cookie;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Base dos testes de integração: contexto completo com H2 (perfil test),
+ * e-mail e S3 mockados (nenhum serviço externo é chamado) e rollback ao
+ * final de cada teste.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Transactional
+public abstract class IntegrationTestSupport {
+
+    protected static final String PASSWORD = "Senha123";
+
+    @Autowired
+    protected MockMvc mockMvc;
+    @Autowired
+    protected UserRepository userRepository;
+    @Autowired
+    protected ConfirmationTokenRepository confirmationTokenRepository;
+
+    @MockitoBean
+    protected IEmailService emailService;
+    @MockitoBean
+    protected IS3Service s3Service;
+
+    @PersistenceContext
+    protected EntityManager entityManager;
+
+    protected record LoginResult(String token, Cookie cookie, String userId) {
+    }
+
+    protected void registerUser(String username, String email) throws Exception {
+        String body = """
+                {
+                  "email": "%s",
+                  "fullName": "Maria Silva",
+                  "username": "%s",
+                  "password": {"password": "%s", "confirmPassword": "%s"},
+                  "gender": "FEMALE"
+                }
+                """.formatted(email, username, PASSWORD, PASSWORD);
+        mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated());
+    }
+
+    /** Confirma a conta sem e-mail: cria o token direto no banco e chama o endpoint público. */
+    protected void confirmAccount(String username) throws Exception {
+        User user = userRepository.findByUsernameIgnoreCase(username);
+        String token = UUID.randomUUID().toString();
+        confirmationTokenRepository.saveAndFlush(
+                new ConfirmationToken(token, LocalDateTime.now().plusMinutes(20), user));
+        mockMvc.perform(get("/users/confirm-account").param("token", token))
+                .andExpect(status().isOk());
+        // enableEmail é um UPDATE em massa; limpa o contexto para reler o estado.
+        entityManager.flush();
+        entityManager.clear();
+    }
+
+    protected LoginResult login(String username) throws Exception {
+        String body = """
+                {"username": "%s", "password": "%s"}
+                """.formatted(username, PASSWORD);
+        MvcResult result = mockMvc.perform(post("/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andReturn();
+        return new LoginResult(
+                result.getResponse().getHeader("Authorization"),
+                result.getResponse().getCookie(JwtUtil.COOKIE_NAME),
+                result.getResponse().getHeader("user_id"));
+    }
+
+    protected LoginResult registerConfirmAndLogin(String username, String email) throws Exception {
+        registerUser(username, email);
+        confirmAccount(username);
+        return login(username);
+    }
+}

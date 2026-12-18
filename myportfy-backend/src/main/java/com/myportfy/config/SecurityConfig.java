@@ -4,19 +4,22 @@ import com.myportfy.config.jwt.JWTAuthenticationFilter;
 import com.myportfy.config.jwt.JWTAuthorizationFilter;
 import com.myportfy.config.jwt.JwtUtil;
 import com.myportfy.services.IUserService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.core.env.Environment;
-import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configuration.WebSecurityConfigurerAdapter;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -24,26 +27,25 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.Arrays;
 import java.util.List;
 
-import static org.springframework.http.HttpMethod.*;
-
 @Configuration
 @EnableWebSecurity
-@EnableGlobalMethodSecurity(prePostEnabled = true)
-public class SecurityConfig extends WebSecurityConfigurerAdapter {
+@EnableMethodSecurity
+public class SecurityConfig {
 
-    @Autowired
-    private Environment environment;
-    @Autowired @Lazy //Circular Dependency
-    private IUserService userService;
-    @Autowired
-    private JwtUtil jwtUtil;
+    private final Environment environment;
+    private final IUserService userService;
+    private final JwtUtil jwtUtil;
+    private final String allowedOrigin;
 
-    @Value("${FrontBaseURL}")
-    private String ALLOWED_ORIGINS;
-
-    private static final String[] PUBLIC_MATCHERS = {
-            "/h2-console/**"
-    };
+    public SecurityConfig(Environment environment,
+                          @Lazy IUserService userService, // circular dependency
+                          JwtUtil jwtUtil,
+                          @Value("${FrontBaseURL}") String allowedOrigin) {
+        this.environment = environment;
+        this.userService = userService;
+        this.jwtUtil = jwtUtil;
+        this.allowedOrigin = allowedOrigin;
+    }
 
     private static final String[] PUBLIC_MATCHERS_GET = {
             "/users/confirm-account",
@@ -53,41 +55,60 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
 
     private static final String[] PUBLIC_MATCHERS_POST = {
             "/users",
-            "/auth/forgot-password",
+            "/auth/forgot-password"
     };
 
     private static final String[] PUBLIC_MATCHERS_PUT = {
             "/users/reset-password"
     };
 
-    @Override
-    public void configure(AuthenticationManagerBuilder auth) throws Exception {
-        auth.userDetailsService(userService).passwordEncoder(bCryptPasswordEncoder());
+    @Bean
+    public AuthenticationManager authenticationManager() {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
+        provider.setUserDetailsService(userService);
+        provider.setPasswordEncoder(bCryptPasswordEncoder());
+        return new ProviderManager(provider);
     }
 
-    @Override
-    protected void configure(HttpSecurity http) throws Exception {
-        if (Arrays.asList(environment.getActiveProfiles()).contains("test")) {
-            http.headers().frameOptions().disable();
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   AuthenticationManager authenticationManager) throws Exception {
+        boolean testProfile = Arrays.asList(environment.getActiveProfiles()).contains("test");
+
+        http.cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(HttpMethod.POST, PUBLIC_MATCHERS_POST).permitAll()
+                            .requestMatchers(HttpMethod.PUT, PUBLIC_MATCHERS_PUT).permitAll()
+                            .requestMatchers(HttpMethod.GET, PUBLIC_MATCHERS_GET).permitAll();
+                    // Console do H2 só existe (e só é público) no perfil test.
+                    if (testProfile) {
+                        auth.requestMatchers("/h2-console/**").permitAll();
+                    }
+                    auth.anyRequest().authenticated();
+                })
+                .addFilterBefore(new JWTAuthorizationFilter(jwtUtil, userService),
+                        UsernamePasswordAuthenticationFilter.class)
+                .addFilter(new JWTAuthenticationFilter(authenticationManager, jwtUtil));
+
+        if (testProfile) {
+            // O console do H2 usa frames.
+            http.headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
         }
-        http.cors().and().csrf().disable();
-        http.authorizeHttpRequests()
-                .antMatchers(POST, PUBLIC_MATCHERS_POST).permitAll()
-                .antMatchers(PUT, PUBLIC_MATCHERS_PUT).permitAll()
-                .antMatchers(GET, PUBLIC_MATCHERS_GET).permitAll()
-                .antMatchers(PUBLIC_MATCHERS).permitAll()
-                .anyRequest()
-                .authenticated();
-        http.addFilter(new JWTAuthenticationFilter(authenticationManager(), jwtUtil));
-        http.addFilter(new JWTAuthorizationFilter(authenticationManager(), jwtUtil, userService));
-        http.sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS);
+        return http.build();
     }
 
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration configuration =  new CorsConfiguration().applyPermitDefaultValues();
-        configuration.setAllowedMethods(Arrays.asList("POST", "GET", "PUT", "DELETE"));
-        configuration.setAllowedOrigins(List.of(ALLOWED_ORIGINS));
+        CorsConfiguration configuration = new CorsConfiguration();
+        // Origem única do front; allowCredentials é necessário para o
+        // cookie httpOnly de autenticação trafegar nas requisições.
+        configuration.setAllowedOrigins(List.of(allowedOrigin));
+        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("*"));
+        configuration.setExposedHeaders(Arrays.asList("Authorization", "user_id"));
+        configuration.setAllowCredentials(true);
         final UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;

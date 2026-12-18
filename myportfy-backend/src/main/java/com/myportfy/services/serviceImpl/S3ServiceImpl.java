@@ -1,42 +1,60 @@
 package com.myportfy.services.serviceImpl;
 
-import com.amazonaws.services.s3.AmazonS3;
-import com.amazonaws.services.s3.model.DeleteObjectRequest;
-import com.amazonaws.services.s3.model.ObjectMetadata;
 import com.myportfy.services.IS3Service;
 import com.myportfy.services.exceptions.FileException;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.awscore.exception.AwsServiceException;
+import software.amazon.awssdk.core.exception.SdkClientException;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetUrlRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
-import java.net.URISyntaxException;
 
 @Service
 @Slf4j
 public class S3ServiceImpl implements IS3Service {
 
-    private final String FILE_EXCEPTION_MESSAGE = "Erro ao converter URL para URI";
+    private final S3Client s3Client;
+    private final String bucketName;
 
-    @Autowired
-    private AmazonS3 amazonS3;
-    @Value("${s3.bucket}")
-    private String bucketName;
+    public S3ServiceImpl(S3Client s3Client, @Value("${s3.bucket}") String bucketName) {
+        this.s3Client = s3Client;
+        this.bucketName = bucketName;
+    }
 
     @Override
     public URI uploadFile(InputStream is, String fileName, String contentType) {
         try {
-            ObjectMetadata meta = new ObjectMetadata();
-            meta.setContentType(contentType);
+            // RequestBody.fromInputStream exige o tamanho; as imagens já vêm
+            // processadas em memória, então ler os bytes é o caminho simples.
+            byte[] bytes = is.readAllBytes();
             log.info("Upload started for file: {}", fileName);
-            amazonS3.putObject(bucketName, fileName, is, meta);
+            s3Client.putObject(PutObjectRequest.builder()
+                            .bucket(bucketName)
+                            .key(fileName)
+                            .contentType(contentType)
+                            .build(),
+                    RequestBody.fromBytes(bytes));
             log.info("Upload completed for object: {}", fileName);
-            return amazonS3.getUrl(bucketName, fileName).toURI();
-        } catch (URISyntaxException e) {
-            throw new FileException(FILE_EXCEPTION_MESSAGE);
+            return s3Client.utilities().getUrl(GetUrlRequest.builder()
+                    .bucket(bucketName)
+                    .key(fileName)
+                    .build()).toURI();
+        } catch (IOException e) {
+            throw new FileException("Erro ao ler arquivo para upload.");
+        } catch (AwsServiceException | SdkClientException e) {
+            log.error("Erro no upload para o S3: {}", fileName, e);
+            throw new FileException("Erro ao enviar arquivo para o S3.");
+        } catch (Exception e) {
+            throw new FileException("Erro ao converter URL para URI");
         }
     }
 
@@ -44,7 +62,9 @@ public class S3ServiceImpl implements IS3Service {
     @Async
     public synchronized void deletePicture(String key) {
         log.info("Deleting image: {}", key);
-        DeleteObjectRequest request = new DeleteObjectRequest(bucketName, key);
-        amazonS3.deleteObject(request);
+        s3Client.deleteObject(DeleteObjectRequest.builder()
+                .bucket(bucketName)
+                .key(key)
+                .build());
     }
 }
