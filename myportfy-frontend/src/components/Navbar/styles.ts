@@ -1,15 +1,15 @@
 import styled, { css } from "styled-components";
 import { Link } from "react-router-dom";
 
-export const Nav = styled.header<{ $navy?: boolean }>`
-  ${({ theme, $navy }) => css`
+export const Nav = styled.header`
+  ${({ theme }) => css`
     position: sticky;
     top: 0;
     z-index: 50;
-    background: ${$navy ? theme.colors.navy : "rgba(252, 252, 252, 0.92)"};
+    background: rgba(252, 252, 252, 0.92);
     backdrop-filter: blur(0.8rem);
-    border-bottom: 0.1rem solid ${$navy ? "transparent" : theme.colors.border};
-    box-shadow: ${$navy ? "none" : theme.shadows.card};
+    border-bottom: 0.1rem solid ${theme.colors.border};
+    box-shadow: ${theme.shadows.card};
   `}
 `;
 
@@ -31,14 +31,13 @@ export const NavbarContainer = styled.div`
   `}
 `;
 
-export const Brand = styled(Link)<{ $navy?: boolean }>`
-  ${({ theme, $navy }) => css`
+export const Brand = styled(Link)`
+  ${() => css`
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
     padding: 0.6rem 1rem;
     border-radius: 1.2rem;
-    background: ${$navy ? theme.colors.white : "transparent"};
 
     img {
       height: 3rem;
@@ -61,8 +60,8 @@ export const NavMenu = styled.nav`
   `}
 `;
 
-const navItemStyles = css<{ $navy?: boolean; $active?: boolean }>`
-  ${({ theme, $navy, $active }) => css`
+const navItemStyles = css<{ $active?: boolean }>`
+  ${({ theme, $active }) => css`
     position: relative;
     padding: 1rem 1.2rem;
     border-radius: 1rem;
@@ -70,7 +69,7 @@ const navItemStyles = css<{ $navy?: boolean; $active?: boolean }>`
     font-family: ${theme.font.family.heading};
     font-size: 1.5rem;
     font-weight: ${theme.font.weight.semibold};
-    color: ${$navy ? theme.colors.white : theme.colors.navy};
+    color: ${theme.colors.navy};
     transition: ${theme.transitions.fast};
 
     &::after {
@@ -88,7 +87,7 @@ const navItemStyles = css<{ $navy?: boolean; $active?: boolean }>`
     }
 
     &:hover {
-      color: ${$navy ? theme.colors.mint : theme.colors.mintDark};
+      color: ${theme.colors.mintDark};
       &::after {
         transform: scaleX(1);
       }
@@ -96,11 +95,11 @@ const navItemStyles = css<{ $navy?: boolean; $active?: boolean }>`
   `}
 `;
 
-export const NavLinkItem = styled(Link)<{ $navy?: boolean; $active?: boolean }>`
+export const NavLinkItem = styled(Link)<{ $active?: boolean }>`
   ${navItemStyles}
 `;
 
-export const NavAnchor = styled.a<{ $navy?: boolean; $active?: boolean }>`
+export const NavAnchor = styled.a<{ $active?: boolean }>`
   ${navItemStyles}
 `;
 
@@ -111,14 +110,15 @@ export const SearchBox = styled.label`
     gap: 0.8rem;
     min-width: 24rem;
     padding: 0.9rem 1.4rem;
+    border: 0.2rem solid ${theme.colors.border};
     border-radius: ${theme.radii.pill};
-    background: rgba(255, 255, 255, 0.14);
-    color: ${theme.colors.mint};
+    background: ${theme.colors.surface};
+    color: ${theme.colors.textMuted};
     transition: ${theme.transitions.fast};
 
     &:focus-within {
-      background: rgba(255, 255, 255, 0.22);
-      box-shadow: 0 0 0 0.2rem ${theme.colors.mintStrong};
+      border-color: ${theme.colors.mintStrong};
+      box-shadow: 0 0 0 0.2rem ${theme.colors.mint};
     }
 
     input {
@@ -126,11 +126,11 @@ export const SearchBox = styled.label`
       border: none;
       outline: none;
       background: transparent;
-      color: ${theme.colors.white};
+      color: ${theme.colors.navy};
       font-size: 1.4rem;
 
       &::placeholder {
-        color: rgba(255, 255, 255, 0.65);
+        color: ${theme.colors.textMuted};
       }
     }
 
@@ -191,10 +191,10 @@ export const PrimaryButton = styled.button`
   ${primaryStyles}
 `;
 
-export const LoginLink = styled(Link)<{ $navy?: boolean }>`
-  ${({ theme, $navy }) => css`
+export const LoginLink = styled(Link)`
+  ${({ theme }) => css`
     padding: 1rem 0.6rem;
-    color: ${$navy ? theme.colors.white : theme.colors.navy};
+    color: ${theme.colors.navy};
     font-family: ${theme.font.family.heading};
     font-size: 1.5rem;
     font-weight: ${theme.font.weight.semibold};
@@ -210,8 +210,8 @@ export const LoginLink = styled(Link)<{ $navy?: boolean }>`
   `}
 `;
 
-export const ProfileButton = styled.button<{ $navy?: boolean }>`
-  ${({ theme, $navy }) => css`
+export const ProfileButton = styled.button`
+  ${({ theme }) => css`
     display: inline-flex;
     align-items: center;
     gap: 0.8rem;
@@ -219,7 +219,7 @@ export const ProfileButton = styled.button<{ $navy?: boolean }>`
     border: none;
     border-radius: ${theme.radii.pill};
     background: transparent;
-    color: ${$navy ? theme.colors.white : theme.colors.navy};
+    color: ${theme.colors.navy};
     font-family: ${theme.font.family.heading};
     font-size: 1.4rem;
     font-weight: ${theme.font.weight.semibold};
@@ -248,14 +248,14 @@ export const ProfileButton = styled.button<{ $navy?: boolean }>`
   `}
 `;
 
-export const MobileButton = styled.button<{ $navy?: boolean }>`
-  ${({ theme, $navy }) => css`
+export const MobileButton = styled.button`
+  ${({ theme }) => css`
     display: none;
     padding: 1rem;
     border: none;
     border-radius: 1rem;
     background: transparent;
-    color: ${$navy ? theme.colors.white : theme.colors.navy};
+    color: ${theme.colors.navy};
     font-size: 2.2rem;
     cursor: pointer;
 

@@ -12,8 +12,6 @@ type NavbarProps = {
   toggle: () => void;
   isOpen: boolean;
   showSidebar: () => void;
-  /** `navy` é o header da comunidade (feed), como na proposta. */
-  variant?: "light" | "navy";
   search?: string;
   onSearchChange?: (value: string) => void;
   onNewPost?: () => void;
@@ -23,42 +21,40 @@ export const Navbar = ({
   toggle,
   isOpen,
   showSidebar,
-  variant = "light",
   search,
   onSearchChange,
   onNewPost,
 }: NavbarProps) => {
   const { logout, user } = useContext(AuthContext);
   const { pathname } = useLocation();
-  const navy = variant === "navy";
 
   return (
-    <Styled.Nav $navy={navy}>
+    <Styled.Nav>
       <Styled.NavbarContainer>
-        <Styled.Brand to="/" $navy={navy} aria-label="MyPortfy — início">
+        <Styled.Brand to="/" aria-label="MyPortfy — início">
           <img src={LogoMP} alt="" />
         </Styled.Brand>
 
         <Styled.NavMenu aria-label="Principal">
-          <Styled.NavLinkItem to="/" $navy={navy} $active={pathname === "/"}>
+          <Styled.NavLinkItem to="/" $active={pathname === "/"}>
             Início
           </Styled.NavLinkItem>
-          <Styled.NavAnchor href="/#templates" $navy={navy}>
+          <Styled.NavAnchor href="/#templates">
             Templates
           </Styled.NavAnchor>
           <Styled.NavLinkItem
             to="/feed"
-            $navy={navy}
+           
             $active={pathname === "/feed"}
           >
             Comunidade
           </Styled.NavLinkItem>
-          <Styled.NavAnchor href="/#sobre" $navy={navy}>
+          <Styled.NavAnchor href="/#sobre">
             Sobre
           </Styled.NavAnchor>
         </Styled.NavMenu>
 
-        {navy && onSearchChange && (
+        {onSearchChange && (
           <Styled.SearchBox>
             <FaSearch aria-hidden="true" />
             <input
@@ -82,7 +78,7 @@ export const Navbar = ({
                 <Styled.PrimaryLink to="/feed">Comunidade</Styled.PrimaryLink>
               )}
               <Styled.ProfileButton
-                $navy={navy}
+               
                 type="button"
                 onClick={toggle}
                 aria-haspopup="menu"
@@ -100,7 +96,7 @@ export const Navbar = ({
             </>
           ) : (
             <>
-              <Styled.LoginLink to="/signin" $navy={navy}>
+              <Styled.LoginLink to="/signin">
                 Entrar
               </Styled.LoginLink>
               <Styled.PrimaryLink to="/signup">Começar grátis</Styled.PrimaryLink>
@@ -110,7 +106,7 @@ export const Navbar = ({
             type="button"
             onClick={showSidebar}
             aria-label="Abrir menu"
-            $navy={navy}
+           
           >
             <FaBars aria-hidden="true" />
           </Styled.MobileButton>

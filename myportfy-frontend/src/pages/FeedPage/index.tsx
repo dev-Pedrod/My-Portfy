@@ -116,7 +116,6 @@ export const FeedPage = () => {
   return (
     <>
       <Navbar
-        variant="navy"
         toggle={() => setDropdown((value) => !value)}
         isOpen={dropdown}
         showSidebar={() => setSidebar((value) => !value)}
