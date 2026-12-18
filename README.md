@@ -60,9 +60,12 @@ docker compose up --build
 
 The API starts on `http://localhost:8080` and PostgreSQL on `localhost:5432`.
 Optional environment variables: `EMAIL`/`GMAIL_TOKEN` (Google SMTP app
-password), `AWS_KEY_ID`/`AWS_SECRET_KEY`/`S3_BUCKET`/`S3_REGION`/`S3_URL`
-(image storage), `BASE_URL`, `FRONT_BASE_URL` (CORS origin, default
+password), `BASE_URL`, `FRONT_BASE_URL` (CORS origin, default
 `http://localhost:5173`) and `COOKIE_SECURE` (`true` behind HTTPS).
+Image upload requires all of `AWS_KEY_ID`, `AWS_SECRET_KEY`, `S3_BUCKET`,
+`S3_REGION` and `S3_URL` (on Render, fill them in the dashboard; they are
+declared in `render.yaml`). Without them, posts still publish without an
+image and the upload endpoint returns `IMAGE_STORAGE_NOT_CONFIGURED`.
 
 ### Backend locally
 

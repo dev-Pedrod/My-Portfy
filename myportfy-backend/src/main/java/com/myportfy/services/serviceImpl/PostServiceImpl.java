@@ -20,7 +20,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.scheduling.annotation.Async;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -66,13 +66,47 @@ public class PostServiceImpl implements IPostService {
     @Transactional(readOnly = true)
     public Page<PostGetDto> findAll(Pageable pageable, String search, Long categoryId, String categoryName) {
         log.info("Fetching posts (search={}, categoryId={}, category={})", search, categoryId, categoryName);
-        Page<Post> posts = postRepository.findAllFiltered(
-                normalizeSearch(search), categoryId, normalizeCategoryName(categoryName), pageable);
+        Page<Post> posts = postRepository.findAll(
+                feedSpecification(normalizeSearch(search), categoryId,
+                        normalizeCategoryName(categoryName)), pageable);
         if (!posts.isEmpty()) {
             // Inicializa as categorias da página (evita N+1/lazy fora da tx).
             postRepository.findAllPosts(posts.stream().collect(Collectors.toList()));
         }
         return posts.map(x -> modelMapper.map(x, PostGetDto.class));
+    }
+
+    /**
+     * Filtros do feed montados dinamicamente: predicados só entram na
+     * consulta quando o filtro está ativo. Isso evita parâmetros nulos
+     * em JPQL (frágeis no PostgreSQL) e JOIN/DISTINCT desnecessários na
+     * listagem sem categoria.
+     */
+    private Specification<Post> feedSpecification(String search, Long categoryId,
+                                                  String categoryName) {
+        return (root, query, criteriaBuilder) -> {
+            List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
+            if (search != null) {
+                String pattern = "%" + search + "%";
+                predicates.add(criteriaBuilder.or(
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("title")), pattern, '\\'),
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("content")), pattern, '\\'),
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("description")), pattern, '\\')));
+            }
+            if (categoryId != null || categoryName != null) {
+                var category = root.join("categories");
+                query.distinct(true);
+                if (categoryId != null) {
+                    predicates.add(criteriaBuilder.equal(category.get("id"), categoryId));
+                }
+                if (categoryName != null) {
+                    predicates.add(criteriaBuilder.equal(
+                            criteriaBuilder.lower(category.get("name")), categoryName));
+                }
+            }
+            return criteriaBuilder.and(predicates.toArray(
+                    jakarta.persistence.criteria.Predicate[]::new));
+        };
     }
 
     /** Termo em minúsculas e com curingas do LIKE escapados; vazio vira nulo. */
@@ -219,7 +253,6 @@ public class PostServiceImpl implements IPostService {
     }
 
     @Override
-    @Async
     @Transactional
     public void uploadImage(BufferedImage image, Post post, String fileName, Long userLoggedInId) {
         if (!post.getAuthor().getId().equals(userLoggedInId)) {

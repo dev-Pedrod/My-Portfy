@@ -7,11 +7,21 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.net.URI;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -50,7 +60,12 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
         String location = result.getResponse().getHeader(HttpHeaders.LOCATION);
         assertThat(location).isNotBlank();
-        return Long.parseLong(location.substring(location.lastIndexOf('/') + 1));
+        long idFromLocation = Long.parseLong(location.substring(location.lastIndexOf('/') + 1));
+        // Contrato usado pelo front para o upload de imagem: id no corpo.
+        assertThat(Long.parseLong(result.getResponse().getContentAsString()))
+                .isEqualTo(idFromLocation)
+                .isPositive();
+        return idFromLocation;
     }
 
     @Test
@@ -171,5 +186,76 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.categories[0].name").value("Geral"));
+    }
+
+    @Test
+    void feedAutenticadoComSearchVazioListaPostsExistentes() throws Exception {
+        createPost(author);
+
+        // Front omite search vazio, mas clientes podem mandar search=:
+        // nenhum dos dois pode quebrar a listagem.
+        mockMvc.perform(get("/posts").cookie(author.cookie())
+                        .param("sort", "createdAt,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].title").value("Meu post"));
+        mockMvc.perform(get("/posts").cookie(author.cookie())
+                        .param("search", "")
+                        .param("sort", "createdAt,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+        mockMvc.perform(get("/posts").cookie(author.cookie())
+                        .param("search", "   ")
+                        .param("sort", "createdAt,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    private MockMultipartFile pngFile() throws Exception {
+        BufferedImage image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", out);
+        return new MockMultipartFile("file", "post.png", "image/png", out.toByteArray());
+    }
+
+    @Test
+    void uploadDeImagemNoPostCriadoPersisteUrl() throws Exception {
+        long postId = createPost(author);
+        when(s3Service.uploadFile(any(), anyString(), anyString()))
+                .thenReturn(URI.create("https://cdn.example.com/POST-teste.jpg"));
+
+        mockMvc.perform(multipart("/posts/upload-image/" + postId)
+                        .file(pngFile()).cookie(author.cookie()))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageURL").value("https://cdn.example.com/POST-teste.jpg"));
+    }
+
+    @Test
+    void falhaDeUploadNaoApagaPostCriado() throws Exception {
+        long postId = createPost(author);
+        when(s3Service.uploadFile(any(), anyString(), anyString()))
+                .thenThrow(new com.myportfy.services.exceptions.FileException(
+                        "Upload de imagens não está configurado no servidor (S3_BUCKET ausente).",
+                        com.myportfy.services.exceptions.FileException.IMAGE_STORAGE_NOT_CONFIGURED));
+
+        mockMvc.perform(multipart("/posts/upload-image/" + postId)
+                        .file(pngFile()).cookie(author.cookie()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("IMAGE_STORAGE_NOT_CONFIGURED"))
+                .andExpect(jsonPath("$.message").value(
+                        org.hamcrest.Matchers.containsString("não está configurado")));
+
+        // Post permanece, sem imagem.
+        mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Meu post"))
+                .andExpect(jsonPath("$.imageURL").doesNotExist());
+        mockMvc.perform(get("/posts").cookie(author.cookie())
+                        .param("sort", "createdAt,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
     }
 }

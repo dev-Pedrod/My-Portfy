@@ -44,7 +44,11 @@ services:
       - key: EMAIL_FROM
         sync: false
       # Optional: Gmail SMTP fallback (only used when RESEND_API_KEY is
-      # empty; blocked on Render free) and S3 image storage
+      # empty; blocked on Render free).
+      # Required for post/profile image upload: fill ALL S3 vars below
+      # (AWS_KEY_ID, AWS_SECRET_KEY, S3_BUCKET, S3_REGION, S3_URL).
+      # Without them posts still publish, but image upload returns
+      # IMAGE_STORAGE_NOT_CONFIGURED.
       - key: EMAIL
         sync: false
       - key: GMAIL_TOKEN
@@ -54,4 +58,8 @@ services:
       - key: AWS_SECRET_KEY
         sync: false
       - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_URL
         sync: false

@@ -32,6 +32,11 @@ public class S3ServiceImpl implements IS3Service {
 
     @Override
     public URI uploadFile(InputStream is, String fileName, String contentType) {
+        if (bucketName == null || bucketName.isBlank()) {
+            throw new FileException(
+                    "Upload de imagens não está configurado no servidor (S3_BUCKET ausente).",
+                    FileException.IMAGE_STORAGE_NOT_CONFIGURED);
+        }
         try {
             // RequestBody.fromInputStream exige o tamanho; as imagens já vêm
             // processadas em memória, então ler os bytes é o caminho simples.
@@ -52,6 +57,13 @@ public class S3ServiceImpl implements IS3Service {
             throw new FileException("Erro ao ler arquivo para upload.");
         } catch (AwsServiceException | SdkClientException e) {
             log.error("Erro no upload para o S3: {}", fileName, e);
+            String detail = e.getMessage() == null ? "" : e.getMessage().toLowerCase();
+            if (detail.contains("credential") || detail.contains("access key")
+                    || detail.contains("no such bucket") || detail.contains("nosuchbucket")) {
+                throw new FileException(
+                        "Upload de imagens não está configurado no servidor (credenciais ou bucket do S3).",
+                        FileException.IMAGE_STORAGE_NOT_CONFIGURED);
+            }
             throw new FileException("Erro ao enviar arquivo para o S3.");
         } catch (Exception e) {
             throw new FileException("Erro ao converter URL para URI");

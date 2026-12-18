@@ -61,14 +61,14 @@ public class PostController {
     }
 
     @PostMapping
-    public ResponseEntity<Void> createPost(@Valid @RequestBody PostCreateDto object){
+    public ResponseEntity<Long> createPost(@Valid @RequestBody PostCreateDto object){
         Post post = new Post();
         BeanUtils.copyProperties(object, post);
         postService.create(post, object.getCategoriesId());
         return ResponseEntity.created(ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(post.getId())
-                .toUri()).build();
+                .toUri()).body(post.getId());
     }
 
     @PostMapping("/upload-image/{postId}")

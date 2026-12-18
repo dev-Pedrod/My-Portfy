@@ -144,6 +144,7 @@ public class ControllerExceptionHandler {
                 .timeStamp(now())
                 .status(BAD_REQUEST)
                 .statusCode(BAD_REQUEST.value())
+                .code(e.getCode())
                 .message(e.getMessage())
                 .path(request.getRequestURI())
                 .build();
