@@ -269,10 +269,15 @@ public class UserServiceImpl implements IUserService {
     // UserDetailsService
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        User user = userRepository.findByUsernameIgnoreCase(username);
+        // O identificador do login pode ser o nome de usuário ou o e-mail.
+        String identifier = username == null ? "" : username.trim();
+        User user = userRepository.findByUsernameIgnoreCase(identifier);
+        if (user == null) {
+            user = userRepository.findByEmailIgnoreCase(identifier);
+        }
         if(user == null){
-            log.error("Username not found: {}", username);
-            throw new UsernameNotFoundException("Username não encontrado: " + username);
+            log.error("Username not found: {}", identifier);
+            throw new UsernameNotFoundException("Username não encontrado: " + identifier);
         }
         return new UserPrincipal(user.getId(), user.getUsername(), user.getPassword(), user.getRoles());
     }

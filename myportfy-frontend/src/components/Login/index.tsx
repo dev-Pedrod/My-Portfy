@@ -26,7 +26,7 @@ export const Login = () => {
     event.preventDefault();
 
     if (!username.trim() || !password) {
-      setError("Informe seu nome de usuário e sua senha.");
+      setError("Informe seu nome de usuário ou e-mail e sua senha.");
       return;
     }
 
@@ -55,7 +55,7 @@ export const Login = () => {
           Entre para continuar construindo seu portfólio.
         </Styled.FormSubtitle>
 
-            <Styled.FormLabel htmlFor="username">Nome de usuário</Styled.FormLabel>
+            <Styled.FormLabel htmlFor="username">Nome de usuário ou e-mail</Styled.FormLabel>
             <Styled.DivInput $hasError={error !== null}>
               <Styled.UsernameIcon aria-hidden="true" />
               <Styled.FormInput
@@ -64,7 +64,7 @@ export const Login = () => {
                 type="text"
                 required
                 autoComplete="username"
-                placeholder="Nome de usuário"
+                placeholder="Nome de usuário ou e-mail"
                 value={username}
                 aria-invalid={error !== null || undefined}
                 onChange={(event) => {

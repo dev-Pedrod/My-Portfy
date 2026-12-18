@@ -32,7 +32,7 @@ describe("Login", () => {
     await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
     expect(
-      screen.getByText(/informe seu nome de usuário e sua senha/i),
+      screen.getByText(/informe seu nome de usuário ou e-mail e sua senha/i),
     ).toBeInTheDocument();
     expect(login).not.toHaveBeenCalled();
   });
@@ -46,6 +46,21 @@ describe("Login", () => {
     await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
     expect(login).toHaveBeenCalledWith("joao", "Senha123", "/feed");
+  });
+
+  it("autentica com e-mail e senha informados", async () => {
+    const login = vi.fn(async () => undefined);
+    renderLogin(login);
+
+    const identifier = screen.getByLabelText(/nome de usuário ou e-mail/i);
+    expect(identifier).toHaveAttribute("placeholder", "Nome de usuário ou e-mail");
+    expect(identifier).toHaveAttribute("autocomplete", "username");
+
+    await userEvent.type(identifier, "joao@example.com");
+    await userEvent.type(screen.getByLabelText(/^senha$/i), "Senha123");
+    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(login).toHaveBeenCalledWith("joao@example.com", "Senha123", "/feed");
   });
 
   it("mostra erro amigável quando as credenciais são inválidas", async () => {

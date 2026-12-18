@@ -53,6 +53,19 @@ class AuthFlowIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void loginComEmailGeraTokenECookie() throws Exception {
+        registerUser("maria", "maria@example.com");
+        confirmAccount("maria");
+
+        // E-mail como identificador, sem diferenciar maiúsculas.
+        LoginResult login = login("MARIA@EXAMPLE.COM");
+
+        assertThat(login.token()).isNotBlank();
+        assertThat(login.cookie()).isNotNull();
+        assertThat(login.cookie().isHttpOnly()).isTrue();
+    }
+
+    @Test
     void acessoSemTokenEhNegado() throws Exception {
         mockMvc.perform(get("/users")).andExpect(status().isForbidden());
         mockMvc.perform(get("/posts")).andExpect(status().isForbidden());
@@ -83,6 +96,12 @@ class AuthFlowIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(post("/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\": \"maria\", \"password\": \"Errada123\"}"))
+                .andExpect(status().isUnauthorized());
+
+        // Senha errada via e-mail: mesmo erro genérico, sem vazar o campo.
+        mockMvc.perform(post("/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\": \"maria@example.com\", \"password\": \"Errada123\"}"))
                 .andExpect(status().isUnauthorized());
     }
 
