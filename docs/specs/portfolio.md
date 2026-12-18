@@ -18,3 +18,20 @@
   o conteúdo; deslogado vai para o cadastro.
 - Foto do portfólio hoje é por URL (upload dedicado é melhoria
   futura). Avatar padrão segue o gênero escolhido no cadastro.
+
+- Público (`/:username`) é landing page full-screen: sem card/margens,
+  hero ocupando a viewport, seções em largura total com container
+  interno legível e navbar própria do portfólio. Seção de contato é
+  clara (menta suave), sem bloco dark.
+- Personalização avançada (campos opcionais, null = visual padrão;
+  migration V4): cores de fundo/texto/títulos/botões/texto dos
+  botões/logo (hex, color picker + paletas prontas), catálogo de
+  20 fontes Google (título e corpo, carregadas só as escolhidas),
+  texto da logo/iniciais, texto do CTA, mostrar/ocultar navbar,
+  alinhamento do hero (left/center), largura do container
+  (narrow/normal/wide/full), espaçamento das seções
+  (compact/normal/spacious), raio das bordas
+  (square/rounded/pill) e estilo de botão (solid/outline/soft).
+  Front aplica via CSS variables; preview ao vivo no editor.
+- Loading de página é simples: spinner + texto centralizados, sem
+  card/logo/skeleton.
