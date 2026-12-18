@@ -7,7 +7,6 @@ import com.myportfy.services.IEmailService;
 import com.myportfy.services.IUserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,12 +20,15 @@ import java.time.LocalDateTime;
 @RequestMapping("auth/")
 public class AuthController {
 
-    @Autowired
-    private JwtUtil jwtUtil;
-    @Autowired
-    private IUserService userService;
-    @Autowired
-    private IEmailService emailService;
+    private final JwtUtil jwtUtil;
+    private final IUserService userService;
+    private final IEmailService emailService;
+
+    public AuthController(JwtUtil jwtUtil, IUserService userService, IEmailService emailService) {
+        this.jwtUtil = jwtUtil;
+        this.userService = userService;
+        this.emailService = emailService;
+    }
 
     @PostMapping("/refresh-token")
     public ResponseEntity<Void> refreshToken(HttpServletResponse response) {

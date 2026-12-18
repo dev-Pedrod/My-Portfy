@@ -13,7 +13,6 @@ import com.myportfy.services.IConfirmationTokenService;
 import com.myportfy.services.IUserService;
 import com.myportfy.utils.image.ImageUtils;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -32,12 +31,15 @@ import java.util.stream.Collectors;
 @RequestMapping("/users")
 public class UserController {
 
-    @Autowired
-    private IUserService userService;
-    @Autowired
-    private IConfirmationTokenService tokenService;
-    @Autowired
-    private ModelMapper modelMapper;
+    private final IUserService userService;
+    private final IConfirmationTokenService tokenService;
+    private final ModelMapper modelMapper;
+
+    public UserController(IUserService userService, IConfirmationTokenService tokenService, ModelMapper modelMapper) {
+        this.userService = userService;
+        this.tokenService = tokenService;
+        this.modelMapper = modelMapper;
+    }
     @GetMapping("")
     public ResponseEntity<Page<? extends DtoDomain>> getAll(Pageable pageable) {
         return ResponseEntity.ok(userService.findAll(pageable));

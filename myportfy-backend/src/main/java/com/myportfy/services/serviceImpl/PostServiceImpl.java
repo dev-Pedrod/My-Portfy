@@ -17,7 +17,6 @@ import com.myportfy.utils.FillNullProperty;
 import com.myportfy.utils.image.ImageUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -45,16 +44,19 @@ public class PostServiceImpl implements IPostService {
     private final String DELETE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você não pode deletar a postagem de outras pessoas... 🤨";
     private final String UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você não pode alterar a postagem de outras pessoas... 🤨";
 
-    @Autowired
-    private PostRepository postRepository;
-    @Autowired
-    private IUserService userService;
-    @Autowired
-    private ICategoryService categoryService;
-    @Autowired
-    private IImageStorageService imageStorageService;
-    @Autowired
-    private ModelMapper modelMapper;
+    private final PostRepository postRepository;
+    private final IUserService userService;
+    private final ICategoryService categoryService;
+    private final IImageStorageService imageStorageService;
+    private final ModelMapper modelMapper;
+
+    public PostServiceImpl(PostRepository postRepository, IUserService userService, ICategoryService categoryService, IImageStorageService imageStorageService, ModelMapper modelMapper) {
+        this.postRepository = postRepository;
+        this.userService = userService;
+        this.categoryService = categoryService;
+        this.imageStorageService = imageStorageService;
+        this.modelMapper = modelMapper;
+    }
 
     @Override
     @Transactional(readOnly = true)

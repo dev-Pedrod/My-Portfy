@@ -5,7 +5,6 @@ import com.myportfy.dto.template.NavbarDto;
 import com.myportfy.dto.template.PortfolioDto;
 import com.myportfy.services.ITemplateService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -14,8 +13,11 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RequestMapping("/templates")
 public class TemplateController {
 
-    @Autowired
-    private ITemplateService templateService;
+    private final ITemplateService templateService;
+
+    public TemplateController(ITemplateService templateService) {
+        this.templateService = templateService;
+    }
 
     /** Portfólio do usuário logado (cria o padrão se ainda não existir). */
     @GetMapping("/me")

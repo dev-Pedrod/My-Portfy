@@ -7,7 +7,6 @@ import com.myportfy.services.IEmailService;
 import com.myportfy.services.IUserService;
 import com.myportfy.services.exceptions.AuthorizationException;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -21,10 +20,13 @@ import jakarta.validation.Valid;
 @RequestMapping("/emails")
 public class EmailController {
 
-    @Autowired
-    private IEmailService emailService;
-    @Autowired
-    private IUserService userService;
+    private final IEmailService emailService;
+    private final IUserService userService;
+
+    public EmailController(IEmailService emailService, IUserService userService) {
+        this.emailService = emailService;
+        this.userService = userService;
+    }
 
     @PostMapping("/send")
     public ResponseEntity<Void> sendEmail(@Valid @RequestBody EmailDto emailDto){

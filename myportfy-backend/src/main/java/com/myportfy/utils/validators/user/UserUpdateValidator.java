@@ -6,7 +6,6 @@ import com.myportfy.dto.user.UserUpdateDto;
 import com.myportfy.repositories.UserRepository;
 import com.myportfy.services.IUserService;
 import com.myportfy.utils.validators.NameValidator;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
@@ -15,10 +14,13 @@ import java.util.List;
 
 public class UserUpdateValidator implements ConstraintValidator<UserUpdate, UserUpdateDto> {
 
-    @Autowired
-    private UserRepository userRepository;
-    @Autowired
-    private IUserService userService;
+    private final UserRepository userRepository;
+    private final IUserService userService;
+
+    public UserUpdateValidator(UserRepository userRepository, IUserService userService) {
+        this.userRepository = userRepository;
+        this.userService = userService;
+    }
 
     @Override
     public void initialize(UserUpdate constraintAnnotation) {

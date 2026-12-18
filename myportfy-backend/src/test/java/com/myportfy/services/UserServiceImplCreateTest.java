@@ -10,7 +10,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.modelmapper.ModelMapper;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -27,17 +26,11 @@ class UserServiceImplCreateTest {
 
     @BeforeEach
     void setUp() {
-        service = new UserServiceImpl();
         userRepository = mock(UserRepository.class);
         emailService = mock(IEmailService.class);
-        ReflectionTestUtils.setField(service, "userRepository", userRepository);
-        ReflectionTestUtils.setField(service, "postRepository", mock(PostRepository.class));
-        ReflectionTestUtils.setField(service, "bCryptPasswordEncoder",
-                new BCryptPasswordEncoder());
-        ReflectionTestUtils.setField(service, "imageStorageService",
-                mock(IImageStorageService.class));
-        ReflectionTestUtils.setField(service, "emailService", emailService);
-        ReflectionTestUtils.setField(service, "modelMapper", new ModelMapper());
+        service = new UserServiceImpl(userRepository, mock(PostRepository.class),
+                new BCryptPasswordEncoder(), mock(IImageStorageService.class),
+                emailService, new ModelMapper());
     }
 
     private User femaleUser() {

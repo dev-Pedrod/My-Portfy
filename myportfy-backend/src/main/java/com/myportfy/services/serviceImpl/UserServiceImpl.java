@@ -21,7 +21,6 @@ import com.myportfy.utils.validators.password.PasswordValidator;
 import com.myportfy.utils.image.ImageUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -55,18 +54,21 @@ public class UserServiceImpl implements IUserService {
      *  Mantido só para não tentar apagar esse arquivo compartilhado. */
     private final String LEGACY_DEFAULT_PICTURE = "https://my-portfy.s3.amazonaws.com/People.svg";
 
-    @Autowired
-    private UserRepository userRepository;
-    @Autowired
-    private PostRepository postRepository;
-    @Autowired
-    private BCryptPasswordEncoder bCryptPasswordEncoder;
-    @Autowired
-    private IImageStorageService imageStorageService;
-    @Autowired @Lazy
-    private IEmailService emailService;
-    @Autowired
-    private ModelMapper modelMapper;
+    private final UserRepository userRepository;
+    private final PostRepository postRepository;
+    private final BCryptPasswordEncoder bCryptPasswordEncoder;
+    private final IImageStorageService imageStorageService;
+    private final IEmailService emailService;
+    private final ModelMapper modelMapper;
+
+    public UserServiceImpl(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, IImageStorageService imageStorageService, @Lazy IEmailService emailService, ModelMapper modelMapper) {
+        this.userRepository = userRepository;
+        this.postRepository = postRepository;
+        this.bCryptPasswordEncoder = bCryptPasswordEncoder;
+        this.imageStorageService = imageStorageService;
+        this.emailService = emailService;
+        this.modelMapper = modelMapper;
+    }
 
     @Override
     @Transactional(readOnly = true)

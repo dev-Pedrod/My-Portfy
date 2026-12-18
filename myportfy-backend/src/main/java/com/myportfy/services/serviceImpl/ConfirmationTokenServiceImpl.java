@@ -9,7 +9,6 @@ import com.myportfy.services.IUserService;
 import com.myportfy.services.exceptions.ConfirmationTokenException;
 import com.myportfy.services.exceptions.ObjectNotFoundException;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -25,10 +24,13 @@ public class ConfirmationTokenServiceImpl implements IConfirmationTokenService {
     private final String TOKEN_NOT_FOUND_MESSAGE = "Este token não existe...";
     private final String TOKEN_EXCEPTION_MESSAGE = "Este token expirou ou já foi utilizado.";
 
-    @Autowired
-    private ConfirmationTokenRepository confirmationTokenRepository;
-    @Autowired
-    private IUserService userService;
+    private final ConfirmationTokenRepository confirmationTokenRepository;
+    private final IUserService userService;
+
+    public ConfirmationTokenServiceImpl(ConfirmationTokenRepository confirmationTokenRepository, IUserService userService) {
+        this.confirmationTokenRepository = confirmationTokenRepository;
+        this.userService = userService;
+    }
 
     @Override
     @Transactional(readOnly = true)

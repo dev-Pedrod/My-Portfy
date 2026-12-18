@@ -17,7 +17,6 @@ import com.myportfy.services.IUserService;
 import com.myportfy.services.exceptions.AuthorizationException;
 import com.myportfy.services.exceptions.ObjectNotFoundException;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -33,12 +32,15 @@ import static java.time.LocalDateTime.now;
 @Slf4j
 public class TemplateServiceImpl implements ITemplateService {
 
-    @Autowired
-    private TemplateRepository templateRepository;
-    @Autowired
-    private IUserService userService;
-    @Autowired
-    private UserRepository userRepository;
+    private final TemplateRepository templateRepository;
+    private final IUserService userService;
+    private final UserRepository userRepository;
+
+    public TemplateServiceImpl(TemplateRepository templateRepository, IUserService userService, UserRepository userRepository) {
+        this.templateRepository = templateRepository;
+        this.userService = userService;
+        this.userRepository = userRepository;
+    }
 
     @Override
     public Page<DtoDomain> findAll(Pageable pageable) {

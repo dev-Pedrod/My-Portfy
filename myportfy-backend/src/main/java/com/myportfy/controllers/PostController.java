@@ -10,7 +10,6 @@ import com.myportfy.services.IUserService;
 import com.myportfy.utils.image.ImageUtils;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.BeanUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -28,14 +27,17 @@ import java.util.stream.Collectors;
 @RequestMapping("/posts")
 public class PostController {
 
-    @Autowired
-    private IPostService postService;
-    @Autowired
-    private ICategoryService categoryService;
-    @Autowired
-    private IUserService userService;
-    @Autowired
-    private ModelMapper modelMapper;
+    private final IPostService postService;
+    private final ICategoryService categoryService;
+    private final IUserService userService;
+    private final ModelMapper modelMapper;
+
+    public PostController(IPostService postService, ICategoryService categoryService, IUserService userService, ModelMapper modelMapper) {
+        this.postService = postService;
+        this.categoryService = categoryService;
+        this.userService = userService;
+        this.modelMapper = modelMapper;
+    }
 
     /**
      * Feed paginado com filtros opcionais combináveis: {@code search}
