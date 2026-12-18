@@ -147,6 +147,7 @@ public class PostServiceImpl implements IPostService {
 
 
     @Override
+    @Transactional
     public void create(Post object, Set<Long> categoriesId) {
         addCategoriesToPost(object, categoriesId, true);
 
@@ -168,6 +169,7 @@ public class PostServiceImpl implements IPostService {
 
 
     @Override
+    @Transactional
     public Post update(Post object, Set<Long> categoriesId) {
         Post updateObject = findById(object.getId());
         LocalDateTime createAt = updateObject.getCreatedAt();

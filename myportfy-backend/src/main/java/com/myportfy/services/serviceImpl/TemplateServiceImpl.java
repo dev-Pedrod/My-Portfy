@@ -57,6 +57,7 @@ public class TemplateServiceImpl implements ITemplateService {
     }
 
     @Override
+    @Transactional
     public boolean create(Template object) {
         object.setOwner(userService.findById(currentUser.id()));
         templateRepository.save(object);
@@ -68,6 +69,7 @@ public class TemplateServiceImpl implements ITemplateService {
 
 
     @Override
+    @Transactional
     public void saveNavbar(NavbarDto navbar) {
         Template template = getOrCreateTemplate(currentUser());
         template.setNavbar(navbar);
