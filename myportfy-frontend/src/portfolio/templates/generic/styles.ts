@@ -567,22 +567,28 @@ export const GhostButton = styled.button`
 export const HeroArt = styled.div`
   ${({ theme }) => css`
     position: relative;
-    padding: 2.4rem;
+    /* a própria bolha verde recorta a foto: forma orgânica com
+       overflow hidden, foto um pouco maior e descida, para a curva
+       inferior cortar a base do torso naturalmente */
+    aspect-ratio: 4 / 3;
+    border-radius: 46% 54% 52% 48% / 44% 46% 54% 56%;
+    overflow: hidden;
 
     &::before {
       content: "";
       position: absolute;
       inset: 0;
-      border-radius: 46% 54% 52% 48% / 44% 46% 54% 56%;
       background: var(--pf-accent, ${theme.colors.mint});
       opacity: 0.45;
     }
 
     img {
-      position: relative;
-      width: 100%;
-      max-height: 36rem;
-      object-fit: contain;
+      position: absolute;
+      left: 50%;
+      top: 13%;
+      width: 104%;
+      max-width: none;
+      transform: translateX(-50%);
       /* foto recortada (fundo transparente) integrada à forma menta */
       filter: drop-shadow(0 1.6rem 2.4rem rgba(16, 21, 34, 0.18));
     }
