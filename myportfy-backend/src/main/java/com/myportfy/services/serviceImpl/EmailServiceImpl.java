@@ -8,6 +8,7 @@ import com.myportfy.repositories.EmailRepository;
 import com.myportfy.services.IConfirmationTokenService;
 import com.myportfy.services.IEmailService;
 import com.myportfy.services.IUserService;
+import com.myportfy.services.email.BrevoEmailClient;
 import com.myportfy.services.email.ResendEmailClient;
 import com.myportfy.services.exceptions.AuthorizationException;
 import com.myportfy.services.exceptions.EmailException;
@@ -52,6 +53,8 @@ public class EmailServiceImpl implements IEmailService {
     private IConfirmationTokenService tokenService;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private BrevoEmailClient brevoEmailClient;
     @Autowired
     private ResendEmailClient resendEmailClient;
 
@@ -188,6 +191,11 @@ public class EmailServiceImpl implements IEmailService {
 
     @Override
     public boolean canDeliverToAnyRecipient() {
+        if (brevoEmailClient.isConfigured()) {
+            // Brevo com sender verificado entrega a qualquer destinatário;
+            // com o remetente de teste/inválido, a API rejeitaria o envio.
+            return brevoEmailClient.hasDeliverableSender();
+        }
         if (resendEmailClient.isConfigured()) {
             // Domínio de teste do Resend só entrega ao dono da conta:
             // o envio "funciona", mas não chega ao usuário cadastrado.
@@ -198,11 +206,17 @@ public class EmailServiceImpl implements IEmailService {
     }
 
     /**
-     * Entrega o e-mail pelo provedor configurado: Resend (API HTTPS) quando
-     * RESEND_API_KEY esta presente — necessario em hosts que bloqueiam SMTP,
-     * como o Render free — e Google SMTP nos demais casos.
+     * Entrega o e-mail pelo provedor configurado, nesta prioridade: Brevo
+     * (API HTTPS, sender verificado sem domínio próprio) quando
+     * BREVO_API_KEY está presente; Resend (API HTTPS) quando RESEND_API_KEY
+     * está presente — necessário em hosts que bloqueiam SMTP, como o Render
+     * free — e Google SMTP nos demais casos.
      */
     private void deliver(String from, String to, String subject, String html) throws Exception {
+        if (brevoEmailClient.isConfigured()) {
+            brevoEmailClient.send(to, subject, html, from);
+            return;
+        }
         if (resendEmailClient.isConfigured()) {
             resendEmailClient.send(to, subject, html, from);
             return;

@@ -1,6 +1,7 @@
 package com.myportfy.services;
 
 import com.myportfy.domain.Email;
+import com.myportfy.services.email.BrevoEmailClient;
 import com.myportfy.services.email.ResendEmailClient;
 import com.myportfy.services.exceptions.EmailException;
 import com.myportfy.services.serviceImpl.EmailServiceImpl;
@@ -22,16 +23,68 @@ class EmailProviderSelectionTest {
 
     private EmailServiceImpl service;
     private JavaMailSender mailSender;
+    private BrevoEmailClient brevo;
     private ResendEmailClient resend;
 
     @BeforeEach
     void setUp() {
         service = new EmailServiceImpl();
         mailSender = mock(JavaMailSender.class);
+        brevo = mock(BrevoEmailClient.class);
         resend = mock(ResendEmailClient.class);
         ReflectionTestUtils.setField(service, "emailSender", mailSender);
+        ReflectionTestUtils.setField(service, "brevoEmailClient", brevo);
         ReflectionTestUtils.setField(service, "resendEmailClient", resend);
         ReflectionTestUtils.setField(service, "userService", mock(IUserService.class));
+    }
+
+    @Test
+    void usesBrevoFirstWhenBothConfigured() {
+        when(brevo.isConfigured()).thenReturn(true);
+        when(resend.isConfigured()).thenReturn(true);
+
+        service.sendSystemEmail(new Email("user@example.com", "Assunto", "<p>oi</p>"));
+
+        verify(brevo).send("user@example.com", "Assunto", "<p>oi</p>", null);
+        verify(resend, never()).send(
+                org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any());
+        verify(mailSender, never()).send(org.mockito.ArgumentMatchers.any(MimeMessage.class));
+    }
+
+    @Test
+    void brevoFailureBecomesEmailException() {
+        when(brevo.isConfigured()).thenReturn(true);
+        org.mockito.Mockito.doThrow(new RuntimeException("api down"))
+                .when(brevo).send(
+                        org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.any());
+
+        assertThrows(EmailException.class,
+                () -> service.sendSystemEmail(new Email("user@example.com", "Assunto", "<p>oi</p>")));
+    }
+
+    @Test
+    void canDeliverTrueComBrevoESenderVerificado() {
+        when(brevo.isConfigured()).thenReturn(true);
+        when(brevo.hasDeliverableSender()).thenReturn(true);
+        // Mesmo com Resend em domínio de teste, o Brevo manda na decisão.
+        when(resend.isConfigured()).thenReturn(true);
+        when(resend.usesTestDomainSender()).thenReturn(true);
+
+        assertTrue(service.canDeliverToAnyRecipient());
+    }
+
+    @Test
+    void canDeliverFalseComBrevoERemetenteDeTeste() {
+        when(brevo.isConfigured()).thenReturn(true);
+        when(brevo.hasDeliverableSender()).thenReturn(false);
+
+        assertFalse(service.canDeliverToAnyRecipient());
     }
 
     @Test

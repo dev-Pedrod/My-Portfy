@@ -13,10 +13,12 @@ public interface IEmailService {
     void sendAccountConfirmation(User user);
     /**
      * True quando o provedor configurado entrega a qualquer
-     * destinatário. False com o remetente de teste do Resend
-     * ({@code onboarding@resend.dev}, que só entrega ao dono da conta)
-     * ou sem provedor configurado — nesses casos não dá para afirmar
-     * que o e-mail de confirmação chegou ao usuário.
+     * destinatário (Brevo com sender verificado, Resend com domínio
+     * verificado ou SMTP configurado). False com o remetente de teste
+     * do Resend ({@code onboarding@resend.dev}, que só entrega ao dono
+     * da conta), remetente inválido ou sem provedor configurado —
+     * nesses casos não dá para afirmar que o e-mail de confirmação
+     * chegou ao usuário.
      */
     boolean canDeliverToAnyRecipient();
     void sendPasswordUpdateConfirmation(User user);
