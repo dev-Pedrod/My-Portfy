@@ -2,18 +2,9 @@ import {
   createContext,
   useCallback,
   useContext,
-  useRef,
-  useState,
   type ReactNode,
 } from "react";
-
-import { Message } from "../components/SystemMessage";
-
-type Toast = {
-  id: number;
-  text: string;
-  isSuccess: boolean;
-};
+import { Toaster, toast } from "sonner";
 
 type ToastContextValue = {
   showToast: (text: string, isSuccess?: boolean) => void;
@@ -28,46 +19,47 @@ const ToastContext = createContext<ToastContextValue>({
 export const useToast = () => useContext(ToastContext);
 
 /**
- * Feedback global (toast) em memória, substituindo as mensagens que
- * antes eram guardadas no localStorage (Message/isSuccess).
+ * Feedback global (toast) com Sonner: leve, compatível com React 19,
+ * empilha mensagens, fecha no swipe/botão e anuncia via aria-live.
+ * Posição: canto inferior direito (mobile: inferior, largura da
+ * tela) — nunca no meio. Visual na identidade menta/navy via
+ * GlobalStyles ([data-sonner-toast]).
+ *
+ * A API interna continua showToast(texto, sucesso) para os chamadores
+ * não conhecerem a lib.
  */
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
-  const [toast, setToast] = useState<Toast | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   const dismissToast = useCallback(() => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    setToast(null);
+    toast.dismiss();
   }, []);
 
-  const showToast = useCallback(
-    (text: string, isSuccess = true) => {
-      if (!text) {
-        return;
-      }
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
-      setToast({ id: Date.now(), text, isSuccess });
-      timerRef.current = setTimeout(() => setToast(null), 5000);
-    },
-    [],
-  );
+  const showToast = useCallback((text: string, isSuccess = true) => {
+    if (!text) {
+      return;
+    }
+    if (isSuccess) {
+      toast.success(text);
+    } else {
+      toast.error(text);
+    }
+  }, []);
 
   return (
     <ToastContext.Provider value={{ showToast, dismissToast }}>
       {children}
-      {toast && (
-        <Message
-          key={toast.id}
-          text={toast.text}
-          isSuccess={toast.isSuccess}
-          onClose={dismissToast}
-        />
-      )}
+      <Toaster
+        position="bottom-right"
+        theme="light"
+        closeButton
+        duration={5000}
+        gap={10}
+        visibleToasts={3}
+        offset={{ bottom: 24, right: 24 }}
+        mobileOffset={{ bottom: 16, left: 16, right: 16 }}
+        toastOptions={{
+          closeButtonAriaLabel: "Fechar mensagem",
+        }}
+      />
     </ToastContext.Provider>
   );
 };

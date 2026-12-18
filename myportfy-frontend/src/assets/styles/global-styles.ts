@@ -14,6 +14,7 @@ export const GlobalStyles = createGlobalStyle`
     }
 
     body {
+      overflow-x: hidden;
       background: ${theme.colors.background};
       color: ${theme.colors.text};
       font-family: ${theme.font.family.body};
@@ -72,6 +73,53 @@ export const GlobalStyles = createGlobalStyle`
 
     ::-webkit-scrollbar-thumb:hover {
       background: ${theme.colors.mintStrong};
+    }
+
+
+    /* Toasts (Sonner) na identidade menta/navy, canto inferior. */
+    [data-sonner-toaster] {
+      --width: min(38rem, calc(100vw - 3.2rem));
+      font-family: ${theme.font.family.body};
+      z-index: 1000;
+    }
+
+    [data-sonner-toast] {
+      align-items: center;
+      gap: 1rem;
+      padding: 1.4rem 1.6rem;
+      border: 0.2rem solid ${theme.colors.border};
+      border-left: 0.8rem solid ${theme.colors.mintDark};
+      border-radius: ${theme.radii.medium};
+      background: ${theme.colors.surface};
+      color: ${theme.colors.navy};
+      box-shadow: ${theme.shadows.cardHover};
+      font-size: 1.5rem;
+      line-height: 1.45;
+    }
+
+    [data-sonner-toast][data-type="error"] {
+      border-left-color: ${theme.colors.crimson};
+    }
+
+    [data-sonner-toast] [data-icon] {
+      color: ${theme.colors.mintDark};
+    }
+
+    [data-sonner-toast][data-type="error"] [data-icon] {
+      color: ${theme.colors.crimson};
+    }
+
+    [data-sonner-toast] [data-close-button] {
+      width: 3.2rem !important;
+      height: 3.2rem !important;
+      border: 0.1rem solid ${theme.colors.border};
+      background: ${theme.colors.surface};
+      color: ${theme.colors.textMuted};
+    }
+
+    [data-sonner-toast] [data-close-button]:hover {
+      background: ${theme.colors.mintSoft};
+      color: ${theme.colors.navy};
     }
 
     @media (prefers-reduced-motion: reduce) {
