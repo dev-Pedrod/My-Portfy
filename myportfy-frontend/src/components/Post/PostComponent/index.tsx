@@ -107,25 +107,17 @@ export const Post = ({ props, toggleUpdated }: PostProps) => {
           />
         )}
 
-        <Styled.Header>
-          <Styled.AuthorImage
-            src={props.author?.profilePictureURL}
-            alt={props.author ? `Foto de ${props.author.fullName}` : ""}
-          />
-          <Styled.AuthorContentDiv>
-            <Styled.H2 $capitalize>@{props.author?.username}</Styled.H2>
-            <Styled.Texts $fontSmall $capitalize>
-              {props.author?.fullName}
-              {isAuthor && " • Você"}
-            </Styled.Texts>
-            {props.updatedAt && (
-              <>
-                <Styled.PencilIcon aria-hidden="true" />
-                <Styled.EditSpan>• Editado</Styled.EditSpan>
-              </>
-            )}
-          </Styled.AuthorContentDiv>
-
+        <Styled.Cover>
+          {props.imageURL ? (
+            <Styled.PostImage src={props.imageURL} alt="" />
+          ) : (
+            <Styled.CoverFallback aria-hidden="true">
+              {props.title?.charAt(0) ?? "M"}
+            </Styled.CoverFallback>
+          )}
+          {props.categories && props.categories.length > 0 && (
+            <Styled.CategoryChip>{props.categories[0].name}</Styled.CategoryChip>
+          )}
           <Styled.PostOptionsDiv
             onClick={() => setShowOptions((value) => !value)}
           >
@@ -161,14 +153,10 @@ export const Post = ({ props, toggleUpdated }: PostProps) => {
               )}
             </Styled.PostOptionsWrapper>
           </Styled.PostOptionsDiv>
-        </Styled.Header>
+        </Styled.Cover>
 
         <Styled.PostContent>
-          {props.title && (
-            <Styled.H2 $margin $capitalize>
-              {props.title}
-            </Styled.H2>
-          )}
+          {props.title && <Styled.H2>{props.title}</Styled.H2>}
 
           <Styled.Texts>
             {showMore
@@ -185,32 +173,44 @@ export const Post = ({ props, toggleUpdated }: PostProps) => {
           </Styled.Texts>
         </Styled.PostContent>
 
-        {props.imageURL && (
-          <Styled.ImageDiv>
-            <Styled.PostImage src={props.imageURL} alt="" />
-          </Styled.ImageDiv>
-        )}
-
         <Styled.BottomDiv>
-          <Styled.BoostDiv
-            role="button"
-            tabIndex={0}
-            aria-pressed={isLiked}
-            aria-label="Impulsionar publicação"
-            onClick={() => setLike((value) => !value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                setLike((value) => !value);
-              }
-            }}
-          >
-            {isLiked ? <Styled.LightningFill /> : <Styled.Lightning />}
-          </Styled.BoostDiv>
+          <Styled.AuthorRow>
+            <Styled.AuthorImage
+              src={props.author?.profilePictureURL}
+              alt={props.author ? `Foto de ${props.author.fullName}` : ""}
+            />
+            <Styled.AuthorContentDiv>
+              <Styled.AuthorName>
+                {props.author?.fullName}
+                {isAuthor && " • Você"}
+              </Styled.AuthorName>
+              <Styled.Texts $fontSmall>
+                @{props.author?.username}
+                {props.updatedAt && " • Editado"}
+              </Styled.Texts>
+            </Styled.AuthorContentDiv>
+          </Styled.AuthorRow>
 
-          <Styled.Texts $fontSmall>
-            {props.createdAt ? timeDifference(props.createdAt) : ""}
-          </Styled.Texts>
+          <Styled.MetaRow>
+            <Styled.BoostDiv
+              role="button"
+              tabIndex={0}
+              aria-pressed={isLiked}
+              aria-label="Impulsionar publicação"
+              onClick={() => setLike((value) => !value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setLike((value) => !value);
+                }
+              }}
+            >
+              {isLiked ? <Styled.LightningFill /> : <Styled.Lightning />}
+            </Styled.BoostDiv>
+            <Styled.Texts $fontSmall>
+              {props.createdAt ? timeDifference(props.createdAt) : ""}
+            </Styled.Texts>
+          </Styled.MetaRow>
         </Styled.BottomDiv>
       </Styled.Container>
     </>

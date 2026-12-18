@@ -13,11 +13,11 @@ export const Container = styled.div`
     justify-content: center;
     align-items: center;
     border: .1rem solid ${theme.colors.border};
-    border-radius: ${theme.radii.medium};
+    border-radius: 2rem;
     box-shadow: ${theme.shadows.card};
     max-height: 15rem;
     width: 100%;
-    padding: 1.5rem 1rem;
+    padding: 1.6rem;
     transition: all 0.2s ease-in-out;
     cursor: default;
 

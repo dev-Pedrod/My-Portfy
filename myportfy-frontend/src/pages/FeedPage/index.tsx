@@ -1,13 +1,10 @@
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { FaPlus } from "react-icons/fa";
 
-import { GridThreeColumn } from "../../components/Grids/GridThreeColumn";
 import { Loading } from "../../components/Loading";
 import { Navbar } from "../../components/Navbar";
-import { NavbarBottom } from "../../components/NavbarBottom";
 import { Post as PostComponent } from "../../components/Post/PostComponent";
 import { PostInputComponent } from "../../components/Post/PostInput";
-import { LeftSide } from "../../components/Sides/LeftSide";
-import { RightSide } from "../../components/Sides/RightSide";
 import { Sidebar } from "../../components/Sides/Sidebar";
 import { AuthContext } from "../../contexts/auth";
 import { useToast } from "../../contexts/toast";
@@ -15,7 +12,43 @@ import { getAllPosts } from "../../service/post.service";
 import type { Page } from "../../types/page";
 import type { Post } from "../../types/post";
 import { getApiStatus } from "../../utils/api-error";
-import { FeedMessage, Line } from "./styles";
+import * as Styled from "./styles";
+
+/**
+ * Chips de filtro da comunidade. Como os posts nem sempre trazem
+ * categoria do back, o filtro é textual e honesto: procura os termos
+ * no título, conteúdo, descrição e nomes de categoria do post.
+ */
+const FILTERS = [
+  { id: "all", label: "Todos", terms: [] as string[] },
+  { id: "portfolio", label: "Portfólio", terms: ["portfólio", "portfolio"] },
+  { id: "feedback", label: "Feedback", terms: ["feedback", "opinião", "review"] },
+  {
+    id: "inspiration",
+    label: "Inspiração",
+    terms: ["inspiração", "inspiration", "design", "tendência", "trend"],
+  },
+  { id: "projects", label: "Projetos", terms: ["projeto", "project", "launch", "lançamento"] },
+];
+
+function postMatches(post: Post, terms: string[], search: string) {
+  const haystack = [
+    post.title,
+    post.content,
+    post.description,
+    post.author?.fullName ?? "",
+    post.author?.username ?? "",
+    ...(post.categories?.map((category) => category.name) ?? []),
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  const matchesFilter =
+    terms.length === 0 || terms.some((term) => haystack.includes(term));
+  const matchesSearch =
+    search.trim() === "" || haystack.includes(search.trim().toLowerCase());
+  return matchesFilter && matchesSearch;
+}
 
 export const FeedPage = () => {
   const { logout } = useContext(AuthContext);
@@ -27,11 +60,13 @@ export const FeedPage = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [updated, setUpdated] = useState(false);
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
 
   const toggleUpdated = useCallback(() => setUpdated((value) => !value), []);
 
   useEffect(() => {
-    document.title = "Feed | MyPortfy";
+    document.title = "Comunidade | MyPortfy";
   }, []);
 
   useEffect(() => {
@@ -67,6 +102,13 @@ export const FeedPage = () => {
     };
   }, [logout, showForm, updated, showToast]);
 
+  const visiblePosts = useMemo(() => {
+    const active = FILTERS.find((item) => item.id === filter) ?? FILTERS[0];
+    return (page?.content ?? []).filter((post) =>
+      postMatches(post, active.terms, search),
+    );
+  }, [page, filter, search]);
+
   if (loading) {
     return <Loading />;
   }
@@ -74,52 +116,80 @@ export const FeedPage = () => {
   return (
     <>
       <Navbar
+        variant="navy"
         toggle={() => setDropdown((value) => !value)}
         isOpen={dropdown}
         showSidebar={() => setSidebar((value) => !value)}
+        search={search}
+        onSearchChange={setSearch}
+        onNewPost={() => setShowForm(true)}
       />
       <Sidebar
         isOpen={sidebar}
         toggle={() => setSidebar((value) => !value)}
       />
-      <GridThreeColumn
-        leftComponent={
-          <LeftSide
-            firstComponent="Teste primeiro componente teste primeiro componente"
-            secondComponent="Teste segundo componente"
-          />
-        }
-        middleComponent={
-          <>
-            <PostInputComponent
-              showForm={showForm}
-              toggle={() => setShowForm((value) => !value)}
+
+      <Styled.Main>
+        <Styled.Header>
+          <div>
+            <Styled.Title>Comunidade</Styled.Title>
+            <Styled.Subtitle>
+              Compartilhe seu trabalho, receba feedback e encontre
+              inspiração de outros criadores.
+            </Styled.Subtitle>
+          </div>
+          <Styled.CreateButton type="button" onClick={() => setShowForm(true)}>
+            <FaPlus aria-hidden="true" /> Criar publicação
+          </Styled.CreateButton>
+        </Styled.Header>
+
+        <Styled.Chips role="group" aria-label="Filtrar publicações">
+          {FILTERS.map((item) => (
+            <Styled.Chip
+              key={item.id}
+              type="button"
+              $active={filter === item.id}
+              aria-pressed={filter === item.id}
+              onClick={() => setFilter(item.id)}
+            >
+              {item.label}
+            </Styled.Chip>
+          ))}
+        </Styled.Chips>
+
+        <PostInputComponent
+          showForm={showForm}
+          toggle={() => setShowForm((value) => !value)}
+        />
+
+        {loadError && (
+          <Styled.FeedMessage role="alert">{loadError}</Styled.FeedMessage>
+        )}
+        {!loadError && page?.content.length === 0 && (
+          <Styled.FeedMessage>
+            Nenhum post por aqui ainda. Que tal publicar o primeiro?
+          </Styled.FeedMessage>
+        )}
+        {!loadError &&
+          page !== null &&
+          page.content.length > 0 &&
+          visiblePosts.length === 0 && (
+            <Styled.FeedMessage>
+              Nenhuma publicação encontrada para esse filtro. Tente outro
+              termo ou limpe a busca.
+            </Styled.FeedMessage>
+          )}
+
+        <Styled.Grid>
+          {visiblePosts.map((post) => (
+            <PostComponent
+              key={post.id}
+              props={post}
+              toggleUpdated={toggleUpdated}
             />
-            <Line />
-            {loadError && <FeedMessage role="alert">{loadError}</FeedMessage>}
-            {!loadError && page?.content.length === 0 && (
-              <FeedMessage>
-                Nenhum post por aqui ainda. Que tal publicar o primeiro?
-              </FeedMessage>
-            )}
-            {page?.content.map((post) => (
-              <PostComponent
-                key={post.id}
-                props={post}
-                toggleUpdated={toggleUpdated}
-              />
-            ))}
-          </>
-        }
-        rightComponent={
-          <RightSide
-            Title="Testando lado direito"
-            firstComponent="Teste Primeiro componente componente"
-            secondComponent="Teste segundo componente"
-          />
-        }
-      />
-      <NavbarBottom />
+          ))}
+        </Styled.Grid>
+      </Styled.Main>
     </>
   );
 };
