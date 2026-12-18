@@ -1,6 +1,12 @@
 import styled, { css } from "styled-components";
 import { Link } from "react-router-dom";
 
+import {
+  ghostButtonStyles,
+  iconButtonStyles,
+  primaryButtonStyles,
+} from "../../assets/styles/button-styles";
+
 export const Nav = styled.header`
   ${({ theme }) => css`
     position: sticky;
@@ -63,7 +69,10 @@ export const NavMenu = styled.nav`
 const navItemStyles = css<{ $active?: boolean }>`
   ${({ theme, $active }) => css`
     position: relative;
-    padding: 1rem 1.2rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 4.4rem;
+    padding: 0 1.2rem;
     border-radius: 1rem;
     text-decoration: none;
     font-family: ${theme.font.family.heading};
@@ -109,7 +118,8 @@ export const SearchBox = styled.label`
     align-items: center;
     gap: 0.8rem;
     min-width: 24rem;
-    padding: 0.9rem 1.4rem;
+    height: 4.4rem;
+    padding: 0 1.4rem;
     border: 0.2rem solid ${theme.colors.border};
     border-radius: ${theme.radii.pill};
     background: ${theme.colors.surface};
@@ -163,28 +173,9 @@ export const Actions = styled.div`
 `;
 
 const primaryStyles = css`
+  ${primaryButtonStyles("medium")}
+
   ${({ theme }) => css`
-    display: inline-flex;
-    align-items: center;
-    gap: 0.8rem;
-    padding: 1.1rem 2rem;
-    border: 0.2rem solid transparent;
-    border-radius: ${theme.radii.pill};
-    background: ${theme.colors.mintStrong};
-    color: ${theme.colors.navy};
-    font-family: ${theme.font.family.heading};
-    font-size: 1.5rem;
-    font-weight: ${theme.font.weight.bold};
-    text-decoration: none;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: ${theme.transitions.fast};
-
-    &:hover {
-      background: ${theme.colors.mint};
-      transform: translateY(-0.1rem);
-    }
-
     @media ${theme.media.lteMedium} {
       display: none;
     }
@@ -200,18 +191,10 @@ export const PrimaryButton = styled.button`
 `;
 
 export const LoginLink = styled(Link)`
+  ${ghostButtonStyles("medium")}
+  padding: 0 1rem;
+
   ${({ theme }) => css`
-    padding: 1rem 0.6rem;
-    color: ${theme.colors.navy};
-    font-family: ${theme.font.family.heading};
-    font-size: 1.5rem;
-    font-weight: ${theme.font.weight.semibold};
-    text-decoration: none;
-
-    &:hover {
-      color: ${theme.colors.mintDark};
-    }
-
     @media ${theme.media.lteMedium} {
       display: none;
     }
@@ -223,7 +206,8 @@ export const ProfileButton = styled.button`
     display: inline-flex;
     align-items: center;
     gap: 0.8rem;
-    padding: 0.4rem 0.8rem 0.4rem 0.4rem;
+    min-height: 4.4rem;
+    padding: 0.3rem 1rem 0.3rem 0.3rem;
     border: none;
     border-radius: ${theme.radii.pill};
     background: transparent;
@@ -257,16 +241,12 @@ export const ProfileButton = styled.button`
 `;
 
 export const MobileButton = styled.button`
-  ${({ theme }) => css`
-    display: none;
-    padding: 1rem;
-    border: none;
-    border-radius: 1rem;
-    background: transparent;
-    color: ${theme.colors.navy};
-    font-size: 2.2rem;
-    cursor: pointer;
+  ${iconButtonStyles("medium")}
+  display: none;
+  border-radius: 1.2rem;
+  font-size: 2.2rem;
 
+  ${({ theme }) => css`
     @media ${theme.media.lteMedium} {
       display: inline-flex;
     }

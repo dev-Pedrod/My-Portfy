@@ -8,6 +8,10 @@ import {
   formInputStyles,
   formLabelStyles,
 } from "../../assets/styles/form-styles";
+import {
+  iconButtonStyles,
+  secondaryButtonStyles,
+} from "../../assets/styles/button-styles";
 
 export const Page = styled.main`
   ${({ theme }) => css`
@@ -48,7 +52,10 @@ export const Tabs = styled.nav`
     flex-wrap: wrap;
 
     a {
-      padding: 0.9rem 1.8rem;
+      display: inline-flex;
+      align-items: center;
+      min-height: 4.4rem;
+      padding: 0 1.8rem;
       border: 0.15rem solid ${theme.colors.border};
       border-radius: ${theme.radii.pill};
       background: ${theme.colors.surface};
@@ -135,25 +142,8 @@ export const FormSelect = styled.select`
 `;
 
 export const TogglePassword = styled.button`
-  ${({ theme }) => css`
-    display: inline-flex;
-    padding: 0.6rem;
-    border: none;
-    border-radius: 0.8rem;
-    background: transparent;
-    color: ${theme.colors.textMuted};
-    font-size: 1.9rem;
-    cursor: pointer;
-
-    &:hover {
-      color: ${theme.colors.mintDark};
-    }
-
-    &:focus-visible {
-      outline: 0.3rem solid ${theme.colors.focusRing};
-      outline-offset: 0.2rem;
-    }
-  `}
+  ${iconButtonStyles("small")}
+  font-size: 1.9rem;
 `;
 
 export const FieldHint = styled.p`
@@ -200,7 +190,6 @@ export const SuccessMessage = styled.p`
 export const PrimaryButton = styled.button`
   ${formButtonStyles}
   justify-self: start;
-  font-size: 1.6rem;
 
   @media (max-width: 480px) {
     width: 100%;
@@ -208,33 +197,7 @@ export const PrimaryButton = styled.button`
 `;
 
 export const SecondaryButton = styled.button`
-  ${({ theme }) => css`
-    padding: 1.2rem ${theme.spacings.large};
-    border: 0.2rem solid ${theme.colors.mintDark};
-    border-radius: ${theme.radii.pill};
-    background: transparent;
-    color: ${theme.colors.mintDark};
-    font-family: ${theme.font.family.heading};
-    font-size: 1.5rem;
-    font-weight: ${theme.font.weight.bold};
-    cursor: pointer;
-    transition: ${theme.transitions.fast};
-
-    &:hover:not(:disabled) {
-      background: ${theme.colors.mintSoft};
-    }
-
-    &:focus-visible {
-      outline: 0.3rem solid ${theme.colors.focusRing};
-      outline-offset: 0.2rem;
-    }
-
-    &:disabled {
-      border-color: ${theme.colors.disabledBackground};
-      color: ${theme.colors.disabledText};
-      cursor: not-allowed;
-    }
-  `}
+  ${secondaryButtonStyles("large")}
 `;
 
 export const ReadOnlyGrid = styled.dl`

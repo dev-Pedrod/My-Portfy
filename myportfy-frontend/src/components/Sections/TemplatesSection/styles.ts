@@ -53,13 +53,13 @@ export const Subtitle = styled.p`
 export const Grid = styled.div`
   ${({ theme }) => css`
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2.4rem;
     margin-top: 4.8rem;
     text-align: left;
 
     @media (max-width: 1024px) {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     @media ${theme.media.lteMedium} {
@@ -70,6 +70,9 @@ export const Grid = styled.div`
 
 export const Card = styled.article`
   ${({ theme }) => css`
+    display: flex;
+    flex-direction: column;
+    height: 100%;
     overflow: hidden;
     border: 0.1rem solid ${theme.colors.border};
     border-radius: 2rem;
@@ -139,6 +142,10 @@ export const Favorite = styled.span`
 
 export const CardBody = styled.div`
   ${({ theme }) => css`
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
     padding: 2rem;
 
     h3 {
@@ -180,7 +187,9 @@ const cardActionCss = css`
     display: inline-flex;
     align-items: center;
     gap: 0.8rem;
-    margin-top: 1.8rem;
+    min-height: 4.4rem;
+    margin-top: auto;
+    padding-top: 1.8rem;
     color: ${theme.colors.mintDark};
     font-family: ${theme.font.family.heading};
     font-size: 1.45rem;
@@ -207,7 +216,7 @@ export const CardButton = styled.button`
   ${cardActionCss}
   border: none;
   background: none;
-  padding: 0;
+  padding: 1.8rem 0 0;
   cursor: pointer;
 
   &:disabled {

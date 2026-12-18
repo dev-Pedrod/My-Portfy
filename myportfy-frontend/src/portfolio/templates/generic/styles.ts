@@ -1,6 +1,11 @@
 import styled, { css } from "styled-components";
 import { Link } from "react-router-dom";
 
+import {
+  primaryButtonStyles,
+  secondaryButtonStyles,
+} from "../../../assets/styles/button-styles";
+
 /* ---------- Shell do editor ---------- */
 
 export const EditorShell = styled.div`
@@ -17,10 +22,16 @@ export const Toolbar = styled.header`
     top: 0;
     z-index: 60;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 2rem;
-    height: 6.4rem;
-    padding: 0 2rem;
+    gap: 1.2rem 2rem;
+    min-height: 6.4rem;
+    padding: 0.8rem 2rem;
+
+    @media ${theme.media.lteMedium} {
+      gap: 0.8rem;
+      padding: 0.8rem 1.2rem;
+    }
     background: ${theme.colors.surface};
     border-bottom: 0.1rem solid ${theme.colors.border};
   `}
@@ -93,29 +104,30 @@ export const SavedStatus = styled.span`
 
 export const ToolbarActions = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 0.8rem;
   margin-left: auto;
+
+  @media (max-width: 768px) {
+    margin-left: 0;
+    width: 100%;
+
+    > button {
+      flex: 1;
+      padding: 0 1rem;
+    }
+  }
 `;
 
 export const ToolbarButton = styled.button<{ $primary?: boolean }>`
-  ${({ theme, $primary }) => css`
-    display: inline-flex;
-    align-items: center;
-    gap: 0.8rem;
-    padding: 1rem 1.8rem;
-    border: 0.2rem solid ${$primary ? "transparent" : theme.colors.border};
-    border-radius: ${theme.radii.pill};
-    background: ${$primary ? theme.colors.mintStrong : theme.colors.surface};
-    color: ${theme.colors.navy};
-    font-family: ${theme.font.family.heading};
-    font-size: 1.45rem;
-    font-weight: ${theme.font.weight.bold};
-    cursor: pointer;
-    transition: ${theme.transitions.fast};
+  ${({ $primary }) =>
+    $primary ? primaryButtonStyles("medium") : secondaryButtonStyles("medium")}
 
-    &:hover {
-      background: ${$primary ? theme.colors.mint : theme.colors.mintSoft};
+  ${({ theme, $primary }) => css`
+    &:disabled {
+      background: ${$primary ? theme.colors.mintSoft : theme.colors.surface};
+      color: ${theme.colors.mintDark};
     }
   `}
 `;
@@ -173,8 +185,7 @@ export const SectionList = styled.ul`
     list-style: none;
 
     @media ${theme.media.lteMedium} {
-      display: flex;
-      flex-wrap: wrap;
+      grid-template-columns: 1fr;
     }
   `}
 `;
@@ -197,8 +208,32 @@ export const SectionItem = styled.li<{ $active?: boolean; $hidden?: boolean }>`
       color: ${theme.colors.navy};
     }
 
+    .section-actions button,
+    .eye {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 3.6rem;
+      height: 3.6rem;
+      padding: 0;
+      border-radius: 0.8rem;
+      font-size: 1.4rem;
+
+      &:hover:not(:disabled) {
+        background: ${theme.colors.mintSoft};
+        color: ${theme.colors.mintDark};
+      }
+
+      &:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+    }
+
     .section-name {
       flex: 1;
+      min-width: 0;
+      min-height: 4.4rem;
       padding: 0.8rem 0;
       text-align: left;
       font-size: 1.45rem;
@@ -207,15 +242,7 @@ export const SectionItem = styled.li<{ $active?: boolean; $hidden?: boolean }>`
     }
 
     .eye {
-      display: inline-flex;
-      padding: 0.7rem;
-      border-radius: 0.8rem;
       color: ${theme.colors.textMuted};
-
-      &:hover {
-        background: ${theme.colors.mintSoft};
-        color: ${theme.colors.mintDark};
-      }
     }
   `}
 `;
@@ -228,7 +255,8 @@ export const AddSectionButton = styled.button`
     gap: 0.8rem;
     width: 100%;
     margin-top: 2rem;
-    padding: 1.2rem;
+    min-height: 4.4rem;
+    padding: 0 1.2rem;
     border: 0.2rem dashed ${theme.colors.border};
     border-radius: 1.2rem;
     background: transparent;
@@ -369,22 +397,10 @@ export const PanelActions = styled.div`
 `;
 
 export const PanelButton = styled.button<{ $primary?: boolean }>`
-  ${({ theme, $primary }) => css`
-    flex: 1;
-    padding: 1.2rem;
-    border: 0.2rem solid ${$primary ? "transparent" : theme.colors.border};
-    border-radius: 1.2rem;
-    background: ${$primary ? theme.colors.mintStrong : theme.colors.surface};
-    color: ${theme.colors.navy};
-    font-family: ${theme.font.family.heading};
-    font-size: 1.45rem;
-    font-weight: ${theme.font.weight.bold};
-    cursor: pointer;
-
-    &:hover {
-      background: ${$primary ? theme.colors.mint : theme.colors.mintSoft};
-    }
-  `}
+  ${({ $primary }) =>
+    $primary ? primaryButtonStyles("medium") : secondaryButtonStyles("medium")}
+  flex: 1;
+  border-radius: 1.2rem;
 `;
 
 export const PanelNote = styled.p`
@@ -423,8 +439,13 @@ export const PortfolioNav = styled.nav`
   ${({ theme }) => css`
     display: flex;
     align-items: center;
-    gap: 2.4rem;
-    padding: 1.8rem 3.2rem;
+    flex-wrap: wrap;
+    gap: 1.2rem 2.4rem;
+    padding: 1.2rem 3.2rem;
+
+    @media ${theme.media.lteMedium} {
+      padding: 1.2rem 2rem;
+    }
     border-bottom: 0.1rem solid ${theme.colors.border};
     background: ${theme.colors.surface};
 
@@ -443,6 +464,9 @@ export const PortfolioNav = styled.nav`
       margin-left: auto;
 
       a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 4.4rem;
         font-size: 1.45rem;
         font-weight: 600;
         color: ${theme.colors.navy};
@@ -487,8 +511,10 @@ const hireCss = css`
   ${({ theme }) => css`
     display: inline-flex;
     align-items: center;
-    padding: 1rem 2rem;
-    border: none;
+    min-height: 4.4rem;
+    margin-left: auto;
+    padding: 0 2rem;
+    border: 0.2rem solid transparent;
     border-radius: ${theme.radii.pill};
     background: var(--pf-accent, ${theme.colors.mintStrong});
     color: ${theme.colors.navy};
@@ -570,8 +596,17 @@ export const HeroText = styled.p`
 export const HeroActions = styled.div`
   display: flex;
   flex-wrap: wrap;
+  align-items: stretch;
   gap: 1.4rem;
   margin-top: 3rem;
+
+  @media (max-width: 480px) {
+    flex-direction: column;
+
+    > * {
+      width: 100%;
+    }
+  }
 `;
 
 const accentCss = css`
@@ -579,8 +614,9 @@ const accentCss = css`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 1.4rem 2.6rem;
-    border: none;
+    min-height: 5.2rem;
+    padding: 0 2.6rem;
+    border: 0.2rem solid transparent;
     border-radius: ${theme.radii.pill};
     background: var(--pf-accent, ${theme.colors.mintStrong});
     color: ${theme.colors.navy};
@@ -610,7 +646,8 @@ const ghostCss = css`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 1.4rem 2.6rem;
+    min-height: 5.2rem;
+    padding: 0 2.6rem;
     border: 0.2rem solid ${theme.colors.border};
     border-radius: ${theme.radii.pill};
     background: ${theme.colors.surface};
@@ -788,7 +825,11 @@ export const SkillsList = styled.ul`
     list-style: none;
 
     li {
-      padding: 0.8rem 1.6rem;
+      display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 3.6rem;
+    padding: 0 1.6rem;
       border-radius: ${theme.radii.pill};
       background: ${theme.colors.mintSoft};
       color: ${theme.colors.mintDark};
@@ -930,7 +971,10 @@ export const StateMessage = styled.main`
 
     a, button {
       display: inline-flex;
-      padding: 1.2rem 2.4rem;
+      align-items: center;
+      justify-content: center;
+      min-height: 4.4rem;
+      padding: 0 2.4rem;
       border: none;
       border-radius: ${theme.radii.pill};
       background: ${theme.colors.mintStrong};
@@ -955,6 +999,7 @@ export const EditorField = styled.label`
     color: ${theme.colors.navy};
 
     input, textarea {
+      min-height: 4.4rem;
       padding: 1rem 1.2rem;
       border: 0.15rem solid ${theme.colors.border};
       border-radius: 1rem;
@@ -1004,10 +1049,16 @@ export const SectionActions = styled.span`
   gap: 0.2rem;
 
   button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.6rem;
+    height: 3.6rem;
     border: none;
     background: none;
-    padding: 0.4rem;
-    font-size: 1.2rem;
+    padding: 0;
+    border-radius: 0.8rem;
+    font-size: 1.3rem;
     color: inherit;
     cursor: pointer;
     opacity: 0.75;
@@ -1057,7 +1108,11 @@ export const ItemEdit = styled.div`
 export const SmallButton = styled.button`
   ${({ theme }) => css`
     align-self: flex-start;
-    padding: 0.8rem 1.6rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 3.6rem;
+    padding: 0 1.6rem;
     border: 0.15rem solid ${theme.colors.border};
     border-radius: ${theme.radii.pill};
     background: ${theme.colors.surface};

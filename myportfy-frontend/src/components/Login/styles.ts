@@ -1,3 +1,4 @@
+import { iconButtonStyles } from "../../assets/styles/button-styles";
 import styled, { css } from "styled-components";
 import { Link as LinkR } from "react-router-dom";
 import { IoPersonCircle } from "react-icons/io5";
@@ -50,20 +51,8 @@ export const FormInput = styled.input`
 `;
 
 export const TogglePassword = styled.button`
-  ${({ theme }) => css`
-    display: inline-flex;
-    padding: 0.6rem;
-    border: none;
-    border-radius: 0.8rem;
-    background: transparent;
-    color: ${theme.colors.textMuted};
-    font-size: 1.9rem;
-    cursor: pointer;
-
-    &:hover {
-      color: ${theme.colors.mintDark};
-    }
-  `}
+  ${iconButtonStyles("small")}
+  font-size: 1.9rem;
 `;
 
 export const ForgotRow = styled.div`

@@ -31,7 +31,7 @@ export const TopBar = styled.div`
 export const Split = styled.div`
   ${({ theme }) => css`
     display: grid;
-    grid-template-columns: 1.1fr 1fr;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     align-items: center;
     gap: 4.8rem;
     max-width: 116rem;
@@ -154,7 +154,11 @@ export const Tabs = styled.nav`
 
 export const Tab = styled(Link)<{ $active?: boolean }>`
   ${({ theme, $active }) => css`
-    padding: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 4.4rem;
+    padding: 0 1.1rem;
     border-radius: 1rem;
     background: ${$active ? theme.colors.mint : "transparent"};
     color: ${theme.colors.navy};

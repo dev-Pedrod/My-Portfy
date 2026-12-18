@@ -1,6 +1,11 @@
 import styled, { css } from "styled-components";
 import { Link } from "react-router-dom";
 
+import {
+  primaryButtonStyles,
+  secondaryButtonStyles,
+} from "../../assets/styles/button-styles";
+
 export const Hero = styled.section`
   ${({ theme }) => css`
     position: relative;
@@ -14,7 +19,7 @@ export const Hero = styled.section`
 export const HeroInner = styled.div`
   ${({ theme }) => css`
     display: grid;
-    grid-template-columns: 1.05fr 1fr;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     align-items: center;
     gap: 4.8rem;
     max-width: 124rem;
@@ -83,54 +88,30 @@ export const Subtext = styled.p`
 export const CtaRow = styled.div`
   display: flex;
   flex-wrap: wrap;
+  align-items: stretch;
   gap: 1.6rem;
   margin-top: 3.6rem;
+
+  @media (max-width: 480px) {
+    flex-direction: column;
+
+    > * {
+      width: 100%;
+    }
+  }
 `;
 
 export const PrimaryCta = styled(Link)`
-  ${({ theme }) => css`
-    display: inline-flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 1.6rem 3rem;
-    border-radius: ${theme.radii.pill};
-    background: ${theme.colors.mintStrong};
-    color: ${theme.colors.navy};
-    font-family: ${theme.font.family.heading};
-    font-size: 1.7rem;
-    font-weight: ${theme.font.weight.bold};
-    text-decoration: none;
-    box-shadow: 0 1rem 2.4rem rgba(92, 235, 174, 0.45);
-    transition: ${theme.transitions.fast};
+  ${primaryButtonStyles("large")}
+  box-shadow: 0 1rem 2.4rem rgba(92, 235, 174, 0.45);
 
-    &:hover {
-      background: ${theme.colors.mint};
-      transform: translateY(-0.2rem);
-    }
-  `}
+  &:hover {
+    transform: translateY(-0.2rem);
+  }
 `;
 
 export const SecondaryCta = styled.a`
-  ${({ theme }) => css`
-    display: inline-flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 1.6rem 3rem;
-    border: 0.2rem solid ${theme.colors.border};
-    border-radius: ${theme.radii.pill};
-    background: ${theme.colors.surface};
-    color: ${theme.colors.navy};
-    font-family: ${theme.font.family.heading};
-    font-size: 1.7rem;
-    font-weight: ${theme.font.weight.semibold};
-    text-decoration: none;
-    transition: ${theme.transitions.fast};
-
-    &:hover {
-      border-color: ${theme.colors.mintStrong};
-      background: ${theme.colors.mintSoft};
-    }
-  `}
+  ${secondaryButtonStyles("large")}
 `;
 
 export const SocialProof = styled.p`

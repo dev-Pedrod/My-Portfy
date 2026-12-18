@@ -12,7 +12,8 @@ export const Container = styled.div<{ $isOpen: boolean }>`
     display: ${$isOpen ? "flex" : "none"};;
     flex-direction: column;
     white-space: nowrap;
-    height: 19.8rem;
+    height: auto;
+    padding: 0.6rem;
     width: 23rem;
     border-radius: .4rem;
     box-shadow: 0 0 .5rem .1rem ${theme.colors.Gray};
@@ -55,7 +56,8 @@ export const LinkOptions = styled(Link)`
     text-decoration: none;
     color: ${theme.colors.black};
     align-items: center;
-    height: 25%;
+    min-height: 4.4rem;
+    border-radius: 0.8rem;
     position: relative;
     width: 100%;
   `}
@@ -118,7 +120,8 @@ export const ButtonOptions = styled.button`
     text-decoration: none;
     color: ${theme.colors.black};
     align-items: center;
-    height: 25%;
+    min-height: 4.4rem;
+    border-radius: 0.8rem;
     position: relative;
     width: 100%;
     padding: 0;

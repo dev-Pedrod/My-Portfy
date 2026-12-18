@@ -4,12 +4,15 @@ import styled, { css } from "styled-components";
 import { IoCloseCircle } from "react-icons/io5";
 import { AiFillCheckCircle } from "react-icons/ai"
 import { MdCancel } from "react-icons/md"
+import { iconButtonStyles } from "../../assets/styles/button-styles";
 
 export const Overlay = styled.div`
   ${({ theme }) => css`
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
+    padding: 1.6rem;
     background: rgba(0,0,0,.6);
     position: fixed;
     bottom: 0;
@@ -25,15 +28,16 @@ export const Overlay = styled.div`
 export const ContainerModal = styled.div`
   ${({ theme }) => css`
     position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
     background-color: ${theme.colors.white};
-    border-radius: 1.5rem;
-    width: 53rem;
+    border-radius: 1.6rem;
+    width: min(53rem, calc(100vw - 3.2rem));
+    max-height: calc(100dvh - 3.2rem);
+    overflow-y: auto;
     z-index: 99;
-    top: 6.5rem;
-
-    @media ${theme.media.lteMedium} {
-        width: 100%;
-    }
+    box-shadow: ${theme.shadows.cardHover};
   `}
 `;
 
@@ -42,33 +46,20 @@ export const Header = styled.header`
     align-items: center;
     border-bottom: .1rem solid ${theme.colors.Gray};
     display: flex;
-    height: 5rem;
+    min-height: 5.6rem;
     justify-content: space-between;
     padding: 0 1rem;
   `}
 `;
 
 export const HeaderBtn = styled.button`
-  ${({ theme }) => css`
-    align-items: center;
-    background: 0;
-    border: 0;
-    border-radius: 100%;
-    display: flex;
-    height: 100%;
-    justify-content: center;
-    outline: 0;
-    transition: .2s;
-    width: 2.5rem;
-    cursor: pointer;
-  `}
+  ${iconButtonStyles("medium")}
 `;
 
 export const CloseIcon = styled(IoCloseCircle)`
   ${({ theme }) => css`
-    height: 100%;
-    width: 100%;
-    cursor: pointer;
+    height: 2.6rem;
+    width: 2.6rem;
   `}
 `;
 
@@ -93,7 +84,8 @@ export const Texts = styled.p`
 
 export const Footer = styled.div`
   ${({ theme }) => css`
-    padding: .5rem 1rem;
+    padding: 1rem 1.6rem;
+    gap: 0.8rem;
     border-top: .1rem solid ${theme.colors.Gray};
     align-items: center;
     display: flex;

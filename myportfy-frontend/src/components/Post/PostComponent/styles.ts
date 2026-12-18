@@ -67,7 +67,10 @@ export const PostOptionsDiv = styled.div`
     top: 1.2rem;
     right: 1.2rem;
     display: inline-flex;
-    padding: 0.8rem;
+    width: 4rem;
+    height: 4rem;
+    align-items: center;
+    justify-content: center;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.92);
     color: ${theme.colors.navy};
@@ -79,7 +82,7 @@ export const PostOptionsDiv = styled.div`
 export const PostOptionsWrapper = styled.div<{ $isOpen: boolean }>`
   ${({ theme, $isOpen }) => css`
     position: absolute;
-    top: 4.4rem;
+    top: 4.8rem;
     right: 0;
     z-index: 99;
     display: ${$isOpen ? "flex" : "none"};
@@ -99,7 +102,8 @@ export const DivOptions = styled.div`
     display: flex;
     align-items: center;
     gap: 1rem;
-    padding: 1rem 1.2rem;
+    min-height: 4.4rem;
+    padding: 0 1.2rem;
     border-radius: 1rem;
     color: ${theme.colors.navy};
     cursor: pointer;
@@ -149,7 +153,8 @@ export const Texts = styled.p<{ $fontSmall?: boolean }>`
 
 export const ShowMore = styled.button`
   ${({ theme }) => css`
-    margin-left: 0.6rem;
+    margin-left: 0.2rem;
+    padding: 0.6rem 0.4rem;
     border: none;
     background: none;
     color: ${theme.colors.mintDark};
@@ -221,7 +226,10 @@ export const MetaRow = styled.div`
 export const BoostDiv = styled.div`
   ${({ theme }) => css`
     display: inline-flex;
-    padding: 0.7rem;
+    width: 4rem;
+    height: 4rem;
+    align-items: center;
+    justify-content: center;
     border-radius: 1rem;
     color: ${theme.colors.textMuted};
     cursor: pointer;

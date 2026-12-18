@@ -88,6 +88,12 @@ export const theme = {
     cardHover: "0 0.6rem 2rem rgba(16, 21, 34, 0.14)",
     focus: "0 0 0 0.35rem rgba(14, 122, 79, 0.28)",
   },
+  // Alturas padronizadas de botões/inputs (ver button-styles.ts)
+  controls: {
+    small: "3.6rem",
+    medium: "4.4rem",
+    large: "5.2rem",
+  },
   transitions: {
     fast: "all 0.2s ease-in-out",
   },

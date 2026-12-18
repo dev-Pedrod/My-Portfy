@@ -1,5 +1,7 @@
 import { css } from "styled-components";
 
+import { primaryButtonStyles } from "./button-styles";
+
 /**
  * Peças compartilhadas dos formulários (login, cadastro, esqueci a
  * senha e nova senha): mesmo foco, erro e estados de botão em todos,
@@ -26,6 +28,7 @@ export const divInputStyles = css<{
     display: flex;
     background: ${theme.colors.surface};
     margin-bottom: 1.6rem;
+    min-height: 5.2rem;
     padding: 1.2rem 1.4rem;
     border: 0.2rem solid
       ${$hasError
@@ -72,39 +75,7 @@ export const formInputStyles = css`
   `}
 `;
 
-export const formButtonStyles = css`
-  ${({ theme }) => css`
-    background: ${theme.colors.mintStrong};
-    padding: 1.4rem ${theme.spacings.large};
-    border: 0.2rem solid transparent;
-    border-radius: ${theme.radii.pill};
-    color: ${theme.colors.navy};
-    font-family: ${theme.font.family.heading};
-    font-size: ${theme.font.sizes.small};
-    font-weight: ${theme.font.weight.bold};
-    cursor: pointer;
-    transition: ${theme.transitions.fast};
-
-    &:hover:not(:disabled) {
-      background: ${theme.colors.mintStrong};
-    }
-
-    &:active:not(:disabled) {
-      transform: translateY(0.1rem);
-    }
-
-    &:focus-visible {
-      outline: 0.3rem solid ${theme.colors.focusRing};
-      outline-offset: 0.2rem;
-    }
-
-    &:disabled {
-      background: ${theme.colors.disabledBackground};
-      color: ${theme.colors.disabledText};
-      cursor: not-allowed;
-    }
-  `}
-`;
+export const formButtonStyles = primaryButtonStyles("large");
 
 export const errorMessageStyles = css`
   ${({ theme }) => css`

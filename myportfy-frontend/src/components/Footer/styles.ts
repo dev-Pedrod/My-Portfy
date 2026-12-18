@@ -6,9 +6,7 @@ export const FooterContainer = styled.footer`
     background-color: ${theme.colors.darkBlue};
     cursor: default;
 
-    @media ${theme.media.lteMedium} {
-      height: 66rem;
-    }
+
   `}
 `;
 
@@ -75,7 +73,10 @@ export const FooterLink = styled.a`
   ${({theme}) => css`
     color: ${theme.colors.white};
     text-decoration: none;
-    margin-bottom: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 3.6rem;
+    margin-bottom: 0.2rem;
     font-size: ${theme.font.sizes.xxsmall};
 
     &:hover {
@@ -145,7 +146,18 @@ export const SocailIcons = styled.div`
 
 export const SocailIconLink = styled.a`
   ${({theme}) => css`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 4.4rem;
+    height: 4.4rem;
+    border-radius: 50%;
     color: ${theme.colors.ligthGray};
     font-size: ${theme.font.sizes.medium};
+
+    &:hover {
+      color: ${theme.colors.primaryColor_II};
+      background: rgba(255, 255, 255, 0.08);
+    }
   `}
 `;
