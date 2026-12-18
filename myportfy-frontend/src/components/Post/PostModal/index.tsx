@@ -5,6 +5,7 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from "react";
+import { createPortal } from "react-dom";
 
 import { AuthContext } from "../../../contexts/auth";
 import { useToast } from "../../../contexts/toast";
@@ -300,7 +301,10 @@ export const PostModal = ({
     }
   };
 
-  return (
+  // Portal no body: o modal é fixed e não pode ficar preso/clipado
+  // dentro do card do post (overflow hidden + transform no hover
+  // criavam um containing block e cortavam o modal de edição).
+  return createPortal(
     <>
       <Styled.Overlay onClick={toggle} />
       <Styled.ContainerModal role="dialog" aria-modal="true">
@@ -451,6 +455,7 @@ export const PostModal = ({
           </Styled.Footer>
         </Styled.PostForm>
       </Styled.ContainerModal>
-    </>
+    </>,
+    document.body,
   );
 };

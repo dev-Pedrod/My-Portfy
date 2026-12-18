@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 
 import { TextComponent } from "../TextComponent";
 import * as Styled from "./styles";
@@ -40,7 +41,7 @@ export const ConfirmAction = ({
     return null;
   }
 
-  return (
+  return createPortal(
     <>
       <Styled.Overlay />
       <Styled.ContainerModal id="modal" role="alertdialog" aria-modal="true">
@@ -86,6 +87,7 @@ export const ConfirmAction = ({
           <Styled.ErrorMessage role="alert">{errors}</Styled.ErrorMessage>
         )}
       </Styled.ContainerModal>
-    </>
+    </>,
+    document.body,
   );
 };

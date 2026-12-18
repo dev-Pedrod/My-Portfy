@@ -6,7 +6,7 @@ import { AuthContext, type AuthContextValue } from "../../../contexts/auth";
 import { ToastProvider } from "../../../contexts/toast";
 import { resendConfirmationEmail } from "../../../service/auth.service";
 import { getCategories } from "../../../service/category.service";
-import { createPost, uploadPostImage } from "../../../service/post.service";
+import { createPost, updatePost, uploadPostImage } from "../../../service/post.service";
 import { renderWithProviders } from "../../../test/render";
 import { PostModal } from ".";
 
@@ -218,7 +218,7 @@ describe("PostModal - imagem", () => {
       screen.getByLabelText(/conteúdo da publicação/i),
       "Post com imagem",
     );
-    const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+    const input = document.body.querySelector<HTMLInputElement>('input[type="file"]'); // modal em portal
     expect(input).not.toBeNull();
     await userEvent.upload(
       input!,
@@ -266,6 +266,66 @@ describe("PostModal - imagem", () => {
     expect(
       await screen.findByText(/publicação criada, mas não foi possível enviar a imagem/i),
     ).toBeInTheDocument();
+    expect(toggle).toHaveBeenCalled();
+  });
+});
+
+describe("PostModal - edição (portal)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getCategories).mockResolvedValue([
+      { id: 1, name: "Geral" },
+      { id: 2, name: "Tecnologia" },
+    ] as never);
+    vi.mocked(updatePost).mockResolvedValue({ status: 200 } as never);
+  });
+
+  it("edita de verdade e renderiza em portal no body, fora do card", async () => {
+    const toggle = vi.fn();
+    const { container } = renderWithProviders(
+      <AuthContext.Provider value={authValue}>
+        <ToastProvider>
+          <div style={{ overflow: "hidden", transform: "translateY(-3px)" }}>
+            <PostModal
+              toggle={toggle}
+              isUpdate
+              postProps={
+                {
+                  id: 7,
+                  title: "Título antigo",
+                  description: "Descrição",
+                  content: "Conteúdo antigo",
+                  categories: [{ id: 2, name: "Tecnologia" }],
+                } as never
+              }
+            />
+          </div>
+        </ToastProvider>
+      </AuthContext.Provider>,
+      "/feed",
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    // Portal: o modal não fica dentro do container clipado do card.
+    expect(container.contains(dialog)).toBe(false);
+    expect(document.body.contains(dialog)).toBe(true);
+    expect(screen.getByText("Editar publicação")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Tecnologia" }),
+    ).toHaveAttribute("aria-pressed", "true");
+
+    const content = screen.getByLabelText(/conteúdo da publicação/i);
+    await userEvent.clear(content);
+    await userEvent.type(content, "Conteúdo editado");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(updatePost).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({
+        content: "Conteúdo editado",
+        categoriesId: [2],
+      }),
+    );
     expect(toggle).toHaveBeenCalled();
   });
 });
