@@ -780,3 +780,138 @@ export const PublicWrap = styled.main`
     }
   `}
 `;
+
+export const StateMessage = styled.main`
+  ${({ theme }) => css`
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 8rem 2.4rem;
+    text-align: center;
+
+    h1 {
+      font-family: ${theme.font.family.heading};
+      font-size: 3.2rem;
+      color: ${theme.colors.navy};
+      margin-bottom: 1.6rem;
+    }
+
+    p {
+      font-size: 1.6rem;
+      line-height: 1.6;
+      color: ${theme.colors.textMuted};
+      margin-bottom: 2.4rem;
+    }
+
+    a, button {
+      display: inline-flex;
+      padding: 1.2rem 2.4rem;
+      border: none;
+      border-radius: ${theme.radii.pill};
+      background: ${theme.colors.mintStrong};
+      color: ${theme.colors.navy};
+      font-family: ${theme.font.family.heading};
+      font-size: 1.5rem;
+      font-weight: ${theme.font.weight.bold};
+      text-decoration: none;
+      cursor: pointer;
+    }
+  `}
+`;
+
+export const EditorField = styled.label`
+  ${({ theme }) => css`
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-bottom: 1.4rem;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: ${theme.colors.navy};
+
+    input, textarea {
+      padding: 1rem 1.2rem;
+      border: 0.15rem solid ${theme.colors.border};
+      border-radius: 1rem;
+      background: ${theme.colors.surface};
+      font-family: inherit;
+      font-size: 1.45rem;
+      font-weight: 400;
+      color: ${theme.colors.navy};
+      resize: vertical;
+
+      &:focus {
+        outline: none;
+        border-color: var(--pf-accent, ${theme.colors.mintStrong});
+        box-shadow: 0 0 0 0.3rem ${theme.colors.mintSoft};
+      }
+    }
+  `}
+`;
+
+export const SectionActions = styled.span`
+  display: inline-flex;
+  gap: 0.2rem;
+
+  button {
+    border: none;
+    background: none;
+    padding: 0.4rem;
+    font-size: 1.2rem;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.75;
+
+    &:hover:not(:disabled) {
+      opacity: 1;
+    }
+
+    &:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+  }
+`;
+
+export const ItemEdit = styled.div`
+  ${({ theme }) => css`
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    margin-top: 1.2rem;
+
+    input, textarea {
+      width: 100%;
+      padding: 0.9rem 1.1rem;
+      border: 0.15rem dashed ${theme.colors.border};
+      border-radius: 1rem;
+      background: transparent;
+      font-family: inherit;
+      font-size: 1.45rem;
+      color: ${theme.colors.navy};
+      resize: vertical;
+
+      &:focus {
+        outline: none;
+        border-color: var(--pf-accent, ${theme.colors.mintStrong});
+      }
+    }
+  `}
+`;
+
+export const SmallButton = styled.button`
+  ${({ theme }) => css`
+    align-self: flex-start;
+    padding: 0.8rem 1.6rem;
+    border: 0.15rem solid ${theme.colors.border};
+    border-radius: ${theme.radii.pill};
+    background: ${theme.colors.surface};
+    color: ${theme.colors.navy};
+    font-size: 1.35rem;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:hover {
+      background: ${theme.colors.mintSoft};
+    }
+  `}
+`;

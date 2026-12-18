@@ -9,3 +9,45 @@ export type Template = {
   owner: User;
   navbar: Navbar;
 }
+
+export type SectionType =
+  | "HERO"
+  | "ABOUT"
+  | "PROJECTS"
+  | "SKILLS"
+  | "EXPERIENCE"
+  | "CONTACT"
+  | "CUSTOM";
+
+export type PortfolioItem = {
+  title: string | null;
+  subtitle: string | null;
+  description: string | null;
+  imageUrl: string | null;
+  linkUrl: string | null;
+  sortOrder: number | null;
+};
+
+export type PortfolioSection = {
+  id: number | null;
+  type: SectionType;
+  title: string | null;
+  text: string | null;
+  visible: boolean;
+  sortOrder: number | null;
+  items: PortfolioItem[];
+};
+
+/** Conteúdo completo do portfólio de um usuário (GET/PUT /templates/me). */
+export type Portfolio = {
+  id: number | null;
+  username: string | null;
+  displayName: string | null;
+  headline: string | null;
+  bio: string | null;
+  photoUrl: string | null;
+  accentColor: string | null;
+  headingFont: string | null;
+  bodyFont: string | null;
+  sections: PortfolioSection[];
+};

@@ -74,17 +74,32 @@ export const MyRoutes = () => {
               }
             />
 
-            {/* Template em edição/teste (compatibilidade) */}
-            <Route path="/test" element={<Suspense fallback={<Loading />}><GenericTemplate editable /></Suspense>} />
-            <Route path="/test/:id" element={<Suspense fallback={<Loading />}><GenericTemplate editable /></Suspense>} />
+            {/* Editor do portfólio do usuário logado (/test é alias legado) */}
+            <Route
+              path="/editor"
+              element={
+                <Private>
+                  <Suspense fallback={<Loading />}>
+                    <GenericTemplate editable />
+                  </Suspense>
+                </Private>
+              }
+            />
+            <Route
+              path="/test"
+              element={
+                <Private>
+                  <Suspense fallback={<Loading />}>
+                    <GenericTemplate editable />
+                  </Suspense>
+                </Private>
+              }
+            />
 
             {/*
-              Portfólio público: /:username. Fica depois das rotas
-              estáticas para não capturá-las. Limitação atual: a API
-              só expõe o template por id numérico (GET /templates/:id),
-              então o username ainda não resolve para um template real
-              — a tela renderiza o template genérico sem edição. Quando
-              existir um endpoint por username, basta buscá-lo aqui.
+              Portfólio público: /:username, somente leitura, com os
+              dados daquele usuário (GET /templates/by-username/:username).
+              Fica depois das rotas estáticas para não capturá-las.
             */}
             <Route path="/:username" element={<Suspense fallback={<Loading />}><GenericTemplate /></Suspense>} />
 
