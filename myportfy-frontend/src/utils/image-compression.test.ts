@@ -190,3 +190,49 @@ describe("compressImage", () => {
     await expect(compressImage(file)).resolves.toBe(file);
   });
 });
+
+describe("compressImage com tamanho de exibição (comentário)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("redimensiona para 800px quando o display é o do comentário", async () => {
+    mockDecodedSize(4000, 3000);
+    const { toBlob } = mockCanvas(
+      (type) => new Blob([new Uint8Array(90 * 1024)], { type }),
+    );
+    const photo = makeFile("IMG_0002.jpg", "image/jpeg", 5 * 1024 * 1024);
+
+    const result = await compressImage(photo, {
+      maxDimension: 800,
+      skipMaxBytes: 150 * 1024,
+    });
+
+    expect(result.type).toBe("image/webp");
+    const canvas = toBlob.mock.contexts[0] as HTMLCanvasElement;
+    expect(canvas.width).toBe(800);
+    expect(canvas.height).toBe(600);
+  });
+
+  it("imagem dentro do display do comentário e leve sobe como está", async () => {
+    mockDecodedSize(720, 540);
+    const small = makeFile("foto.jpg", "image/jpeg", 120 * 1024);
+    await expect(
+      compressImage(small, { maxDimension: 800, skipMaxBytes: 150 * 1024 }),
+    ).resolves.toBe(small);
+  });
+
+  it("GIF acima do peso permitido é rejeitado sem reencodar", async () => {
+    const { assertGifWithinLimits } = await import("./image-compression");
+    const gif = makeFile("pesado.gif", "image/gif", 6 * 1024 * 1024);
+    await expect(assertGifWithinLimits(gif)).rejects.toThrow(/5MB/);
+  });
+
+  it("GIF com dimensão acima do limite é rejeitado", async () => {
+    const { assertGifWithinLimits } = await import("./image-compression");
+    mockDecodedSize(2400, 1200);
+    const gif = makeFile("grande.gif", "image/gif", 1024 * 1024);
+    await expect(assertGifWithinLimits(gif)).rejects.toThrow(/1600px/);
+  });
+});

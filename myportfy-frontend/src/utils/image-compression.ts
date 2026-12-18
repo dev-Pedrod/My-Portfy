@@ -51,14 +51,54 @@ export type ImageInfo = {
  * dentro do limite de dimensões) ou formato que canvas degradaria
  * (GIF animado, SVG). Formatos não-imagem também não são tocados.
  */
-export function shouldSkipCompression(info: ImageInfo): boolean {
+export type CompressOptions = {
+  /** Maior lado permitido (px). Padrão: exibição de publicação. */
+  maxDimension?: number;
+  /** Abaixo disso (e dentro da dimensão) não reencoda. */
+  skipMaxBytes?: number;
+};
+
+export function shouldSkipCompression(
+  info: ImageInfo,
+  options: CompressOptions = {},
+): boolean {
   const type = info.type.toLowerCase();
   if (!type.startsWith("image/")) return true;
   if (type === "image/gif" || type === "image/svg+xml") return true;
   return (
-    info.size <= SKIP_COMPRESSION_MAX_BYTES &&
-    Math.max(info.width, info.height) <= MAX_IMAGE_DIMENSION
+    info.size <= (options.skipMaxBytes ?? SKIP_COMPRESSION_MAX_BYTES) &&
+    Math.max(info.width, info.height) <=
+      (options.maxDimension ?? MAX_IMAGE_DIMENSION)
   );
+}
+
+export const GIF_MAX_BYTES = 5 * 1024 * 1024;
+export const GIF_MAX_DIMENSION = 1600;
+
+/**
+ * GIF animado não pode ser redimensionado no cliente sem perder a
+ * animação; em vez disso, rejeita o que passa de peso/dimensões
+ * razoáveis para exibição, com mensagem clara para o usuário.
+ */
+export async function assertGifWithinLimits(file: File): Promise<void> {
+  if (file.type.toLowerCase() !== "image/gif") return;
+  if (file.size > GIF_MAX_BYTES) {
+    throw new Error("O GIF deve ter no máximo 5MB.");
+  }
+  let decoded: DecodedImage | undefined;
+  try {
+    decoded = await decodeImage(file);
+    if (Math.max(decoded.width, decoded.height) > GIF_MAX_DIMENSION) {
+      throw new Error(
+        `O GIF deve ter no máximo ${GIF_MAX_DIMENSION}px no maior lado.`,
+      );
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("O GIF")) throw error;
+    // Sem conseguir decodificar, o back valida o arquivo.
+  } finally {
+    decoded?.cleanup();
+  }
 }
 
 type DecodedImage = {
@@ -130,7 +170,10 @@ function renamedFile(file: File, blob: Blob): File {
  * Devolve a versão comprimida do arquivo, ou o próprio arquivo quando
  * ele já está otimizado / não deve ser reencodado / algo falha.
  */
-export async function compressImage(file: File): Promise<File> {
+export async function compressImage(
+  file: File,
+  options: CompressOptions = {},
+): Promise<File> {
   const type = file.type.toLowerCase();
   // Sem decodificar: GIF animado, SVG e não-imagens sobem como estão.
   if (
@@ -145,17 +188,24 @@ export async function compressImage(file: File): Promise<File> {
   try {
     decoded = await decodeImage(file);
     if (
-      shouldSkipCompression({
-        type,
-        size: file.size,
-        width: decoded.width,
-        height: decoded.height,
-      })
+      shouldSkipCompression(
+        {
+          type,
+          size: file.size,
+          width: decoded.width,
+          height: decoded.height,
+        },
+        options,
+      )
     ) {
       return file;
     }
 
-    const target = computeTargetSize(decoded.width, decoded.height);
+    const target = computeTargetSize(
+      decoded.width,
+      decoded.height,
+      options.maxDimension ?? MAX_IMAGE_DIMENSION,
+    );
     const canvas = document.createElement("canvas");
     canvas.width = target.width;
     canvas.height = target.height;

@@ -285,6 +285,18 @@ export const ImagePreview = styled.img`
   `}
 `;
 
+export const RemoveImageButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+`;
+
 export const ImageTrash = styled(FaTrash)`
   ${({ theme }) => css`
     height: 2rem;

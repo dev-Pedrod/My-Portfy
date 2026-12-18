@@ -7,16 +7,21 @@ export const Section = styled.section`
     display: flex;
     flex-direction: column;
     gap: 1.2rem;
+    min-width: 0;
   `}
 `;
 export const Form = styled.form`
   display: flex;
   gap: 0.8rem;
   align-items: flex-start;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
 `;
 export const Textarea = styled.textarea`
   ${({ theme }) => css`
-    flex: 1;
+    flex: 1 1 20rem;
+    min-width: 0;
     min-height: 4.4rem;
     padding: 1rem 1.2rem;
     border: 0.1rem solid ${theme.colors.border};
@@ -65,6 +70,8 @@ export const CommentBox = styled.div<{ $depth: number }>`
     border-radius: 1.2rem;
     background: ${theme.colors.background};
     border: 0.1rem solid ${theme.colors.border};
+    min-width: 0;
+    overflow-wrap: anywhere;
   `}
 `;
 export const Author = styled.p`
@@ -100,12 +107,64 @@ export const Message = styled.p`
 `;
 
 export const CommentImage = styled.img`
-  max-width: 100%;
+  /* Tamanho de exibição do comentário: nunca estoura o card/feed. */
+  max-width: min(100%, 36rem);
+  width: auto;
+  height: auto;
   max-height: 32rem;
   margin-top: 0.8rem;
   border-radius: 1.2rem;
   object-fit: contain;
   display: block;
+`;
+
+export const AttachmentPreview = styled.div`
+  ${({ theme }) => css`
+    position: relative;
+    flex: 1 1 100%;
+    max-width: min(100%, 36rem);
+    min-width: 0;
+    img {
+      display: block;
+      max-width: 100%;
+      width: auto;
+      height: auto;
+      max-height: 24rem;
+      border-radius: 1.2rem;
+      object-fit: contain;
+      border: 0.1rem solid ${theme.colors.border};
+    }
+    span {
+      display: block;
+      margin-top: 0.4rem;
+      font-size: 1.25rem;
+      color: ${theme.colors.textMuted};
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  `}
+`;
+
+export const RemoveAttachment = styled.button`
+  ${({ theme }) => css`
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    width: 3.2rem;
+    height: 3.2rem;
+    border: none;
+    border-radius: 50%;
+    background: ${theme.colors.navy};
+    color: #ffffff;
+    font-size: 1.6rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    &:hover { background: ${theme.colors.mintDark}; }
+  `}
 `;
 
 export const FileLabel = styled.label`

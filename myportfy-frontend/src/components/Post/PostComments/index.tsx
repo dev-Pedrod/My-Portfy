@@ -40,6 +40,20 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
   const [busy, setBusy] = useState(false);
   const [sort, setSort] = useState<"recent" | "relevant">("recent");
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+  useEffect(
+    () => () => {
+      if (imagePreview) URL.revokeObjectURL(imagePreview);
+    },
+    [imagePreview],
+  );
+
+  const attachImage = (file: File | null) => {
+    setImageFile(file);
+    setImagePreview(file ? URL.createObjectURL(file) : null);
+  };
+  const removeAttachment = () => attachImage(null);
   const [reactionPickerFor, setReactionPickerFor] = useState<number | null>(null);
 
   const load = useCallback(async () => {
@@ -59,8 +73,17 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
     void load();
   }, [load]);
 
-  const fail = (actionError: unknown, fallback: string) =>
-    showToast(getApiErrorMessage(actionError, fallback), false);
+  const fail = (actionError: unknown, fallback: string) => {
+    const apiMessage = getApiErrorMessage(actionError, fallback);
+    // Erros locais de validação (ex.: GIF grande demais) já trazem
+    // mensagem pronta; erros de API usam a mensagem validada.
+    const localMessage =
+      actionError instanceof Error ? actionError.message : "";
+    showToast(
+      apiMessage !== fallback ? apiMessage : localMessage || fallback,
+      false,
+    );
+  };
 
   const submit = async (content: string, parentId: number | null) => {
     if ((!content.trim() && !imageFile) || busy) return;
@@ -70,7 +93,7 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
         ? await uploadCommentImage(postId, imageFile)
         : null;
       await createComment(postId, content.trim(), parentId, imageUrl);
-      setImageFile(null);
+      attachImage(null);
       onCountChange?.(1);
       setDraft("");
       setReplyDraft("");
@@ -333,12 +356,28 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif"
               aria-label="Anexar imagem ou GIF ao comentário"
+              onClick={(event) => {
+                event.currentTarget.value = "";
+              }}
               onChange={(event) =>
-                setImageFile(event.target.files?.[0] ?? null)
+                attachImage(event.target.files?.[0] ?? null)
               }
             />
           </Styled.FileLabel>
-          {imageFile && <Styled.Message>{imageFile.name}</Styled.Message>}
+          {imageFile && imagePreview && (
+            <Styled.AttachmentPreview>
+              <img src={imagePreview} alt="Pré-visualização do anexo" />
+              <Styled.RemoveAttachment
+                type="button"
+                aria-label="Remover imagem anexada"
+                title="Remover imagem"
+                onClick={removeAttachment}
+              >
+                ✕
+              </Styled.RemoveAttachment>
+              <span>{imageFile.name}</span>
+            </Styled.AttachmentPreview>
+          )}
           <Styled.Primary
             type="submit"
             disabled={busy || (!draft.trim() && !imageFile)}

@@ -411,14 +411,19 @@ export const PostModal = ({
 
           {imagePreview && (
             <Styled.ImagePreviewDiv>
-              <Styled.ImageTrash
-                title="Clique para deletar"
+              <Styled.RemoveImageButton
+                type="button"
+                aria-label="Remover imagem anexada"
+                title="Remover imagem"
                 onClick={() => {
                   setRemoveImage(true);
                   setImagePreview(null);
                   setImage(null);
+                  setFileName(null);
                 }}
-              />
+              >
+                <Styled.ImageTrash aria-hidden="true" />
+              </Styled.RemoveImageButton>
               <Styled.ImagePreview src={imagePreview} alt="" />
               {fileName && (
                 <TextComponent>{`${fileName.substring(0, 36)}...`}</TextComponent>
