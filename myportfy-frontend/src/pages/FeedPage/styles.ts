@@ -1,54 +1,17 @@
 import styled, { css } from "styled-components";
 
-import {
-  chipButtonStyles,
-  secondaryButtonStyles,
-} from "../../assets/styles/button-styles";
+import { chipButtonStyles } from "../../assets/styles/button-styles";
 
 export const Main = styled.main`
   ${({ theme }) => css`
     max-width: 132rem;
     margin: 0 auto;
-    padding: 4rem 2.4rem 6.4rem;
+    padding: 2.4rem 2.4rem 6.4rem;
 
     @media ${theme.media.lteMedium} {
-      padding: 2.8rem 1.6rem 4.8rem;
+      padding: 1.6rem 1.6rem 4.8rem;
     }
   `}
-`;
-
-export const Header = styled.div`
-  ${({ theme }) => css`
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 2.4rem;
-
-    @media ${theme.media.lteMedium} {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-  `}
-`;
-
-export const Title = styled.h1`
-  ${({ theme }) => css`
-    font-size: clamp(3.2rem, 4vw, 4.4rem);
-    font-weight: 800;
-    color: ${theme.colors.navy};
-  `}
-`;
-
-export const Subtitle = styled.p`
-  ${({ theme }) => css`
-    margin-top: 0.8rem;
-    font-size: 1.6rem;
-    color: ${theme.colors.textMuted};
-  `}
-`;
-
-export const CreateButton = styled.button`
-  ${secondaryButtonStyles("medium")}
 `;
 
 export const Chips = styled.div`
@@ -89,7 +52,6 @@ export const Layout = styled.div`
   grid-template-columns: 26rem minmax(0, 1fr) 30rem;
   gap: 2.4rem;
   align-items: start;
-  margin-top: 3.2rem;
 
   @media (max-width: 1180px) {
     grid-template-columns: 24rem minmax(0, 1fr);

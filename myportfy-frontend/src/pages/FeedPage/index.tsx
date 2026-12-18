@@ -1,5 +1,4 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { FaPlus } from "react-icons/fa";
 import { Link } from "react-router-dom";
 
 import { Loading } from "../../components/Loading";
@@ -174,19 +173,6 @@ export const FeedPage = () => {
       />
 
       <Styled.Main>
-        <Styled.Header>
-          <div>
-            <Styled.Title>Comunidade</Styled.Title>
-            <Styled.Subtitle>
-              Compartilhe seu trabalho, receba feedback e encontre
-              inspiração de outros criadores.
-            </Styled.Subtitle>
-          </div>
-          <Styled.CreateButton type="button" onClick={() => setShowForm(true)}>
-            <FaPlus aria-hidden="true" /> Criar publicação
-          </Styled.CreateButton>
-        </Styled.Header>
-
         <Styled.Layout>
           <Styled.ProfileCard aria-label="Seu perfil">
             <Styled.ProfileAvatar src={resolveAvatarUrl(user)} alt="" />

@@ -146,6 +146,11 @@ describe("FeedPage - busca e categoria (#56)", () => {
       screen.getByRole("link", { name: "Editar portfólio" }),
     ).toHaveAttribute("href", "/editor");
     expect(screen.getByText("Criadores para conhecer")).toBeInTheDocument();
+    // Sem cabeçalho da página: nada de título/subtítulo/botão da faixa.
+    expect(
+      screen.queryByRole("heading", { name: "Comunidade" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Compartilhe seu trabalho/)).not.toBeInTheDocument();
     expect(screen.getAllByText("@joao").length).toBeGreaterThan(1);
     expect(screen.getAllByText("Ver portfólio").length).toBeGreaterThan(0);
   });
