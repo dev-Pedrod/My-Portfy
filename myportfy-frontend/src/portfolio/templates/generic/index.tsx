@@ -3,7 +3,6 @@ import {
   useEffect,
   useRef,
   useState,
-  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -43,6 +42,13 @@ import {
   getApiFieldErrors,
 } from "../../../utils/api-error";
 import {
+  PALETTE_PRESETS,
+  PORTFOLIO_FONTS,
+  loadPortfolioFonts,
+  portfolioCssVars,
+  resolvePortfolioTheme,
+} from "../../theme";
+import {
   PORTFOLIO_LIMITS,
   hasPortfolioFieldErrors,
   isHttpUrl,
@@ -79,7 +85,7 @@ const ACCENTS = [
   { name: "Ardósia", value: "#2F2E41" },
 ];
 
-const FONTS = ["Montserrat", "Open Sans"];
+const FONTS = PORTFOLIO_FONTS;
 const PROJECT_ART = [portfolioImg, personalData, customization];
 
 const sectionKey = (section: PortfolioSection, index: number) =>
@@ -157,6 +163,13 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       ? `${portfolio.displayName} | MyPortfy`
       : "Portfólio | MyPortfy";
   }, [portfolio?.displayName]);
+
+  useEffect(() => {
+    if (portfolio) {
+      const theme = resolvePortfolioTheme(portfolio);
+      loadPortfolioFonts([theme.headingFont, theme.bodyFont]);
+    }
+  }, [portfolio]);
 
   const update = (patch: Partial<Portfolio>) => {
     setPortfolio((current) => (current ? { ...current, ...patch } : current));
@@ -355,9 +368,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   }
 
   const editing = editable && !preview;
-  const accent = portfolio.accentColor ?? ACCENTS[0].value;
-  const headingFont = portfolio.headingFont ?? "Montserrat";
-  const bodyFont = portfolio.bodyFont ?? "Open Sans";
+  const theme = resolvePortfolioTheme(portfolio);
+  const accent = theme.accent;
+  const headingFont = theme.headingFont;
+  const bodyFont = theme.bodyFont;
 
   const renderItemsEditor = (section: PortfolioSection, sectionIndex: number) => (
     <Styled.ItemEdit>
@@ -467,8 +481,8 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         // vai para o <img>: cai na ilustração padrão (#53).
         const photoUrl = safeHttpUrl(portfolio.photoUrl);
         return (
-          <Styled.PortfolioSection key={key} id={anchorId}>
-            <Styled.HeroGrid>
+          <Styled.PortfolioSection key={key} id={anchorId} className="pf-hero">
+            <Styled.HeroGrid className="pf-hero-grid">
               <div>
                 <Styled.HeroTitle>
                   {portfolio.headline ?? portfolio.displayName}
@@ -476,9 +490,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 <Styled.HeroText>{portfolio.bio}</Styled.HeroText>
                 {(hasVisibleSection("PROJECTS") ||
                   hasVisibleSection("CONTACT")) && (
-                  <Styled.HeroActions>
+                  <Styled.HeroActions className="pf-hero-actions">
                     {hasVisibleSection("PROJECTS") && (
                       <Styled.AccentLink
+                        className="pf-cta"
                         href="#pf-projects"
                         onClick={handleAnchorClick("PROJECTS")}
                       >
@@ -496,7 +511,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   </Styled.HeroActions>
                 )}
               </div>
-              <Styled.HeroArt>
+              <Styled.HeroArt className="pf-hero-art">
                 <img
                   src={photoUrl ?? customization}
                   alt={
@@ -648,7 +663,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   <p>{section.text}</p>
                 </>
               )}
-              <Styled.AccentButton type="button" onClick={share}>
+              <Styled.AccentButton className="pf-cta" type="button" onClick={share}>
                 Compartilhar este portfólio
               </Styled.AccentButton>
             </Styled.ContactBox>
@@ -662,47 +677,47 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const portfolioView = (
     <Styled.Portfolio
       ref={canvasRef}
-      style={
-        {
-          "--pf-accent": accent,
-          "--pf-heading": `'${headingFont}', sans-serif`,
-          "--pf-body": `'${bodyFont}', sans-serif`,
-        } as CSSProperties
-      }
+      data-landing={!editable || preview ? "true" : undefined}
+      data-hero-align={theme.heroAlignment}
+      data-button-style={theme.buttonStyle}
+      style={portfolioCssVars(theme)}
     >
-      <Styled.PortfolioNav>
-        <span className="brand">
-          <Styled.Avatar aria-hidden="true">
-            {initials(portfolio.displayName)}
-          </Styled.Avatar>
-          {portfolio.displayName}
-        </span>
-        <span className="links">
-          {hasVisibleSection("PROJECTS") && (
-            <a href="#pf-projects" onClick={handleAnchorClick("PROJECTS")}>
-              Projetos
-            </a>
-          )}
-          {hasVisibleSection("ABOUT") && (
-            <a href="#pf-about" onClick={handleAnchorClick("ABOUT")}>
-              Sobre
-            </a>
-          )}
+      {portfolio.showNavbar !== false && (
+        <Styled.PortfolioNav>
+          <span className="brand">
+            <Styled.Avatar aria-hidden="true">
+              {portfolio.logoText?.trim() || initials(portfolio.displayName)}
+            </Styled.Avatar>
+            {portfolio.displayName}
+          </span>
+          <span className="links">
+            {hasVisibleSection("PROJECTS") && (
+              <a href="#pf-projects" onClick={handleAnchorClick("PROJECTS")}>
+                Projetos
+              </a>
+            )}
+            {hasVisibleSection("ABOUT") && (
+              <a href="#pf-about" onClick={handleAnchorClick("ABOUT")}>
+                Sobre
+              </a>
+            )}
+            {hasVisibleSection("CONTACT") && (
+              <a href="#pf-contact" onClick={handleAnchorClick("CONTACT")}>
+                Contato
+              </a>
+            )}
+          </span>
           {hasVisibleSection("CONTACT") && (
-            <a href="#pf-contact" onClick={handleAnchorClick("CONTACT")}>
-              Contato
-            </a>
+            <Styled.HireLink
+              className="pf-cta"
+              href="#pf-contact"
+              onClick={handleAnchorClick("CONTACT")}
+            >
+              {portfolio.ctaText?.trim() || "Contrate-me"}
+            </Styled.HireLink>
           )}
-        </span>
-        {hasVisibleSection("CONTACT") && (
-          <Styled.HireLink
-            href="#pf-contact"
-            onClick={handleAnchorClick("CONTACT")}
-          >
-            Contrate-me
-          </Styled.HireLink>
-        )}
-      </Styled.PortfolioNav>
+        </Styled.PortfolioNav>
+      )}
 
       {portfolio.sections.map(renderSection)}
     </Styled.Portfolio>
@@ -711,10 +726,66 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   if (!editable) {
     return (
       <Styled.PublicWrap>
-        <Styled.Canvas>{portfolioView}</Styled.Canvas>
+        <Styled.Canvas $public>{portfolioView}</Styled.Canvas>
       </Styled.PublicWrap>
     );
   }
+
+
+  const colorControl = (
+    label: string,
+    field:
+      | "accentColor"
+      | "backgroundColor"
+      | "textColor"
+      | "headingColor"
+      | "buttonColor"
+      | "buttonTextColor"
+      | "logoColor",
+    value: string,
+  ) => (
+    <Styled.ColorField key={field}>
+      <input
+        type="color"
+        aria-label={`${label} (seletor)`}
+        value={value}
+        onChange={(event) => update({ [field]: event.target.value })}
+      />
+      {label}
+      <input
+        type="text"
+        aria-label={`${label} (hexadecimal)`}
+        value={value}
+        maxLength={7}
+        onChange={(event) => {
+          const next = event.target.value;
+          if (/^#[0-9a-fA-F]{6}$/.test(next)) update({ [field]: next });
+        }}
+      />
+    </Styled.ColorField>
+  );
+
+  const selectControl = (
+    label: string,
+    value: string,
+    options: { value: string; label: string }[],
+    onChange: (value: string) => void,
+  ) => (
+    <Styled.FieldRow key={label}>
+      {label}
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </Styled.FieldRow>
+  );
 
   return (
     <Styled.EditorShell>
@@ -929,6 +1000,33 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               )}
             </Styled.EditorField>
 
+            <h3>Paletas prontas</h3>
+            <Styled.PaletteGrid>
+              {PALETTE_PRESETS.map((palette) => (
+                <Styled.PaletteButton
+                  key={palette.name}
+                  type="button"
+                  onClick={() => update(palette.values)}
+                >
+                  <span className="dots" aria-hidden="true">
+                    {[
+                      palette.values.accentColor,
+                      palette.values.backgroundColor,
+                      palette.values.buttonColor,
+                      palette.values.headingColor,
+                    ].map((color, i) => (
+                      <span
+                        key={i}
+                        className="dot"
+                        style={{ background: color ?? undefined }}
+                      />
+                    ))}
+                  </span>
+                  {palette.name}
+                </Styled.PaletteButton>
+              ))}
+            </Styled.PaletteGrid>
+
             <h3>Cores</h3>
             <Styled.Swatches>
               {ACCENTS.map((color) => (
@@ -945,36 +1043,122 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 </Styled.Swatch>
               ))}
             </Styled.Swatches>
+            {colorControl("Destaque", "accentColor", theme.accent)}
+            {colorControl("Fundo da página", "backgroundColor", theme.background)}
+            {colorControl("Texto", "textColor", theme.text)}
+            {colorControl("Títulos", "headingColor", theme.heading)}
+            {colorControl("Botões", "buttonColor", theme.button)}
+            {colorControl("Texto dos botões", "buttonTextColor", theme.buttonText)}
+            {colorControl("Logo", "logoColor", theme.logo)}
 
             <h3>Fontes</h3>
-            <Styled.FieldRow>
-              Títulos
-              <select
-                value={headingFont}
+            {selectControl(
+              "Fonte dos títulos",
+              headingFont,
+              FONTS.map((font) => ({ value: font, label: font })),
+              (value) => update({ headingFont: value }),
+            )}
+            {selectControl(
+              "Fonte do texto",
+              bodyFont,
+              FONTS.map((font) => ({ value: font, label: font })),
+              (value) => update({ bodyFont: value }),
+            )}
+
+            <h3>Logo e topo</h3>
+            <Styled.EditorField>
+              Texto da logo (iniciais)
+              <input
+                value={portfolio.logoText ?? ""}
+                placeholder={initials(portfolio.displayName)}
+                maxLength={30}
                 onChange={(event) =>
-                  update({ headingFont: event.target.value })
+                  update({ logoText: event.target.value || null })
                 }
-              >
-                {FONTS.map((font) => (
-                  <option key={font} value={font}>
-                    {font}
-                  </option>
-                ))}
-              </select>
-            </Styled.FieldRow>
-            <Styled.FieldRow>
-              Texto
-              <select
-                value={bodyFont}
-                onChange={(event) => update({ bodyFont: event.target.value })}
-              >
-                {FONTS.map((font) => (
-                  <option key={font} value={font}>
-                    {font}
-                  </option>
-                ))}
-              </select>
-            </Styled.FieldRow>
+              />
+            </Styled.EditorField>
+            <Styled.EditorField>
+              Texto do botão de contato
+              <input
+                value={portfolio.ctaText ?? ""}
+                placeholder="Contrate-me"
+                maxLength={40}
+                onChange={(event) =>
+                  update({ ctaText: event.target.value || null })
+                }
+              />
+            </Styled.EditorField>
+            <Styled.ToggleField>
+              <input
+                type="checkbox"
+                checked={portfolio.showNavbar !== false}
+                onChange={(event) =>
+                  update({ showNavbar: event.target.checked })
+                }
+              />
+              Mostrar barra de navegação
+            </Styled.ToggleField>
+
+            <h3>Layout</h3>
+            {selectControl(
+              "Alinhamento do hero",
+              theme.heroAlignment,
+              [
+                { value: "left", label: "À esquerda" },
+                { value: "center", label: "Centralizado" },
+              ],
+              (value) =>
+                update({ heroAlignment: value as "left" | "center" }),
+            )}
+            {selectControl(
+              "Largura do conteúdo",
+              portfolio.containerWidth ?? "normal",
+              [
+                { value: "narrow", label: "Estreita" },
+                { value: "normal", label: "Normal" },
+                { value: "wide", label: "Larga" },
+                { value: "full", label: "Tela inteira" },
+              ],
+              (value) =>
+                update({
+                  containerWidth: value as Portfolio["containerWidth"],
+                }),
+            )}
+            {selectControl(
+              "Espaçamento das seções",
+              portfolio.sectionSpacing ?? "normal",
+              [
+                { value: "compact", label: "Compacto" },
+                { value: "normal", label: "Normal" },
+                { value: "spacious", label: "Espaçoso" },
+              ],
+              (value) =>
+                update({
+                  sectionSpacing: value as Portfolio["sectionSpacing"],
+                }),
+            )}
+            {selectControl(
+              "Raio das bordas",
+              portfolio.borderRadius ?? "rounded",
+              [
+                { value: "square", label: "Quadrado" },
+                { value: "rounded", label: "Arredondado" },
+                { value: "pill", label: "Pill (redondo)" },
+              ],
+              (value) =>
+                update({ borderRadius: value as Portfolio["borderRadius"] }),
+            )}
+            {selectControl(
+              "Estilo dos botões",
+              theme.buttonStyle,
+              [
+                { value: "solid", label: "Preenchido" },
+                { value: "outline", label: "Contorno" },
+                { value: "soft", label: "Suave" },
+              ],
+              (value) =>
+                update({ buttonStyle: value as Portfolio["buttonStyle"] }),
+            )}
 
             <Styled.PanelActions>
               <Styled.PanelButton type="button" onClick={() => void load()}>

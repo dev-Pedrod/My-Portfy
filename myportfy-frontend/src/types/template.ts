@@ -49,5 +49,20 @@ export type Portfolio = {
   accentColor: string | null;
   headingFont: string | null;
   bodyFont: string | null;
+  // Personalização avançada (opcional; null/ausente = visual padrão).
+  backgroundColor?: string | null;
+  textColor?: string | null;
+  headingColor?: string | null;
+  buttonColor?: string | null;
+  buttonTextColor?: string | null;
+  logoColor?: string | null;
+  logoText?: string | null;
+  ctaText?: string | null;
+  showNavbar?: boolean | null;
+  heroAlignment?: "left" | "center" | null;
+  containerWidth?: "narrow" | "normal" | "wide" | "full" | null;
+  sectionSpacing?: "compact" | "normal" | "spacious" | null;
+  borderRadius?: "square" | "rounded" | "pill" | null;
+  buttonStyle?: "solid" | "outline" | "soft" | null;
   sections: PortfolioSection[];
 };

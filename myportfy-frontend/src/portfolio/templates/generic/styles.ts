@@ -284,8 +284,8 @@ export const CanvasWrap = styled.div`
   `}
 `;
 
-export const Canvas = styled.div`
-  ${({ theme }) => css`
+export const Canvas = styled.div<{ $public?: boolean }>`
+  ${({ theme, $public }) => css`
     max-width: 108rem;
     margin: 0 auto;
     overflow: hidden;
@@ -293,6 +293,17 @@ export const Canvas = styled.div`
     border-radius: 2rem;
     background: ${theme.colors.surface};
     box-shadow: ${theme.shadows.cardHover};
+
+    ${$public &&
+    css`
+      /* Landing page: ocupa a tela inteira, sem card/margens. */
+      max-width: none;
+      margin: 0;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      min-height: 100svh;
+    `}
   `}
 `;
 
@@ -416,8 +427,51 @@ export const PanelNote = styled.p`
 
 export const Portfolio = styled.div`
   font-family: var(--pf-body, "Open Sans", sans-serif);
-  color: #101522;
-  background: #fcfcfc;
+  color: var(--pf-text, #2f2e41);
+  background: var(--pf-bg, #fcfcfc);
+  min-height: 100%;
+
+  &[data-landing="true"] {
+    min-height: 100svh;
+  }
+
+  &[data-landing="true"] .pf-hero {
+    min-height: calc(100svh - 6.9rem);
+    display: flex;
+    align-items: center;
+  }
+
+  &[data-hero-align="center"] .pf-hero {
+    text-align: center;
+  }
+
+  &[data-hero-align="center"] .pf-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  &[data-hero-align="center"] .pf-hero p {
+    margin-inline: auto;
+  }
+
+  &[data-hero-align="center"] .pf-hero-actions {
+    justify-content: center;
+  }
+
+  &[data-hero-align="center"] .pf-hero-art {
+    width: min(52rem, 100%);
+  }
+
+  &[data-button-style="outline"] .pf-cta {
+    background: transparent;
+    border-color: var(--pf-button, var(--pf-accent, #5cebae));
+    color: var(--pf-heading-color, #101522);
+  }
+
+  &[data-button-style="soft"] .pf-cta {
+    background: color-mix(in srgb, var(--pf-button, #5cebae) 28%, transparent);
+    color: var(--pf-heading-color, #101522);
+  }
   /* Texto longo sem espaços (headline/bio/títulos) quebra em vez de
      esticar o canvas e empurrar o resto para fora da tela (#57). */
   overflow-wrap: anywhere;
@@ -425,6 +479,7 @@ export const Portfolio = styled.div`
 
   h1, h2, h3 {
     font-family: var(--pf-heading, "Montserrat", sans-serif);
+    color: var(--pf-heading-color, #101522);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -441,13 +496,15 @@ export const PortfolioNav = styled.nav`
     align-items: center;
     flex-wrap: wrap;
     gap: 1.2rem 2.4rem;
-    padding: 1.2rem 3.2rem;
+    padding-block: 1.2rem;
+    padding-inline: max(3.2rem, calc((100% - var(--pf-container, 112rem)) / 2));
 
     @media ${theme.media.lteMedium} {
-      padding: 1.2rem 2rem;
+      padding-inline: 2rem;
     }
     border-bottom: 0.1rem solid ${theme.colors.border};
-    background: ${theme.colors.surface};
+    background: var(--pf-bg, ${theme.colors.surface});
+    color: var(--pf-heading-color, ${theme.colors.navy});
 
     .brand {
       display: flex;
@@ -469,12 +526,12 @@ export const PortfolioNav = styled.nav`
         min-height: 4.4rem;
         font-size: 1.45rem;
         font-weight: 600;
-        color: ${theme.colors.navy};
+        color: var(--pf-heading-color, ${theme.colors.navy});
         text-decoration: none;
         cursor: pointer;
 
         &:hover {
-          color: ${theme.colors.mintDark};
+          color: var(--pf-accent, ${theme.colors.mintDark});
           text-decoration: underline;
         }
 
@@ -499,9 +556,9 @@ export const Avatar = styled.span`
     justify-content: center;
     width: 3.6rem;
     height: 3.6rem;
-    border-radius: 50%;
-    background: var(--pf-accent, ${theme.colors.mintStrong});
-    color: ${theme.colors.navy};
+    border-radius: var(--pf-button-radius, 50%);
+    background: var(--pf-logo, var(--pf-accent, ${theme.colors.mintStrong}));
+    color: var(--pf-button-text, ${theme.colors.navy});
     font-size: 1.35rem;
     font-weight: 800;
   `}
@@ -515,9 +572,9 @@ const hireCss = css`
     margin-left: auto;
     padding: 0 2rem;
     border: 0.2rem solid transparent;
-    border-radius: ${theme.radii.pill};
-    background: var(--pf-accent, ${theme.colors.mintStrong});
-    color: ${theme.colors.navy};
+    border-radius: var(--pf-button-radius, ${theme.radii.pill});
+    background: var(--pf-button, var(--pf-accent, ${theme.colors.mintStrong}));
+    color: var(--pf-button-text, ${theme.colors.navy});
     font-family: var(--pf-heading, "Montserrat", sans-serif);
     font-size: 1.45rem;
     font-weight: 700;
@@ -541,11 +598,14 @@ export const HireLink = styled.a`
 
 export const PortfolioSection = styled.section`
   ${({ theme }) => css`
-    padding: 4.8rem 3.2rem;
+    padding-block: var(--pf-spacing, 4.8rem);
+    padding-inline: max(3.2rem, calc((100% - var(--pf-container, 112rem)) / 2));
     scroll-margin-top: 8rem;
+    width: 100%;
 
     @media ${theme.media.lteMedium} {
-      padding: 3.2rem 2rem;
+      padding-block: calc(var(--pf-spacing, 4.8rem) * 0.7);
+      padding-inline: 2rem;
     }
   `}
 `;
@@ -587,7 +647,7 @@ export const HeroText = styled.p`
     max-width: 48rem;
     font-size: 1.65rem;
     line-height: 1.65;
-    color: ${theme.colors.textMuted};
+    color: var(--pf-text, ${theme.colors.textMuted});
     overflow-wrap: anywhere;
     word-break: break-word;
   `}
@@ -617,9 +677,9 @@ const accentCss = css`
     min-height: 5.2rem;
     padding: 0 2.6rem;
     border: 0.2rem solid transparent;
-    border-radius: ${theme.radii.pill};
-    background: var(--pf-accent, ${theme.colors.mintStrong});
-    color: ${theme.colors.navy};
+    border-radius: var(--pf-button-radius, ${theme.radii.pill});
+    background: var(--pf-button, var(--pf-accent, ${theme.colors.mintStrong}));
+    color: var(--pf-button-text, ${theme.colors.navy});
     font-family: var(--pf-heading, "Montserrat", sans-serif);
     font-size: 1.55rem;
     font-weight: 700;
@@ -649,9 +709,9 @@ const ghostCss = css`
     min-height: 5.2rem;
     padding: 0 2.6rem;
     border: 0.2rem solid ${theme.colors.border};
-    border-radius: ${theme.radii.pill};
-    background: ${theme.colors.surface};
-    color: ${theme.colors.navy};
+    border-radius: var(--pf-button-radius, ${theme.radii.pill});
+    background: transparent;
+    color: var(--pf-heading-color, ${theme.colors.navy});
     font-family: var(--pf-heading, "Montserrat", sans-serif);
     font-size: 1.55rem;
     font-weight: 600;
@@ -721,7 +781,7 @@ export const SectionLead = styled.p`
     max-width: 62rem;
     font-size: 1.6rem;
     line-height: 1.65;
-    color: ${theme.colors.textMuted};
+    color: var(--pf-text, ${theme.colors.textMuted});
     overflow-wrap: anywhere;
     word-break: break-word;
   `}
@@ -746,9 +806,9 @@ const projectCardCss = css`
     min-width: 0;
     overflow: hidden;
     border: 0.1rem solid ${theme.colors.border};
-    border-radius: 1.8rem;
-    background: ${theme.colors.surface};
-    color: ${theme.colors.navy};
+    border-radius: var(--pf-radius, 1.8rem);
+    background: var(--pf-bg, ${theme.colors.surface});
+    color: var(--pf-heading-color, ${theme.colors.navy});
     text-decoration: none;
 
     img {
@@ -756,7 +816,7 @@ const projectCardCss = css`
       height: 15rem;
       object-fit: contain;
       padding: 1.6rem;
-      background: ${theme.colors.mintSoft};
+      background: color-mix(in srgb, var(--pf-accent, #5cebae) 18%, transparent);
     }
 
     div {
@@ -773,7 +833,7 @@ const projectCardCss = css`
       margin-top: 0.6rem;
       font-size: 1.4rem;
       line-height: 1.55;
-      color: ${theme.colors.textMuted};
+      color: var(--pf-text, ${theme.colors.textMuted});
       overflow-wrap: anywhere;
       word-break: break-word;
     }
@@ -809,7 +869,7 @@ export const ProjectCardCta = styled.span`
   ${({ theme }) => css`
     display: inline-block;
     margin-top: 1.2rem;
-    color: ${theme.colors.mintDark};
+    color: var(--pf-heading-color, ${theme.colors.mintDark});
     font-family: var(--pf-heading, "Montserrat", sans-serif);
     font-size: 1.4rem;
     font-weight: 700;
@@ -830,9 +890,9 @@ export const SkillsList = styled.ul`
     gap: 0.6rem;
     min-height: 3.6rem;
     padding: 0 1.6rem;
-      border-radius: ${theme.radii.pill};
-      background: ${theme.colors.mintSoft};
-      color: ${theme.colors.mintDark};
+      border-radius: var(--pf-button-radius, ${theme.radii.pill});
+      background: color-mix(in srgb, var(--pf-accent, #5cebae) 22%, transparent);
+      color: var(--pf-heading-color, ${theme.colors.mintDark});
       font-size: 1.4rem;
       font-weight: ${theme.font.weight.semibold};
     }
@@ -860,7 +920,7 @@ export const Timeline = styled.ul`
       display: block;
       margin-top: 0.2rem;
       font-size: 1.35rem;
-      color: ${theme.colors.mintDark};
+      color: var(--pf-heading-color, ${theme.colors.mintDark});
       font-weight: ${theme.font.weight.semibold};
     }
 
@@ -868,7 +928,7 @@ export const Timeline = styled.ul`
       margin-top: 0.6rem;
       font-size: 1.5rem;
       line-height: 1.6;
-      color: ${theme.colors.textMuted};
+      color: var(--pf-text, ${theme.colors.textMuted});
     }
   `}
 `;
@@ -876,13 +936,14 @@ export const Timeline = styled.ul`
 export const ContactBox = styled.div`
   ${({ theme }) => css`
     padding: 3.6rem;
-    border-radius: 2.4rem;
-    background: ${theme.colors.navy};
-    color: ${theme.colors.white};
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: var(--pf-radius, 2.4rem);
+    background: color-mix(in srgb, var(--pf-accent, #5cebae) 16%, var(--pf-bg, #fcfcfc));
+    color: var(--pf-text, ${theme.colors.textMuted});
     text-align: center;
 
     h2 {
-      color: ${theme.colors.white};
+      color: var(--pf-heading-color, ${theme.colors.navy});
       font-size: 2.8rem;
     }
 
@@ -891,7 +952,7 @@ export const ContactBox = styled.div`
       max-width: 48rem;
       font-size: 1.55rem;
       line-height: 1.6;
-      color: rgba(255, 255, 255, 0.8);
+      color: var(--pf-text, ${theme.colors.textMuted});
     }
   `}
 `;
@@ -905,7 +966,7 @@ export const CustomSectionInput = styled.input`
     font-family: var(--pf-heading, "Montserrat", sans-serif);
     font-size: 2.8rem;
     font-weight: 800;
-    color: ${theme.colors.navy};
+    color: var(--pf-heading-color, ${theme.colors.navy});
 
     &:focus,
       &:focus-visible {
@@ -925,7 +986,7 @@ export const CustomSectionText = styled.textarea`
     background: transparent;
     font-size: 1.6rem;
     line-height: 1.6;
-    color: ${theme.colors.textMuted};
+    color: var(--pf-text, ${theme.colors.textMuted});
     resize: vertical;
 
     &:focus,
@@ -937,15 +998,10 @@ export const CustomSectionText = styled.textarea`
 `;
 
 export const PublicWrap = styled.main`
-  ${({ theme }) => css`
-    max-width: 116rem;
-    margin: 0 auto;
-    padding: 2.4rem;
-
-    @media ${theme.media.lteMedium} {
-      padding: 1.2rem;
-    }
-  `}
+  width: 100%;
+  min-height: 100svh;
+  margin: 0;
+  padding: 0;
 `;
 
 export const StateMessage = styled.main`
@@ -958,14 +1014,14 @@ export const StateMessage = styled.main`
     h1 {
       font-family: ${theme.font.family.heading};
       font-size: 3.2rem;
-      color: ${theme.colors.navy};
+      color: var(--pf-heading-color, ${theme.colors.navy});
       margin-bottom: 1.6rem;
     }
 
     p {
       font-size: 1.6rem;
       line-height: 1.6;
-      color: ${theme.colors.textMuted};
+      color: var(--pf-text, ${theme.colors.textMuted});
       margin-bottom: 2.4rem;
     }
 
@@ -978,7 +1034,7 @@ export const StateMessage = styled.main`
       border: none;
       border-radius: ${theme.radii.pill};
       background: ${theme.colors.mintStrong};
-      color: ${theme.colors.navy};
+      color: var(--pf-heading-color, ${theme.colors.navy});
       font-family: ${theme.font.family.heading};
       font-size: 1.5rem;
       font-weight: ${theme.font.weight.bold};
@@ -996,7 +1052,7 @@ export const EditorField = styled.label`
     margin-bottom: 1.4rem;
     font-size: 1.35rem;
     font-weight: 700;
-    color: ${theme.colors.navy};
+    color: var(--pf-heading-color, ${theme.colors.navy});
 
     input, textarea {
       min-height: 4.4rem;
@@ -1007,7 +1063,7 @@ export const EditorField = styled.label`
       font-family: inherit;
       font-size: 1.45rem;
       font-weight: 400;
-      color: ${theme.colors.navy};
+      color: var(--pf-heading-color, ${theme.colors.navy});
       resize: vertical;
 
       &[aria-invalid="true"] {
@@ -1039,7 +1095,7 @@ export const FieldHint = styled.span`
   ${({ theme }) => css`
     font-size: 1.25rem;
     font-weight: 400;
-    color: ${theme.colors.textMuted};
+    color: var(--pf-text, ${theme.colors.textMuted});
     text-align: right;
   `}
 `;
@@ -1089,7 +1145,7 @@ export const ItemEdit = styled.div`
       background: transparent;
       font-family: inherit;
       font-size: 1.45rem;
-      color: ${theme.colors.navy};
+      color: var(--pf-heading-color, ${theme.colors.navy});
       resize: vertical;
 
       &[aria-invalid="true"] {
@@ -1116,13 +1172,112 @@ export const SmallButton = styled.button`
     border: 0.15rem solid ${theme.colors.border};
     border-radius: ${theme.radii.pill};
     background: ${theme.colors.surface};
-    color: ${theme.colors.navy};
+    color: var(--pf-heading-color, ${theme.colors.navy});
     font-size: 1.35rem;
     font-weight: 700;
     cursor: pointer;
 
     &:hover {
       background: ${theme.colors.mintSoft};
+    }
+  `}
+`;
+
+export const PaletteGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-top: 1.4rem;
+`;
+
+export const PaletteButton = styled.button`
+  ${({ theme }) => css`
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 4rem;
+    padding: 0.6rem 1rem;
+    border: 0.15rem solid ${theme.colors.border};
+    border-radius: 1.2rem;
+    background: ${theme.colors.surface};
+    color: ${theme.colors.navy};
+    font-size: 1.3rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      border-color: ${theme.colors.mintDark};
+    }
+
+    .dots {
+      display: inline-flex;
+      flex-shrink: 0;
+    }
+
+    .dot {
+      width: 1.6rem;
+      height: 1.6rem;
+      border-radius: 50%;
+      border: 0.1rem solid ${theme.colors.border};
+      margin-left: -0.5rem;
+    }
+
+    .dot:first-child {
+      margin-left: 0;
+    }
+  `}
+`;
+
+export const ColorField = styled.label`
+  ${({ theme }) => css`
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.2rem;
+    font-size: 1.4rem;
+    font-weight: ${theme.font.weight.semibold};
+    color: ${theme.colors.navy};
+
+    input[type="color"] {
+      width: 4.4rem;
+      height: 3.6rem;
+      padding: 0.2rem;
+      border: 0.15rem solid ${theme.colors.border};
+      border-radius: 1rem;
+      background: ${theme.colors.surface};
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    input[type="text"] {
+      width: 9.5rem;
+      margin-left: auto;
+      padding: 0.8rem;
+      border: 0.15rem solid ${theme.colors.border};
+      border-radius: 0.8rem;
+      font-size: 1.3rem;
+      text-transform: uppercase;
+      color: ${theme.colors.navy};
+    }
+  `}
+`;
+
+export const ToggleField = styled.label`
+  ${({ theme }) => css`
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.4rem;
+    font-size: 1.4rem;
+    font-weight: ${theme.font.weight.semibold};
+    color: ${theme.colors.navy};
+    cursor: pointer;
+
+    input {
+      width: 1.8rem;
+      height: 1.8rem;
+      accent-color: ${theme.colors.mintDark};
     }
   `}
 `;
