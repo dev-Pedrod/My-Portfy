@@ -108,6 +108,16 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void byUsernameDeRecemCadastradoRetornaPadraoSemSalvarNoEditor() throws Exception {
+        // otherUser nunca chamou /templates/me nem salvou nada.
+        mockMvc.perform(get("/templates/by-username/joao"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("joao"))
+                .andExpect(jsonPath("$.displayName").value("Maria Silva"))
+                .andExpect(jsonPath("$.sections", hasSize(6)));
+    }
+
+    @Test
     void meExigeAutenticacao() throws Exception {
         mockMvc.perform(get("/templates/me"))
                 .andExpect(status().is4xxClientError());

@@ -11,6 +11,7 @@ import com.myportfy.dto.template.PortfolioDto;
 import com.myportfy.dto.template.PortfolioItemDto;
 import com.myportfy.dto.template.PortfolioSectionDto;
 import com.myportfy.repositories.TemplateRepository;
+import com.myportfy.repositories.UserRepository;
 import com.myportfy.services.ITemplateService;
 import com.myportfy.services.IUserService;
 import com.myportfy.services.exceptions.AuthorizationException;
@@ -36,6 +37,8 @@ public class TemplateServiceImpl implements ITemplateService {
     private TemplateRepository templateRepository;
     @Autowired
     private IUserService userService;
+    @Autowired
+    private UserRepository userRepository;
 
     @Override
     public Page<DtoDomain> findAll(Pageable pageable) {
@@ -104,11 +107,16 @@ public class TemplateServiceImpl implements ITemplateService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public PortfolioDto getByUsername(String username) {
-        Template template = templateRepository.findByOwnerUsername(username)
-                .orElseThrow(() -> new ObjectNotFoundException("Portfólio não encontrado."));
-        return toDto(template);
+        // Usuario existente sempre tem portfolio publico: quem nunca abriu
+        // o editor recebe o padrao (criado nesta primeira leitura).
+        // 404 apenas para username inexistente.
+        User owner = userRepository.findByUsernameIgnoreCase(username);
+        if (owner == null) {
+            throw new ObjectNotFoundException("Portfólio não encontrado.");
+        }
+        return toDto(getOrCreateTemplate(owner));
     }
 
     private User currentUser() {
