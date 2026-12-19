@@ -854,7 +854,6 @@ export const ProjectCardLink = styled.a`
     &:hover {
       border-color: var(--pf-accent, ${theme.colors.mintStrong});
       box-shadow: ${theme.shadows.cardHover};
-      transform: translateY(-0.3rem);
     }
 
     &:focus-visible {
