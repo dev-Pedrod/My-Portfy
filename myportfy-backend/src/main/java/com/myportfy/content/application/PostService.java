@@ -189,8 +189,16 @@ public class PostService {
 
     @Transactional(readOnly = true)
     public boolean reactedByMe(Long postId) {
-        return currentUser.id() != null && postReactionRepository
-                .findByPostIdAndUserId(postId, currentUser.id()).isPresent();
+        return myReactionType(postId) != null;
+    }
+
+    /** Tipo da reação do usuário logado no post, ou null (detalhe/modal). */
+    @Transactional(readOnly = true)
+    public String myReactionType(Long postId) {
+        if (currentUser.id() == null) return null;
+        return postReactionRepository.findByPostIdAndUserId(postId, currentUser.id())
+                .map(reaction -> reaction.getType().name())
+                .orElse(null);
     }
 
     @Transactional

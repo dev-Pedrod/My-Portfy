@@ -110,3 +110,17 @@ describe("Post reactions", () => {
     expect(await screen.findByText(/Maria \(@maria\)/)).toBeInTheDocument();
   });
 });
+
+describe("Post (abrir detalhe)", () => {
+  it("clicar no título navega para /post/:id com fundo", async () => {
+    const user = userEvent.setup();
+    navigateMock.mockClear();
+    renderPost(null);
+    await user.click(screen.getByRole("button", { name: "Meu projeto" }));
+    expect(navigateMock).toHaveBeenCalledWith(
+      "/post/7",
+      expect.objectContaining({ state: expect.anything() }),
+    );
+  });
+});
+
