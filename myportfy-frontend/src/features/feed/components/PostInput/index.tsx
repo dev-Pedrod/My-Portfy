@@ -6,6 +6,7 @@ import { TextComponent } from '../../../../shared/ui/TextComponent';
 import { PostModal } from '../PostModal';
 
 // context
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../auth";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
 
@@ -16,15 +17,24 @@ type PostInputProps = {
 
 export const PostInputComponent = ({toggle, showForm}: PostInputProps) => {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  // Feed é público para leitura; publicar exige login.
+  const openComposer = () => {
+    if (!user) {
+      navigate("/signin");
+      return;
+    }
+    toggle();
+  };
   return (
       <Styled.Container>
       <Styled.DivInput>
         <Styled.AuthorImage src={resolveAvatarUrl(user)} alt=""/>
-        <Styled.InputButton onClick={() => toggle()}>
+        <Styled.InputButton onClick={openComposer}>
           <TextComponent>Criar publicação</TextComponent>
         </Styled.InputButton>
 
-        <Styled.ImageButton onClick={() => toggle()}>
+        <Styled.ImageButton onClick={openComposer}>
           <Styled.ImageIcon/>
         </Styled.ImageButton>
       </Styled.DivInput>

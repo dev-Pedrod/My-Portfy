@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { FaChevronDown } from "react-icons/fa";
 import { FcAddImage } from "react-icons/fc";
 import { IoClose } from "react-icons/io5";
@@ -23,6 +24,7 @@ type Props = {
 
 export const PostComments = ({ postId, onCountChange }: Props) => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const { showToast } = useToast();
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<number | null>(null);
@@ -159,7 +161,10 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
     comment: PostComment,
     type: ReactionType,
   ) => {
-    if (!user) return;
+    if (!user) {
+      navigate("/signin");
+      return;
+    }
     setReactionPickerFor(null);
     try {
       await toggleReaction.mutateAsync({ comment, type });
@@ -234,11 +239,15 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
                 type="button"
                 aria-label="Escolher tipo de reação do comentário"
                 aria-expanded={reactionPickerFor === comment.id}
-                onClick={() =>
+                onClick={() => {
+                  if (!user) {
+                    navigate("/signin");
+                    return;
+                  }
                   setReactionPickerFor(
                     reactionPickerFor === comment.id ? null : comment.id,
-                  )
-                }
+                  );
+                }}
               >
                 <FaChevronDown aria-hidden="true" size={10} />
               </Styled.Ghost>
@@ -416,7 +425,7 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
           </Styled.Primary>
         </Styled.Form>
       ) : (
-        <Styled.Message>Entre para comentar.</Styled.Message>
+        <Styled.Message><Link to="/signin">Entre</Link> para comentar.</Styled.Message>
       )}
       {loading && <Styled.Message>Carregando comentários...</Styled.Message>}
       {error && <Styled.Message role="alert">{error}</Styled.Message>}

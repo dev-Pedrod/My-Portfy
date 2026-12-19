@@ -10,6 +10,7 @@ import com.myportfy.identity.api.UserMapper;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
 import com.myportfy.shared.domain.InteractionException;
+import com.myportfy.shared.infrastructure.cache.DistributedCache;
 import com.myportfy.shared.api.Cursor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
@@ -21,7 +22,8 @@ import java.util.List;
 public class PostReactionService {
  private final PostRepository posts; private final PostReactionRepository reactions;
  private final ConfirmedUser confirmedUser; private final ApplicationEventPublisher events;
- public PostReactionService(PostRepository p,PostReactionRepository r,ConfirmedUser c,ApplicationEventPublisher e){posts=p;reactions=r;confirmedUser=c;events=e;}
+ private final DistributedCache cache;
+ public PostReactionService(PostRepository p,PostReactionRepository r,ConfirmedUser c,ApplicationEventPublisher e,DistributedCache cache){posts=p;reactions=r;confirmedUser=c;events=e;this.cache=cache;}
  private ReactionType parse(String type){
   if(type==null||type.isBlank()) return ReactionType.LIGHTNING;
   try{return ReactionType.valueOf(type.trim().toUpperCase());}
@@ -35,6 +37,8 @@ public class PostReactionService {
   if(existing.isEmpty()){
    reactions.saveAndFlush(new PostReaction(post,user,type));
    posts.addReactionCount(postId,1);
+   // Contador exibido no feed público mudou: invalida a página base.
+   cache.evictByPrefix("content:feed:public:");
    events.publishEvent(new PostReactedEvent(postId,user.getId(),post.getAuthor().getId(),type,Instant.now()));
   } else if(existing.get().getType()!=type){
    // Um tipo por usuário: trocar substitui, contador não muda, sem nova notificação.
@@ -51,6 +55,7 @@ public class PostReactionService {
    type=existing.get().getType();
    reactions.delete(existing.get()); reactions.flush();
    posts.addReactionCount(postId,-1);
+   cache.evictByPrefix("content:feed:public:");
   }
   return new ReactionResponse(postId,count(postId),false,type);
  }

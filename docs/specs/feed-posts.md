@@ -1,5 +1,13 @@
 # Spec — feed e posts
 
+- Feed público: leitura sem login (`GET /posts`, `GET /posts/{id}`,
+  comentários, quem reagiu e categorias); interagir (reagir, comentar,
+  publicar) exige login e o front redireciona para `/signin`. A primeira
+  página é cacheada 60s no Redis como página base sem dado
+  personalizado, valendo para anônimo e logado; `reactedByMe`/
+  `myReactionType` do logado são mesclados por cima com 1 query
+  indexada. Criar/editar/apagar post, reação ou comentário que muda
+  contador exibido invalida a página base.
 - `GET /posts` paginado, filtros combináveis: `search`/`q` (título,
   conteúdo, descrição), `categoryId`, `category` (nome exato).
   Sem filtro, listagem simples (Specification dinâmica — não voltar

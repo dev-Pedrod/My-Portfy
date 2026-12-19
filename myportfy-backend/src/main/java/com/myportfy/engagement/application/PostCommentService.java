@@ -15,6 +15,7 @@ import com.myportfy.identity.api.CurrentUserProvider;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.shared.api.Cursor;
+import com.myportfy.shared.infrastructure.cache.DistributedCache;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -31,8 +32,9 @@ public class PostCommentService {
  private final CommentReactionRepository commentReactions;
  private final ConfirmedUser confirmedUser; private final CurrentUserProvider currentUser;
  private final ApplicationEventPublisher events; private final ImageStorageService imageStorage;
- public PostCommentService(PostRepository p,PostCommentRepository c,CommentReactionRepository cr,ConfirmedUser cu,CurrentUserProvider cur,ApplicationEventPublisher e,ImageStorageService img){
-  posts=p;comments=c;commentReactions=cr;confirmedUser=cu;currentUser=cur;events=e;imageStorage=img;}
+ private final DistributedCache cache;
+ public PostCommentService(PostRepository p,PostCommentRepository c,CommentReactionRepository cr,ConfirmedUser cu,CurrentUserProvider cur,ApplicationEventPublisher e,ImageStorageService img,DistributedCache cache){
+  posts=p;comments=c;commentReactions=cr;confirmedUser=cu;currentUser=cur;events=e;imageStorage=img;this.cache=cache;}
  private Post post(Long id){return posts.findById(id).orElseThrow(()->InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada..."));}
  private PostComment comment(Long postId,Long id){return comments.findByIdAndPostId(id,postId).orElseThrow(()->InteractionException.notFound("COMMENT_NOT_FOUND","Comentário não encontrado."));}
  private String clean(String content,boolean imageOnlyAllowed){
@@ -126,6 +128,8 @@ public class PostCommentService {
   comment.setPath(parent==null?segment:parent.getPath()+"."+segment);
   comments.saveAndFlush(comment);
   posts.addCommentCount(postId,1);
+  // Contador exibido no feed público mudou: invalida a página base.
+  cache.evictByPrefix("content:feed:public:");
   events.publishEvent(new PostCommentedEvent(postId,comment.getId(),author.getId(),post.getAuthor().getId(),parentAuthorId));
   return toDto(comment,0,null,List.of());
  }
@@ -150,6 +154,7 @@ public class PostCommentService {
   comment.setDeletedAt(Instant.now()); comment.setContent(""); comment.setImageUrl(null);
   comments.saveAndFlush(comment);
   posts.addCommentCount(postId,-1);
+  cache.evictByPrefix("content:feed:public:");
  }
  private ReactionType parseType(String type){
   if(type==null||type.isBlank()) return ReactionType.LIGHTNING;

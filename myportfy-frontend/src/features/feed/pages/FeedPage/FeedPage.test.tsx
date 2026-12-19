@@ -118,6 +118,26 @@ describe("FeedPage - filtro por tema", () => {
     expect(screen.getAllByText("Ver portfólio").length).toBeGreaterThan(0);
   });
 
+  it("visitante sem login lê o feed e é convidado a entrar", async () => {
+    renderWithProviders(
+      <>{seedAuth({ ...authValue, user: null, authenticated: false })}
+        <ToastProvider>
+          <FeedPage />
+        </ToastProvider>
+      </>,
+      "/feed",
+    );
+
+    expect(await screen.findByText("Meu projeto em React")).toBeInTheDocument();
+    expect(screen.getByLabelText("Visitante")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Entrar para interagir" }),
+    ).toHaveAttribute("href", "/signin");
+    expect(
+      screen.queryByRole("link", { name: "Editar portfólio" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("403 ao carregar o feed nao desloga (#50)", async () => {
     vi.mocked(getAllPosts).mockRejectedValue({
       isAxiosError: true,

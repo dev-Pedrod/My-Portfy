@@ -8,6 +8,16 @@ import { theme } from "../shared/ui/styles/theme";
 import { getCurrentUser } from "../features/profile/api/user";
 import { MyRoutes } from ".";
 
+vi.mock("../features/feed/api/posts", () => ({
+  getAllPosts: vi.fn(async () => ({ content: [], totalElements: 0 })),
+  getPostById: vi.fn(),
+  deletePost: vi.fn(),
+  deletePostImage: vi.fn(),
+  uploadPostImage: vi.fn(),
+  createPost: vi.fn(),
+  updatePost: vi.fn(),
+}));
+
 vi.mock("../features/profile/api/user", () => ({
   getCurrentUser: vi.fn(),
   updateCurrentUser: vi.fn(),
@@ -51,11 +61,17 @@ describe("rotas da conta e guarda da comunidade", () => {
     });
   });
 
-  it("/feed deslogado vai ao login com aviso da comunidade", async () => {
+  it("/feed deslogado abre o feed público sem ir ao login", async () => {
     renderAt("/feed");
     expect(
-      await screen.findByText("Faça login para acessar a comunidade."),
+      await screen.findByText("Comunidade MyPortfy"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Entrar para interagir" }),
+    ).toHaveAttribute("href", "/signin");
+    expect(
+      screen.queryByText("Faça login para acessar a comunidade."),
+    ).not.toBeInTheDocument();
   });
 
   it("/profile logado abre a página de Perfil, não o portfólio público", async () => {
