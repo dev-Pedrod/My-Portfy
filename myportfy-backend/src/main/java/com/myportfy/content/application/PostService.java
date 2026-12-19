@@ -109,7 +109,20 @@ public class PostService {
             // Inicializa as categorias da página (evita N+1/lazy fora da tx).
             postRepository.findAllPosts(posts.stream().collect(Collectors.toList()));
         }
-        return posts.map(PostMapper::toDto);
+        // Autores da página em 1 query de projeção (sem select por autor,
+        // independente de quantos autores distintos a página tem). A
+        // página base continua sem reactedByMe: é o que vai ao cache.
+        java.util.Map<Long, com.myportfy.identity.api.UserGetDto> authors =
+                userService.authorProjections(posts.stream()
+                        .map(PostService::authorId)
+                        .filter(java.util.Objects::nonNull)
+                        .collect(Collectors.toSet()));
+        return posts.map(post ->
+                PostMapper.toDto(post, authors.get(authorId(post))));
+    }
+
+    private static Long authorId(Post post) {
+        return post.getAuthor() == null ? null : post.getAuthor().getId();
     }
 
     /**
@@ -311,7 +324,7 @@ public class PostService {
     @Transactional(readOnly = true)
     public List<PostGetDto> findMine(String search) {
         String term = search == null ? "" : search.trim().toLowerCase();
-        return postRepository.findByAuthor(currentUser.id()).stream()
+        List<Post> mine = postRepository.findByAuthor(currentUser.id()).stream()
                 .filter(post -> term.isEmpty()
                         || (post.getTitle() != null && post.getTitle().toLowerCase().contains(term))
                         || (post.getContent() != null && post.getContent().toLowerCase().contains(term))
@@ -319,41 +332,60 @@ public class PostService {
                 .sorted(java.util.Comparator.comparing(
                         com.myportfy.shared.domain.DomainEntity::getCreatedAt,
                         java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())).reversed())
-                .map(PostMapper::toDto)
+                .toList();
+        return toDtos(mine);
+    }
+
+    /**
+     * Lista de posts -> DTOs sem N+1: categorias inicializadas em lote e
+     * autores buscados numa projeção só, igual ao feed.
+     */
+    private List<PostGetDto> toDtos(List<Post> posts) {
+        if (posts.isEmpty()) {
+            return List.of();
+        }
+        postRepository.findAllPosts(posts);
+        java.util.Map<Long, com.myportfy.identity.api.UserGetDto> authors =
+                userService.authorProjections(posts.stream()
+                        .map(PostService::authorId)
+                        .filter(java.util.Objects::nonNull)
+                        .collect(Collectors.toSet()));
+        return posts.stream()
+                .map(post -> PostMapper.toDto(post, authors.get(authorId(post))))
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<Post> findByTitle(String title) {
+    public List<PostGetDto> findByTitle(String title) {
         List<Post> object = postRepository.findByTitleContainingIgnoreCase(title);
         log.info("Fetching post by title: {}", title);
         if (object.isEmpty()) {
             log.error("Post with title: {} not found", title);
             throw new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE);
         }
-        return object;
+        return toDtos(object);
     }
 
     @Transactional(readOnly = true)
-    public List<Post> findByAuthor(Long idAuthor) {
+    public List<PostGetDto> findByAuthor(Long idAuthor) {
         List<Post> object = postRepository.findByAuthor(idAuthor);
         log.info("Fetching post by author id: {}", idAuthor);
         if (object.isEmpty()) {
             log.error("Post with author id: {} not found", idAuthor);
             throw new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE);
         }
-        return object;
+        return toDtos(object);
     }
 
     @Transactional(readOnly = true)
-    public List<Post> findByContent(String content) {
+    public List<PostGetDto> findByContent(String content) {
         List<Post> object = postRepository.findByContentContainingIgnoreCase(content);
         log.info("Fetching post by content: {}", content);
         if (object.isEmpty()) {
             log.error("Post with content: {} not found", content);
             throw new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE);
         }
-        return object;
+        return toDtos(object);
     }
 
     @Transactional

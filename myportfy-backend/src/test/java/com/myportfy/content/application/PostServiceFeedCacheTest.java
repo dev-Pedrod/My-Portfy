@@ -7,7 +7,9 @@ import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
 import com.myportfy.identity.api.CurrentUserProvider;
+import com.myportfy.identity.api.UserGetDto;
 import com.myportfy.identity.application.UserService;
+import com.myportfy.identity.domain.User;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.shared.infrastructure.cache.DistributedCache;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,6 +50,10 @@ class PostServiceFeedCacheTest {
         post.setTitle("Post");
         post.setContent("Conteudo");
         post.setReactionCount(1);
+        User author = new User();
+        author.setId(9L);
+        author.setUsername("autor");
+        post.setAuthor(author);
         Pageable pageable = PageRequest.of(0, 20);
         when(postRepository.findAll(any(Specification.class), eq(pageable)))
                 .thenReturn(new PageImpl<>(List.of(post), pageable, 1));
@@ -66,8 +72,14 @@ class PostServiceFeedCacheTest {
                     return stored.get();
                 });
 
+        UserService userService = mock(UserService.class);
+        UserGetDto authorDto = new UserGetDto();
+        authorDto.setId(9L);
+        authorDto.setUsername("autor");
+        when(userService.authorProjections(anyCollection()))
+                .thenReturn(java.util.Map.of(9L, authorDto));
         service = new PostService(postRepository, reactionRepository,
-                mock(UserService.class), mock(CategoryService.class),
+                userService, mock(CategoryService.class),
                 mock(ImageStorageService.class), currentUser, cache);
     }
 

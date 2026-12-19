@@ -27,7 +27,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import com.myportfy.identity.api.CurrentUserProvider;
 import com.myportfy.shared.infrastructure.cache.DistributedCache;
-import java.time.Duration;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -116,15 +115,23 @@ public class UserService implements org.springframework.security.core.userdetail
     }
 
 
-    /** Projeção pública do autor (nome/avatar), cacheada por 10 min. */
+    /**
+     * Projeções públicas dos autores de uma página, em 1 query (sem N+1
+     * de autor nas listagens). Substitui a antiga projeção singular
+     * cacheada, que nunca era chamada.
+     */
     @Transactional(readOnly = true)
-    public UserGetDto authorProjection(Long userId) {
-        return cache.getOrLoad("identity:author:" + userId, Duration.ofMinutes(10),
-                UserGetDto.class, () -> UserMapper.toDto(findById(userId)));
+    public java.util.Map<Long, UserGetDto> authorProjections(
+            java.util.Collection<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return java.util.Map.of();
+        }
+        return userRepository.findAuthorProjections(userIds).stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        UserGetDto::getId, dto -> dto));
     }
 
     private void evictAuthor(User user) {
-        cache.evict("identity:author:" + user.getId());
         cache.evictByPrefix("content:feed:public:");
         // O portfólio público exibe nome/foto do dono: sem invalidar,
         // a foto antiga ficaria até o TTL de 10 min expirar.
