@@ -1,0 +1,27 @@
+package com.myportfy.media.api;
+
+import com.myportfy.shared.api.DtoDomain;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
+@Getter
+@Setter
+@NoArgsConstructor
+public class EmailDto extends DtoDomain {
+
+    @Email(message = "deve ser um endereço de e-mail bem formado.")
+    private String emailTo;
+
+    @NotNull(message = "O assunto não pode ser vazio.")
+    @NotBlank(message = "O assunto não pode ser em branco.")
+    private String subject;
+
+    @NotNull(message = "O conteúdo não pode ser vazio")
+    @NotBlank(message = "O conteúdo não pode ser em branco")
+    private String content;
+}

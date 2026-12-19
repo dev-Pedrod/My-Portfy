@@ -1,0 +1,213 @@
+package com.myportfy.shared.infrastructure.cache;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
+import org.springframework.data.redis.connection.lettuce.LettuceClientConfiguration;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.net.URI;
+import java.time.Duration;
+import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
+
+/**
+ * Cache-aside distribuído sobre Redis, opcional e tolerante a falha:
+ * sem REDIS_URL, ou com o Redis fora do ar, toda leitura cai para o
+ * fornecedor (banco) e nada quebra. Timeout curto para o cache nunca
+ * segurar a requisição, jitter no TTL contra expiração em massa e
+ * contadores de hit/miss para acompanhar a efetividade.
+ *
+ * Só entra aqui dado público/compartilhável — nunca dado personalizado,
+ * token ou dado sensível.
+ */
+@Component
+public class DistributedCache {
+
+    private static final Logger log = LoggerFactory.getLogger(DistributedCache.class);
+
+    private final StringRedisTemplate redis;
+    private final ObjectMapper mapper;
+    private final AtomicLong hits = new AtomicLong();
+    private final AtomicLong misses = new AtomicLong();
+    private final AtomicLong errors = new AtomicLong();
+
+    @Autowired
+    public DistributedCache(CacheProperties properties, ObjectMapper mapper) {
+        this.mapper = mapper;
+        this.redis = properties.enabled() ? connect(properties.redisUrl()) : null;
+        if (this.redis == null) {
+            log.info("Cache distribuído desativado (REDIS_URL vazia); leituras vão direto ao banco.");
+        }
+    }
+
+    /** Construtor para teste, com template já montado (ou null = desativado). */
+    DistributedCache(StringRedisTemplate redis, ObjectMapper mapper) {
+        this.redis = redis;
+        this.mapper = mapper;
+    }
+
+    public boolean enabled() {
+        return redis != null;
+    }
+
+    public long hits() {
+        return hits.get();
+    }
+
+    public long misses() {
+        return misses.get();
+    }
+
+    public long errors() {
+        return errors.get();
+    }
+
+    /**
+     * Lê do cache; em miss (ou qualquer falha do Redis) executa o
+     * fornecedor, grava com TTL + jitter e devolve o valor.
+     */
+    public <T> T getOrLoad(String key, Duration ttl, Class<T> type, Supplier<T> loader) {
+        Optional<T> cached = get(key, type);
+        if (cached.isPresent()) {
+            return cached.get();
+        }
+        T value = loader.get();
+        if (value != null) {
+            put(key, value, ttl);
+        }
+        return value;
+    }
+
+    public <T> T getOrLoad(String key, Duration ttl, TypeReference<T> type, Supplier<T> loader) {
+        if (redis != null) {
+            try {
+                String json = redis.opsForValue().get(key);
+                if (json != null) {
+                    hits.incrementAndGet();
+                    return mapper.readValue(json, type);
+                }
+                misses.incrementAndGet();
+            } catch (Exception e) {
+                onError("leitura", key, e);
+            }
+        }
+        T value = loader.get();
+        if (value != null) {
+            put(key, value, ttl);
+        }
+        return value;
+    }
+
+    public <T> Optional<T> get(String key, Class<T> type) {
+        if (redis == null) {
+            return Optional.empty();
+        }
+        try {
+            String json = redis.opsForValue().get(key);
+            if (json == null) {
+                misses.incrementAndGet();
+                return Optional.empty();
+            }
+            hits.incrementAndGet();
+            return Optional.ofNullable(mapper.readValue(json, type));
+        } catch (Exception e) {
+            onError("leitura", key, e);
+            return Optional.empty();
+        }
+    }
+
+    public void put(String key, Object value, Duration ttl) {
+        if (redis == null) {
+            return;
+        }
+        try {
+            // Jitter de até 10% do TTL: chaves gravadas juntas não expiram juntas.
+            long jitterMs = ThreadLocalRandom.current().nextLong(Math.max(1, ttl.toMillis() / 10));
+            redis.opsForValue().set(key, mapper.writeValueAsString(value),
+                    ttl.plusMillis(jitterMs));
+        } catch (Exception e) {
+            onError("escrita", key, e);
+        }
+    }
+
+    public void evict(String... keys) {
+        if (redis == null) {
+            return;
+        }
+        try {
+            for (String key : keys) {
+                redis.delete(key);
+            }
+        } catch (Exception e) {
+            onError("invalidação", String.join(",", keys), e);
+        }
+    }
+
+    /** Invalida por prefixo (ex.: todas as páginas do feed público). */
+    public void evictByPrefix(String prefix) {
+        if (redis == null) {
+            return;
+        }
+        try {
+            var keys = redis.keys(prefix + "*");
+            if (keys != null && !keys.isEmpty()) {
+                redis.delete(keys);
+            }
+        } catch (Exception e) {
+            onError("invalidação por prefixo", prefix, e);
+        }
+    }
+
+    private void onError(String operation, String key, Exception e) {
+        errors.incrementAndGet();
+        log.warn("Cache distribuído falhou na {} da chave {} ({}); seguindo sem cache.",
+                operation, key, e.getMessage());
+    }
+
+    private StringRedisTemplate connect(String redisUrl) {
+        try {
+            URI uri = URI.create(redisUrl.trim());
+            RedisStandaloneConfiguration config = new RedisStandaloneConfiguration();
+            config.setHostName(uri.getHost());
+            config.setPort(uri.getPort() > 0 ? uri.getPort() : 6379);
+            if (uri.getUserInfo() != null) {
+                String[] parts = uri.getUserInfo().split(":", 2);
+                if (parts.length == 2) {
+                    config.setUsername(parts[0]);
+                    config.setPassword(parts[1]);
+                } else {
+                    config.setPassword(parts[0]);
+                }
+            }
+            if (uri.getPath() != null && uri.getPath().length() > 1) {
+                config.setDatabase(Integer.parseInt(uri.getPath().substring(1)));
+            }
+            LettuceClientConfiguration.LettuceClientConfigurationBuilder client =
+                    LettuceClientConfiguration.builder()
+                            .commandTimeout(Duration.ofMillis(300))
+                            .shutdownTimeout(Duration.ofMillis(100));
+            if ("rediss".equalsIgnoreCase(uri.getScheme())) {
+                client.useSsl();
+            }
+            LettuceConnectionFactory factory =
+                    new LettuceConnectionFactory(config, client.build());
+            factory.afterPropertiesSet();
+            StringRedisTemplate template = new StringRedisTemplate(factory);
+            template.afterPropertiesSet();
+            log.info("Cache distribuído ativo em {}:{}.", config.getHostName(), config.getPort());
+            return template;
+        } catch (Exception e) {
+            log.warn("REDIS_URL inválida ou Redis inacessível na inicialização ({}); "
+                    + "seguindo sem cache.", e.getMessage());
+            return null;
+        }
+    }
+}

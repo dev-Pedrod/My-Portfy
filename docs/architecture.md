@@ -1,4 +1,47 @@
-# Arquitetura — provedores plug-and-play
+# Arquitetura — monolito modular
+
+O backend é um **monolito modular por bounded context**: um deploy só,
+fronteiras claras entre módulos, preparando extração futura sem
+reescrita.
+
+| Módulo | Responsabilidade |
+|---|---|
+| `identity` | usuários, login, JWT, confirmação/reset |
+| `portfolio` | templates, seções, personalização, página pública |
+| `content` | posts, categorias, feed |
+| `engagement` | reações, comentários, contadores, ranking |
+| `notification` | sino, agrupamento, e-mail após 1h |
+| `media` | upload, validação, provedores de imagem/e-mail |
+| `shared` | kernel fino: erros/códigos, paginação, cache |
+
+Cada módulo tem `api/` (controllers, DTOs, mappers), `application/`
+(casos de uso como classe concreta, sem `Service`/`ServiceImpl` e sem
+interface de uma implementação só), `domain/` (entidades e eventos) e
+`infrastructure/` (repositories, adapters, provedores). Interface só
+onde há variação real: os provedores plug-and-play abaixo. As
+fronteiras são garantidas por `ModularArchitectureTest` (ArchUnit) no
+CI: domain não depende das outras camadas, api não depende de
+infrastructure e shared não depende de nenhum módulo.
+
+## Cache distribuído (Redis)
+
+Cache-aside opcional via `REDIS_URL` (`redis://` ou `rediss://`).
+Sem a variável — ou com o Redis fora do ar — a aplicação lê direto do
+banco e nada quebra (timeout curto, fallback em toda operação).
+Só dado público/compartilhável entra no cache:
+
+| Consulta | Chave | TTL | Invalidação |
+|---|---|---|---|
+| Portfólio público | `portfolio:public:{username}` | 10 min | salvar portfólio |
+| Categorias | `content:categories:*` | 1 h | escrita de categoria |
+| Feed público (anônimo, 1ª página) | `content:feed:public:*` | 60 s | escrita de post/perfil |
+| Projeção de autor | `identity:author:{userId}` | 10 min | editar perfil/foto |
+
+TTL com jitter de até 10% contra expiração em massa; contadores de
+hit/miss/erro em `DistributedCache`. Feed de usuário logado nunca usa
+esse cache (`reactedByMe` é personalizado).
+
+## Provedores plug-and-play
 
 Serviços externos intercambiáveis (armazenamento de imagens e envio de
 e-mail) seguem o mesmo padrão: **Strategy + registro por beans do
@@ -11,19 +54,19 @@ nenhum `if` novo, nenhuma alteração no seletor ou no domínio
 ## Imagens
 
 ```
-PostServiceImpl / UserServiceImpl
+PostService / UserService
         │  injeta
         ▼
-IImageStorageService            (contrato do domínio)
+ImageStorageService             (seletor do módulo media)
         ▲
-ImageStorageServiceImpl         (seletor @Primary: ordena por
+                               (ordena por
         │                        priority(), usa o 1º configurado)
         │  List<ImageStorageProvider>  ← Spring injeta todos os beans
         ├── CloudinaryImageStorageProvider   priority 10
         └── S3ImageStorageProvider           priority 20
 ```
 
-- `ImageStorageProvider` (`services/storage/`): `name()`,
+- `ImageStorageProvider` (`media/infrastructure/storage/`): `name()`,
   `priority()`, `isConfigured()`, `owns(urlOrKey)`, `uploadFile(...)`,
   `deletePicture(...)`.
 - Upload vai para o primeiro provedor configurado na ordem de
@@ -41,7 +84,7 @@ ImageStorageServiceImpl         (seletor @Primary: ordena por
 
 ### Adicionar um provedor de imagens
 
-1. Crie `services/storage/<Nome>ImageStorageProvider.java` com
+1. Crie `media/infrastructure/storage/<Nome>ImageStorageProvider.java` com
    `@Component` implementando `ImageStorageProvider`.
 2. Escolha uma `priority()` na faixa espaçada (10, 20, 30...; um
    provedor entre Cloudinary e S3 usaria 15).
@@ -55,7 +98,7 @@ ImageStorageServiceImpl         (seletor @Primary: ordena por
 ## E-mail
 
 ```
-EmailServiceImpl                (domínio: tokens, templates, status;
+EmailService                (domínio: tokens, templates, status;
         │                        só orquestra a entrega)
         │  List<EmailProvider>  ← Spring injeta todos os beans
         ├── BrevoEmailProvider    priority 10
@@ -63,7 +106,7 @@ EmailServiceImpl                (domínio: tokens, templates, status;
         └── SmtpEmailProvider     priority 30 (fallback final)
 ```
 
-- `EmailProvider` (`services/email/`): `name()`, `priority()`,
+- `EmailProvider` (`media/infrastructure/`): `name()`, `priority()`,
   `isConfigured()`, `canDeliverToAnyRecipient()`,
   `send(EmailMessage)`.
 - Entrega vai para o primeiro provedor configurado (Brevo > Resend >
@@ -82,7 +125,7 @@ EmailServiceImpl                (domínio: tokens, templates, status;
 
 ### Adicionar um provedor de e-mail
 
-1. Crie `services/email/<Nome>EmailProvider.java` com `@Component`
+1. Crie `media/infrastructure/<Nome>EmailProvider.java` com `@Component`
    implementando `EmailProvider`.
 2. Escolha uma `priority()` na faixa espaçada (antes do Brevo: 5;
    entre Brevo e Resend: 15; antes do SMTP: 25).
@@ -95,7 +138,7 @@ EmailServiceImpl                (domínio: tokens, templates, status;
    `EmailMessage.replyTo()` para o autor original de e-mails
    privados, quando o provedor só aceita remetente verificado.
 6. Escreva o teste do provedor — a seleção já tem teste provando que
-   um provedor novo entra sem alterar o `EmailServiceImpl`.
+   um provedor novo entra sem alterar o `EmailService`.
 
 ## O que não virou provedor (de propósito)
 
@@ -120,7 +163,7 @@ controllers (HTTP, validação de entrada, DTO)
     │  mappers/ (conversão explícita entidade ↔ DTO)
 services (regras de negócio; interfaces só com operações reais)
     ├── domain/events + listeners (efeitos colaterais desacoplados)
-    ├── services/storage|email (ports & adapters plug-and-play)
+    ├── media/infrastructure/|email (ports & adapters plug-and-play)
     └── repositories (Spring Data; Specification no feed)
 config/properties (configuração tipada) · security (usuário atual)
 ```
@@ -134,7 +177,7 @@ Padrões aplicados e onde:
 - **Domain Events**: `UserRegisteredEvent` — cadastro publica o fato,
   `UserRegisteredEmailListener` envia a confirmação. Quebrou o ciclo
   UserService ↔ EmailService (antes resolvido com `@Lazy`).
-- **Specification**: filtros combináveis do feed (`PostServiceImpl`).
+- **Specification**: filtros combináveis do feed (`PostService`).
 - **Builder**: DTO de erro (`Response.builder()`) e requests do SDK S3.
 - **Injeção por construtor** em tudo (sem field injection): dependência
   explícita, `final`, testável sem reflexão.
@@ -162,7 +205,7 @@ Padrões aplicados e onde:
 - **Result/Either** no lugar de exceções: o fluxo já é exception-driven
   de ponta a ponta (handler global + códigos estáveis); misturar os
   dois estilos piora a consistência.
-- **Factory** para services/entidades: Spring já é o container;
+- **Factory** para media/infrastructure/: Spring já é o container;
   criação de objetos é trivial (`new` + mappers).
 - **CQRS/Event Sourcing/Outbox**: sem necessidade de escala/auditoria
   que justifique; eventos de domínio síncronos bastam hoje. Se o

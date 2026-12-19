@@ -1,0 +1,318 @@
+package com.myportfy.portfolio.application;
+
+import com.myportfy.identity.api.CurrentUserProvider;
+import com.myportfy.shared.infrastructure.cache.DistributedCache;
+import java.time.Duration;
+
+import com.myportfy.portfolio.domain.PortfolioItem;
+import com.myportfy.portfolio.domain.PortfolioSection;
+import com.myportfy.portfolio.domain.Template;
+import com.myportfy.identity.domain.User;
+import com.myportfy.portfolio.domain.SectionType;
+import com.myportfy.shared.api.DtoDomain;
+import com.myportfy.portfolio.domain.NavbarDto;
+import com.myportfy.portfolio.api.PortfolioDto;
+import com.myportfy.portfolio.api.PortfolioItemDto;
+import com.myportfy.portfolio.api.PortfolioSectionDto;
+import com.myportfy.portfolio.infrastructure.TemplateRepository;
+import com.myportfy.identity.infrastructure.UserRepository;
+import com.myportfy.identity.application.UserService;
+import com.myportfy.shared.domain.AuthorizationException;
+import com.myportfy.shared.domain.ObjectNotFoundException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+import static java.time.LocalDateTime.now;
+
+@Service
+@Slf4j
+public class TemplateService {
+
+    private final TemplateRepository templateRepository;
+    private final UserService userService;
+    private final UserRepository userRepository;
+
+    private final CurrentUserProvider currentUser;
+    private final DistributedCache cache;
+
+    public TemplateService(TemplateRepository templateRepository, UserService userService, UserRepository userRepository, CurrentUserProvider currentUser, DistributedCache cache) {
+        this.cache = cache;
+        this.currentUser = currentUser;
+        this.templateRepository = templateRepository;
+        this.userService = userService;
+        this.userRepository = userRepository;
+    }
+
+
+
+    @Transactional(readOnly = true)
+    public Template findById(Long id) {
+        return templateRepository.findById(id)
+                .orElseThrow(() -> new ObjectNotFoundException("Portfólio não encontrado."));
+    }
+
+    @Transactional
+    public boolean create(Template object) {
+        object.setOwner(userService.findById(currentUser.id()));
+        templateRepository.save(object);
+        return true;
+    }
+
+
+
+
+
+    @Transactional
+    public void saveNavbar(NavbarDto navbar) {
+        Template template = getOrCreateTemplate(currentUser());
+        template.setNavbar(navbar);
+        template.setUpdatedAt(now());
+        templateRepository.save(template);
+    }
+
+    @Transactional
+    public PortfolioDto getOrCreateMine() {
+        return toDto(getOrCreateTemplate(currentUser()));
+    }
+
+    @Transactional
+    public PortfolioDto saveMine(PortfolioDto portfolio) {
+        // O dono vem sempre da sessão: o corpo da requisição nunca escolhe
+        // de quem é o portfólio, então um usuário não altera o de outro.
+        Template template = getOrCreateTemplate(currentUser());
+        applyContent(template, portfolio);
+        template.setUpdatedAt(now());
+        PortfolioDto saved = toDto(templateRepository.save(template));
+        cache.evict(publicKey(saved.getUsername()));
+        return saved;
+    }
+
+    private static String publicKey(String username) {
+        return "portfolio:public:" + username.toLowerCase();
+    }
+
+    @Transactional
+    public PortfolioDto getByUsername(String username) {
+        return cache.getOrLoad(publicKey(username), Duration.ofMinutes(10), PortfolioDto.class,
+                () -> loadByUsername(username));
+    }
+
+    private PortfolioDto loadByUsername(String username) {
+        // Usuario existente sempre tem portfolio publico: quem nunca abriu
+        // o editor recebe o padrao (criado nesta primeira leitura).
+        // 404 apenas para username inexistente.
+        User owner = userRepository.findByUsernameIgnoreCase(username);
+        if (owner == null) {
+            throw new ObjectNotFoundException("Portfólio não encontrado.");
+        }
+        return toDto(getOrCreateTemplate(owner));
+    }
+
+    private User currentUser() {
+        if (currentUser.principal() == null) {
+            throw new AuthorizationException("Usuário não autenticado.");
+        }
+        return userService.findById(currentUser.id());
+    }
+
+    private Template getOrCreateTemplate(User owner) {
+        return templateRepository.findByOwnerId(owner.getId())
+                .map(template -> {
+                    // Template antigo (só navbar, sem conteúdo): completa com o
+                    // padrão. Seções vazias com displayName são escolha do
+                    // usuário e nunca devem sobrescrever conteúdo/tema salvos.
+                    if (template.getDisplayName() == null) {
+                        applyDefaults(template, owner);
+                        template.setUpdatedAt(now());
+                        return templateRepository.save(template);
+                    }
+                    return template;
+                })
+                .orElseGet(() -> {
+                    Template template = new Template();
+                    template.setOwner(owner);
+                    applyDefaults(template, owner);
+                    log.info("Creating default portfolio for user {}", owner.getUsername());
+                    return templateRepository.save(template);
+                });
+    }
+
+    private void applyContent(Template template, PortfolioDto dto) {
+        template.setDisplayName(dto.getDisplayName());
+        template.setHeadline(dto.getHeadline());
+        template.setBio(dto.getBio());
+        template.setPhotoUrl(dto.getPhotoUrl());
+        template.setAccentColor(dto.getAccentColor() != null ? dto.getAccentColor() : "#5CEBAE");
+        template.setHeadingFont(dto.getHeadingFont() != null ? dto.getHeadingFont() : "Montserrat");
+        template.setBodyFont(dto.getBodyFont() != null ? dto.getBodyFont() : "Open Sans");
+        template.setBackgroundColor(blankToNull(dto.getBackgroundColor()));
+        template.setTextColor(blankToNull(dto.getTextColor()));
+        template.setHeadingColor(blankToNull(dto.getHeadingColor()));
+        template.setButtonColor(blankToNull(dto.getButtonColor()));
+        template.setButtonTextColor(blankToNull(dto.getButtonTextColor()));
+        template.setLogoColor(blankToNull(dto.getLogoColor()));
+        template.setLogoText(blankToNull(dto.getLogoText()));
+        template.setCtaText(blankToNull(dto.getCtaText()));
+        template.setShowNavbar(dto.getShowNavbar());
+        template.setHeroAlignment(blankToNull(dto.getHeroAlignment()));
+        template.setContainerWidth(blankToNull(dto.getContainerWidth()));
+        template.setSectionSpacing(blankToNull(dto.getSectionSpacing()));
+        template.setBorderRadius(blankToNull(dto.getBorderRadius()));
+        template.setButtonStyle(blankToNull(dto.getButtonStyle()));
+
+        List<PortfolioSectionDto> sectionDtos =
+                dto.getSections() != null ? dto.getSections() : List.of();
+        List<PortfolioSection> sections = new ArrayList<>();
+        for (int i = 0; i < sectionDtos.size(); i++) {
+            PortfolioSectionDto sectionDto = sectionDtos.get(i);
+            PortfolioSection section = new PortfolioSection(
+                    sectionDto.getType(),
+                    sectionDto.getTitle(),
+                    sectionDto.getText(),
+                    sectionDto.getVisible() == null || sectionDto.getVisible(),
+                    sectionDto.getSortOrder() != null ? sectionDto.getSortOrder() : i);
+            section.setTemplate(template);
+            List<PortfolioItemDto> itemDtos =
+                    sectionDto.getItems() != null ? sectionDto.getItems() : List.of();
+            for (int j = 0; j < itemDtos.size(); j++) {
+                PortfolioItemDto itemDto = itemDtos.get(j);
+                section.getItems().add(new PortfolioItem(
+                        itemDto.getTitle(),
+                        itemDto.getSubtitle(),
+                        itemDto.getDescription(),
+                        itemDto.getImageUrl(),
+                        itemDto.getLinkUrl(),
+                        itemDto.getSortOrder() != null ? itemDto.getSortOrder() : j));
+            }
+            sections.add(section);
+        }
+        template.getSections().clear();
+        template.getSections().addAll(sections);
+    }
+
+    /** Conteúdo de exemplo genérico, a partir dos dados do próprio usuário. */
+    private void applyDefaults(Template template, User owner) {
+        String name = owner.getFullName() != null && !owner.getFullName().isBlank()
+                ? owner.getFullName()
+                : owner.getUsername();
+        String firstName = name != null ? name.split(" ")[0] : "você";
+
+        template.setDisplayName(name);
+        template.setHeadline("Olá, eu sou " + firstName + " — crio experiências digitais para a sua marca.");
+        template.setBio("Profissional apaixonado por produtos de ponta a ponta: "
+                + "sistemas sociais e técnicos sustentáveis e escaláveis, que geram impacto de verdade.");
+        template.setPhotoUrl(owner.getProfilePictureURL());
+        template.setAccentColor("#5CEBAE");
+        template.setHeadingFont("Montserrat");
+        template.setBodyFont("Open Sans");
+
+        List<PortfolioSection> sections = new ArrayList<>();
+        sections.add(section(template, SectionType.HERO, "Início",
+                "Bem-vindo ao meu portfólio.", 0, List.of()));
+        sections.add(section(template, SectionType.ABOUT, "Sobre mim",
+                "Trabalho na interseção entre design e tecnologia, transformando "
+                        + "ideias em experiências digitais claras, acessíveis e bonitas — "
+                        + "do primeiro rascunho à entrega final.", 1, List.of()));
+        sections.add(section(template, SectionType.PROJECTS, "Projetos em destaque", null, 2, List.of(
+                item("Portfólio interativo", null,
+                        "Site pessoal com animações suaves e foco em conversão.", 0),
+                item("Dashboard de dados", null,
+                        "Visualização clara de métricas para equipes de produto.", 1),
+                item("Design system", null,
+                        "Componentes acessíveis e consistentes para toda a marca.", 2))));
+        sections.add(section(template, SectionType.SKILLS, "Habilidades", null, 3, List.of(
+                item("React", null, null, 0),
+                item("TypeScript", null, null, 1),
+                item("UI Design", null, null, 2),
+                item("Acessibilidade", null, null, 3),
+                item("Design System", null, null, 4),
+                item("Prototipação", null, null, 5))));
+        sections.add(section(template, SectionType.EXPERIENCE, "Experiência", null, 4, List.of(
+                item("Desenvolvedor(a) front-end", "2023 — hoje",
+                        "Construção de interfaces web com React e TypeScript.", 0),
+                item("Designer de produto", "2021 — 2023",
+                        "Pesquisa, prototipação e testes de usabilidade.", 1))));
+        sections.add(section(template, SectionType.CONTACT, "Vamos trabalhar juntos?",
+                "Tem um projeto em mente ou quer trocar uma ideia sobre design e "
+                        + "tecnologia? Me chama!", 5, List.of()));
+
+        template.getSections().clear();
+        template.getSections().addAll(sections);
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private PortfolioSection section(Template template, SectionType type, String title,
+                                     String text, int sortOrder, List<PortfolioItem> items) {
+        PortfolioSection section = new PortfolioSection(type, title, text, true, sortOrder);
+        section.setTemplate(template);
+        section.getItems().addAll(items);
+        return section;
+    }
+
+    private PortfolioItem item(String title, String subtitle, String description, int sortOrder) {
+        return new PortfolioItem(title, subtitle, description, null, null, sortOrder);
+    }
+
+    private PortfolioDto toDto(Template template) {
+        List<PortfolioSectionDto> sections = template.getSections().stream()
+                .sorted(Comparator.comparing(
+                        PortfolioSection::getSortOrder,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(section -> new PortfolioSectionDto(
+                        section.getId(),
+                        section.getType(),
+                        section.getTitle(),
+                        section.getText(),
+                        section.getVisible() == null || section.getVisible(),
+                        section.getSortOrder(),
+                        section.getItems().stream()
+                                .sorted(Comparator.comparing(
+                                        PortfolioItem::getSortOrder,
+                                        Comparator.nullsLast(Comparator.naturalOrder())))
+                                .map(item -> new PortfolioItemDto(
+                                        item.getTitle(),
+                                        item.getSubtitle(),
+                                        item.getDescription(),
+                                        item.getImageUrl(),
+                                        item.getLinkUrl(),
+                                        item.getSortOrder()))
+                                .toList()))
+                .toList();
+
+        return new PortfolioDto(
+                template.getId(),
+                template.getOwner() != null ? template.getOwner().getUsername() : null,
+                template.getDisplayName(),
+                template.getHeadline(),
+                template.getBio(),
+                template.getPhotoUrl(),
+                template.getAccentColor(),
+                template.getHeadingFont(),
+                template.getBodyFont(),
+                template.getBackgroundColor(),
+                template.getTextColor(),
+                template.getHeadingColor(),
+                template.getButtonColor(),
+                template.getButtonTextColor(),
+                template.getLogoColor(),
+                template.getLogoText(),
+                template.getCtaText(),
+                template.getShowNavbar(),
+                template.getHeroAlignment(),
+                template.getContainerWidth(),
+                template.getSectionSpacing(),
+                template.getBorderRadius(),
+                template.getButtonStyle(),
+                sections);
+    }
+}

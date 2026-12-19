@@ -1,0 +1,39 @@
+package com.myportfy.content.domain;
+import com.myportfy.identity.domain.User;
+import com.myportfy.shared.domain.DomainEntity;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import jakarta.persistence.*;
+import java.util.HashSet;
+import java.util.Set;
+
+import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
+
+@Setter @Getter
+@Entity(name = "_post")
+@NoArgsConstructor
+@AllArgsConstructor
+@JsonInclude(NON_NULL)
+public class Post extends DomainEntity{
+
+    private String title;
+    @Column(columnDefinition = "TEXT")
+    private String content;
+    private String description;
+    @ManyToOne
+    @JoinColumn(name = "User_id")
+    private User author;
+    private String ImageURL;
+    @Column(nullable=false) private int reactionCount;
+    @Column(nullable=false) private int commentCount;
+
+    @JsonIgnore
+    @ManyToMany(cascade = CascadeType.REFRESH)
+    private Set<Category> categories = new HashSet<>();
+}
