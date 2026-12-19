@@ -23,7 +23,7 @@ import { SignupPage } from "../features/auth/pages/SignupPage";
 import { UpdatePasswordPage } from "../features/auth/pages/UpdatePasswordPage";
 // Feed e template do portfólio são baixados sob demanda.
 const FeedPage = lazy(() =>
-  import("../pages/FeedPage").then((module) => ({ default: module.FeedPage })),
+  import("../features/feed/pages/FeedPage").then((module) => ({ default: module.FeedPage })),
 );
 const GenericTemplate = lazy(() =>
   import("../portfolio/templates/generic").then((module) => ({

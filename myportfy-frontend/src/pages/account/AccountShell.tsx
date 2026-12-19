@@ -3,7 +3,7 @@ import { NavLink } from "react-router-dom";
 
 import { Footer } from "../../shared/ui/Footer";
 import { Navbar } from "../../routes/layout/Navbar";
-import { Sidebar } from "../../components/Sides/Sidebar";
+import { Sidebar } from "../../features/feed/components/Sides/Sidebar";
 import * as Styled from "./styles";
 
 type AccountShellProps = {

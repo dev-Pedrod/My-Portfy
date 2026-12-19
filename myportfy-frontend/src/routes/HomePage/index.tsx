@@ -5,7 +5,7 @@ import bugImage from "../../assets/images/Bug.svg";
 import resume from "../../assets/images/resume.svg";
 import { Footer } from "../../shared/ui/Footer";
 import { Navbar } from "../layout/Navbar";
-import { Sidebar } from "../../components/Sides/Sidebar";
+import { Sidebar } from "../../features/feed/components/Sides/Sidebar";
 import { TemplatesSection } from "../../components/Sections/TemplatesSection";
 import * as Styled from "./styles";
 

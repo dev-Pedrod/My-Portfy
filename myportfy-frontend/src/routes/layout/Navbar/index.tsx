@@ -5,7 +5,7 @@ import { FaBars, FaPlus, FaSearch } from "react-icons/fa";
 import { useAuth } from "../../../features/auth/hooks/useAuth";
 import LogoMP from "../../../assets/images/logo.svg";
 import { Dropdown } from "../../../shared/ui/Dropdown";
-import { NotificationBell } from "../../../components/NotificationBell";
+import { NotificationBell } from "../../../features/notifications/components/NotificationBell";
 import { resolveAvatarUrl } from "../../../shared/lib/avatar";
 import * as Styled from "./styles";
 
