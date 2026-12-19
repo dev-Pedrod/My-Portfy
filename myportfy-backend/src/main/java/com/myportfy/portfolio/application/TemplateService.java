@@ -179,6 +179,12 @@ public class TemplateService {
                     sectionDto.getVisible() == null || sectionDto.getVisible(),
                     sectionDto.getSortOrder() != null ? sectionDto.getSortOrder() : i);
             section.setTemplate(template);
+            section.setItemLayout(blankToNull(sectionDto.getItemLayout()));
+            section.setItemBackgroundColor(blankToNull(sectionDto.getItemBackgroundColor()));
+            section.setItemTextColor(blankToNull(sectionDto.getItemTextColor()));
+            section.setItemBorderColor(blankToNull(sectionDto.getItemBorderColor()));
+            section.setItemSize(blankToNull(sectionDto.getItemSize()));
+            section.setItemSpacing(blankToNull(sectionDto.getItemSpacing()));
             List<PortfolioItemDto> itemDtos =
                     sectionDto.getItems() != null ? sectionDto.getItems() : List.of();
             for (int j = 0; j < itemDtos.size(); j++) {
@@ -275,6 +281,12 @@ public class TemplateService {
                         section.getText(),
                         section.getVisible() == null || section.getVisible(),
                         section.getSortOrder(),
+                        section.getItemLayout(),
+                        section.getItemBackgroundColor(),
+                        section.getItemTextColor(),
+                        section.getItemBorderColor(),
+                        section.getItemSize(),
+                        section.getItemSpacing(),
                         section.getItems().stream()
                                 .sorted(Comparator.comparing(
                                         PortfolioItem::getSortOrder,
