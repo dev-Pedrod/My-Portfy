@@ -1,3 +1,4 @@
+export { ReactionIcon } from "./components/ReactionIcon";
 export { PostComments } from "./components/PostComments";
 export { useComments } from "./hooks/useComments";
 export { useToggleReaction, useReactors } from "./hooks/useReactions";

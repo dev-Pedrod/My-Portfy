@@ -15,7 +15,7 @@ import {
   REACTION_OPTIONS,
   type ReactionType,
 } from "../../../engagement";
-import { PostComments } from "../../../engagement";
+import { PostComments, ReactionIcon } from "../../../engagement";
 import type { Post as PostType } from "../../types/post";
 import { getApiErrorMessage } from "../../../../shared/api/api-error";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
@@ -254,9 +254,7 @@ export const Post = ({ props, toggleUpdated }: PostProps) => {
                 }}
               >
                 {myReaction && myReaction !== "LIGHTNING" ? (
-                  <span aria-hidden="true">
-                    {REACTION_OPTIONS.find((o) => o.type === myReaction)?.emoji}
-                  </span>
+                  <ReactionIcon type={myReaction} size={18} />
                 ) : isLiked ? (
                   <Styled.LightningFill />
                 ) : (
@@ -297,7 +295,7 @@ export const Post = ({ props, toggleUpdated }: PostProps) => {
                       aria-pressed={myReaction === option.type}
                       onClick={() => void toggleReaction(option.type)}
                     >
-                      <span aria-hidden="true">{option.emoji}</span> {option.label}
+                      <ReactionIcon type={option.type} /> {option.label}
                     </Styled.ReactionOption>
                   ))}
                 </Styled.ReactionPicker>
@@ -309,9 +307,7 @@ export const Post = ({ props, toggleUpdated }: PostProps) => {
                   ) : (
                     reactors.map((reactor, index) => (
                       <Styled.ReactorItem key={`${reactor.user?.id ?? index}-${reactor.type}`}>
-                        <span aria-hidden="true">
-                          {REACTION_OPTIONS.find((o) => o.type === reactor.type)?.emoji}
-                        </span>{" "}
+                        <ReactionIcon type={reactor.type} size={14} />{" "}
                         {reactor.user?.fullName} (@{reactor.user?.username})
                       </Styled.ReactorItem>
                     ))
