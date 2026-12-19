@@ -21,8 +21,17 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Bootstrap Maven wrapper
+        run: |
+          chmod +x ./mvnw
+          for attempt in 1 2 3; do
+            ./mvnw -v && break
+            echo "Maven wrapper download failed (attempt $attempt), retrying..."
+            sleep 10
+          done
+          ./mvnw -v
       - name: Build and test
-        run: chmod +x ./mvnw && ./mvnw -B verify
+        run: ./mvnw -B verify
 
   frontend:
     name: Frontend (Node 22)
