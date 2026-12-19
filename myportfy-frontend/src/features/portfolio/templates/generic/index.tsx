@@ -3,6 +3,8 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
+  type DragEvent as ReactDragEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -13,10 +15,12 @@ import {
   FaCheck,
   FaEye,
   FaEyeSlash,
+  FaGripVertical,
   FaPencilAlt,
   FaPlus,
   FaSave,
   FaShareAlt,
+  FaTimes,
   FaTrashAlt,
 } from "react-icons/fa";
 
@@ -134,6 +138,8 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
   const [preview, setPreview] = useState(false);
   const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [editingItem, setEditingItem] = useState<string | null>(null);
+  const dragItem = useRef<{ section: number; item: number } | null>(null);
   const [dirty, setDirty] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
   const initializedFor = useRef<string | null>(null);
@@ -392,102 +398,347 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const headingFont = theme.headingFont;
   const bodyFont = theme.bodyFont;
 
-  const renderItemsEditor = (section: PortfolioSection, sectionIndex: number) => (
-    <Styled.ItemEdit>
-      {section.items.map((item, itemIndex) => (
-        <div key={itemIndex}>
+  const itemKey = (sectionIndex: number, itemIndex: number) =>
+    `${sectionIndex}:${itemIndex}`;
+
+  const defaultLayout = (section: PortfolioSection) =>
+    section.itemLayout ??
+    (section.type === "SKILLS"
+      ? "chips"
+      : section.type === "PROJECTS"
+        ? "cards"
+        : "list");
+
+  const itemStyleVars = (section: PortfolioSection): CSSProperties =>
+    ({
+      ...(section.itemBackgroundColor
+        ? { "--pf-item-bg": section.itemBackgroundColor }
+        : {}),
+      ...(section.itemTextColor
+        ? { "--pf-item-text": section.itemTextColor }
+        : {}),
+      ...(section.itemBorderColor
+        ? { "--pf-item-border": section.itemBorderColor }
+        : {}),
+      "--pf-item-gap":
+        section.itemSpacing === "compact"
+          ? "0.6rem"
+          : section.itemSpacing === "spacious"
+            ? "2rem"
+            : "1rem",
+      "--pf-item-font":
+        section.itemSize === "small"
+          ? "1.25rem"
+          : section.itemSize === "large"
+            ? "1.65rem"
+            : "1.4rem",
+      "--pf-item-pad":
+        section.itemSize === "small"
+          ? "0.4rem 1.1rem"
+          : section.itemSize === "large"
+            ? "1rem 2rem"
+            : "0.7rem 1.6rem",
+    }) as CSSProperties;
+
+  const removeItem = (section: PortfolioSection, sectionIndex: number, itemIndex: number) => {
+    setEditingItem(null);
+    patchSection(sectionIndex, {
+      items: section.items.filter((_, i) => i !== itemIndex),
+    });
+  };
+
+  const moveItem = (section: PortfolioSection, sectionIndex: number, from: number, to: number) => {
+    if (from === to || to < 0 || to >= section.items.length) return;
+    const items = [...section.items];
+    const [moved] = items.splice(from, 1);
+    items.splice(to, 0, moved);
+    patchSection(sectionIndex, { items });
+  };
+
+  /** Ações compactas no próprio item: arrastar, lápis e x. */
+  const renderItemActions = (
+    section: PortfolioSection,
+    sectionIndex: number,
+    item: PortfolioItem,
+    itemIndex: number,
+  ) =>
+    editing ? (
+      <Styled.ItemActions>
+        <button
+          type="button"
+          draggable
+          aria-label={`Arrastar item ${item.title ?? itemIndex + 1} para reordenar`}
+          title="Arraste para reordenar"
+          onDragStart={(event: ReactDragEvent) => {
+            dragItem.current = { section: sectionIndex, item: itemIndex };
+            event.dataTransfer.effectAllowed = "move";
+          }}
+          onDragEnd={() => {
+            dragItem.current = null;
+          }}
+        >
+          <FaGripVertical aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label={`Editar item ${item.title ?? itemIndex + 1}`}
+          aria-expanded={editingItem === itemKey(sectionIndex, itemIndex)}
+          onClick={() =>
+            setEditingItem((current) =>
+              current === itemKey(sectionIndex, itemIndex)
+                ? null
+                : itemKey(sectionIndex, itemIndex),
+            )
+          }
+        >
+          <FaPencilAlt aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label={`Remover item ${item.title ?? itemIndex + 1}`}
+          onClick={() => removeItem(section, sectionIndex, itemIndex)}
+        >
+          <FaTimes aria-hidden="true" />
+        </button>
+      </Styled.ItemActions>
+    ) : null;
+
+  const itemDropProps = (section: PortfolioSection, sectionIndex: number, itemIndex: number) =>
+    editing
+      ? {
+          onDragOver: (event: ReactDragEvent) => event.preventDefault(),
+          onDrop: (event: ReactDragEvent) => {
+            event.preventDefault();
+            const drag = dragItem.current;
+            if (drag && drag.section === sectionIndex) {
+              moveItem(section, sectionIndex, drag.item, itemIndex);
+            }
+            dragItem.current = null;
+          },
+        }
+      : {};
+
+  /** Editor inline do item aberto pelo lápis (um por vez). */
+  const renderItemEditor = (section: PortfolioSection, sectionIndex: number) => {
+    if (!editing || !editingItem) return null;
+    const [openSection, openItem] = editingItem.split(":").map(Number);
+    if (openSection !== sectionIndex) return null;
+    const item = section.items[openItem];
+    if (!item) return null;
+    return (
+      <Styled.ItemEdit>
+        <input
+          aria-label={`Título do item ${openItem + 1}`}
+          value={item.title ?? ""}
+          placeholder="Título"
+          autoFocus
+          onChange={(event) =>
+            patchItem(sectionIndex, openItem, { title: event.target.value })
+          }
+        />
+        {section.type === "EXPERIENCE" && (
           <input
-            aria-label={`Título do item ${itemIndex + 1}`}
-            value={item.title ?? ""}
-            placeholder="Título"
+            aria-label={`Período do item ${openItem + 1}`}
+            value={item.subtitle ?? ""}
+            placeholder="Período (ex.: 2023 — hoje)"
             onChange={(event) =>
-              patchItem(sectionIndex, itemIndex, { title: event.target.value })
+              patchItem(sectionIndex, openItem, { subtitle: event.target.value })
             }
           />
-          {section.type === "EXPERIENCE" && (
-            <input
-              aria-label={`Período do item ${itemIndex + 1}`}
-              value={item.subtitle ?? ""}
-              placeholder="Período (ex.: 2023 — hoje)"
-              onChange={(event) =>
-                patchItem(sectionIndex, itemIndex, {
-                  subtitle: event.target.value,
-                })
-              }
-            />
-          )}
-          {section.type !== "SKILLS" && (
-            <textarea
-              aria-label={`Descrição do item ${itemIndex + 1}`}
-              rows={2}
-              value={item.description ?? ""}
-              placeholder="Descrição"
-              onChange={(event) =>
-                patchItem(sectionIndex, itemIndex, {
-                  description: event.target.value,
-                })
-              }
-            />
-          )}
-          {section.type === "PROJECTS" && (
-            <>
-              <input
-                aria-label={`Link do projeto ${itemIndex + 1}`}
-                aria-invalid={
-                  item.linkUrl?.trim()
-                    ? !isHttpUrl(item.linkUrl)
-                    : undefined
-                }
-                value={item.linkUrl ?? ""}
-                placeholder="Link do projeto (https://..., opcional)"
-                onChange={(event) =>
-                  patchItem(sectionIndex, itemIndex, {
-                    linkUrl: event.target.value || null,
-                  })
-                }
-              />
-              {item.linkUrl?.trim() && !isHttpUrl(item.linkUrl) && (
-                <Styled.FieldError role="alert">
-                  Use um link válido começando com http:// ou https:// —
-                  ou deixe o campo vazio.
-                </Styled.FieldError>
-              )}
-            </>
-          )}
-          <Styled.SmallButton
-            type="button"
-            onClick={() =>
-              patchSection(sectionIndex, {
-                items: section.items.filter((_, i) => i !== itemIndex),
-              })
+        )}
+        {section.type !== "SKILLS" && (
+          <textarea
+            aria-label={`Descrição do item ${openItem + 1}`}
+            rows={2}
+            value={item.description ?? ""}
+            placeholder="Descrição"
+            onChange={(event) =>
+              patchItem(sectionIndex, openItem, { description: event.target.value })
             }
-          >
-            Remover item
-          </Styled.SmallButton>
-        </div>
-      ))}
-      <Styled.SmallButton
-        type="button"
-        onClick={() =>
-          patchSection(sectionIndex, {
-            items: [
-              ...section.items,
-              {
-                title: "Novo item",
-                subtitle: null,
-                description: "",
-                imageUrl: null,
-                linkUrl: null,
-                sortOrder: section.items.length,
-              },
-            ],
-          })
-        }
-      >
-        <FaPlus aria-hidden="true" /> Adicionar item
-      </Styled.SmallButton>
-    </Styled.ItemEdit>
+          />
+        )}
+        {section.type === "PROJECTS" && (
+          <>
+            <input
+              aria-label={`Link do projeto ${openItem + 1}`}
+              aria-invalid={item.linkUrl?.trim() ? !isHttpUrl(item.linkUrl) : undefined}
+              value={item.linkUrl ?? ""}
+              placeholder="Link do projeto (https://..., opcional)"
+              onChange={(event) =>
+                patchItem(sectionIndex, openItem, { linkUrl: event.target.value || null })
+              }
+            />
+            {item.linkUrl?.trim() && !isHttpUrl(item.linkUrl) && (
+              <Styled.FieldError role="alert">
+                Use um link válido começando com http:// ou https:// — ou deixe o campo vazio.
+              </Styled.FieldError>
+            )}
+          </>
+        )}
+        <Styled.SmallButton type="button" onClick={() => setEditingItem(null)}>
+          <FaCheck aria-hidden="true" /> Concluir
+        </Styled.SmallButton>
+      </Styled.ItemEdit>
+    );
+  };
+
+  const styleColor = (
+    section: PortfolioSection,
+    sectionIndex: number,
+    label: string,
+    field: "itemBackgroundColor" | "itemTextColor" | "itemBorderColor",
+    fallback: string,
+  ) => (
+    <label>
+      {label}
+      <input
+        type="color"
+        aria-label={`${label} dos itens`}
+        value={section[field] ?? fallback}
+        onChange={(event) => patchSection(sectionIndex, { [field]: event.target.value })}
+      />
+    </label>
   );
+
+  /** Barra compacta de estilo da seção + adicionar item. */
+  const renderItemsToolbar = (section: PortfolioSection, sectionIndex: number) =>
+    editing ? (
+      <>
+        <Styled.ItemStyleBar aria-label="Estilo de exibição dos itens">
+          <label>
+            Formato
+            <select
+              aria-label="Formato de exibição dos itens"
+              value={defaultLayout(section)}
+              onChange={(event) =>
+                patchSection(sectionIndex, {
+                  itemLayout: event.target.value as PortfolioSection["itemLayout"],
+                })
+              }
+            >
+              <option value="chips">Botões (chips)</option>
+              <option value="list">Lista</option>
+              <option value="cards">Cards</option>
+            </select>
+          </label>
+          <label>
+            Tamanho
+            <select
+              aria-label="Tamanho dos itens"
+              value={section.itemSize ?? "normal"}
+              onChange={(event) =>
+                patchSection(sectionIndex, {
+                  itemSize: event.target.value as PortfolioSection["itemSize"],
+                })
+              }
+            >
+              <option value="small">Pequeno</option>
+              <option value="normal">Normal</option>
+              <option value="large">Grande</option>
+            </select>
+          </label>
+          <label>
+            Espaçamento
+            <select
+              aria-label="Espaçamento dos itens"
+              value={section.itemSpacing ?? "normal"}
+              onChange={(event) =>
+                patchSection(sectionIndex, {
+                  itemSpacing: event.target.value as PortfolioSection["itemSpacing"],
+                })
+              }
+            >
+              <option value="compact">Compacto</option>
+              <option value="normal">Normal</option>
+              <option value="spacious">Amplo</option>
+            </select>
+          </label>
+          {styleColor(section, sectionIndex, "Fundo", "itemBackgroundColor", "#A0F3D0")}
+          {styleColor(section, sectionIndex, "Texto", "itemTextColor", "#101522")}
+          {styleColor(section, sectionIndex, "Borda", "itemBorderColor", "#5CEBAE")}
+          {(section.itemBackgroundColor || section.itemTextColor || section.itemBorderColor) && (
+            <button
+              type="button"
+              onClick={() =>
+                patchSection(sectionIndex, {
+                  itemBackgroundColor: null,
+                  itemTextColor: null,
+                  itemBorderColor: null,
+                })
+              }
+            >
+              Cores padrão
+            </button>
+          )}
+        </Styled.ItemStyleBar>
+        {renderItemEditor(section, sectionIndex)}
+        <Styled.SmallButton
+          type="button"
+          onClick={() => {
+            patchSection(sectionIndex, {
+              items: [
+                ...section.items,
+                {
+                  title: "Novo item",
+                  subtitle: null,
+                  description: "",
+                  imageUrl: null,
+                  linkUrl: null,
+                  sortOrder: section.items.length,
+                },
+              ],
+            });
+            setEditingItem(itemKey(sectionIndex, section.items.length));
+          }}
+        >
+          <FaPlus aria-hidden="true" /> Adicionar item
+        </Styled.SmallButton>
+      </>
+    ) : null;
+
+  /** Itens de habilidades/experiência no formato escolhido. */
+  const renderItems = (section: PortfolioSection, sectionIndex: number) => {
+    const layout = defaultLayout(section);
+    const style = itemStyleVars(section);
+    if (layout === "chips") {
+      return (
+        <Styled.SkillsList style={style}>
+          {section.items.map((item, itemIndex) => (
+            <li key={itemIndex} {...itemDropProps(section, sectionIndex, itemIndex)}>
+              {item.title}
+              {renderItemActions(section, sectionIndex, item, itemIndex)}
+            </li>
+          ))}
+        </Styled.SkillsList>
+      );
+    }
+    if (layout === "cards") {
+      return (
+        <Styled.ItemCards style={style}>
+          {section.items.map((item, itemIndex) => (
+            <li key={itemIndex} {...itemDropProps(section, sectionIndex, itemIndex)}>
+              <strong>{item.title}</strong>
+              {item.subtitle && <span>{item.subtitle}</span>}
+              {item.description && <p>{item.description}</p>}
+              {renderItemActions(section, sectionIndex, item, itemIndex)}
+            </li>
+          ))}
+        </Styled.ItemCards>
+      );
+    }
+    return (
+      <Styled.Timeline style={style}>
+        {section.items.map((item, itemIndex) => (
+          <li key={itemIndex} {...itemDropProps(section, sectionIndex, itemIndex)}>
+            <strong>{item.title}</strong>
+            {item.subtitle && <span>{item.subtitle}</span>}
+            {item.description && <p>{item.description}</p>}
+            {renderItemActions(section, sectionIndex, item, itemIndex)}
+          </li>
+        ))}
+      </Styled.Timeline>
+    );
+  };
 
   const renderSection = (section: PortfolioSection, index: number) => {
     if (!section.visible) return null;
@@ -580,7 +831,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             <Styled.SectionHeading>
               {section.title ?? "Projetos em destaque"}
             </Styled.SectionHeading>
-            <Styled.ProjectsGrid>
+            {defaultLayout(section) !== "cards" ? (
+              renderItems(section, index)
+            ) : (
+            <Styled.ProjectsGrid style={itemStyleVars(section)}>
               {section.items.map((item, itemIndex) => {
                 const linkUrl = safeHttpUrl(item.linkUrl);
                 const imageUrl =
@@ -602,6 +856,17 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 );
                 // Com link http/https válido o card inteiro é clicável;
                 // sem link é só um card, sem parecer botão morto (#58).
+                if (editing) {
+                  return (
+                    <Styled.ProjectCard
+                      key={itemIndex}
+                      {...itemDropProps(section, index, itemIndex)}
+                    >
+                      {cardContent}
+                      {renderItemActions(section, index, item, itemIndex)}
+                    </Styled.ProjectCard>
+                  );
+                }
                 return linkUrl ? (
                   <Styled.ProjectCardLink
                     key={itemIndex}
@@ -619,7 +884,8 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 );
               })}
             </Styled.ProjectsGrid>
-            {editing && renderItemsEditor(section, index)}
+            )}
+            {renderItemsToolbar(section, index)}
           </Styled.PortfolioSection>
         );
       case "SKILLS":
@@ -628,12 +894,8 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             <Styled.SectionHeading>
               {section.title ?? "Habilidades"}
             </Styled.SectionHeading>
-            <Styled.SkillsList>
-              {section.items.map((item, itemIndex) => (
-                <li key={itemIndex}>{item.title}</li>
-              ))}
-            </Styled.SkillsList>
-            {editing && renderItemsEditor(section, index)}
+            {renderItems(section, index)}
+            {renderItemsToolbar(section, index)}
           </Styled.PortfolioSection>
         );
       case "EXPERIENCE":
@@ -642,16 +904,8 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             <Styled.SectionHeading>
               {section.title ?? "Experiência"}
             </Styled.SectionHeading>
-            <Styled.Timeline>
-              {section.items.map((item, itemIndex) => (
-                <li key={itemIndex}>
-                  <strong>{item.title}</strong>
-                  <span>{item.subtitle}</span>
-                  <p>{item.description}</p>
-                </li>
-              ))}
-            </Styled.Timeline>
-            {editing && renderItemsEditor(section, index)}
+            {renderItems(section, index)}
+            {renderItemsToolbar(section, index)}
           </Styled.PortfolioSection>
         );
       case "CONTACT":
