@@ -7,11 +7,11 @@ import {
   type FormEvent,
 } from "react";
 
-import { AuthContext } from "../../contexts/auth";
+import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useToast } from "../../shared/ui/toast";
-import { resendConfirmationEmail } from "../../service/auth.service";
-import { getCurrentUser, updateCurrentUser } from "../../service/user.service";
-import { Gender, type User } from "../../types/user";
+import { resendConfirmationEmail } from "../../features/auth/api/auth";
+import { getCurrentUser, updateCurrentUser } from "../../features/profile/api/user";
+import { Gender, type User } from "../../shared/types/user";
 import { getApiErrorMessage, getApiFieldErrors } from "../../shared/api/api-error";
 import { resolveAvatarUrl } from "../../shared/lib/avatar";
 import {
@@ -54,7 +54,7 @@ function emailConfirmationStatus(user: User | null): boolean | null {
 }
 
 export const ProfilePage = () => {
-  const { user: contextUser, setUser } = useContext(AuthContext);
+  const { user: contextUser, setUser } = useAuth();
   const { showToast } = useToast();
   const [account, setAccount] = useState<User | null>(null);
   const [form, setForm] = useState<ProfileForm>({

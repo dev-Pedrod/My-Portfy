@@ -7,10 +7,10 @@ import {
 } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 
-import { AuthContext } from "../../contexts/auth";
+import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useToast } from "../../shared/ui/toast";
-import { changePassword, getCurrentUser } from "../../service/user.service";
-import type { User } from "../../types/user";
+import { changePassword, getCurrentUser } from "../../features/profile/api/user";
+import type { User } from "../../shared/types/user";
 import { getApiErrorMessage } from "../../shared/api/api-error";
 import {
   validatePassword,
@@ -44,7 +44,7 @@ function formatMemberSince(createdAt?: string): string | null {
 }
 
 export const SettingsPage = () => {
-  const { user: contextUser } = useContext(AuthContext);
+  const { user: contextUser } = useAuth();
   const { showToast } = useToast();
   const [account, setAccount] = useState<User | null>(contextUser);
   const [form, setForm] = useState<PasswordForm>(emptyForm);

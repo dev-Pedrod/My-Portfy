@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FaArrowRight, FaHeart } from "react-icons/fa";
 
@@ -6,7 +6,7 @@ import personalData from "../../../assets/images/personal-data.svg";
 import personalFile from "../../../assets/images/personal-file.svg";
 import customization from "../../../assets/images/customization.svg";
 import portfolio from "../../../assets/images/portfolio.svg";
-import { AuthContext } from "../../../contexts/auth";
+import { useAuth } from "../../../features/auth/hooks/useAuth";
 import { useToast } from "../../../shared/ui/toast";
 import {
   applyTemplatePreset,
@@ -79,7 +79,7 @@ const templates: Array<{
 ];
 
 export const TemplatesSection = () => {
-  const { authenticated } = useContext(AuthContext);
+  const { authenticated } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [applying, setApplying] = useState<string | null>(null);

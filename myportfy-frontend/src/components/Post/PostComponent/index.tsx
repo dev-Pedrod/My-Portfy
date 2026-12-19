@@ -1,10 +1,10 @@
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BsThreeDotsVertical, BsTrashFill } from "react-icons/bs";
 import { MdEdit, MdReport } from "react-icons/md";
 import { FaChevronDown, FaRegComment } from "react-icons/fa";
 
-import { AuthContext } from "../../../contexts/auth";
+import { useAuth } from "../../../features/auth/hooks/useAuth";
 import { useToast } from "../../../shared/ui/toast";
 import { deletePost } from "../../../service/post.service";
 import {
@@ -32,7 +32,7 @@ type PostProps = {
 };
 
 export const Post = ({ props, toggleUpdated }: PostProps) => {
-  const { logout, user } = useContext(AuthContext);
+  const { logout, user } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [error, setError] = useState<string | null>(null);

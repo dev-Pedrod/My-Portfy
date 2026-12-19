@@ -3,34 +3,35 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AuthContext, type AuthContextValue } from "../../../contexts/auth";
+import { type AuthState } from "../../../features/auth/store";
 import { ToastProvider } from "../../../shared/ui/toast";
 import { applyTemplatePreset } from "../../../service/portfolio.service";
-import { renderWithProviders } from "../../../test/render";
+import { renderWithProviders, seedAuth } from "../../../test/render";
 import { TemplatesSection } from ".";
 
 vi.mock("../../../service/portfolio.service", () => ({
   applyTemplatePreset: vi.fn(),
 }));
 
-const loggedIn: AuthContextValue = {
-  user: { username: "maria" } as AuthContextValue["user"],
+const loggedIn: AuthState = {
+  user: { username: "maria" } as AuthState["user"],
   authenticated: true,
   loading: false,
   login: vi.fn(async () => undefined),
   logout: vi.fn(async () => undefined),
   setUser: vi.fn(),
+    restore: vi.fn(),
 };
 
-const loggedOut: AuthContextValue = {
+const loggedOut: AuthState = {
   ...loggedIn,
   user: null,
   authenticated: false,
 };
 
-function renderSection(auth: AuthContextValue) {
+function renderSection(auth: AuthState) {
   return renderWithProviders(
-    <AuthContext.Provider value={auth}>
+    <>{seedAuth(auth)}
       <ToastProvider>
         <Routes>
           <Route path="/" element={<TemplatesSection />} />
@@ -38,7 +39,7 @@ function renderSection(auth: AuthContextValue) {
           <Route path="/signup" element={<p>Cadastro aberto</p>} />
         </Routes>
       </ToastProvider>
-    </AuthContext.Provider>,
+    </>,
     "/",
   );
 }

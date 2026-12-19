@@ -1,9 +1,9 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FaChevronDown } from "react-icons/fa";
 import { FcAddImage } from "react-icons/fc";
 import { IoClose } from "react-icons/io5";
 
-import { AuthContext } from "../../../contexts/auth";
+import { useAuth } from "../../../features/auth/hooks/useAuth";
 import { useToast } from "../../../shared/ui/toast";
 import {
   createComment,
@@ -30,7 +30,7 @@ type Props = {
 };
 
 export const PostComments = ({ postId, onCountChange }: Props) => {
-  const { user } = useContext(AuthContext);
+  const { user } = useAuth();
   const { showToast } = useToast();
   const [comments, setComments] = useState<PostComment[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);

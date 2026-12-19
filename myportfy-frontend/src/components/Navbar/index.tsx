@@ -2,7 +2,7 @@ import { useContext } from "react";
 import { useLocation } from "react-router-dom";
 import { FaBars, FaPlus, FaSearch } from "react-icons/fa";
 
-import { AuthContext } from "../../contexts/auth";
+import { useAuth } from "../../features/auth/hooks/useAuth";
 import LogoMP from "../../assets/images/logo.svg";
 import { Dropdown } from "../Dropdown";
 import { NotificationBell } from "../NotificationBell";
@@ -26,7 +26,7 @@ export const Navbar = ({
   onSearchChange,
   onNewPost,
 }: NavbarProps) => {
-  const { logout, user } = useContext(AuthContext);
+  const { logout, user } = useAuth();
   const { pathname } = useLocation();
 
   return (

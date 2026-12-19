@@ -7,9 +7,9 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { AuthContext } from "../../../contexts/auth";
+import { useAuth } from "../../../features/auth/hooks/useAuth";
 import { useToast } from "../../../shared/ui/toast";
-import { resendConfirmationEmail } from "../../../service/auth.service";
+import { resendConfirmationEmail } from "../../../features/auth/api/auth";
 import { getCategories } from "../../../service/category.service";
 import {
   createPost,
@@ -68,7 +68,7 @@ export const PostModal = ({
   postProps,
   toggleUpdated,
 }: PostModalProps) => {
-  const { logout, user } = useContext(AuthContext);
+  const { logout, user } = useAuth();
   const { showToast } = useToast();
   const [errors, setErrors] = useState<string | null>(null);
   const [emailConfirmationPending, setEmailConfirmationPending] =

@@ -5,14 +5,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.setConfig({ testTimeout: 20000 });
 configure({ asyncUtilTimeout: 10000 });
-import { AuthContext, type AuthContextValue } from "../../contexts/auth";
+import { type AuthState } from "../../features/auth/store";
 import { ToastProvider } from "../../shared/ui/toast";
-import { changePassword, getCurrentUser } from "../../service/user.service";
-import { renderWithProviders } from "../../test/render";
-import type { User } from "../../types/user";
+import { changePassword, getCurrentUser } from "../../features/profile/api/user";
+import { renderWithProviders, seedAuth } from "../../test/render";
+import type { User } from "../../shared/types/user";
 import { SettingsPage } from ".";
 
-vi.mock("../../service/user.service", () => ({
+vi.mock("../../features/profile/api/user", () => ({
   getCurrentUser: vi.fn(),
   updateCurrentUser: vi.fn(),
   changePassword: vi.fn(),
@@ -30,19 +30,20 @@ const me: User = {
 };
 
 function renderSettings() {
-  const value: AuthContextValue = {
+  const value: AuthState = {
     user: me,
     authenticated: true,
     loading: false,
     login: vi.fn(async () => undefined),
     logout: vi.fn(async () => undefined),
     setUser: vi.fn(),
+    restore: vi.fn(),
   };
   return renderWithProviders(
     <ToastProvider>
-      <AuthContext.Provider value={value}>
+      <>{seedAuth(value)}
         <SettingsPage />
-      </AuthContext.Provider>
+      </>
     </ToastProvider>,
     "/settings",
   );

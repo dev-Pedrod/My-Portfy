@@ -1,5 +1,3 @@
-import { useContext } from 'react';
-
 // styles
 import * as Styled from "./styles";
 
@@ -8,7 +6,7 @@ import { TextComponent } from '../../TextComponent';
 import { PostModal } from '../PostModal';
 
 // context
-import {AuthContext} from "../../../contexts/auth";
+import { useAuth } from "../../../features/auth/hooks/useAuth";
 import { resolveAvatarUrl } from "../../../shared/lib/avatar";
 
 type PostInputProps = {
@@ -17,7 +15,7 @@ type PostInputProps = {
 }
 
 export const PostInputComponent = ({toggle, showForm}: PostInputProps) => {
-  const { user } = useContext(AuthContext);
+  const { user } = useAuth();
   return (
       <Styled.Container>
       <Styled.DivInput>

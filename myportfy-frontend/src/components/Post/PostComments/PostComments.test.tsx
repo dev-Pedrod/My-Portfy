@@ -2,11 +2,11 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AuthContext, type AuthContextValue } from "../../../contexts/auth";
+import { type AuthState } from "../../../features/auth/store";
 import { ToastProvider } from "../../../shared/ui/toast";
 import { createComment, getComments } from "../../../service/interaction.service";
 import type { PostComment } from "../../../types/interaction";
-import { renderWithProviders } from "../../../test/render";
+import { renderWithProviders, seedAuth } from "../../../test/render";
 import { PostComments } from ".";
 
 vi.mock("../../../service/interaction.service", () => ({
@@ -20,14 +20,15 @@ vi.mock("../../../service/interaction.service", () => ({
   uploadCommentImage: vi.fn(),
 }));
 
-function auth(): AuthContextValue {
+function auth(): AuthState {
   return {
-    user: { id: 1, username: "joao", fullName: "João" } as AuthContextValue["user"],
+    user: { id: 1, username: "joao", fullName: "João" } as AuthState["user"],
     authenticated: true,
     loading: false,
     login: vi.fn(async () => undefined),
     logout: vi.fn(async () => undefined),
     setUser: vi.fn(),
+    restore: vi.fn(),
   };
 }
 
@@ -44,11 +45,11 @@ function comment(partial: Partial<PostComment>): PostComment {
 }
 function renderComments() {
   return renderWithProviders(
-    <AuthContext.Provider value={auth()}>
+    <>{seedAuth(auth())}
       <ToastProvider>
         <PostComments postId={3} />
       </ToastProvider>
-    </AuthContext.Provider>,
+    </>,
   );
 }
 
@@ -63,11 +64,11 @@ describe("PostComments attachment", () => {
   it("mostra preview do anexo e permite remover antes de comentar", async () => {
     const user = userEvent.setup();
     renderWithProviders(
-      <AuthContext.Provider value={auth()}>
+      <>{seedAuth(auth())}
         <ToastProvider>
           <PostComments postId={3} />
         </ToastProvider>
-      </AuthContext.Provider>,
+      </>,
     );
     await waitFor(() =>
       expect(screen.getByText(/Nenhum comentário ainda/)).toBeInTheDocument(),

@@ -2,19 +2,19 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AuthContext, type AuthContextValue } from "../../../contexts/auth";
+import { type AuthState } from "../../../features/auth/store";
 import { ToastProvider } from "../../../shared/ui/toast";
-import { resendConfirmationEmail } from "../../../service/auth.service";
+import { resendConfirmationEmail } from "../../../features/auth/api/auth";
 import { getCategories } from "../../../service/category.service";
 import { createPost, updatePost, uploadPostImage } from "../../../service/post.service";
-import { renderWithProviders } from "../../../test/render";
+import { renderWithProviders, seedAuth } from "../../../test/render";
 import { PostModal } from ".";
 
 vi.mock("../../../service/category.service", () => ({
   getCategories: vi.fn(),
 }));
 
-vi.mock("../../../service/auth.service", () => ({
+vi.mock("../../../features/auth/api/auth", () => ({
   resendConfirmationEmail: vi.fn(),
 }));
 
@@ -25,22 +25,23 @@ vi.mock("../../../service/post.service", () => ({
   uploadPostImage: vi.fn(),
 }));
 
-const authValue: AuthContextValue = {
-  user: { username: "bot-alfa" } as AuthContextValue["user"],
+const authValue: AuthState = {
+  user: { username: "bot-alfa" } as AuthState["user"],
   authenticated: true,
   loading: false,
   login: vi.fn(async () => undefined),
   logout: vi.fn(async () => undefined),
   setUser: vi.fn(),
+    restore: vi.fn(),
 };
 
 function renderModal(toggle = vi.fn()) {
   return renderWithProviders(
-    <AuthContext.Provider value={authValue}>
+    <>{seedAuth(authValue)}
       <ToastProvider>
         <PostModal toggle={toggle} />
       </ToastProvider>
-    </AuthContext.Provider>,
+    </>,
     "/feed",
   );
 }
@@ -283,7 +284,7 @@ describe("PostModal - edição (portal)", () => {
   it("edita de verdade e renderiza em portal no body, fora do card", async () => {
     const toggle = vi.fn();
     const { container } = renderWithProviders(
-      <AuthContext.Provider value={authValue}>
+      <>{seedAuth(authValue)}
         <ToastProvider>
           <div style={{ overflow: "hidden", transform: "translateY(-3px)" }}>
             <PostModal
@@ -301,7 +302,7 @@ describe("PostModal - edição (portal)", () => {
             />
           </div>
         </ToastProvider>
-      </AuthContext.Provider>,
+      </>,
       "/feed",
     );
 

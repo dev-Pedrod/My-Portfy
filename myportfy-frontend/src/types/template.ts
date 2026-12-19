@@ -1,4 +1,4 @@
-import {User} from "./user";
+import {User} from "../shared/types/user";
 import {Navbar} from "./navbar";
 
 export type Template = {

@@ -2,13 +2,13 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AuthContext, type AuthContextValue } from "../../../contexts/auth";
+import { type AuthState } from "../../../features/auth/store";
 import { ToastProvider } from "../../../shared/ui/toast";
 import {
   getPostReactions,
   reactToPost,
 } from "../../../service/interaction.service";
-import { renderWithProviders } from "../../../test/render";
+import { renderWithProviders, seedAuth } from "../../../test/render";
 import type { Post as PostType } from "../../../types/post";
 import { Post } from ".";
 
@@ -45,7 +45,7 @@ const post: PostType = {
   commentCount: 0,
 };
 
-function auth(user: AuthContextValue["user"]): AuthContextValue {
+function auth(user: AuthState["user"]): AuthState {
   return {
     user,
     authenticated: user !== null,
@@ -53,16 +53,17 @@ function auth(user: AuthContextValue["user"]): AuthContextValue {
     login: vi.fn(async () => undefined),
     logout: vi.fn(async () => undefined),
     setUser: vi.fn(),
+    restore: vi.fn(),
   };
 }
 
-function renderPost(user: AuthContextValue["user"], overrides: Partial<PostType> = {}) {
+function renderPost(user: AuthState["user"], overrides: Partial<PostType> = {}) {
   return renderWithProviders(
-    <AuthContext.Provider value={auth(user)}>
+    <>{seedAuth(auth(user))}
       <ToastProvider>
         <Post props={{ ...post, ...overrides }} toggleUpdated={vi.fn()} />
       </ToastProvider>
-    </AuthContext.Provider>,
+    </>,
   );
 }
 
@@ -96,7 +97,7 @@ describe("Post reactions", () => {
   });
 
   it("permite escolher tipo de reação e mostra quem reagiu", async () => {
-    renderPost({ id: 1, username: "eu" } as AuthContextValue["user"], {
+    renderPost({ id: 1, username: "eu" } as AuthState["user"], {
       reactionCount: 1,
     });
     await userEvent.click(screen.getByLabelText("Escolher tipo de reação"));

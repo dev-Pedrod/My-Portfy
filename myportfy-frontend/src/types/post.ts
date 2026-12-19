@@ -1,4 +1,4 @@
-import {User} from "./user";
+import {User} from "../shared/types/user";
 import {Category} from "./category";
 import type { ReactionType } from "./interaction";
 

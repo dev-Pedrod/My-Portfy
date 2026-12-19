@@ -1,7 +1,7 @@
-import { useContext, type MouseEvent } from "react";
+import { type MouseEvent } from "react";
 
 // context
-import { AuthContext } from "../../../contexts/auth";
+import { useAuth } from "../../../features/auth/hooks/useAuth";
 
 // components
 import {Button} from "../../Button";
@@ -15,7 +15,7 @@ type SidebarProps = {
 };
 
 export const Sidebar = ({ isOpen, toggle }: SidebarProps) => {
-  const { logout, user } = useContext(AuthContext);
+  const { logout, user } = useAuth();
 
   const handleLogout = (e: MouseEvent<HTMLElement>) => {
     e.preventDefault();

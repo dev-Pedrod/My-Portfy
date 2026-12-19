@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { Loading } from "../../components/Loading";
@@ -6,7 +6,7 @@ import { Navbar } from "../../components/Navbar";
 import { Post as PostComponent } from "../../components/Post/PostComponent";
 import { PostInputComponent } from "../../components/Post/PostInput";
 import { Sidebar } from "../../components/Sides/Sidebar";
-import { AuthContext } from "../../contexts/auth";
+import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useToast } from "../../shared/ui/toast";
 import { getAllPosts } from "../../service/post.service";
 import type { Page } from "../../shared/types/page";
@@ -55,7 +55,7 @@ function postMatches(post: Post, terms: string[], search: string) {
 }
 
 export const FeedPage = () => {
-  const { logout, user } = useContext(AuthContext);
+  const { logout, user } = useAuth();
   const { showToast } = useToast();
   const [page, setPage] = useState<Page<Post> | null>(null);
   const [showForm, setShowForm] = useState(false);

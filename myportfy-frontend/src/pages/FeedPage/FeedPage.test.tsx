@@ -2,10 +2,10 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AuthContext, type AuthContextValue } from "../../contexts/auth";
+import { type AuthState } from "../../features/auth/store";
 import { ToastProvider } from "../../shared/ui/toast";
 import { getAllPosts } from "../../service/post.service";
-import { renderWithProviders } from "../../test/render";
+import { renderWithProviders, seedAuth } from "../../test/render";
 import type { Post } from "../../types/post";
 import { FeedPage } from ".";
 
@@ -41,13 +41,14 @@ vi.mock("../../components/Post/PostInput", () => ({
   PostInputComponent: () => null,
 }));
 
-const authValue: AuthContextValue = {
-  user: { id: 1, username: "maria" } as AuthContextValue["user"],
+const authValue: AuthState = {
+  user: { id: 1, username: "maria" } as AuthState["user"],
   authenticated: true,
   loading: false,
   login: vi.fn(async () => undefined),
   logout: vi.fn(async () => undefined),
   setUser: vi.fn(),
+    restore: vi.fn(),
 };
 
 const posts: Post[] = [
@@ -79,11 +80,11 @@ const posts: Post[] = [
 
 function renderFeed() {
   return renderWithProviders(
-    <AuthContext.Provider value={authValue}>
+    <>{seedAuth(authValue)}
       <ToastProvider>
         <FeedPage />
       </ToastProvider>
-    </AuthContext.Provider>,
+    </>,
     "/feed",
   );
 }
