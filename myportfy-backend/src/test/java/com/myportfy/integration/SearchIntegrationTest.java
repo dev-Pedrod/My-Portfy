@@ -1,0 +1,75 @@
+package com.myportfy.integration;
+
+import com.myportfy.content.domain.Category;
+import com.myportfy.content.infrastructure.CategoryRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class SearchIntegrationTest extends IntegrationTestSupport {
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    private LoginResult login;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        Long categoryId = categoryRepository.saveAndFlush(new Category("Tecnologia")).getId();
+        login = registerConfirmAndLogin("buscadora", "buscadora@example.com");
+        registerConfirmAndLogin("reactdev", "reactdev@example.com");
+
+        String post = """
+                {"title":"Guia de React","content":"Hooks na pratica","description":"Front",
+                 "categoriesId":[%d]}
+                """.formatted(categoryId);
+        mockMvc.perform(post("/posts").cookie(login.cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(post))
+                .andExpect(status().isCreated());
+
+        String portfolio = """
+                {"displayName":"Buscadora Dev","headline":"Especialista React","bio":"Crio interfaces",
+                 "sections":[{"type":"PROJECTS","title":"Projetos","text":"Trabalhos","visible":true,
+                   "items":[{"title":"Dashboard React","subtitle":"2026","description":"Painel"}]}]}
+                """;
+        mockMvc.perform(put("/templates/me").cookie(login.cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(portfolio))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void buscaEncontraUsuarioPostEPortfolio() throws Exception {
+        mockMvc.perform(get("/search").param("q", "react").cookie(login.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.users.content[0].username").value("reactdev"))
+                .andExpect(jsonPath("$.posts.content[0].title").value("Guia de React"))
+                .andExpect(jsonPath("$.posts.content[0].categories[0]").value("Tecnologia"))
+                .andExpect(jsonPath("$.portfolios.content[0].username").value("buscadora"))
+                .andExpect(jsonPath("$.portfolios.content[0].headline").value("Especialista React"));
+    }
+
+    @Test
+    void buscaPorTipoEPaginacao() throws Exception {
+        mockMvc.perform(get("/search").param("q", "react").param("type", "posts")
+                        .param("page", "0").param("size", "1").cookie(login.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.posts.totalElements").value(1))
+                .andExpect(jsonPath("$.users.totalElements").value(0));
+    }
+
+    @Test
+    void termoCurtoRetornaVazioESemLoginNaoBusca() throws Exception {
+        mockMvc.perform(get("/search").param("q", "r").cookie(login.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.posts.totalElements").value(0));
+        mockMvc.perform(get("/search").param("q", "react"))
+                .andExpect(status().isForbidden());
+    }
+}

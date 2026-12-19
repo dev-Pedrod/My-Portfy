@@ -9,7 +9,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
  * Fronteiras do monolito modular: cada bounded context
- * (identity, portfolio, content, engagement, notification, media)
+ * (identity, portfolio, content, engagement, notification, media, search)
  * tem api/application/domain/infrastructure, e shared é kernel fino
  * sem depender de nenhum módulo.
  */
@@ -41,7 +41,8 @@ class ModularArchitectureTest {
                 .should().dependOnClassesThat()
                 .resideInAnyPackage("com.myportfy.identity..", "com.myportfy.portfolio..",
                         "com.myportfy.content..", "com.myportfy.engagement..",
-                        "com.myportfy.notification..", "com.myportfy.media..")
+                        "com.myportfy.notification..", "com.myportfy.media..",
+                        "com.myportfy.search..")
                 .check(CLASSES);
     }
 
