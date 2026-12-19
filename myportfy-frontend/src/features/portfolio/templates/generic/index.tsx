@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type DragEvent as ReactDragEvent,
   type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -22,6 +23,8 @@ import {
   FaShareAlt,
   FaTimes,
   FaTrashAlt,
+  FaUndoAlt,
+  FaUpload,
 } from "react-icons/fa";
 
 import customization from "../../../../assets/images/customization.svg";
@@ -37,6 +40,15 @@ import {
 } from "../../hooks/usePortfolio";
 import { useAuthStore } from "../../../auth";
 import { usePortfolioDraftStore } from "../../store";
+import { uploadPortfolioPhoto } from "../../api/portfolio";
+import {
+  PHOTO_LIMITS,
+  clampPhotoValue,
+  clearedPhotoAdjustment,
+  hasPhotoAdjustment,
+  photoAdjustmentStyle,
+  resolvePhotoAdjustment,
+} from "../../photo";
 import type {
   Portfolio,
   PortfolioItem,
@@ -142,6 +154,16 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const dragItem = useRef<{ section: number; item: number } | null>(null);
   const [dirty, setDirty] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const photoDrag = useRef<{
+    startX: number;
+    startY: number;
+    positionX: number;
+    positionY: number;
+    width: number;
+    height: number;
+  } | null>(null);
   const initializedFor = useRef<string | null>(null);
 
   const myQuery = useMyPortfolio(editable);
@@ -316,6 +338,73 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     } catch {
       showToast("Não foi possível copiar o link.", false);
     }
+  };
+
+  /**
+   * Upload da foto: o back só hospeda e devolve a URL; ela entra no
+   * rascunho (ajustes resetados para o padrão) e só vira pública no
+   * Salvar (PUT /templates/me).
+   */
+  const handlePhotoFile = async (file: File | undefined) => {
+    if (!file || uploadingPhoto) return;
+    setUploadingPhoto(true);
+    try {
+      const photoUrl = await uploadPortfolioPhoto(file);
+      update({ photoUrl, ...clearedPhotoAdjustment });
+      showToast("Foto enviada! Ajuste e salve para publicar.", true);
+    } catch (error) {
+      showToast(
+        getApiErrorMessage(
+          error,
+          "Não foi possível enviar a foto. Use PNG, JPG ou WebP de até 5MB.",
+        ),
+        false,
+      );
+    } finally {
+      setUploadingPhoto(false);
+      if (photoInputRef.current) photoInputRef.current.value = "";
+    }
+  };
+
+  /** Arrastar no preview move a foto: delta em px vira % do preview. */
+  const handlePhotoDragStart = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!portfolio) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const { positionX, positionY } = resolvePhotoAdjustment(portfolio);
+    photoDrag.current = {
+      startX: event.clientX,
+      startY: event.clientY,
+      positionX,
+      positionY,
+      width: rect.width,
+      height: rect.height,
+    };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const handlePhotoDragMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = photoDrag.current;
+    if (!drag) return;
+    const round = (value: number) => Math.round(value * 10) / 10;
+    update({
+      photoPositionX: round(
+        clampPhotoValue(
+          drag.positionX + ((event.clientX - drag.startX) / drag.width) * 100,
+          PHOTO_LIMITS.positionX,
+        ),
+      ),
+      photoPositionY: round(
+        clampPhotoValue(
+          drag.positionY + ((event.clientY - drag.startY) / drag.height) * 100,
+          PHOTO_LIMITS.positionY,
+        ),
+      ),
+    });
+  };
+
+  const handlePhotoDragEnd = () => {
+    photoDrag.current = null;
   };
 
   const fieldErrors = portfolio ? validatePortfolioFields(portfolio) : {};
@@ -783,6 +872,9 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               </div>
               <Styled.HeroArt className="pf-hero-art">
                 <img
+                  style={
+                    photoUrl ? photoAdjustmentStyle(portfolio) : undefined
+                  }
                   src={photoUrl ?? customization}
                   alt={
                     photoUrl
@@ -1065,6 +1157,29 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     </Styled.FieldRow>
   );
 
+  const photoSlider = (
+    label: string,
+    value: number,
+    limits: { min: number; max: number },
+    step: number,
+    onChange: (value: number) => void,
+    format: (value: number) => string,
+  ) => (
+    <Styled.PhotoSlider key={label}>
+      {label}
+      <span>{format(value)}</span>
+      <input
+        type="range"
+        aria-label={label}
+        min={limits.min}
+        max={limits.max}
+        step={step}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+    </Styled.PhotoSlider>
+  );
+
   return (
     <Styled.EditorShell>
       <Styled.Toolbar>
@@ -1276,6 +1391,111 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 </Styled.FieldError>
               )}
             </Styled.EditorField>
+
+            {safeHttpUrl(portfolio.photoUrl) && (
+              <Styled.PhotoPreview
+                role="img"
+                aria-label="Pré-visualização da foto. Arraste para posicionar."
+                onPointerDown={handlePhotoDragStart}
+                onPointerMove={handlePhotoDragMove}
+                onPointerUp={handlePhotoDragEnd}
+                onPointerCancel={handlePhotoDragEnd}
+              >
+                <img
+                  src={safeHttpUrl(portfolio.photoUrl) ?? undefined}
+                  alt=""
+                  draggable={false}
+                  style={
+                    photoAdjustmentStyle(portfolio) ?? {
+                      width: "104%",
+                      left: "50%",
+                      top: "13%",
+                      transform: "translateX(-50%)",
+                    }
+                  }
+                />
+              </Styled.PhotoPreview>
+            )}
+            <Styled.PhotoActions>
+              <Styled.SmallButton
+                type="button"
+                disabled={uploadingPhoto}
+                onClick={() => photoInputRef.current?.click()}
+              >
+                <FaUpload aria-hidden="true" />
+                {uploadingPhoto
+                  ? "Enviando foto..."
+                  : portfolio.photoUrl
+                    ? "Trocar foto"
+                    : "Enviar foto"}
+              </Styled.SmallButton>
+              {portfolio.photoUrl && (
+                <Styled.SmallButton
+                  type="button"
+                  onClick={() =>
+                    update({ photoUrl: null, ...clearedPhotoAdjustment })
+                  }
+                >
+                  <FaTrashAlt aria-hidden="true" /> Remover foto
+                </Styled.SmallButton>
+              )}
+              {hasPhotoAdjustment(portfolio) && (
+                <Styled.SmallButton
+                  type="button"
+                  onClick={() => update({ ...clearedPhotoAdjustment })}
+                >
+                  <FaUndoAlt aria-hidden="true" /> Restaurar padrão
+                </Styled.SmallButton>
+              )}
+              <Styled.HiddenFileInput
+                ref={photoInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                aria-label="Enviar foto do portfólio"
+                onChange={(event) =>
+                  void handlePhotoFile(event.target.files?.[0])
+                }
+              />
+            </Styled.PhotoActions>
+            {safeHttpUrl(portfolio.photoUrl) && (
+              <>
+                <Styled.FieldHint>
+                  Arraste a foto na pré-visualização ou use os controles.
+                </Styled.FieldHint>
+                {photoSlider(
+                  "Zoom da foto",
+                  resolvePhotoAdjustment(portfolio).zoom,
+                  PHOTO_LIMITS.zoom,
+                  0.05,
+                  (value) => update({ photoZoom: value }),
+                  (value) => `${value.toFixed(2).replace(".", ",")}x`,
+                )}
+                {photoSlider(
+                  "Tamanho da foto",
+                  resolvePhotoAdjustment(portfolio).size,
+                  PHOTO_LIMITS.size,
+                  1,
+                  (value) => update({ photoSize: value }),
+                  (value) => `${Math.round(value)}%`,
+                )}
+                {photoSlider(
+                  "Posição horizontal da foto",
+                  resolvePhotoAdjustment(portfolio).positionX,
+                  PHOTO_LIMITS.positionX,
+                  1,
+                  (value) => update({ photoPositionX: value }),
+                  (value) => `${Math.round(value)}%`,
+                )}
+                {photoSlider(
+                  "Posição vertical da foto",
+                  resolvePhotoAdjustment(portfolio).positionY,
+                  PHOTO_LIMITS.positionY,
+                  1,
+                  (value) => update({ photoPositionY: value }),
+                  (value) => `${Math.round(value)}%`,
+                )}
+              </>
+            )}
 
             <h3>Paletas prontas</h3>
             <Styled.PaletteGrid>

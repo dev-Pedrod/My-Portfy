@@ -2,10 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "../../../shared/api/client";
 import type { Portfolio } from "../types";
-import { applyTemplatePreset } from "./portfolio";
+import { compressImage } from "../../../shared/lib/image-compression";
+import { applyTemplatePreset, uploadPortfolioPhoto } from "./portfolio";
 
 vi.mock("../../../shared/api/client", () => ({
-  api: { get: vi.fn(), put: vi.fn() },
+  api: { get: vi.fn(), put: vi.fn(), post: vi.fn() },
+}));
+
+vi.mock("../../../shared/lib/image-compression", () => ({
+  compressImage: vi.fn(),
 }));
 
 const current: Portfolio = {
@@ -66,5 +71,29 @@ describe("applyTemplatePreset (#59)", () => {
     expect(saved.displayName).toBe("Maria Silva");
     expect(saved.sections).toEqual(current.sections);
     expect(saved.accentColor).toBe("#FF8A7A");
+  });
+});
+
+describe("uploadPortfolioPhoto (#80)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("comprime e envia multipart para /templates/me/photo, retornando a URL", async () => {
+    const original = new File(["a"], "foto.png", { type: "image/png" });
+    const compressed = new File(["b"], "foto.webp", { type: "image/webp" });
+    vi.mocked(compressImage).mockResolvedValue(compressed);
+    vi.mocked(api.post).mockResolvedValue({
+      data: { photoUrl: "https://cdn.exemplo.com/foto.webp" },
+    } as never);
+
+    await expect(uploadPortfolioPhoto(original)).resolves.toBe(
+      "https://cdn.exemplo.com/foto.webp",
+    );
+    expect(compressImage).toHaveBeenCalledWith(original);
+    const [url, body, config] = vi.mocked(api.post).mock.calls[0];
+    expect(url).toBe("/templates/me/photo");
+    expect((body as FormData).get("file")).toBe(compressed);
+    expect(config).toEqual({
+      headers: { "Content-Type": "multipart/form-data" },
+    });
   });
 });

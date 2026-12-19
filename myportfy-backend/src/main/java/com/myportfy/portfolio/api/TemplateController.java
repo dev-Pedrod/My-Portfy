@@ -7,6 +7,9 @@ import com.myportfy.portfolio.application.TemplateService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Map;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
@@ -29,6 +32,17 @@ public class TemplateController {
     @PutMapping("/me")
     public ResponseEntity<PortfolioDto> saveMine(@Valid @RequestBody PortfolioDto portfolio) {
         return ResponseEntity.ok(templateService.saveMine(portfolio));
+    }
+
+    /**
+     * Upload da foto do portfólio (multipart, autenticado). Retorna a
+     * URL hospedada sem salvar no portfólio: o front decide e persiste
+     * via PUT /templates/me junto dos ajustes de zoom/posição/tamanho.
+     */
+    @PostMapping("/me/photo")
+    public ResponseEntity<Map<String, String>> uploadPhoto(
+            @RequestParam(name = "file") MultipartFile file) {
+        return ResponseEntity.ok(Map.of("photoUrl", templateService.uploadPhoto(file)));
     }
 
     /** Portfólio público, somente leitura, pelo username do dono. */

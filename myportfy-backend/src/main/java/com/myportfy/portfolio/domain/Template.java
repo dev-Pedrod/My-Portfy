@@ -55,6 +55,13 @@ public class Template extends DomainEntity {
     private String sectionSpacing;
     private String borderRadius;
     private String buttonStyle;
+    // Ajuste da foto do hero (opcional; null = visual padrao no front).
+    // photoZoom: escala 1-3; photoPositionX/Y: left/top em %;
+    // photoSize: largura em % do container do hero.
+    private Double photoZoom;
+    private Double photoPositionX;
+    private Double photoPositionY;
+    private Integer photoSize;
 
     @OneToMany(mappedBy = "template", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder ASC")

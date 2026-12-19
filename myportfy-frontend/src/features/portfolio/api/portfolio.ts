@@ -1,4 +1,5 @@
 import { api } from "../../../shared/api/client";
+import { compressImage } from "../../../shared/lib/image-compression";
 import type { Navbar, Portfolio, Template } from "../types";
 
 /** Portfólio do usuário logado; o back cria o padrão se ainda não existir. */
@@ -31,6 +32,23 @@ export async function applyTemplatePreset(
 ): Promise<Portfolio> {
   const current = await getMyPortfolio();
   return saveMyPortfolio({ ...current, ...preset });
+}
+
+/**
+ * Upload da foto do portfólio: comprime no cliente (como nos posts)
+ * e sobe para POST /templates/me/photo. O back só hospeda e devolve
+ * a URL — persistir no portfólio é o PUT /templates/me do editor.
+ */
+export async function uploadPortfolioPhoto(file: File): Promise<string> {
+  const compressed = await compressImage(file);
+  const formData = new FormData();
+  formData.append("file", compressed);
+  const response = await api.post<{ photoUrl: string }>(
+    "/templates/me/photo",
+    formData,
+    { headers: { "Content-Type": "multipart/form-data" } },
+  );
+  return response.data.photoUrl;
 }
 
 /** Portfólio público por username (somente leitura, sem login). */

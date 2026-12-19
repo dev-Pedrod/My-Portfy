@@ -16,8 +16,20 @@
   verdade com status "Salvo/Alterações pendentes", preview ao vivo.
 - "Usar este template" logado aplica preset de cor/fonte preservando
   o conteúdo; deslogado vai para o cadastro.
-- Foto do portfólio hoje é por URL (upload dedicado é melhoria
-  futura). Avatar padrão segue o gênero escolhido no cadastro.
+- Foto do portfólio: por URL ou upload no editor
+  (`POST /templates/me/photo`, multipart autenticado, PNG/JPG/WebP
+  até 5MB com a mesma validação dos posts, bytes crus para preservar
+  transparência de PNG recortado, provedor plug-and-play). O upload
+  só hospeda e retorna `{photoUrl}`; persistir é o `PUT
+  /templates/me`, então abandonar o editor não troca a foto pública.
+  Avatar padrão segue o gênero escolhido no cadastro.
+- Ajuste da foto (campos opcionais, null = visual padrão; migration
+  V9): `photoZoom` (1–3), `photoPositionX` (0–100, left em %),
+  `photoPositionY` (-20–80, top em %) e `photoSize` (40–160,
+  largura em % do hero), validados no DTO. Editor: preview
+  arrastável (x/y), sliders de zoom/tamanho/posição, trocar/remover
+  foto e restaurar padrão, com preview ao vivo; página pública
+  aplica via estilo inline (sem ajuste salvo, nenhum estilo inline).
 
 - Público (`/:username`) é landing page full-screen: sem card/margens,
   hero ocupando a viewport, seções em largura total com container
