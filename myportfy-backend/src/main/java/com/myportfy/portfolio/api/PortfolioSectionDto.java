@@ -3,6 +3,7 @@ package com.myportfy.portfolio.api;
 import com.myportfy.portfolio.domain.SectionType;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -25,6 +26,18 @@ public class PortfolioSectionDto {
     private String text;
     private Boolean visible;
     private Integer sortOrder;
+    @Pattern(regexp = "chips|list|cards", message = "Formato de exibição inválido.")
+    private String itemLayout;
+    @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "Cor de fundo do item inválida.")
+    private String itemBackgroundColor;
+    @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "Cor de texto do item inválida.")
+    private String itemTextColor;
+    @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "Cor de borda do item inválida.")
+    private String itemBorderColor;
+    @Pattern(regexp = "small|normal|large", message = "Tamanho do item inválido.")
+    private String itemSize;
+    @Pattern(regexp = "compact|normal|spacious", message = "Espaçamento do item inválido.")
+    private String itemSpacing;
     @Valid
     @Size(max = 30, message = "Uma seção pode ter no máximo 30 itens.")
     private List<PortfolioItemDto> items = new ArrayList<>();

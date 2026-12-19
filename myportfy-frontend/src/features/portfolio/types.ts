@@ -56,6 +56,13 @@ export type PortfolioSection = {
   text: string | null;
   visible: boolean;
   sortOrder: number | null;
+  // Estilo de exibição dos itens (opcional; null/ausente = padrão).
+  itemLayout?: "chips" | "list" | "cards" | null;
+  itemBackgroundColor?: string | null;
+  itemTextColor?: string | null;
+  itemBorderColor?: string | null;
+  itemSize?: "small" | "normal" | "large" | null;
+  itemSpacing?: "compact" | "normal" | "spacious" | null;
   items: PortfolioItem[];
 };
 

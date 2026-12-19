@@ -40,6 +40,14 @@ public class PortfolioSection extends DomainEntity {
     @Column(name = "sort_order")
     private Integer sortOrder;
 
+    // Estilo de exibição dos itens (opcional; null = visual padrão).
+    private String itemLayout;
+    private String itemBackgroundColor;
+    private String itemTextColor;
+    private String itemBorderColor;
+    private String itemSize;
+    private String itemSpacing;
+
     @ElementCollection
     @CollectionTable(name = "_portfolio_section_items",
             joinColumns = @JoinColumn(name = "section_id"))

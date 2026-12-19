@@ -789,7 +789,7 @@ export const ProjectsGrid = styled.div`
   ${({ theme }) => css`
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2rem;
+    gap: var(--pf-item-gap, 2rem);
     margin-top: 3rem;
 
     @media ${theme.media.lteMedium} {
@@ -803,10 +803,11 @@ const projectCardCss = css`
     display: block;
     min-width: 0;
     overflow: hidden;
-    border: 0.1rem solid ${theme.colors.border};
+    border: 0.1rem solid var(--pf-item-border, ${theme.colors.border});
     border-radius: var(--pf-radius, 1.8rem);
-    background: var(--pf-bg, ${theme.colors.surface});
-    color: var(--pf-heading-color, ${theme.colors.navy});
+    background: var(--pf-item-bg, var(--pf-bg, ${theme.colors.surface}));
+    color: var(--pf-item-text, var(--pf-heading-color, ${theme.colors.navy}));
+    position: relative;
     text-decoration: none;
 
     img {
@@ -878,7 +879,7 @@ export const SkillsList = styled.ul`
   ${({ theme }) => css`
     display: flex;
     flex-wrap: wrap;
-    gap: 1rem;
+    gap: var(--pf-item-gap, 1rem);
     margin-top: 2.4rem;
     list-style: none;
 
@@ -887,11 +888,12 @@ export const SkillsList = styled.ul`
     align-items: center;
     gap: 0.6rem;
     min-height: 3.6rem;
-    padding: 0 1.6rem;
+    padding: var(--pf-item-pad, 0 1.6rem);
+      border: 0.1rem solid var(--pf-item-border, transparent);
       border-radius: var(--pf-button-radius, ${theme.radii.pill});
-      background: color-mix(in srgb, var(--pf-accent, #5cebae) 22%, transparent);
-      color: var(--pf-heading-color, ${theme.colors.mintDark});
-      font-size: 1.4rem;
+      background: var(--pf-item-bg, color-mix(in srgb, var(--pf-accent, #5cebae) 22%, transparent));
+      color: var(--pf-item-text, var(--pf-heading-color, ${theme.colors.mintDark}));
+      font-size: var(--pf-item-font, 1.4rem);
       font-weight: ${theme.font.weight.semibold};
     }
   `}
@@ -900,13 +902,16 @@ export const SkillsList = styled.ul`
 export const Timeline = styled.ul`
   ${({ theme }) => css`
     display: grid;
-    gap: 2rem;
+    gap: var(--pf-item-gap, 2rem);
     margin-top: 2.8rem;
     list-style: none;
 
     li {
       padding-left: 2.4rem;
-      border-left: 0.3rem solid var(--pf-accent, ${theme.colors.mintStrong});
+      border-left: 0.3rem solid var(--pf-item-border, var(--pf-accent, ${theme.colors.mintStrong}));
+      background: var(--pf-item-bg, transparent);
+      color: var(--pf-item-text, inherit);
+      font-size: var(--pf-item-font, 1.4rem);
     }
 
     strong {
@@ -1311,6 +1316,136 @@ export const ToggleField = styled.label`
       width: 1.8rem;
       height: 1.8rem;
       accent-color: ${theme.colors.mintDark};
+    }
+  `}
+`;
+
+export const ItemCards = styled.ul`
+  ${({ theme }) => css`
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--pf-item-gap, 1rem);
+    margin-top: 2.4rem;
+    list-style: none;
+
+    li {
+      position: relative;
+      padding: 1.6rem;
+      border: 0.1rem solid var(--pf-item-border, ${theme.colors.border});
+      border-radius: var(--pf-radius, 1.8rem);
+      background: var(--pf-item-bg, var(--pf-bg, ${theme.colors.surface}));
+      color: var(--pf-item-text, var(--pf-heading-color, ${theme.colors.navy}));
+      font-size: var(--pf-item-font, 1.4rem);
+    }
+
+    strong {
+      font-family: var(--pf-heading, "Montserrat", sans-serif);
+      font-size: 1.1em;
+    }
+
+    span {
+      display: block;
+      margin-top: 0.2rem;
+      font-weight: ${theme.font.weight.semibold};
+      opacity: 0.8;
+    }
+
+    p {
+      margin-top: 0.6rem;
+      line-height: 1.55;
+      opacity: 0.85;
+    }
+
+    @media ${theme.media.lteMedium} {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  `}
+`;
+
+export const ItemActions = styled.span`
+  ${({ theme }) => css`
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    margin-left: 0.6rem;
+    vertical-align: middle;
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.6rem;
+      height: 2.6rem;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: inherit;
+      font-size: 1.15rem;
+      cursor: pointer;
+      opacity: 0.65;
+
+      &:hover,
+      &:focus-visible {
+        opacity: 1;
+        background: color-mix(in srgb, var(--pf-accent, #5cebae) 35%, transparent);
+        outline: none;
+      }
+    }
+
+    article > &,
+    li > & {
+      float: right;
+    }
+  `}
+`;
+
+export const ItemStyleBar = styled.div`
+  ${({ theme }) => css`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 1rem 1.4rem;
+    margin-top: 1.6rem;
+    padding: 1.2rem;
+    border: 0.1rem dashed ${theme.colors.border};
+    border-radius: 1.2rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: ${theme.colors.navy};
+
+    label {
+      display: grid;
+      gap: 0.4rem;
+    }
+
+    select {
+      min-height: 3.4rem;
+      padding: 0 0.8rem;
+      border: 0.1rem solid ${theme.colors.border};
+      border-radius: 0.8rem;
+      background: ${theme.colors.surface};
+      font: inherit;
+    }
+
+    input[type="color"] {
+      width: 4.4rem;
+      height: 3.4rem;
+      padding: 0.2rem;
+      border: 0.1rem solid ${theme.colors.border};
+      border-radius: 0.8rem;
+      background: ${theme.colors.surface};
+      cursor: pointer;
+    }
+
+    > button {
+      min-height: 3.4rem;
+      padding: 0 1.2rem;
+      border: 0.1rem solid ${theme.colors.border};
+      border-radius: ${theme.radii.pill};
+      background: ${theme.colors.surface};
+      font: inherit;
+      cursor: pointer;
     }
   `}
 `;
