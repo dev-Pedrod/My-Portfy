@@ -817,7 +817,6 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         <Styled.ToolbarBrand to="/" aria-label="Voltar para o MyPortfy">
           <FaArrowLeft aria-hidden="true" />
           <img src={logo} alt="" />
-          <span>MyPortfy</span>
         </Styled.ToolbarBrand>
         <Styled.ToolbarDivider aria-hidden="true" />
         <Styled.PortfolioName>
