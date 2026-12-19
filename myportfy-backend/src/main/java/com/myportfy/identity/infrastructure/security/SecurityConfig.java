@@ -53,7 +53,18 @@ public class SecurityConfig {
             "/emails/send-reactivate-user",
             "/users/reactivate-user",
             // Portfólio público por username (somente leitura).
-            "/templates/by-username/**"
+            "/templates/by-username/**",
+            // Feed público (somente leitura): lista, detalhe, comentários,
+            // quem reagiu e categorias. Interações (reagir, comentar,
+            // publicar) são escrita e continuam exigindo login.
+            "/posts",
+            "/posts/{id}",
+            "/posts/{id}/comments",
+            "/posts/{id}/comments/{commentId}/replies",
+            "/posts/{id}/reactions",
+            "/categories",
+            "/categories/{id}",
+            "/categories/by-name/{name}"
     };
 
     private static final String[] PUBLIC_MATCHERS_POST = {
@@ -85,7 +96,10 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> {
-                    auth.requestMatchers(HttpMethod.POST, PUBLIC_MATCHERS_POST).permitAll()
+                    // Antes dos públicos: "/posts/{id}" também casaria
+                    // "/posts/mine", que é do usuário logado.
+                    auth.requestMatchers(HttpMethod.GET, "/posts/mine").authenticated()
+                            .requestMatchers(HttpMethod.POST, PUBLIC_MATCHERS_POST).permitAll()
                             .requestMatchers(HttpMethod.PUT, PUBLIC_MATCHERS_PUT).permitAll()
                             .requestMatchers(HttpMethod.GET, PUBLIC_MATCHERS_GET).permitAll();
                     // Console do H2 só existe (e só é público) no perfil test.

@@ -119,22 +119,29 @@ export const FeedPage = () => {
 
       <Styled.Main>
         <Styled.Layout>
-          <Styled.ProfileCard aria-label="Seu perfil">
+          <Styled.ProfileCard aria-label={user ? "Seu perfil" : "Visitante"}>
             <Styled.ProfileAvatar src={resolveAvatarUrl(user)} alt="" />
             <Styled.ProfileName>
-              {user?.fullName || user?.username || "Você"}
+              {user?.fullName || user?.username || "Comunidade MyPortfy"}
             </Styled.ProfileName>
             {user?.username && (
               <Styled.ProfileUsername>@{user.username}</Styled.ProfileUsername>
             )}
-            <Styled.ProfileLinks aria-label="Atalhos do perfil">
-              {user?.username && (
-                <Link to={`/${user.username}`}>Meu portfólio</Link>
-              )}
-              <Link to="/editor">Editar portfólio</Link>
-              <Link to="/profile">Perfil</Link>
-              <Link to="/settings">Configurações</Link>
-            </Styled.ProfileLinks>
+            {user ? (
+              <Styled.ProfileLinks aria-label="Atalhos do perfil">
+                {user.username && (
+                  <Link to={`/${user.username}`}>Meu portfólio</Link>
+                )}
+                <Link to="/editor">Editar portfólio</Link>
+                <Link to="/profile">Perfil</Link>
+                <Link to="/settings">Configurações</Link>
+              </Styled.ProfileLinks>
+            ) : (
+              <Styled.ProfileLinks aria-label="Entrar na comunidade">
+                <Link to="/signin">Entrar para interagir</Link>
+                <Link to="/signup">Criar conta grátis</Link>
+              </Styled.ProfileLinks>
+            )}
           </Styled.ProfileCard>
 
           <Styled.CenterColumn>

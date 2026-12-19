@@ -79,10 +79,12 @@ public class PostService {
 
     @Transactional(readOnly = true)
     public Page<PostGetDto> findAll(Pageable pageable, String search, Long categoryId, String categoryName) {
-        // Feed público (anônimo, primeira página) é a leitura mais quente:
-        // cache de 60s. Logado nunca usa esse cache, porque reactedByMe é
-        // personalizado e não pode vazar entre usuários.
-        if (currentUser.id() == null && pageable.getPageNumber() == 0) {
+        // Feed público: a primeira página é a leitura mais quente e a
+        // página base (sem dado personalizado) fica 60s no cache
+        // distribuído, valendo para anônimo e logado. Para logado,
+        // reactedByMe/myReactionType são mesclados por cima com 1 query
+        // indexada, sem furar o cache nem vazar reação entre usuários.
+        if (pageable.getPageNumber() == 0) {
             String key = "content:feed:public:" + pageable.getPageSize() + ":" + pageable.getSort()
                     + ":" + normalizeSearch(search) + ":" + categoryId + ":"
                     + normalizeCategoryName(categoryName);
@@ -91,11 +93,13 @@ public class PostService {
                         Page<PostGetDto> page = loadFeed(pageable, search, categoryId, categoryName);
                         return new CachedFeedPage(page.getContent(), page.getTotalElements());
                     });
-            return new PageImpl<>(cached.content(), pageable, cached.totalElements());
+            return new PageImpl<>(withMyReactions(cached.content()), pageable, cached.totalElements());
         }
-        return loadFeed(pageable, search, categoryId, categoryName);
+        Page<PostGetDto> page = loadFeed(pageable, search, categoryId, categoryName);
+        return new PageImpl<>(withMyReactions(page.getContent()), pageable, page.getTotalElements());
     }
 
+    /** Página base do feed: nunca carrega reactedByMe (é o que vai ao cache). */
     private Page<PostGetDto> loadFeed(Pageable pageable, String search, Long categoryId, String categoryName) {
         log.info("Fetching posts (search={}, categoryId={}, category={})", search, categoryId, categoryName);
         Page<Post> posts = postRepository.findAll(
@@ -105,23 +109,49 @@ public class PostService {
             // Inicializa as categorias da página (evita N+1/lazy fora da tx).
             postRepository.findAllPosts(posts.stream().collect(Collectors.toList()));
         }
-        // reactedByMe da página inteira em 1 query indexada (sem N+1).
-        java.util.Map<Long, ReactionType> myReactions = java.util.Map.of();
-        if (currentUser.id() != null && !posts.isEmpty()) {
-            myReactions = postReactionRepository.findMyReactions(
-                    currentUser.id(),
-                    posts.stream().map(Post::getId).collect(Collectors.toList()))
-                    .stream().collect(Collectors.toMap(
-                            row -> (Long) row[0], row -> (ReactionType) row[1]));
+        return posts.map(PostMapper::toDto);
+    }
+
+    /**
+     * Mescla reactedByMe/myReactionType do usuário logado sobre a página
+     * base (1 query indexada para a página inteira). Anônimo recebe a
+     * página como está (reactedByMe=false). Logado recebe cópias, para
+     * nunca mutar os DTOs que estão (ou vão) para o cache compartilhado.
+     */
+    private List<PostGetDto> withMyReactions(List<PostGetDto> base) {
+        Long userId = currentUser.id();
+        if (userId == null || base.isEmpty()) {
+            return base;
         }
-        java.util.Map<Long, ReactionType> mine = myReactions;
-        return posts.map(post -> {
-            PostGetDto dto = PostMapper.toDto(post);
-            ReactionType type = mine.get(post.getId());
-            dto.setReactedByMe(type != null);
-            dto.setMyReactionType(type == null ? null : type.name());
-            return dto;
-        });
+        java.util.Map<Long, ReactionType> mine = postReactionRepository.findMyReactions(
+                userId,
+                base.stream().map(PostGetDto::getId).collect(Collectors.toList()))
+                .stream().collect(Collectors.toMap(
+                        row -> (Long) row[0], row -> (ReactionType) row[1]));
+        return base.stream().map(dto -> {
+            PostGetDto copy = copyOf(dto);
+            ReactionType type = mine.get(dto.getId());
+            copy.setReactedByMe(type != null);
+            copy.setMyReactionType(type == null ? null : type.name());
+            return copy;
+        }).collect(Collectors.toList());
+    }
+
+    private PostGetDto copyOf(PostGetDto dto) {
+        PostGetDto copy = new PostGetDto();
+        copy.setId(dto.getId());
+        copy.setCreatedAt(dto.getCreatedAt());
+        copy.setUpdatedAt(dto.getUpdatedAt());
+        copy.setDisabledAt(dto.getDisabledAt());
+        copy.setTitle(dto.getTitle());
+        copy.setContent(dto.getContent());
+        copy.setDescription(dto.getDescription());
+        copy.setImageURL(dto.getImageURL());
+        copy.setAuthor(dto.getAuthor());
+        copy.setCategories(dto.getCategories());
+        copy.setReactionCount(dto.getReactionCount());
+        copy.setCommentCount(dto.getCommentCount());
+        return copy;
     }
 
     /**

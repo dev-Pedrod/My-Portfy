@@ -70,10 +70,7 @@ const Private = ({ children }: { children: ReactNode }) => {
         replace
         state={{
           from: `${location.pathname}${location.search}`,
-          message:
-            location.pathname === "/feed"
-              ? "Faça login para acessar a comunidade."
-              : "Faça login para continuar.",
+          message: "Faça login para continuar.",
         }}
       />
     );
@@ -103,15 +100,13 @@ const AppRoutes = () => {
               element={<Suspense fallback={<Loading />}><UpdatePasswordPage /></Suspense>}
             />
 
-            {/* Rota privada */}
+            {/* Feed público: leitura sem login; interagir exige login. */}
             <Route
               path="/feed"
               element={
-                <Private>
-                  <Suspense fallback={<Loading />}>
-                    <FeedPage />
-                  </Suspense>
-                </Private>
+                <Suspense fallback={<Loading />}>
+                  <FeedPage />
+                </Suspense>
               }
             />
 
@@ -185,11 +180,9 @@ const AppRoutes = () => {
               <Route
                 path="/post/:id"
                 element={
-                  <Private>
-                    <Suspense fallback={<Loading />}>
-                      <PostDetailModal />
-                    </Suspense>
-                  </Private>
+                  <Suspense fallback={<Loading />}>
+                    <PostDetailModal />
+                  </Suspense>
                 }
               />
             </Routes>
