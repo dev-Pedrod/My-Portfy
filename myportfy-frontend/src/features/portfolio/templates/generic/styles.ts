@@ -1513,3 +1513,99 @@ export const PhotoSlider = styled.label`
 export const HiddenFileInput = styled.input`
   display: none;
 `;
+
+/** Card de publicação destacada: clicável, sem movimento no hover. */
+export const FeaturedPostCard = styled(Link)`
+  ${projectCardCss}
+
+  ${({ theme }) => css`
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--pf-accent, ${theme.colors.mintStrong});
+      box-shadow: ${theme.shadows.cardHover};
+    }
+
+    &:focus-visible {
+      outline: 0.25rem solid ${theme.colors.mintDark};
+      outline-offset: 0.3rem;
+    }
+  `}
+`;
+
+export const PostCardMeta = styled.span`
+  ${({ theme }) => css`
+    display: inline-flex;
+    gap: 1.6rem;
+    margin-top: 1.2rem;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--pf-heading-color, ${theme.colors.mintDark});
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+  `}
+`;
+
+export const PostPicker = styled.div`
+  ${({ theme }) => css`
+    margin-top: 2rem;
+    padding: 1.6rem;
+    border: 0.1rem dashed ${theme.colors.border};
+    border-radius: 1.4rem;
+    background: ${theme.colors.surface};
+
+    > input {
+      width: 100%;
+      min-height: 4rem;
+      padding: 0 1.2rem;
+      border: 0.1rem solid ${theme.colors.border};
+      border-radius: 1rem;
+      font: inherit;
+    }
+
+    ul {
+      margin-top: 1.2rem;
+      list-style: none;
+      display: grid;
+      gap: 0.6rem;
+      max-height: 28rem;
+      overflow-y: auto;
+    }
+
+    li button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.9rem 1.2rem;
+      border: 0.1rem solid ${theme.colors.border};
+      border-radius: 1rem;
+      background: transparent;
+      color: ${theme.colors.navy};
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+
+      &[aria-pressed="true"] {
+        border-color: ${theme.colors.mintDark};
+        background: color-mix(in srgb, var(--pf-accent, #5cebae) 20%, transparent);
+        font-weight: 700;
+      }
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    }
+
+    p {
+      margin-top: 1rem;
+      font-size: 1.35rem;
+      color: ${theme.colors.textMuted};
+    }
+  `}
+`;

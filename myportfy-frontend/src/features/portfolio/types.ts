@@ -38,6 +38,7 @@ export type SectionType =
   | "SKILLS"
   | "EXPERIENCE"
   | "CONTACT"
+  | "POSTS"
   | "CUSTOM";
 
 export type PortfolioItem = {
@@ -47,6 +48,10 @@ export type PortfolioItem = {
   imageUrl: string | null;
   linkUrl: string | null;
   sortOrder: number | null;
+  /** Post destacado (seção POSTS); null nos demais itens. */
+  postId?: number | null;
+  reactionCount?: number | null;
+  commentCount?: number | null;
 };
 
 export type PortfolioSection = {

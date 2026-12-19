@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../../shared/ui/toast";
 import {
   getMyPortfolio,
+  getMyPosts,
   getPortfolioByUsername,
   saveMyPortfolio,
   uploadPortfolioPhoto,
@@ -18,12 +19,14 @@ import { GenericTemplate } from ".";
 
 vi.mock("../../api/portfolio", () => ({
   getMyPortfolio: vi.fn(),
+  getMyPosts: vi.fn(),
   getPortfolioByUsername: vi.fn(),
   saveMyPortfolio: vi.fn(),
   uploadPortfolioPhoto: vi.fn(),
 }));
 
 const mockedGetMine = vi.mocked(getMyPortfolio);
+const mockedGetMyPosts = vi.mocked(getMyPosts);
 const mockedGetByUsername = vi.mocked(getPortfolioByUsername);
 const mockedSave = vi.mocked(saveMyPortfolio);
 const mockedUploadPhoto = vi.mocked(uploadPortfolioPhoto);
@@ -83,6 +86,9 @@ describe("GenericTemplate (editor)", () => {
     vi.clearAllMocks();
     mockedGetMine.mockResolvedValue(portfolio);
     mockedSave.mockImplementation(async (data) => data);
+    mockedGetMyPosts.mockResolvedValue([
+      { id: 7, title: "Meu post destaque", description: "Resumo", content: "Texto", imageURL: null, reactionCount: 3, commentCount: 2 },
+    ]);
   });
 
   it("carrega o portfólio da API e salva alterações de verdade", { timeout: 20000 }, async () => {
@@ -112,6 +118,26 @@ describe("GenericTemplate (editor)", () => {
     await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
     expect(mockedSave.mock.calls[0][0].displayName).toBe("Maria Dev");
     expect(await screen.findByText("Salvo")).toBeInTheDocument();
+  });
+
+  it("seção de publicações: adiciona, escolhe post e salva", { timeout: 20000 }, async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ToastProvider>
+        <GenericTemplate editable />
+      </ToastProvider>,
+      "/editor",
+    );
+    expect(await screen.findByText("Maria Silva")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /adicionar publicações/i }));
+    const option = await screen.findByRole("button", { name: /meu post destaque/i });
+    await user.click(option);
+    expect(await screen.findByText("1/6 publicações escolhidas. Arraste os cards para reordenar.")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+    await waitFor(() => expect(mockedSave).toHaveBeenCalled());
+    const saved = mockedSave.mock.calls.at(-1)![0];
+    const posts = saved.sections.find((section) => section.type === "POSTS");
+    expect(posts?.items[0].postId).toBe(7);
   });
 
   it("itens compactos: x remove, lápis edita e estilo persiste", { timeout: 20000 }, async () => {

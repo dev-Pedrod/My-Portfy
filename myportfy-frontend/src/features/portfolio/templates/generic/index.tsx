@@ -13,7 +13,9 @@ import {
   FaArrowDown,
   FaArrowLeft,
   FaArrowUp,
+  FaBolt,
   FaCheck,
+  FaComment,
   FaEye,
   FaEyeSlash,
   FaGripVertical,
@@ -40,7 +42,11 @@ import {
 } from "../../hooks/usePortfolio";
 import { useAuthStore } from "../../../auth";
 import { usePortfolioDraftStore } from "../../store";
-import { uploadPortfolioPhoto } from "../../api/portfolio";
+import {
+  getMyPosts,
+  uploadPortfolioPhoto,
+  type MyPost,
+} from "../../api/portfolio";
 import {
   PHOTO_LIMITS,
   clampPhotoValue,
@@ -91,6 +97,7 @@ const SECTION_LABELS: Record<SectionType, string> = {
   SKILLS: "Habilidades",
   EXPERIENCE: "Experiência",
   CONTACT: "Contato",
+  POSTS: "Publicações",
   CUSTOM: "Nova seção",
 };
 
@@ -156,6 +163,9 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const canvasRef = useRef<HTMLDivElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [postSearch, setPostSearch] = useState("");
+  const [myPosts, setMyPosts] = useState<MyPost[]>([]);
+  const [postsLoading, setPostsLoading] = useState(false);
   const photoDrag = useRef<{
     startX: number;
     startY: number;
@@ -285,6 +295,60 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     ]);
   };
 
+  const addPostsSection = () => {
+    if (!portfolio || portfolio.sections.some((s) => s.type === "POSTS")) return;
+    const contactIndex = portfolio.sections.findIndex(
+      (section) => section.type === "CONTACT",
+    );
+    const section: PortfolioSection = {
+      id: null,
+      type: "POSTS",
+      title: "Publicações",
+      text: null,
+      visible: true,
+      sortOrder: portfolio.sections.length,
+      items: [],
+    };
+    const sections = [...portfolio.sections];
+    if (contactIndex >= 0) sections.splice(contactIndex, 0, section);
+    else sections.push(section);
+    updateSections(sections);
+  };
+
+  const toggleFeaturedPost = (
+    section: PortfolioSection,
+    sectionIndex: number,
+    post: MyPost,
+  ) => {
+    const selected = section.items.some((item) => item.postId === post.id);
+    if (selected) {
+      patchSection(sectionIndex, {
+        items: section.items.filter((item) => item.postId !== post.id),
+      });
+      return;
+    }
+    if (section.items.length >= 6) {
+      showToast("A seção de publicações aceita no máximo 6 posts.", false);
+      return;
+    }
+    patchSection(sectionIndex, {
+      items: [
+        ...section.items,
+        {
+          title: post.title,
+          subtitle: null,
+          description: post.description ?? post.content,
+          imageUrl: post.imageURL,
+          linkUrl: null,
+          sortOrder: section.items.length,
+          postId: post.id,
+          reactionCount: post.reactionCount,
+          commentCount: post.commentCount,
+        },
+      ],
+    });
+  };
+
   const removeSection = (index: number) => {
     if (!portfolio) return;
     updateSections(portfolio.sections.filter((_, i) => i !== index));
@@ -406,6 +470,32 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const handlePhotoDragEnd = () => {
     photoDrag.current = null;
   };
+
+  const hasPostsSection = portfolio?.sections.some(
+    (section) => section.type === "POSTS",
+  );
+  const editingPosts = editable && !preview && hasPostsSection;
+  useEffect(() => {
+    if (!editingPosts) return;
+    let cancelled = false;
+    setPostsLoading(true);
+    const timer = setTimeout(() => {
+      getMyPosts(postSearch)
+        .then((posts) => {
+          if (!cancelled) setMyPosts(posts);
+        })
+        .catch(() => {
+          if (!cancelled) setMyPosts([]);
+        })
+        .finally(() => {
+          if (!cancelled) setPostsLoading(false);
+        });
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [editingPosts, postSearch]);
 
   const fieldErrors = portfolio ? validatePortfolioFields(portfolio) : {};
   const hasInvalidProjectLink =
@@ -568,6 +658,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         >
           <FaGripVertical aria-hidden="true" />
         </button>
+        {section.type !== "POSTS" && (
         <button
           type="button"
           aria-label={`Editar item ${item.title ?? itemIndex + 1}`}
@@ -582,6 +673,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         >
           <FaPencilAlt aria-hidden="true" />
         </button>
+        )}
         <button
           type="button"
           aria-label={`Remover item ${item.title ?? itemIndex + 1}`}
@@ -1000,6 +1092,112 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             {renderItemsToolbar(section, index)}
           </Styled.PortfolioSection>
         );
+      case "POSTS":
+        return (
+          <Styled.PortfolioSection key={key} id={anchorId}>
+            <Styled.SectionHeading>
+              {section.title ?? "Publicações"}
+            </Styled.SectionHeading>
+            {section.items.length === 0 && !editing && (
+              <Styled.SectionLead>
+                Nenhuma publicação destacada ainda.
+              </Styled.SectionLead>
+            )}
+            <Styled.ProjectsGrid style={itemStyleVars(section)}>
+              {section.items.map((item, itemIndex) => {
+                const imageUrl =
+                  safeHttpUrl(item.imageUrl) ??
+                  PROJECT_ART[itemIndex % PROJECT_ART.length];
+                const card = (
+                  <>
+                    <img src={imageUrl} alt="" />
+                    <div>
+                      <h3>{item.title}</h3>
+                      {item.description && <p>{item.description}</p>}
+                      <Styled.PostCardMeta>
+                        <span>
+                          <FaBolt aria-hidden="true" /> {item.reactionCount ?? 0}
+                        </span>
+                        <span>
+                          <FaComment aria-hidden="true" /> {item.commentCount ?? 0}
+                        </span>
+                      </Styled.PostCardMeta>
+                    </div>
+                  </>
+                );
+                if (editing) {
+                  return (
+                    <Styled.ProjectCard
+                      key={item.postId ?? itemIndex}
+                      {...itemDropProps(section, index, itemIndex)}
+                    >
+                      {card}
+                      {renderItemActions(section, index, item, itemIndex)}
+                    </Styled.ProjectCard>
+                  );
+                }
+                return (
+                  <Styled.FeaturedPostCard
+                    key={item.postId ?? itemIndex}
+                    to={`/feed#post-${item.postId}`}
+                    aria-label={`Abrir publicação ${item.title ?? ""}`}
+                  >
+                    {card}
+                  </Styled.FeaturedPostCard>
+                );
+              })}
+            </Styled.ProjectsGrid>
+            {editing && (
+              <Styled.PostPicker aria-label="Escolher publicações destacadas">
+                <input
+                  aria-label="Buscar nas minhas publicações"
+                  placeholder="Buscar nas minhas publicações..."
+                  value={postSearch}
+                  onChange={(event) => setPostSearch(event.target.value)}
+                />
+                {postsLoading ? (
+                  <p>Carregando suas publicações...</p>
+                ) : myPosts.length === 0 ? (
+                  <p>
+                    Nenhuma publicação encontrada. Publique no feed para
+                    destacar aqui.
+                  </p>
+                ) : (
+                  <ul>
+                    {myPosts.map((post) => {
+                      const selected = section.items.some(
+                        (item) => item.postId === post.id,
+                      );
+                      return (
+                        <li key={post.id}>
+                          <button
+                            type="button"
+                            aria-pressed={selected}
+                            disabled={!selected && section.items.length >= 6}
+                            onClick={() =>
+                              toggleFeaturedPost(section, index, post)
+                            }
+                          >
+                            {selected ? (
+                              <FaCheck aria-hidden="true" />
+                            ) : (
+                              <FaPlus aria-hidden="true" />
+                            )}
+                            {post.title}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                <p>
+                  {section.items.length}/6 publicações escolhidas. Arraste os
+                  cards para reordenar.
+                </p>
+              </Styled.PostPicker>
+            )}
+          </Styled.PortfolioSection>
+        );
       case "CONTACT":
         return (
           <Styled.PortfolioSection key={key} id={anchorId}>
@@ -1059,6 +1257,11 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             {hasVisibleSection("PROJECTS") && (
               <a href="#pf-projects" onClick={handleAnchorClick("PROJECTS")}>
                 Projetos
+              </a>
+            )}
+            {hasVisibleSection("POSTS") && (
+              <a href="#pf-posts" onClick={handleAnchorClick("POSTS")}>
+                Publicações
               </a>
             )}
             {hasVisibleSection("ABOUT") && (
@@ -1277,7 +1480,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                       >
                         {section.visible ? <FaEye /> : <FaEyeSlash />}
                       </button>
-                      {section.type === "CUSTOM" && (
+                      {(section.type === "CUSTOM" || section.type === "POSTS") && (
                         <button
                           type="button"
                           aria-label={`Remover seção ${label}`}
@@ -1294,6 +1497,11 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             <Styled.AddSectionButton type="button" onClick={addSection}>
               <FaPlus aria-hidden="true" /> Adicionar seção
             </Styled.AddSectionButton>
+            {!portfolio.sections.some((section) => section.type === "POSTS") && (
+              <Styled.AddSectionButton type="button" onClick={addPostsSection}>
+                <FaPlus aria-hidden="true" /> Adicionar publicações
+              </Styled.AddSectionButton>
+            )}
           </Styled.SectionsPanel>
         )}
 
