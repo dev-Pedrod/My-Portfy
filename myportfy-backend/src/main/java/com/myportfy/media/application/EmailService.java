@@ -38,7 +38,7 @@ public class EmailService {
 
     private final String EMAIL_NOT_FOUND_MESSAGE = "Nenhum email encontrado.";
     private final String AUTHORIZATION_EXCEPTION_MESSAGE = "Você precisa confirmar sua conta para enviar emails!";
-    private final String EMAIL_EXCEPTION_MESSAGE = "Houve um erro ao tentar enviar este email... 😥";
+    private final String EMAIL_EXCEPTION_MESSAGE = "Houve um erro ao tentar enviar este email...";
 
     private final EmailRepository emailRepository;
     private final UserService userService;

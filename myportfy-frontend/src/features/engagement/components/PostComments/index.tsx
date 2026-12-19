@@ -13,6 +13,7 @@ import {
 } from "../../types";
 import { getApiErrorMessage } from "../../../../shared/api/api-error";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
+import { ReactionIcon } from "../ReactionIcon";
 import * as Styled from "./styles";
 
 type Props = {
@@ -226,11 +227,7 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
                   )
                 }
               >
-                {comment.myReactionType
-                  ? REACTION_OPTIONS.find(
-                      (o) => o.type === comment.myReactionType,
-                    )?.emoji
-                  : "⚡"}
+                <ReactionIcon type={comment.myReactionType ?? "LIGHTNING"} size={14} />
                 {comment.reactionCount > 0 ? ` ${comment.reactionCount}` : ""}
               </Styled.Ghost>
               <Styled.Ghost
@@ -253,7 +250,7 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
                     aria-label={option.label}
                     onClick={() => void toggleCommentReaction(comment, option.type)}
                   >
-                    {option.emoji}
+                    <ReactionIcon type={option.type} size={14} />
                   </Styled.Ghost>
                 ))}
               {user && (

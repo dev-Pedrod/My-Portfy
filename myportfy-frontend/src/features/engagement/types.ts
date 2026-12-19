@@ -4,11 +4,11 @@ export type { CursorPage } from "../../shared/types/cursor-page";
 
 export type ReactionType = "LIGHTNING" | "LIKE" | "CLAP" | "IDEA";
 
-export const REACTION_OPTIONS: Array<{ type: ReactionType; emoji: string; label: string }> = [
-  { type: "LIGHTNING", emoji: "⚡", label: "Impulsionar" },
-  { type: "LIKE", emoji: "❤️", label: "Curtir" },
-  { type: "CLAP", emoji: "👏", label: "Aplaudir" },
-  { type: "IDEA", emoji: "💡", label: "Ideia" },
+export const REACTION_OPTIONS: Array<{ type: ReactionType; label: string }> = [
+  { type: "LIGHTNING", label: "Impulsionar" },
+  { type: "LIKE", label: "Curtir" },
+  { type: "CLAP", label: "Aplaudir" },
+  { type: "IDEA", label: "Ideia" },
 ];
 
 export type ReactionUser = {

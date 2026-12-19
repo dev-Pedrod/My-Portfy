@@ -24,7 +24,7 @@ export const NavbarContainer = styled.div`
     position: relative;
     display: flex;
     align-items: center;
-    gap: 3.2rem;
+    gap: 2.4rem;
     max-width: 124rem;
     height: 7.2rem;
     margin: 0 auto;
@@ -38,17 +38,25 @@ export const NavbarContainer = styled.div`
 `;
 
 export const Brand = styled(Link)`
-  ${() => css`
+  ${({ theme }) => css`
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
-    padding: 0.6rem 1rem;
+    padding: 0.6rem 0.4rem;
     border-radius: 1.2rem;
 
     img {
-      height: 3rem;
-      width: auto;
+      /* O SVG da logo tem viewBox largo (273x33); dimensionar pela
+         largura evita a marca renderizar pequena na navbar. */
+      width: 18.5rem;
+      height: auto;
       display: block;
+    }
+
+    @media ${theme.media.lteMedium} {
+      img {
+        width: 12.5rem;
+      }
     }
   `}
 `;

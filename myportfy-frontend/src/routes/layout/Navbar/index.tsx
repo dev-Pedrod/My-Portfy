@@ -43,7 +43,7 @@ export const Navbar = ({
         </Styled.Brand>
 
         <Styled.NavMenu aria-label="Principal">
-          <Styled.NavLinkItem to="/" $active={pathname === "/"}>
+          <Styled.NavLinkItem to="/" $active={pathname === "/"} aria-current={pathname === "/" ? "page" : undefined}>
             Início
           </Styled.NavLinkItem>
           <Styled.NavAnchor href="/#templates">
@@ -53,6 +53,7 @@ export const Navbar = ({
             to="/feed"
            
             $active={pathname === "/feed"}
+            aria-current={pathname === "/feed" ? "page" : undefined}
           >
             Comunidade
           </Styled.NavLinkItem>
@@ -77,12 +78,10 @@ export const Navbar = ({
         <Styled.Actions>
           {user ? (
             <>
-              {onNewPost ? (
+              {onNewPost && (
                 <Styled.PrimaryButton type="button" onClick={onNewPost}>
                   <FaPlus aria-hidden="true" /> Nova publicação
                 </Styled.PrimaryButton>
-              ) : (
-                <Styled.PrimaryLink to="/feed">Comunidade</Styled.PrimaryLink>
               )}
               <NotificationBell />
               <Styled.ProfileButton

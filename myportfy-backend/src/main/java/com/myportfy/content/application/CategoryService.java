@@ -26,7 +26,7 @@ import static java.time.LocalDateTime.now;
 @Slf4j
 public class CategoryService {
 
-    private final String CATEGORY_NOT_FOUND_MESSAGE = "Nenhuma categoria encontrada... 😥";
+    private final String CATEGORY_NOT_FOUND_MESSAGE = "Nenhuma categoria encontrada...";
     private final String DATA_INTEGRITY_MESSAGE = "Não é possível deletar categorias que possuem posts.";
 
     private final CategoryRepository categoryRepository;

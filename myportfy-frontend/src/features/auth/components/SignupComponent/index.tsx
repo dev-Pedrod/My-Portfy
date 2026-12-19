@@ -147,7 +147,7 @@ export const Signup = () => {
           response.data?.emailConfirmationSent === true;
         if (emailConfirmationSent) {
           showToast(
-            `Olá ${data.username.trim()}! Enviamos um e-mail de confirmação para você 😉`,
+            `Olá ${data.username.trim()}! Enviamos um e-mail de confirmação para você`,
             true,
           );
         } else {
@@ -188,7 +188,7 @@ export const Signup = () => {
         showToast(
           getApiErrorMessage(
             signupError,
-            "Ops! Houve um problema ao criar sua conta 😬",
+            "Ops! Houve um problema ao criar sua conta",
           ),
           false,
         );
