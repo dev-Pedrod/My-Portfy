@@ -81,7 +81,6 @@ export const Card = styled.article`
     transition: ${theme.transitions.fast};
 
     &:hover {
-      transform: translateY(-0.4rem);
       box-shadow: ${theme.shadows.cardHover};
     }
   `}
