@@ -1,5 +1,5 @@
-import { useContext } from "react";
-import { useLocation } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { FaBars, FaPlus, FaSearch } from "react-icons/fa";
 
 import { useAuth } from "../../../features/auth/hooks/useAuth";
@@ -13,8 +13,6 @@ type NavbarProps = {
   toggle: () => void;
   isOpen: boolean;
   showSidebar: () => void;
-  search?: string;
-  onSearchChange?: (value: string) => void;
   onNewPost?: () => void;
 };
 
@@ -22,12 +20,20 @@ export const Navbar = ({
   toggle,
   isOpen,
   showSidebar,
-  search,
-  onSearchChange,
   onNewPost,
 }: NavbarProps) => {
   const { logout, user } = useAuth();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [searchDraft, setSearchDraft] = useState("");
+
+  // A busca é feita no servidor, na tela /busca — a navbar só leva
+  // o termo para lá, sem filtrar nada localmente.
+  const submitSearch = (event: FormEvent) => {
+    event.preventDefault();
+    const term = searchDraft.trim();
+    navigate(term ? `/busca?q=${encodeURIComponent(term)}` : "/busca");
+  };
 
   return (
     <Styled.Nav>
@@ -56,15 +62,15 @@ export const Navbar = ({
           </Styled.NavAnchor>
         </Styled.NavMenu>
 
-        {onSearchChange && (
-          <Styled.SearchBox>
+        {user && (
+          <Styled.SearchBox as="form" onSubmit={submitSearch} role="search">
             <FaSearch aria-hidden="true" />
             <input
               type="search"
-              placeholder="Buscar publicações..."
-              aria-label="Buscar publicações"
-              value={search ?? ""}
-              onChange={(event) => onSearchChange(event.target.value)}
+              placeholder="Buscar usuários, postagens..."
+              aria-label="Buscar usuários, postagens e portfólios"
+              value={searchDraft}
+              onChange={(event) => setSearchDraft(event.target.value)}
             />
           </Styled.SearchBox>
         )}

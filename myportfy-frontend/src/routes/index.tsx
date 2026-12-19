@@ -37,6 +37,11 @@ const UpdatePasswordPage = lazy(() =>
 const FeedPage = lazy(() =>
   import("../features/feed/pages/FeedPage").then((module) => ({ default: module.FeedPage })),
 );
+const SearchPage = lazy(() =>
+  import("../features/search/pages/SearchPage").then((module) => ({
+    default: module.SearchPage,
+  })),
+);
 const GenericTemplate = lazy(() =>
   import("../features/portfolio/templates/generic").then((module) => ({
     default: module.GenericTemplate,
@@ -95,6 +100,18 @@ export const MyRoutes = () => {
                 <Private>
                   <Suspense fallback={<Loading />}>
                     <FeedPage />
+                  </Suspense>
+                </Private>
+              }
+            />
+
+            {/* Busca global: antes da rota dinâmica /:username */}
+            <Route
+              path="/busca"
+              element={
+                <Private>
+                  <Suspense fallback={<Loading />}>
+                    <SearchPage />
                   </Suspense>
                 </Private>
               }

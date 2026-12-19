@@ -15,6 +15,6 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   useAuthStore.setState({ user: null, authenticated: false, loading: false });
-  useFeedUiStore.setState({ filter: "all", search: "" });
+  useFeedUiStore.setState({ filter: "all" });
   usePortfolioDraftStore.getState().clearDraft();
 });

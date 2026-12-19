@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,23 +14,9 @@ vi.mock("../../api/posts", () => ({
   deletePost: vi.fn(),
 }));
 
-// Navbar/Sidebar/PostInput fora do escopo: dublês mínimos com a mesma
-// interface (campo de busca controlado pelo FeedPage).
+// Navbar/Sidebar/PostInput fora do escopo: dublês mínimos.
 vi.mock("../../../../routes/layout/Navbar", () => ({
-  Navbar: ({
-    search,
-    onSearchChange,
-  }: {
-    search?: string;
-    onSearchChange?: (value: string) => void;
-  }) => (
-    <input
-      type="search"
-      aria-label="Buscar publicações"
-      value={search ?? ""}
-      onChange={(event) => onSearchChange?.(event.target.value)}
-    />
-  ),
+  Navbar: () => null,
 }));
 
 vi.mock("../../../../routes/layout/Sidebar", () => ({
@@ -89,7 +75,7 @@ function renderFeed() {
   );
 }
 
-describe("FeedPage - busca e categoria (#56)", () => {
+describe("FeedPage - filtro por tema", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getAllPosts).mockResolvedValue({
@@ -97,7 +83,7 @@ describe("FeedPage - busca e categoria (#56)", () => {
     } as never);
   });
 
-  it("buscar preserva o chip ativo e combina busca + categoria", async () => {
+  it("chip de tema filtra a página carregada", async () => {
     renderFeed();
 
     expect(await screen.findByText("Meu projeto em React")).toBeInTheDocument();
@@ -105,34 +91,10 @@ describe("FeedPage - busca e categoria (#56)", () => {
     const projectsChip = screen.getByRole("button", { name: "Projetos" });
     await userEvent.click(projectsChip);
     expect(projectsChip).toHaveAttribute("aria-pressed", "true");
-    // Chip Projetos: some o post de feedback.
     expect(
       screen.queryByText("Feedback do meu React"),
     ).not.toBeInTheDocument();
     expect(screen.getByText("Projeto em Vue")).toBeInTheDocument();
-
-    await userEvent.type(
-      screen.getByLabelText(/buscar publicações/i),
-      "React",
-    );
-
-    // O chip continua ativo (não volta para "Todos")...
-    expect(projectsChip).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Todos" })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-    // ...e a lista combina os dois filtros.
-    expect(screen.getByText("Meu projeto em React")).toBeInTheDocument();
-    expect(screen.queryByText("Projeto em Vue")).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Feedback do meu React"),
-    ).not.toBeInTheDocument();
-
-    // A busca também vai para a API (com debounce).
-    await waitFor(() =>
-      expect(getAllPosts).toHaveBeenCalledWith({ search: "React" }),
-    );
   });
 
   it("layout em 3 colunas: perfil, posts e criadores sugeridos", async () => {
