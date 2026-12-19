@@ -4,7 +4,7 @@ import { Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthContext, type AuthContextValue } from "../../../contexts/auth";
-import { ToastProvider } from "../../../contexts/toast";
+import { ToastProvider } from "../../../shared/ui/toast";
 import { applyTemplatePreset } from "../../../service/portfolio.service";
 import { renderWithProviders } from "../../../test/render";
 import { TemplatesSection } from ".";

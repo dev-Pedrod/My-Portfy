@@ -7,12 +7,12 @@ import personalFile from "../../../assets/images/personal-file.svg";
 import customization from "../../../assets/images/customization.svg";
 import portfolio from "../../../assets/images/portfolio.svg";
 import { AuthContext } from "../../../contexts/auth";
-import { useToast } from "../../../contexts/toast";
+import { useToast } from "../../../shared/ui/toast";
 import {
   applyTemplatePreset,
   type TemplatePreset,
 } from "../../../service/portfolio.service";
-import { getApiErrorMessage } from "../../../utils/api-error";
+import { getApiErrorMessage } from "../../../shared/api/api-error";
 import * as Styled from "./styles";
 
 /**

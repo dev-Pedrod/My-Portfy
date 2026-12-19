@@ -8,14 +8,14 @@ import {
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 
 import { AuthContext } from "../../contexts/auth";
-import { useToast } from "../../contexts/toast";
+import { useToast } from "../../shared/ui/toast";
 import { changePassword, getCurrentUser } from "../../service/user.service";
 import type { User } from "../../types/user";
-import { getApiErrorMessage } from "../../utils/api-error";
+import { getApiErrorMessage } from "../../shared/api/api-error";
 import {
   validatePassword,
   validatePasswordConfirmation,
-} from "../../utils/validation";
+} from "../../shared/lib/validation";
 import { AccountShell } from "../account/AccountShell";
 import * as Styled from "../account/styles";
 

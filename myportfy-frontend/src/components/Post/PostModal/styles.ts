@@ -7,7 +7,7 @@ import {
   iconButtonStyles,
   primaryButtonStyles,
   secondaryButtonStyles,
-} from "../../../assets/styles/button-styles";
+} from "../../../shared/ui/styles/button-styles";
 
 // icons
 import { IoCloseCircle } from "react-icons/io5";

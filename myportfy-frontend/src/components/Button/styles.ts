@@ -5,7 +5,7 @@ import { Link as Scroll } from "react-scroll";
 import {
   primaryButtonStyles,
   secondaryButtonStyles,
-} from "../../assets/styles/button-styles";
+} from "../../shared/ui/styles/button-styles";
 
 const buttonStyles = css<{ $background: boolean }>`
   ${({ $background }) =>

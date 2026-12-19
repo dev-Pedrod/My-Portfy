@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import femaleAvatar from "../assets/images/female_avatar.svg";
-import maleAvatar from "../assets/images/PeopleAvatar.svg";
-import neutralAvatar from "../assets/images/neutral_avatar.svg";
+import femaleAvatar from "../../assets/images/female_avatar.svg";
+import maleAvatar from "../../assets/images/PeopleAvatar.svg";
+import neutralAvatar from "../../assets/images/neutral_avatar.svg";
 import { LEGACY_DEFAULT_AVATAR_URL, resolveAvatarUrl } from "./avatar";
 
 describe("resolveAvatarUrl", () => {

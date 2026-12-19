@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { useParams } from "react-router-dom";
 
-import { api } from "../../../api/api";
+import { api } from "../../../shared/api/client";
 import type { Navbar } from "../../../types/navbar";
 import type { Template } from "../../../types/template";
 import { NavbarEdit } from "./edit";

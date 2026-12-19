@@ -4,7 +4,7 @@ import styled, { css } from "styled-components";
 import { IoCloseCircle } from "react-icons/io5";
 import { AiFillCheckCircle } from "react-icons/ai"
 import { MdCancel } from "react-icons/md"
-import { iconButtonStyles } from "../../assets/styles/button-styles";
+import { iconButtonStyles } from "../../shared/ui/styles/button-styles";
 
 export const Overlay = styled.div`
   ${({ theme }) => css`

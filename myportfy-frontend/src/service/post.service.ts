@@ -1,7 +1,7 @@
-import { api } from "../api/api";
-import type { Page } from "../types/page";
+import { api } from "../shared/api/client";
+import type { Page } from "../shared/types/page";
 import type { Post } from "../types/post";
-import { compressImage } from "../utils/image-compression";
+import { compressImage } from "../shared/lib/image-compression";
 
 export type GetPostsParams = {
   /** Termo de busca textual (título/conteúdo/descrição/autor). */

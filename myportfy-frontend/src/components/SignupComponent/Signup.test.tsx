@@ -5,10 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.setConfig({ testTimeout: 20000 });
 import { AuthContext, type AuthContextValue } from "../../contexts/auth";
-import { ToastProvider } from "../../contexts/toast";
+import { ToastProvider } from "../../shared/ui/toast";
 import { createUser } from "../../service/user.service";
 import { renderWithProviders } from "../../test/render";
-import { todayISODate } from "../../utils/validation";
+import { todayISODate } from "../../shared/lib/validation";
 import { Signup } from ".";
 
 vi.mock("../../service/user.service", () => ({

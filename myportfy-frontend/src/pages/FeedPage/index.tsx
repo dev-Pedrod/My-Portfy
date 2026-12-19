@@ -7,12 +7,12 @@ import { Post as PostComponent } from "../../components/Post/PostComponent";
 import { PostInputComponent } from "../../components/Post/PostInput";
 import { Sidebar } from "../../components/Sides/Sidebar";
 import { AuthContext } from "../../contexts/auth";
-import { useToast } from "../../contexts/toast";
+import { useToast } from "../../shared/ui/toast";
 import { getAllPosts } from "../../service/post.service";
-import type { Page } from "../../types/page";
+import type { Page } from "../../shared/types/page";
 import type { Post } from "../../types/post";
-import { getApiStatus } from "../../utils/api-error";
-import { resolveAvatarUrl } from "../../utils/avatar";
+import { getApiStatus } from "../../shared/api/api-error";
+import { resolveAvatarUrl } from "../../shared/lib/avatar";
 import * as Styled from "./styles";
 
 /**

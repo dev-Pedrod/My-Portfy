@@ -3,8 +3,8 @@ import { createRoot } from "react-dom/client";
 import { ThemeProvider } from "styled-components";
 
 import App from "./App";
-import { GlobalStyles } from "./assets/styles/global-styles";
-import { theme } from "./assets/styles/theme";
+import { GlobalStyles } from "./shared/ui/styles/global-styles";
+import { theme } from "./shared/ui/styles/theme";
 
 const rootElement = document.getElementById("root");
 

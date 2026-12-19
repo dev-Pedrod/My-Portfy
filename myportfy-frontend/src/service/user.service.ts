@@ -1,4 +1,4 @@
-import { api } from "../api/api";
+import { api } from "../shared/api/client";
 import type { Gender, Password, User } from "../types/user";
 
 export async function getUserById(id: string | number) {

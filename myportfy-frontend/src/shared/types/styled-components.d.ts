@@ -1,4 +1,4 @@
-import type { theme } from "../assets/styles/theme";
+import type { theme } from "../ui/styles/theme";
 
 type Theme = typeof theme;
 

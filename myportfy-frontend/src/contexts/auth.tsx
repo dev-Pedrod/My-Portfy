@@ -11,7 +11,7 @@ import { useNavigate } from "react-router-dom";
 import { authenticate, logoutSession } from "../service/auth.service";
 import { getUserById } from "../service/user.service";
 import type { User } from "../types/user";
-import { useToast } from "./toast";
+import { useToast } from "../shared/ui/toast";
 
 /** Chave com os dados públicos do usuário logado (nunca o token). */
 const CURRENT_USER_KEY = "my-portfy:_current";

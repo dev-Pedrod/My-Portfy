@@ -1,4 +1,4 @@
-import { api } from "../api/api";
+import { api } from "../shared/api/client";
 import type { Portfolio } from "../types/template";
 
 /** Portfólio do usuário logado; o back cria o padrão se ainda não existir. */

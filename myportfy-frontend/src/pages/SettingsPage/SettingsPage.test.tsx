@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.setConfig({ testTimeout: 20000 });
 configure({ asyncUtilTimeout: 10000 });
 import { AuthContext, type AuthContextValue } from "../../contexts/auth";
-import { ToastProvider } from "../../contexts/toast";
+import { ToastProvider } from "../../shared/ui/toast";
 import { changePassword, getCurrentUser } from "../../service/user.service";
 import { renderWithProviders } from "../../test/render";
 import type { User } from "../../types/user";

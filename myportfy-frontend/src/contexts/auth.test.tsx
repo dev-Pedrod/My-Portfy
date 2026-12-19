@@ -8,7 +8,7 @@ vi.setConfig({ testTimeout: 20000 });
 import { renderWithProviders } from "../test/render";
 import { logoutSession } from "../service/auth.service";
 import { AuthContext, AuthProvider } from "./auth";
-import { ToastProvider } from "./toast";
+import { ToastProvider } from "../shared/ui/toast";
 
 vi.mock("../service/auth.service", () => ({
   authenticate: vi.fn(),

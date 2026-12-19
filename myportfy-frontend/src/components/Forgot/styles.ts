@@ -8,7 +8,7 @@ import {
   formButtonStyles,
   formIconStyles,
   formInputStyles,
-} from "../../assets/styles/form-styles";
+} from "../../shared/ui/styles/form-styles";
 
 export const ForgotContainer = styled.div`
   ${({ theme }) => css`

@@ -7,10 +7,10 @@ import {
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 
 import { AuthContext } from "../../contexts/auth";
-import { useToast } from "../../contexts/toast";
+import { useToast } from "../../shared/ui/toast";
 import { createUser } from "../../service/user.service";
 import type { Gender, Password, User, UserError } from "../../types/user";
-import { getApiErrorMessage, getApiFieldErrors } from "../../utils/api-error";
+import { getApiErrorMessage, getApiFieldErrors } from "../../shared/api/api-error";
 import {
   todayISODate,
   validateBirthDate,
@@ -19,7 +19,7 @@ import {
   validatePassword,
   validatePasswordConfirmation,
   validateUsername,
-} from "../../utils/validation";
+} from "../../shared/lib/validation";
 import { AuthTabs } from "../AuthLayout";
 import { PWDRequisite } from "../PWDRequisite";
 import * as Styled from "./styles";

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { api } from "../api/api";
+import { api } from "../shared/api/client";
 import type { Portfolio } from "../types/template";
 import { applyTemplatePreset } from "./portfolio.service";
 
-vi.mock("../api/api", () => ({
+vi.mock("../shared/api/client", () => ({
   api: { get: vi.fn(), put: vi.fn() },
 }));
 

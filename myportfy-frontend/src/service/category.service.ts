@@ -1,6 +1,6 @@
-import { api } from "../api/api";
+import { api } from "../shared/api/client";
 import type { Category } from "../types/category";
-import type { Page } from "../types/page";
+import type { Page } from "../shared/types/page";
 
 /** Categorias disponiveis para classificar publicacoes. */
 export async function getCategories(): Promise<Category[]> {

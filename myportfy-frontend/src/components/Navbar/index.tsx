@@ -6,7 +6,7 @@ import { AuthContext } from "../../contexts/auth";
 import LogoMP from "../../assets/images/logo.svg";
 import { Dropdown } from "../Dropdown";
 import { NotificationBell } from "../NotificationBell";
-import { resolveAvatarUrl } from "../../utils/avatar";
+import { resolveAvatarUrl } from "../../shared/lib/avatar";
 import * as Styled from "./styles";
 
 type NavbarProps = {

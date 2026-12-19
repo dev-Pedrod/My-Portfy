@@ -25,7 +25,7 @@ import logo from "../../../assets/images/logo.svg";
 import personalData from "../../../assets/images/personal-data.svg";
 import portfolioImg from "../../../assets/images/portfolio.svg";
 import { Loading } from "../../../components/Loading";
-import { useToast } from "../../../contexts/toast";
+import { useToast } from "../../../shared/ui/toast";
 import {
   getMyPortfolio,
   getPortfolioByUsername,
@@ -40,7 +40,7 @@ import type {
 import {
   getApiErrorMessage,
   getApiFieldErrors,
-} from "../../../utils/api-error";
+} from "../../../shared/api/api-error";
 import {
   PALETTE_PRESETS,
   PORTFOLIO_FONTS,

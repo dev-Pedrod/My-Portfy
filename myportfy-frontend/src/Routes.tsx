@@ -9,7 +9,7 @@ import {
 
 import { Loading } from "./components/Loading";
 import { AuthContext, AuthProvider } from "./contexts/auth";
-import { ToastProvider } from "./contexts/toast";
+import { ToastProvider } from "./shared/ui/toast";
 import { ForgotPage } from "./pages/ForgotPage";
 import { HomePage } from "./pages/Home";
 import { LoginPage } from "./pages/LoginPage";

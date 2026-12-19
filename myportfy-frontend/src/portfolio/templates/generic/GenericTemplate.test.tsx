@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ToastProvider } from "../../../contexts/toast";
+import { ToastProvider } from "../../../shared/ui/toast";
 import {
   getMyPortfolio,
   getPortfolioByUsername,

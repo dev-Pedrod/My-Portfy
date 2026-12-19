@@ -4,7 +4,7 @@ import { FcAddImage } from "react-icons/fc";
 import { IoClose } from "react-icons/io5";
 
 import { AuthContext } from "../../../contexts/auth";
-import { useToast } from "../../../contexts/toast";
+import { useToast } from "../../../shared/ui/toast";
 import {
   createComment,
   deleteComment,
@@ -20,8 +20,8 @@ import {
   type PostComment,
   type ReactionType,
 } from "../../../types/interaction";
-import { getApiErrorMessage } from "../../../utils/api-error";
-import { resolveAvatarUrl } from "../../../utils/avatar";
+import { getApiErrorMessage } from "../../../shared/api/api-error";
+import { resolveAvatarUrl } from "../../../shared/lib/avatar";
 import * as Styled from "./styles";
 
 type Props = {

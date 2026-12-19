@@ -9,7 +9,7 @@ import { PostModal } from '../PostModal';
 
 // context
 import {AuthContext} from "../../../contexts/auth";
-import { resolveAvatarUrl } from "../../../utils/avatar";
+import { resolveAvatarUrl } from "../../../shared/lib/avatar";
 
 type PostInputProps = {
   toggle: () => void;

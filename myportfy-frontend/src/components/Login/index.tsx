@@ -2,7 +2,7 @@ import { useContext, useState, type FormEvent } from "react";
 import { useLocation } from "react-router-dom";
 
 import { AuthContext } from "../../contexts/auth";
-import { getApiErrorMessage, getApiStatus } from "../../utils/api-error";
+import { getApiErrorMessage, getApiStatus } from "../../shared/api/api-error";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 
 import { AuthTabs } from "../AuthLayout";

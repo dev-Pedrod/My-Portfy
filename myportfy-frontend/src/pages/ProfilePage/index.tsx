@@ -8,17 +8,17 @@ import {
 } from "react";
 
 import { AuthContext } from "../../contexts/auth";
-import { useToast } from "../../contexts/toast";
+import { useToast } from "../../shared/ui/toast";
 import { resendConfirmationEmail } from "../../service/auth.service";
 import { getCurrentUser, updateCurrentUser } from "../../service/user.service";
 import { Gender, type User } from "../../types/user";
-import { getApiErrorMessage, getApiFieldErrors } from "../../utils/api-error";
-import { resolveAvatarUrl } from "../../utils/avatar";
+import { getApiErrorMessage, getApiFieldErrors } from "../../shared/api/api-error";
+import { resolveAvatarUrl } from "../../shared/lib/avatar";
 import {
   todayISODate,
   validateBirthDate,
   validateFullName,
-} from "../../utils/validation";
+} from "../../shared/lib/validation";
 import { AccountShell } from "../account/AccountShell";
 import * as Styled from "../account/styles";
 

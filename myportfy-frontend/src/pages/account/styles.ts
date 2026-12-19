@@ -7,11 +7,11 @@ import {
   formButtonStyles,
   formInputStyles,
   formLabelStyles,
-} from "../../assets/styles/form-styles";
+} from "../../shared/ui/styles/form-styles";
 import {
   iconButtonStyles,
   secondaryButtonStyles,
-} from "../../assets/styles/button-styles";
+} from "../../shared/ui/styles/button-styles";
 
 export const Page = styled.main`
   ${({ theme }) => css`

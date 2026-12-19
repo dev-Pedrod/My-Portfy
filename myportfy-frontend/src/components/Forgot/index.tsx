@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import { forgotPassword } from "../../service/auth.service";
-import { getApiErrorMessage } from "../../utils/api-error";
+import { getApiErrorMessage } from "../../shared/api/api-error";
 import { Link } from "react-router-dom";
 import { TextComponent } from "../TextComponent";
 import * as Styled from "./styles";

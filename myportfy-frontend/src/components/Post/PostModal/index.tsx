@@ -8,7 +8,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { AuthContext } from "../../../contexts/auth";
-import { useToast } from "../../../contexts/toast";
+import { useToast } from "../../../shared/ui/toast";
 import { resendConfirmationEmail } from "../../../service/auth.service";
 import { getCategories } from "../../../service/category.service";
 import {
@@ -24,8 +24,8 @@ import {
   getApiErrorMessage,
   getApiFieldErrors,
   getApiStatus,
-} from "../../../utils/api-error";
-import { resolveAvatarUrl } from "../../../utils/avatar";
+} from "../../../shared/api/api-error";
+import { resolveAvatarUrl } from "../../../shared/lib/avatar";
 import { TextComponent } from "../../TextComponent";
 import * as Styled from "./styles";
 

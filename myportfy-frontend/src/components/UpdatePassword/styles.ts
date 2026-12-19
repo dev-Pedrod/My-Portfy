@@ -8,7 +8,7 @@ import {
   formIconStyles,
   formInputStyles,
   formLabelStyles,
-} from "../../assets/styles/form-styles";
+} from "../../shared/ui/styles/form-styles";
 
 export const ResetContainer = styled.div``;
 export const FormWrap = styled.div``;

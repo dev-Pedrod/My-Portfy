@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { api } from "../api/api";
-import { compressImage } from "../utils/image-compression";
+import { api } from "../shared/api/client";
+import { compressImage } from "../shared/lib/image-compression";
 import { uploadPostImage } from "./post.service";
 
-vi.mock("../api/api", () => ({
+vi.mock("../shared/api/client", () => ({
   api: { post: vi.fn() },
 }));
 
-vi.mock("../utils/image-compression", () => ({
+vi.mock("../shared/lib/image-compression", () => ({
   compressImage: vi.fn(),
 }));
 

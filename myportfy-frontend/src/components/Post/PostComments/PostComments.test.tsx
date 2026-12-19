@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthContext, type AuthContextValue } from "../../../contexts/auth";
-import { ToastProvider } from "../../../contexts/toast";
+import { ToastProvider } from "../../../shared/ui/toast";
 import { createComment, getComments } from "../../../service/interaction.service";
 import type { PostComment } from "../../../types/interaction";
 import { renderWithProviders } from "../../../test/render";

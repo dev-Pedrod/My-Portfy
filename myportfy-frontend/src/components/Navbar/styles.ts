@@ -5,7 +5,7 @@ import {
   ghostButtonStyles,
   iconButtonStyles,
   primaryButtonStyles,
-} from "../../assets/styles/button-styles";
+} from "../../shared/ui/styles/button-styles";
 
 export const Nav = styled.header`
   ${({ theme }) => css`

@@ -1,4 +1,4 @@
-import { api } from "../api/api";
+import { api } from "../shared/api/client";
 import type {
   AppNotification,
   CursorPage,
@@ -49,7 +49,7 @@ export async function getComments(
 
 export async function uploadCommentImage(postId: number, image: File) {
   const { assertGifWithinLimits, compressImage } = await import(
-    "../utils/image-compression"
+    "../shared/lib/image-compression"
   );
   // Comentário exibe a imagem em no máximo ~360px CSS; 800px cobre
   // retina com margem e economiza banda/armazenamento. GIF animado

@@ -5,7 +5,7 @@ import { MdEdit, MdReport } from "react-icons/md";
 import { FaChevronDown, FaRegComment } from "react-icons/fa";
 
 import { AuthContext } from "../../../contexts/auth";
-import { useToast } from "../../../contexts/toast";
+import { useToast } from "../../../shared/ui/toast";
 import { deletePost } from "../../../service/post.service";
 import {
   getPostReactions,
@@ -19,9 +19,9 @@ import {
 } from "../../../types/interaction";
 import { PostComments } from "../PostComments";
 import type { Post as PostType } from "../../../types/post";
-import { getApiErrorMessage, getApiStatus } from "../../../utils/api-error";
-import { resolveAvatarUrl } from "../../../utils/avatar";
-import { timeDifference } from "../../../utils/time-difference";
+import { getApiErrorMessage, getApiStatus } from "../../../shared/api/api-error";
+import { resolveAvatarUrl } from "../../../shared/lib/avatar";
+import { timeDifference } from "../../../shared/lib/time-difference";
 import { ConfirmAction } from "../../ConfirmAction";
 import { PostModal } from "../PostModal";
 import * as Styled from "./styles";

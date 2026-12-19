@@ -1,14 +1,14 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import { useToast } from "../../contexts/toast";
+import { useToast } from "../../shared/ui/toast";
 import { resetPassword } from "../../service/user.service";
 import type { Password } from "../../types/user";
 import {
   getApiErrorMessage,
   getApiFieldErrors,
   getApiStatus,
-} from "../../utils/api-error";
+} from "../../shared/api/api-error";
 import { PWDRequisite } from "../PWDRequisite";
 import { ErrorMessage, PWDRequisiteDiv } from "../SignupComponent/styles";
 import * as Styled from "./styles";

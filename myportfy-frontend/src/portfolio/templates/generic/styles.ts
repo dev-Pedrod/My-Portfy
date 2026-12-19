@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import {
   primaryButtonStyles,
   secondaryButtonStyles,
-} from "../../../assets/styles/button-styles";
+} from "../../../shared/ui/styles/button-styles";
 
 /* ---------- Shell do editor ---------- */
 

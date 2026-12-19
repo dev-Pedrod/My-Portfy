@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.setConfig({ testTimeout: 20000 });
 configure({ asyncUtilTimeout: 10000 });
-import { theme } from "./assets/styles/theme";
+import { theme } from "./shared/ui/styles/theme";
 import { getCurrentUser } from "./service/user.service";
 import { MyRoutes } from "./Routes";
 

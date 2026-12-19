@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaBell } from "react-icons/fa";
 
-import { useToast } from "../../contexts/toast";
+import { useToast } from "../../shared/ui/toast";
 import {
   getNotifications,
   getUnreadCount,
@@ -10,9 +10,9 @@ import {
   markNotificationRead,
 } from "../../service/interaction.service";
 import type { AppNotification } from "../../types/interaction";
-import { getApiErrorMessage } from "../../utils/api-error";
-import { resolveAvatarUrl } from "../../utils/avatar";
-import { timeDifference } from "../../utils/time-difference";
+import { getApiErrorMessage } from "../../shared/api/api-error";
+import { resolveAvatarUrl } from "../../shared/lib/avatar";
+import { timeDifference } from "../../shared/lib/time-difference";
 import * as Styled from "./styles";
 
 const POLL_MS = 45_000;

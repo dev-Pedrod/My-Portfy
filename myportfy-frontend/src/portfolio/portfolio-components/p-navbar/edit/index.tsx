@@ -6,7 +6,7 @@ import {
   type SetStateAction,
 } from "react";
 
-import { api } from "../../../../api/api";
+import { api } from "../../../../shared/api/client";
 import {
   CloseIcon,
   HeaderBtn,
@@ -15,7 +15,7 @@ import {
   LoadingText,
 } from "../../../../components/Post/PostModal/styles";
 import { TextComponent } from "../../../../components/TextComponent";
-import { useToast } from "../../../../contexts/toast";
+import { useToast } from "../../../../shared/ui/toast";
 import type { Navbar } from "../../../../types/navbar";
 import * as Styled from "./styles";
 
