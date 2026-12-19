@@ -13,7 +13,6 @@ export const Container = styled.article`
     transition: ${theme.transitions.fast};
 
     &:hover {
-      transform: translateY(-0.3rem);
       box-shadow: ${theme.shadows.cardHover};
     }
   `}
