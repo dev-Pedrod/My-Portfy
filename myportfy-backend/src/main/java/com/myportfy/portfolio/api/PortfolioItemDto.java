@@ -24,4 +24,9 @@ public class PortfolioItemDto {
     @Size(max = 500, message = "A URL do link deve ter no máximo 500 caracteres.")
     private String linkUrl;
     private Integer sortOrder;
+    /** Post destacado (seção POSTS); null nos demais itens. */
+    private Long postId;
+    /** Contadores atuais do post destacado (somente leitura). */
+    private Integer reactionCount;
+    private Integer commentCount;
 }

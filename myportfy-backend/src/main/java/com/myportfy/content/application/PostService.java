@@ -211,6 +211,7 @@ public class PostService {
         object.setId(null);
         postRepository.saveAndFlush(object);
         cache.evictByPrefix("content:feed:public:");
+        cache.evictByPrefix("portfolio:public:");
         log.info("New post by {} created. id: {}", author.getUsername(), object.getId());
     }
 
@@ -247,6 +248,7 @@ public class PostService {
         log.info("Post {} updated by {}", updateObject.getId(), user.getUsername());
         Post saved = postRepository.save(updateObject);
         cache.evictByPrefix("content:feed:public:");
+        cache.evictByPrefix("portfolio:public:");
         return saved;
     }
 
@@ -264,6 +266,23 @@ public class PostService {
         log.info("post {} deleted by {}", post.getId(), user.getUsername());
         postRepository.deleteById(id);
         cache.evictByPrefix("content:feed:public:");
+        cache.evictByPrefix("portfolio:public:");
+    }
+
+    /** Posts do usuário logado (seletor de destaques do portfólio), recentes primeiro. */
+    @Transactional(readOnly = true)
+    public List<PostGetDto> findMine(String search) {
+        String term = search == null ? "" : search.trim().toLowerCase();
+        return postRepository.findByAuthor(currentUser.id()).stream()
+                .filter(post -> term.isEmpty()
+                        || (post.getTitle() != null && post.getTitle().toLowerCase().contains(term))
+                        || (post.getContent() != null && post.getContent().toLowerCase().contains(term))
+                        || (post.getDescription() != null && post.getDescription().toLowerCase().contains(term)))
+                .sorted(java.util.Comparator.comparing(
+                        com.myportfy.shared.domain.DomainEntity::getCreatedAt,
+                        java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())).reversed())
+                .map(PostMapper::toDto)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -316,6 +335,7 @@ public class PostService {
         post.setImageURL(uri.toString());
         postRepository.saveAndFlush(post);
         cache.evictByPrefix("content:feed:public:");
+        cache.evictByPrefix("portfolio:public:");
         log.info("Image added to post: {}", post.getId());
         return uri;
     }
@@ -335,6 +355,7 @@ public class PostService {
         post.setImageURL(null);
         postRepository.saveAndFlush(post);
         cache.evictByPrefix("content:feed:public:");
+        cache.evictByPrefix("portfolio:public:");
         log.info("Image deleted from post: {}", post.getId());
     }
 

@@ -5,7 +5,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -182,5 +184,92 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(portfolioJson("Invasor")))
                 .andExpect(status().is4xxClientError());
+    }
+
+    private long createPost(LoginResult login, String title) throws Exception {
+        String body = """
+                {"title": "%s", "content": "Conteudo", "description": "Resumo", "categoriesId": []}
+                """.formatted(title);
+        String response = mockMvc.perform(post("/posts").cookie(login.cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return Long.parseLong(response);
+    }
+
+    private String featuredJson(long... postIds) {
+        StringBuilder items = new StringBuilder();
+        for (int i = 0; i < postIds.length; i++) {
+            if (i > 0) items.append(",");
+            items.append("{\"postId\": ").append(postIds[i])
+                    .append(", \"sortOrder\": ").append(i).append("}");
+        }
+        return """
+                {"displayName": "Maria Dev", "sections": [
+                  {"type": "POSTS", "title": "Publicações", "visible": true,
+                   "sortOrder": 0, "items": [%s]}]}
+                """.formatted(items);
+    }
+
+    @Test
+    void secaoPublicacoesComPostsEscolhidos() throws Exception {
+        long first = createPost(owner, "Primeiro post");
+        long second = createPost(owner, "Segundo post");
+
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(featuredJson(second, first)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections[0].type").value("POSTS"))
+                .andExpect(jsonPath("$.sections[0].items", hasSize(2)))
+                .andExpect(jsonPath("$.sections[0].items[0].postId").value((int) second))
+                .andExpect(jsonPath("$.sections[0].items[0].title").value("Segundo post"))
+                .andExpect(jsonPath("$.sections[0].items[1].title").value("Primeiro post"));
+
+        // Público vê os destaques sem login, com contadores.
+        mockMvc.perform(get("/templates/by-username/maria"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections[0].items[0].reactionCount").value(0));
+
+        // Seletor lista só os posts do dono, com busca.
+        mockMvc.perform(get("/posts/mine?search=primeiro").cookie(owner.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].title").value("Primeiro post"));
+    }
+
+    @Test
+    void secaoPublicacoesRejeitaPostDeOutroELimite() throws Exception {
+        long othersPost = createPost(otherUser, "Post do outro");
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(featuredJson(othersPost)))
+                .andExpect(status().isUnprocessableEntity());
+
+        long[] many = new long[7];
+        for (int i = 0; i < many.length; i++) many[i] = createPost(owner, "Post " + i);
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(featuredJson(many)))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void postApagadoSomeDaSecaoSemQuebrar() throws Exception {
+        long postId = createPost(owner, "Vai sumir");
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(featuredJson(postId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections[0].items", hasSize(1)));
+
+        mockMvc.perform(delete("/posts/" + postId).cookie(owner.cookie()))
+                .andExpect(status().isNoContent());
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(get("/templates/by-username/maria"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections[0].items", hasSize(0)));
     }
 }

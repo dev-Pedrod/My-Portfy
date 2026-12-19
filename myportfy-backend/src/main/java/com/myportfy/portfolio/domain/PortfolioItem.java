@@ -26,4 +26,12 @@ public class PortfolioItem {
     private String linkUrl;
     @Column(name = "sort_order")
     private Integer sortOrder;
+    /** Post destacado (seção POSTS); null nos demais itens. */
+    @Column(name = "post_id")
+    private Long postId;
+
+    public PortfolioItem(String title, String subtitle, String description,
+                         String imageUrl, String linkUrl, Integer sortOrder) {
+        this(title, subtitle, description, imageUrl, linkUrl, sortOrder, null);
+    }
 }

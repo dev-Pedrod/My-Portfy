@@ -53,3 +53,9 @@
   V9, null = padrão): formato chips/lista/cards, cores de
   fundo/texto/borda dos itens, tamanho e espaçamento, com preview
   ao vivo e reflexo na página pública.
+- Seção Publicações (POSTS, opcional): posts escolhidos manualmente
+  pelo dono no editor (busca em `GET /posts/mine`, reordenar
+  arrastando, máximo 6, validação no back: post existe, é do dono,
+  sem repetir; migration V11 com `post_id` no item). Cards públicos
+  com imagem, título, trecho e contadores atuais do post, clicáveis
+  para o feed; post apagado some da seção sem quebrar o portfólio.
