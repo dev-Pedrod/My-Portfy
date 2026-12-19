@@ -14,7 +14,7 @@ export const homeData = {
     imgStart: true,
     topLine: "Nos ajude a melhorar!",
     heading: "Faça sugestões, reporte bugs e melhorias",
-    text: "Contribua com o projeto! Nos ajude a entregar uma experiência cada vez melhor para vocês. Sua sugestão é bem vinda 😉",
+    text: "Contribua com o projeto! Nos ajude a entregar uma experiência cada vez melhor para vocês. Sua sugestão é bem vinda",
     buttonBg: true,
     buttonLink: "#",
     buttonTittle: "Contribuir",

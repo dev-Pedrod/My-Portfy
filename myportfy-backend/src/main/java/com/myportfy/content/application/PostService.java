@@ -48,10 +48,10 @@ import static java.time.LocalDateTime.now;
 @Slf4j
 public class PostService {
 
-    private final String POST_NOT_FOUND_MESSAGE = "Nenhuma postagem encontrada... 😥";
+    private final String POST_NOT_FOUND_MESSAGE = "Nenhuma postagem encontrada...";
     private final String CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você precisa confirmar seu e-mail para fazer postagens.";
-    private final String DELETE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você não pode deletar a postagem de outras pessoas... 🤨";
-    private final String UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você não pode alterar a postagem de outras pessoas... 🤨";
+    private final String DELETE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você não pode deletar a postagem de outras pessoas...";
+    private final String UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você não pode alterar a postagem de outras pessoas...";
 
     private final PostRepository postRepository;
     private final PostReactionRepository postReactionRepository;

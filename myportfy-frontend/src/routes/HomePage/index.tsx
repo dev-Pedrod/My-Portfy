@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FaArrowRight, FaHeart, FaPlayCircle } from "react-icons/fa";
+import { FaArrowRight, FaHeart, FaStar, FaPlayCircle } from "react-icons/fa";
 
 import bugImage from "../../assets/images/Bug.svg";
 import resume from "../../assets/images/resume.svg";
@@ -52,7 +52,7 @@ export const HomePage = () => {
                 </Styled.SecondaryCta>
               </Styled.CtaRow>
               <Styled.SocialProof>
-                <span className="stars" aria-hidden="true">★★★★★</span>
+                <span className="stars" aria-hidden="true">{[0,1,2,3,4].map((i)=>(<FaStar key={i} />))}</span>
                 <span>
                   Feito para quem está <strong>começando a mostrar o próprio trabalho</strong>
                 </span>

@@ -41,7 +41,7 @@ export const Login = () => {
       const fallback =
         getApiStatus(loginError) === 401
           ? "Usuário ou senha incorretos."
-          : "Ops! Houve um problema ao fazer login 😬";
+          : "Ops! Houve um problema ao fazer login";
       setError(getApiErrorMessage(loginError, fallback));
     } finally {
       setSubmitting(false);

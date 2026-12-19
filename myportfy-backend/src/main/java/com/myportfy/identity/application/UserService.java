@@ -50,7 +50,7 @@ import static org.springframework.transaction.annotation.Propagation.REQUIRED;
 @Slf4j
 public class UserService implements org.springframework.security.core.userdetails.UserDetailsService {
 
-    private final String USER_NOT_FOUND_MESSAGE = "Não encontrei nenhum usuário.. 😫";
+    private final String USER_NOT_FOUND_MESSAGE = "Não encontrei nenhum usuário..";
     private final String AUTHORIZARTION_EXCEPTION_MESSAGE = "Acesso não autorizado.";
     /** Avatar fixo gravado em cadastros antigos; não é mais aplicado
      *  a novos usuários (foto fica null e o front escolhe pelo gênero).
@@ -191,7 +191,7 @@ public class UserService implements org.springframework.security.core.userdetail
         User user = userRepository.findByEmailIgnoreCase(email);
         if(user == null){
             log.error("User with email: {} not found", email);
-            throw new ObjectNotFoundException("Não encontrei nenhum usuário com este e-mail 😥");
+            throw new ObjectNotFoundException("Não encontrei nenhum usuário com este e-mail");
         }
         return user;
     }
@@ -202,7 +202,7 @@ public class UserService implements org.springframework.security.core.userdetail
         List<User> users = userRepository.findByUsernameStartsWithIgnoreCase(username);
         if(users.isEmpty()){
             log.error("User with username: {} not found", username);
-            throw new ObjectNotFoundException("Não encontrei nenhum usuário com este nome de usuário 😥");
+            throw new ObjectNotFoundException("Não encontrei nenhum usuário com este nome de usuário");
         }
         return users;
     }
