@@ -37,7 +37,7 @@ public class CategoryController {
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("")
     public ResponseEntity<Void> createCategory(@Valid @RequestBody CategoryDto object) {
-        Category newObject = new Category(object);
+        Category newObject = CategoryMapper.toEntity(object);
         categoryService.create(newObject);
         return ResponseEntity.created(ServletUriComponentsBuilder
                 .fromCurrentRequest()
@@ -50,7 +50,7 @@ public class CategoryController {
     @PutMapping("/{id}")
     public  ResponseEntity<Void> updateCategory(@Valid @RequestBody CategoryDto object, @PathVariable Long id){
         object.setId(id);
-        categoryService.update(new Category(object));
+        categoryService.update(CategoryMapper.toEntity(object));
         return ResponseEntity.ok().build();
     }
 

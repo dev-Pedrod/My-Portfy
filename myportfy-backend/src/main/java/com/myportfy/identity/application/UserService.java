@@ -20,12 +20,14 @@ import com.myportfy.shared.domain.InvalidCredentialsException;
 import com.myportfy.shared.domain.InvalidPasswordException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import com.myportfy.shared.application.FillNullProperty;
-import com.myportfy.identity.api.PasswordValidator;
-import com.myportfy.media.infrastructure.storage.ImageUtils;
+import com.myportfy.identity.application.PasswordValidator;
+import com.myportfy.media.application.ImageUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import com.myportfy.shared.infrastructure.security.CurrentUserProvider;
+import com.myportfy.identity.api.CurrentUserProvider;
+import com.myportfy.shared.infrastructure.cache.DistributedCache;
+import java.time.Duration;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -62,8 +64,10 @@ public class UserService implements org.springframework.security.core.userdetail
     private final ApplicationEventPublisher eventPublisher;
 
     private final CurrentUserProvider currentUser;
+    private final DistributedCache cache;
 
-    public UserService(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, ImageStorageService imageStorageService, ApplicationEventPublisher eventPublisher, CurrentUserProvider currentUser) {
+    public UserService(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, ImageStorageService imageStorageService, ApplicationEventPublisher eventPublisher, CurrentUserProvider currentUser, DistributedCache cache) {
+        this.cache = cache;
         this.currentUser = currentUser;
         this.userRepository = userRepository;
         this.postRepository = postRepository;
@@ -112,6 +116,18 @@ public class UserService implements org.springframework.security.core.userdetail
     }
 
 
+    /** Projeção pública do autor (nome/avatar), cacheada por 10 min. */
+    @Transactional(readOnly = true)
+    public UserGetDto authorProjection(Long userId) {
+        return cache.getOrLoad("identity:author:" + userId, Duration.ofMinutes(10),
+                UserGetDto.class, () -> UserMapper.toDto(findById(userId)));
+    }
+
+    private void evictAuthor(Long userId) {
+        cache.evict("identity:author:" + userId);
+        cache.evictByPrefix("content:feed:public:");
+    }
+
     @Transactional(propagation = REQUIRED)
     public User update(User object) {
         UserPrincipal user = currentUser.principal();
@@ -137,7 +153,9 @@ public class UserService implements org.springframework.security.core.userdetail
         updateObject.setUpdatedAt(now());
         updateObject.setRoles(role);
         log.info("User updated, id: {}", object.getId());
-        return userRepository.save(updateObject);
+        User saved = userRepository.save(updateObject);
+        evictAuthor(saved.getId());
+        return saved;
     }
 
 
@@ -217,7 +235,9 @@ public class UserService implements org.springframework.security.core.userdetail
         }
         user.setUpdatedAt(now());
         log.info("Updating own profile, id: {}", user.getId());
-        return userRepository.saveAndFlush(user);
+        User saved = userRepository.saveAndFlush(user);
+        evictAuthor(saved.getId());
+        return saved;
     }
 
     @Transactional(propagation = REQUIRED)
@@ -273,6 +293,7 @@ public class UserService implements org.springframework.security.core.userdetail
         user.setProfilePictureURL(uri.toString());
         log.info("Profile picture added to user: {}", user.getUsername());
         userRepository.saveAndFlush(user);
+        evictAuthor(user.getId());
         return uri;
     }
 

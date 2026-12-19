@@ -1,7 +1,7 @@
 package com.myportfy.media.infrastructure.storage;
 
 import com.myportfy.shared.domain.FileException;
-import com.myportfy.media.infrastructure.storage.ImageUtils;
+import com.myportfy.media.application.ImageUtils;
 
 import java.io.IOException;
 import java.io.InputStream;

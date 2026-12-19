@@ -1,6 +1,8 @@
 package com.myportfy.portfolio.application;
 
-import com.myportfy.shared.infrastructure.security.CurrentUserProvider;
+import com.myportfy.identity.api.CurrentUserProvider;
+import com.myportfy.shared.infrastructure.cache.DistributedCache;
+import java.time.Duration;
 
 import com.myportfy.portfolio.domain.PortfolioItem;
 import com.myportfy.portfolio.domain.PortfolioSection;
@@ -8,7 +10,7 @@ import com.myportfy.portfolio.domain.Template;
 import com.myportfy.identity.domain.User;
 import com.myportfy.portfolio.domain.SectionType;
 import com.myportfy.shared.api.DtoDomain;
-import com.myportfy.portfolio.api.NavbarDto;
+import com.myportfy.portfolio.domain.NavbarDto;
 import com.myportfy.portfolio.api.PortfolioDto;
 import com.myportfy.portfolio.api.PortfolioItemDto;
 import com.myportfy.portfolio.api.PortfolioSectionDto;
@@ -38,8 +40,10 @@ public class TemplateService {
     private final UserRepository userRepository;
 
     private final CurrentUserProvider currentUser;
+    private final DistributedCache cache;
 
-    public TemplateService(TemplateRepository templateRepository, UserService userService, UserRepository userRepository, CurrentUserProvider currentUser) {
+    public TemplateService(TemplateRepository templateRepository, UserService userService, UserRepository userRepository, CurrentUserProvider currentUser, DistributedCache cache) {
+        this.cache = cache;
         this.currentUser = currentUser;
         this.templateRepository = templateRepository;
         this.userService = userService;
@@ -85,11 +89,22 @@ public class TemplateService {
         Template template = getOrCreateTemplate(currentUser());
         applyContent(template, portfolio);
         template.setUpdatedAt(now());
-        return toDto(templateRepository.save(template));
+        PortfolioDto saved = toDto(templateRepository.save(template));
+        cache.evict(publicKey(saved.getUsername()));
+        return saved;
+    }
+
+    private static String publicKey(String username) {
+        return "portfolio:public:" + username.toLowerCase();
     }
 
     @Transactional
     public PortfolioDto getByUsername(String username) {
+        return cache.getOrLoad(publicKey(username), Duration.ofMinutes(10), PortfolioDto.class,
+                () -> loadByUsername(username));
+    }
+
+    private PortfolioDto loadByUsername(String username) {
         // Usuario existente sempre tem portfolio publico: quem nunca abriu
         // o editor recebe o padrao (criado nesta primeira leitura).
         // 404 apenas para username inexistente.

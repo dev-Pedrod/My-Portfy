@@ -1,7 +1,7 @@
 package com.myportfy.portfolio.api;
 
 import com.myportfy.portfolio.domain.Template;
-import com.myportfy.portfolio.api.NavbarDto;
+import com.myportfy.portfolio.domain.NavbarDto;
 import com.myportfy.portfolio.api.PortfolioDto;
 import com.myportfy.portfolio.application.TemplateService;
 import jakarta.validation.Valid;

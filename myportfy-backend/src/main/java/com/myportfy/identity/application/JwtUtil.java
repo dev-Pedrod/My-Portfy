@@ -1,11 +1,11 @@
-package com.myportfy.shared.infrastructure.security;
+package com.myportfy.identity.application;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.HttpServletResponse;
-import com.myportfy.shared.infrastructure.config.CookieProperties;
-import com.myportfy.shared.infrastructure.config.JwtProperties;
+import com.myportfy.identity.infrastructure.CookieProperties;
+import com.myportfy.identity.infrastructure.JwtProperties;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;

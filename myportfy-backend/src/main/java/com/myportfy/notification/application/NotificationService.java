@@ -3,7 +3,7 @@ import com.myportfy.notification.domain.Notification;
 import com.myportfy.engagement.api.InteractionDtos.*;
 import com.myportfy.identity.api.UserMapper;
 import com.myportfy.notification.infrastructure.NotificationRepository;
-import com.myportfy.shared.infrastructure.security.CurrentUserProvider;
+import com.myportfy.identity.api.CurrentUserProvider;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.shared.api.Cursor;
 import org.springframework.data.domain.PageRequest;

@@ -1,5 +1,5 @@
-package com.myportfy.shared.infrastructure.security;
-import com.myportfy.shared.infrastructure.security.CurrentUserProvider;
+package com.myportfy.identity.api;
+import com.myportfy.identity.api.CurrentUserProvider;
 
 import com.myportfy.identity.domain.Role;
 import com.myportfy.identity.api.UserPrincipal;

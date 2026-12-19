@@ -1,6 +1,6 @@
 package com.myportfy.integration;
 
-import com.myportfy.shared.infrastructure.security.JwtUtil;
+import com.myportfy.identity.application.JwtUtil;
 import com.myportfy.content.domain.Category;
 import com.myportfy.identity.domain.User;
 import com.myportfy.content.infrastructure.CategoryRepository;

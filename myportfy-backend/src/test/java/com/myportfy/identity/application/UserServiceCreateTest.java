@@ -4,7 +4,7 @@ import com.myportfy.identity.domain.UserRegisteredEvent;
 import com.myportfy.media.application.EmailService;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.media.infrastructure.email.UserRegisteredEmailListener;
-import com.myportfy.shared.infrastructure.security.CurrentUserProvider;
+import com.myportfy.identity.api.CurrentUserProvider;
 
 import com.myportfy.identity.domain.User;
 import com.myportfy.identity.domain.Gender;
@@ -43,7 +43,10 @@ class UserServiceCreateTest {
         service = new UserService(userRepository, mock(PostRepository.class),
                 new BCryptPasswordEncoder(), mock(ImageStorageService.class),
                 publisher,
-                new com.myportfy.shared.infrastructure.security.CurrentUserProvider());
+                new com.myportfy.identity.api.CurrentUserProvider(),
+                new com.myportfy.shared.infrastructure.cache.DistributedCache(
+                        new com.myportfy.shared.infrastructure.cache.CacheProperties(null),
+                        new com.fasterxml.jackson.databind.ObjectMapper()));
     }
 
     private User femaleUser() {

@@ -3,13 +3,17 @@ import com.myportfy.media.domain.Email;
 
 import com.myportfy.content.api.PostMapper;
 
-import com.myportfy.shared.infrastructure.security.CurrentUserProvider;
+import com.myportfy.identity.api.CurrentUserProvider;
 
 import com.myportfy.content.domain.Category;
 import com.myportfy.content.domain.Post;
 import com.myportfy.identity.domain.User;
 import com.myportfy.identity.api.UserPrincipal;
 import com.myportfy.content.api.PostGetDto;
+import com.myportfy.content.api.CachedFeedPage;
+import com.myportfy.shared.infrastructure.cache.DistributedCache;
+import java.time.Duration;
+import org.springframework.data.domain.PageImpl;
 import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
 import com.myportfy.content.infrastructure.PostRepository;
@@ -20,7 +24,7 @@ import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.EmailNotConfirmedException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import com.myportfy.shared.application.FillNullProperty;
-import com.myportfy.media.infrastructure.storage.ImageUtils;
+import com.myportfy.media.application.ImageUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -56,8 +60,10 @@ public class PostService {
     private final ImageStorageService imageStorageService;
 
     private final CurrentUserProvider currentUser;
+    private final DistributedCache cache;
 
-    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository, UserService userService, CategoryService categoryService, ImageStorageService imageStorageService, CurrentUserProvider currentUser) {
+    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository, UserService userService, CategoryService categoryService, ImageStorageService imageStorageService, CurrentUserProvider currentUser, DistributedCache cache) {
+        this.cache = cache;
         this.currentUser = currentUser;
         this.postRepository = postRepository;
         this.postReactionRepository = postReactionRepository;
@@ -73,6 +79,24 @@ public class PostService {
 
     @Transactional(readOnly = true)
     public Page<PostGetDto> findAll(Pageable pageable, String search, Long categoryId, String categoryName) {
+        // Feed público (anônimo, primeira página) é a leitura mais quente:
+        // cache de 60s. Logado nunca usa esse cache, porque reactedByMe é
+        // personalizado e não pode vazar entre usuários.
+        if (currentUser.id() == null && pageable.getPageNumber() == 0) {
+            String key = "content:feed:public:" + pageable.getPageSize() + ":" + pageable.getSort()
+                    + ":" + normalizeSearch(search) + ":" + categoryId + ":"
+                    + normalizeCategoryName(categoryName);
+            CachedFeedPage cached = cache.getOrLoad(key, Duration.ofSeconds(60), CachedFeedPage.class,
+                    () -> {
+                        Page<PostGetDto> page = loadFeed(pageable, search, categoryId, categoryName);
+                        return new CachedFeedPage(page.getContent(), page.getTotalElements());
+                    });
+            return new PageImpl<>(cached.content(), pageable, cached.totalElements());
+        }
+        return loadFeed(pageable, search, categoryId, categoryName);
+    }
+
+    private Page<PostGetDto> loadFeed(Pageable pageable, String search, Long categoryId, String categoryName) {
         log.info("Fetching posts (search={}, categoryId={}, category={})", search, categoryId, categoryName);
         Page<Post> posts = postRepository.findAll(
                 feedSpecification(normalizeSearch(search), categoryId,
@@ -186,6 +210,7 @@ public class PostService {
         object.setAuthor(author);
         object.setId(null);
         postRepository.saveAndFlush(object);
+        cache.evictByPrefix("content:feed:public:");
         log.info("New post by {} created. id: {}", author.getUsername(), object.getId());
     }
 
@@ -220,7 +245,9 @@ public class PostService {
         // (FillNullProperty copia primitivos do DTO; restaurar os valores reais.)
         updateObject.setUpdatedAt(now());
         log.info("Post {} updated by {}", updateObject.getId(), user.getUsername());
-        return postRepository.save(updateObject);
+        Post saved = postRepository.save(updateObject);
+        cache.evictByPrefix("content:feed:public:");
+        return saved;
     }
 
     @Transactional
@@ -236,6 +263,7 @@ public class PostService {
         }
         log.info("post {} deleted by {}", post.getId(), user.getUsername());
         postRepository.deleteById(id);
+        cache.evictByPrefix("content:feed:public:");
     }
 
     @Transactional(readOnly = true)
@@ -287,6 +315,7 @@ public class PostService {
         }
         post.setImageURL(uri.toString());
         postRepository.saveAndFlush(post);
+        cache.evictByPrefix("content:feed:public:");
         log.info("Image added to post: {}", post.getId());
         return uri;
     }
@@ -305,6 +334,7 @@ public class PostService {
         imageStorageService.deletePicture(post.getImageURL());
         post.setImageURL(null);
         postRepository.saveAndFlush(post);
+        cache.evictByPrefix("content:feed:public:");
         log.info("Image deleted from post: {}", post.getId());
     }
 

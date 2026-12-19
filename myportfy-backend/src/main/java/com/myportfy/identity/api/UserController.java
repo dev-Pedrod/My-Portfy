@@ -2,7 +2,7 @@ package com.myportfy.identity.api;
 
 import com.myportfy.identity.api.UserMapper;
 
-import com.myportfy.shared.infrastructure.security.CurrentUserProvider;
+import com.myportfy.identity.api.CurrentUserProvider;
 
 import com.myportfy.identity.domain.User;
 import com.myportfy.shared.api.DtoDomain;
@@ -15,7 +15,7 @@ import com.myportfy.identity.api.UserMeUpdateDto;
 import com.myportfy.identity.api.UserUpdateDto;
 import com.myportfy.identity.application.ConfirmationTokenService;
 import com.myportfy.identity.application.UserService;
-import com.myportfy.media.infrastructure.storage.ImageUtils;
+import com.myportfy.media.application.ImageUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;

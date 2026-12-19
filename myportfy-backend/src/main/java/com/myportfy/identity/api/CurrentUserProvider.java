@@ -1,4 +1,4 @@
-package com.myportfy.shared.infrastructure.security;
+package com.myportfy.identity.api;
 import com.myportfy.identity.application.UserService;
 
 import com.myportfy.identity.api.UserPrincipal;

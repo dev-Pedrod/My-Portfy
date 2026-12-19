@@ -1,4 +1,5 @@
 package com.myportfy.identity.api;
+import com.myportfy.identity.application.UserUpdateValidator;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;

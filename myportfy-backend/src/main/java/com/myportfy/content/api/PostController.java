@@ -2,7 +2,7 @@ package com.myportfy.content.api;
 
 import com.myportfy.content.api.PostMapper;
 
-import com.myportfy.shared.infrastructure.security.CurrentUserProvider;
+import com.myportfy.identity.api.CurrentUserProvider;
 
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.api.PostCreateDto;
@@ -11,7 +11,7 @@ import com.myportfy.content.api.PostUpdateDto;
 import com.myportfy.content.application.CategoryService;
 import com.myportfy.content.application.PostService;
 import com.myportfy.identity.application.UserService;
-import com.myportfy.media.infrastructure.storage.ImageUtils;
+import com.myportfy.media.application.ImageUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;

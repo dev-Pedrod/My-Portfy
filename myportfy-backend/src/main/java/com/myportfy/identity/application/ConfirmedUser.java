@@ -1,7 +1,7 @@
 package com.myportfy.identity.application;
 import com.myportfy.identity.domain.User;
 import com.myportfy.identity.infrastructure.UserRepository;
-import com.myportfy.shared.infrastructure.security.CurrentUserProvider;
+import com.myportfy.identity.api.CurrentUserProvider;
 import com.myportfy.shared.domain.EmailNotConfirmedException;
 import com.myportfy.shared.domain.InteractionException;
 import org.springframework.http.HttpStatus;

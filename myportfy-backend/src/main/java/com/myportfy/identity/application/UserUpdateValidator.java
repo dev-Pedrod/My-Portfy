@@ -1,6 +1,7 @@
-package com.myportfy.identity.api;
+package com.myportfy.identity.application;
+import com.myportfy.identity.api.UserUpdate;
 
-import com.myportfy.shared.infrastructure.security.CurrentUserProvider;
+import com.myportfy.identity.api.CurrentUserProvider;
 
 import com.myportfy.shared.api.FieldMessage;
 import com.myportfy.identity.domain.User;

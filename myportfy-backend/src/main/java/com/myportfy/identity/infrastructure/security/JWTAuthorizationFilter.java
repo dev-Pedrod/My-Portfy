@@ -1,4 +1,5 @@
-package com.myportfy.shared.infrastructure.security;
+package com.myportfy.identity.infrastructure.security;
+import com.myportfy.identity.application.JwtUtil;
 
 import com.myportfy.identity.application.UserService;
 import jakarta.servlet.FilterChain;

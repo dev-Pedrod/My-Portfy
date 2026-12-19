@@ -5,6 +5,10 @@ import com.myportfy.content.api.CategoryMapper;
 import com.myportfy.content.domain.Category;
 import com.myportfy.content.api.CategoryDto;
 import com.myportfy.content.infrastructure.CategoryRepository;
+import com.myportfy.content.api.CachedCategoryPage;
+import com.myportfy.shared.infrastructure.cache.DistributedCache;
+import java.time.Duration;
+import org.springframework.data.domain.PageImpl;
 import com.myportfy.shared.domain.DataIntegrityException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import lombok.extern.slf4j.Slf4j;
@@ -26,15 +30,28 @@ public class CategoryService {
     private final String DATA_INTEGRITY_MESSAGE = "Não é possível deletar categorias que possuem posts.";
 
     private final CategoryRepository categoryRepository;
+    private final DistributedCache cache;
 
-    public CategoryService(CategoryRepository categoryRepository) {
+    public CategoryService(CategoryRepository categoryRepository, DistributedCache cache) {
         this.categoryRepository = categoryRepository;
+        this.cache = cache;
     }
 
     @Transactional(readOnly = true)
     public Page<CategoryDto> findAll(Pageable pageable) {
         log.info("Returning all categories");
-        return categoryRepository.findAll(pageable).map(CategoryMapper::toDto);
+        String key = "content:categories:" + pageable.getPageNumber() + ":" + pageable.getPageSize()
+                + ":" + pageable.getSort();
+        CachedCategoryPage cached = cache.getOrLoad(key, Duration.ofHours(1), CachedCategoryPage.class,
+                () -> {
+                    Page<CategoryDto> page = categoryRepository.findAll(pageable).map(CategoryMapper::toDto);
+                    return new CachedCategoryPage(page.getContent(), page.getTotalElements());
+                });
+        return new PageImpl<>(cached.content(), pageable, cached.totalElements());
+    }
+
+    private void evictCategories() {
+        cache.evictByPrefix("content:categories:");
     }
 
 
@@ -55,6 +72,7 @@ public class CategoryService {
         object.setCreatedAt(now());
         log.info("New category created: {}", object.getName());
         categoryRepository.saveAndFlush(object);
+        evictCategories();
         return true;
     }
 
@@ -66,7 +84,9 @@ public class CategoryService {
         updateObject.setName(object.getName());
         updateObject.setUpdatedAt(now());
         log.info("Update category: {}", updateObject.getId());
-        return categoryRepository.saveAndFlush(updateObject);
+        Category saved = categoryRepository.saveAndFlush(updateObject);
+        evictCategories();
+        return saved;
     }
 
 
@@ -79,6 +99,7 @@ public class CategoryService {
         }
         log.info("Deleting category: {}", id);
         categoryRepository.deleteById(id);
+        evictCategories();
     }
 
     @Transactional(readOnly = true)
@@ -114,5 +135,6 @@ public class CategoryService {
     public void updateAllCategories(List<Category> objects) {
         log.info("Update all categories: {}", objects);
         categoryRepository.saveAllAndFlush(objects);
+        evictCategories();
     }
 }

@@ -1,4 +1,4 @@
-package com.myportfy.shared.infrastructure.config;
+package com.myportfy.identity.infrastructure;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;

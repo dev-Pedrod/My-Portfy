@@ -1,4 +1,4 @@
-package com.myportfy.portfolio.api;
+package com.myportfy.portfolio.domain;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

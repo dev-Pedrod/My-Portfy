@@ -2,7 +2,7 @@ package com.myportfy.portfolio.domain;
 import com.myportfy.identity.domain.User;
 import com.myportfy.shared.domain.DomainEntity;
 
-import com.myportfy.portfolio.api.NavbarDto;
+import com.myportfy.portfolio.domain.NavbarDto;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;

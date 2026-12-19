@@ -1,5 +1,4 @@
 package com.myportfy.shared.domain;
-import com.myportfy.shared.api.ControllerExceptionHandler;
 
 import lombok.Getter;
 import org.springframework.http.HttpStatus;

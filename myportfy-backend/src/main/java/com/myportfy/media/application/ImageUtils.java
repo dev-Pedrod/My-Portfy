@@ -1,4 +1,4 @@
-package com.myportfy.media.infrastructure.storage;
+package com.myportfy.media.application;
 
 import com.myportfy.shared.domain.FileException;
 import org.apache.commons.io.FilenameUtils;

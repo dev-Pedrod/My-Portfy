@@ -1,9 +1,9 @@
 package com.myportfy.identity.api;
-import com.myportfy.shared.infrastructure.security.SecurityConfig;
+import com.myportfy.identity.infrastructure.security.SecurityConfig;
 
-import com.myportfy.shared.infrastructure.security.CurrentUserProvider;
+import com.myportfy.identity.api.CurrentUserProvider;
 
-import com.myportfy.shared.infrastructure.security.JwtUtil;
+import com.myportfy.identity.application.JwtUtil;
 import com.myportfy.shared.api.Response;
 import com.myportfy.identity.domain.User;
 import com.myportfy.media.application.EmailService;

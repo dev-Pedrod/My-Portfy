@@ -2,7 +2,7 @@ package com.myportfy.media.api;
 
 import com.myportfy.media.api.EmailMapper;
 
-import com.myportfy.shared.infrastructure.security.CurrentUserProvider;
+import com.myportfy.identity.api.CurrentUserProvider;
 
 import com.myportfy.media.domain.Email;
 import com.myportfy.identity.domain.User;

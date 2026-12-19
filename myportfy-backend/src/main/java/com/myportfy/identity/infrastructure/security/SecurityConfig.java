@@ -1,8 +1,8 @@
-package com.myportfy.shared.infrastructure.security;
+package com.myportfy.identity.infrastructure.security;
 
-import com.myportfy.shared.infrastructure.security.JWTAuthenticationFilter;
-import com.myportfy.shared.infrastructure.security.JWTAuthorizationFilter;
-import com.myportfy.shared.infrastructure.security.JwtUtil;
+import com.myportfy.identity.infrastructure.security.JWTAuthenticationFilter;
+import com.myportfy.identity.infrastructure.security.JWTAuthorizationFilter;
+import com.myportfy.identity.application.JwtUtil;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.shared.infrastructure.config.AppProperties;
 import org.springframework.context.annotation.Bean;

@@ -1,4 +1,5 @@
-package com.myportfy.identity.api;
+package com.myportfy.identity.application;
+import com.myportfy.identity.api.Password;
 
 import com.myportfy.shared.api.FieldMessage;
 import com.myportfy.identity.api.PasswordDto;

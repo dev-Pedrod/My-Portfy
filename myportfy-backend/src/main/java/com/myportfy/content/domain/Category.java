@@ -1,7 +1,6 @@
 package com.myportfy.content.domain;
 import com.myportfy.shared.domain.DomainEntity;
 
-import com.myportfy.content.api.CategoryDto;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -25,9 +24,4 @@ public class Category extends DomainEntity {
         this.name = name;
     }
 
-    public Category(CategoryDto object) {
-        super();
-        this.name = object.getName();
-        this.setId(object.getId());
-    }
 }
