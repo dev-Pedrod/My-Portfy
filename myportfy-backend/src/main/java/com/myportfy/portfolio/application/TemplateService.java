@@ -1,6 +1,13 @@
 package com.myportfy.portfolio.application;
 
 import com.myportfy.identity.api.CurrentUserProvider;
+import com.myportfy.media.application.ImageStorageService;
+import com.myportfy.media.application.ImageUtils;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.ByteArrayInputStream;
+import java.util.Locale;
+import java.util.UUID;
 import com.myportfy.shared.infrastructure.cache.DistributedCache;
 import java.time.Duration;
 
@@ -41,8 +48,10 @@ public class TemplateService {
 
     private final CurrentUserProvider currentUser;
     private final DistributedCache cache;
+    private final ImageStorageService imageStorageService;
 
-    public TemplateService(TemplateRepository templateRepository, UserService userService, UserRepository userRepository, CurrentUserProvider currentUser, DistributedCache cache) {
+    public TemplateService(TemplateRepository templateRepository, UserService userService, UserRepository userRepository, CurrentUserProvider currentUser, DistributedCache cache, ImageStorageService imageStorageService) {
+        this.imageStorageService = imageStorageService;
         this.cache = cache;
         this.currentUser = currentUser;
         this.templateRepository = templateRepository;
@@ -92,6 +101,28 @@ public class TemplateService {
         PortfolioDto saved = toDto(templateRepository.save(template));
         cache.evict(publicKey(saved.getUsername()));
         return saved;
+    }
+
+    /**
+     * Upload da foto do portfólio: valida igual ao upload de imagem dos
+     * posts (PNG/JPG/WebP, máx. 5MB, magic bytes) e sobe os bytes crus
+     * pelo provedor plug-and-play, preservando a transparência de PNG
+     * recortado. Retorna só a URL: quem persiste no portfólio é o PUT
+     * /templates/me, então abandonar o editor não troca a foto pública.
+     */
+    public String uploadPhoto(MultipartFile file) {
+        currentUser();
+        byte[] bytes = ImageUtils.validateImageUpload(file);
+        String contentType = file.getContentType().toLowerCase(Locale.ROOT);
+        String extension = switch (contentType) {
+            case "image/png" -> "png";
+            case "image/webp" -> "webp";
+            default -> "jpg";
+        };
+        return imageStorageService.uploadFile(
+                new ByteArrayInputStream(bytes),
+                "PORTFOLIO-" + UUID.randomUUID() + "." + extension,
+                contentType).toString();
     }
 
     private static String publicKey(String username) {
@@ -166,6 +197,10 @@ public class TemplateService {
         template.setSectionSpacing(blankToNull(dto.getSectionSpacing()));
         template.setBorderRadius(blankToNull(dto.getBorderRadius()));
         template.setButtonStyle(blankToNull(dto.getButtonStyle()));
+        template.setPhotoZoom(dto.getPhotoZoom());
+        template.setPhotoPositionX(dto.getPhotoPositionX());
+        template.setPhotoPositionY(dto.getPhotoPositionY());
+        template.setPhotoSize(dto.getPhotoSize());
 
         List<PortfolioSectionDto> sectionDtos =
                 dto.getSections() != null ? dto.getSections() : List.of();
@@ -313,6 +348,10 @@ public class TemplateService {
                 template.getSectionSpacing(),
                 template.getBorderRadius(),
                 template.getButtonStyle(),
+                template.getPhotoZoom(),
+                template.getPhotoPositionX(),
+                template.getPhotoPositionY(),
+                template.getPhotoSize(),
                 sections);
     }
 }

@@ -2,6 +2,10 @@ package com.myportfy.portfolio.api;
 
 import com.myportfy.shared.api.HttpUrl;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -63,6 +67,18 @@ public class PortfolioDto {
     private String borderRadius;
     @Pattern(regexp = "^$|^(solid|outline|soft)$", message = "O estilo de botão é inválido.")
     private String buttonStyle;
+    @DecimalMin(value = "1.0", message = "O zoom da foto deve ser no mínimo 1.")
+    @DecimalMax(value = "3.0", message = "O zoom da foto deve ser no máximo 3.")
+    private Double photoZoom;
+    @DecimalMin(value = "0.0", message = "A posição horizontal da foto deve ser no mínimo 0.")
+    @DecimalMax(value = "100.0", message = "A posição horizontal da foto deve ser no máximo 100.")
+    private Double photoPositionX;
+    @DecimalMin(value = "-20.0", message = "A posição vertical da foto deve ser no mínimo -20.")
+    @DecimalMax(value = "80.0", message = "A posição vertical da foto deve ser no máximo 80.")
+    private Double photoPositionY;
+    @Min(value = 40, message = "O tamanho da foto deve ser no mínimo 40.")
+    @Max(value = 160, message = "O tamanho da foto deve ser no máximo 160.")
+    private Integer photoSize;
     @Valid
     @Size(max = 20, message = "Um portfólio pode ter no máximo 20 seções.")
     private List<PortfolioSectionDto> sections = new ArrayList<>();
