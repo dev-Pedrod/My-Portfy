@@ -172,36 +172,47 @@ export const SearchPage = () => {
             {showPosts && (data?.posts.content.length ?? 0) > 0 && (
               <Styled.Section aria-label="Postagens">
                 <h2>Postagens</h2>
-                {data?.posts.content.map((post) => (
-                  <Styled.Card key={post.id}>
-                    <img
-                      src={resolveAvatarUrl({
-                        profilePictureURL: post.authorProfilePictureURL,
-                      })}
-                      alt=""
-                    />
-                    <div>
-                      <h3>
-                        <Link to={`/post/${post.id}`} state={{ background: location }}>{post.title}</Link>
-                      </h3>
-                      <p>
-                        por{" "}
-                        <Link to={`/${post.authorUsername}`}>
-                          {post.authorFullName || post.authorUsername}
-                        </Link>
-                      </p>
-                      {(post.description || post.content) && (
-                        <p>{post.description || post.content}</p>
-                      )}
-                      <Styled.Meta>
-                        {post.categories.join(" · ")}
-                        {post.categories.length > 0 ? " · " : ""}
-                        {post.reactionCount} reações · {post.commentCount}{" "}
-                        comentários
-                      </Styled.Meta>
-                    </div>
-                  </Styled.Card>
-                ))}
+                {data?.posts.content.map((post) => {
+                  const excerpt = post.description || post.content;
+                  // Post sem título: o link precisa de texto visível,
+                  // senão o card não tem como ser aberto.
+                  const heading =
+                    post.title?.trim() || excerpt || "Publicação sem título";
+                  return (
+                    <Styled.PostCard key={post.id}>
+                      <img
+                        src={resolveAvatarUrl({
+                          profilePictureURL: post.authorProfilePictureURL,
+                        })}
+                        alt=""
+                      />
+                      <div>
+                        <h3>
+                          <Link
+                            to={`/post/${post.id}`}
+                            state={{ background: location }}
+                            aria-label={`Abrir publicação ${heading}`}
+                          >
+                            {heading}
+                          </Link>
+                        </h3>
+                        <p>
+                          por{" "}
+                          <Styled.AuthorLink to={`/${post.authorUsername}`}>
+                            {post.authorFullName || post.authorUsername}
+                          </Styled.AuthorLink>
+                        </p>
+                        {excerpt && excerpt !== heading && <p>{excerpt}</p>}
+                        <Styled.Meta>
+                          {post.categories.join(" · ")}
+                          {post.categories.length > 0 ? " · " : ""}
+                          {post.reactionCount} reações · {post.commentCount}{" "}
+                          comentários
+                        </Styled.Meta>
+                      </div>
+                    </Styled.PostCard>
+                  );
+                })}
               </Styled.Section>
             )}
 

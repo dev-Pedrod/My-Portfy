@@ -1301,12 +1301,20 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 const imageUrl =
                   safeHttpUrl(item.imageUrl) ??
                   PROJECT_ART[itemIndex % PROJECT_ART.length];
+                // Publicação sem título ainda precisa de texto visível
+                // e rótulo acessível no card clicável.
+                const heading =
+                  item.title?.trim() ||
+                  item.description ||
+                  "Publicação sem título";
                 const card = (
                   <>
                     <img src={imageUrl} alt="" />
                     <div>
-                      <h3>{item.title}</h3>
-                      {item.description && <p>{item.description}</p>}
+                      <h3>{heading}</h3>
+                      {item.description && item.description !== heading && (
+                        <p>{item.description}</p>
+                      )}
                       <Styled.PostCardMeta>
                         <span>
                           <FaBolt aria-hidden="true" /> {item.reactionCount ?? 0}
@@ -1334,7 +1342,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                     key={item.postId ?? itemIndex}
                     to={`/post/${item.postId}`}
                     state={{ background: location }}
-                    aria-label={`Abrir publicação ${item.title ?? ""}`}
+                    aria-label={`Abrir publicação ${heading}`}
                   >
                     {card}
                   </Styled.FeaturedPostCard>

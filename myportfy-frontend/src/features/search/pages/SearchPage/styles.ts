@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import styled, { css } from "styled-components";
 
 export const Main = styled.main`
@@ -124,6 +125,50 @@ export const Card = styled.article`
       line-height: 1.5;
     }
   `}
+`;
+
+/**
+ * Card de postagem: o link do título cobre o card inteiro (stretched
+ * link), então clicar em qualquer área abre a publicação no modal.
+ * Sem movimento no hover; o link do autor fica acima da área clicável.
+ */
+export const PostCard = styled(Card)`
+  ${({ theme }) => css`
+    position: relative;
+    cursor: pointer;
+
+    &:hover {
+      border-color: ${theme.colors.mintStrong};
+    }
+
+    h3 a {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    h3 a::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 2rem;
+    }
+
+    h3 a:focus-visible {
+      outline: none;
+    }
+
+    h3 a:focus-visible::after {
+      outline: 0.25rem solid ${theme.colors.mintDark};
+      outline-offset: 0.3rem;
+    }
+  `}
+`;
+
+export const AuthorLink = styled(Link)`
+  position: relative;
+  z-index: 1;
 `;
 
 export const Meta = styled.p`

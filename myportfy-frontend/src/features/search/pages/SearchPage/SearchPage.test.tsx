@@ -56,10 +56,38 @@ describe("SearchPage", () => {
     );
     expect(await screen.findByText("React Dev")).toBeInTheDocument();
     expect(screen.getByText("Especialista React")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Guia de React" })).toHaveAttribute(
-      "href", "/post/4",
-    );
+    expect(
+      screen.getByRole("link", { name: "Abrir publicação Guia de React" }),
+    ).toHaveAttribute("href", "/post/4");
     expect(searchAll).toHaveBeenCalledWith("react", "all", 0);
+  });
+
+  it("postagem sem título gera link abrindo a publicação", async () => {
+    vi.mocked(searchAll).mockResolvedValue({
+      query: "carro",
+      users: emptyPage,
+      portfolios: emptyPage,
+      posts: {
+        ...emptyPage,
+        totalElements: 1,
+        totalPages: 1,
+        content: [{
+          id: 7, title: "", content: "carro", authorUsername: "maria",
+          authorFullName: "Maria", categories: ["Geral"],
+          reactionCount: 1, commentCount: 0,
+        }],
+      },
+    });
+    renderWithProviders(
+      <>{seedAuth(authValue)}<SearchPage /></>,
+      "/busca?q=carro&type=posts",
+    );
+    expect(
+      await screen.findByRole("link", { name: "Abrir publicação carro" }),
+    ).toHaveAttribute("href", "/post/7");
+    expect(screen.getByRole("link", { name: "Maria" })).toHaveAttribute(
+      "href", "/maria",
+    );
   });
 
   it("estado vazio quando nada é encontrado", async () => {
