@@ -5,6 +5,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -17,6 +19,7 @@ import java.sql.SQLException;
 import static java.time.LocalDateTime.now;
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
 import static org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY;
 
@@ -33,6 +36,19 @@ public class ControllerExceptionHandler {
     @ExceptionHandler(DomainException.class)
     public ResponseEntity<Response> domain(DomainException e, HttpServletRequest request) {
         return build(e.getStatus(), e.getCode(), e.getMessage(), request);
+    }
+
+    /**
+     * Negação de autorização do {@code @PreAuthorize} (ex.: usuário comum
+     * em endpoint de ADMIN) é erro esperado do cliente: 403 no formato
+     * padrão, com warn sem stack trace — não 500 no handler genérico.
+     */
+    @ExceptionHandler({AuthorizationDeniedException.class, AccessDeniedException.class})
+    public ResponseEntity<Response> accessDenied(AccessDeniedException e,
+                                                 HttpServletRequest request) {
+        log.warn("Access denied on {} {}", request.getMethod(), request.getRequestURI());
+        return build(FORBIDDEN, "FORBIDDEN",
+                "Você não tem permissão para realizar esta ação.", request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
