@@ -55,3 +55,10 @@
 - Modais de post (criar/editar) e confirmação renderizam em portal
   no `body`: nunca dentro do card do post, cujo overflow/transform
   clipava o modal de edição.
+- Detalhe da publicação: clicar no card (capa/título), no resultado da
+  busca ou na seção de publicações abre modal grande sobre a tela atual
+  na rota compartilhável `/post/:id` (fundo continua montado, rolagem
+  preservada; voltar/Esc/backdrop fecha; acesso direto cai sobre o
+  feed). Dentro do modal: texto completo, reações e comentários
+  abertos e funcionais. Mobile em tela cheia. `GET /posts/{id}` traz
+  `reactedByMe` e `myReactionType` como o feed.

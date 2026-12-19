@@ -43,6 +43,11 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].reactionCount").value(1))
                 .andExpect(jsonPath("$.content[0].reactedByMe").value(true));
+        // Detalhe do post (modal) traz minha reação igual ao feed.
+        mockMvc.perform(get("/posts/" + postId).cookie(other.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reactedByMe").value(true))
+                .andExpect(jsonPath("$.myReactionType").value("LIGHTNING"));
         mockMvc.perform(get("/posts/" + postId + "/reactions").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].user.username").value("outro2"));
