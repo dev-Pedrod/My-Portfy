@@ -26,4 +26,6 @@ public class PortfolioItem {
     private String linkUrl;
     @Column(name = "sort_order")
     private Integer sortOrder;
+    /** Ícone do link social (seção de contatos); null nas demais seções. */
+    private String icon;
 }

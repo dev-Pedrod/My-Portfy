@@ -53,3 +53,12 @@
   V9, null = padrão): formato chips/lista/cards, cores de
   fundo/texto/borda dos itens, tamanho e espaçamento, com preview
   ao vivo e reflexo na página pública.
+- Links sociais na seção de contatos (migration V11, campos
+  opcionais): itens da seção CONTACT ganham `icon` (catálogo de
+  redes do react-icons, validado no DTO) e a seção ganha
+  `socialDisplay` (`icon` ou `icon-text`, null = só ícone). Editor
+  com seletor de ícone buscável, adicionar/remover (x)/reordenar
+  arrastando e URL validada; e-mail vira `mailto:`, WhatsApp vira
+  `wa.me`, telefone vira `tel:` e domínio sem esquema ganha
+  `https://` ao salvar. Página pública exibe ícones clicáveis nas
+  cores do tema; sem links configurados, contato atual intacto.
