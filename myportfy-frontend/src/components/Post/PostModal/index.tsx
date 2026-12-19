@@ -26,7 +26,7 @@ import {
   getApiStatus,
 } from "../../../shared/api/api-error";
 import { resolveAvatarUrl } from "../../../shared/lib/avatar";
-import { TextComponent } from "../../TextComponent";
+import { TextComponent } from "../../../shared/ui/TextComponent";
 import * as Styled from "./styles";
 
 type PostModalProps = {

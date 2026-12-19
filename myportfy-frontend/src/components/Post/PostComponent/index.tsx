@@ -22,7 +22,7 @@ import type { Post as PostType } from "../../../types/post";
 import { getApiErrorMessage, getApiStatus } from "../../../shared/api/api-error";
 import { resolveAvatarUrl } from "../../../shared/lib/avatar";
 import { timeDifference } from "../../../shared/lib/time-difference";
-import { ConfirmAction } from "../../ConfirmAction";
+import { ConfirmAction } from "../../../shared/ui/ConfirmAction";
 import { PostModal } from "../PostModal";
 import * as Styled from "./styles";
 

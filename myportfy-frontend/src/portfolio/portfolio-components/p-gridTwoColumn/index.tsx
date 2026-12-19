@@ -4,9 +4,9 @@ import type { ReactNode } from "react";
 import * as Styled from "./styles"
 
 // components
-import {SectionBackground} from "../../../components/Sections/SectionBackground";
-import {Heading} from "../../../components/Heading";
-import {TextComponent} from "../../../components/TextComponent";
+import {SectionBackground} from "../../../shared/ui/Sections/SectionBackground";
+import {Heading} from "../../../shared/ui/Heading";
+import {TextComponent} from "../../../shared/ui/TextComponent";
 
 type PGridTwoColumnProps = {
   title?: string;

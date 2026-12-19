@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { forgotPassword } from "../../api/auth";
 import { getApiErrorMessage } from "../../../../shared/api/api-error";
 import { Link } from "react-router-dom";
-import { TextComponent } from "../../../../components/TextComponent";
+import { TextComponent } from "../../../../shared/ui/TextComponent";
 import * as Styled from "./styles";
 
 export const Forgot = () => {

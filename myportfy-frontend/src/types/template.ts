@@ -1,5 +1,5 @@
 import {User} from "../shared/types/user";
-import {Navbar} from "./navbar";
+import {Navbar} from "../routes/layout/types";
 
 export type Template = {
   id: number;

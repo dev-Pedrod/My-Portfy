@@ -3,7 +3,7 @@
 import * as Styled from "./styles";
 
 // components
-import {TextComponent} from "../../../../components/TextComponent";
+import {TextComponent} from "../../../../shared/ui/TextComponent";
 
 type SectionEditProps = {
   isOpen: boolean,

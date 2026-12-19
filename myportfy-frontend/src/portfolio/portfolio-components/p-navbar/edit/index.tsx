@@ -14,9 +14,9 @@ import {
   LoadingDiv,
   LoadingText,
 } from "../../../../components/Post/PostModal/styles";
-import { TextComponent } from "../../../../components/TextComponent";
+import { TextComponent } from "../../../../shared/ui/TextComponent";
 import { useToast } from "../../../../shared/ui/toast";
-import type { Navbar } from "../../../../types/navbar";
+import type { Navbar } from "../../../../routes/layout/types";
 import * as Styled from "./styles";
 
 /**

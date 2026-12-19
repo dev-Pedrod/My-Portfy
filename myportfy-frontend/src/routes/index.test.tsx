@@ -4,11 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.setConfig({ testTimeout: 20000 });
 configure({ asyncUtilTimeout: 10000 });
-import { theme } from "./shared/ui/styles/theme";
-import { getCurrentUser } from "./features/profile/api/user";
-import { MyRoutes } from "./Routes";
+import { theme } from "../shared/ui/styles/theme";
+import { getCurrentUser } from "../features/profile/api/user";
+import { MyRoutes } from ".";
 
-vi.mock("./features/profile/api/user", () => ({
+vi.mock("../features/profile/api/user", () => ({
   getCurrentUser: vi.fn(),
   updateCurrentUser: vi.fn(),
   changePassword: vi.fn(),

@@ -2,11 +2,11 @@ import { useContext } from "react";
 import { useLocation } from "react-router-dom";
 import { FaBars, FaPlus, FaSearch } from "react-icons/fa";
 
-import { useAuth } from "../../features/auth/hooks/useAuth";
-import LogoMP from "../../assets/images/logo.svg";
-import { Dropdown } from "../Dropdown";
-import { NotificationBell } from "../NotificationBell";
-import { resolveAvatarUrl } from "../../shared/lib/avatar";
+import { useAuth } from "../../../features/auth/hooks/useAuth";
+import LogoMP from "../../../assets/images/logo.svg";
+import { Dropdown } from "../../../shared/ui/Dropdown";
+import { NotificationBell } from "../../../components/NotificationBell";
+import { resolveAvatarUrl } from "../../../shared/lib/avatar";
 import * as Styled from "./styles";
 
 type NavbarProps = {

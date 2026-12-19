@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { Loading } from "../../components/Loading";
-import { Navbar } from "../../components/Navbar";
+import { Loading } from "../../shared/ui/Loading";
+import { Navbar } from "../../routes/layout/Navbar";
 import { Post as PostComponent } from "../../components/Post/PostComponent";
 import { PostInputComponent } from "../../components/Post/PostInput";
 import { Sidebar } from "../../components/Sides/Sidebar";

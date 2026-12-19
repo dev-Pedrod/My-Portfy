@@ -1,8 +1,8 @@
 import styled, {css} from "styled-components";
 
 // components
-import {Title} from "../../../components/Heading/styles";
-import {Container as Text} from "../../../components/TextComponent/styles";
+import {Title} from "../../../shared/ui/Heading/styles";
+import {Container as Text} from "../../../shared/ui/TextComponent/styles";
 
 export const Container = styled.div<{ $imgStart: boolean }>`
   ${({theme, $imgStart}) => css`

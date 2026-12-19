@@ -1,7 +1,7 @@
 import styled, {css} from "styled-components";
 
 // components
-import {Title as Heading} from "../../Heading/styles";
+import {Title as Heading} from "../../../shared/ui/Heading/styles";
 
 export const Container = styled.div`
   ${({theme}) => css`

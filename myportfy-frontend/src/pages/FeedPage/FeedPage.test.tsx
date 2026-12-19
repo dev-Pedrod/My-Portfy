@@ -16,7 +16,7 @@ vi.mock("../../service/post.service", () => ({
 
 // Navbar/Sidebar/PostInput fora do escopo: dublês mínimos com a mesma
 // interface (campo de busca controlado pelo FeedPage).
-vi.mock("../../components/Navbar", () => ({
+vi.mock("../../routes/layout/Navbar", () => ({
   Navbar: ({
     search,
     onSearchChange,

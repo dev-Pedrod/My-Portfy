@@ -2,7 +2,7 @@
 import * as Styled from "./styles";
 
 // components
-import { TextComponent } from '../../TextComponent';
+import { TextComponent } from '../../../shared/ui/TextComponent';
 import { PostModal } from '../PostModal';
 
 // context

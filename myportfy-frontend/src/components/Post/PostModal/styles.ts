@@ -1,7 +1,7 @@
 import styled, { css } from "styled-components";
 
 // components
-import { Container as Text } from "../../TextComponent/styles";
+import { Container as Text } from "../../../shared/ui/TextComponent/styles";
 import {
   chipButtonStyles,
   iconButtonStyles,

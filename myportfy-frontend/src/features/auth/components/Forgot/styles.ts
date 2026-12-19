@@ -1,7 +1,7 @@
 import styled, { css } from "styled-components";
 import { IoMailOutline } from "react-icons/io5";
 
-import { Container as Text } from "../../../../components/TextComponent/styles";
+import { Container as Text } from "../../../../shared/ui/TextComponent/styles";
 import {
   divInputStyles,
   errorMessageStyles,

@@ -24,7 +24,7 @@ import customization from "../../../assets/images/customization.svg";
 import logo from "../../../assets/images/logo.svg";
 import personalData from "../../../assets/images/personal-data.svg";
 import portfolioImg from "../../../assets/images/portfolio.svg";
-import { Loading } from "../../../components/Loading";
+import { Loading } from "../../../shared/ui/Loading";
 import { useToast } from "../../../shared/ui/toast";
 import {
   getMyPortfolio,

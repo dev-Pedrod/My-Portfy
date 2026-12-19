@@ -4,7 +4,7 @@ import { type MouseEvent } from "react";
 import { useAuth } from "../../../features/auth/hooks/useAuth";
 
 // components
-import {Button} from "../../Button";
+import {Button} from "../../../shared/ui/Button";
 
 // styles
 import * as Styled from "./styles";

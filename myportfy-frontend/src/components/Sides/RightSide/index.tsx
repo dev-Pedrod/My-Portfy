@@ -4,7 +4,7 @@ import React from "react";
 import * as Styled from "./styles";
 
 // components
-import { Heading } from "../../Heading";
+import { Heading } from "../../../shared/ui/Heading";
 
 type RightSideProps = {
   Title?: string;

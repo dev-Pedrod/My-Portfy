@@ -9,24 +9,24 @@ import {
 
 import { QueryClientProvider } from "@tanstack/react-query";
 
-import { Loading } from "./components/Loading";
-import { AuthProvider } from "./features/auth/components/AuthProvider";
-import { useAuth } from "./features/auth/hooks/useAuth";
-import { ToastProvider } from "./shared/ui/toast";
-import { queryClient } from "./shared/api/query-client";
-import { ForgotPage } from "./features/auth/pages/ForgotPage";
-import { HomePage } from "./pages/Home";
-import { LoginPage } from "./features/auth/pages/LoginPage";
-import { ProfilePage } from "./pages/ProfilePage";
-import { SettingsPage } from "./pages/SettingsPage";
-import { SignupPage } from "./features/auth/pages/SignupPage";
-import { UpdatePasswordPage } from "./features/auth/pages/UpdatePasswordPage";
+import { Loading } from "../shared/ui/Loading";
+import { AuthProvider } from "../features/auth/components/AuthProvider";
+import { useAuth } from "../features/auth/hooks/useAuth";
+import { ToastProvider } from "../shared/ui/toast";
+import { queryClient } from "../shared/api/query-client";
+import { ForgotPage } from "../features/auth/pages/ForgotPage";
+import { HomePage } from "./HomePage";
+import { LoginPage } from "../features/auth/pages/LoginPage";
+import { ProfilePage } from "../pages/ProfilePage";
+import { SettingsPage } from "../pages/SettingsPage";
+import { SignupPage } from "../features/auth/pages/SignupPage";
+import { UpdatePasswordPage } from "../features/auth/pages/UpdatePasswordPage";
 // Feed e template do portfólio são baixados sob demanda.
 const FeedPage = lazy(() =>
-  import("./pages/FeedPage").then((module) => ({ default: module.FeedPage })),
+  import("../pages/FeedPage").then((module) => ({ default: module.FeedPage })),
 );
 const GenericTemplate = lazy(() =>
-  import("./portfolio/templates/generic").then((module) => ({
+  import("../portfolio/templates/generic").then((module) => ({
     default: module.GenericTemplate,
   })),
 );
