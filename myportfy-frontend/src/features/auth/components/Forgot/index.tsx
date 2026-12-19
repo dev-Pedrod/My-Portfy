@@ -97,7 +97,7 @@ export const Forgot = () => {
 
             {showMessage && (
               <>
-                <TextComponent>Não recebeu o e-mail? 😨</TextComponent>
+                <TextComponent>Não recebeu o e-mail?</TextComponent>
                 <Styled.TextTimer>
                   {seconds !== 0
                     ? `Solicite outro em: ${seconds} segundos`

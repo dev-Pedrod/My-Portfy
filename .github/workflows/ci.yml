@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master, dev]
+    branches: [master, dev, 'feature/**', 'fix/**']
   pull_request:
     branches: [master, dev]
 
@@ -15,6 +15,9 @@ jobs:
         working-directory: myportfy-backend
     steps:
       - uses: actions/checkout@v4
+      - name: No emoji in platform strings
+        working-directory: .
+        run: python3 scripts/check-no-emoji.py
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:

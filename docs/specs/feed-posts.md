@@ -20,8 +20,8 @@
 
 ## Interação: reações e comentários
 
-- Reações: tipos `LIGHTNING` (⚡, padrão), `LIKE` (❤️), `CLAP` (👏) e
-  `IDEA` (💡), um tipo por usuário/post (trocar substitui, contador não
+- Reações: tipos `LIGHTNING` (Impulsionar, padrão), `LIKE` (Curtir), `CLAP`
+  (Aplaudir) e `IDEA` (Ideia), apresentados com ícones react-icons, um tipo por usuário/post (trocar substitui, contador não
   muda). `PUT/DELETE /posts/{id}/reactions/me` idempotentes;
   `GET /posts/{id}/reactions` lista quem reagiu (cursor). Feed traz
   `reactionCount`, `reactedByMe` e `myReactionType` (1 query por página).

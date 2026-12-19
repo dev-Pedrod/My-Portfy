@@ -64,12 +64,12 @@ public class ControllerExceptionHandler {
         String message = e.getMessage();
         String violationMessage = "Unique index or primary key violation";
         if (message.contains("PUBLIC._USER(USERNAME)") && message.contains(violationMessage)) {
-            message = "Este username já esta em uso 😥";
+            message = "Este username já esta em uso";
         } else if (message.contains("PUBLIC._USER(EMAIL)") && message.contains(violationMessage)) {
-            message = "Este e-mail já esta em uso 😅";
+            message = "Este e-mail já esta em uso";
         } else {
             log.error("Unexpected SQL error on {}", request.getRequestURI(), e);
-            message = "Hmm... não esperávamos por este erro 🤔";
+            message = "Hmm... não esperávamos por este erro";
         }
         return build(CONFLICT, "DATA_INTEGRITY", message, request);
     }
@@ -79,7 +79,7 @@ public class ControllerExceptionHandler {
     public ResponseEntity<Response> unexpected(Exception e, HttpServletRequest request) {
         log.error("Unexpected error on {}", request.getRequestURI(), e);
         return build(INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
-                "Hmm... não esperávamos por este erro 🤔", request);
+                "Hmm... não esperávamos por este erro", request);
     }
 
     private ResponseEntity<Response> build(HttpStatus status, String code, String message,

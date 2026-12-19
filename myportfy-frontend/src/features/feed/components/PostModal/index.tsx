@@ -36,8 +36,8 @@ type PostModalProps = {
 
 const MESSAGES = {
   update: "Publicação editada com sucesso!",
-  create: "Publicação bem-sucedida! 🤩",
-  error: "Ops! Não foi possível finalizar a ação.. 😬",
+  create: "Publicação bem-sucedida!",
+  error: "Ops! Não foi possível finalizar a ação..",
   emailConfirmation:
     "Você precisa confirmar seu e-mail para fazer postagens. Confira sua caixa de entrada ou reenvie o e-mail de confirmação.",
   imageFailedAfterCreate:
