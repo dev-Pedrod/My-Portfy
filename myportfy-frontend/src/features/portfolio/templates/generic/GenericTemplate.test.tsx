@@ -10,6 +10,7 @@ import {
   saveMyPortfolio,
 } from "../../api/portfolio";
 import type { Portfolio } from "../../types";
+import { useAuthStore } from "../../../auth";
 import { renderWithProviders } from "../../../../test/render";
 import { GenericTemplate } from ".";
 
@@ -109,6 +110,51 @@ describe("GenericTemplate (editor)", () => {
 describe("GenericTemplate (público)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useAuthStore.setState({ user: null, authenticated: false });
+  });
+
+  it("mostra botão de editar para o dono logado", async () => {
+    mockedGetByUsername.mockResolvedValue(portfolio);
+    useAuthStore.setState({
+      user: { username: "Maria" } as never,
+      authenticated: true,
+    });
+
+    renderWithProviders(
+      <ToastProvider>
+        <Routes>
+          <Route path="/:username" element={<GenericTemplate />} />
+        </Routes>
+      </ToastProvider>,
+      "/maria",
+    );
+
+    const edit = await screen.findByRole("link", {
+      name: /editar portfólio/i,
+    });
+    expect(edit).toHaveAttribute("href", "/editor");
+  });
+
+  it("não mostra botão de editar para outro usuário logado", async () => {
+    mockedGetByUsername.mockResolvedValue(portfolio);
+    useAuthStore.setState({
+      user: { username: "joao" } as never,
+      authenticated: true,
+    });
+
+    renderWithProviders(
+      <ToastProvider>
+        <Routes>
+          <Route path="/:username" element={<GenericTemplate />} />
+        </Routes>
+      </ToastProvider>,
+      "/maria",
+    );
+
+    expect(await screen.findByText("Maria Silva")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /editar portfólio/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("renderiza o portfólio do username em modo leitura", async () => {

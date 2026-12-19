@@ -1004,6 +1004,41 @@ export const PublicWrap = styled.main`
   padding: 0;
 `;
 
+/** Atalho flutuante para o dono editar o próprio portfólio público. */
+export const EditPortfolioButton = styled(Link)`
+  ${({ theme }) => css`
+    position: fixed;
+    right: 2.4rem;
+    bottom: 2.4rem;
+    z-index: 70;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 1.2rem 2rem;
+    border-radius: 999px;
+    background: ${theme.colors.navy};
+    color: ${theme.colors.mint};
+    font-family: ${theme.font.family.heading};
+    font-size: 1.5rem;
+    font-weight: ${theme.font.weight.semibold};
+    text-decoration: none;
+    box-shadow: 0 0.8rem 2.4rem rgba(16, 21, 34, 0.28);
+
+    &:hover,
+    &:focus-visible {
+      background: ${theme.colors.mintStrong};
+      color: #ffffff;
+    }
+
+    @media ${theme.media.lteMedium} {
+      right: 1.6rem;
+      bottom: 1.6rem;
+      padding: 1rem 1.6rem;
+      font-size: 1.4rem;
+    }
+  `}
+`;
+
 export const StateMessage = styled.main`
   ${({ theme }) => css`
     max-width: 72rem;

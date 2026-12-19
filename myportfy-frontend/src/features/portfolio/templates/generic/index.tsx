@@ -31,6 +31,7 @@ import {
   usePublicPortfolio,
   useSavePortfolio,
 } from "../../hooks/usePortfolio";
+import { useAuthStore } from "../../../auth";
 import { usePortfolioDraftStore } from "../../store";
 import type {
   Portfolio,
@@ -123,6 +124,12 @@ const isNotFound = (error: unknown) =>
 
 export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const { username } = useParams();
+  const sessionUsername = useAuthStore((state) => state.user?.username);
+  const isOwner =
+    !editable &&
+    !!username &&
+    !!sessionUsername &&
+    sessionUsername.toLowerCase() === username.toLowerCase();
   const { showToast } = useToast();
   const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
   const [preview, setPreview] = useState(false);
@@ -739,6 +746,11 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     return (
       <Styled.PublicWrap>
         <Styled.Canvas $public>{portfolioView}</Styled.Canvas>
+        {isOwner && (
+          <Styled.EditPortfolioButton to="/editor">
+            <FaPencilAlt aria-hidden="true" /> Editar portfólio
+          </Styled.EditPortfolioButton>
+        )}
       </Styled.PublicWrap>
     );
   }
