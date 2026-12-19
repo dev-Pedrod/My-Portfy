@@ -58,9 +58,16 @@ public class Template extends DomainEntity {
     // Ajuste da foto do hero (opcional; null = visual padrao no front).
     // photoZoom: escala 1-3; photoPositionX/Y: left/top em %;
     // photoSize: largura em % do container do hero.
+    // Nomes explicitos: a naming strategy padrao geraria
+    // photo_positionx/photo_positiony (sem underscore antes do X/Y final),
+    // divergindo das colunas criadas pelas migrations V10/V13.
+    @Column(name = "photo_zoom")
     private Double photoZoom;
+    @Column(name = "photo_position_x")
     private Double photoPositionX;
+    @Column(name = "photo_position_y")
     private Double photoPositionY;
+    @Column(name = "photo_size")
     private Integer photoSize;
 
     @OneToMany(mappedBy = "template", cascade = CascadeType.ALL, orphanRemoval = true)
