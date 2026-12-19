@@ -1,0 +1,233 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+
+import { Navbar } from "../../../../routes/layout/Navbar";
+import { Sidebar } from "../../../../routes/layout/Sidebar";
+import { Loading } from "../../../../shared/ui/Loading";
+import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
+import { useSearch } from "../../hooks/useSearch";
+import type { SearchType } from "../../types/search";
+import * as Styled from "./styles";
+
+const TABS: Array<{ id: SearchType; label: string }> = [
+  { id: "all", label: "Tudo" },
+  { id: "users", label: "Usuários" },
+  { id: "posts", label: "Postagens" },
+  { id: "portfolios", label: "Portfólios" },
+];
+
+function parseType(value: string | null): SearchType {
+  return TABS.some((tab) => tab.id === value) ? (value as SearchType) : "all";
+}
+
+/**
+ * Tela de busca global: o termo, o tipo e a página vivem na URL
+ * (/busca?q=&type=&page=), então o resultado é compartilhável e o
+ * histórico do navegador funciona. A busca é feita no servidor.
+ */
+export const SearchPage = () => {
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+  const type = parseType(params.get("type"));
+  const page = Math.max(Number(params.get("page") ?? 0) || 0, 0);
+  const [draft, setDraft] = useState(q);
+  const [dropdown, setDropdown] = useState(false);
+  const [sidebar, setSidebar] = useState(false);
+
+  useEffect(() => setDraft(q), [q]);
+  useEffect(() => {
+    document.title = q ? `Busca: ${q} | MyPortfy` : "Busca | MyPortfy";
+  }, [q]);
+
+  const { data, isPending, isError, isFetching } = useSearch(q, type, page);
+
+  const update = (next: Partial<{ q: string; type: SearchType; page: number }>) => {
+    const merged = { q, type, page, ...next };
+    const search = new URLSearchParams();
+    if (merged.q) search.set("q", merged.q);
+    if (merged.type !== "all") search.set("type", merged.type);
+    if (merged.page > 0) search.set("page", String(merged.page));
+    setParams(search);
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    update({ q: draft.trim(), page: 0 });
+  };
+
+  const totalPages = Math.max(
+    data?.users.totalPages ?? 0,
+    data?.posts.totalPages ?? 0,
+    data?.portfolios.totalPages ?? 0,
+  );
+  const totalResults =
+    (data?.users.totalElements ?? 0) +
+    (data?.posts.totalElements ?? 0) +
+    (data?.portfolios.totalElements ?? 0);
+  const showUsers = type === "all" || type === "users";
+  const showPosts = type === "all" || type === "posts";
+  const showPortfolios = type === "all" || type === "portfolios";
+
+  return (
+    <>
+      <Navbar
+        toggle={() => setDropdown((value) => !value)}
+        isOpen={dropdown}
+        showSidebar={() => setSidebar((value) => !value)}
+      />
+      <Sidebar isOpen={sidebar} toggle={() => setSidebar((value) => !value)} />
+      <Styled.Main>
+        <Styled.Title>Busca</Styled.Title>
+        <Styled.Subtitle>
+          Encontre usuários, postagens e portfólios da comunidade.
+        </Styled.Subtitle>
+
+        <Styled.Form onSubmit={submit} role="search">
+          <input
+            type="search"
+            aria-label="Buscar usuários, postagens e portfólios"
+            placeholder="Buscar usuários, postagens e portfólios..."
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <button type="submit">Buscar</button>
+        </Styled.Form>
+
+        <Styled.Tabs role="tablist" aria-label="Tipo de resultado">
+          {TABS.map((tab) => (
+            <Styled.Tab
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={type === tab.id}
+              $active={type === tab.id}
+              onClick={() => update({ type: tab.id, page: 0 })}
+            >
+              {tab.label}
+            </Styled.Tab>
+          ))}
+        </Styled.Tabs>
+
+        {q.trim().length < 2 ? (
+          <Styled.Message>Digite pelo menos 2 letras para buscar.</Styled.Message>
+        ) : isPending ? (
+          <Loading />
+        ) : isError ? (
+          <Styled.Message>
+            Não foi possível buscar agora. Tente novamente.
+          </Styled.Message>
+        ) : totalResults === 0 ? (
+          <Styled.Message>
+            Nenhum resultado para “{q}”. Tente outro termo.
+          </Styled.Message>
+        ) : (
+          <>
+            {showUsers && (data?.users.content.length ?? 0) > 0 && (
+              <Styled.Section aria-label="Usuários">
+                <h2>Usuários</h2>
+                {data?.users.content.map((user) => (
+                  <Styled.Card key={user.id}>
+                    <img src={resolveAvatarUrl(user)} alt="" />
+                    <div>
+                      <h3>
+                        <Link to={`/${user.username}`}>
+                          {user.fullName || user.username}
+                        </Link>
+                      </h3>
+                      <p>@{user.username}</p>
+                      {user.headline && <Styled.Meta>{user.headline}</Styled.Meta>}
+                    </div>
+                  </Styled.Card>
+                ))}
+              </Styled.Section>
+            )}
+
+            {showPortfolios && (data?.portfolios.content.length ?? 0) > 0 && (
+              <Styled.Section aria-label="Portfólios">
+                <h2>Portfólios</h2>
+                {data?.portfolios.content.map((portfolio) => (
+                  <Styled.Card key={portfolio.id}>
+                    <img
+                      src={resolveAvatarUrl({ profilePictureURL: portfolio.photoUrl })}
+                      alt=""
+                    />
+                    <div>
+                      <h3>
+                        <Link to={`/${portfolio.username}`}>
+                          {portfolio.displayName || portfolio.username}
+                        </Link>
+                      </h3>
+                      <p>@{portfolio.username}</p>
+                      {portfolio.headline && (
+                        <Styled.Meta>{portfolio.headline}</Styled.Meta>
+                      )}
+                      {portfolio.bio && <p>{portfolio.bio}</p>}
+                    </div>
+                  </Styled.Card>
+                ))}
+              </Styled.Section>
+            )}
+
+            {showPosts && (data?.posts.content.length ?? 0) > 0 && (
+              <Styled.Section aria-label="Postagens">
+                <h2>Postagens</h2>
+                {data?.posts.content.map((post) => (
+                  <Styled.Card key={post.id}>
+                    <img
+                      src={resolveAvatarUrl({
+                        profilePictureURL: post.authorProfilePictureURL,
+                      })}
+                      alt=""
+                    />
+                    <div>
+                      <h3>
+                        <Link to={`/feed#post-${post.id}`}>{post.title}</Link>
+                      </h3>
+                      <p>
+                        por{" "}
+                        <Link to={`/${post.authorUsername}`}>
+                          {post.authorFullName || post.authorUsername}
+                        </Link>
+                      </p>
+                      {(post.description || post.content) && (
+                        <p>{post.description || post.content}</p>
+                      )}
+                      <Styled.Meta>
+                        {post.categories.join(" · ")}
+                        {post.categories.length > 0 ? " · " : ""}
+                        {post.reactionCount} reações · {post.commentCount}{" "}
+                        comentários
+                      </Styled.Meta>
+                    </div>
+                  </Styled.Card>
+                ))}
+              </Styled.Section>
+            )}
+
+            {totalPages > 1 && (
+              <Styled.Pagination>
+                <button
+                  type="button"
+                  disabled={page === 0 || isFetching}
+                  onClick={() => update({ page: page - 1 })}
+                >
+                  Anterior
+                </button>
+                <span>
+                  Página {page + 1} de {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={page + 1 >= totalPages || isFetching}
+                  onClick={() => update({ page: page + 1 })}
+                >
+                  Próxima
+                </button>
+              </Styled.Pagination>
+            )}
+          </>
+        )}
+      </Styled.Main>
+    </>
+  );
+};

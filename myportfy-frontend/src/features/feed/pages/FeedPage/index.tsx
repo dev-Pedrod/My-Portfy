@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 import { Loading } from "../../../../shared/ui/Loading";
 import { Navbar } from "../../../../routes/layout/Navbar";
@@ -15,11 +15,8 @@ import * as Styled from "./styles";
 
 /**
  * Chips de filtro da comunidade. São temas, não categorias do back
- * (não têm categoryId), então o filtro do chip é textual: procura os
- * termos no título, conteúdo, descrição e nomes de categoria do post.
- * A busca, por outro lado, vai para a API (`?search=`, com debounce)
- * e também é aplicada aqui — assim o resultado é o mesmo mesmo se a
- * API ignorar o parâmetro, e busca + categoria sempre se combinam.
+ * (não têm categoryId), então o filtro do chip é textual sobre a
+ * página carregada. Busca de verdade é na tela /busca, no servidor.
  */
 const FILTERS = [
   { id: "all", label: "Todos", terms: [] as string[] },
@@ -33,7 +30,7 @@ const FILTERS = [
   { id: "projects", label: "Projetos", terms: ["projeto", "project", "launch", "lançamento"] },
 ];
 
-function postMatches(post: Post, terms: string[], search: string) {
+function postMatches(post: Post, terms: string[]) {
   const haystack = [
     post.title,
     post.content,
@@ -45,11 +42,7 @@ function postMatches(post: Post, terms: string[], search: string) {
     .join(" ")
     .toLowerCase();
 
-  const matchesFilter =
-    terms.length === 0 || terms.some((term) => haystack.includes(term));
-  const matchesSearch =
-    search.trim() === "" || haystack.includes(search.trim().toLowerCase());
-  return matchesFilter && matchesSearch;
+  return terms.length === 0 || terms.some((term) => haystack.includes(term));
 }
 
 export const FeedPage = () => {
@@ -59,19 +52,14 @@ export const FeedPage = () => {
   const [sidebar, setSidebar] = useState(false);
   const filter = useFeedUiStore((state) => state.filter);
   const setFilter = useFeedUiStore((state) => state.setFilter);
-  const search = useFeedUiStore((state) => state.search);
-  const setSearch = useFeedUiStore((state) => state.setSearch);
-  // Busca enviada à API, com debounce leve para não disparar uma
-  // requisição por tecla. O filtro client-side usa `search` na hora,
-  // então a lista responde imediatamente e a API confirma em seguida.
-  const [debouncedSearch, setDebouncedSearch] = useState(search.trim());
+  const navigate = useNavigate();
 
   const toggleUpdated = useInvalidateFeed();
   const {
     data: page,
     isPending: loading,
     isError,
-  } = useFeed(debouncedSearch);
+  } = useFeed("");
   // 401 é tratado pelo cliente HTTP (encerra a sessão); aqui só o
   // erro de carregamento vira mensagem na tela.
   const loadError = isError
@@ -79,29 +67,15 @@ export const FeedPage = () => {
     : null;
 
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [search]);
-
-  useEffect(() => {
     document.title = "Comunidade | MyPortfy";
   }, []);
-
-  // Buscar NÃO reseta a categoria ativa: busca e chip se combinam
-  // (postMatches exige os dois) e o chip continua selecionado (#56).
-  const handleSearchChange = useCallback(
-    (value: string) => {
-      setSearch(value);
-    },
-    [setSearch],
-  );
 
   const visiblePosts = useMemo(() => {
     const active = FILTERS.find((item) => item.id === filter) ?? FILTERS[0];
     return (page?.content ?? []).filter((post) =>
-      postMatches(post, active.terms, search),
+      postMatches(post, active.terms),
     );
-  }, [page, filter, search]);
+  }, [page, filter]);
 
   const suggestedAuthors = useMemo(() => {
     const seen = new Map<string, NonNullable<Post["author"]>>();
@@ -136,8 +110,6 @@ export const FeedPage = () => {
         toggle={() => setDropdown((value) => !value)}
         isOpen={dropdown}
         showSidebar={() => setSidebar((value) => !value)}
-        search={search}
-        onSearchChange={handleSearchChange}
         onNewPost={() => setShowForm(true)}
       />
       <Sidebar
@@ -198,8 +170,7 @@ export const FeedPage = () => {
             page.content.length > 0 &&
             visiblePosts.length === 0 && (
               <Styled.FeedMessage>
-                Nenhuma publicação encontrada para esse filtro. Tente outro
-                termo ou limpe a busca.
+                Nenhuma publicação encontrada para esse filtro.
               </Styled.FeedMessage>
             )}
 
@@ -224,7 +195,9 @@ export const FeedPage = () => {
                       <button
                         type="button"
                         aria-label={`Filtrar por categoria ${name}`}
-                        onClick={() => setSearch(name)}
+                        onClick={() =>
+                          navigate(`/busca?q=${encodeURIComponent(name)}&type=posts`)
+                        }
                       >
                         <span>{name}</span>
                         <span>{count}</span>
