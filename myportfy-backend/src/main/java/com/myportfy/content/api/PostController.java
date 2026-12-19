@@ -23,7 +23,6 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/posts")
@@ -110,26 +109,17 @@ public class PostController {
 
     @GetMapping("/by-title/{title}")
     public ResponseEntity<List<PostGetDto>> getByTitle(@PathVariable String title) {
-        return ResponseEntity.ok(postService.findByTitle(title)
-                .stream()
-                .map(PostMapper::toDto)
-                .collect(Collectors.toList()));
+        return ResponseEntity.ok(postService.findByTitle(title));
     }
 
     @GetMapping("/by-author/{idAuthor}")
     public ResponseEntity<List<PostGetDto>> getByAuthor(@PathVariable Long idAuthor) {
-        return ResponseEntity.ok(postService.findByAuthor(idAuthor)
-                .stream()
-                .map(PostMapper::toDto)
-                .collect(Collectors.toList()));
+        return ResponseEntity.ok(postService.findByAuthor(idAuthor));
     }
 
     @GetMapping("/by-content/{content}")
     public ResponseEntity<List<PostGetDto>> getByContent(@PathVariable String content) {
-        return ResponseEntity.ok(postService.findByContent(content)
-                .stream()
-                .map(PostMapper::toDto)
-                .collect(Collectors.toList()));
+        return ResponseEntity.ok(postService.findByContent(content));
     }
 
     @DeleteMapping("/delete-image/{id}")

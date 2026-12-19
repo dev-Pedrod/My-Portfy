@@ -26,7 +26,9 @@ public class Post extends DomainEntity{
     @Column(columnDefinition = "TEXT")
     private String content;
     private String description;
-    @ManyToOne
+    // LAZY como as demais associações: o feed busca os autores da página
+    // em lote (projeção), sem um select de usuário por post.
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "User_id")
     private User author;
     private String ImageURL;

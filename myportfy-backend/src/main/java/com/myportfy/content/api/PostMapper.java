@@ -1,4 +1,5 @@
 package com.myportfy.content.api;
+import com.myportfy.identity.api.UserGetDto;
 import com.myportfy.identity.api.UserMapper;
 
 import com.myportfy.content.domain.Post;
@@ -15,6 +16,11 @@ public final class PostMapper {
     }
 
     public static PostGetDto toDto(Post post) {
+        return toDto(post, post == null ? null : UserMapper.toDto(post.getAuthor()));
+    }
+
+    /** Autor já resolvido (projeção em lote das listagens, sem N+1). */
+    public static PostGetDto toDto(Post post, UserGetDto author) {
         if (post == null) {
             return null;
         }
@@ -27,7 +33,7 @@ public final class PostMapper {
         dto.setContent(post.getContent());
         dto.setDescription(post.getDescription());
         dto.setImageURL(post.getImageURL());
-        dto.setAuthor(UserMapper.toDto(post.getAuthor()));
+        dto.setAuthor(author);
         dto.setReactionCount(post.getReactionCount());
         dto.setCommentCount(post.getCommentCount());
         if (post.getCategories() != null) {

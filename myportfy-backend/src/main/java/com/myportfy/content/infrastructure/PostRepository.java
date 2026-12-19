@@ -18,8 +18,10 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     @Query("SELECT obj FROM _post obj WHERE obj.author.id = ?1")
     List<Post> findByAuthor(Long authorId);
 
-    // N+1 query problem
-    @Query("SELECT obj FROM _post obj JOIN FETCH obj.categories WHERE obj IN :posts")
+    // Inicializa as categorias da página em 1 query. LEFT: post sem
+    // categoria também volta e a coleção fica inicializada (com JOIN
+    // interno ela seguia lazy e o mapper fazia 1 select por post).
+    @Query("SELECT obj FROM _post obj LEFT JOIN FETCH obj.categories WHERE obj IN :posts")
     List<Post> findAllPosts(List<Post> posts);
 
     @Modifying(clearAutomatically=true) @Query("update _post p set p.reactionCount = p.reactionCount + :delta where p.id = :id and p.reactionCount + :delta >= 0")
