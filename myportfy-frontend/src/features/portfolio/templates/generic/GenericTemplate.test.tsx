@@ -90,6 +90,10 @@ describe("GenericTemplate (editor)", () => {
     );
 
     expect(await screen.findByText("Maria Silva")).toBeInTheDocument();
+    // Marca uma vez só no header: logo sem o nome escrito ao lado.
+    const brand = screen.getByRole("link", { name: "Voltar para o MyPortfy" });
+    expect(brand.querySelector("img")).not.toBeNull();
+    expect(brand).not.toHaveTextContent("MyPortfy");
     expect(screen.getByText("Projeto X")).toBeInTheDocument();
     // Oculta no canvas (só aparece na lista de seções do editor).
     expect(screen.queryByText("Não aparece")).not.toBeInTheDocument();

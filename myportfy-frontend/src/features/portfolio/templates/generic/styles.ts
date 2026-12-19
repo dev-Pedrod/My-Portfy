@@ -43,19 +43,17 @@ export const ToolbarBrand = styled(Link)`
     align-items: center;
     gap: 1rem;
     color: ${theme.colors.navy};
-    font-family: ${theme.font.family.heading};
-    font-weight: 800;
-    font-size: 1.7rem;
     text-decoration: none;
 
     img {
-      height: 2.8rem;
+      height: 3.2rem;
       width: auto;
+      display: block;
     }
 
     @media ${theme.media.lteMedium} {
-      span {
-        display: none;
+      img {
+        height: 2.8rem;
       }
     }
   `}
