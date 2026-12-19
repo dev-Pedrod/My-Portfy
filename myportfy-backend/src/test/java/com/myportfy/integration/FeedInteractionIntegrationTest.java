@@ -1,4 +1,5 @@
 package com.myportfy.integration;
+import com.myportfy.content.domain.Post;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

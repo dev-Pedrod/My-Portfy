@@ -1,12 +1,12 @@
 package com.myportfy.integration;
 
-import com.myportfy.config.jwt.JwtUtil;
-import com.myportfy.domain.ConfirmationToken;
-import com.myportfy.domain.User;
-import com.myportfy.repositories.ConfirmationTokenRepository;
-import com.myportfy.repositories.UserRepository;
-import com.myportfy.services.IEmailService;
-import com.myportfy.services.IImageStorageService;
+import com.myportfy.shared.infrastructure.security.JwtUtil;
+import com.myportfy.identity.domain.ConfirmationToken;
+import com.myportfy.identity.domain.User;
+import com.myportfy.identity.infrastructure.ConfirmationTokenRepository;
+import com.myportfy.identity.infrastructure.UserRepository;
+import com.myportfy.media.application.EmailService;
+import com.myportfy.media.application.ImageStorageService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.servlet.http.Cookie;
@@ -49,9 +49,9 @@ public abstract class IntegrationTestSupport {
     protected ConfirmationTokenRepository confirmationTokenRepository;
 
     @MockitoBean
-    protected IEmailService emailService;
+    protected EmailService emailService;
     @MockitoBean
-    protected IImageStorageService imageStorageService;
+    protected ImageStorageService imageStorageService;
 
     @PersistenceContext
     protected EntityManager entityManager;

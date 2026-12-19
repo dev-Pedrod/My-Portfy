@@ -1,0 +1,111 @@
+package com.myportfy.identity.application;
+
+import com.myportfy.identity.domain.ConfirmationToken;
+import com.myportfy.shared.api.DtoDomain;
+import com.myportfy.identity.api.PasswordDto;
+import com.myportfy.identity.infrastructure.ConfirmationTokenRepository;
+import com.myportfy.identity.application.UserService;
+import com.myportfy.shared.domain.ConfirmationTokenException;
+import com.myportfy.shared.domain.ObjectNotFoundException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
+
+import static java.time.LocalDateTime.now;
+
+@Service
+@Slf4j
+public class ConfirmationTokenService {
+    private final String TOKEN_NOT_FOUND_MESSAGE = "Este token não existe...";
+    private final String TOKEN_EXCEPTION_MESSAGE = "Este token expirou ou já foi utilizado.";
+
+    private final ConfirmationTokenRepository confirmationTokenRepository;
+    private final UserService userService;
+
+    public ConfirmationTokenService(ConfirmationTokenRepository confirmationTokenRepository, UserService userService) {
+        this.confirmationTokenRepository = confirmationTokenRepository;
+        this.userService = userService;
+    }
+
+
+
+
+    @Transactional
+    public boolean create(ConfirmationToken object) {
+        object.setCreatedAt(now());
+        confirmationTokenRepository.saveAndFlush(object);
+        log.info("New confirmation token created for user: {}", object.getUser().getUsername());
+        return true;
+    }
+
+
+    @Transactional
+    public ConfirmationToken update(ConfirmationToken object) {
+        object.setUpdatedAt(now());
+        log.info("Updated token: {}", object.getToken());
+        return confirmationTokenRepository.saveAndFlush(object);
+    }
+
+
+
+    @Transactional(readOnly = true)
+    public ConfirmationToken findByToken(String token) {
+        Optional<ConfirmationToken> confirmationToken = confirmationTokenRepository.findByToken(token);
+        log.info("Fetching confirmation tokens by token: {}", token);
+        return confirmationToken.orElseThrow(() -> {
+            log.error("Token not found: {}", token);
+            return new ObjectNotFoundException(TOKEN_NOT_FOUND_MESSAGE);
+        });
+    }
+
+    public void validateAndConfirmAccount(String token) {
+        ConfirmationToken cToken = findByToken(token);
+        if (isValidToken(cToken)) {
+            cToken.setConfirmedAt(now());
+            update(cToken);
+            userService.enableUser(cToken.getUser().getId());
+            log.info("Confirmed token and enabled user: {}", cToken.getUser().getUsername());
+        }
+    }
+
+    public void validateAndConfirmUpdatePassword(String token, PasswordDto password) {
+        ConfirmationToken cToken = findByToken(token);
+        if (isValidToken(cToken)) {
+            cToken.setConfirmedAt(now());
+            update(cToken);
+            userService.updatePassword(password);
+            log.info("Confirmed token and confirmed update password for user: {}", cToken.getUser().getUsername());
+        }
+    }
+
+    public void validateAndConfirmResetPassword(String token, PasswordDto password) {
+        ConfirmationToken cToken = findByToken(token);
+        if (isValidToken(cToken)) {
+            cToken.setConfirmedAt(now());
+            userService.resetPassword(password, userService.findByEmailIgnoreCase(cToken.getUser().getEmail()));
+            log.info("Confirmed token and confirmed password reset for user: {}", cToken.getUser().getUsername());
+        }
+    }
+
+    public void validateAndReactivateUser(String token) {
+        ConfirmationToken cToken = findByToken(token);
+        if (isValidToken(cToken)) {
+            cToken.setConfirmedAt(now());
+            update(cToken);
+            userService.reactivateUser(cToken.getUserEmail());
+            log.info("Confirmed token and reactivated user by email: {}", cToken.getUserEmail());
+        }
+    }
+
+    public boolean isValidToken(ConfirmationToken token){
+        if (token.getExpiresAt().isBefore(now()) || token.getConfirmedAt() != null) {
+            log.error("Expired or already used token: {}", token.getToken());
+            throw new ConfirmationTokenException(TOKEN_EXCEPTION_MESSAGE);
+        }
+        return true;
+    }
+}

@@ -1,9 +1,9 @@
 package com.myportfy.integration;
 
-import com.myportfy.config.jwt.JwtUtil;
-import com.myportfy.domain.Category;
-import com.myportfy.domain.User;
-import com.myportfy.repositories.CategoryRepository;
+import com.myportfy.shared.infrastructure.security.JwtUtil;
+import com.myportfy.content.domain.Category;
+import com.myportfy.identity.domain.User;
+import com.myportfy.content.infrastructure.CategoryRepository;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
