@@ -146,8 +146,9 @@ public class UserController {
         return ResponseEntity.ok("Password changed successfully!");
     }
 
+    /** Troca a foto de perfil; devolve a URL nova para o front atualizar sem relogar. */
     @PostMapping("/picture")
-    public ResponseEntity<Void> uploadProfilePicture(@RequestParam(name = "file") MultipartFile multipartFile) {
+    public ResponseEntity<Map<String, String>> uploadProfilePicture(@RequestParam(name = "file") MultipartFile multipartFile) {
         User user = userService.findById(currentUser.id());
         String fileName = "USER-" + UUID.randomUUID();
         URI uri = userService.uploadProfilePicture(
@@ -155,7 +156,8 @@ public class UserController {
                         ImageUtils.cropSquare(
                                 ImageUtils.getJpgImageFromFile(multipartFile)),
                         612), fileName, user);
-        return ResponseEntity.created(uri).build();
+        return ResponseEntity.created(uri)
+                .body(Map.of("profilePictureURL", uri.toString()));
     }
 
     @GetMapping("/reactivate-user")
