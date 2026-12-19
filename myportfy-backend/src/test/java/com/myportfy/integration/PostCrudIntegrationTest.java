@@ -1,7 +1,9 @@
 package com.myportfy.integration;
+import com.myportfy.content.domain.Post;
+import com.myportfy.shared.domain.FileException;
 
-import com.myportfy.domain.Category;
-import com.myportfy.repositories.CategoryRepository;
+import com.myportfy.content.domain.Category;
+import com.myportfy.content.infrastructure.CategoryRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -237,9 +239,9 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
     void falhaDeUploadNaoApagaPostCriado() throws Exception {
         long postId = createPost(author);
         when(imageStorageService.uploadFile(any(), anyString(), anyString()))
-                .thenThrow(new com.myportfy.services.exceptions.FileException(
+                .thenThrow(new com.myportfy.shared.domain.FileException(
                         "Upload de imagens não está configurado no servidor (S3_BUCKET ausente).",
-                        com.myportfy.services.exceptions.FileException.IMAGE_STORAGE_NOT_CONFIGURED));
+                        com.myportfy.shared.domain.FileException.IMAGE_STORAGE_NOT_CONFIGURED));
 
         mockMvc.perform(multipart("/posts/upload-image/" + postId)
                         .file(pngFile()).cookie(author.cookie()))

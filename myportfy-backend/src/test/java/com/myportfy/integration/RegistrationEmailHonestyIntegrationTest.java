@@ -1,7 +1,7 @@
 package com.myportfy.integration;
 
-import com.myportfy.domain.User;
-import com.myportfy.domain.enums.Gender;
+import com.myportfy.identity.domain.User;
+import com.myportfy.identity.domain.Gender;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 

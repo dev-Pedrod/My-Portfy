@@ -1,0 +1,63 @@
+package com.myportfy.notification.application;
+import com.myportfy.content.infrastructure.PostRepository;
+import com.myportfy.engagement.infrastructure.PostCommentRepository;
+import com.myportfy.notification.domain.Notification;
+import com.myportfy.notification.domain.NotificationType;
+import com.myportfy.engagement.domain.PostCommentedEvent;
+import com.myportfy.engagement.domain.PostReactedEvent;
+import com.myportfy.identity.infrastructure.UserRepository;
+import com.myportfy.notification.infrastructure.NotificationRepository;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.*;
+import java.time.Instant;
+import java.util.*;
+/** Gera notificações a partir dos eventos de domínio, após o commit da ação. */
+@Component
+public class NotificationListener {
+ private final NotificationRepository notifications; private final UserRepository users;
+ private final PostRepository posts; private final PostCommentRepository comments;
+ public NotificationListener(NotificationRepository n,UserRepository u,PostRepository p,PostCommentRepository c){notifications=n;users=u;posts=p;comments=c;}
+ @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT)
+ @Transactional(propagation=Propagation.REQUIRES_NEW)
+ public void onReacted(PostReactedEvent e){
+  if(e.actorId().equals(e.authorId())) return;
+  create(e.authorId(),e.actorId(),NotificationType.POST_REACTION,e.postId(),null,"POST_REACTION:"+e.postId());
+ }
+ @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT)
+ @Transactional(propagation=Propagation.REQUIRES_NEW)
+ public void onCommented(PostCommentedEvent e){
+  Set<Long> recipients=new LinkedHashSet<>();
+  if(e.parentAuthorId()!=null&&!e.parentAuthorId().equals(e.actorId())) recipients.add(e.parentAuthorId());
+  if(!e.postAuthorId().equals(e.actorId())) recipients.add(e.postAuthorId());
+  for(Long recipient:recipients){
+   NotificationType type=recipient.equals(e.parentAuthorId())&&e.parentAuthorId()!=null?NotificationType.COMMENT_REPLY:NotificationType.POST_COMMENT;
+   create(recipient,e.actorId(),type,e.postId(),e.commentId(),type+":"+e.postId()+":"+e.commentId());
+  }
+ }
+ private void create(Long recipientId,Long actorId,NotificationType type,Long postId,Long commentId,String groupKey){
+  // Agrupamento de reações: mesma notificação não lida do post soma atores
+  // ("fulano e mais 3 reagiram"); mesmo ator repetindo não soma.
+  if(type==NotificationType.POST_REACTION){
+   var grouped=notifications.findFirstByRecipientIdAndGroupKeyAndReadAtIsNullOrderByCreatedAtDesc(recipientId,groupKey);
+   if(grouped.isPresent()){
+    Notification existing=grouped.get();
+    if(!existing.getActor().getId().equals(actorId)){
+     existing.setActor(users.getReferenceById(actorId));
+     existing.setActorCount(existing.getActorCount()+1);
+    }
+    notifications.saveAndFlush(existing);
+    return;
+   }
+  }
+  Notification n=new Notification();
+  n.setRecipient(users.getReferenceById(recipientId)); n.setActor(users.getReferenceById(actorId));
+  n.setType(type); n.setPost(posts.getReferenceById(postId));
+  if(commentId!=null) n.setComment(comments.getReferenceById(commentId));
+  n.setGroupKey(groupKey); n.setCreatedAt(Instant.now());
+  // E-mail só 1h depois, e apenas se ainda não tiver sido vista no site.
+  n.setEmailDueAt(Instant.now().plusSeconds(3600));
+  notifications.saveAndFlush(n);
+ }
+}

@@ -1,6 +1,6 @@
 package com.myportfy.integration;
 
-import com.myportfy.domain.User;
+import com.myportfy.identity.domain.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
