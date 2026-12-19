@@ -2,6 +2,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
@@ -9,13 +10,20 @@ import {
 
 import { useAuth, useResendConfirmationEmail } from "../../../auth";
 import { useToast } from "../../../../shared/ui/toast";
+import { FaCamera } from "react-icons/fa";
+
 import {
   useCurrentUser,
+  useDeleteProfilePicture,
   useUpdateCurrentUser,
+  useUploadProfilePicture,
 } from "../../hooks/useProfile";
 import { Gender, type User } from "../../../../shared/types/user";
 import { getApiErrorMessage, getApiFieldErrors } from "../../../../shared/api/api-error";
-import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
+import {
+  LEGACY_DEFAULT_AVATAR_URL,
+  resolveAvatarUrl,
+} from "../../../../shared/lib/avatar";
 import {
   todayISODate,
   validateBirthDate,
@@ -66,6 +74,11 @@ export const ProfilePage = () => {
   });
   const [errors, setErrors] = useState<ProfileErrors>({});
   const [resent, setResent] = useState(false);
+  const [pendingPhoto, setPendingPhoto] = useState<{
+    file: File;
+    previewUrl: string;
+  } | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   const applyUser = useCallback((me: User) => {
     setAccount(me);
@@ -78,6 +91,10 @@ export const ProfilePage = () => {
 
   const currentUserQuery = useCurrentUser();
   const updateMutation = useUpdateCurrentUser();
+  const uploadPhotoMutation = useUploadProfilePicture();
+  const deletePhotoMutation = useDeleteProfilePicture();
+  const photoBusy =
+    uploadPhotoMutation.isPending || deletePhotoMutation.isPending;
   const resendMutation = useResendConfirmationEmail();
   const loading = currentUserQuery.isPending;
   const saving = updateMutation.isPending;
@@ -159,6 +176,86 @@ export const ProfilePage = () => {
     }
   };
 
+  const hasRealPhoto = Boolean(
+    account?.profilePictureURL &&
+      account.profilePictureURL !== LEGACY_DEFAULT_AVATAR_URL,
+  );
+
+  function clearPendingPhoto() {
+    setPendingPhoto(null);
+  }
+
+  function onPhotoSelected(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      showToast("Somente imagens PNG, JPG e WebP são permitidas.", false);
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast("A imagem deve ter no máximo 5MB.", false);
+      return;
+    }
+    // Preview circular antes de salvar; o recorte quadrado
+    // centralizado é feito no back (cropSquare).
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setPendingPhoto({ file, previewUrl: reader.result });
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function applyPhotoUrl(profilePictureURL: string | undefined) {
+    const merged: User = {
+      ...contextUser,
+      ...account,
+      username: account?.username ?? contextUser?.username ?? "",
+      email: account?.email ?? contextUser?.email ?? "",
+      fullName: account?.fullName ?? contextUser?.fullName ?? "",
+      profilePictureURL,
+    };
+    setAccount(merged);
+    setUser(merged);
+  }
+
+  const handleConfirmPhoto = async () => {
+    if (!pendingPhoto) return;
+    try {
+      const url = await uploadPhotoMutation.mutateAsync(pendingPhoto.file);
+      applyPhotoUrl(url);
+      clearPendingPhoto();
+      showToast("Foto de perfil atualizada!", true);
+    } catch (error) {
+      showToast(
+        getApiErrorMessage(
+          error,
+          "Não foi possível trocar a foto. Tente novamente.",
+        ),
+        false,
+      );
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    try {
+      await deletePhotoMutation.mutateAsync();
+      applyPhotoUrl(undefined);
+      clearPendingPhoto();
+      showToast("Foto removida. Voltamos ao avatar padrão.", true);
+    } catch (error) {
+      showToast(
+        getApiErrorMessage(
+          error,
+          "Não foi possível remover a foto. Tente novamente.",
+        ),
+        false,
+      );
+    }
+  };
+
   const handleResend = async () => {
     setResent(false);
     try {
@@ -204,15 +301,76 @@ export const ProfilePage = () => {
         <>
           <Styled.Card>
             <Styled.ProfileHead>
-              <Styled.Avatar
-                src={resolveAvatarUrl(account ?? contextUser)}
-                alt="Foto de perfil"
-              />
+              <Styled.AvatarWrap>
+                <Styled.Avatar
+                  src={
+                    pendingPhoto?.previewUrl ??
+                    resolveAvatarUrl(account ?? contextUser)
+                  }
+                  alt={
+                    pendingPhoto
+                      ? "Pré-visualização da nova foto de perfil"
+                      : "Foto de perfil"
+                  }
+                />
+                <Styled.CameraButton
+                  type="button"
+                  aria-label="Trocar foto de perfil"
+                  title="Trocar foto de perfil"
+                  disabled={photoBusy}
+                  onClick={() => photoInputRef.current?.click()}
+                >
+                  <FaCamera aria-hidden />
+                </Styled.CameraButton>
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  aria-label="Escolher nova foto de perfil"
+                  hidden
+                  onChange={onPhotoSelected}
+                />
+              </Styled.AvatarWrap>
               <div>
                 <Styled.ProfileName>{account?.fullName}</Styled.ProfileName>
                 <Styled.ProfileUsername>
                   @{account?.username}
                 </Styled.ProfileUsername>
+                {pendingPhoto ? (
+                  <Styled.PhotoActions>
+                    <Styled.PhotoActionButton
+                      type="button"
+                      disabled={photoBusy}
+                      aria-busy={uploadPhotoMutation.isPending || undefined}
+                      onClick={() => void handleConfirmPhoto()}
+                    >
+                      {uploadPhotoMutation.isPending
+                        ? "Enviando..."
+                        : "Usar esta foto"}
+                    </Styled.PhotoActionButton>
+                    <Styled.PhotoActionButton
+                      type="button"
+                      disabled={photoBusy}
+                      onClick={clearPendingPhoto}
+                    >
+                      Cancelar
+                    </Styled.PhotoActionButton>
+                  </Styled.PhotoActions>
+                ) : hasRealPhoto ? (
+                  <Styled.PhotoActions>
+                    <Styled.PhotoActionButton
+                      type="button"
+                      $danger
+                      disabled={photoBusy}
+                      aria-busy={deletePhotoMutation.isPending || undefined}
+                      onClick={() => void handleRemovePhoto()}
+                    >
+                      {deletePhotoMutation.isPending
+                        ? "Removendo..."
+                        : "Remover foto"}
+                    </Styled.PhotoActionButton>
+                  </Styled.PhotoActions>
+                ) : null}
               </div>
             </Styled.ProfileHead>
 

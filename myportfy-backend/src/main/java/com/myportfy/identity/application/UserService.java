@@ -123,9 +123,14 @@ public class UserService implements org.springframework.security.core.userdetail
                 UserGetDto.class, () -> UserMapper.toDto(findById(userId)));
     }
 
-    private void evictAuthor(Long userId) {
-        cache.evict("identity:author:" + userId);
+    private void evictAuthor(User user) {
+        cache.evict("identity:author:" + user.getId());
         cache.evictByPrefix("content:feed:public:");
+        // O portfólio público exibe nome/foto do dono: sem invalidar,
+        // a foto antiga ficaria até o TTL de 10 min expirar.
+        if (user.getUsername() != null) {
+            cache.evict("portfolio:public:" + user.getUsername().toLowerCase());
+        }
     }
 
     @Transactional(propagation = REQUIRED)
@@ -154,7 +159,7 @@ public class UserService implements org.springframework.security.core.userdetail
         updateObject.setRoles(role);
         log.info("User updated, id: {}", object.getId());
         User saved = userRepository.save(updateObject);
-        evictAuthor(saved.getId());
+        evictAuthor(saved);
         return saved;
     }
 
@@ -236,7 +241,7 @@ public class UserService implements org.springframework.security.core.userdetail
         user.setUpdatedAt(now());
         log.info("Updating own profile, id: {}", user.getId());
         User saved = userRepository.saveAndFlush(user);
-        evictAuthor(saved.getId());
+        evictAuthor(saved);
         return saved;
     }
 
@@ -293,7 +298,7 @@ public class UserService implements org.springframework.security.core.userdetail
         user.setProfilePictureURL(uri.toString());
         log.info("Profile picture added to user: {}", user.getUsername());
         userRepository.saveAndFlush(user);
-        evictAuthor(user.getId());
+        evictAuthor(user);
         return uri;
     }
 
@@ -312,6 +317,7 @@ public class UserService implements org.springframework.security.core.userdetail
         user.setProfilePictureURL(null);
         log.info("Removing the user's profile picture: {}", user.getUsername());
         userRepository.saveAndFlush(user);
+        evictAuthor(user);
     }
 
     public void reactivateUser(String email) {
