@@ -1,9 +1,0 @@
-import { api } from "../api/api";
-import type { Category } from "../types/category";
-import type { Page } from "../types/page";
-
-/** Categorias disponiveis para classificar publicacoes. */
-export async function getCategories(): Promise<Category[]> {
-  const response = await api.get<Page<Category>>("/categories?size=50&sort=name,asc");
-  return response.data.content ?? [];
-}

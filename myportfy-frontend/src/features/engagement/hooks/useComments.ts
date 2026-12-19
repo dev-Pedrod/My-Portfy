@@ -1,0 +1,241 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
+
+import { queryKeys } from "../../../shared/api/query-keys";
+import type { User } from "../../../shared/types/user";
+import {
+  createComment,
+  deleteComment,
+  getComments,
+  getReplies,
+  reactToComment,
+  unreactToComment,
+  updateComment,
+  uploadCommentImage,
+} from "../api/interactions";
+import type { CursorPage, PostComment, ReactionType } from "../types";
+
+export type CommentSort = "recent" | "relevant";
+
+type CommentsData = CursorPage<PostComment>;
+
+function insertComment(items: PostComment[], comment: PostComment): PostComment[] {
+  if (!comment.parentId) return [...items, comment];
+  return items.map((item) =>
+    item.id === comment.parentId
+      ? {
+          ...item,
+          replyCount: item.replyCount + 1,
+          replies: [...item.replies, comment],
+        }
+      : { ...item, replies: insertComment(item.replies, comment) },
+  );
+}
+
+function replaceComment(
+  items: PostComment[],
+  tempId: number,
+  created: PostComment,
+): PostComment[] {
+  return items.map((item) =>
+    item.id === tempId
+      ? { ...created, replies: item.replies }
+      : { ...item, replies: replaceComment(item.replies, tempId, created) },
+  );
+}
+
+function removeComment(items: PostComment[], id: number): PostComment[] {
+  return items
+    .filter((item) => item.id !== id)
+    .map((item) => ({
+      ...item,
+      replyCount: item.replies.some((reply) => reply.id === id)
+        ? Math.max(0, item.replyCount - 1)
+        : item.replyCount,
+      replies: removeComment(item.replies, id),
+    }));
+}
+
+function patchComment(
+  items: PostComment[],
+  id: number,
+  patch: Partial<PostComment>,
+): PostComment[] {
+  return items.map((item) =>
+    item.id === id
+      ? { ...item, ...patch }
+      : { ...item, replies: patchComment(item.replies, id, patch) },
+  );
+}
+
+export type CreateCommentInput = {
+  content: string;
+  parentId: number | null;
+  parent: PostComment | null;
+  imageFile: File | null;
+  imagePreview: string | null;
+  author: User;
+};
+
+/**
+ * Comentários de um post com cache por ordenação. Criar é otimista
+ * (aparece na hora, troca pelo criado, desfaz se falhar); editar,
+ * apagar e reagir reconciliam com a API sem recarregar a tela.
+ */
+export function useComments(postId: number, sort: CommentSort) {
+  const queryClient = useQueryClient();
+  const key = queryKeys.comments(postId, sort);
+
+  const query = useQuery({
+    queryKey: key,
+    queryFn: () => getComments(postId, null, sort),
+    staleTime: 15_000,
+  });
+
+  const setData = useCallback(
+    (updater: (data: CommentsData) => CommentsData) => {
+      queryClient.setQueryData<CommentsData>(key, (data) =>
+        data ? updater(data) : data,
+      );
+    },
+    // key muda com postId/sort; a identidade do array é nova a cada
+    // render, então dependemos dos valores que a compõem.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [queryClient, postId, sort],
+  );
+
+  const create = useMutation({
+    mutationFn: async (input: CreateCommentInput & { tempId: number }) => {
+      const imageUrl = input.imageFile
+        ? await uploadCommentImage(postId, input.imageFile)
+        : null;
+      return createComment(postId, input.content, input.parentId, imageUrl);
+    },
+    onMutate: (input) => {
+      const optimistic: PostComment = {
+        id: input.tempId,
+        postId,
+        parentId: input.parentId,
+        depth: input.parent ? input.parent.depth + 1 : 0,
+        content: input.content || null,
+        imageUrl: input.imagePreview,
+        author: input.author,
+        createdAt: new Date().toISOString(),
+        editedAt: null,
+        deleted: false,
+        replyCount: 0,
+        reactionCount: 0,
+        reactedByMe: false,
+        myReactionType: null,
+        replies: [],
+      };
+      setData((data) => ({
+        ...data,
+        items: insertComment(data.items, optimistic),
+      }));
+    },
+    onSuccess: (created, input) => {
+      setData((data) => ({
+        ...data,
+        items: replaceComment(data.items, input.tempId, created),
+      }));
+    },
+    onError: (_error, input) => {
+      setData((data) => ({
+        ...data,
+        items: removeComment(data.items, input.tempId),
+      }));
+    },
+  });
+
+  const update = useMutation({
+    mutationFn: ({ id, content }: { id: number; content: string }) =>
+      updateComment(postId, id, content),
+    onSuccess: (updated) => {
+      setData((data) => ({
+        ...data,
+        items: patchComment(data.items, updated.id, updated),
+      }));
+    },
+  });
+
+  const remove = useMutation({
+    mutationFn: (id: number) => deleteComment(postId, id),
+    onSuccess: (_data, id) => {
+      setData((data) => ({
+        ...data,
+        items: removeComment(data.items, id),
+      }));
+    },
+  });
+
+  const toggleReaction = useMutation({
+    mutationFn: async ({
+      comment,
+      type,
+    }: {
+      comment: PostComment;
+      type: ReactionType;
+    }) => {
+      if (comment.myReactionType === type) {
+        await unreactToComment(postId, comment.id);
+      } else {
+        await reactToComment(postId, comment.id, type);
+      }
+    },
+    onMutate: ({ comment, type }) => {
+      const removing = comment.myReactionType === type;
+      setData((data) => ({
+        ...data,
+        items: patchComment(data.items, comment.id, {
+          reactedByMe: !removing,
+          myReactionType: removing ? null : type,
+          reactionCount: Math.max(
+            0,
+            comment.reactionCount + (removing ? -1 : comment.myReactionType ? 0 : 1),
+          ),
+        }),
+      }));
+      return { previous: comment };
+    },
+    onError: (_error, _input, context) => {
+      if (!context) return;
+      const { previous } = context;
+      setData((data) => ({
+        ...data,
+        items: patchComment(data.items, previous.id, {
+          reactedByMe: previous.reactedByMe,
+          myReactionType: previous.myReactionType,
+          reactionCount: previous.reactionCount,
+        }),
+      }));
+    },
+  });
+
+  const loadMore = useMutation({
+    mutationFn: async () => {
+      const cursor = queryClient.getQueryData<CommentsData>(key)?.nextCursor;
+      if (!cursor) return null;
+      return getComments(postId, cursor, sort);
+    },
+    onSuccess: (page) => {
+      if (!page) return;
+      setData((data) => ({
+        items: [...data.items, ...page.items],
+        nextCursor: page.nextCursor,
+      }));
+    },
+  });
+
+  const loadReplies = useMutation({
+    mutationFn: (comment: PostComment) => getReplies(postId, comment.id),
+    onSuccess: (page, comment) => {
+      setData((data) => ({
+        ...data,
+        items: patchComment(data.items, comment.id, { replies: page.items }),
+      }));
+    },
+  });
+
+  return { query, create, update, remove, toggleReaction, loadMore, loadReplies };
+}

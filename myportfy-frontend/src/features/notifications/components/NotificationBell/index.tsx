@@ -1,0 +1,133 @@
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { FaBell } from "react-icons/fa";
+
+import { useToast } from "../../../../shared/ui/toast";
+import {
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+  useNotificationList,
+  useUnreadCount,
+} from "../../hooks/useNotifications";
+import type { AppNotification } from "../../types";
+import { getApiErrorMessage } from "../../../../shared/api/api-error";
+import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
+import { timeDifference } from "../../../../shared/lib/time-difference";
+import * as Styled from "./styles";
+
+function notificationText(notification: AppNotification) {
+  const name = notification.actor?.fullName ?? "Alguém";
+  const post = notification.postTitle ? ` "${notification.postTitle}"` : "";
+  switch (notification.type) {
+    case "POST_REACTION":
+      return notification.actorCount > 1
+        ? `${name} e mais ${notification.actorCount - 1} reagiram à sua publicação${post}.`
+        : `${name} reagiu à sua publicação${post}.`;
+    case "COMMENT_REPLY":
+      return `${name} respondeu seu comentário${post ? ` em${post}` : ""}.`;
+    default:
+      return `${name} comentou na sua publicação${post}.`;
+  }
+}
+
+/** Sino com badge; polling leve do contador, pausado com a aba oculta. */
+export const NotificationBell = () => {
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+  const [open, setOpen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const { data: unread = 0 } = useUnreadCount();
+  const list = useNotificationList(open);
+  const items = list.data?.items ?? [];
+  const loading = open && list.isPending;
+  const markRead = useMarkNotificationRead();
+  const markAllRead = useMarkAllNotificationsRead();
+
+  useEffect(() => {
+    if (open && list.isError) {
+      showToast(
+        getApiErrorMessage(list.error, "Não foi possível carregar as notificações."),
+        false,
+      );
+    }
+  }, [open, list.isError, list.error, showToast]);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => {
+      if (
+        event.target instanceof Node &&
+        wrapperRef.current &&
+        !wrapperRef.current.contains(event.target)
+      ) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mouseup", close);
+    return () => document.removeEventListener("mouseup", close);
+  }, [open]);
+
+  const toggle = () => setOpen((value) => !value);
+
+  const openNotification = async (notification: AppNotification) => {
+    if (!notification.read) {
+      // Otimista no cache; navegar mesmo se marcar como lida falhar.
+      markRead.mutate(notification.id);
+    }
+    setOpen(false);
+    navigate(`/feed#post-${notification.postId}`);
+  };
+
+  const readAll = async () => {
+    try {
+      await markAllRead.mutateAsync();
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "Não foi possível marcar como lidas."), false);
+    }
+  };
+
+  return (
+    <Styled.Wrapper ref={wrapperRef}>
+      <Styled.BellButton
+        type="button"
+        aria-label={unread > 0 ? `Notificações, ${unread} não lidas` : "Notificações"}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={toggle}
+      >
+        <FaBell aria-hidden="true" />
+        {unread > 0 && <Styled.Badge>{unread > 99 ? "99+" : unread}</Styled.Badge>}
+      </Styled.BellButton>
+      {open && (
+        <Styled.Dropdown role="menu" aria-label="Notificações">
+          <Styled.Header>
+            <Styled.Title>Notificações</Styled.Title>
+            {unread > 0 && (
+              <Styled.Ghost type="button" onClick={() => void readAll()}>
+                Marcar todas como lidas
+              </Styled.Ghost>
+            )}
+          </Styled.Header>
+          {loading && <Styled.Message>Carregando...</Styled.Message>}
+          {!loading && items.length === 0 && (
+            <Styled.Message>Nenhuma notificação por aqui.</Styled.Message>
+          )}
+          {items.map((notification) => (
+            <Styled.Item
+              key={notification.id}
+              type="button"
+              $read={notification.read}
+              onClick={() => void openNotification(notification)}
+            >
+              <img src={resolveAvatarUrl(notification.actor)} alt="" />
+              <Styled.ItemText>
+                {notificationText(notification)}
+                <small>{timeDifference(notification.createdAt)}</small>
+              </Styled.ItemText>
+            </Styled.Item>
+          ))}
+        </Styled.Dropdown>
+      )}
+    </Styled.Wrapper>
+  );
+};

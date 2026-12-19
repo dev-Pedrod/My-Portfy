@@ -1,0 +1,119 @@
+import { useContext } from "react";
+import { useLocation } from "react-router-dom";
+import { FaBars, FaPlus, FaSearch } from "react-icons/fa";
+
+import { useAuth } from "../../../features/auth/hooks/useAuth";
+import LogoMP from "../../../assets/images/logo.svg";
+import { Dropdown } from "../../../shared/ui/Dropdown";
+import { NotificationBell } from "../../../features/notifications/components/NotificationBell";
+import { resolveAvatarUrl } from "../../../shared/lib/avatar";
+import * as Styled from "./styles";
+
+type NavbarProps = {
+  toggle: () => void;
+  isOpen: boolean;
+  showSidebar: () => void;
+  search?: string;
+  onSearchChange?: (value: string) => void;
+  onNewPost?: () => void;
+};
+
+export const Navbar = ({
+  toggle,
+  isOpen,
+  showSidebar,
+  search,
+  onSearchChange,
+  onNewPost,
+}: NavbarProps) => {
+  const { logout, user } = useAuth();
+  const { pathname } = useLocation();
+
+  return (
+    <Styled.Nav>
+      <Styled.NavbarContainer>
+        <Styled.Brand to="/" aria-label="MyPortfy — início">
+          <img src={LogoMP} alt="" />
+        </Styled.Brand>
+
+        <Styled.NavMenu aria-label="Principal">
+          <Styled.NavLinkItem to="/" $active={pathname === "/"}>
+            Início
+          </Styled.NavLinkItem>
+          <Styled.NavAnchor href="/#templates">
+            Templates
+          </Styled.NavAnchor>
+          <Styled.NavLinkItem
+            to="/feed"
+           
+            $active={pathname === "/feed"}
+          >
+            Comunidade
+          </Styled.NavLinkItem>
+          <Styled.NavAnchor href="/#sobre">
+            Sobre
+          </Styled.NavAnchor>
+        </Styled.NavMenu>
+
+        {onSearchChange && (
+          <Styled.SearchBox>
+            <FaSearch aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Buscar publicações..."
+              aria-label="Buscar publicações"
+              value={search ?? ""}
+              onChange={(event) => onSearchChange(event.target.value)}
+            />
+          </Styled.SearchBox>
+        )}
+
+        <Styled.Actions>
+          {user ? (
+            <>
+              {onNewPost ? (
+                <Styled.PrimaryButton type="button" onClick={onNewPost}>
+                  <FaPlus aria-hidden="true" /> Nova publicação
+                </Styled.PrimaryButton>
+              ) : (
+                <Styled.PrimaryLink to="/feed">Comunidade</Styled.PrimaryLink>
+              )}
+              <NotificationBell />
+              <Styled.ProfileButton
+               
+                type="button"
+                onClick={toggle}
+                aria-haspopup="menu"
+                aria-expanded={isOpen}
+              >
+                <img src={resolveAvatarUrl(user)} alt="" />
+                <span>{user.username}</span>
+              </Styled.ProfileButton>
+              <Dropdown
+                toggle={toggle}
+                isOpen={isOpen}
+                logout={() => void logout()}
+                username={user.username}
+              />
+            </>
+          ) : (
+            <>
+              <Styled.LoginLink to="/signin">
+                Entrar
+              </Styled.LoginLink>
+              <Styled.PrimaryLink to="/signup">Começar grátis</Styled.PrimaryLink>
+            </>
+          )}
+          <Styled.MobileButton
+            type="button"
+            onClick={showSidebar}
+            aria-label="Abrir menu"
+           
+          >
+            <FaBars aria-hidden="true" />
+          </Styled.MobileButton>
+        </Styled.Actions>
+      </Styled.NavbarContainer>
+    </Styled.Nav>
+  );
+};
