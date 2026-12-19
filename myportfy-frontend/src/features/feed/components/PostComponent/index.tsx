@@ -6,7 +6,7 @@ import { FaChevronDown, FaRegComment } from "react-icons/fa";
 
 import { useAuth } from "../../../auth/hooks/useAuth";
 import { useToast } from "../../../../shared/ui/toast";
-import { deletePost } from "../../api/posts";
+import { useDeletePost } from "../../hooks/usePostMutations";
 import {
   useReactors,
   useToggleReaction,
@@ -31,6 +31,7 @@ type PostProps = {
 
 export const Post = ({ props, toggleUpdated }: PostProps) => {
   const { user } = useAuth();
+  const deletePostMutation = useDeletePost();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [error, setError] = useState<string | null>(null);
@@ -98,7 +99,7 @@ export const Post = ({ props, toggleUpdated }: PostProps) => {
       return;
     }
     try {
-      const response = await deletePost(props.id);
+      const response = await deletePostMutation.mutateAsync(props.id);
       if (response.status === 204) {
         setDeleted(true);
         setShowDelete(false);

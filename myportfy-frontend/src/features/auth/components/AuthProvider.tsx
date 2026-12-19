@@ -4,8 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { setUnauthorizedHandler } from "../../../shared/api/client";
 import { useToast } from "../../../shared/ui/toast";
-import { authenticate, logoutSession } from "../api/auth";
-import { getUserById } from "../../profile/api/user";
+import { authenticate, getUserById, logoutSession } from "../api/auth";
 import { useAuthStore } from "../store";
 
 /**

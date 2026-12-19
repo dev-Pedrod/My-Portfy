@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 
-import { forgotPassword } from "../../api/auth";
+import { useForgotPassword } from "../../hooks/useAuthMutations";
 import { getApiErrorMessage } from "../../../../shared/api/api-error";
 import { Link } from "react-router-dom";
 import { TextComponent } from "../../../../shared/ui/TextComponent";
 import * as Styled from "./styles";
 
 export const Forgot = () => {
+  const forgotPasswordMutation = useForgotPassword();
   const defaultH1 = "Digite seu email para recuperar sua conta";
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
@@ -23,7 +24,7 @@ export const Forgot = () => {
     setError(null);
     setH1("Enviando email...");
     try {
-      await forgotPassword(email.trim());
+      await forgotPasswordMutation.mutateAsync(email.trim());
       setH1("Verifique seu email");
       setShowTimer(true);
     } catch (forgotError) {

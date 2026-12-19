@@ -6,7 +6,7 @@ import resume from "../../assets/images/resume.svg";
 import { Footer } from "../../shared/ui/Footer";
 import { Navbar } from "../layout/Navbar";
 import { Sidebar } from "../../features/feed/components/Sides/Sidebar";
-import { TemplatesSection } from "../../components/Sections/TemplatesSection";
+import { TemplatesSection } from "../../features/portfolio/components/TemplatesSection";
 import * as Styled from "./styles";
 
 export const HomePage = () => {

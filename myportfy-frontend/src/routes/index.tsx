@@ -17,8 +17,8 @@ import { queryClient } from "../shared/api/query-client";
 import { ForgotPage } from "../features/auth/pages/ForgotPage";
 import { HomePage } from "./HomePage";
 import { LoginPage } from "../features/auth/pages/LoginPage";
-import { ProfilePage } from "../pages/ProfilePage";
-import { SettingsPage } from "../pages/SettingsPage";
+import { ProfilePage } from "../features/profile/pages/ProfilePage";
+import { SettingsPage } from "../features/profile/pages/SettingsPage";
 import { SignupPage } from "../features/auth/pages/SignupPage";
 import { UpdatePasswordPage } from "../features/auth/pages/UpdatePasswordPage";
 // Feed e template do portfólio são baixados sob demanda.
@@ -26,7 +26,7 @@ const FeedPage = lazy(() =>
   import("../features/feed/pages/FeedPage").then((module) => ({ default: module.FeedPage })),
 );
 const GenericTemplate = lazy(() =>
-  import("../portfolio/templates/generic").then((module) => ({
+  import("../features/portfolio/templates/generic").then((module) => ({
     default: module.GenericTemplate,
   })),
 );

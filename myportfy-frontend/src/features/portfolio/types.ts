@@ -1,0 +1,89 @@
+export type Navbar = {
+  background: string;
+  hasBackground: boolean;
+  shadow: boolean;
+  navJustifyContent: string;
+  border: boolean;
+  navTextColor: string;
+  linkBorderColor: string;
+  linkBold: boolean;
+  linkItalic: boolean;
+  linkFont: string;
+  linkSize: number;
+  logoImg: string | null;
+  logoText: string;
+  logoFont: string
+  logoBold: boolean
+  logoItalic: boolean
+  logoColor: string;
+  logoSize: number;
+  sections: Array<string>;
+}
+
+import type { User } from "../../shared/types/user";
+
+export type Template = {
+  id: number;
+  createdAt: string;
+  disabledAt: string;
+  updatedAt: string;
+  owner: User;
+  navbar: Navbar;
+}
+
+export type SectionType =
+  | "HERO"
+  | "ABOUT"
+  | "PROJECTS"
+  | "SKILLS"
+  | "EXPERIENCE"
+  | "CONTACT"
+  | "CUSTOM";
+
+export type PortfolioItem = {
+  title: string | null;
+  subtitle: string | null;
+  description: string | null;
+  imageUrl: string | null;
+  linkUrl: string | null;
+  sortOrder: number | null;
+};
+
+export type PortfolioSection = {
+  id: number | null;
+  type: SectionType;
+  title: string | null;
+  text: string | null;
+  visible: boolean;
+  sortOrder: number | null;
+  items: PortfolioItem[];
+};
+
+/** Conteúdo completo do portfólio de um usuário (GET/PUT /templates/me). */
+export type Portfolio = {
+  id: number | null;
+  username: string | null;
+  displayName: string | null;
+  headline: string | null;
+  bio: string | null;
+  photoUrl: string | null;
+  accentColor: string | null;
+  headingFont: string | null;
+  bodyFont: string | null;
+  // Personalização avançada (opcional; null/ausente = visual padrão).
+  backgroundColor?: string | null;
+  textColor?: string | null;
+  headingColor?: string | null;
+  buttonColor?: string | null;
+  buttonTextColor?: string | null;
+  logoColor?: string | null;
+  logoText?: string | null;
+  ctaText?: string | null;
+  showNavbar?: boolean | null;
+  heroAlignment?: "left" | "center" | null;
+  containerWidth?: "narrow" | "normal" | "wide" | "full" | null;
+  sectionSpacing?: "compact" | "normal" | "spacious" | null;
+  borderRadius?: "square" | "rounded" | "pill" | null;
+  buttonStyle?: "solid" | "outline" | "soft" | null;
+  sections: PortfolioSection[];
+};

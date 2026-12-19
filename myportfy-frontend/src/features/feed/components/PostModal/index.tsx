@@ -9,14 +9,14 @@ import { createPortal } from "react-dom";
 
 import { useAuth } from "../../../auth/hooks/useAuth";
 import { useToast } from "../../../../shared/ui/toast";
-import { resendConfirmationEmail } from "../../../auth/api/auth";
 import { useCategories } from "../../hooks/useFeed";
 import {
-  createPost,
-  deletePostImage,
-  updatePost,
-  uploadPostImage,
-} from "../../api/posts";
+  useCreatePost,
+  useDeletePostImage,
+  useResendConfirmationEmail,
+  useUpdatePost,
+  useUploadPostImage,
+} from "../../hooks/usePostMutations";
 import type { Post } from "../../types/post";
 import {
   getApiErrorCode,
@@ -68,6 +68,11 @@ export const PostModal = ({
   toggleUpdated,
 }: PostModalProps) => {
   const { user } = useAuth();
+  const createPostMutation = useCreatePost();
+  const updatePostMutation = useUpdatePost();
+  const uploadPostImageMutation = useUploadPostImage();
+  const deletePostImageMutation = useDeletePostImage();
+  const resendConfirmationMutation = useResendConfirmationEmail();
   const { showToast } = useToast();
   const [errors, setErrors] = useState<string | null>(null);
   const [emailConfirmationPending, setEmailConfirmationPending] =
@@ -170,7 +175,7 @@ export const PostModal = ({
     if (resendState !== "idle") return;
     setResendState("sending");
     try {
-      await resendConfirmationEmail();
+      await resendConfirmationMutation.mutateAsync();
       setResendState("sent");
       showToast(
         "E-mail de confirmação reenviado. Confira sua caixa de entrada.",
@@ -215,7 +220,7 @@ export const PostModal = ({
     }
     setLoadingText("Processando imagem");
     try {
-      const response = await uploadPostImage(id, image);
+      const response = await uploadPostImageMutation.mutateAsync({ id, image });
       if (response.status !== 201) {
         throw new Error("Upload de imagem não confirmado.");
       }
@@ -244,16 +249,19 @@ export const PostModal = ({
         if (id === undefined) {
           throw new Error("Publicação sem id para edição.");
         }
-        const response = await updatePost(id, {
-          ...post,
-          categoriesId: selectedCategoryId ? [selectedCategoryId] : [],
+        const response = await updatePostMutation.mutateAsync({
+          id,
+          post: {
+            ...post,
+            categoriesId: selectedCategoryId ? [selectedCategoryId] : [],
+          },
         });
         if (response.status === 200) {
           if (image) {
             await submitImage(id, true);
           } else {
             if (removeImage) {
-              await deletePostImage(id);
+              await deletePostImageMutation.mutateAsync(id);
             }
             toggle();
             toggleUpdated?.();
@@ -262,7 +270,7 @@ export const PostModal = ({
         }
       } else {
         window.scrollTo(0, 0);
-        const response = await createPost({
+        const response = await createPostMutation.mutateAsync({
           ...post,
           categoriesId: selectedCategoryId ? [selectedCategoryId] : [],
         });

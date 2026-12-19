@@ -50,3 +50,9 @@ export async function createUser(data: User) {
 export async function resetPassword(token: string, data: Password) {
   return api.put("/users/reset-password", data, { params: { token } });
 }
+
+export async function getUserById(id: string | number) {
+  const response = await api.get<User>(`/users/${id}`);
+  return response.data;
+}
+

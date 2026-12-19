@@ -8,7 +8,7 @@ import { FaEye, FaEyeSlash } from "react-icons/fa";
 
 import { useAuth } from "../../hooks/useAuth";
 import { useToast } from "../../../../shared/ui/toast";
-import { createUser } from "../../api/auth";
+import { useSignup } from "../../hooks/useAuthMutations";
 import type { Gender, Password, User, UserError } from "../../../../shared/types/user";
 import { getApiErrorMessage, getApiFieldErrors } from "../../../../shared/api/api-error";
 import {
@@ -34,6 +34,7 @@ type SignupForm = {
 
 export const Signup = () => {
   const { login } = useAuth();
+  const signup = useSignup();
   const { showToast } = useToast();
   const [data, setData] = useState<SignupForm>({
     email: "",
@@ -136,7 +137,7 @@ export const Signup = () => {
     };
 
     try {
-      const response = await createUser(newUser);
+      const response = await signup.mutateAsync(newUser);
       if (response.status === 201) {
         // Só promete o e-mail se o back confirmar o envio. Se ele não
         // saiu (false ou campo ausente em API antiga), avisa sem

@@ -2,7 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { useToast } from "../../../../shared/ui/toast";
-import { resetPassword } from "../../api/auth";
+import { useResetPassword } from "../../hooks/useAuthMutations";
 import type { Password } from "../../../../shared/types/user";
 import {
   getApiErrorMessage,
@@ -14,6 +14,7 @@ import { ErrorMessage, PWDRequisiteDiv } from "../SignupComponent/styles";
 import * as Styled from "./styles";
 
 export const UpdatePassword = () => {
+  const resetPasswordMutation = useResetPassword();
   const navigate = useNavigate();
   const { token } = useParams();
   const { showToast } = useToast();
@@ -58,7 +59,7 @@ export const UpdatePassword = () => {
     }
     setSubmitting(true);
     try {
-      await resetPassword(token, data);
+      await resetPasswordMutation.mutateAsync({ token, data });
       showToast("Senha alterada com sucesso!", true);
       navigate("/signin");
     } catch (resetError) {

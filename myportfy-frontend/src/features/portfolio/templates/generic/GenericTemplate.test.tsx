@@ -1,0 +1,478 @@
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ToastProvider } from "../../../../shared/ui/toast";
+import {
+  getMyPortfolio,
+  getPortfolioByUsername,
+  saveMyPortfolio,
+} from "../../api/portfolio";
+import type { Portfolio } from "../../types";
+import { renderWithProviders } from "../../../../test/render";
+import { GenericTemplate } from ".";
+
+vi.mock("../../api/portfolio", () => ({
+  getMyPortfolio: vi.fn(),
+  getPortfolioByUsername: vi.fn(),
+  saveMyPortfolio: vi.fn(),
+}));
+
+const mockedGetMine = vi.mocked(getMyPortfolio);
+const mockedGetByUsername = vi.mocked(getPortfolioByUsername);
+const mockedSave = vi.mocked(saveMyPortfolio);
+
+const portfolio: Portfolio = {
+  id: 1,
+  username: "maria",
+  displayName: "Maria Silva",
+  headline: "Olá, eu sou a Maria — crio sites criativos.",
+  bio: "Bio da Maria.",
+  photoUrl: null,
+  accentColor: "#5CEBAE",
+  headingFont: "Montserrat",
+  bodyFont: "Open Sans",
+  sections: [
+    {
+      id: 1,
+      type: "HERO",
+      title: "Início",
+      text: "Oi!",
+      visible: true,
+      sortOrder: 0,
+      items: [],
+    },
+    {
+      id: 2,
+      type: "PROJECTS",
+      title: "Projetos em destaque",
+      text: null,
+      visible: true,
+      sortOrder: 1,
+      items: [
+        {
+          title: "Projeto X",
+          subtitle: null,
+          description: "Descrição X",
+          imageUrl: null,
+          linkUrl: null,
+          sortOrder: 0,
+        },
+      ],
+    },
+    {
+      id: 3,
+      type: "CUSTOM",
+      title: "Seção oculta",
+      text: "Não aparece",
+      visible: false,
+      sortOrder: 2,
+      items: [],
+    },
+  ],
+};
+
+describe("GenericTemplate (editor)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedGetMine.mockResolvedValue(portfolio);
+    mockedSave.mockImplementation(async (data) => data);
+  });
+
+  it("carrega o portfólio da API e salva alterações de verdade", { timeout: 20000 }, async () => {
+    renderWithProviders(
+      <ToastProvider>
+        <GenericTemplate editable />
+      </ToastProvider>,
+      "/editor",
+    );
+
+    expect(await screen.findByText("Maria Silva")).toBeInTheDocument();
+    expect(screen.getByText("Projeto X")).toBeInTheDocument();
+    // Oculta no canvas (só aparece na lista de seções do editor).
+    expect(screen.queryByText("Não aparece")).not.toBeInTheDocument();
+    expect(screen.getByText("Salvo")).toBeInTheDocument();
+
+    const nameField = screen.getByDisplayValue("Maria Silva");
+    fireEvent.change(nameField, { target: { value: "Maria Dev" } });
+    expect(screen.getByText("Alterações pendentes")).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+
+    await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
+    expect(mockedSave.mock.calls[0][0].displayName).toBe("Maria Dev");
+    expect(await screen.findByText("Salvo")).toBeInTheDocument();
+  });
+});
+
+describe("GenericTemplate (público)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("renderiza o portfólio do username em modo leitura", async () => {
+    mockedGetByUsername.mockResolvedValue(portfolio);
+
+    renderWithProviders(
+      <ToastProvider>
+        <Routes>
+          <Route path="/:username" element={<GenericTemplate />} />
+        </Routes>
+      </ToastProvider>,
+      "/maria",
+    );
+
+    expect(await screen.findByText("Maria Silva")).toBeInTheDocument();
+    expect(mockedGetByUsername).toHaveBeenCalledWith("maria");
+    expect(
+      screen.queryByRole("button", { name: /^salvar$/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("mostra 404 amigável para username inexistente", async () => {
+    mockedGetByUsername.mockRejectedValue({ response: { status: 404 } });
+
+    renderWithProviders(
+      <ToastProvider>
+        <Routes>
+          <Route path="/:username" element={<GenericTemplate />} />
+        </Routes>
+      </ToastProvider>,
+      "/ninguem",
+    );
+
+    expect(
+      await screen.findByText(/portfólio não encontrado/i),
+    ).toBeInTheDocument();
+  });
+});
+
+const fullPortfolio: Portfolio = {
+  ...portfolio,
+  sections: [
+    portfolio.sections[0],
+    {
+      id: 4,
+      type: "ABOUT",
+      title: "Sobre mim",
+      text: "Texto sobre a Maria.",
+      visible: true,
+      sortOrder: 1,
+      items: [],
+    },
+    {
+      id: 2,
+      type: "PROJECTS",
+      title: "Projetos em destaque",
+      text: null,
+      visible: true,
+      sortOrder: 2,
+      items: [
+        {
+          title: "Projeto X",
+          subtitle: null,
+          description: "Descrição X",
+          imageUrl: null,
+          linkUrl: "https://exemplo.com/projeto-x",
+          sortOrder: 0,
+        },
+        {
+          title: "Projeto sem link",
+          subtitle: null,
+          description: "Descrição sem link",
+          imageUrl: null,
+          linkUrl: null,
+          sortOrder: 1,
+        },
+        {
+          title: "Projeto link inválido",
+          subtitle: null,
+          description: "Descrição inválida",
+          imageUrl: null,
+          linkUrl: "javascript:alert(1)",
+          sortOrder: 2,
+        },
+      ],
+    },
+    {
+      id: 5,
+      type: "CONTACT",
+      title: "Vamos conversar?",
+      text: "Me chama para um projeto.",
+      visible: true,
+      sortOrder: 3,
+      items: [],
+    },
+  ],
+};
+
+function renderEditor() {
+  return renderWithProviders(
+    <ToastProvider>
+      <GenericTemplate editable />
+    </ToastProvider>,
+    "/editor",
+  );
+}
+
+function renderPublic() {
+  return renderWithProviders(
+    <ToastProvider>
+      <Routes>
+        <Route path="/:username" element={<GenericTemplate />} />
+      </Routes>
+    </ToastProvider>,
+    "/maria",
+  );
+}
+
+describe("GenericTemplate (editor) - validacao (#53/#57)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedGetMine.mockResolvedValue(fullPortfolio);
+    mockedSave.mockImplementation(async (data) => data);
+  });
+
+  it("exige nome exibido e foto http/https, sem salvar invalido", async () => {
+    mockedGetMine.mockResolvedValue(portfolio);
+    renderEditor();
+    await screen.findByText("Maria Silva");
+
+    const nameField = screen.getByDisplayValue("Maria Silva");
+    fireEvent.change(nameField, { target: { value: "   " } });
+    expect(
+      await screen.findByText(/informe o nome exibido/i),
+    ).toBeInTheDocument();
+    expect(nameField).toHaveAttribute("aria-invalid", "true");
+
+    const photoField = screen.getByPlaceholderText("https://...");
+    fireEvent.change(photoField, { target: { value: "javascript:alert(1)" } });
+    expect(
+      await screen.findByText(/url de foto válida/i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+    expect(mockedSave).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText(/confira os campos destacados/i),
+    ).toBeInTheDocument();
+
+    fireEvent.change(nameField, { target: { value: "Maria Dev" } });
+    fireEvent.change(photoField, {
+      target: { value: "https://exemplo.com/foto.png" },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+
+    await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
+    expect(mockedSave.mock.calls[0][0].displayName).toBe("Maria Dev");
+    expect(mockedSave.mock.calls[0][0].photoUrl).toBe(
+      "https://exemplo.com/foto.png",
+    );
+  });
+
+  it("headline tem maxLength 120 e bio 500; headline legada longa bloqueia o save", async () => {
+    mockedGetMine.mockResolvedValue({
+      ...fullPortfolio,
+      headline: "a".repeat(3000),
+    });
+    renderEditor();
+    await screen.findByText("Maria Silva");
+
+    const headlineField = screen.getByDisplayValue("a".repeat(3000));
+    expect(headlineField).toHaveAttribute("maxLength", "120");
+    expect(screen.getByDisplayValue("Bio da Maria.")).toHaveAttribute(
+      "maxLength",
+      "500",
+    );
+    expect(
+      await screen.findByText(/headline deve ter no máximo 120/i),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByDisplayValue("Maria Silva"), {
+      target: { value: "Maria Dev" },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+    expect(mockedSave).not.toHaveBeenCalled();
+  });
+
+  it("link de projeto invalido mostra erro inline e bloqueia o save", async () => {
+    renderEditor();
+    await screen.findByText("Maria Silva");
+
+    const linkField = screen.getByLabelText(/link do projeto 2/i);
+    fireEvent.change(linkField, { target: { value: "javascript:alert(1)" } });
+    // Item 3 da fixture já tem link inválido: são dois erros inline.
+    expect(
+      (await screen.findAllByText(/use um link válido/i)).length,
+    ).toBeGreaterThanOrEqual(2);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+    expect(mockedSave).not.toHaveBeenCalled();
+
+    fireEvent.change(linkField, {
+      target: { value: "https://exemplo.com/sem-link" },
+    });
+    fireEvent.change(screen.getByLabelText(/link do projeto 3/i), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+    await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
+    const savedProjects = mockedSave.mock.calls[0][0].sections.find(
+      (section) => section.type === "PROJECTS",
+    );
+    expect(savedProjects?.items[1].linkUrl).toBe(
+      "https://exemplo.com/sem-link",
+    );
+  });
+});
+
+describe("GenericTemplate (publico) - ancoras e cards (#58)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedGetByUsername.mockResolvedValue(fullPortfolio);
+  });
+
+  it("ancoras do topo e botoes do hero rolam as secoes", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+
+    const { container } = renderPublic();
+    await screen.findByText("Maria Silva");
+
+    expect(container.querySelector("#pf-projects")).not.toBeNull();
+    expect(container.querySelector("#pf-about")).not.toBeNull();
+    expect(container.querySelector("#pf-contact")).not.toBeNull();
+
+    const workLink = screen.getByRole("link", { name: "Ver meu trabalho" });
+    expect(workLink).toHaveAttribute("href", "#pf-projects");
+    await userEvent.click(workLink);
+    expect(scrollIntoView).toHaveBeenCalledWith(
+      expect.objectContaining({ behavior: "smooth" }),
+    );
+
+    expect(screen.getByRole("link", { name: "Projetos" })).toHaveAttribute(
+      "href",
+      "#pf-projects",
+    );
+    expect(screen.getByRole("link", { name: "Sobre" })).toHaveAttribute(
+      "href",
+      "#pf-about",
+    );
+    expect(screen.getByRole("link", { name: "Contato" })).toHaveAttribute(
+      "href",
+      "#pf-contact",
+    );
+    expect(
+      screen.getByRole("link", { name: "Falar comigo" }),
+    ).toHaveAttribute("href", "#pf-contact");
+    expect(
+      screen.getByRole("link", { name: "Contrate-me" }),
+    ).toHaveAttribute("href", "#pf-contact");
+  });
+
+  it("card com link valido e clicavel; sem link ou invalido, nao", async () => {
+    const { container } = renderPublic();
+    await screen.findByText("Maria Silva");
+
+    const cardLink = screen.getByRole("link", {
+      name: /ver projeto projeto x/i,
+    });
+    expect(cardLink).toHaveAttribute(
+      "href",
+      "https://exemplo.com/projeto-x",
+    );
+    expect(cardLink).toHaveAttribute("target", "_blank");
+    expect(cardLink).toHaveAttribute("rel", "noreferrer");
+
+    expect(screen.getByText("Projeto sem link")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /projeto sem link/i }),
+    ).not.toBeInTheDocument();
+
+    expect(screen.getByText("Projeto link inválido")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /projeto link inválido/i }),
+    ).not.toBeInTheDocument();
+    expect(container.innerHTML).not.toContain("javascript:");
+  });
+
+  it("foto com esquema invalido cai na ilustracao padrao", async () => {
+    mockedGetByUsername.mockResolvedValue({
+      ...fullPortfolio,
+      photoUrl: "javascript:alert(1)",
+    });
+    const { container } = renderPublic();
+    await screen.findByText("Maria Silva");
+
+    expect(
+      screen.getByAltText("Ilustração do portfólio"),
+    ).toBeInTheDocument();
+    expect(container.innerHTML).not.toContain("javascript:");
+  });
+});
+
+describe("GenericTemplate (personalização e landing)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedSave.mockImplementation(async (data) => data);
+  });
+
+  it("público é landing full-screen com tema, logo e CTA salvos", async () => {
+    mockedGetByUsername.mockResolvedValue({
+      ...fullPortfolio,
+      backgroundColor: "#FFF8E7",
+      headingFont: "Playfair Display",
+      logoText: "MS",
+      ctaText: "Vamos conversar",
+      heroAlignment: "center",
+      buttonStyle: "outline",
+    });
+    const { container } = renderPublic();
+    expect(await screen.findByText("Vamos conversar")).toBeInTheDocument();
+    expect(screen.getByText("MS")).toBeInTheDocument();
+    const landing = container.querySelector('[data-landing="true"]');
+    expect(landing).not.toBeNull();
+    expect(landing).toHaveAttribute("data-hero-align", "center");
+    expect(landing).toHaveAttribute("data-button-style", "outline");
+    expect((landing as HTMLElement).style.getPropertyValue("--pf-bg")).toBe(
+      "#FFF8E7",
+    );
+  });
+
+  it("showNavbar=false esconde a barra do portfólio", async () => {
+    mockedGetByUsername.mockResolvedValue({
+      ...fullPortfolio,
+      showNavbar: false,
+    });
+    renderPublic();
+    await screen.findByText("Projeto X");
+    expect(screen.queryByText("Contrate-me")).not.toBeInTheDocument();
+  });
+
+  it("editor oferece fontes, cores, paletas e layout e salva", { timeout: 20000 }, async () => {
+    mockedGetMine.mockResolvedValue(portfolio);
+    renderEditor();
+    await screen.findByText("Maria Silva");
+
+    const headingFont = screen.getByLabelText("Fonte dos títulos");
+    expect(
+      headingFont.querySelector('option[value="Playfair Display"]'),
+    ).not.toBeNull();
+    fireEvent.change(headingFont, { target: { value: "Poppins" } });
+    fireEvent.change(screen.getByLabelText("Fundo da página (seletor)"), {
+      target: { value: "#fff8e7" },
+    });
+    fireEvent.change(screen.getByLabelText("Alinhamento do hero"), {
+      target: { value: "center" },
+    });
+    fireEvent.click(screen.getByText("Azul oceano").closest("button")!);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+    await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
+    const saved = mockedSave.mock.calls[0][0];
+    expect(saved.headingFont).toBe("Poppins");
+    expect(saved.backgroundColor).toBe("#F5FAFF");
+    expect(saved.heroAlignment).toBe("center");
+  });
+});

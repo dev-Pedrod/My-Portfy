@@ -15,8 +15,6 @@ vi.mock("./api/auth", () => ({
   logoutSession: vi.fn(),
   forgotPassword: vi.fn(),
   resendConfirmationEmail: vi.fn(),
-}));
-vi.mock("../profile/api/user", () => ({
   getUserById: vi.fn(),
 }));
 

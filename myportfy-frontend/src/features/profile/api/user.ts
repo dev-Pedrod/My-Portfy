@@ -1,11 +1,6 @@
 import { api } from "../../../shared/api/client";
 import type { Gender, User } from "../../../shared/types/user";
 
-export async function getUserById(id: string | number) {
-  const response = await api.get<User>(`/users/${id}`);
-  return response.data;
-}
-
 
 
 /** Dados completos do usuário logado (GET /api/users/me). */
