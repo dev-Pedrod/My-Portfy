@@ -1,14 +1,14 @@
-import styled, { css } from 'styled-components';
+import styled, { css, type DefaultTheme } from 'styled-components';
 
-const containerBackgroundActivate = (theme) => css`
+const containerBackgroundActivate = (theme: DefaultTheme) => css`
   background: ${theme.colors.ligthGray};
-  color: ${theme.colors.white};
+  color: ${theme.colors.text};
 `;
 
-export const Container = styled.div<{background: boolean}>`
-  ${({ theme, background }) => css`
-    color: ${theme.colors.primaryColor};
-    ${background && containerBackgroundActivate(theme)};
+export const Container = styled.div<{$background: boolean}>`
+  ${({ theme, $background }) => css`
+    color: ${theme.colors.text};
+    ${$background && containerBackgroundActivate(theme)};
     min-height: 100vh;
     display: flex;
     align-items: center;

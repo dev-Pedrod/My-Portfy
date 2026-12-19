@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -28,6 +28,8 @@ public class Post extends DomainEntity{
     @JoinColumn(name = "User_id")
     private User author;
     private String ImageURL;
+    @Column(nullable=false) private int reactionCount;
+    @Column(nullable=false) private int commentCount;
 
     @JsonIgnore
     @ManyToMany(cascade = CascadeType.REFRESH)

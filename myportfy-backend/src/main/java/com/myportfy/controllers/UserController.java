@@ -1,17 +1,21 @@
 package com.myportfy.controllers;
 
+import com.myportfy.mappers.UserMapper;
+
+import com.myportfy.security.CurrentUserProvider;
+
 import com.myportfy.domain.User;
 import com.myportfy.dto.DtoDomain;
 import com.myportfy.dto.PasswordDto;
+import com.myportfy.dto.user.ChangePasswordDto;
 import com.myportfy.dto.user.UserCreateDto;
 import com.myportfy.dto.user.UserGetDto;
+import com.myportfy.dto.user.UserMeDto;
+import com.myportfy.dto.user.UserMeUpdateDto;
 import com.myportfy.dto.user.UserUpdateDto;
 import com.myportfy.services.IConfirmationTokenService;
 import com.myportfy.services.IUserService;
 import com.myportfy.utils.image.ImageUtils;
-import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -19,9 +23,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import javax.validation.Valid;
+import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -29,18 +34,39 @@ import java.util.stream.Collectors;
 @RequestMapping("/users")
 public class UserController {
 
-    @Autowired
-    private IUserService userService;
-    @Autowired
-    private IConfirmationTokenService tokenService;
-    @Autowired
-    private ModelMapper modelMapper;
-    @Value("${S3URL}")
-    private URI S3URI;
+    private final IUserService userService;
+    private final IConfirmationTokenService tokenService;
 
+    private final CurrentUserProvider currentUser;
+
+    public UserController(IUserService userService, IConfirmationTokenService tokenService, CurrentUserProvider currentUser) {
+        this.currentUser = currentUser;
+        this.userService = userService;
+        this.tokenService = tokenService;
+    }
     @GetMapping("")
     public ResponseEntity<Page<? extends DtoDomain>> getAll(Pageable pageable) {
         return ResponseEntity.ok(userService.findAll(pageable));
+    }
+
+    /** Dados da conta do usuário logado (Perfil/Configurações). */
+    @GetMapping("/me")
+    public ResponseEntity<UserMeDto> getMe() {
+        return ResponseEntity.ok(UserMeDto.from(
+                userService.findById(currentUser.id())));
+    }
+
+    /** Edita o próprio perfil; username e e-mail são imutáveis aqui. */
+    @PutMapping("/me")
+    public ResponseEntity<UserMeDto> updateMe(@Valid @RequestBody UserMeUpdateDto object) {
+        return ResponseEntity.ok(UserMeDto.from(userService.updateCurrentUserProfile(object)));
+    }
+
+    /** Troca a própria senha conferindo a atual (401 se errada, 422 se inválida). */
+    @PutMapping("/me/password")
+    public ResponseEntity<Void> changeMyPassword(@Valid @RequestBody ChangePasswordDto object) {
+        userService.changeCurrentUserPassword(object);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}")
@@ -48,22 +74,29 @@ public class UserController {
         return ResponseEntity.ok(userService.findById(id));
     }
 
+    /**
+     * 201 com Location do novo usuário e corpo
+     * {@code {"emailConfirmationSent": bool}}: false quando o e-mail de
+     * confirmação falhou ou o provedor não entrega a qualquer
+     * destinatário (ex.: remetente de teste do Resend) — a conta é
+     * criada mesmo assim e o front avisa em vez de prometer o e-mail.
+     */
     @PostMapping
-    public ResponseEntity<Void> createUser(@Valid @RequestBody UserCreateDto object) {
-        User user = modelMapper.map(object, User.class);
-        userService.create(user);
+    public ResponseEntity<Map<String, Boolean>> createUser(@Valid @RequestBody UserCreateDto object) {
+        User user = UserMapper.toEntity(object);
+        boolean emailConfirmationSent = userService.create(user);
         return ResponseEntity.created(ServletUriComponentsBuilder
                 .fromCurrentRequest()
                 .path("/{id}")
                 .buildAndExpand(user.getId())
-                .toUri()).build();
+                .toUri()).body(Map.of("emailConfirmationSent", emailConfirmationSent));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Void> updateUser(@Valid @RequestBody UserUpdateDto object, @PathVariable Long id) {
         userService.isCurrentUserLoggedIn(id);
         object.setId(id);
-        userService.update(modelMapper.map(object, User.class));
+        userService.update(UserMapper.toEntity(object));
         return ResponseEntity.ok().build();
     }
 
@@ -84,19 +117,19 @@ public class UserController {
     @GetMapping("/by-name/{name}")
     public ResponseEntity<List<UserGetDto>> getByName(@PathVariable String name) {
         return ResponseEntity.ok(userService.findByName(name).stream()
-                .map(x -> modelMapper.map(x, UserGetDto.class))
+                .map(UserMapper::toDto)
                 .collect(Collectors.toList()));
     }
 
     @GetMapping("/by-email/{email}")
     public ResponseEntity<UserGetDto> getByEmail(@PathVariable String email) {
-        return ResponseEntity.ok(modelMapper.map(userService.findByEmailIgnoreCase(email), UserGetDto.class));
+        return ResponseEntity.ok(UserMapper.toDto(userService.findByEmailIgnoreCase(email)));
     }
 
     @GetMapping("/by-username/{username}")
     public ResponseEntity<List<UserGetDto>> getByUsername(@PathVariable String username) {
         return ResponseEntity.ok(userService.findByUsername(username).stream()
-                .map(x -> modelMapper.map(x, UserGetDto.class))
+                .map(UserMapper::toDto)
                 .collect(Collectors.toList()));
     }
 
@@ -115,10 +148,9 @@ public class UserController {
 
     @PostMapping("/picture")
     public ResponseEntity<Void> uploadProfilePicture(@RequestParam(name = "file") MultipartFile multipartFile) {
-        User user = userService.findById(userService.currentUserLoggedIn().getId());
+        User user = userService.findById(currentUser.id());
         String fileName = "USER-" + UUID.randomUUID();
-        URI uri = URI.create(S3URI + fileName);
-        userService.uploadProfilePicture(
+        URI uri = userService.uploadProfilePicture(
                 ImageUtils.resize(
                         ImageUtils.cropSquare(
                                 ImageUtils.getJpgImageFromFile(multipartFile)),
@@ -134,7 +166,7 @@ public class UserController {
 
     @DeleteMapping("/delete-profile-picture")
     public ResponseEntity<Void> deleteProfilePicture() {
-        userService.deleteProfilePicture(userService.findById(userService.currentUserLoggedIn().getId()));
+        userService.deleteProfilePicture(userService.findById(currentUser.id()));
         return ResponseEntity.noContent().build();
     }
 }

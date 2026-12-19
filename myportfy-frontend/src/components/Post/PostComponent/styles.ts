@@ -1,245 +1,169 @@
 import styled, { css } from "styled-components";
-
-// components
-import { Button } from "../../Button/styles"
-
-// icons
 import { BsLightningChargeFill, BsLightningCharge } from "react-icons/bs";
-import { MdEdit } from "react-icons/md";
 
-export const Container = styled.div`
+export const Container = styled.article`
   ${({ theme }) => css`
-    background: ${theme.colors.white};
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
-    align-items: flex-start;
-    border: .1rem solid ${theme.colors.Gray};
-    border-radius: .5rem;
-    max-height: 300rem;
-    width: 100%;
-    padding: 1rem;
-    transition: all 0.2s ease-in-out;
-    margin-bottom: ${theme.spacings.small};
-    cursor: default;
-
-    ${Button} {
-      @media ${theme.media.lteMedium} {
-        padding: 1rem 1rem;
-      }
-    }
-  `}
-`;
-
-export const ShowMore = styled.button`
-  ${({ theme }) => css`
-    font-size: ${theme.font.sizes.xxsmall};
-    color: ${theme.colors.darkGray};
-    background: none;
-    border: none;
-    margin-left: .8rem;
-    cursor: pointer;
+    overflow: hidden;
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 2rem;
+    background: ${theme.colors.surface};
+    box-shadow: ${theme.shadows.card};
+    transition: ${theme.transitions.fast};
 
     &:hover {
-      transition: all 0.2s ease-in-out;
-      color: #004b7c;
-      border-bottom:1px solid #004b7c;
+      transform: translateY(-0.3rem);
+      box-shadow: ${theme.shadows.cardHover};
     }
   `}
 `;
 
-export const Texts = styled.p<{capitalize?: boolean, fontSmall?: boolean}>`
-  ${({ theme, capitalize = false, fontSmall = false }) => css`
-    font-size: ${fontSmall? theme.font.sizes.xxsmall : theme.font.sizes.xsmall};
-    word-wrap: break-word;
-    width: auto;
-    height: auto;
-    cursor: default;
-    white-space: pre-line;
-    text-transform: ${capitalize ? 'capitalize' : ''};
+export const Cover = styled.div`
+  ${({ theme }) => css`
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: linear-gradient(135deg, ${theme.colors.mintSoft}, ${theme.colors.mint});
   `}
 `;
 
-export const Header = styled.div`
+export const PostImage = styled.img`
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+`;
+
+export const CoverFallback = styled.div`
   ${({ theme }) => css`
     display: flex;
-    height: 6rem;
-    width: 100%;
-    z-index: 9;
-    background: ${theme.colors.white};
-    border-bottom: .1rem solid ${theme.colors.Gray};
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    font-family: ${theme.font.family.heading};
+    font-size: 6.4rem;
+    font-weight: 800;
+    color: ${theme.colors.mintDark};
+  `}
+`;
 
-    @media ${theme.media.lteMedium} {
-        margin-bottom: 1rem;
-    }
+export const CategoryChip = styled.span`
+  ${({ theme }) => css`
+    position: absolute;
+    left: 1.4rem;
+    bottom: 1.4rem;
+    padding: 0.5rem 1.2rem;
+    border-radius: ${theme.radii.pill};
+    background: ${theme.colors.mint};
+    color: ${theme.colors.navy};
+    font-size: 1.25rem;
+    font-weight: ${theme.font.weight.bold};
   `}
 `;
 
 export const PostOptionsDiv = styled.div`
   ${({ theme }) => css`
-    display: flex;
-    align-items: flex-start;
-    justify-content: flex-end;
-    height: 1.8rem;
-    width: auto;
-    background: ${theme.colors.white};
-    cursor: pointer;
-  `}
-`;
-
-export const PostOptionsWrapper = styled.div<{isOpen: boolean}>`
-  ${({ theme, isOpen }) => css`
-    margin-top: 2rem;
-    opacity: ${isOpen ? "100%" : "0"};
-    transition: opacity 75ms linear, transform 75ms ease-out, top none;
-    z-index: 99;
-    display: ${isOpen ? `flex` : `none`};
-    flex-direction: column;
-    white-space: nowrap;
-    height: auto;
-    width: auto;
-    border-radius: .5rem;
-    border: .1rem solid ${theme.colors.Gray};
-    background-color: ${theme.colors.white};
     position: absolute;
+    top: 1.2rem;
+    right: 1.2rem;
+    display: inline-flex;
+    width: 4rem;
+    height: 4rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    color: ${theme.colors.navy};
+    cursor: pointer;
+    box-shadow: ${theme.shadows.card};
   `}
 `;
 
-export const DivText = styled.div`
-${({ theme }) => css`
-    display: flex;
-    color: ${theme.colors.black};
-    font-size: ${theme.font.sizes.small};
-    align-items: center;
-    justify-content: flex-start;
-    height: 100%;
-    position: relative;
-    width: 100%;
-    padding: .5rem;
+export const PostOptionsWrapper = styled.div<{ $isOpen: boolean }>`
+  ${({ theme, $isOpen }) => css`
+    position: absolute;
+    top: 4.8rem;
+    right: 0;
+    z-index: 99;
+    display: ${$isOpen ? "flex" : "none"};
+    flex-direction: column;
+    min-width: 18rem;
+    padding: 0.6rem;
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 1.4rem;
+    background: ${theme.colors.surface};
+    box-shadow: ${theme.shadows.cardHover};
+    white-space: nowrap;
   `}
 `;
 
 export const DivOptions = styled.div`
-${({ theme }) => css`
+  ${({ theme }) => css`
     display: flex;
-    border-radius: .4rem;
-    color: ${theme.colors.black};
     align-items: center;
-    height: 5rem;
-    position: relative;
-    width: auto;
-    padding: 0 .5rem 0 .5rem;
+    gap: 1rem;
+    min-height: 4.4rem;
+    padding: 0 1.2rem;
+    border-radius: 1rem;
+    color: ${theme.colors.navy};
+    cursor: pointer;
 
-    &:hover{
-        background: #f8f8f8;
+    &:hover {
+      background: ${theme.colors.mintSoft};
     }
   `}
 `;
 
 export const DivIcon = styled.div`
-${({ theme }) => css`
-    display: flex;
-    color: ${theme.colors.black};
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    position: relative;
-    width: 25%;
-    margin-left: .2rem;
-
-    *{
-        font-size: 2rem;
-    }
-  `}
+  display: inline-flex;
+  font-size: 1.9rem;
 `;
 
-export const AuthorContentDiv = styled.div`
-  ${({ theme }) => css`
-    display: block;
-    grid-area: auto;
-    height: 6rem;
-    width: 100%;
-    padding-left: 1rem;
-    padding-right: 1rem;
-  `}
-`;
-
-export const AuthorName = styled.span`
-  ${({ theme }) => css`
-    width: auto;
-    height: auto;
-    text-transform: capitalize;
-    font-size: ${theme.font.sizes.xsmall};
-    cursor: default;
-  `}
-`;
-
-export const AuthorImage = styled.img`
-  ${({ theme }) => css`
-    height: 4.8rem;
-    width: 4.8rem;
-    border-radius: 5rem;
-    cursor: pointer;
-  `}
-`;
-
-export const ImageDiv = styled.div`
-  ${({ theme }) => css`
-    display: flex;
-    max-height: 80rem;
-    width: 100%;
-    justify-content: center;
-    align-items: center;
-    border-radius: 1rem;
-    margin-top: 1rem;
-
-    @media ${theme.media.lteMedium} {
-        max-height: 35rem;
-    }
-  `}
-`;
-
-export const PostImage = styled.img`
-  ${({ theme }) => css`
-    width: 100%;
-    height: auto;
-    max-height: 50rem;
-    object-fit: contain;
-    cursor: pointer;
-
-    @media screen and (max-width: 990px) {
-        width: 80%;
-        height: 80%;
-    }
-
-    @media ${theme.media.lteMedium} {
-        width: 100%;
-        max-height: 35rem;
-        height: 100%;
-    }
-  `}
+export const DivText = styled.div`
+  font-size: 1.45rem;
+  font-weight: 500;
 `;
 
 export const PostContent = styled.div`
   ${({ theme }) => css`
-    display: block;
-    max-height: auto;
-    background: ${theme.colors.white};
-    width: 100%;
-    justify-content: center;
-    align-items: center;
-    margin: 1rem 0 1rem 0;
+    padding: 2rem 2rem 0;
   `}
 `;
 
-export const H2 = styled.h2<{capitalize?: boolean, margin?: boolean}>`
-  ${({ theme, capitalize = false, margin = false }) => css`
-    font-size: ${theme.font.sizes.xsmall};
-    margin-bottom: ${margin? (theme.spacings.xxsmall) : `0`};
+export const H2 = styled.h2`
+  ${({ theme }) => css`
+    font-size: 1.9rem;
+    font-weight: ${theme.font.weight.bold};
+    line-height: 1.3;
+    color: ${theme.colors.navy};
     word-wrap: break-word;
-    cursor: inherit;
-    ::first-letter {
-      text-transform ${capitalize ? 'capitalize' : ''}
+  `}
+`;
+
+export const Texts = styled.p<{ $fontSmall?: boolean }>`
+  ${({ theme, $fontSmall }) => css`
+    margin-top: ${$fontSmall ? "0" : "0.8rem"};
+    font-size: ${$fontSmall ? "1.3rem" : "1.5rem"};
+    line-height: 1.55;
+    color: ${theme.colors.textMuted};
+    word-wrap: break-word;
+    white-space: pre-line;
+  `}
+`;
+
+export const ShowMore = styled.button`
+  ${({ theme }) => css`
+    margin-left: 0.2rem;
+    padding: 0.6rem 0.4rem;
+    border: none;
+    background: none;
+    color: ${theme.colors.mintDark};
+    font-size: 1.4rem;
+    font-weight: ${theme.font.weight.bold};
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
     }
   `}
 `;
@@ -247,73 +171,209 @@ export const H2 = styled.h2<{capitalize?: boolean, margin?: boolean}>`
 export const BottomDiv = styled.div`
   ${({ theme }) => css`
     display: flex;
-    width: 100%;
-    padding: 1rem 1rem 0 1rem;
-    justify-content: space-between;
     align-items: center;
-    color: ${theme.colors.darkGray};
-    z-index: 1;
-    margin-top: 1rem;
-    border-top: .1rem solid ${theme.colors.Gray};
-    background: ${theme.colors.white};
+    justify-content: space-between;
+    gap: 1.2rem;
+    margin-top: auto;
+    padding: 1.8rem 2rem 2rem;
+  `}
+`;
+
+export const AuthorRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+`;
+
+export const AuthorImage = styled.img`
+  ${({ theme }) => css`
+    width: 4.2rem;
+    height: 4.2rem;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 0.2rem solid ${theme.colors.mint};
+    flex-shrink: 0;
+  `}
+`;
+
+export const AuthorContentDiv = styled.div`
+  min-width: 0;
+`;
+
+export const AuthorName = styled.p`
+  ${({ theme }) => css`
+    font-family: ${theme.font.family.heading};
+    font-size: 1.45rem;
+    font-weight: ${theme.font.weight.bold};
+    color: ${theme.colors.navy};
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  `}
+`;
+
+export const MetaRow = styled.div`
+  ${({ theme }) => css`
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: ${theme.colors.textMuted};
+    flex-shrink: 0;
   `}
 `;
 
 export const BoostDiv = styled.div`
   ${({ theme }) => css`
-    display: flex;
-    width: auto;
-    justify-content: center;
+    display: inline-flex;
+    width: 4rem;
+    height: 4rem;
     align-items: center;
-    padding: 1rem;
+    justify-content: center;
     border-radius: 1rem;
-    color: ${theme.colors.darkGray};
-    background: ${theme.colors.white};
+    color: ${theme.colors.textMuted};
     cursor: pointer;
+    transition: ${theme.transitions.fast};
 
     &:hover {
-      transition: all 0.2s ease-in-out;
-      background: ${theme.colors.mediumGray};
+      background: ${theme.colors.mintSoft};
+      color: ${theme.colors.mintDark};
     }
   `}
 `;
 
 export const LightningFill = styled(BsLightningChargeFill)`
   ${({ theme }) => css`
-      display: inline-block;
-      overflow: hidden;
-      color: orange;
-      font-size: 2.4rem;
-      position: relative;
-      cursor: pointer;
+    color: ${theme.colors.mintDark};
+    font-size: 2rem;
   `}
 `;
 
 export const Lightning = styled(BsLightningCharge)`
+  font-size: 2rem;
+`;
+
+export const Count = styled.span`
   ${({ theme }) => css`
-      display: inline-block;
-      overflow: hidden;
-      font-size: 2.4rem;
-      position: relative;
-      cursor: pointer;
+    font-size: 1.4rem;
+    font-weight: ${theme.font.weight.bold};
+    color: ${theme.colors.navy};
   `}
 `;
 
-export const PencilIcon = styled(MdEdit)`
+export const CommentButton = styled.button`
   ${({ theme }) => css`
-      display: inline-block;
-      font-size: 1.4rem;
-      position: relative;
+    display: inline-flex;
+    min-height: 4rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 1rem;
+    border: none;
+    border-radius: 1rem;
+    background: transparent;
+    color: ${theme.colors.textMuted};
+    font-size: 1.6rem;
+    cursor: pointer;
+    transition: ${theme.transitions.fast};
+    &:hover {
+      background: ${theme.colors.mintSoft};
+      color: ${theme.colors.mintDark};
+    }
   `}
 `;
 
-export const EditSpan = styled.span`
+export const ReactionWrap = styled.div`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+`;
+
+export const PickerButton = styled.button`
   ${({ theme }) => css`
-    font-size: ${theme.font.sizes.xxsmall};
-    margin-top: -.3rem;
-    word-wrap: break-word;
-    width: auto;
-    height: auto;
-    white-space: pre-line;
+    width: 2.8rem;
+    height: 4rem;
+    border: none;
+    border-radius: 1rem;
+    background: transparent;
+    color: ${theme.colors.textMuted};
+    cursor: pointer;
+    &:hover { background: ${theme.colors.mintSoft}; color: ${theme.colors.mintDark}; }
+  `}
+`;
+
+export const CountButton = styled.button`
+  ${({ theme }) => css`
+    min-width: 3.2rem;
+    height: 4rem;
+    padding: 0 0.6rem;
+    border: none;
+    border-radius: 1rem;
+    background: transparent;
+    color: ${theme.colors.navy};
+    font-size: 1.4rem;
+    font-weight: ${theme.font.weight.bold};
+    cursor: pointer;
+    &:hover { background: ${theme.colors.mintSoft}; }
+  `}
+`;
+
+export const ReactionPicker = styled.div`
+  ${({ theme }) => css`
+    position: absolute;
+    bottom: 4.6rem;
+    left: 0;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    min-width: 18rem;
+    padding: 0.6rem;
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 1.4rem;
+    background: ${theme.colors.surface};
+    box-shadow: ${theme.shadows.cardHover};
+  `}
+`;
+
+export const ReactionOption = styled.button`
+  ${({ theme }) => css`
+    display: flex;
+    gap: 0.8rem;
+    align-items: center;
+    min-height: 4rem;
+    padding: 0 1rem;
+    border: none;
+    border-radius: 1rem;
+    background: transparent;
+    color: ${theme.colors.navy};
+    font-size: 1.45rem;
+    cursor: pointer;
+    text-align: left;
+    &:hover { background: ${theme.colors.mintSoft}; }
+  `}
+`;
+
+export const ReactorsList = styled.div`
+  ${({ theme }) => css`
+    position: absolute;
+    bottom: 4.6rem;
+    left: 0;
+    z-index: 90;
+    min-width: 24rem;
+    max-height: 28rem;
+    overflow-y: auto;
+    padding: 0.8rem;
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 1.4rem;
+    background: ${theme.colors.surface};
+    box-shadow: ${theme.shadows.cardHover};
+  `}
+`;
+
+export const ReactorItem = styled.p`
+  ${({ theme }) => css`
+    padding: 0.6rem 0.8rem;
+    font-size: 1.4rem;
+    color: ${theme.colors.navy};
   `}
 `;

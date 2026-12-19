@@ -12,11 +12,12 @@ export const Container = styled.div`
     display: flex;
     justify-content: center;
     align-items: center;
-    border: .1rem solid ${theme.colors.Gray};
-    border-radius: .5rem;
+    border: .1rem solid ${theme.colors.border};
+    border-radius: 2rem;
+    box-shadow: ${theme.shadows.card};
     max-height: 15rem;
     width: 100%;
-    padding: 1.5rem 1rem;
+    padding: 1.6rem;
     transition: all 0.2s ease-in-out;
     cursor: default;
 
@@ -32,13 +33,14 @@ export const DivInput = styled.div`
     display: flex;
     gap: 1rem;
     width: 100%;
-    height: 4.8rem;
+    height: 5.2rem;
+    align-items: stretch;
   `}
 `;
 
 export const InputButton = styled.button`
   ${({ theme }) => css`
-    border: .1rem solid ${theme.colors.Gray};
+    border: .1rem solid ${theme.colors.border};
     border-radius: 5rem;
     cursor: pointer;
     background: ${theme.colors.white};
@@ -49,7 +51,13 @@ export const InputButton = styled.button`
     text-align: start;
 
     &:hover {
-      background: ${theme.colors.mediumGray};
+      background: ${theme.colors.mintSoft};
+      border-color: ${theme.colors.mintStrong};
+    }
+
+    &:focus-visible {
+      outline: .3rem solid ${theme.colors.focusRing};
+      outline-offset: .2rem;
     }
   `}
 `;
@@ -62,21 +70,29 @@ export const ImageButton = styled.button`
     background: ${theme.colors.white};
     height: 100%;
     transition: all .5s;
-    width: auto;
+    width: 5.2rem;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    &:hover { background: ${theme.colors.mintSoft}; }
+    &:focus-visible { outline: .3rem solid ${theme.colors.focusRing}; outline-offset: .2rem; }
   `}
 `;
 
 export const ImageIcon = styled(FcAddImage)`
   ${({ theme }) => css`
     width: 3rem;
-    height: 100%;
+    height: 3rem;
   `}
 `;
 
 export const AuthorImage = styled.img`
   ${({ theme }) => css`
-    height: 100%;
-    width: 4.8rem;
+    height: 5.2rem;
+    width: 5.2rem;
+    flex-shrink: 0;
+    object-fit: cover;
     border-radius: 5rem;
     cursor: pointer;
   `}

@@ -1,26 +1,23 @@
-import React from "react";
+import { useEffect } from "react";
 
-// components
-import { LogoLink } from "../../components/LogoLink";
+import { AuthLayout } from "../../components/AuthLayout";
 import { Signup } from "../../components/SignupComponent";
-import { Footer } from "../../components/Footer";
-
-// images
-import logo from "../../assets/images/logo.svg";
-
-// styles
-import { LogoDiv } from "./styles";
+import portfolio from "../../assets/images/portfolio.svg";
 
 export const SignupPage = () => {
-  document.title = "Signup | MyPortfy"
-  window.scrollTo(0, 0);
+  useEffect(() => {
+    document.title = "Signup | MyPortfy";
+    window.scrollTo(0, 0);
+  }, []);
+
   return (
-    <>
-      <LogoDiv>
-        <LogoLink srcImg={logo} link="/" text="My Portfy" />
-      </LogoDiv>
+    <AuthLayout
+      illustration={portfolio}
+      illustrationAlt="Ilustração de criação de portfólio"
+      welcomeTitle="Mostre seu trabalho para o mundo"
+      welcomeText="Crie sua conta e monte seu portfólio em minutos."
+    >
       <Signup />
-      <Footer />
-    </>
+    </AuthLayout>
   );
 };

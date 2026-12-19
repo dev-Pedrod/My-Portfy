@@ -1,5 +1,6 @@
 import {User} from "./user";
 import {Category} from "./category";
+import type { ReactionType } from "./interaction";
 
 export type Post = {
   id?: number;
@@ -12,14 +13,9 @@ export type Post = {
   author?: User;
   imageURL?: string;
   categories?: Array<Category>;
-}
-
-export type uploadImageType = {
-  id: number;
-  image: string | Blob
-}
-
-export type updatePostType = {
-  id: number;
-  post: Post
+  categoriesId?: Array<number>;
+  reactionCount?: number;
+  reactedByMe?: boolean;
+  myReactionType?: ReactionType | null;
+  commentCount?: number;
 }

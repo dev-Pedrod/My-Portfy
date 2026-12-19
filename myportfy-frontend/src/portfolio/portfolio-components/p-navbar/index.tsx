@@ -1,107 +1,122 @@
-import React, {useEffect, useState} from "react";
-import {useParams} from "react-router-dom";
+import { useEffect, useState, type ChangeEvent } from "react";
+import { useParams } from "react-router-dom";
 
-// types
-import {Navbar} from "../../../types/navbar";
-
-// api
-import {api} from "../../../api/api";
-
-// components
-import {NavbarEdit} from "./edit";
-
-// Styles
+import { api } from "../../../api/api";
+import type { Navbar } from "../../../types/navbar";
+import type { Template } from "../../../types/template";
+import { NavbarEdit } from "./edit";
 import * as Styled from "./styles";
 
 type PNavbarProps = {
-  toggle?: Function,
-  editActive: boolean
-}
+  toggle?: () => void;
+  editActive: boolean;
+};
 
-export const PNavbar = ({toggle, editActive}: PNavbarProps) => {
-  const {id} = useParams();
-  const [showConfigs, setShowConfigs] = useState<boolean>(false);
-  const [props, setProps] = useState<Navbar>({
-    background: "#fcfcfc",
-    hasBackground: true,
-    border: true,
-    shadow: true,
-    navJustifyContent: "space-between",
-    navTextColor: "#000000",
-    linkBorderColor: "#000000",
-    linkBold: false,
-    linkItalic: false,
-    linkSize: 18,
-    linkFont: "Montserrat",
-    logoImg: null,
-    logoText: "dolla",
-    logoFont: "Montserrat",
-    logoBold: false,
-    logoItalic: false,
-    logoColor: "#000000",
-    logoSize: 32,
-    sections: ["sobre", "projetos", "referências", "contato"],
-  });
+const defaultNavbar: Navbar = {
+  background: "#fcfcfc",
+  hasBackground: true,
+  border: true,
+  shadow: true,
+  navJustifyContent: "space-between",
+  navTextColor: "#000000",
+  linkBorderColor: "#000000",
+  linkBold: false,
+  linkItalic: false,
+  linkFont: "Montserrat",
+  linkSize: 18,
+  logoImg: null,
+  logoText: "dolla",
+  logoFont: "Montserrat",
+  logoBold: false,
+  logoItalic: false,
+  logoColor: "#000000",
+  logoSize: 32,
+  sections: ["sobre", "projetos", "referências", "contato"],
+};
 
-  // test
+export const PNavbar = ({ toggle, editActive }: PNavbarProps) => {
+  const { id } = useParams();
+  const [showConfigs, setShowConfigs] = useState(false);
+  const [props, setProps] = useState<Navbar>(defaultNavbar);
+
   useEffect(() => {
-    api.get(`/templates/${id}`).then((response) => {
-      setProps(response.data.navbar);
-    });
+    // A API atual só resolve o template pelo id numérico
+    // (GET /templates/:id). Na rota pública /:username não há id,
+    // então nenhum endpoint é chamado e o template padrão é exibido.
+    if (!id) {
+      return;
+    }
+    let cancelled = false;
+    api
+      .get<Template>(`/templates/${id}`)
+      .then((response) => {
+        if (!cancelled && response.data.navbar) {
+          setProps(response.data.navbar);
+        }
+      })
+      .catch(() => {
+        // Mantém o template padrão se o template não for encontrado.
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
-  const toggleConfigs = () => {
-    setShowConfigs(!showConfigs);
-  };
+  const toggleConfigs = () => setShowConfigs((value) => !value);
 
-  const imageHandler = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const imageHandler = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
-      if (reader.readyState === 2) {
-        setProps({...props, logoImg: reader.result.toString()});
+      if (reader.readyState === 2 && typeof reader.result === "string") {
+        setProps((current) => ({ ...current, logoImg: reader.result as string }));
       }
     };
-    reader.readAsDataURL(e.target.files[0]);
+    reader.readAsDataURL(file);
   };
 
   return (
     <>
       <Styled.Nav
-        background={props.hasBackground ? props.background : "transparent"}
-        border={props.border} shadow={props.shadow}
+        $background={props.hasBackground ? props.background : "transparent"}
+        $border={props.border}
+        $shadow={props.shadow}
       >
-        <Styled.NavbarContainer justifyContent={props.navJustifyContent}>
+        <Styled.NavbarContainer $justifyContent={props.navJustifyContent}>
           <Styled.Link to="#">
             <Styled.Logo
-              fontFamily={props.logoFont}
-              logoBold={props.logoBold}
-              logoItalic={props.logoItalic}
-              textColor={props.logoColor}
-              logoSize={`${props.logoSize}px`}
+              $fontFamily={props.logoFont}
+              $logoBold={props.logoBold}
+              $logoItalic={props.logoItalic}
+              $textColor={props.logoColor}
+              $logoSize={`${props.logoSize}px`}
             >
               {!props.logoImg && props.logoText}
-              {!!props.logoImg && (
-                <Styled.LogoDiv height={`${props.logoSize / 7.5}rem`}>
-                  <Styled.LogoImage src={props.logoImg} alt={props.logoText}/>
+              {props.logoImg && (
+                <Styled.LogoDiv $height={`${props.logoSize / 7.5}rem`}>
+                  <Styled.LogoImage src={props.logoImg} alt={props.logoText} />
                 </Styled.LogoDiv>
               )}
             </Styled.Logo>
           </Styled.Link>
 
-          <Styled.MobileIcon onClick={() => toggle()}>
-            <Styled.FaBarsI color={props.logoColor}/>
+          <Styled.MobileIcon onClick={() => toggle?.()}>
+            <Styled.FaBarsI color={props.logoColor} />
           </Styled.MobileIcon>
 
           <Styled.NavMenu>
             {props.sections.map((section) => (
               <Styled.NavItem key={section}>
                 <Styled.NavLinks
-                  fontFamily={props.linkFont}
-                  linkBold={props.linkBold}
-                  linkItalic={props.linkItalic}
-                  textColor={props.navTextColor}
-                  linkBorderColor={props.linkBorderColor}
-                  linkSize={`${props.linkSize}px`}
+                  $fontFamily={props.linkFont}
+                  $linkBold={props.linkBold}
+                  $linkItalic={props.linkItalic}
+                  $textColor={props.navTextColor}
+                  $linkBorderColor={props.linkBorderColor}
+                  $linkSize={`${props.linkSize}px`}
                   to={section}
                 >
                   {section}
@@ -112,9 +127,7 @@ export const PNavbar = ({toggle, editActive}: PNavbarProps) => {
         </Styled.NavbarContainer>
 
         {editActive && (
-          <Styled.EditIcon
-            size="2.5rem"
-            onClick={() => toggleConfigs()}/>
+          <Styled.EditIcon size="2.5rem" onClick={toggleConfigs} />
         )}
       </Styled.Nav>
 

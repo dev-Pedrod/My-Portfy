@@ -8,8 +8,8 @@ import { FaTimes } from "react-icons/fa";
 import {ButtonLink} from "../../Button/styles";
 
 
-export const SidebarContainer = styled.aside<{isOpen: boolean}>`
-  ${({ theme,isOpen }) => css`
+export const SidebarContainer = styled.aside<{$isOpen: boolean}>`
+  ${({ theme,$isOpen }) => css`
     position: fixed;
     z-index: 999;
     width: 100%;
@@ -19,8 +19,8 @@ export const SidebarContainer = styled.aside<{isOpen: boolean}>`
     align-items: center;
     justify-content: center;
     transition: 0.3s ease-in-out;
-    opacity: ${ isOpen ? "100%" : "0"};
-    top: ${isOpen ? "0" : "-100%"};
+    opacity: ${ $isOpen ? "100%" : "0"};
+    top: ${$isOpen ? "0" : "-100%"};
 
     ${ButtonLink} {
       width: 15rem;

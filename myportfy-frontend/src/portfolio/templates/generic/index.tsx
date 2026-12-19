@@ -1,40 +1,1186 @@
-import React, {useState} from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
+import { Link, useParams } from "react-router-dom";
+import {
+  FaArrowDown,
+  FaArrowLeft,
+  FaArrowUp,
+  FaCheck,
+  FaEye,
+  FaEyeSlash,
+  FaPencilAlt,
+  FaPlus,
+  FaSave,
+  FaShareAlt,
+  FaTrashAlt,
+} from "react-icons/fa";
 
-// styles
-import {DivEdit, EditIcon} from "./styles";
+import customization from "../../../assets/images/customization.svg";
+import logo from "../../../assets/images/logo.svg";
+import personalData from "../../../assets/images/personal-data.svg";
+import portfolioImg from "../../../assets/images/portfolio.svg";
+import { Loading } from "../../../components/Loading";
+import { useToast } from "../../../contexts/toast";
+import {
+  getMyPortfolio,
+  getPortfolioByUsername,
+  saveMyPortfolio,
+} from "../../../service/portfolio.service";
+import type {
+  Portfolio,
+  PortfolioItem,
+  PortfolioSection,
+  SectionType,
+} from "../../../types/template";
+import {
+  getApiErrorMessage,
+  getApiFieldErrors,
+} from "../../../utils/api-error";
+import {
+  PALETTE_PRESETS,
+  PORTFOLIO_FONTS,
+  loadPortfolioFonts,
+  portfolioCssVars,
+  resolvePortfolioTheme,
+} from "../../theme";
+import {
+  PORTFOLIO_LIMITS,
+  hasPortfolioFieldErrors,
+  isHttpUrl,
+  safeHttpUrl,
+  validatePortfolioFields,
+} from "../../validation";
+import * as Styled from "./styles";
 
-// images
-// @ts-ignore
-import astro from "../../../assets/images/astro.png";
+type GenericTemplateProps = {
+  /**
+   * `true` nas rotas de edição (/editor, /test): carrega e salva o
+   * portfólio do usuário logado. Na rota pública /:username, somente
+   * leitura, com os dados daquele usuário.
+   */
+  editable?: boolean;
+};
 
-// components
-import {PNavbar} from "../../portfolio-components/p-navbar";
-import {PSection} from "../../portfolio-components/p-section";
-import {SectionCreate} from "../../portfolio-components/p-section/create";
-import {InfoSection} from "../../../components/Sections/InfoSection";
-import {PGridTwoColumn} from "../../portfolio-components/p-gridTwoColumn";
+const SECTION_LABELS: Record<SectionType, string> = {
+  HERO: "Início",
+  ABOUT: "Sobre",
+  PROJECTS: "Projetos",
+  SKILLS: "Habilidades",
+  EXPERIENCE: "Experiência",
+  CONTACT: "Contato",
+  CUSTOM: "Nova seção",
+};
 
-export const GenericTemplate = () => {
-  const [editActive, setEditActive] = useState<boolean>(false);
+const ACCENTS = [
+  { name: "Verde-menta", value: "#5CEBAE" },
+  { name: "Menta claro", value: "#A0F3D0" },
+  { name: "Navy", value: "#101522" },
+  { name: "Carmesim", value: "#DC143C" },
+  { name: "Coral", value: "#FF8A7A" },
+  { name: "Ardósia", value: "#2F2E41" },
+];
+
+const FONTS = PORTFOLIO_FONTS;
+const PROJECT_ART = [portfolioImg, personalData, customization];
+
+const sectionKey = (section: PortfolioSection, index: number) =>
+  `${section.type.toLowerCase()}-${section.id ?? index}`;
+
+/**
+ * Id de âncora da seção no portfólio público/editor: a primeira seção
+ * de cada tipo ganha o id semântico (`pf-projects`, `pf-contact`...)
+ * para os links do topo e os botões do hero rolarem até ela; seções
+ * repetidas usam a chave única.
+ */
+const sectionAnchorId = (
+  sections: PortfolioSection[],
+  section: PortfolioSection,
+  index: number,
+) =>
+  sections.slice(0, index).some((other) => other.type === section.type)
+    ? `pf-${sectionKey(section, index)}`
+    : `pf-${section.type.toLowerCase()}`;
+
+const initials = (name: string | null) =>
+  (name ?? "?")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("") || "?";
+
+const isNotFound = (error: unknown) =>
+  typeof error === "object" &&
+  error !== null &&
+  "response" in error &&
+  (error as { response?: { status?: number } }).response?.status === 404;
+
+export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
+  const { username } = useParams();
+  const { showToast } = useToast();
+  const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const canvasRef = useRef<HTMLDivElement>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setNotFound(false);
+    setLoadError(false);
+    try {
+      const data = editable
+        ? await getMyPortfolio()
+        : await getPortfolioByUsername(username ?? "");
+      setPortfolio(data);
+      setDirty(false);
+    } catch (error) {
+      if (!editable && isNotFound(error)) {
+        setNotFound(true);
+      } else {
+        setLoadError(true);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [editable, username]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    document.title = portfolio?.displayName
+      ? `${portfolio.displayName} | MyPortfy`
+      : "Portfólio | MyPortfy";
+  }, [portfolio?.displayName]);
+
+  useEffect(() => {
+    if (portfolio) {
+      const theme = resolvePortfolioTheme(portfolio);
+      loadPortfolioFonts([theme.headingFont, theme.bodyFont]);
+    }
+  }, [portfolio]);
+
+  const update = (patch: Partial<Portfolio>) => {
+    setPortfolio((current) => (current ? { ...current, ...patch } : current));
+    setDirty(true);
+  };
+
+  const updateSections = (sections: PortfolioSection[]) =>
+    update({
+      sections: sections.map((section, index) => ({
+        ...section,
+        sortOrder: index,
+        items: section.items.map((item, itemIndex) => ({
+          ...item,
+          sortOrder: itemIndex,
+        })),
+      })),
+    });
+
+  const patchSection = (index: number, patch: Partial<PortfolioSection>) => {
+    if (!portfolio) return;
+    updateSections(
+      portfolio.sections.map((section, i) =>
+        i === index ? { ...section, ...patch } : section,
+      ),
+    );
+  };
+
+  const patchItem = (
+    sectionIndex: number,
+    itemIndex: number,
+    patch: Partial<PortfolioItem>,
+  ) => {
+    if (!portfolio) return;
+    const section = portfolio.sections[sectionIndex];
+    patchSection(sectionIndex, {
+      items: section.items.map((item, i) =>
+        i === itemIndex ? { ...item, ...patch } : item,
+      ),
+    });
+  };
+
+  const moveSection = (index: number, direction: -1 | 1) => {
+    if (!portfolio) return;
+    const target = index + direction;
+    if (target < 0 || target >= portfolio.sections.length) return;
+    const sections = [...portfolio.sections];
+    [sections[index], sections[target]] = [sections[target], sections[index]];
+    updateSections(sections);
+  };
+
+  const addSection = () => {
+    if (!portfolio) return;
+    updateSections([
+      ...portfolio.sections,
+      {
+        id: null,
+        type: "CUSTOM",
+        title: "Nova seção",
+        text: "Conte aqui um pouco mais sobre você, seus projetos ou o que quiser destacar.",
+        visible: true,
+        sortOrder: portfolio.sections.length,
+        items: [],
+      },
+    ]);
+  };
+
+  const removeSection = (index: number) => {
+    if (!portfolio) return;
+    updateSections(portfolio.sections.filter((_, i) => i !== index));
+  };
+
+  const scrollToAnchor = (anchorId: string) => {
+    const target =
+      canvasRef.current?.querySelector(`#${anchorId}`) ??
+      document.getElementById(anchorId);
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const scrollToSection = (section: PortfolioSection, index: number) => {
+    if (!portfolio) return;
+    setActiveKey(sectionKey(section, index));
+    scrollToAnchor(sectionAnchorId(portfolio.sections, section, index));
+  };
+
+  const hasVisibleSection = (type: SectionType) =>
+    portfolio?.sections.some(
+      (section) => section.type === type && section.visible,
+    ) ?? false;
+
+  const scrollToType = (type: SectionType) => {
+    if (!portfolio) return;
+    const index = portfolio.sections.findIndex(
+      (section) => section.type === type && section.visible,
+    );
+    if (index >= 0) {
+      scrollToAnchor(
+        sectionAnchorId(portfolio.sections, portfolio.sections[index], index),
+      );
+    }
+  };
+
+  /** Clique numa âncora do portfólio: rola suave sem recarregar nem trocar de rota. */
+  const handleAnchorClick =
+    (type: SectionType) =>
+    (event: ReactMouseEvent<HTMLAnchorElement>) => {
+      event.preventDefault();
+      scrollToType(type);
+    };
+
+  const share = async () => {
+    const url = portfolio?.username
+      ? `${window.location.origin}/${portfolio.username}`
+      : window.location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("Link do portfólio copiado!", true);
+    } catch {
+      showToast("Não foi possível copiar o link.", false);
+    }
+  };
+
+  const fieldErrors = portfolio ? validatePortfolioFields(portfolio) : {};
+  const hasInvalidProjectLink =
+    portfolio?.sections.some(
+      (section) =>
+        section.type === "PROJECTS" &&
+        section.items.some(
+          (item) => item.linkUrl?.trim() && !isHttpUrl(item.linkUrl),
+        ),
+    ) ?? false;
+
+  const save = async () => {
+    if (!portfolio || saving) return;
+    // Não salva inválido: os erros já estão inline nos campos (#53).
+    if (hasPortfolioFieldErrors(fieldErrors) || hasInvalidProjectLink) {
+      showToast(
+        "Confira os campos destacados antes de salvar o portfólio.",
+        false,
+      );
+      return;
+    }
+    setSaving(true);
+    try {
+      const saved = await saveMyPortfolio({
+        ...portfolio,
+        displayName: portfolio.displayName?.trim() ?? null,
+        headline: portfolio.headline?.trim() || null,
+        bio: portfolio.bio?.trim() || null,
+        photoUrl: portfolio.photoUrl?.trim() || null,
+      });
+      setPortfolio(saved);
+      setDirty(false);
+      showToast("Portfólio salvo com sucesso!", true);
+    } catch (error) {
+      const [firstFieldError] = getApiFieldErrors(error);
+      showToast(
+        firstFieldError?.message ??
+          getApiErrorMessage(
+            error,
+            "Não foi possível salvar o portfólio. Tente de novo.",
+          ),
+        false,
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return <Loading />;
+  }
+
+  if (notFound) {
+    return (
+      <Styled.StateMessage>
+        <h1>Portfólio não encontrado</h1>
+        <p>
+          Não existe um portfólio público para “{username}”. Confira o nome de
+          usuário ou crie o seu no MyPortfy.
+        </p>
+        <Link to="/">Voltar para o MyPortfy</Link>
+      </Styled.StateMessage>
+    );
+  }
+
+  if (loadError || !portfolio) {
+    return (
+      <Styled.StateMessage>
+        <h1>Não foi possível carregar o portfólio</h1>
+        <p>Algo deu errado ao buscar os dados. Tente novamente em instantes.</p>
+        <button type="button" onClick={() => void load()}>
+          Tentar de novo
+        </button>
+      </Styled.StateMessage>
+    );
+  }
+
+  const editing = editable && !preview;
+  const theme = resolvePortfolioTheme(portfolio);
+  const accent = theme.accent;
+  const headingFont = theme.headingFont;
+  const bodyFont = theme.bodyFont;
+
+  const renderItemsEditor = (section: PortfolioSection, sectionIndex: number) => (
+    <Styled.ItemEdit>
+      {section.items.map((item, itemIndex) => (
+        <div key={itemIndex}>
+          <input
+            aria-label={`Título do item ${itemIndex + 1}`}
+            value={item.title ?? ""}
+            placeholder="Título"
+            onChange={(event) =>
+              patchItem(sectionIndex, itemIndex, { title: event.target.value })
+            }
+          />
+          {section.type === "EXPERIENCE" && (
+            <input
+              aria-label={`Período do item ${itemIndex + 1}`}
+              value={item.subtitle ?? ""}
+              placeholder="Período (ex.: 2023 — hoje)"
+              onChange={(event) =>
+                patchItem(sectionIndex, itemIndex, {
+                  subtitle: event.target.value,
+                })
+              }
+            />
+          )}
+          {section.type !== "SKILLS" && (
+            <textarea
+              aria-label={`Descrição do item ${itemIndex + 1}`}
+              rows={2}
+              value={item.description ?? ""}
+              placeholder="Descrição"
+              onChange={(event) =>
+                patchItem(sectionIndex, itemIndex, {
+                  description: event.target.value,
+                })
+              }
+            />
+          )}
+          {section.type === "PROJECTS" && (
+            <>
+              <input
+                aria-label={`Link do projeto ${itemIndex + 1}`}
+                aria-invalid={
+                  item.linkUrl?.trim()
+                    ? !isHttpUrl(item.linkUrl)
+                    : undefined
+                }
+                value={item.linkUrl ?? ""}
+                placeholder="Link do projeto (https://..., opcional)"
+                onChange={(event) =>
+                  patchItem(sectionIndex, itemIndex, {
+                    linkUrl: event.target.value || null,
+                  })
+                }
+              />
+              {item.linkUrl?.trim() && !isHttpUrl(item.linkUrl) && (
+                <Styled.FieldError role="alert">
+                  Use um link válido começando com http:// ou https:// —
+                  ou deixe o campo vazio.
+                </Styled.FieldError>
+              )}
+            </>
+          )}
+          <Styled.SmallButton
+            type="button"
+            onClick={() =>
+              patchSection(sectionIndex, {
+                items: section.items.filter((_, i) => i !== itemIndex),
+              })
+            }
+          >
+            Remover item
+          </Styled.SmallButton>
+        </div>
+      ))}
+      <Styled.SmallButton
+        type="button"
+        onClick={() =>
+          patchSection(sectionIndex, {
+            items: [
+              ...section.items,
+              {
+                title: "Novo item",
+                subtitle: null,
+                description: "",
+                imageUrl: null,
+                linkUrl: null,
+                sortOrder: section.items.length,
+              },
+            ],
+          })
+        }
+      >
+        <FaPlus aria-hidden="true" /> Adicionar item
+      </Styled.SmallButton>
+    </Styled.ItemEdit>
+  );
+
+  const renderSection = (section: PortfolioSection, index: number) => {
+    if (!section.visible) return null;
+    const key = sectionKey(section, index);
+    const anchorId = sectionAnchorId(portfolio.sections, section, index);
+
+    switch (section.type) {
+      case "HERO": {
+        // Foto legada com esquema inválido (ex.: javascript:) nunca
+        // vai para o <img>: cai na ilustração padrão (#53).
+        const photoUrl = safeHttpUrl(portfolio.photoUrl);
+        return (
+          <Styled.PortfolioSection key={key} id={anchorId} className="pf-hero">
+            <Styled.HeroGrid className="pf-hero-grid">
+              <div>
+                <Styled.HeroTitle>
+                  {portfolio.headline ?? portfolio.displayName}
+                </Styled.HeroTitle>
+                <Styled.HeroText>{portfolio.bio}</Styled.HeroText>
+                {(hasVisibleSection("PROJECTS") ||
+                  hasVisibleSection("CONTACT")) && (
+                  <Styled.HeroActions className="pf-hero-actions">
+                    {hasVisibleSection("PROJECTS") && (
+                      <Styled.AccentLink
+                        className="pf-cta"
+                        href="#pf-projects"
+                        onClick={handleAnchorClick("PROJECTS")}
+                      >
+                        Ver meu trabalho
+                      </Styled.AccentLink>
+                    )}
+                    {hasVisibleSection("CONTACT") && (
+                      <Styled.GhostLink
+                        href="#pf-contact"
+                        onClick={handleAnchorClick("CONTACT")}
+                      >
+                        Falar comigo
+                      </Styled.GhostLink>
+                    )}
+                  </Styled.HeroActions>
+                )}
+              </div>
+              <Styled.HeroArt className="pf-hero-art">
+                <img
+                  src={photoUrl ?? customization}
+                  alt={
+                    photoUrl
+                      ? `Foto de ${portfolio.displayName ?? "portfólio"}`
+                      : "Ilustração do portfólio"
+                  }
+                />
+              </Styled.HeroArt>
+            </Styled.HeroGrid>
+          </Styled.PortfolioSection>
+        );
+      }
+      case "ABOUT":
+      case "CUSTOM":
+        return (
+          <Styled.PortfolioSection key={key} id={anchorId}>
+            {editing ? (
+              <>
+                <Styled.CustomSectionInput
+                  aria-label="Título da seção"
+                  value={section.title ?? ""}
+                  onChange={(event) =>
+                    patchSection(index, { title: event.target.value })
+                  }
+                />
+                <Styled.CustomSectionText
+                  aria-label="Texto da seção"
+                  rows={3}
+                  value={section.text ?? ""}
+                  onChange={(event) =>
+                    patchSection(index, { text: event.target.value })
+                  }
+                />
+              </>
+            ) : (
+              <>
+                <Styled.SectionHeading>{section.title}</Styled.SectionHeading>
+                <Styled.SectionLead>{section.text}</Styled.SectionLead>
+              </>
+            )}
+          </Styled.PortfolioSection>
+        );
+      case "PROJECTS":
+        return (
+          <Styled.PortfolioSection key={key} id={anchorId}>
+            <Styled.SectionHeading>
+              {section.title ?? "Projetos em destaque"}
+            </Styled.SectionHeading>
+            <Styled.ProjectsGrid>
+              {section.items.map((item, itemIndex) => {
+                const linkUrl = safeHttpUrl(item.linkUrl);
+                const imageUrl =
+                  safeHttpUrl(item.imageUrl) ??
+                  PROJECT_ART[itemIndex % PROJECT_ART.length];
+                const cardContent = (
+                  <>
+                    <img src={imageUrl} alt="" />
+                    <div>
+                      <h3>{item.title}</h3>
+                      <p>{item.description}</p>
+                      {linkUrl && (
+                        <Styled.ProjectCardCta>
+                          Ver projeto
+                        </Styled.ProjectCardCta>
+                      )}
+                    </div>
+                  </>
+                );
+                // Com link http/https válido o card inteiro é clicável;
+                // sem link é só um card, sem parecer botão morto (#58).
+                return linkUrl ? (
+                  <Styled.ProjectCardLink
+                    key={itemIndex}
+                    href={linkUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Ver projeto ${item.title ?? ""} (abre em nova aba)`}
+                  >
+                    {cardContent}
+                  </Styled.ProjectCardLink>
+                ) : (
+                  <Styled.ProjectCard key={itemIndex}>
+                    {cardContent}
+                  </Styled.ProjectCard>
+                );
+              })}
+            </Styled.ProjectsGrid>
+            {editing && renderItemsEditor(section, index)}
+          </Styled.PortfolioSection>
+        );
+      case "SKILLS":
+        return (
+          <Styled.PortfolioSection key={key} id={anchorId}>
+            <Styled.SectionHeading>
+              {section.title ?? "Habilidades"}
+            </Styled.SectionHeading>
+            <Styled.SkillsList>
+              {section.items.map((item, itemIndex) => (
+                <li key={itemIndex}>{item.title}</li>
+              ))}
+            </Styled.SkillsList>
+            {editing && renderItemsEditor(section, index)}
+          </Styled.PortfolioSection>
+        );
+      case "EXPERIENCE":
+        return (
+          <Styled.PortfolioSection key={key} id={anchorId}>
+            <Styled.SectionHeading>
+              {section.title ?? "Experiência"}
+            </Styled.SectionHeading>
+            <Styled.Timeline>
+              {section.items.map((item, itemIndex) => (
+                <li key={itemIndex}>
+                  <strong>{item.title}</strong>
+                  <span>{item.subtitle}</span>
+                  <p>{item.description}</p>
+                </li>
+              ))}
+            </Styled.Timeline>
+            {editing && renderItemsEditor(section, index)}
+          </Styled.PortfolioSection>
+        );
+      case "CONTACT":
+        return (
+          <Styled.PortfolioSection key={key} id={anchorId}>
+            <Styled.ContactBox>
+              {editing ? (
+                <>
+                  <Styled.CustomSectionInput
+                    aria-label="Título da seção de contato"
+                    value={section.title ?? ""}
+                    onChange={(event) =>
+                      patchSection(index, { title: event.target.value })
+                    }
+                  />
+                  <Styled.CustomSectionText
+                    aria-label="Texto da seção de contato"
+                    rows={2}
+                    value={section.text ?? ""}
+                    onChange={(event) =>
+                      patchSection(index, { text: event.target.value })
+                    }
+                  />
+                </>
+              ) : (
+                <>
+                  <h2>{section.title ?? "Vamos trabalhar juntos?"}</h2>
+                  <p>{section.text}</p>
+                </>
+              )}
+              <Styled.AccentButton className="pf-cta" type="button" onClick={share}>
+                Compartilhar este portfólio
+              </Styled.AccentButton>
+            </Styled.ContactBox>
+          </Styled.PortfolioSection>
+        );
+      default:
+        return null;
+    }
+  };
+
+  const portfolioView = (
+    <Styled.Portfolio
+      ref={canvasRef}
+      data-landing={!editable || preview ? "true" : undefined}
+      data-hero-align={theme.heroAlignment}
+      data-button-style={theme.buttonStyle}
+      style={portfolioCssVars(theme)}
+    >
+      {portfolio.showNavbar !== false && (
+        <Styled.PortfolioNav>
+          <span className="brand">
+            <Styled.Avatar aria-hidden="true">
+              {portfolio.logoText?.trim() || initials(portfolio.displayName)}
+            </Styled.Avatar>
+            {portfolio.displayName}
+          </span>
+          <span className="links">
+            {hasVisibleSection("PROJECTS") && (
+              <a href="#pf-projects" onClick={handleAnchorClick("PROJECTS")}>
+                Projetos
+              </a>
+            )}
+            {hasVisibleSection("ABOUT") && (
+              <a href="#pf-about" onClick={handleAnchorClick("ABOUT")}>
+                Sobre
+              </a>
+            )}
+            {hasVisibleSection("CONTACT") && (
+              <a href="#pf-contact" onClick={handleAnchorClick("CONTACT")}>
+                Contato
+              </a>
+            )}
+          </span>
+          {hasVisibleSection("CONTACT") && (
+            <Styled.HireLink
+              className="pf-cta"
+              href="#pf-contact"
+              onClick={handleAnchorClick("CONTACT")}
+            >
+              {portfolio.ctaText?.trim() || "Contrate-me"}
+            </Styled.HireLink>
+          )}
+        </Styled.PortfolioNav>
+      )}
+
+      {portfolio.sections.map(renderSection)}
+    </Styled.Portfolio>
+  );
+
+  if (!editable) {
+    return (
+      <Styled.PublicWrap>
+        <Styled.Canvas $public>{portfolioView}</Styled.Canvas>
+      </Styled.PublicWrap>
+    );
+  }
+
+
+  const colorControl = (
+    label: string,
+    field:
+      | "accentColor"
+      | "backgroundColor"
+      | "textColor"
+      | "headingColor"
+      | "buttonColor"
+      | "buttonTextColor"
+      | "logoColor",
+    value: string,
+  ) => (
+    <Styled.ColorField key={field}>
+      <input
+        type="color"
+        aria-label={`${label} (seletor)`}
+        value={value}
+        onChange={(event) => update({ [field]: event.target.value })}
+      />
+      {label}
+      <input
+        type="text"
+        aria-label={`${label} (hexadecimal)`}
+        value={value}
+        maxLength={7}
+        onChange={(event) => {
+          const next = event.target.value;
+          if (/^#[0-9a-fA-F]{6}$/.test(next)) update({ [field]: next });
+        }}
+      />
+    </Styled.ColorField>
+  );
+
+  const selectControl = (
+    label: string,
+    value: string,
+    options: { value: string; label: string }[],
+    onChange: (value: string) => void,
+  ) => (
+    <Styled.FieldRow key={label}>
+      {label}
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </Styled.FieldRow>
+  );
 
   return (
-    <>
-      <PNavbar editActive={editActive}/>
-      <PSection editActive={editActive}>
-        <PGridTwoColumn
-          component={
-            <InfoSection
-              topLine={"Catarina Silva"}
-              heading={"Creative websites for your brand"}
-              text={"A passionate individual who always thrives to work on end to end products which develop sustainable and scalable social and technical systems to create impact."}
-            />}
-          srcImg={astro}
-          imgStart={false}/>
-      </PSection>
-      {editActive && <SectionCreate/>}
-      <DivEdit title="Habilitar edição" onClick={() => setEditActive(!editActive)}>
-        <EditIcon/>
-      </DivEdit>
-    </>
+    <Styled.EditorShell>
+      <Styled.Toolbar>
+        <Styled.ToolbarBrand to="/" aria-label="Voltar para o MyPortfy">
+          <FaArrowLeft aria-hidden="true" />
+          <img src={logo} alt="" />
+          <span>MyPortfy</span>
+        </Styled.ToolbarBrand>
+        <Styled.ToolbarDivider aria-hidden="true" />
+        <Styled.PortfolioName>
+          <FaPencilAlt aria-hidden="true" /> Meu portfólio
+        </Styled.PortfolioName>
+        <Styled.SavedStatus>
+          {saving
+            ? "Salvando..."
+            : dirty
+              ? "Alterações pendentes"
+              : "Salvo"}
+        </Styled.SavedStatus>
+        <Styled.ToolbarActions>
+          <Styled.ToolbarButton
+            type="button"
+            aria-pressed={preview}
+            onClick={() => setPreview((value) => !value)}
+          >
+            <FaEye aria-hidden="true" /> {preview ? "Editar" : "Pré-visualizar"}
+          </Styled.ToolbarButton>
+          <Styled.ToolbarButton type="button" onClick={share}>
+            <FaShareAlt aria-hidden="true" /> Compartilhar
+          </Styled.ToolbarButton>
+          <Styled.ToolbarButton
+            type="button"
+            $primary
+            disabled={saving || !dirty}
+            onClick={() => void save()}
+          >
+            <FaSave aria-hidden="true" /> {saving ? "Salvando..." : "Salvar"}
+          </Styled.ToolbarButton>
+        </Styled.ToolbarActions>
+      </Styled.Toolbar>
+
+      <Styled.EditorBody $preview={preview}>
+        {!preview && (
+          <Styled.SectionsPanel aria-label="Seções do portfólio">
+            <h2>
+              Seções <FaPlus aria-hidden="true" />
+            </h2>
+            <Styled.SectionList>
+              {portfolio.sections.map((section, index) => {
+                const key = sectionKey(section, index);
+                const label =
+                  section.type === "CUSTOM"
+                    ? section.title || SECTION_LABELS.CUSTOM
+                    : SECTION_LABELS[section.type];
+                return (
+                  <Styled.SectionItem
+                    key={key}
+                    $active={activeKey === key}
+                    $hidden={!section.visible}
+                  >
+                    <button
+                      type="button"
+                      className="section-name"
+                      onClick={() => scrollToSection(section, index)}
+                    >
+                      {label}
+                    </button>
+                    <Styled.SectionActions>
+                      <button
+                        type="button"
+                        aria-label={`Mover seção ${label} para cima`}
+                        disabled={index === 0}
+                        onClick={() => moveSection(index, -1)}
+                      >
+                        <FaArrowUp aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Mover seção ${label} para baixo`}
+                        disabled={index === portfolio.sections.length - 1}
+                        onClick={() => moveSection(index, 1)}
+                      >
+                        <FaArrowDown aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={
+                          section.visible
+                            ? `Ocultar seção ${label}`
+                            : `Mostrar seção ${label}`
+                        }
+                        aria-pressed={!section.visible}
+                        onClick={() =>
+                          patchSection(index, { visible: !section.visible })
+                        }
+                      >
+                        {section.visible ? <FaEye /> : <FaEyeSlash />}
+                      </button>
+                      {section.type === "CUSTOM" && (
+                        <button
+                          type="button"
+                          aria-label={`Remover seção ${label}`}
+                          onClick={() => removeSection(index)}
+                        >
+                          <FaTrashAlt aria-hidden="true" />
+                        </button>
+                      )}
+                    </Styled.SectionActions>
+                  </Styled.SectionItem>
+                );
+              })}
+            </Styled.SectionList>
+            <Styled.AddSectionButton type="button" onClick={addSection}>
+              <FaPlus aria-hidden="true" /> Adicionar seção
+            </Styled.AddSectionButton>
+          </Styled.SectionsPanel>
+        )}
+
+        <Styled.CanvasWrap>
+          <Styled.Canvas>{portfolioView}</Styled.Canvas>
+        </Styled.CanvasWrap>
+
+        {!preview && (
+          <Styled.CustomizePanel aria-label="Personalizar portfólio">
+            <h2>Personalizar</h2>
+
+            <h3>Conteúdo</h3>
+            <Styled.EditorField>
+              Nome exibido
+              <input
+                value={portfolio.displayName ?? ""}
+                maxLength={PORTFOLIO_LIMITS.displayName}
+                aria-invalid={fieldErrors.displayName ? true : undefined}
+                aria-describedby={
+                  fieldErrors.displayName
+                    ? "pf-display-name-error"
+                    : undefined
+                }
+                onChange={(event) =>
+                  update({ displayName: event.target.value })
+                }
+              />
+              {fieldErrors.displayName && (
+                <Styled.FieldError id="pf-display-name-error" role="alert">
+                  {fieldErrors.displayName}
+                </Styled.FieldError>
+              )}
+            </Styled.EditorField>
+            <Styled.EditorField>
+              Headline
+              <textarea
+                rows={2}
+                value={portfolio.headline ?? ""}
+                maxLength={PORTFOLIO_LIMITS.headline}
+                aria-invalid={fieldErrors.headline ? true : undefined}
+                aria-describedby={
+                  fieldErrors.headline ? "pf-headline-error" : undefined
+                }
+                onChange={(event) => update({ headline: event.target.value })}
+              />
+              <Styled.FieldHint>
+                {(portfolio.headline ?? "").length}/
+                {PORTFOLIO_LIMITS.headline} caracteres
+              </Styled.FieldHint>
+              {fieldErrors.headline && (
+                <Styled.FieldError id="pf-headline-error" role="alert">
+                  {fieldErrors.headline}
+                </Styled.FieldError>
+              )}
+            </Styled.EditorField>
+            <Styled.EditorField>
+              Bio
+              <textarea
+                rows={3}
+                value={portfolio.bio ?? ""}
+                maxLength={PORTFOLIO_LIMITS.bio}
+                aria-invalid={fieldErrors.bio ? true : undefined}
+                aria-describedby={
+                  fieldErrors.bio ? "pf-bio-error" : undefined
+                }
+                onChange={(event) => update({ bio: event.target.value })}
+              />
+              <Styled.FieldHint>
+                {(portfolio.bio ?? "").length}/{PORTFOLIO_LIMITS.bio}{" "}
+                caracteres
+              </Styled.FieldHint>
+              {fieldErrors.bio && (
+                <Styled.FieldError id="pf-bio-error" role="alert">
+                  {fieldErrors.bio}
+                </Styled.FieldError>
+              )}
+            </Styled.EditorField>
+            <Styled.EditorField>
+              URL da foto
+              <input
+                value={portfolio.photoUrl ?? ""}
+                placeholder="https://..."
+                maxLength={PORTFOLIO_LIMITS.photoUrl}
+                aria-invalid={fieldErrors.photoUrl ? true : undefined}
+                aria-describedby={
+                  fieldErrors.photoUrl ? "pf-photo-url-error" : undefined
+                }
+                onChange={(event) =>
+                  update({ photoUrl: event.target.value || null })
+                }
+              />
+              {fieldErrors.photoUrl && (
+                <Styled.FieldError id="pf-photo-url-error" role="alert">
+                  {fieldErrors.photoUrl}
+                </Styled.FieldError>
+              )}
+            </Styled.EditorField>
+
+            <h3>Paletas prontas</h3>
+            <Styled.PaletteGrid>
+              {PALETTE_PRESETS.map((palette) => (
+                <Styled.PaletteButton
+                  key={palette.name}
+                  type="button"
+                  onClick={() => update(palette.values)}
+                >
+                  <span className="dots" aria-hidden="true">
+                    {[
+                      palette.values.accentColor,
+                      palette.values.backgroundColor,
+                      palette.values.buttonColor,
+                      palette.values.headingColor,
+                    ].map((color, i) => (
+                      <span
+                        key={i}
+                        className="dot"
+                        style={{ background: color ?? undefined }}
+                      />
+                    ))}
+                  </span>
+                  {palette.name}
+                </Styled.PaletteButton>
+              ))}
+            </Styled.PaletteGrid>
+
+            <h3>Cores</h3>
+            <Styled.Swatches>
+              {ACCENTS.map((color) => (
+                <Styled.Swatch
+                  key={color.value}
+                  type="button"
+                  $color={color.value}
+                  $active={accent === color.value}
+                  aria-label={`Cor de destaque: ${color.name}`}
+                  aria-pressed={accent === color.value}
+                  onClick={() => update({ accentColor: color.value })}
+                >
+                  {accent === color.value && <FaCheck aria-hidden="true" />}
+                </Styled.Swatch>
+              ))}
+            </Styled.Swatches>
+            {colorControl("Destaque", "accentColor", theme.accent)}
+            {colorControl("Fundo da página", "backgroundColor", theme.background)}
+            {colorControl("Texto", "textColor", theme.text)}
+            {colorControl("Títulos", "headingColor", theme.heading)}
+            {colorControl("Botões", "buttonColor", theme.button)}
+            {colorControl("Texto dos botões", "buttonTextColor", theme.buttonText)}
+            {colorControl("Logo", "logoColor", theme.logo)}
+
+            <h3>Fontes</h3>
+            {selectControl(
+              "Fonte dos títulos",
+              headingFont,
+              FONTS.map((font) => ({ value: font, label: font })),
+              (value) => update({ headingFont: value }),
+            )}
+            {selectControl(
+              "Fonte do texto",
+              bodyFont,
+              FONTS.map((font) => ({ value: font, label: font })),
+              (value) => update({ bodyFont: value }),
+            )}
+
+            <h3>Logo e topo</h3>
+            <Styled.EditorField>
+              Texto da logo (iniciais)
+              <input
+                value={portfolio.logoText ?? ""}
+                placeholder={initials(portfolio.displayName)}
+                maxLength={30}
+                onChange={(event) =>
+                  update({ logoText: event.target.value || null })
+                }
+              />
+            </Styled.EditorField>
+            <Styled.EditorField>
+              Texto do botão de contato
+              <input
+                value={portfolio.ctaText ?? ""}
+                placeholder="Contrate-me"
+                maxLength={40}
+                onChange={(event) =>
+                  update({ ctaText: event.target.value || null })
+                }
+              />
+            </Styled.EditorField>
+            <Styled.ToggleField>
+              <input
+                type="checkbox"
+                checked={portfolio.showNavbar !== false}
+                onChange={(event) =>
+                  update({ showNavbar: event.target.checked })
+                }
+              />
+              Mostrar barra de navegação
+            </Styled.ToggleField>
+
+            <h3>Layout</h3>
+            {selectControl(
+              "Alinhamento do hero",
+              theme.heroAlignment,
+              [
+                { value: "left", label: "À esquerda" },
+                { value: "center", label: "Centralizado" },
+              ],
+              (value) =>
+                update({ heroAlignment: value as "left" | "center" }),
+            )}
+            {selectControl(
+              "Largura do conteúdo",
+              portfolio.containerWidth ?? "normal",
+              [
+                { value: "narrow", label: "Estreita" },
+                { value: "normal", label: "Normal" },
+                { value: "wide", label: "Larga" },
+                { value: "full", label: "Tela inteira" },
+              ],
+              (value) =>
+                update({
+                  containerWidth: value as Portfolio["containerWidth"],
+                }),
+            )}
+            {selectControl(
+              "Espaçamento das seções",
+              portfolio.sectionSpacing ?? "normal",
+              [
+                { value: "compact", label: "Compacto" },
+                { value: "normal", label: "Normal" },
+                { value: "spacious", label: "Espaçoso" },
+              ],
+              (value) =>
+                update({
+                  sectionSpacing: value as Portfolio["sectionSpacing"],
+                }),
+            )}
+            {selectControl(
+              "Raio das bordas",
+              portfolio.borderRadius ?? "rounded",
+              [
+                { value: "square", label: "Quadrado" },
+                { value: "rounded", label: "Arredondado" },
+                { value: "pill", label: "Pill (redondo)" },
+              ],
+              (value) =>
+                update({ borderRadius: value as Portfolio["borderRadius"] }),
+            )}
+            {selectControl(
+              "Estilo dos botões",
+              theme.buttonStyle,
+              [
+                { value: "solid", label: "Preenchido" },
+                { value: "outline", label: "Contorno" },
+                { value: "soft", label: "Suave" },
+              ],
+              (value) =>
+                update({ buttonStyle: value as Portfolio["buttonStyle"] }),
+            )}
+
+            <Styled.PanelActions>
+              <Styled.PanelButton type="button" onClick={() => void load()}>
+                Descartar
+              </Styled.PanelButton>
+              <Styled.PanelButton
+                type="button"
+                $primary
+                disabled={saving || !dirty}
+                onClick={() => void save()}
+              >
+                {saving ? "Salvando..." : "Salvar"}
+              </Styled.PanelButton>
+            </Styled.PanelActions>
+            <Styled.PanelNote>
+              As alterações são salvas no servidor e aparecem no seu
+              portfólio público
+              {portfolio.username ? ` em /${portfolio.username}` : ""}.
+            </Styled.PanelNote>
+          </Styled.CustomizePanel>
+        )}
+      </Styled.EditorBody>
+    </Styled.EditorShell>
   );
 };

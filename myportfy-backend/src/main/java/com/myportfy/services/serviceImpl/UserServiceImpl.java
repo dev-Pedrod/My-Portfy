@@ -1,27 +1,31 @@
 package com.myportfy.services.serviceImpl;
 
+import com.myportfy.mappers.UserMapper;
+
 import com.myportfy.domain.User;
 import com.myportfy.domain.enums.Role;
 import com.myportfy.dto.PasswordDto;
 import com.myportfy.dto.UserPrincipal;
+import com.myportfy.dto.user.ChangePasswordDto;
 import com.myportfy.dto.user.UserGetDto;
+import com.myportfy.dto.user.UserMeUpdateDto;
 import com.myportfy.repositories.PostRepository;
 import com.myportfy.repositories.UserRepository;
-import com.myportfy.services.IEmailService;
-import com.myportfy.services.IS3Service;
+import com.myportfy.domain.events.UserRegisteredEvent;
+import org.springframework.context.ApplicationEventPublisher;
+import com.myportfy.services.IImageStorageService;
 import com.myportfy.services.IUserService;
 import com.myportfy.services.exceptions.AuthorizationException;
+import com.myportfy.services.exceptions.InvalidCredentialsException;
+import com.myportfy.services.exceptions.InvalidPasswordException;
 import com.myportfy.services.exceptions.ObjectNotFoundException;
 import com.myportfy.utils.FillNullProperty;
+import com.myportfy.utils.validators.password.PasswordValidator;
 import com.myportfy.utils.image.ImageUtils;
 import lombok.extern.slf4j.Slf4j;
-import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.scheduling.annotation.Async;
-import org.springframework.security.core.context.SecurityContextHolder;
+import com.myportfy.security.CurrentUserProvider;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -46,32 +50,35 @@ public class UserServiceImpl implements IUserService {
 
     private final String USER_NOT_FOUND_MESSAGE = "Não encontrei nenhum usuário.. 😫";
     private final String AUTHORIZARTION_EXCEPTION_MESSAGE = "Acesso não autorizado.";
-    private final String DEFAULT_PICTURE = "https://my-portfy.s3.amazonaws.com/People.svg";
+    /** Avatar fixo gravado em cadastros antigos; não é mais aplicado
+     *  a novos usuários (foto fica null e o front escolhe pelo gênero).
+     *  Mantido só para não tentar apagar esse arquivo compartilhado. */
+    private final String LEGACY_DEFAULT_PICTURE = "https://my-portfy.s3.amazonaws.com/People.svg";
 
-    @Autowired
-    private UserRepository userRepository;
-    @Autowired
-    private PostRepository postRepository;
-    @Autowired
-    private BCryptPasswordEncoder bCryptPasswordEncoder;
-    @Autowired
-    private IS3Service s3Service;
-    @Autowired @Lazy
-    private IEmailService emailService;
-    @Autowired
-    private ModelMapper modelMapper;
+    private final UserRepository userRepository;
+    private final PostRepository postRepository;
+    private final BCryptPasswordEncoder bCryptPasswordEncoder;
+    private final IImageStorageService imageStorageService;
+    private final ApplicationEventPublisher eventPublisher;
+
+    private final CurrentUserProvider currentUser;
+
+    public UserServiceImpl(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, IImageStorageService imageStorageService, ApplicationEventPublisher eventPublisher, CurrentUserProvider currentUser) {
+        this.currentUser = currentUser;
+        this.userRepository = userRepository;
+        this.postRepository = postRepository;
+        this.bCryptPasswordEncoder = bCryptPasswordEncoder;
+        this.imageStorageService = imageStorageService;
+        this.eventPublisher = eventPublisher;
+    }
 
     @Override
     @Transactional(readOnly = true)
     public Page<UserGetDto> findAll(Pageable pageable) {
         log.info("Fetching all users");
-        return userRepository.findAll(pageable).map(x -> modelMapper.map(x, UserGetDto.class));
+        return userRepository.findAll(pageable).map(UserMapper::toDto);
     }
 
-    @Override
-    public Page<?> findAllGeneric(Pageable pageable) {
-        return null;
-    }
 
     @Override
     @Transactional(readOnly = true)
@@ -84,25 +91,34 @@ public class UserServiceImpl implements IUserService {
         });
     }
 
+    /**
+     * Sem @Transactional de propósito: o saveAndFlush commita o usuário
+     * antes do e-mail, então uma falha no provedor de e-mail nunca
+     * desfaz o cadastro. Retorna se a confirmação foi enviada de
+     * verdade (ver IUserService.create).
+     */
     @Override
-    @Transactional(propagation = REQUIRED)
-    public void create(User object) {
+    public boolean create(User object) {
         object.setId(null);
         object.setPassword(bCryptPasswordEncoder.encode(object.getPassword()));
         object.setCreatedAt(now());
-        object.setProfilePictureURL(DEFAULT_PICTURE);
+        // Sem foto padrão fixa: fica null e o front mostra o avatar
+        // conforme o gênero (UserGetDto.gender).
+        object.setProfilePictureURL(null);
         userRepository.saveAndFlush(object);
         log.info("New user created: {}", object.getUsername());
-        emailService.sendAccountConfirmation(object);
+        // Efeito colateral via evento de domínio: o listener de e-mail
+        // roda síncrono e marca se a confirmação saiu de verdade.
+        UserRegisteredEvent event = new UserRegisteredEvent(object);
+        eventPublisher.publishEvent(event);
+        return event.isConfirmationEmailSent();
     }
 
-    @Override
-    public void create(User object, Object arg) {}
 
     @Override
     @Transactional(propagation = REQUIRED)
     public User update(User object) {
-        UserPrincipal user = currentUserLoggedIn();
+        UserPrincipal user = currentUser.principal();
         if (!user.hasRole(ADMIN) && !object.getId().equals(user.getId())) {
             log.error("Authorization exception for user {} on update user {}", user.getUsername(), object.getUsername());
             throw new AuthorizationException(AUTHORIZARTION_EXCEPTION_MESSAGE);
@@ -128,15 +144,11 @@ public class UserServiceImpl implements IUserService {
         return userRepository.save(updateObject);
     }
 
-    @Override
-    public User update(User object, Object arg) {
-        return null;
-    }
 
     @Override
     @Transactional(propagation = REQUIRED)
     public void delete(Long id) {
-        UserPrincipal userPrincipal = currentUserLoggedIn();
+        UserPrincipal userPrincipal = currentUser.principal();
         if(!userPrincipal.hasRole(ADMIN) && !id.equals(userPrincipal.getId())){
             log.error("Authorization exception for user {} on delete user by id {}", userPrincipal.getUsername(), id);
             throw new AuthorizationException(AUTHORIZARTION_EXCEPTION_MESSAGE);
@@ -185,18 +197,10 @@ public class UserServiceImpl implements IUserService {
         return users;
     }
 
-    @Override
-    public UserPrincipal currentUserLoggedIn() {
-        try { return (UserPrincipal) SecurityContextHolder.getContext().getAuthentication().getPrincipal(); }
-        catch (Exception e) {
-            log.error("Exception on get current user logged in", e);
-            return null;
-        }
-    }
 
     @Override
     public void isCurrentUserLoggedIn(Long id) {
-        if (this.currentUserLoggedIn() == null){
+        if (currentUser.principal() == null){
             throw new AuthorizationException(AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
     }
@@ -204,10 +208,52 @@ public class UserServiceImpl implements IUserService {
     @Override
     @Transactional(propagation = REQUIRED)
     public void updatePassword(PasswordDto passwordUpdate) {
-        User user = findById(currentUserLoggedIn().getId());
+        User user = findById(currentUser.id());
         user.setPassword(bCryptPasswordEncoder.encode(passwordUpdate.getPassword()));
         user.setUpdatedAt(now());
         log.info("Updating user password for user: {}", user.getUsername());
+        userRepository.saveAndFlush(user);
+    }
+
+    @Override
+    @Transactional(propagation = REQUIRED)
+    public User updateCurrentUserProfile(UserMeUpdateDto object) {
+        User user = findById(currentUser.id());
+        user.setFullName(object.getFullName().trim());
+        if (object.getBirthDate() != null) {
+            user.setBirthDate(object.getBirthDate());
+        }
+        if (object.getGender() != null) {
+            user.setGender(object.getGender());
+        }
+        user.setUpdatedAt(now());
+        log.info("Updating own profile, id: {}", user.getId());
+        return userRepository.saveAndFlush(user);
+    }
+
+    @Override
+    @Transactional(propagation = REQUIRED)
+    public void changeCurrentUserPassword(ChangePasswordDto object) {
+        User user = findById(currentUser.id());
+        if (!bCryptPasswordEncoder.matches(object.getCurrentPassword(), user.getPassword())) {
+            log.error("Wrong current password on password change for user {}", user.getUsername());
+            throw new InvalidCredentialsException(
+                    "INVALID_CURRENT_PASSWORD", "A senha atual está incorreta.");
+        }
+        if (!PasswordValidator.validatePassword(object.getNewPassword())) {
+            throw new InvalidPasswordException(
+                    "A senha deve conter letras maiúsculas, minúsculas e números.");
+        }
+        if (!object.getConfirmPassword().equals(object.getNewPassword())) {
+            throw new InvalidPasswordException("As senhas devem ser iguais.");
+        }
+        if (object.getNewPassword().equals(object.getCurrentPassword())) {
+            throw new InvalidPasswordException(
+                    "A nova senha deve ser diferente da senha atual.");
+        }
+        user.setPassword(bCryptPasswordEncoder.encode(object.getNewPassword()));
+        user.setUpdatedAt(now());
+        log.info("Password changed by user: {}", user.getUsername());
         userRepository.saveAndFlush(user);
     }
 
@@ -230,19 +276,19 @@ public class UserServiceImpl implements IUserService {
     }
 
     @Override
-    @Async
     @Transactional(propagation = REQUIRED)
-    public void uploadProfilePicture(BufferedImage jpgImage, String fileName, User user) {
-        URI uri = s3Service.uploadFile(
+    public URI uploadProfilePicture(BufferedImage jpgImage, String fileName, User user) {
+        URI uri = imageStorageService.uploadFile(
                 ImageUtils.getInputStream(jpgImage, "JPG"),
                 fileName,
                 "image");
-        if (user.getProfilePictureURL() != null && !Objects.equals(user.getProfilePictureURL(), DEFAULT_PICTURE)) {
+        if (user.getProfilePictureURL() != null && !Objects.equals(user.getProfilePictureURL(), LEGACY_DEFAULT_PICTURE)) {
             deleteProfilePicture(user);
         }
         user.setProfilePictureURL(uri.toString());
         log.info("Profile picture added to user: {}", user.getUsername());
         userRepository.saveAndFlush(user);
+        return uri;
     }
 
     @Override
@@ -253,8 +299,11 @@ public class UserServiceImpl implements IUserService {
             log.error("User profile picture not found, user: {}", user.getUsername());
             throw new ObjectNotFoundException("Você não possui foto de perfil.");
         }
-        String key = urlPicture.substring(urlPicture.length() - 41);
-        s3Service.deletePicture(key);
+        // URL inteira: cada provedor extrai sua chave/public_id dela.
+        // O avatar legado compartilhado não é apagado do storage.
+        if (!Objects.equals(urlPicture, LEGACY_DEFAULT_PICTURE)) {
+            imageStorageService.deletePicture(urlPicture);
+        }
         user.setProfilePictureURL(null);
         log.info("Removing the user's profile picture: {}", user.getUsername());
         userRepository.saveAndFlush(user);
@@ -269,10 +318,15 @@ public class UserServiceImpl implements IUserService {
     // UserDetailsService
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        User user = userRepository.findByUsernameIgnoreCase(username);
+        // O identificador do login pode ser o nome de usuário ou o e-mail.
+        String identifier = username == null ? "" : username.trim();
+        User user = userRepository.findByUsernameIgnoreCase(identifier);
+        if (user == null) {
+            user = userRepository.findByEmailIgnoreCase(identifier);
+        }
         if(user == null){
-            log.error("Username not found: {}", username);
-            throw new UsernameNotFoundException("Username não encontrado: " + username);
+            log.error("Username not found: {}", identifier);
+            throw new UsernameNotFoundException("Username não encontrado: " + identifier);
         }
         return new UserPrincipal(user.getId(), user.getUsername(), user.getPassword(), user.getRoles());
     }

@@ -1,8 +1,10 @@
 package com.myportfy.services.exceptions;
 
-public class DataIntegrityException extends RuntimeException{
+import org.springframework.http.HttpStatus;
+
+public class DataIntegrityException extends DomainException {
 
     public DataIntegrityException(String msg) {
-        super(msg);
+        super(HttpStatus.CONFLICT, "DATA_INTEGRITY", msg);
     }
 }

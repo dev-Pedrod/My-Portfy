@@ -10,7 +10,7 @@ export type Navbar = {
   linkItalic: boolean;
   linkFont: string;
   linkSize: number;
-  logoImg: string;
+  logoImg: string | null;
   logoText: string;
   logoFont: string
   logoBold: boolean

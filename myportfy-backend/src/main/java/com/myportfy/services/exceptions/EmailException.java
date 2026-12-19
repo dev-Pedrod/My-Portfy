@@ -1,8 +1,10 @@
 package com.myportfy.services.exceptions;
 
-public class EmailException extends RuntimeException{
+import org.springframework.http.HttpStatus;
+
+public class EmailException extends DomainException {
 
     public EmailException(String msg) {
-        super(msg);
+        super(HttpStatus.INTERNAL_SERVER_ERROR, "EMAIL_SEND_FAILED", msg);
     }
 }

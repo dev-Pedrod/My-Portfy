@@ -7,15 +7,15 @@ import com.myportfy.domain.enums.Role;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
-import org.hibernate.annotations.Where;
+import org.hibernate.annotations.SQLRestriction;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.util.*;
 
 @Getter @Setter
 @AllArgsConstructor
 @Entity(name = "_user")
-@Where(clause = "disabled_at is null")
+@SQLRestriction("disabled_at is null")
 public class User extends DomainEntity{
 
     @Column(unique = true)

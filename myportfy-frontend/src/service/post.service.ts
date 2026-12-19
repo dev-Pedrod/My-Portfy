@@ -1,73 +1,59 @@
-import {ServiceType} from "../types/serviceType";
-import {api} from "../api/api";
-import {AxiosError} from "axios";
-import {Post, updatePostType, uploadImageType} from "../types/post";
+import { api } from "../api/api";
+import type { Page } from "../types/page";
+import type { Post } from "../types/post";
+import { compressImage } from "../utils/image-compression";
 
-export async function getAll({onError, onSuccess, data}: ServiceType<string>) {
-  return await api
-    .get(`/posts${data}`)
-    .then((response) => {
-      return onSuccess ? onSuccess(response) : response
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      return onError ? onError(err) : err
-    })
+export type GetPostsParams = {
+  /** Termo de busca textual (título/conteúdo/descrição/autor). */
+  search?: string;
+  /** Categoria real do back-end, quando conhecida. */
+  categoryId?: number;
+};
+
+/**
+ * Lista publicações. Busca e categoria vão como query params para a
+ * API filtrar no servidor; se uma versão antiga da API ignorar os
+ * params, o feed ainda filtra no client com os mesmos critérios.
+ */
+export async function getAllPosts(params: GetPostsParams = {}) {
+  const search = params.search?.trim();
+  const response = await api.get<Page<Post>>("/posts", {
+    params: {
+      sort: "createdAt,desc",
+      ...(search ? { search } : {}),
+      ...(params.categoryId !== undefined
+        ? { categoryId: params.categoryId }
+        : {}),
+    },
+  });
+  return response.data;
 }
 
-export async function deletePost({onError, onSuccess, data}: ServiceType<number>) {
-  return await api
-    .delete(`/posts/${data}`)
-    .then((response) => {
-      return onSuccess ? onSuccess(response) : response
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      return onError ? onError(err) : err
-    })
+export async function deletePost(id: number) {
+  return api.delete(`/posts/${id}`);
 }
 
-export async function deletePostImage({onError, onSuccess, data}: ServiceType<number>) {
-  return await api
-    .delete(`/posts/delete-image/${data}`)
-    .then((response) => {
-      return onSuccess ? onSuccess(response) : response
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      return onError ? onError(err) : err
-    })
+export async function deletePostImage(id: number) {
+  return api.delete(`/posts/delete-image/${id}`);
 }
 
-export async function uploadImage({onError, onSuccess, data}: ServiceType<uploadImageType>) {
-  const config = {headers: {"Content-Type": `multipart/form-data;`}};
-  let formData = new FormData();
-  formData.append("file", data.image);
-
-  return await api.post(`/posts/upload-image/${data.id}`, formData, config)
-    .then((response) => {
-      return onSuccess ? onSuccess(response) : response
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      return onError ? onError(err) : err
-    })
+export async function uploadPostImage(id: number, image: File) {
+  // Comprime/redimensiona no cliente antes de subir (foto de celular
+  // de vários MB vira WebP de no máximo 1600px); imagem já otimizada,
+  // GIF animado ou falha de compressão sobem como estão.
+  const compressed = await compressImage(image);
+  const formData = new FormData();
+  formData.append("file", compressed);
+  return api.post(`/posts/upload-image/${id}`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
 }
 
-export async function createPost({onError, onSuccess, data}: ServiceType<Post>) {
-  return await api
-    .post("/posts", data)
-    .then((response) => {
-      return onSuccess ? onSuccess(response) : response
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      return onError ? onError(err) : err
-    })
+export async function createPost(data: Post) {
+  // Contrato: 201 com o id criado no corpo e Location /posts/{id}.
+  return api.post<number>("/posts", data);
 }
 
-export async function update({onError, onSuccess, data}: ServiceType<updatePostType>) {
-  return await api
-    .put(`/posts/${data.id}`, data.post)
-    .then((response) => {
-      return onSuccess ? onSuccess(response) : response
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      return onError ? onError(err) : err
-    })
+export async function updatePost(id: number, data: Post) {
+  return api.put(`/posts/${id}`, data);
 }

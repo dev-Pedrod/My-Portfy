@@ -1,4 +1,4 @@
-import React from "react";
+import { useEffect } from "react";
 
 // icons
 import {IoPersonCircleOutline} from "react-icons/io5";
@@ -10,27 +10,39 @@ import {CgLogOut} from "react-icons/cg";
 import * as Styled from "./styles";
 
 type DropdownProps = {
-  toggle: Function;
+  toggle: () => void;
   isOpen: boolean;
-  logout: Function;
+  logout: () => void;
+  username?: string;
 }
 
-export const Dropdown = ({toggle, isOpen, logout}: DropdownProps) => {
-  document.addEventListener("mouseup", function (e: MouseEvent) {
-    let modal = document.getElementById("dropdown");
-    if (e.target instanceof HTMLElement && modal !== null && !modal.contains(e.target) && isOpen) {
-      toggle();
+export const Dropdown = ({toggle, isOpen, logout, username}: DropdownProps) => {
+  useEffect(() => {
+    if (!isOpen) {
+      return;
     }
-  })
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      const modal = document.getElementById("dropdown");
+      if (
+        event.target instanceof HTMLElement &&
+        modal !== null &&
+        !modal.contains(event.target)
+      ) {
+        toggle();
+      }
+    };
+    document.addEventListener("mouseup", closeOnOutsideClick);
+    return () => document.removeEventListener("mouseup", closeOnOutsideClick);
+  }, [isOpen, toggle]);
 
   return (
-    <Styled.Container isOpen={isOpen} onClick={() => toggle()} id='dropdown'>
+    <Styled.Container $isOpen={isOpen} onClick={() => toggle()} id='dropdown' role="menu" aria-label="Menu do usuário">
       <Styled.DivArrow/>
       <Styled.DivWrap>
-        <Styled.LinkOptions to={"#"}>
+        <Styled.LinkOptions to="/profile" role="menuitem">
           <Styled.DivOptions>
             <Styled.DivIcon>
-              <IoPersonCircleOutline/>
+              <IoPersonCircleOutline aria-hidden="true"/>
             </Styled.DivIcon>
             <Styled.DivText>
               <Styled.P>Perfil</Styled.P>
@@ -38,10 +50,10 @@ export const Dropdown = ({toggle, isOpen, logout}: DropdownProps) => {
           </Styled.DivOptions>
         </Styled.LinkOptions>
 
-        <Styled.LinkOptions to={"#"}>
+        <Styled.LinkOptions to={username ? `/${username}` : "/editor"} role="menuitem">
           <Styled.DivOptions>
             <Styled.DivIcon>
-              <RiFileList2Line/>
+              <RiFileList2Line aria-hidden="true"/>
             </Styled.DivIcon>
             <Styled.DivText>
               <Styled.P>Portfólio</Styled.P>
@@ -49,10 +61,10 @@ export const Dropdown = ({toggle, isOpen, logout}: DropdownProps) => {
           </Styled.DivOptions>
         </Styled.LinkOptions>
 
-        <Styled.LinkOptions to={"#"}>
+        <Styled.LinkOptions to="/settings" role="menuitem">
           <Styled.DivOptions>
             <Styled.DivIcon>
-              <BsGear/>
+              <BsGear aria-hidden="true"/>
             </Styled.DivIcon>
             <Styled.DivText>
               <Styled.P>Configurações</Styled.P>
@@ -60,16 +72,16 @@ export const Dropdown = ({toggle, isOpen, logout}: DropdownProps) => {
           </Styled.DivOptions>
         </Styled.LinkOptions>
 
-        <Styled.LinkOptions to={"#"} onClick={() => logout()}>
+        <Styled.ButtonOptions type="button" role="menuitem" onClick={() => logout()}>
           <Styled.DivOptions>
             <Styled.DivIcon>
-              <CgLogOut/>
+              <CgLogOut aria-hidden="true"/>
             </Styled.DivIcon>
             <Styled.DivText>
               <Styled.P>Sair</Styled.P>
             </Styled.DivText>
           </Styled.DivOptions>
-        </Styled.LinkOptions>
+        </Styled.ButtonOptions>
       </Styled.DivWrap>
     </Styled.Container>
   );

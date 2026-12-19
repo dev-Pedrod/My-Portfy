@@ -1,24 +1,28 @@
 package com.myportfy.utils.validators.user;
 
+import com.myportfy.security.CurrentUserProvider;
+
 import com.myportfy.controllers.exceptions.FieldMessage;
 import com.myportfy.domain.User;
 import com.myportfy.dto.user.UserUpdateDto;
 import com.myportfy.repositories.UserRepository;
-import com.myportfy.services.IUserService;
 import com.myportfy.utils.validators.NameValidator;
-import org.springframework.beans.factory.annotation.Autowired;
 
-import javax.validation.ConstraintValidator;
-import javax.validation.ConstraintValidatorContext;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
 import java.util.ArrayList;
 import java.util.List;
 
 public class UserUpdateValidator implements ConstraintValidator<UserUpdate, UserUpdateDto> {
 
-    @Autowired
-    private UserRepository userRepository;
-    @Autowired
-    private IUserService userService;
+    private final UserRepository userRepository;
+
+    private final CurrentUserProvider currentUser;
+
+    public UserUpdateValidator(UserRepository userRepository, CurrentUserProvider currentUser) {
+        this.currentUser = currentUser;
+        this.userRepository = userRepository;
+    }
 
     @Override
     public void initialize(UserUpdate constraintAnnotation) {
@@ -31,7 +35,7 @@ public class UserUpdateValidator implements ConstraintValidator<UserUpdate, User
         List<FieldMessage> fieldMessages = new ArrayList<>();
 
         User userAux = userRepository.findByEmailIgnoreCase(object.getEmail());
-        if (userAux != null && !userService.currentUserLoggedIn().getId().equals(userAux.getId()) ) {
+        if (userAux != null && !currentUser.id().equals(userAux.getId()) ) {
             fieldMessages.add(new FieldMessage("email", "Este e-mail já esta em uso."));
         }
 

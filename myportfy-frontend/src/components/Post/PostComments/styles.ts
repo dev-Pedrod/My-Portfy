@@ -1,0 +1,230 @@
+import styled, { css } from "styled-components";
+
+export const Section = styled.section`
+  ${({ theme }) => css`
+    border-top: 0.1rem solid ${theme.colors.border};
+    padding: 1.6rem 2rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    min-width: 0;
+  `}
+`;
+export const Form = styled.form`
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+`;
+export const Textarea = styled.textarea`
+  ${({ theme }) => css`
+    flex: 1 1 20rem;
+    min-width: 0;
+    min-height: 4.4rem;
+    padding: 1rem 1.2rem;
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 1.2rem;
+    font-family: ${theme.font.family.body};
+    font-size: 1.45rem;
+    color: ${theme.colors.navy};
+    background: ${theme.colors.surface};
+    resize: vertical;
+    &:focus { outline: 0.2rem solid ${theme.colors.focusRing}; outline-offset: 0.1rem; }
+  `}
+`;
+export const Primary = styled.button`
+  ${({ theme }) => css`
+    min-height: 4.4rem;
+    padding: 0 1.6rem;
+    border: none;
+    border-radius: ${theme.radii.pill};
+    background: ${theme.colors.mintStrong};
+    color: ${theme.colors.navy};
+    font-family: ${theme.font.family.heading};
+    font-weight: ${theme.font.weight.bold};
+    font-size: 1.4rem;
+    cursor: pointer;
+    &:disabled { opacity: 0.55; cursor: default; }
+  `}
+`;
+export const Ghost = styled.button`
+  ${({ theme }) => css`
+    min-height: 3.2rem;
+    padding: 0 0.8rem;
+    border: none;
+    border-radius: ${theme.radii.pill};
+    background: transparent;
+    color: ${theme.colors.mintDark};
+    font-size: 1.35rem;
+    font-weight: ${theme.font.weight.bold};
+    cursor: pointer;
+    &:hover { background: ${theme.colors.mintSoft}; }
+  `}
+`;
+export const CommentItem = styled.div`
+  display: flex;
+  gap: 0.8rem;
+  min-width: 0;
+`;
+export const AvatarColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 0 auto;
+`;
+export const Avatar = styled.img<{ $small?: boolean }>`
+  ${({ theme, $small }) => css`
+    width: ${$small ? "3.2rem" : "4rem"};
+    height: ${$small ? "3.2rem" : "4rem"};
+    border-radius: 50%;
+    object-fit: cover;
+    background: ${theme.colors.mintSoft};
+    flex: 0 0 auto;
+  `}
+`;
+export const ThreadLine = styled.span`
+  ${({ theme }) => css`
+    flex: 1;
+    width: 0.2rem;
+    min-height: 1.2rem;
+    margin-top: 0.4rem;
+    border-radius: ${theme.radii.pill};
+    background: ${theme.colors.border};
+  `}
+`;
+export const CommentMain = styled.div`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+`;
+export const Bubble = styled.div`
+  ${({ theme }) => css`
+    padding: 0.8rem 1.2rem;
+    border-radius: 0 1.2rem 1.2rem 1.2rem;
+    background: ${theme.colors.background};
+    min-width: 0;
+    overflow-wrap: anywhere;
+    align-self: flex-start;
+    max-width: 100%;
+  `}
+`;
+export const Replies = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 0.8rem;
+  margin-left: -2rem;
+  padding-left: 2rem;
+  min-width: 0;
+`;
+export const Author = styled.p`
+  ${({ theme }) => css`
+    font-family: ${theme.font.family.heading};
+    font-size: 1.4rem;
+    font-weight: ${theme.font.weight.bold};
+    color: ${theme.colors.navy};
+    span { color: ${theme.colors.textMuted}; font-weight: 400; font-size: 1.25rem; }
+  `}
+`;
+export const Body = styled.p`
+  ${({ theme }) => css`
+    margin-top: 0.4rem;
+    font-size: 1.45rem;
+    line-height: 1.5;
+    color: ${theme.colors.text};
+    white-space: pre-line;
+    word-break: break-word;
+  `}
+`;
+export const Actions = styled.div`
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+`;
+export const Message = styled.p`
+  ${({ theme }) => css`
+    font-size: 1.4rem;
+    color: ${theme.colors.textMuted};
+  `}
+`;
+
+export const CommentImage = styled.img`
+  /* Tamanho de exibição do comentário: nunca estoura o card/feed. */
+  max-width: min(100%, 36rem);
+  width: auto;
+  height: auto;
+  max-height: 32rem;
+  margin-top: 0.8rem;
+  border-radius: 1.2rem;
+  object-fit: contain;
+  display: block;
+`;
+
+export const AttachmentPreview = styled.div`
+  ${({ theme }) => css`
+    position: relative;
+    flex: 1 1 100%;
+    max-width: min(100%, 36rem);
+    min-width: 0;
+    img {
+      display: block;
+      max-width: 100%;
+      width: auto;
+      height: auto;
+      max-height: 24rem;
+      border-radius: 1.2rem;
+      object-fit: contain;
+      border: 0.1rem solid ${theme.colors.border};
+    }
+    span {
+      display: block;
+      margin-top: 0.4rem;
+      font-size: 1.25rem;
+      color: ${theme.colors.textMuted};
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  `}
+`;
+
+export const RemoveAttachment = styled.button`
+  ${({ theme }) => css`
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    width: 3.2rem;
+    height: 3.2rem;
+    border: none;
+    border-radius: 50%;
+    background: ${theme.colors.navy};
+    color: #ffffff;
+    font-size: 1.6rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    &:hover { background: ${theme.colors.mintDark}; }
+  `}
+`;
+
+export const FileLabel = styled.label`
+  ${({ theme }) => css`
+    display: inline-flex;
+    width: 4.4rem;
+    height: 4.4rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1.8rem;
+    &:hover { background: ${theme.colors.mintSoft}; }
+    input { display: none; }
+  `}
+`;

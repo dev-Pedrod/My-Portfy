@@ -1,4 +1,4 @@
-import React, {useContext} from 'react'
+import { useContext } from 'react';
 
 // styles
 import * as Styled from "./styles";
@@ -9,10 +9,11 @@ import { PostModal } from '../PostModal';
 
 // context
 import {AuthContext} from "../../../contexts/auth";
+import { resolveAvatarUrl } from "../../../utils/avatar";
 
 type PostInputProps = {
-  toggle: Function;
-  showForm: Boolean;
+  toggle: () => void;
+  showForm: boolean;
 }
 
 export const PostInputComponent = ({toggle, showForm}: PostInputProps) => {
@@ -20,7 +21,7 @@ export const PostInputComponent = ({toggle, showForm}: PostInputProps) => {
   return (
       <Styled.Container>
       <Styled.DivInput>
-        <Styled.AuthorImage src={user&& user.profilePictureURL}/>
+        <Styled.AuthorImage src={resolveAvatarUrl(user)} alt=""/>
         <Styled.InputButton onClick={() => toggle()}>
           <TextComponent>Criar publicação</TextComponent>
         </Styled.InputButton>

@@ -1,5 +1,7 @@
 package com.myportfy.services.serviceImpl;
 
+import com.myportfy.mappers.CategoryMapper;
+
 import com.myportfy.domain.Category;
 import com.myportfy.dto.category.CategoryDto;
 import com.myportfy.repositories.CategoryRepository;
@@ -7,8 +9,6 @@ import com.myportfy.services.ICategoryService;
 import com.myportfy.services.exceptions.DataIntegrityException;
 import com.myportfy.services.exceptions.ObjectNotFoundException;
 import lombok.extern.slf4j.Slf4j;
-import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -26,22 +26,19 @@ public class CategoryServiceImpl implements ICategoryService {
     private final String CATEGORY_NOT_FOUND_MESSAGE = "Nenhuma categoria encontrada... 😥";
     private final String DATA_INTEGRITY_MESSAGE = "Não é possível deletar categorias que possuem posts.";
 
-    @Autowired
-    private CategoryRepository categoryRepository;
-    @Autowired
-    private ModelMapper modelMapper;
+    private final CategoryRepository categoryRepository;
+
+    public CategoryServiceImpl(CategoryRepository categoryRepository) {
+        this.categoryRepository = categoryRepository;
+    }
 
     @Override
     @Transactional(readOnly = true)
     public Page<CategoryDto> findAll(Pageable pageable) {
         log.info("Returning all categories");
-        return categoryRepository.findAll(pageable).map(x -> modelMapper.map(x, CategoryDto.class));
+        return categoryRepository.findAll(pageable).map(CategoryMapper::toDto);
     }
 
-    @Override
-    public Page<?> findAllGeneric(Pageable pageable) {
-        return null;
-    }
 
 
     @Override
@@ -57,15 +54,14 @@ public class CategoryServiceImpl implements ICategoryService {
 
     @Override
     @Transactional
-    public void create(Category object) {
+    public boolean create(Category object) {
         object.setId(null);
         object.setCreatedAt(now());
         log.info("New category created: {}", object.getName());
         categoryRepository.saveAndFlush(object);
+        return true;
     }
 
-    @Override
-    public void create(Category object, Object arg) {}
 
     @Override
     @Transactional
@@ -78,10 +74,6 @@ public class CategoryServiceImpl implements ICategoryService {
         return categoryRepository.saveAndFlush(updateObject);
     }
 
-    @Override
-    public Category update(Category object, Object arg) {
-        return null;
-    }
 
     @Override
     @Transactional
@@ -111,6 +103,20 @@ public class CategoryServiceImpl implements ICategoryService {
     public List<Category> findAllById(List<Long> categoriesIds) {
         log.info("Fetching all categories by ids: {}", categoriesIds);
         return categoryRepository.findAllById(categoriesIds);
+    }
+
+    public static final String BASE_CATEGORY_NAME = "Geral";
+
+    @Override
+    @Transactional
+    public Category findOrCreateBaseCategory() {
+        return categoryRepository.findFirstByNameIgnoreCase(BASE_CATEGORY_NAME)
+                .orElseGet(() -> {
+                    log.info("Base category not found, creating '{}'", BASE_CATEGORY_NAME);
+                    Category base = new Category(BASE_CATEGORY_NAME);
+                    base.setCreatedAt(now());
+                    return categoryRepository.saveAndFlush(base);
+                });
     }
 
     @Override

@@ -23,4 +23,8 @@ public class PostGetDto extends DtoDomain {
     private String ImageURL;
     private UserGetDto author;
     private List<CategoryDto> categories = new ArrayList<>();
+    private int reactionCount;
+    private boolean reactedByMe;
+    private String myReactionType;
+    private int commentCount;
 }

@@ -1,4 +1,3 @@
-import React from 'react';
 
 // styles
 import * as Styled from "./styles";
@@ -8,13 +7,13 @@ import {TextComponent} from "../../../../components/TextComponent";
 
 type SectionEditProps = {
   isOpen: boolean,
-  toggle: Function
+  toggle: () => void
 }
 
 export const SectionEdit = ({isOpen, toggle}: SectionEditProps) => {
 
   return (
-    <Styled.Container isOpen={isOpen}>
+    <Styled.Container $isOpen={isOpen}>
       <Styled.Header>
         <TextComponent>Editar seção</TextComponent>
         <Styled.HeaderBtnIcon onClick={() => toggle()}>

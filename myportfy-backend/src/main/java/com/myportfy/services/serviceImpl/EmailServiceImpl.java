@@ -1,5 +1,7 @@
 package com.myportfy.services.serviceImpl;
 
+import com.myportfy.mappers.EmailMapper;
+
 import com.myportfy.domain.ConfirmationToken;
 import com.myportfy.domain.Email;
 import com.myportfy.domain.User;
@@ -8,22 +10,21 @@ import com.myportfy.repositories.EmailRepository;
 import com.myportfy.services.IConfirmationTokenService;
 import com.myportfy.services.IEmailService;
 import com.myportfy.services.IUserService;
+import com.myportfy.services.email.EmailMessage;
+import com.myportfy.services.email.EmailProvider;
 import com.myportfy.services.exceptions.AuthorizationException;
 import com.myportfy.services.exceptions.EmailException;
 import com.myportfy.services.exceptions.ObjectNotFoundException;
 import lombok.extern.slf4j.Slf4j;
-import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
+import com.myportfy.config.properties.AppProperties;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.mail.internet.MimeMessage;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -40,29 +41,43 @@ public class EmailServiceImpl implements IEmailService {
     private final String AUTHORIZATION_EXCEPTION_MESSAGE = "Você precisa confirmar sua conta para enviar emails!";
     private final String EMAIL_EXCEPTION_MESSAGE = "Houve um erro ao tentar enviar este email... 😥";
 
-    @Autowired
-    private EmailRepository emailRepository;
-    @Autowired
-    private JavaMailSender emailSender;
-    @Autowired
-    private IUserService userService;
-    @Autowired
-    private IConfirmationTokenService tokenService;
-    @Autowired
-    private ModelMapper modelMapper;
+    private final EmailRepository emailRepository;
+    private final IUserService userService;
+    private final IConfirmationTokenService tokenService;
 
-    @Value("${BaseURL}/users/confirm-account?token=")
-    private String URL_CONFIRM_ACCOUNT;
-    @Value("${BaseURL}/users/reactivate-user?token=")
-    private String URL_REACTIVATE_ACCOUNT;
-    @Value("${FrontBaseURL}/reset-password/")
-    private String URL_RESET_PASSWORD;
+    /**
+     * Provedores de entrega registrados como beans, ordenados por
+     * prioridade (hoje Brevo, Resend, SMTP). Adicionar um provedor
+     * novo não toca nesta classe: basta o novo @Component implementar
+     * EmailProvider. Ver docs/architecture.md.
+     */
+    private final List<EmailProvider> providers;
+    private final String urlConfirmAccount;
+    private final String urlReactivateAccount;
+    private final String urlResetPassword;
+
+    public EmailServiceImpl(EmailRepository emailRepository,
+                            IUserService userService,
+                            IConfirmationTokenService tokenService,
+                            List<EmailProvider> providers,
+                            AppProperties appProperties) {
+        this.emailRepository = emailRepository;
+        this.userService = userService;
+        this.tokenService = tokenService;
+        this.providers = providers.stream()
+                .sorted(Comparator.comparingInt(EmailProvider::priority))
+                .toList();
+        this.urlConfirmAccount = appProperties.baseUrl() + "/users/confirm-account?token=";
+        this.urlReactivateAccount = appProperties.baseUrl() + "/users/reactivate-user?token=";
+        this.urlResetPassword = appProperties.frontBaseUrl() + "/reset-password/";
+    }
+
 
     @Override
     @Transactional(readOnly = true)
     public Page<EmailDto> findAll(Pageable pageable) {
         log.info("Fetching all emails");
-        return emailRepository.findAll(pageable).map(x -> modelMapper.map(x, EmailDto.class));
+        return emailRepository.findAll(pageable).map(EmailMapper::toDto);
     }
 
     @Override
@@ -89,16 +104,9 @@ public class EmailServiceImpl implements IEmailService {
         userService.findByEmailIgnoreCase(object.getEmailTo());
 
         try {
-            MimeMessage mimeMessage = emailSender.createMimeMessage();
-            MimeMessageHelper mail = new MimeMessageHelper(mimeMessage, "utf-8");
-
-            mail.setFrom(object.getEmailFrom());
-            mail.setTo(object.getEmailTo());
-            mail.setSubject(object.getSubject());
-            mail.setText("<h1>Você recebeu um email de: "+object.getEmailFrom()+"</h1>" + object.getContent(),true);
-
             log.info("Sending email from {} to: {}", object.getEmailFrom(), object.getEmailTo());
-            emailSender.send(mimeMessage);
+            deliver(object.getEmailFrom(), object.getEmailTo(), object.getSubject(),
+                    "<h1>Você recebeu um email de: "+object.getEmailFrom()+"</h1>" + object.getContent());
             object.setStatusEmail(SENT);
 
         } catch (Exception e) {
@@ -110,8 +118,12 @@ public class EmailServiceImpl implements IEmailService {
         }
     }
 
+    /**
+     * Síncrono de propósito (sem @Async): quem chama no cadastro precisa
+     * saber se o envio falhou para responder com honestidade
+     * (emailConfirmationSent). O custo é o cadastro esperar o provedor.
+     */
     @Override
-    @Async
     public synchronized void sendAccountConfirmation(User user) {
         String token = UUID.randomUUID().toString();
         tokenService.create(new ConfirmationToken(token, now().plusMinutes(20), user));
@@ -119,7 +131,7 @@ public class EmailServiceImpl implements IEmailService {
         sendSystemEmail(new Email(
                 user.getEmail(),
                 "Confirmação de conta",
-                buildEmailConfirmAccount(user.getUsername(),URL_CONFIRM_ACCOUNT + token )));
+                buildEmailConfirmAccount(user.getUsername(),urlConfirmAccount + token )));
     }
 
     @Override
@@ -144,7 +156,7 @@ public class EmailServiceImpl implements IEmailService {
         sendSystemEmail(new Email(
                 user.getEmail(),
                 "Recuperar conta",
-                buildEmailResetPassword(user.getUsername(), URL_RESET_PASSWORD + token)));
+                buildEmailResetPassword(user.getUsername(), urlResetPassword + token)));
     }
 
     @Override
@@ -152,14 +164,9 @@ public class EmailServiceImpl implements IEmailService {
     public void sendSystemEmail(Email email) {
         userService.findByEmailIgnoreCase(email.getEmailTo());
         try {
-            MimeMessage mimeMessage = emailSender.createMimeMessage();
-            MimeMessageHelper mail = new MimeMessageHelper(mimeMessage, "utf-8");
-            mail.setTo(email.getEmailTo());
-            mail.setSubject(email.getSubject());
-            mail.setText(email.getContent(), true);
-            emailSender.send(mimeMessage);
+            deliver(null, email.getEmailTo(), email.getSubject(), email.getContent());
         } catch (Exception e) {
-            log.error("Failed to send system email", e);
+            log.error("Failed to send system email to {}", email.getEmailTo(), e);
             throw new EmailException(EMAIL_EXCEPTION_MESSAGE);
         }
     }
@@ -168,15 +175,10 @@ public class EmailServiceImpl implements IEmailService {
     @Async
     public void sendSystemEmailUserDisabled(Email email) {
         try {
-            MimeMessage mimeMessage = emailSender.createMimeMessage();
-            MimeMessageHelper mail = new MimeMessageHelper(mimeMessage, "utf-8");
-            mail.setTo(email.getEmailTo());
-            mail.setSubject(email.getSubject());
-            mail.setText(email.getContent(), true);
-            emailSender.send(mimeMessage);
+            deliver(null, email.getEmailTo(), email.getSubject(), email.getContent());
             log.info("Sending email to deactivated user: {}", email.getEmailTo());
         } catch (Exception e) {
-            log.error("Failed to send system email", e);
+            log.error("Failed to send system email to {}", email.getEmailTo(), e);
             throw new EmailException("Falha ao enviar email");
         }
     }
@@ -190,6 +192,49 @@ public class EmailServiceImpl implements IEmailService {
         sendSystemEmailUserDisabled(new Email(
                 email,
                 "Reative sua conta",
-                buildEmailReactivateUser(URL_REACTIVATE_ACCOUNT + token)));
+                buildEmailReactivateUser(urlReactivateAccount + token)));
     }
+
+    @Override
+    public void sendNotificationDigest(User user, java.util.List<String> lines) {
+        StringBuilder html = new StringBuilder("<p>Você tem notificações não vistas no My-Portfy:</p><ul>");
+        for (String line : lines) {
+            html.append("<li>").append(line.replace("<", "&lt;")).append("</li>");
+        }
+        html.append("</ul><p>Entre no site para ver tudo.</p>");
+        try {
+            deliver(null, user.getEmail(), "Suas notificações no My-Portfy", html.toString());
+        } catch (Exception e) {
+            log.error("Failed to send notification digest to {}", user.getEmail(), e);
+            throw new EmailException(EMAIL_EXCEPTION_MESSAGE);
+        }
+    }
+
+    @Override
+    public boolean canDeliverToAnyRecipient() {
+        // Quem decide é o provedor que entregaria: se ele só entrega
+        // ao dono da conta (domínio de teste) ou não tem remetente
+        // válido, o cadastro não pode prometer o e-mail.
+        return activeProvider()
+                .map(EmailProvider::canDeliverToAnyRecipient)
+                .orElse(false);
+    }
+
+    /**
+     * Entrega pelo primeiro provedor configurado, na ordem de
+     * prioridade (hoje Brevo > Resend > SMTP).
+     */
+    private void deliver(String from, String to, String subject, String html) throws Exception {
+        EmailProvider provider = activeProvider()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Nenhum provedor de e-mail configurado"));
+        provider.send(new EmailMessage(from, to, subject, html));
+    }
+
+    private Optional<EmailProvider> activeProvider() {
+        return providers.stream()
+                .filter(EmailProvider::isConfigured)
+                .findFirst();
+    }
+
 }

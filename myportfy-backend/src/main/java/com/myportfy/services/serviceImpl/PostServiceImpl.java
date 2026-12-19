@@ -1,25 +1,30 @@
 package com.myportfy.services.serviceImpl;
 
+import com.myportfy.mappers.PostMapper;
+
+import com.myportfy.security.CurrentUserProvider;
+
 import com.myportfy.domain.Category;
 import com.myportfy.domain.Post;
 import com.myportfy.domain.User;
 import com.myportfy.dto.UserPrincipal;
 import com.myportfy.dto.post.PostGetDto;
+import com.myportfy.domain.enums.ReactionType;
+import com.myportfy.repositories.PostReactionRepository;
 import com.myportfy.repositories.PostRepository;
 import com.myportfy.services.ICategoryService;
 import com.myportfy.services.IPostService;
-import com.myportfy.services.IS3Service;
+import com.myportfy.services.IImageStorageService;
 import com.myportfy.services.IUserService;
 import com.myportfy.services.exceptions.AuthorizationException;
+import com.myportfy.services.exceptions.EmailNotConfirmedException;
 import com.myportfy.services.exceptions.ObjectNotFoundException;
 import com.myportfy.utils.FillNullProperty;
 import com.myportfy.utils.image.ImageUtils;
 import lombok.extern.slf4j.Slf4j;
-import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.scheduling.annotation.Async;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,34 +45,114 @@ import static java.time.LocalDateTime.now;
 public class PostServiceImpl implements IPostService {
 
     private final String POST_NOT_FOUND_MESSAGE = "Nenhuma postagem encontrada... 😥";
-    private final String CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você precisa confirmar seu e-mail para fazer postagens...";
+    private final String CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você precisa confirmar seu e-mail para fazer postagens.";
     private final String DELETE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você não pode deletar a postagem de outras pessoas... 🤨";
     private final String UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você não pode alterar a postagem de outras pessoas... 🤨";
 
-    @Autowired
-    private PostRepository postRepository;
-    @Autowired
-    private IUserService userService;
-    @Autowired
-    private ICategoryService categoryService;
-    @Autowired
-    private IS3Service s3Service;
-    @Autowired
-    private ModelMapper modelMapper;
+    private final PostRepository postRepository;
+    private final PostReactionRepository postReactionRepository;
+    private final IUserService userService;
+    private final ICategoryService categoryService;
+    private final IImageStorageService imageStorageService;
+
+    private final CurrentUserProvider currentUser;
+
+    public PostServiceImpl(PostRepository postRepository, PostReactionRepository postReactionRepository, IUserService userService, ICategoryService categoryService, IImageStorageService imageStorageService, CurrentUserProvider currentUser) {
+        this.currentUser = currentUser;
+        this.postRepository = postRepository;
+        this.postReactionRepository = postReactionRepository;
+        this.userService = userService;
+        this.categoryService = categoryService;
+        this.imageStorageService = imageStorageService;
+    }
 
     @Override
     @Transactional(readOnly = true)
     public Page<PostGetDto> findAll(Pageable pageable) {
-        log.info("Fetching all posts");
-        Page<Post> posts = postRepository.findAll(pageable);
-        postRepository.findAllPosts(posts.stream().collect(Collectors.toList()));
-        return posts.map(x -> modelMapper.map(x, PostGetDto.class));
+        return findAll(pageable, null, null, null);
     }
 
     @Override
-    public Page<?> findAllGeneric(Pageable pageable) {
-        return null;
+    @Transactional(readOnly = true)
+    public Page<PostGetDto> findAll(Pageable pageable, String search, Long categoryId, String categoryName) {
+        log.info("Fetching posts (search={}, categoryId={}, category={})", search, categoryId, categoryName);
+        Page<Post> posts = postRepository.findAll(
+                feedSpecification(normalizeSearch(search), categoryId,
+                        normalizeCategoryName(categoryName)), pageable);
+        if (!posts.isEmpty()) {
+            // Inicializa as categorias da página (evita N+1/lazy fora da tx).
+            postRepository.findAllPosts(posts.stream().collect(Collectors.toList()));
+        }
+        // reactedByMe da página inteira em 1 query indexada (sem N+1).
+        java.util.Map<Long, ReactionType> myReactions = java.util.Map.of();
+        if (currentUser.id() != null && !posts.isEmpty()) {
+            myReactions = postReactionRepository.findMyReactions(
+                    currentUser.id(),
+                    posts.stream().map(Post::getId).collect(Collectors.toList()))
+                    .stream().collect(Collectors.toMap(
+                            row -> (Long) row[0], row -> (ReactionType) row[1]));
+        }
+        java.util.Map<Long, ReactionType> mine = myReactions;
+        return posts.map(post -> {
+            PostGetDto dto = PostMapper.toDto(post);
+            ReactionType type = mine.get(post.getId());
+            dto.setReactedByMe(type != null);
+            dto.setMyReactionType(type == null ? null : type.name());
+            return dto;
+        });
     }
+
+    /**
+     * Filtros do feed montados dinamicamente: predicados só entram na
+     * consulta quando o filtro está ativo. Isso evita parâmetros nulos
+     * em JPQL (frágeis no PostgreSQL) e JOIN/DISTINCT desnecessários na
+     * listagem sem categoria.
+     */
+    private Specification<Post> feedSpecification(String search, Long categoryId,
+                                                  String categoryName) {
+        return (root, query, criteriaBuilder) -> {
+            List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
+            if (search != null) {
+                String pattern = "%" + search + "%";
+                predicates.add(criteriaBuilder.or(
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("title")), pattern, '\\'),
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("content")), pattern, '\\'),
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("description")), pattern, '\\')));
+            }
+            if (categoryId != null || categoryName != null) {
+                var category = root.join("categories");
+                query.distinct(true);
+                if (categoryId != null) {
+                    predicates.add(criteriaBuilder.equal(category.get("id"), categoryId));
+                }
+                if (categoryName != null) {
+                    predicates.add(criteriaBuilder.equal(
+                            criteriaBuilder.lower(category.get("name")), categoryName));
+                }
+            }
+            return criteriaBuilder.and(predicates.toArray(
+                    jakarta.persistence.criteria.Predicate[]::new));
+        };
+    }
+
+    /** Termo em minúsculas e com curingas do LIKE escapados; vazio vira nulo. */
+    private String normalizeSearch(String search) {
+        if (search == null || search.isBlank()) {
+            return null;
+        }
+        return search.trim().toLowerCase()
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+    }
+
+    private String normalizeCategoryName(String categoryName) {
+        if (categoryName == null || categoryName.isBlank()) {
+            return null;
+        }
+        return categoryName.trim().toLowerCase();
+    }
+
 
     @Override
     @Transactional(readOnly = true)
@@ -80,18 +165,25 @@ public class PostServiceImpl implements IPostService {
         });
     }
 
+
     @Override
-    public void create(Post object) {
+    @Transactional(readOnly = true)
+    public boolean reactedByMe(Long postId) {
+        return currentUser.id() != null && postReactionRepository
+                .findByPostIdAndUserId(postId, currentUser.id()).isPresent();
     }
 
     @Override
-    public void create(Post object, Object arg) {
-        addCategoriesToPost(object, arg);
+    @Transactional
+    public void create(Post object, Set<Long> categoriesId) {
+        addCategoriesToPost(object, categoriesId, true);
 
-        User author = userService.findById(userService.currentUserLoggedIn().getId());
-        if (!author.getIsEmailEnabled()) {
-            log.error("Authorization exception for user {} on create post", author.getUsername());
-            throw new AuthorizationException(CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
+        User author = userService.findById(currentUser.id());
+        if (!Boolean.TRUE.equals(author.getIsEmailEnabled())) {
+            log.error("Email not confirmed for user {} on create post", author.getUsername());
+            // 403 com code EMAIL_NOT_CONFIRMED: o front mantém a sessão e
+            // oferece o reenvio, sem confundir com sessão inválida.
+            throw new EmailNotConfirmedException(CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
         clearProps(object);
 
@@ -102,33 +194,36 @@ public class PostServiceImpl implements IPostService {
         log.info("New post by {} created. id: {}", author.getUsername(), object.getId());
     }
 
-    @Override
-    @Transactional
-    public Post update(Post object) {
-        return null;
-    }
 
     @Override
-    public Post update(Post object, Object arg) {
+    @Transactional
+    public Post update(Post object, Set<Long> categoriesId) {
         Post updateObject = findById(object.getId());
         LocalDateTime createAt = updateObject.getCreatedAt();
 
-        clearProps(object);
-        addCategoriesToPost(object, arg);
-
-        if (object.getCategories().isEmpty()) {
-            object.setCategories(updateObject.getCategories());
-        }
-
-        FillNullProperty.copyNonNullProperties(object, updateObject);
-
-        UserPrincipal user = userService.currentUserLoggedIn();
+        // Checagem de autoria antes de qualquer mutacao da entidade.
+        UserPrincipal user = currentUser.principal();
         if (!user.hasRole(ADMIN) && !updateObject.getAuthor().getId().equals(user.getId())) {
             log.error("Authorization exception for user {} on update post", user.getUsername());
             throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
 
+        clearProps(object);
+        addCategoriesToPost(object, categoriesId, false);
+
+        if (object.getCategories().isEmpty()) {
+            object.setCategories(updateObject.getCategories());
+        }
+
+        int reactionCount = updateObject.getReactionCount();
+        int commentCount = updateObject.getCommentCount();
+        FillNullProperty.copyNonNullProperties(object, updateObject);
+        updateObject.setReactionCount(reactionCount);
+        updateObject.setCommentCount(commentCount);
+
         updateObject.setCreatedAt(createAt);
+        // Contadores são mantidos pelas features de interação, nunca pelo update do post.
+        // (FillNullProperty copia primitivos do DTO; restaurar os valores reais.)
         updateObject.setUpdatedAt(now());
         log.info("Post {} updated by {}", updateObject.getId(), user.getUsername());
         return postRepository.save(updateObject);
@@ -138,7 +233,7 @@ public class PostServiceImpl implements IPostService {
     @Transactional
     public void delete(Long id) {
         Post post = findById(id);
-        UserPrincipal user = userService.currentUserLoggedIn();
+        UserPrincipal user = currentUser.principal();
         if (!user.hasRole(ADMIN) && !post.getAuthor().getId().equals(user.getId())) {
             log.error("Authorization exception for user {} on delete post", user.getUsername());
             throw new AuthorizationException(DELETE_AUTHORIZARTION_EXCEPTION_MESSAGE);
@@ -187,14 +282,13 @@ public class PostServiceImpl implements IPostService {
     }
 
     @Override
-    @Async
     @Transactional
-    public void uploadImage(BufferedImage image, Post post, String fileName, Long userLoggedInId) {
+    public URI uploadImage(BufferedImage image, Post post, String fileName, Long userLoggedInId) {
         if (!post.getAuthor().getId().equals(userLoggedInId)) {
             log.error("Authorization exception for user {} on delete post", userLoggedInId);
             throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
-        URI uri = s3Service.uploadFile(
+        URI uri = imageStorageService.uploadFile(
                 ImageUtils.getInputStream(image, "jpg"),
                 fileName,
                 "image");
@@ -205,6 +299,7 @@ public class PostServiceImpl implements IPostService {
         post.setImageURL(uri.toString());
         postRepository.saveAndFlush(post);
         log.info("Image added to post: {}", post.getId());
+        return uri;
     }
 
     @Override
@@ -217,8 +312,9 @@ public class PostServiceImpl implements IPostService {
             throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
 
-        String imageUrl = post.getImageURL();
-        s3Service.deletePicture(imageUrl.substring(imageUrl.length() - 41));
+        // URL inteira: cada provedor extrai sua chave/public_id dela
+        // (o antigo substring dos últimos 41 chars só servia pro S3).
+        imageStorageService.deletePicture(post.getImageURL());
         post.setImageURL(null);
         postRepository.saveAndFlush(post);
         log.info("Image deleted from post: {}", post.getId());
@@ -240,14 +336,22 @@ public class PostServiceImpl implements IPostService {
         object.setTitle(cleanTitle);
     }
 
-    private void addCategoriesToPost(Post object, Object args) {
-        List<Category> categories = categoryService.findAllById(new ArrayList<>((Set<Long>) args));
+    /**
+     * Resolve as categorias do post. Ids inexistentes sao ignorados
+     * (findAllById so retorna os que existem). Sem nenhuma categoria valida:
+     * na criacao usa a categoria base ("Geral", criada se nao existir) para
+     * nunca bloquear o post; na edicao deixa vazio para manter as atuais.
+     */
+    private void addCategoriesToPost(Post object, Set<Long> categoriesId, boolean fallbackToBase) {
+        Set<Long> ids = categoriesId == null ? Set.of() : categoriesId;
+        List<Category> categories = ids.isEmpty()
+                ? List.of()
+                : categoryService.findAllById(new ArrayList<>(ids));
         if (!categories.isEmpty()) {
             object.getCategories().addAll(categories);
-        } else {
-            // Add base category
-            log.info("No category found, adding base category to post: {}", object.getId());
-            object.getCategories().add(categoryService.findById(1L));
+        } else if (fallbackToBase) {
+            log.info("No valid category, adding base category to post");
+            object.getCategories().add(categoryService.findOrCreateBaseCategory());
         }
     }
 }

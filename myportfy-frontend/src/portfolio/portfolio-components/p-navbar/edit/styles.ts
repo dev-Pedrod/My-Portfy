@@ -99,7 +99,8 @@ export const DivProps = styled.div`
 `;
 
 export const ColorPicker = styled.div`
-  ${({ theme, color }) => css`
+  ${({ theme }) => css`
+    align-items: flex-start;
     display: flex;
     max-width: 20rem;
     height: 30.5rem;
@@ -115,18 +116,18 @@ export const ColorPicker = styled.div`
 `;
 
 export const ColorDiv = styled.div`
-  ${({ theme, color }) => css`
+  ${() => css`
     width: 1.8rem;
     height: 1.8rem;
   `}
 `;
 
-export const Color = styled.div`
-  ${({ theme, color }) => css`
+export const Color = styled.div<{ $color?: string }>`
+  ${({ theme, $color }) => css`
     display: flex;
     width: 1.8rem;
     height: 1.8rem;
-    background-color: ${color};
+    background-color: ${$color};
     border: .1rem solid ${theme.colors.Gray};
     border-radius: .2rem;
   `}
@@ -155,27 +156,41 @@ export const CheckboxDiv = styled.div`
   `}
 `;
 
-export const Inputs = styled.input<{widthAuto?: boolean}>`
-  ${({ theme, widthAuto }) => css`
+export const Inputs = styled.input<{$widthAuto?: boolean}>`
+  ${({ theme, $widthAuto }) => css`
     outline: none;
     display: flex;
     border: none;
     font-size: ${theme.font.sizes.small};
     color: ${theme.colors.darkGray};
-    width: ${widthAuto? 'auto' : '100%'};
+    width: ${$widthAuto? 'auto' : '100%'};
     height: auto;
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      border: none;
+      box-shadow: none;
+    }
   `}
 `;
 
-export const Select = styled.select<{widthAuto: boolean}>`
-  ${({ theme, widthAuto }) => css`
+export const Select = styled.select<{$widthAuto?: boolean}>`
+  ${({ theme, $widthAuto }) => css`
     outline: none;
     display: flex;
     border: none;
     font-size: ${theme.font.sizes.xsmall};
     color: ${theme.colors.darkGray};
-    width: ${widthAuto? 'auto' : '100%'};
+    width: ${$widthAuto? 'auto' : '100%'};
     height: auto;
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      border: none;
+      box-shadow: none;
+    }
   `}
 `;
 
@@ -204,27 +219,35 @@ export const InputButton = styled.button`
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    background: ${theme.colors.mediumGray};
+    background: ${theme.colors.mint};
+    color: ${theme.colors.navy};
+    font-family: ${theme.font.family.heading};
     font-size: ${theme.font.sizes.xsmall};
     height: 100%;
     padding: .6rem 1rem;
     transition: all .5s;
     width: auto;
 
-    &:hover {
-      background: ${theme.colors.Gray};
+    &:hover:not(:disabled) {
+      background: ${theme.colors.mintStrong};
+    }
+
+    &:disabled {
+      background: ${theme.colors.disabledBackground};
+      color: ${theme.colors.disabledText};
+      cursor: not-allowed;
     }
   `}
 `;
 
-export const Header = styled.header<{borderTop?: boolean, secondHeader?: boolean}>`
-  ${({ theme, borderTop, secondHeader,   }) => css`
+export const Header = styled.header<{$borderTop?: boolean, $secondHeader?: boolean}>`
+  ${({ theme, $borderTop, $secondHeader }) => css`
     align-items: center;
-    border-top: ${borderTop? `.1rem solid ${theme.colors.Gray}`: 'none' };
+    border-top: ${$borderTop? `.1rem solid ${theme.colors.Gray}`: 'none' };
     border-bottom: .1rem solid ${theme.colors.Gray};
     display: flex;
-    height: ${secondHeader? '3rem' : '5rem'};
-    justify-content: ${secondHeader? 'center' : 'space-between'};
+    height: ${$secondHeader? '3rem' : '5rem'};
+    justify-content: ${$secondHeader? 'center' : 'space-between'};
     padding: 1rem;
   `}
 `;

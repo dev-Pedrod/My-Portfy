@@ -1,6 +1,10 @@
-import styled, { css, DefaultTheme } from 'styled-components';
+import styled, { css, type DefaultTheme } from 'styled-components';
 
-import { HeadingProps } from '.';
+export type TitleProps = {
+  $colorDark?: boolean;
+  $size?: 'small' | 'medium' | 'big' | 'huge';
+  $uppercase?: boolean;
+};
 
 const titleSize = {
   small: (theme: DefaultTheme) => css`
@@ -24,14 +28,15 @@ const mediaFont = (theme: DefaultTheme) => css`
   }
 `;
 
-const titleCase = (uppercase: boolean) => css`
-  text-transform: ${uppercase ? 'uppercase' : 'none'};
+const titleCase = ($uppercase: boolean) => css`
+  text-transform: ${$uppercase ? 'uppercase' : 'none'};
 `;
 
-export const Title = styled.h1<HeadingProps>`
-  ${({ theme, colorDark, size, uppercase }) => css`
-    color: ${colorDark ? theme.colors.black : theme.colors.white};
-    ${titleSize[size](theme)};
-    ${titleCase(uppercase)};
+export const Title = styled.h1<TitleProps>`
+  ${({ theme, $colorDark = true, $size = "huge", $uppercase = false }) => css`
+    color: ${$colorDark ? theme.colors.navy : theme.colors.white};
+    font-family: ${theme.font.family.heading};
+    ${titleSize[$size](theme)};
+    ${titleCase($uppercase)};
   `}
 `;

@@ -1,0 +1,83 @@
+# Backend deploy (Render free web service, Docker) — branch dev
+# Database: Neon Postgres free tier (Render's free Postgres expires in 30 days).
+# Create the service from this Blueprint, then fill the sync:false env vars
+# in the Render dashboard. Never commit real secrets.
+services:
+  - type: web
+    name: myportfy-api
+    runtime: docker
+    plan: free
+    branch: dev
+    rootDir: myportfy-backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: APP_PROFILE
+        value: dev
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: Lax
+      # Public frontend origin (CORS + password-reset links)
+      - key: FRONT_BASE_URL
+        value: https://dev-myportfy.netlify.app
+      - key: BASE_URL
+        value: https://myportfy-api.onrender.com
+      # Filled in the dashboard (sync: false = not stored in git)
+      - key: JWT_SECRET
+        sync: false
+      # JDBC URL from Neon, e.g.
+      # jdbc:postgresql://<host>/<db>?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      # Email providers (HTTPS APIs; Render free blocks outbound SMTP
+      # ports, so Gmail SMTP does not work here), in priority order:
+      # Brevo > Resend > SMTP. Brevo is preferred: its free plan
+      # (300 emails/day) lets you verify a single sender (e.g. a Gmail
+      # address) and email any recipient without owning a domain.
+      # Create the free account at brevo.com, verify the sender under
+      # Settings > Senders, then generate an API key under SMTP & API.
+      # Do NOT enable authorized-IP blocking for the key — Render's
+      # outbound IPs are not fixed, so sends would be rejected.
+      # EMAIL_FROM must be that verified sender, as "Name <email>" or
+      # just the email. RESEND_API_KEY is only a fallback (its default
+      # onboarding@resend.dev sender only delivers to the account owner).
+      - key: BREVO_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      # Optional: Gmail SMTP fallback (only used when both API keys are
+      # empty; blocked on Render free).
+      # Image upload (post/profile): Cloudinary free is the preferred
+      # provider — create a free account at cloudinary.com and copy
+      # cloud name / API key / API secret from its dashboard.
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      # S3 is only a fallback when Cloudinary is not configured.
+      # Without either provider posts still publish, but image upload
+      # returns IMAGE_STORAGE_NOT_CONFIGURED.
+      - key: EMAIL
+        sync: false
+      - key: GMAIL_TOKEN
+        sync: false
+      - key: AWS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_KEY
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_URL
+        sync: false

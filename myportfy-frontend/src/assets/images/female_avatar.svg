@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" role="img" aria-label="female_avatar">
+  <title>female_avatar</title>
+  <defs>
+    <clipPath id="female-avatar-clip">
+      <circle cx="120" cy="120" r="120" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#female-avatar-clip)">
+    <circle cx="120" cy="120" r="120" fill="#EAFBF3" />
+    <!-- cabelo longo -->
+    <path d="M120 26c-50 0-68 42-64 92l4 62h120l4-62c4-50-14-92-64-92Z" fill="#101522" />
+    <!-- pescoço -->
+    <rect x="107" y="138" width="26" height="38" rx="10" fill="#FFFFFF" />
+    <!-- ombros / blusa menta -->
+    <path d="M36 240c8-46 44-64 84-64s76 18 84 64Z" fill="#A0F3D0" />
+    <path d="M96 182c8 12 16 18 24 18s16-6 24-18l-10-6H106Z" fill="#101522" opacity="0.12" />
+    <!-- rosto -->
+    <ellipse cx="120" cy="104" rx="39" ry="46" fill="#FFFFFF" />
+    <!-- franja -->
+    <path d="M81 102c-3-40 17-56 39-56s42 16 39 56c-12-23-24-30-39-30s-27 7-39 30Z" fill="#101522" />
+    <!-- olhos e sorriso -->
+    <circle cx="104" cy="108" r="4" fill="#101522" />
+    <circle cx="136" cy="108" r="4" fill="#101522" />
+    <path d="M108 126c4 5 8 7 12 7s8-2 12-7" fill="none" stroke="#101522" stroke-width="4" stroke-linecap="round" />
+  </g>
+</svg>

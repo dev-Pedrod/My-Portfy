@@ -22,7 +22,7 @@ type GridTwoColumnProps = {
 export const GridTwoColumn = (gridProps: GridTwoColumnProps) => {
   return (
     <SectionBackground>
-      <Styled.Container imgStart={gridProps.imgStart ? gridProps.imgStart : false}>
+      <Styled.Container $imgStart={gridProps.imgStart ? gridProps.imgStart : false}>
         <Styled.Column1>
           <Styled.Column1Wrapper>
             <Heading size='big' uppercase={gridProps.uppercaseTitle}>{gridProps.title}</Heading>
@@ -33,7 +33,7 @@ export const GridTwoColumn = (gridProps: GridTwoColumnProps) => {
         <Styled.Column2>
           <Styled.Column2Wrapper>
             <Styled.Image src={gridProps.srcImg} alt={gridProps.alt}
-                          displayNone={gridProps.displayNone ? gridProps.displayNone : false}/>
+                           $displayNone={gridProps.displayNone ? gridProps.displayNone : false}/>
           </Styled.Column2Wrapper>
         </Styled.Column2>
       </Styled.Container>

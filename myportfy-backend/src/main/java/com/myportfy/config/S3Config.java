@@ -1,28 +1,41 @@
 package com.myportfy.config;
 
-import com.amazonaws.auth.AWSStaticCredentialsProvider;
-import com.amazonaws.auth.BasicAWSCredentials;
-import com.amazonaws.regions.Regions;
-import com.amazonaws.services.s3.AmazonS3;
-import com.amazonaws.services.s3.AmazonS3ClientBuilder;
-import org.springframework.beans.factory.annotation.Value;
+import com.myportfy.config.properties.AwsProperties;
+import com.myportfy.config.properties.S3Properties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
 
+/**
+ * Cliente S3 do AWS SDK v2. Mantém compatibilidade com as properties atuais
+ * ({@code aws.access-key-id} / {@code aws.secret-access-key}, vindas das envs
+ * AWS_KEY_ID / AWS_SECRET_KEY). Se elas estiverem vazias, o SDK usa a cadeia
+ * padrão de credenciais (envs AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY,
+ * arquivo ~/.aws, IAM role etc.).
+ */
 @Configuration
 public class S3Config {
 
-    @Value("${aws.access_key_id}")
-    private String awsId;
-    @Value("${aws.secret_access_key}")
-    private String awsKey;
-    @Value("${s3.region}")
-    private String region;
-    
+    private final String awsId;
+    private final String awsKey;
+    private final String region;
+
+    public S3Config(AwsProperties aws, S3Properties s3) {
+        this.awsId = aws.accessKeyId();
+        this.awsKey = aws.secretAccessKey();
+        this.region = s3.region();
+    }
+
     @Bean
-    public AmazonS3 S3() {
-        BasicAWSCredentials awsCred = new BasicAWSCredentials(awsId, awsKey);
-        return AmazonS3ClientBuilder.standard().withRegion(Regions.fromName(region))
-                .withCredentials(new AWSStaticCredentialsProvider(awsCred)).build();
+    public S3Client s3Client() {
+        var builder = S3Client.builder().region(Region.of(region));
+        if (awsId != null && !awsId.isBlank() && awsKey != null && !awsKey.isBlank()) {
+            builder.credentialsProvider(StaticCredentialsProvider.create(
+                    AwsBasicCredentials.create(awsId, awsKey)));
+        }
+        return builder.build();
     }
 }

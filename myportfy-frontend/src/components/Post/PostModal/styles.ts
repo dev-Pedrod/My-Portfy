@@ -2,6 +2,12 @@ import styled, { css } from "styled-components";
 
 // components
 import { Container as Text } from "../../TextComponent/styles";
+import {
+  chipButtonStyles,
+  iconButtonStyles,
+  primaryButtonStyles,
+  secondaryButtonStyles,
+} from "../../../assets/styles/button-styles";
 
 // icons
 import { IoCloseCircle } from "react-icons/io5";
@@ -14,6 +20,9 @@ export const Overlay = styled.div`
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
+    padding: 1.6rem;
+    overflow-y: auto;
     background: rgba(0,0,0,.6);
     position: fixed;
     bottom: 0;
@@ -28,15 +37,16 @@ export const Overlay = styled.div`
 export const ContainerModal = styled.div`
   ${({ theme }) => css`
     position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
     background-color: ${theme.colors.white};
-    border-radius: 1.5rem;
-    width: 55rem;
-    top: 5.5rem;
+    border-radius: 1.6rem;
+    width: min(55rem, calc(100vw - 3.2rem));
+    max-height: calc(100dvh - 3.2rem);
+    overflow-y: auto;
     z-index: 99;
-
-    @media ${theme.media.lteMedium} {
-        width: 95%;
-    }
+    box-shadow: ${theme.shadows.cardHover};
   `}
 `;
 
@@ -45,32 +55,21 @@ export const Header = styled.header`
     align-items: center;
     border-bottom: .1rem solid ${theme.colors.Gray};
     display: flex;
-    height: 5rem;
+    min-height: 5.6rem;
     justify-content: space-between;
-    padding: 0 1rem;
+    gap: 1.6rem;
+    padding: 0.6rem 1.2rem 0.6rem 2rem;
   `}
 `;
 
 export const HeaderBtn = styled.button`
-  ${({ theme }) => css`
-    align-items: center;
-    background: 0;
-    border: 0;
-    border-radius: 100%;
-    display: flex;
-    height: 100%;
-    justify-content: center;
-    outline: 0;
-    transition: .2s;
-    width: 2.5rem;
-    cursor: pointer;
-  `}
+  ${iconButtonStyles("medium")}
 `;
 
 export const CloseIcon = styled(IoCloseCircle)`
   ${({ theme }) => css`
-    height: 100%;
-    width: 100%;
+    height: 2.6rem;
+    width: 2.6rem;
   `}
 `;
 
@@ -87,25 +86,30 @@ export const UserDiv = styled.div`
       margin-top: .2rem;
       color: ${theme.colors.black};
       font-size: ${theme.font.sizes.small};
-      text-transform: capitalize ;
     }
   `}
 `;
 
 export const AuthorImage = styled.img`
   ${({ theme }) => css`
-    height: 8rem;
-    width: 8rem;
-    margin-top: 1.5rem;
+    height: 5.6rem;
+    width: 5.6rem;
+    flex-shrink: 0;
+    object-fit: cover;
     border-radius: 5rem;
   `}
 `;
 
 export const TopDiv = styled.div`
   ${({ theme }) => css`
-    align-items: center;
+    align-items: flex-start;
     display: flex;
-    padding: 0rem 2rem;
+    gap: 1.6rem;
+    padding: 1.6rem 2rem 0;
+
+    @media ${theme.media.lteMedium} {
+      padding: 1.6rem 1.6rem 0;
+    }
   `}
 `;
 
@@ -113,16 +117,20 @@ export const PostTopDiv = styled.div`
   ${({ theme }) => css`
     display: flex;
     flex-direction: column;
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     text-align: start;
-    padding-left: 3rem;
   `}
 `;
 
 export const PostForm = styled.form`
   ${({ theme }) => css`
     background: ${theme.colors.white};
-    padding: 1rem 2rem 2rem 2rem;
+    padding: 1.2rem 2rem 2rem;
+
+    @media ${theme.media.lteMedium} {
+      padding: 1.2rem 1.6rem 1.6rem;
+    }
     cursor: default;
     border-radius: 0 0 1.5rem 1.5rem;
   `}
@@ -140,26 +148,43 @@ export const FormLabel = styled.label`
 export const Inputs = styled.input`
   ${({ theme }) => css`
     border: .1rem solid ${theme.colors.Gray};
-    border-radius: .5rem;
+    border-radius: 1rem;
     color: ${theme.colors.black};
     font-size: ${theme.font.sizes.xsmall};
-    height: 3.5rem;
+    height: 4.4rem;
     width: 100%;
     outline: none;
     padding-left: .7rem;
+    transition: .2s;
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      border-color: ${theme.colors.mintDark};
+      box-shadow: ${theme.shadows.focus};
+    }
   `}
 `;
 
 export const TextArea = styled.textarea`
   ${({ theme }) => css`
-    padding-top: 1rem;
-    border: 0;
+    padding: 1rem;
+    border: .1rem solid ${theme.colors.Gray};
+    border-radius: .5rem;
     color: ${theme.colors.black};
     font-size: ${theme.font.sizes.xsmall};
-    height: 23rem;
+    height: 18rem;
     outline: 0;
     resize: none;
     width: 100%;
+    transition: .2s;
+
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      border-color: ${theme.colors.mintDark};
+      box-shadow: ${theme.shadows.focus};
+    }
 
     @media ${theme.media.lteMedium} {
       max-height: 25rem;
@@ -176,42 +201,47 @@ export const ErrorMessage = styled.p`
   `}
 `;
 
+export const ErrorBox = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+
+  ${ErrorMessage} {
+    margin-bottom: 0;
+  }
+`;
+
+export const ResendButton = styled.button`
+  ${secondaryButtonStyles("medium")}
+`;
+
 export const Footer = styled.div`
   ${({ theme }) => css`
     align-items: center;
     display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
     justify-content: space-between;
+    margin-top: 1.6rem;
   `}
 `;
 
 export const AddImageBtn = styled.button`
-  ${({ theme }) => css`
-    display: flex;
-    border: none;
-    border-radius: 5rem;
-    outline: none;
-    cursor: pointer;
-    background: ${theme.colors.white};
-    height: 100%;
-    padding: 1rem 1rem;
-    transition: all .5s;
-    width: auto;
-    color: ${theme.colors.darkGray};
-    font-size: ${theme.font.sizes.xxsmall};
-    justify-content: center;
-    align-items: center;
-    gap: .5rem;
-    text-decoration: underline ;
-  `}
+  ${secondaryButtonStyles("medium")}
+  position: relative;
+  overflow: hidden;
 `;
 
 export const AddImageInput = styled.input`
   ${({ theme }) => css`
     cursor: pointer;
-    height: 6rem;
+    inset: 0;
+    height: 100%;
     opacity: 0;
     position: absolute;
-    width: 16rem;
+    width: 100%;
   `}
 `;
 
@@ -223,23 +253,8 @@ export const AddImage = styled(BsCardImage)`
 `;
 
 export const InputButton = styled.button`
-  ${({ theme }) => css`
-    border: none;
-    border-radius: 5rem;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    background: ${theme.colors.mediumGray};
-    font-size: ${theme.font.sizes.xsmall};
-    height: 100%;
-    padding: .8rem 1rem;
-    transition: all .5s;
-    width: auto;
-
-    &:hover {
-      background: ${theme.colors.Gray};
-    }
-  `}
+  ${primaryButtonStyles("medium")}
+  margin-left: auto;
 `;
 
 export const ImagePreviewDiv = styled.div`
@@ -270,6 +285,18 @@ export const ImagePreview = styled.img`
   `}
 `;
 
+export const RemoveImageButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+`;
+
 export const ImageTrash = styled(FaTrash)`
   ${({ theme }) => css`
     height: 2rem;
@@ -293,8 +320,9 @@ export const LoadingDiv = styled.div`
     align-items: center;
     justify-content: center;
     background: ${theme.colors.mediumGray};
-    height: 100%;
-    padding: .8rem .8rem;
+    min-height: 4.4rem;
+    margin-left: auto;
+    padding: 0 1.6rem;
     width: auto;
 
     @media ${theme.media.lteMedium} {
@@ -335,4 +363,30 @@ export const Loading = styled(AiOutlineLoading3Quarters)`
       }
     }
   `}
+`;
+
+export const CategoryFieldset = styled.fieldset`
+  border: 0;
+  margin: 0;
+  padding: 0;
+  margin-top: 1.2rem;
+`;
+
+export const CategoryLegend = styled.legend`
+  ${({ theme }) => css`
+    color: ${theme.colors.textMuted};
+    font-size: ${theme.font.sizes.small};
+    margin-bottom: .5rem;
+    padding: 0;
+  `}
+`;
+
+export const CategoryChips = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+`;
+
+export const CategoryChip = styled.button<{ $selected: boolean }>`
+  ${({ $selected }) => chipButtonStyles($selected)}
 `;

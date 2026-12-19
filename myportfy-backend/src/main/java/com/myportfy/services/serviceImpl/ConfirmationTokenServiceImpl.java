@@ -9,7 +9,6 @@ import com.myportfy.services.IUserService;
 import com.myportfy.services.exceptions.ConfirmationTokenException;
 import com.myportfy.services.exceptions.ObjectNotFoundException;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -25,40 +24,26 @@ public class ConfirmationTokenServiceImpl implements IConfirmationTokenService {
     private final String TOKEN_NOT_FOUND_MESSAGE = "Este token não existe...";
     private final String TOKEN_EXCEPTION_MESSAGE = "Este token expirou ou já foi utilizado.";
 
-    @Autowired
-    private ConfirmationTokenRepository confirmationTokenRepository;
-    @Autowired
-    private IUserService userService;
+    private final ConfirmationTokenRepository confirmationTokenRepository;
+    private final IUserService userService;
 
-    @Override
-    @Transactional(readOnly = true)
-    public Page<DtoDomain> findAll(Pageable pageable) {
-        return null;
+    public ConfirmationTokenServiceImpl(ConfirmationTokenRepository confirmationTokenRepository, IUserService userService) {
+        this.confirmationTokenRepository = confirmationTokenRepository;
+        this.userService = userService;
     }
 
-    @Override
-    public Page<?> findAllGeneric(Pageable pageable) {
-        log.info("Returning all confirmation tokens");
-        return confirmationTokenRepository.findAll(pageable);
-    }
 
-    @Override
-    public ConfirmationToken findById(Long id) {
-        return null;
-    }
+
 
     @Override
     @Transactional
-    public void create(ConfirmationToken object) {
+    public boolean create(ConfirmationToken object) {
         object.setCreatedAt(now());
         confirmationTokenRepository.saveAndFlush(object);
         log.info("New confirmation token created for user: {}", object.getUser().getUsername());
+        return true;
     }
 
-    @Override
-    public void create(ConfirmationToken object, Object arg) {
-
-    }
 
     @Override
     @Transactional
@@ -68,14 +53,7 @@ public class ConfirmationTokenServiceImpl implements IConfirmationTokenService {
         return confirmationTokenRepository.saveAndFlush(object);
     }
 
-    @Override
-    public ConfirmationToken update(ConfirmationToken object, Object arg) {
-        return null;
-    }
 
-    @Override
-    public void delete(Long id) {
-    }
 
     @Override
     @Transactional(readOnly = true)

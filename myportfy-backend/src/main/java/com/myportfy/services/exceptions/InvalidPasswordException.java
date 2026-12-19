@@ -1,8 +1,10 @@
 package com.myportfy.services.exceptions;
 
-public class InvalidPasswordException extends RuntimeException{
+import org.springframework.http.HttpStatus;
+
+public class InvalidPasswordException extends DomainException {
 
     public InvalidPasswordException(String msg) {
-        super(msg);
+        super(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_PASSWORD", msg);
     }
 }

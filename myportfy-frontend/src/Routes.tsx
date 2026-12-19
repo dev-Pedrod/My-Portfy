@@ -1,56 +1,139 @@
-import {useContext} from "react";
-import {BrowserRouter as Router, Navigate, Route, Routes} from "react-router-dom";
+import { lazy, Suspense, useContext, type ReactNode } from "react";
+import {
+  BrowserRouter as Router,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 
-// components
-import {Loading} from "./components/Loading";
+import { Loading } from "./components/Loading";
+import { AuthContext, AuthProvider } from "./contexts/auth";
+import { ToastProvider } from "./contexts/toast";
+import { ForgotPage } from "./pages/ForgotPage";
+import { HomePage } from "./pages/Home";
+import { LoginPage } from "./pages/LoginPage";
+import { ProfilePage } from "./pages/ProfilePage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { SignupPage } from "./pages/SignupPage";
+import { UpdatePasswordPage } from "./pages/UpdatePasswordPage";
+// Feed e template do portfólio são baixados sob demanda.
+const FeedPage = lazy(() =>
+  import("./pages/FeedPage").then((module) => ({ default: module.FeedPage })),
+);
+const GenericTemplate = lazy(() =>
+  import("./portfolio/templates/generic").then((module) => ({
+    default: module.GenericTemplate,
+  })),
+);
 
-// context
-import {AuthContext, AuthProvider} from "./contexts/auth";
+const Private = ({ children }: { children: ReactNode }) => {
+  const { authenticated, loading } = useContext(AuthContext);
+  const location = useLocation();
 
-// pages
-import {FeedPage} from "./pages/FeedPage";
-import {ForgotPage} from "./pages/ForgotPage";
-import {HomePage} from "./pages/Home";
-import {LoginPage} from "./pages/LoginPage";
-import {SignupPage} from "./pages/SignupPage";
-import {UpdatePasswordPage} from "./pages/UpdatePasswordPage";
-import {GenericTemplate} from "./portfolio/templates/generic";
+  if (loading) {
+    return <Loading />;
+  }
+  if (!authenticated) {
+    // O destino original vai no state da rota (sem localStorage) e o
+    // login volta para ele após autenticar. A mensagem explica o
+    // redirecionamento na tela de login.
+    return (
+      <Navigate
+        to="/signin"
+        replace
+        state={{
+          from: `${location.pathname}${location.search}`,
+          message:
+            location.pathname === "/feed"
+              ? "Faça login para acessar a comunidade."
+              : "Faça login para continuar.",
+        }}
+      />
+    );
+  }
+  return <>{children}</>;
+};
 
 export const MyRoutes = () => {
-  // contexts
-  const Private = ({children}) => {
-    const {authenticated, loading} = useContext(AuthContext);
-    const pathname = window.location.pathname;
-
-    if (loading) {
-      return <Loading/>
-    }
-    if (!authenticated) {
-      localStorage.setItem("redirect_pathname", pathname);
-      return <Navigate to="/signin"/>;
-    }
-    return children;
-  };
-
   return (
     <Router>
-      <AuthProvider>
-        <Routes>
-          {/* Public routes */}
-          <Route path="/" element={<HomePage/>}/>
-          <Route path="/signin" element={<LoginPage/>}/>
-          <Route path="/signup" element={<SignupPage/>}/>
-          <Route path="/forgot" element={<ForgotPage/>}/>
-          <Route path="/reset-password/:token" element={<UpdatePasswordPage/>}/>
+      <ToastProvider>
+        <AuthProvider>
+          <Routes>
+            {/* Rotas públicas */}
+            <Route path="/" element={<HomePage />} />
+            <Route path="/signin" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
+            <Route path="/forgot" element={<ForgotPage />} />
+            <Route
+              path="/reset-password/:token"
+              element={<UpdatePasswordPage />}
+            />
 
-          {/* Private routes */}
-          <Route path="/feed" element={<Private><FeedPage/></Private>}/>
+            {/* Rota privada */}
+            <Route
+              path="/feed"
+              element={
+                <Private>
+                  <Suspense fallback={<Loading />}>
+                    <FeedPage />
+                  </Suspense>
+                </Private>
+              }
+            />
 
-          {/* Test routes*/}
-          <Route path="/test/" element={<GenericTemplate/>}/>
-          <Route path="/test/:id" element={<GenericTemplate/>}/>
-        </Routes>
-      </AuthProvider>
+            {/* Conta: antes da rota dinâmica /:username */}
+            <Route
+              path="/profile"
+              element={
+                <Private>
+                  <ProfilePage />
+                </Private>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <Private>
+                  <SettingsPage />
+                </Private>
+              }
+            />
+
+            {/* Editor do portfólio do usuário logado (/test é alias legado) */}
+            <Route
+              path="/editor"
+              element={
+                <Private>
+                  <Suspense fallback={<Loading />}>
+                    <GenericTemplate editable />
+                  </Suspense>
+                </Private>
+              }
+            />
+            <Route
+              path="/test"
+              element={
+                <Private>
+                  <Suspense fallback={<Loading />}>
+                    <GenericTemplate editable />
+                  </Suspense>
+                </Private>
+              }
+            />
+
+            {/*
+              Portfólio público: /:username, somente leitura, com os
+              dados daquele usuário (GET /templates/by-username/:username).
+              Fica depois das rotas estáticas para não capturá-las.
+            */}
+            <Route path="/:username" element={<Suspense fallback={<Loading />}><GenericTemplate /></Suspense>} />
+
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </AuthProvider>
+      </ToastProvider>
     </Router>
   );
 };

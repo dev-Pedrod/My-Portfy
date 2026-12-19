@@ -6,9 +6,7 @@ export const FooterContainer = styled.footer`
     background-color: ${theme.colors.darkBlue};
     cursor: default;
 
-    @media ${theme.media.lteMedium} {
-      height: 66rem;
-    }
+
   `}
 `;
 
@@ -64,7 +62,7 @@ export const FooterLinksItems = styled.div`
   `}
 `;
 
-export const FooterLinkTitle = styled.h1`
+export const FooterLinkTitle = styled.h2`
   ${({theme}) => css`
     font-size: 1.4rem;
     margin-bottom: ${theme.spacings.xsmall};
@@ -75,7 +73,10 @@ export const FooterLink = styled.a`
   ${({theme}) => css`
     color: ${theme.colors.white};
     text-decoration: none;
-    margin-bottom: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 3.6rem;
+    margin-bottom: 0.2rem;
     font-size: ${theme.font.sizes.xxsmall};
 
     &:hover {
@@ -137,15 +138,26 @@ export const WebsiteRights = styled.p`
 export const SocailIcons = styled.div`
   ${({theme}) => css`
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
-    width: 24rem;
+    gap: 1.6rem;
   `}
 `;
 
 export const SocailIconLink = styled.a`
   ${({theme}) => css`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 4.4rem;
+    height: 4.4rem;
+    border-radius: 50%;
     color: ${theme.colors.ligthGray};
     font-size: ${theme.font.sizes.medium};
+
+    &:hover {
+      color: ${theme.colors.primaryColor_II};
+      background: rgba(255, 255, 255, 0.08);
+    }
   `}
 `;

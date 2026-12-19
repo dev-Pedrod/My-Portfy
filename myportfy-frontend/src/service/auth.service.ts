@@ -1,30 +1,34 @@
-import {api} from "../api/api";
-import {ServiceType} from "../types/serviceType";
-import {AxiosError} from "axios";
+import { api } from "../api/api";
 
-export interface LoginProps {
+export type LoginCredentials = {
   username: string;
   password: string;
-  onSuccess?: Function;
-  onError?: Function;
+};
+
+/**
+ * Autentica no back-end. Em caso de sucesso o back-end define o
+ * cookie httpOnly `myportfy_token`; a resposta traz o id do usuário
+ * no header `user_id` (contrato atual da API).
+ */
+export async function authenticate(credentials: LoginCredentials) {
+  return api.post("/login", credentials);
 }
 
-export async function forgotPassword({onError, onSuccess, data}: ServiceType<string>) {
-  await api
-    .post(`/auth/forgot-password?email=${data}`).then((response) => {
-      onSuccess?.(response);
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      onError?.(err);
-    })
+/** Encerra a sessão no back-end (limpa o cookie httpOnly). */
+export async function logoutSession() {
+  return api.post("/auth/logout");
 }
 
-export async function authenticate({onError, onSuccess, username, password}: LoginProps) {
-  return await api
-    .post("/login", {username, password}).then((response) => {
-      return onSuccess ? onSuccess(response) : response;
-    }).catch((err: AxiosError) => {
-      console.error(err);
-      return onError? onError(err) : err;
-    })
+export async function forgotPassword(email: string) {
+  return api.post("/auth/forgot-password", null, { params: { email } });
 }
+
+/**
+ * Reenvia o e-mail de confirmação para o usuário logado (sessão pelo
+ * cookie httpOnly). Usado quando uma ação é bloqueada com 403 por
+ * e-mail ainda não confirmado — a sessão continua válida.
+ */
+export async function resendConfirmationEmail() {
+  return api.post("/auth/resend-confirmation");
+}
+

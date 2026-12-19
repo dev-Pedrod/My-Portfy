@@ -1,18 +1,19 @@
 import {Link} from "react-router-dom";
 import styled, {css} from "styled-components";
 
-export const Container = styled.div<{ isOpen: boolean }>`
-  ${({theme, isOpen}) => css`
-    opacity: ${isOpen ? "100%" : "0"};
+export const Container = styled.div<{ $isOpen: boolean }>`
+  ${({theme, $isOpen}) => css`
+    opacity: ${$isOpen ? "100%" : "0"};
     top: 6.5rem;
     transition: opacity 75ms linear, transform 75ms ease-out;
     z-index: 10;
     right: 0;
     box-sizing: border-box;
-    display: ${isOpen ? "flex" : "none"};;
+    display: ${$isOpen ? "flex" : "none"};;
     flex-direction: column;
     white-space: nowrap;
-    height: 19.8rem;
+    height: auto;
+    padding: 0.6rem;
     width: 23rem;
     border-radius: .4rem;
     box-shadow: 0 0 .5rem .1rem ${theme.colors.Gray};
@@ -55,7 +56,8 @@ export const LinkOptions = styled(Link)`
     text-decoration: none;
     color: ${theme.colors.black};
     align-items: center;
-    height: 25%;
+    min-height: 4.4rem;
+    border-radius: 0.8rem;
     position: relative;
     width: 100%;
   `}
@@ -108,5 +110,25 @@ export const DivText = styled.div`
 export const P = styled.p`
   ${({theme}) => css`
     font-size: ${theme.font.sizes.xsmall};
+  `}
+`;
+
+/** Item de ação do menu (ex.: Sair): botão, sem href morto. */
+export const ButtonOptions = styled.button`
+  ${({theme}) => css`
+    display: flex;
+    text-decoration: none;
+    color: ${theme.colors.black};
+    align-items: center;
+    min-height: 4.4rem;
+    border-radius: 0.8rem;
+    position: relative;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
   `}
 `;

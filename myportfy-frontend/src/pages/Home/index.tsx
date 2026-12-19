@@ -1,71 +1,106 @@
-import React, {useState} from 'react'
+import { useEffect, useState } from "react";
+import { FaArrowRight, FaHeart, FaPlayCircle } from "react-icons/fa";
 
-// images
 import bugImage from "../../assets/images/Bug.svg";
 import resume from "../../assets/images/resume.svg";
-
-// components
-import {Footer} from "../../components/Footer";
-import {GridTwoColumn} from "../../components/Grids/GridTwoColumn";
-import {InfoSection} from "../../components/Sections/InfoSection";
-import {Navbar} from "../../components/Navbar";
-import {NavbarBottom} from "../../components/NavbarBottom";
-import {Sidebar} from "../../components/Sides/Sidebar";
-import {TemplatesSection} from "../../components/Sections/TemplatesSection";
-
-// data
-import {homeData} from "./data";
+import { Footer } from "../../components/Footer";
+import { Navbar } from "../../components/Navbar";
+import { Sidebar } from "../../components/Sides/Sidebar";
+import { TemplatesSection } from "../../components/Sections/TemplatesSection";
+import * as Styled from "./styles";
 
 export const HomePage = () => {
-  document.title = "MyPortfy";
-  // Sidebars
-  const [dropdown, setDropdown] = useState<boolean>(false);
-  const [sidebar, setSidebar] = useState<boolean>(false);
+  const [dropdown, setDropdown] = useState(false);
+  const [sidebar, setSidebar] = useState(false);
 
-  const showSidebar = () => {
-    setSidebar(!sidebar);
-  };
-
-  const showDropdown = () => {
-    setDropdown(!dropdown);
-  };
+  useEffect(() => {
+    document.title = "MyPortfy";
+    window.scrollTo(0, 0);
+  }, []);
 
   return (
     <>
-      <Navbar toggle={showDropdown} isOpen={dropdown} showSidebar={showSidebar}/>
-      <Sidebar isOpen={sidebar} toggle={showSidebar}/>
-      <GridTwoColumn
-        srcImg={resume}
-        alt={homeData.firstGridTwoColumn.alt}
-        component={
-          <InfoSection
-            topLine={homeData.firstGridTwoColumn.topLine}
-            heading={homeData.firstGridTwoColumn.heading}
-            text={homeData.firstGridTwoColumn.text}
-            buttonBg={homeData.firstGridTwoColumn.buttonBg}
-            buttonLink={homeData.firstGridTwoColumn.buttonLink}
-            buttonTittle={homeData.firstGridTwoColumn.buttonTittle}
-          />
-        }
+      <Navbar
+        toggle={() => setDropdown((value) => !value)}
+        isOpen={dropdown}
+        showSidebar={() => setSidebar((value) => !value)}
       />
-      <TemplatesSection/>
-      <GridTwoColumn
-        srcImg={bugImage}
-        imgStart={homeData.secondGridTwoColumn.imgStart}
-        alt={homeData.secondGridTwoColumn.alt}
-        component={
-          <InfoSection
-            topLine={homeData.secondGridTwoColumn.topLine}
-            heading={homeData.secondGridTwoColumn.heading}
-            text={homeData.secondGridTwoColumn.text}
-            buttonBg={homeData.secondGridTwoColumn.buttonBg}
-            buttonLink={homeData.secondGridTwoColumn.buttonLink}
-            buttonTittle={homeData.secondGridTwoColumn.buttonTittle}
-          />
-        }
+      <Sidebar
+        isOpen={sidebar}
+        toggle={() => setSidebar((value) => !value)}
       />
-      <Footer/>
-      <NavbarBottom/>
+
+      <main>
+        <Styled.Hero>
+          <Styled.HeroInner>
+            <div>
+              <Styled.Badge>Para estudantes e criativos</Styled.Badge>
+              <Styled.Headline>
+                Seu trabalho merece <em>ser visto.</em>
+              </Styled.Headline>
+              <Styled.Subtext>
+                Crie um portfólio bonito em minutos, sem escrever código.
+                Escolha um template, deixe com a sua cara e compartilhe a sua
+                história com o mundo — de graça.
+              </Styled.Subtext>
+              <Styled.CtaRow>
+                <Styled.PrimaryCta to="/signup">
+                  Criar meu portfólio <FaArrowRight aria-hidden="true" />
+                </Styled.PrimaryCta>
+                <Styled.SecondaryCta href="#templates">
+                  <FaPlayCircle aria-hidden="true" /> Ver exemplos
+                </Styled.SecondaryCta>
+              </Styled.CtaRow>
+              <Styled.SocialProof>
+                <span className="stars" aria-hidden="true">★★★★★</span>
+                <span>
+                  Feito para quem está <strong>começando a mostrar o próprio trabalho</strong>
+                </span>
+              </Styled.SocialProof>
+            </div>
+
+            <Styled.HeroArt>
+              <img src={resume} alt="Ilustração de um portfólio online" />
+              <Styled.FloatingCard $top="6%" $right="2%">
+                <FaHeart aria-hidden="true" /> Portfólio publicado
+              </Styled.FloatingCard>
+              <Styled.FloatingCard $bottom="8%" $left="0">
+                Sem código, sem complicação
+              </Styled.FloatingCard>
+            </Styled.HeroArt>
+          </Styled.HeroInner>
+        </Styled.Hero>
+
+        <TemplatesSection />
+
+        <Styled.AboutSection id="sobre">
+          <Styled.AboutInner>
+            <img src={bugImage} alt="Ilustração de colaboração e melhorias" />
+            <div>
+              <Styled.Eyebrow>Nos ajude a melhorar</Styled.Eyebrow>
+              <Styled.SectionTitle>
+                Faça sugestões, reporte bugs e melhorias
+              </Styled.SectionTitle>
+              <Styled.SectionText>
+                O MyPortfy é um projeto em evolução, feito com a comunidade.
+                Sua sugestão ajuda a entregar uma experiência cada vez melhor
+                para quem cria portfólios por aqui.
+              </Styled.SectionText>
+              <Styled.CtaRow>
+                <Styled.SecondaryCta
+                  href="https://github.com/dev-Pedrod/My-Portfy"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Contribuir no GitHub
+                </Styled.SecondaryCta>
+              </Styled.CtaRow>
+            </div>
+          </Styled.AboutInner>
+        </Styled.AboutSection>
+      </main>
+
+      <Footer />
     </>
   );
 };

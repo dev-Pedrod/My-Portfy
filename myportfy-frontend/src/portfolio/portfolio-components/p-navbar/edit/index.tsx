@@ -1,15 +1,12 @@
-import React, {useState} from "react";
-import {AxiosResponse} from "axios";
+import {
+  useState,
+  type ChangeEvent,
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
+} from "react";
 
-// components
-import FontPicker from "font-picker-react";
-import {SketchPicker} from "react-color";
-import {TextComponent} from "../../../../components/TextComponent";
-
-// api
-import {api} from "../../../../api/api";
-
-// Styles
+import { api } from "../../../../api/api";
 import {
   CloseIcon,
   HeaderBtn,
@@ -17,20 +14,36 @@ import {
   LoadingDiv,
   LoadingText,
 } from "../../../../components/Post/PostModal/styles";
+import { TextComponent } from "../../../../components/TextComponent";
+import { useToast } from "../../../../contexts/toast";
+import type { Navbar } from "../../../../types/navbar";
 import * as Styled from "./styles";
 
-// utils
-import {setMessage} from "../../../../utils/set-message";
-
-// types
-import {Navbar} from "../../../../types/navbar";
+/**
+ * Fontes oferecidas no editor. Antes era usado o font-picker-react
+ * (incompatível com React 19 e dependente de uma chave de API da
+ * Google Fonts embutida no código); um select nativo mantém a
+ * funcionalidade sem dependência externa.
+ */
+const FONT_OPTIONS = [
+  "Montserrat",
+  "Open Sans",
+  "Roboto",
+  "Poppins",
+  "Lato",
+  "Inter",
+  "Playfair Display",
+  "Merriweather",
+  "Source Code Pro",
+  "Ubuntu",
+];
 
 type NavbarEditProps = {
-  props: Navbar
-  toggleConfigs: Function,
-  setProps: Function,
-  imageHandler: Function,
-}
+  props: Navbar;
+  toggleConfigs: () => void;
+  setProps: Dispatch<SetStateAction<Navbar>>;
+  imageHandler: (event: ChangeEvent<HTMLInputElement>) => void;
+};
 
 export const NavbarEdit = ({
   props,
@@ -38,30 +51,40 @@ export const NavbarEdit = ({
   setProps,
   imageHandler,
 }: NavbarEditProps) => {
+  const { showToast } = useToast();
   const [isLoading, setLoading] = useState(false);
-  const [loadingText, setText] = useState("processando");
+  const [loadingText] = useState("processando");
 
-  function onChange(ev) {
-    const regex = /['"*/]/ig;
-    let {name, value} = ev.target;
-    value = value.replaceAll(regex, "");
-    setProps({...props, [name]: value});
+  function onChange(
+    event: ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+  ) {
+    const regex = /['"*/]/gi;
+    const { name } = event.target;
+    const value = event.target.value.replace(regex, "");
+    setProps((current) => ({ ...current, [name]: value }));
   }
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    window.scrollTo(0, 0);
+  function onColorChange(name: keyof Navbar) {
+    return (event: ChangeEvent<HTMLInputElement>) => {
+      setProps((current) => ({ ...current, [name]: event.target.value }));
+    };
+  }
 
-    api.put("/templates/navbar", props).catch((error) => {
-      if (error.response.status !== 200) {
-        //onError(error.response.data.errors);
-      }
-    }).then((response: AxiosResponse) => {
+  const handleSubmit = async (event: FormEvent | React.MouseEvent) => {
+    event.preventDefault();
+    window.scrollTo(0, 0);
+    setLoading(true);
+    try {
+      const response = await api.put("/templates/navbar", props);
       if (response.status === 200) {
-        setMessage(`Navbar salvo com sucesso !`, true)
+        showToast("Navbar salvo com sucesso!", true);
       }
+    } catch {
+      showToast("Ops! Houve um problema ao salvar a navbar.", false);
+    } finally {
+      setLoading(false);
       toggleConfigs();
-    });
+    }
   };
 
   return (
@@ -77,7 +100,7 @@ export const NavbarEdit = ({
 
           {/* EDIT LOGO */}
 
-          <Styled.Header secondHeader={true}>
+          <Styled.Header  $secondHeader>
             <TextComponent>Editar Logo</TextComponent>
           </Styled.Header>
           <Styled.PropsWrap>
@@ -85,7 +108,7 @@ export const NavbarEdit = ({
               <Styled.DivProps>
                 <Styled.Labels>Cor:</Styled.Labels>
                 <Styled.ColorDiv>
-                  <Styled.Color color={props.logoColor}/>
+                  <Styled.Color $color={props.logoColor}/>
                 </Styled.ColorDiv>
                 <Styled.Inputs
                   placeholder="Cor da logo"
@@ -126,15 +149,15 @@ export const NavbarEdit = ({
                   type="file"
                   accept="image/*"
                   title="Clique para adicionar"
-                  onChange={(e) => imageHandler(e)}
-                  onClick={(e: any) => {
-                    e.target.value = null;
+                  onChange={imageHandler}
+                  onClick={(event) => {
+                    event.currentTarget.value = "";
                   }}
                 />
                 {props.logoImg && (
                   <Styled.DivIcon
                     title="Clique para remover"
-                    onClick={() => setProps({...props, logoImg: null})}
+                    onClick={() => setProps((current) => ({ ...current, logoImg: null }))}
                   >
                     <Styled.ImageTrash/>
                   </Styled.DivIcon>
@@ -142,56 +165,55 @@ export const NavbarEdit = ({
               </Styled.DivProps>
               <Styled.DivProps>
                 <Styled.Labels>Fonte:</Styled.Labels>
-                <FontPicker
-                  apiKey="AIzaSyD1nr3aWwysI-vgeGMeAknoG3IU_A8rU9E"
-                  activeFontFamily={props.logoFont}
-                  pickerId="logo"
-                  onChange={(nextFont) => {
-                    setProps({...props, logoFont: nextFont.family});
-                  }}
-                />
+                <Styled.Select
+                  name="logoFont"
+                  aria-label="Fonte"
+                  value={props.logoFont}
+                  onChange={onChange}
+                >
+                  {FONT_OPTIONS.map((font) => (
+                    <Styled.SelectOptions key={font} value={font}>
+                      {font}
+                    </Styled.SelectOptions>
+                  ))}
+                </Styled.Select>
               </Styled.DivProps>
               <Styled.DivProps>
                 <Styled.Labels>Negrito:</Styled.Labels>
                 <Styled.Inputs
-                  widthAuto={true}
+                  $widthAuto
                   name="logoBold"
                   type="checkbox"
                   checked={props.logoBold}
-                  onClick={() =>
-                    setProps({...props, logoBold: !props.logoBold})
-                  }
+                  onChange={() => setProps((current) => ({ ...current, logoBold: !current.logoBold }))}
                 />
               </Styled.DivProps>
               <Styled.DivProps>
                 <Styled.Labels>Itálico:</Styled.Labels>
                 <Styled.CheckboxDiv>
                   <Styled.Inputs
-                    widthAuto={true}
+                    $widthAuto
                     name="logoItalic"
                     type="checkbox"
                     checked={props.logoItalic}
-                    onChange={() => {
-                      setProps({...props, logoItalic: !props.logoItalic});
-                    }}
+                    onChange={() => setProps((current) => ({ ...current, logoItalic: !current.logoItalic }))}
                   />
                 </Styled.CheckboxDiv>
               </Styled.DivProps>
             </Styled.Options>
             <Styled.ColorPicker>
-              <SketchPicker
-                width="auto"
-                color={props.logoColor}
-                onChange={(color) =>
-                  setProps({...props, logoColor: color.hex})
-                }
+              <Styled.Inputs
+                type="color"
+                aria-label="Cor da logo"
+                value={/^#[0-9a-fA-F]{6}$/.test(props.logoColor) ? props.logoColor : "#000000"}
+                onChange={onColorChange("logoColor")}
               />
             </Styled.ColorPicker>
           </Styled.PropsWrap>
 
           {/* EDIT LINKS */}
 
-          <Styled.Header secondHeader={true} borderTop={true}>
+          <Styled.Header  $secondHeader  $borderTop>
             <TextComponent>Editar Links</TextComponent>
           </Styled.Header>
           <Styled.PropsWrap>
@@ -199,7 +221,7 @@ export const NavbarEdit = ({
               <Styled.DivProps>
                 <Styled.Labels>Cor:</Styled.Labels>
                 <Styled.ColorDiv>
-                  <Styled.Color color={props.navTextColor}/>
+                  <Styled.Color $color={props.navTextColor}/>
                 </Styled.ColorDiv>
                 <Styled.Inputs
                   placeholder="Cor dos links"
@@ -212,38 +234,38 @@ export const NavbarEdit = ({
               </Styled.DivProps>
               <Styled.DivProps>
                 <Styled.Labels>Fonte:</Styled.Labels>
-                <FontPicker
-                  apiKey="AIzaSyD1nr3aWwysI-vgeGMeAknoG3IU_A8rU9E"
-                  activeFontFamily={props.linkFont}
-                  pickerId="links"
-                  onChange={(nextFont) => {
-                    setProps({...props, linkFont: nextFont.family});
-                  }}
-                />
+                <Styled.Select
+                  name="linkFont"
+                  aria-label="Fonte"
+                  value={props.linkFont}
+                  onChange={onChange}
+                >
+                  {FONT_OPTIONS.map((font) => (
+                    <Styled.SelectOptions key={font} value={font}>
+                      {font}
+                    </Styled.SelectOptions>
+                  ))}
+                </Styled.Select>
               </Styled.DivProps>
               <Styled.DivProps>
                 <Styled.Labels>Negrito:</Styled.Labels>
                 <Styled.Inputs
-                  widthAuto={true}
+                  $widthAuto
                   name="linkBold"
                   type="checkbox"
                   checked={props.linkBold}
-                  onClick={() =>
-                    setProps({...props, linkBold: !props.linkBold})
-                  }
+                  onChange={() => setProps((current) => ({ ...current, linkBold: !current.linkBold }))}
                 />
               </Styled.DivProps>
               <Styled.DivProps>
                 <Styled.Labels>Itálico:</Styled.Labels>
                 <Styled.CheckboxDiv>
                   <Styled.Inputs
-                    widthAuto={true}
+                    $widthAuto
                     name="linkItalic"
                     type="checkbox"
                     checked={props.linkItalic}
-                    onChange={() => {
-                      setProps({...props, linkItalic: !props.linkItalic});
-                    }}
+                    onChange={() => setProps((current) => ({ ...current, linkItalic: !current.linkItalic }))}
                   />
                 </Styled.CheckboxDiv>
               </Styled.DivProps>
@@ -263,7 +285,7 @@ export const NavbarEdit = ({
               <Styled.DivProps>
                 <Styled.Labels>Borda:</Styled.Labels>
                 <Styled.ColorDiv>
-                  <Styled.Color color={props.linkBorderColor}/>
+                  <Styled.Color $color={props.linkBorderColor}/>
                 </Styled.ColorDiv>
                 <Styled.Inputs
                   placeholder="Cor da borda"
@@ -277,19 +299,18 @@ export const NavbarEdit = ({
 
             </Styled.Options>
             <Styled.ColorPicker>
-              <SketchPicker
-                width="auto"
-                color={props.navTextColor}
-                onChange={(color) =>
-                  setProps({...props, navTextColor: color.hex})
-                }
+              <Styled.Inputs
+                type="color"
+                aria-label="Cor dos links"
+                value={/^#[0-9a-fA-F]{6}$/.test(props.navTextColor) ? props.navTextColor : "#000000"}
+                onChange={onColorChange("navTextColor")}
               />
             </Styled.ColorPicker>
           </Styled.PropsWrap>
 
           {/* EDIT NAVBAR*/}
 
-          <Styled.Header secondHeader={true} borderTop={true}>
+          <Styled.Header  $secondHeader  $borderTop>
             <TextComponent>Editar Navbar</TextComponent>
           </Styled.Header>
           <Styled.PropsWrap>
@@ -297,7 +318,7 @@ export const NavbarEdit = ({
               <Styled.DivProps>
                 <Styled.Labels>Cor:</Styled.Labels>
                 <Styled.ColorDiv>
-                  <Styled.Color color={props.background}/>
+                  <Styled.Color $color={props.background}/>
                 </Styled.ColorDiv>
                 <Styled.Inputs
                   placeholder="Cor de fundo"
@@ -311,13 +332,11 @@ export const NavbarEdit = ({
               <Styled.DivProps>
                 <Styled.Labels>Borda:</Styled.Labels>
                 <Styled.Inputs
-                  widthAuto={true}
+                  $widthAuto
                   name="border"
                   type="checkbox"
                   checked={props.border}
-                  onClick={() =>
-                    setProps({...props, border: !props.border})
-                  }
+                  onChange={() => setProps((current) => ({ ...current, border: !current.border }))}
                 />
               </Styled.DivProps>
 
@@ -325,13 +344,11 @@ export const NavbarEdit = ({
                 <Styled.Labels>Sombra:</Styled.Labels>
                 <Styled.CheckboxDiv>
                   <Styled.Inputs
-                    widthAuto={true}
+                    $widthAuto
                     name="shadow"
                     type="checkbox"
                     checked={props.shadow}
-                    onChange={() => {
-                      setProps({...props, shadow: !props.shadow});
-                    }}
+                    onChange={() => setProps((current) => ({ ...current, shadow: !current.shadow }))}
                   />
                 </Styled.CheckboxDiv>
               </Styled.DivProps>
@@ -340,13 +357,11 @@ export const NavbarEdit = ({
                 <Styled.Labels>Fundo:</Styled.Labels>
                 <Styled.CheckboxDiv>
                   <Styled.Inputs
-                    widthAuto={true}
+                    $widthAuto
                     name="hasBackground"
                     type="checkbox"
                     checked={props.hasBackground}
-                    onChange={() => {
-                      setProps({...props, hasBackground: !props.hasBackground});
-                    }}
+                    onChange={() => setProps((current) => ({ ...current, hasBackground: !current.hasBackground }))}
                   />
                 </Styled.CheckboxDiv>
               </Styled.DivProps>
@@ -355,7 +370,7 @@ export const NavbarEdit = ({
                 <Styled.Labels>Espaçamento:</Styled.Labels>
                 <Styled.CheckboxDiv>
                   <Styled.Select
-                    widthAuto={true}
+                    $widthAuto
                     name="navJustifyContent"
                     onChange={onChange}>
                     <Styled.SelectOptions value="space-between">Beetwen</Styled.SelectOptions>
@@ -371,12 +386,11 @@ export const NavbarEdit = ({
 
             </Styled.Options>
             <Styled.ColorPicker>
-              <SketchPicker
-                width="auto"
-                color={props.background}
-                onChange={(color) =>
-                  setProps({...props, background: color.hex})
-                }
+              <Styled.Inputs
+                type="color"
+                aria-label="Cor de fundo"
+                value={/^#[0-9a-fA-F]{6}$/.test(props.background) ? props.background : "#000000"}
+                onChange={onColorChange("background")}
               />
             </Styled.ColorPicker>
           </Styled.PropsWrap>

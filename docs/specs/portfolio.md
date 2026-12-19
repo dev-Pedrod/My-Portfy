@@ -1,0 +1,37 @@
+# Spec — portfólio genérico
+
+- `GET /templates/me` (autenticado): portfólio do usuário; cria o
+  padrão editável a partir do nome dele se ainda não existir.
+- `PUT /templates/me`: salva o conteúdo completo; o dono vem sempre
+  da sessão, nunca do corpo.
+- `GET /templates/by-username/{username}` (público): somente
+  leitura; 404 só se o username não existir (usuário novo recebe o
+  padrão). Front: `/:username` com loading e 404 amigável.
+- Conteúdo: displayName (obrigatório), headline (máx. 120), bio,
+  photoUrl (http/https), accentColor (hex), fontes e seções
+  ordenáveis (HERO/ABOUT/PROJECTS/SKILLS/EXPERIENCE/CONTACT/CUSTOM,
+  máx. 20 seções/30 itens, mostrar/ocultar, itens de
+  projeto/habilidade/experiência com link).
+- Editor (`/editor`, alias `/test`): carrega da API, salva de
+  verdade com status "Salvo/Alterações pendentes", preview ao vivo.
+- "Usar este template" logado aplica preset de cor/fonte preservando
+  o conteúdo; deslogado vai para o cadastro.
+- Foto do portfólio hoje é por URL (upload dedicado é melhoria
+  futura). Avatar padrão segue o gênero escolhido no cadastro.
+
+- Público (`/:username`) é landing page full-screen: sem card/margens,
+  hero ocupando a viewport, seções em largura total com container
+  interno legível e navbar própria do portfólio. Seção de contato é
+  clara (menta suave), sem bloco dark.
+- Personalização avançada (campos opcionais, null = visual padrão;
+  migration V4): cores de fundo/texto/títulos/botões/texto dos
+  botões/logo (hex, color picker + paletas prontas), catálogo de
+  20 fontes Google (título e corpo, carregadas só as escolhidas),
+  texto da logo/iniciais, texto do CTA, mostrar/ocultar navbar,
+  alinhamento do hero (left/center), largura do container
+  (narrow/normal/wide/full), espaçamento das seções
+  (compact/normal/spacious), raio das bordas
+  (square/rounded/pill) e estilo de botão (solid/outline/soft).
+  Front aplica via CSS variables; preview ao vivo no editor.
+- Loading de página é o original da master: logo + barra animada,
+  sem card/spinner/skeleton/texto visível.

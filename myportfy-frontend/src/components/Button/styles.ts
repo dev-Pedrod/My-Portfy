@@ -1,71 +1,43 @@
-import styled, {css} from "styled-components";
+import styled, { css } from "styled-components";
+import { Link as LinkR } from "react-router-dom";
+import { Link as Scroll } from "react-scroll";
 
-// react libs
-import {Link as LinkR} from "react-router-dom";
-import {Link as Scroll} from 'react-scroll';
+import {
+  primaryButtonStyles,
+  secondaryButtonStyles,
+} from "../../assets/styles/button-styles";
 
-export const ButtonLink = styled(LinkR)<{ background: boolean }>`
-  ${({theme, background}) => css`
-    border-radius: 5rem;
-    background: ${background ? theme.colors.primaryColor : theme.colors.mediumGray};
-    white-space: nowrap;
-    padding: 1rem 2.2rem;
-    margin: .5rem;
-    color: ${theme.colors.black};
-    font-size: ${theme.font.sizes.xsmall};
-    outline: none;
-    border: none;
-    cursor: pointer;
-    transition: all 0.2s ease-in-out;
-    text-decoration: none;
-
-    &:hover {
-      transition: all 0.2s ease-in-out;
-      background: ${background ? theme.colors.primaryColor_II : theme.colors.Gray};
-    }
-  `}
+const buttonStyles = css<{ $background: boolean }>`
+  ${({ $background }) =>
+    $background ? primaryButtonStyles("medium") : secondaryButtonStyles("medium")}
 `;
 
-export const ButtonScroll = styled(Scroll)<{ background: boolean }>`
-  ${({theme, background}) => css`
-    border-radius: 5rem;
-    background: ${background ? theme.colors.primaryColor : theme.colors.mediumGray};
-    white-space: nowrap;
-    padding: 1rem 2.2rem;
-    margin: .5rem;
-    color: ${theme.colors.black};
-    font-size: ${theme.font.sizes.xsmall};
-    outline: none;
-    border: none;
-    cursor: pointer;
-    transition: all 0.2s ease-in-out;
-    text-decoration: none;
-
-    &:hover {
-      transition: all 0.2s ease-in-out;
-      background: ${background ? theme.colors.primaryColor_II : theme.colors.Gray};
-    }
-  `}
+export const ButtonLink = styled(LinkR)<{ $background: boolean }>`
+  ${buttonStyles}
 `;
 
-export const Button = styled.button<{ background: boolean }>`
-  ${({theme, background}) => css`
-    border-radius: 5rem;
-    background: ${background ? theme.colors.primaryColor : theme.colors.mediumGray};
-    white-space: nowrap;
-    padding: 1rem 2.2rem;
-    margin: .5rem;
-    color: ${theme.colors.black};
-    font-size: ${theme.font.sizes.xsmall};
-    outline: none;
-    border: none;
-    cursor: pointer;
-    transition: all 0.2s ease-in-out;
-    text-decoration: none;
+export const ButtonScroll = styled(Scroll)<{ $background: boolean }>`
+  ${buttonStyles}
+`;
 
-    &:hover {
-      transition: all 0.2s ease-in-out;
-      background: ${background ? theme.colors.primaryColor_II : theme.colors.Gray};
+export const Button = styled.button<{ $background: boolean }>`
+  ${buttonStyles}
+`;
+
+export const Spinner = styled.span`
+  ${({ theme }) => css`
+    width: 1.6rem;
+    height: 1.6rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 0.25rem solid ${theme.colors.mintDark};
+    border-top-color: transparent;
+    animation: button-spin 0.7s linear infinite;
+
+    @keyframes button-spin {
+      to {
+        transform: rotate(360deg);
+      }
     }
   `}
 `;

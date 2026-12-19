@@ -1,0 +1,56 @@
+package com.myportfy.domain;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.myportfy.domain.enums.SectionType;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.SQLRestriction;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Seção ordenável do portfólio de um usuário (hero, sobre, projetos, ...). */
+@Entity(name = "_portfolio_section")
+@Getter @Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@SQLRestriction("disabled_at is null")
+public class PortfolioSection extends DomainEntity {
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "template_id")
+    private Template template;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "section_type")
+    private SectionType type;
+
+    private String title;
+
+    @Column(columnDefinition = "TEXT")
+    private String text;
+
+    private Boolean visible;
+
+    @Column(name = "sort_order")
+    private Integer sortOrder;
+
+    @ElementCollection
+    @CollectionTable(name = "_portfolio_section_items",
+            joinColumns = @JoinColumn(name = "section_id"))
+    @OrderBy("sortOrder ASC")
+    private List<PortfolioItem> items = new ArrayList<>();
+
+    public PortfolioSection(SectionType type, String title, String text,
+                            Boolean visible, Integer sortOrder) {
+        this.type = type;
+        this.title = title;
+        this.text = text;
+        this.visible = visible;
+        this.sortOrder = sortOrder;
+    }
+}
