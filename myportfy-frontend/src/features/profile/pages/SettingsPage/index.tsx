@@ -7,7 +7,7 @@ import {
 } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 
-import { useAuth } from "../../../auth/hooks/useAuth";
+import { useAuth } from "../../../auth";
 import { useToast } from "../../../../shared/ui/toast";
 import { useChangePassword, useCurrentUser } from "../../hooks/useProfile";
 import type { User } from "../../../../shared/types/user";

@@ -7,11 +7,10 @@ import {
   type FormEvent,
 } from "react";
 
-import { useAuth } from "../../../auth/hooks/useAuth";
+import { useAuth, useResendConfirmationEmail } from "../../../auth";
 import { useToast } from "../../../../shared/ui/toast";
 import {
   useCurrentUser,
-  useResendConfirmationEmail,
   useUpdateCurrentUser,
 } from "../../hooks/useProfile";
 import { Gender, type User } from "../../../../shared/types/user";

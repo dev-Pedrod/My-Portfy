@@ -13,7 +13,7 @@ import {
   Loading,
   LoadingDiv,
   LoadingText,
-} from "../../../../feed/components/PostModal/styles";
+} from "../../../../../shared/ui/styles/modal-styles";
 import { TextComponent } from "../../../../../shared/ui/TextComponent";
 import { useToast } from "../../../../../shared/ui/toast";
 import type { Navbar } from "../../../types";

@@ -1,7 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
 
 import type { Password, User } from "../../../shared/types/user";
-import { createUser, forgotPassword, resetPassword } from "../api/auth";
+import {
+  createUser,
+  forgotPassword,
+  resendConfirmationEmail,
+  resetPassword,
+} from "../api/auth";
 
 export function useSignup() {
   return useMutation({
@@ -19,5 +24,11 @@ export function useResetPassword() {
   return useMutation({
     mutationFn: ({ token, data }: { token: string; data: Password }) =>
       resetPassword(token, data),
+  });
+}
+
+export function useResendConfirmationEmail() {
+  return useMutation({
+    mutationFn: () => resendConfirmationEmail(),
   });
 }

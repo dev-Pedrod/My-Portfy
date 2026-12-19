@@ -1,5 +1,5 @@
 import { api } from "../../../shared/api/client";
-import type { CursorPage } from "../../engagement/types";
+import type { CursorPage } from "../../../shared/types/cursor-page";
 import type { AppNotification } from "../types";
 
 export async function getNotifications(cursor?: string | null) {

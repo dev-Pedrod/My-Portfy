@@ -4,18 +4,18 @@ import { BsThreeDotsVertical, BsTrashFill } from "react-icons/bs";
 import { MdEdit, MdReport } from "react-icons/md";
 import { FaChevronDown, FaRegComment } from "react-icons/fa";
 
-import { useAuth } from "../../../auth/hooks/useAuth";
+import { useAuth } from "../../../auth";
 import { useToast } from "../../../../shared/ui/toast";
 import { useDeletePost } from "../../hooks/usePostMutations";
 import {
   useReactors,
   useToggleReaction,
-} from "../../../engagement/hooks/useReactions";
+} from "../../../engagement";
 import {
   REACTION_OPTIONS,
   type ReactionType,
-} from "../../../engagement/types";
-import { PostComments } from "../../../engagement/components/PostComments";
+} from "../../../engagement";
+import { PostComments } from "../../../engagement";
 import type { Post as PostType } from "../../types/post";
 import { getApiErrorMessage } from "../../../../shared/api/api-error";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";

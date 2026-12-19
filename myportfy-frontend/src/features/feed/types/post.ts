@@ -1,6 +1,6 @@
 import {User} from "../../../shared/types/user";
 import {Category} from "./category";
-import type { ReactionType } from "../../engagement/types";
+import type { ReactionType } from "../../engagement";
 
 export type Post = {
   id?: number;

@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { queryKeys } from "../../../shared/api/query-keys";
-import { resendConfirmationEmail } from "../../auth/api/auth";
 import {
   changePassword,
   getCurrentUser,
@@ -35,8 +34,3 @@ export function useChangePassword() {
   });
 }
 
-export function useResendConfirmationEmail() {
-  return useMutation({
-    mutationFn: () => resendConfirmationEmail(),
-  });
-}

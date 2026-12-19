@@ -1,6 +1,6 @@
 import type { User } from "../../shared/types/user";
 
-export type CursorPage<T> = { items: T[]; nextCursor: string | null };
+export type { CursorPage } from "../../shared/types/cursor-page";
 
 export type ReactionType = "LIGHTNING" | "LIKE" | "CLAP" | "IDEA";
 

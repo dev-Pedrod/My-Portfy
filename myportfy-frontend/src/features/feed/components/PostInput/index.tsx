@@ -6,7 +6,7 @@ import { TextComponent } from '../../../../shared/ui/TextComponent';
 import { PostModal } from '../PostModal';
 
 // context
-import { useAuth } from "../../../auth/hooks/useAuth";
+import { useAuth } from "../../../auth";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
 
 type PostInputProps = {

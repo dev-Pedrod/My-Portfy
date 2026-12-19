@@ -7,13 +7,12 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { useAuth } from "../../../auth/hooks/useAuth";
+import { useAuth, useResendConfirmationEmail } from "../../../auth";
 import { useToast } from "../../../../shared/ui/toast";
 import { useCategories } from "../../hooks/useFeed";
 import {
   useCreatePost,
   useDeletePostImage,
-  useResendConfirmationEmail,
   useUpdatePost,
   useUploadPostImage,
 } from "../../hooks/usePostMutations";

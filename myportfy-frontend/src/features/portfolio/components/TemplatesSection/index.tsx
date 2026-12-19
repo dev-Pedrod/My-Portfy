@@ -6,7 +6,7 @@ import personalData from "../../../../assets/images/personal-data.svg";
 import personalFile from "../../../../assets/images/personal-file.svg";
 import customization from "../../../../assets/images/customization.svg";
 import portfolio from "../../../../assets/images/portfolio.svg";
-import { useAuth } from "../../../auth/hooks/useAuth";
+import { useAuth } from "../../../auth";
 import { useToast } from "../../../../shared/ui/toast";
 import type { TemplatePreset } from "../../api/portfolio";
 import { useApplyTemplatePreset } from "../../hooks/usePortfolio";

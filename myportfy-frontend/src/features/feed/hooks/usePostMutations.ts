@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { resendConfirmationEmail } from "../../auth/api/auth";
 import {
   createPost,
   deletePost,
@@ -55,8 +54,3 @@ export function useDeletePostImage() {
   });
 }
 
-export function useResendConfirmationEmail() {
-  return useMutation({
-    mutationFn: () => resendConfirmationEmail(),
-  });
-}

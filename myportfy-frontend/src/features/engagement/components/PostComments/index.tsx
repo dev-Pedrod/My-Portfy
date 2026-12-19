@@ -3,7 +3,7 @@ import { FaChevronDown } from "react-icons/fa";
 import { FcAddImage } from "react-icons/fc";
 import { IoClose } from "react-icons/io5";
 
-import { useAuth } from "../../../auth/hooks/useAuth";
+import { useAuth } from "../../../auth";
 import { useToast } from "../../../../shared/ui/toast";
 import { useComments, type CommentSort } from "../../hooks/useComments";
 import {

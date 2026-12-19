@@ -33,7 +33,7 @@ vi.mock("../../../../routes/layout/Navbar", () => ({
   ),
 }));
 
-vi.mock("../../components/Sides/Sidebar", () => ({
+vi.mock("../../../../routes/layout/Sidebar", () => ({
   Sidebar: () => null,
 }));
 

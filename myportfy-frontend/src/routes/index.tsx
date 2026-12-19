@@ -14,14 +14,26 @@ import { AuthProvider } from "../features/auth/components/AuthProvider";
 import { useAuth } from "../features/auth/hooks/useAuth";
 import { ToastProvider } from "../shared/ui/toast";
 import { queryClient } from "../shared/api/query-client";
-import { ForgotPage } from "../features/auth/pages/ForgotPage";
 import { HomePage } from "./HomePage";
-import { LoginPage } from "../features/auth/pages/LoginPage";
-import { ProfilePage } from "../features/profile/pages/ProfilePage";
-import { SettingsPage } from "../features/profile/pages/SettingsPage";
-import { SignupPage } from "../features/auth/pages/SignupPage";
-import { UpdatePasswordPage } from "../features/auth/pages/UpdatePasswordPage";
-// Feed e template do portfólio são baixados sob demanda.
+// Páginas fora da home são baixadas sob demanda.
+const ForgotPage = lazy(() =>
+  import("../features/auth/pages/ForgotPage").then((module) => ({ default: module.ForgotPage })),
+);
+const LoginPage = lazy(() =>
+  import("../features/auth/pages/LoginPage").then((module) => ({ default: module.LoginPage })),
+);
+const ProfilePage = lazy(() =>
+  import("../features/profile/pages/ProfilePage").then((module) => ({ default: module.ProfilePage })),
+);
+const SettingsPage = lazy(() =>
+  import("../features/profile/pages/SettingsPage").then((module) => ({ default: module.SettingsPage })),
+);
+const SignupPage = lazy(() =>
+  import("../features/auth/pages/SignupPage").then((module) => ({ default: module.SignupPage })),
+);
+const UpdatePasswordPage = lazy(() =>
+  import("../features/auth/pages/UpdatePasswordPage").then((module) => ({ default: module.UpdatePasswordPage })),
+);
 const FeedPage = lazy(() =>
   import("../features/feed/pages/FeedPage").then((module) => ({ default: module.FeedPage })),
 );
@@ -68,12 +80,12 @@ export const MyRoutes = () => {
           <Routes>
             {/* Rotas públicas */}
             <Route path="/" element={<HomePage />} />
-            <Route path="/signin" element={<LoginPage />} />
-            <Route path="/signup" element={<SignupPage />} />
-            <Route path="/forgot" element={<ForgotPage />} />
+            <Route path="/signin" element={<Suspense fallback={<Loading />}><LoginPage /></Suspense>} />
+            <Route path="/signup" element={<Suspense fallback={<Loading />}><SignupPage /></Suspense>} />
+            <Route path="/forgot" element={<Suspense fallback={<Loading />}><ForgotPage /></Suspense>} />
             <Route
               path="/reset-password/:token"
-              element={<UpdatePasswordPage />}
+              element={<Suspense fallback={<Loading />}><UpdatePasswordPage /></Suspense>}
             />
 
             {/* Rota privada */}
@@ -93,7 +105,9 @@ export const MyRoutes = () => {
               path="/profile"
               element={
                 <Private>
+                  <Suspense fallback={<Loading />}>
                   <ProfilePage />
+                </Suspense>
                 </Private>
               }
             />
@@ -101,7 +115,9 @@ export const MyRoutes = () => {
               path="/settings"
               element={
                 <Private>
+                  <Suspense fallback={<Loading />}>
                   <SettingsPage />
+                </Suspense>
                 </Private>
               }
             />

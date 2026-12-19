@@ -10,10 +10,8 @@ import {
 } from "../../../../shared/ui/styles/button-styles";
 
 // icons
-import { IoCloseCircle } from "react-icons/io5";
 import { BsCardImage } from "react-icons/bs";
 import { FaTrash } from "react-icons/fa";
-import { AiOutlineLoading3Quarters } from "react-icons/ai"
 
 export const Overlay = styled.div`
   ${({ theme }) => css`
@@ -62,16 +60,7 @@ export const Header = styled.header`
   `}
 `;
 
-export const HeaderBtn = styled.button`
-  ${iconButtonStyles("medium")}
-`;
 
-export const CloseIcon = styled(IoCloseCircle)`
-  ${({ theme }) => css`
-    height: 2.6rem;
-    width: 2.6rem;
-  `}
-`;
 
 export const UserDiv = styled.div`
   ${({ theme }) => css`
@@ -311,59 +300,8 @@ export const ImageTrash = styled(FaTrash)`
   `}
 `;
 
-export const LoadingDiv = styled.div`
-  ${({ theme }) => css`
-    display: flex;
-    gap: 1rem;
-    border: none;
-    border-radius: 5rem;
-    align-items: center;
-    justify-content: center;
-    background: ${theme.colors.mediumGray};
-    min-height: 4.4rem;
-    margin-left: auto;
-    padding: 0 1.6rem;
-    width: auto;
 
-    @media ${theme.media.lteMedium} {
-      max-width: 13rem;
-    }
-  `}
-`;
 
-export const LoadingText = styled.p`
-  ${({ theme }) => css`
-    font-size: ${theme.font.sizes.xsmall};
-    color: ${theme.colors.darkGray};
-    word-wrap: break-word;
-    width: auto;
-
-    @media ${theme.media.lteMedium} {
-      font-size: ${theme.font.sizes.xxsmall};
-    }
-  `}
-`;
-
-export const Loading = styled(AiOutlineLoading3Quarters)`
-  ${({ theme }) => css`
-    color: ${theme.colors.darkGray};
-    animation: loop 1s infinite linear;
-    margin-top: .2rem;
-    width: 2rem;
-    height: 2rem;
-    justify-content: center;
-    align-items: center;
-
-    @keyframes loop {
-      from {
-        transform: rotate(0deg);
-      }
-      to {
-        transform: rotate(360deg);
-      }
-    }
-  `}
-`;
 
 export const CategoryFieldset = styled.fieldset`
   border: 0;
@@ -390,3 +328,11 @@ export const CategoryChips = styled.div`
 export const CategoryChip = styled.button<{ $selected: boolean }>`
   ${({ $selected }) => chipButtonStyles($selected)}
 `;
+
+export {
+  CloseIcon,
+  HeaderBtn,
+  Loading,
+  LoadingDiv,
+  LoadingText,
+} from "../../../../shared/ui/styles/modal-styles";

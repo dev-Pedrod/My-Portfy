@@ -5,7 +5,7 @@ import { Link as LinkR } from "react-router-dom";
 import { FaTimes } from "react-icons/fa";
 
 // components
-import {ButtonLink} from "../../../../../shared/ui/Button/styles";
+import {ButtonLink} from "../../../shared/ui/Button/styles";
 
 
 export const SidebarContainer = styled.aside<{$isOpen: boolean}>`
