@@ -1,0 +1,126 @@
+package com.myportfy.media.infrastructure.email;
+import com.myportfy.media.infrastructure.email.BrevoEmailProvider;
+import com.myportfy.media.infrastructure.email.EmailMessage;
+import com.myportfy.media.infrastructure.email.EmailSenderAddress;
+
+import com.myportfy.media.infrastructure.BrevoProperties;
+import com.myportfy.media.infrastructure.EmailProperties;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+class BrevoEmailProviderTest {
+
+    @Test
+    void notConfiguredWithoutApiKey() {
+        BrevoEmailProvider client = new BrevoEmailProvider(RestClient.builder(), new BrevoProperties("", "https://api.brevo.com"), new EmailProperties("My-Portfy <sender@example.com>"));
+        assertFalse(client.isConfigured());
+    }
+
+    @Test
+    void sendsPayloadWithApiKeyHeader() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        BrevoEmailProvider client = new BrevoEmailProvider(builder, new BrevoProperties("xkeysib-test", "https://api.brevo.com"), new EmailProperties("My-Portfy <sender@example.com>"));
+        assertTrue(client.isConfigured());
+        assertTrue(client.canDeliverToAnyRecipient());
+
+        server.expect(requestTo("https://api.brevo.com/v3/smtp/email"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("api-key", "xkeysib-test"))
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(content().json("""
+                        {"sender":{"name":"My-Portfy","email":"sender@example.com"},
+                         "to":[{"email":"user@example.com"}],
+                         "subject":"Confirmação de conta","htmlContent":"<p>oi</p>",
+                         "replyTo":{"email":"author@example.com"}}"""))
+                .andRespond(withSuccess("{\"messageId\":\"<id>\"}", MediaType.APPLICATION_JSON));
+
+        client.send(new EmailMessage("author@example.com", "user@example.com", "Confirmação de conta", "<p>oi</p>"));
+        server.verify();
+    }
+
+    @Test
+    void omitsReplyToWhenAbsentAndUsesDefaultSenderName() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        BrevoEmailProvider client = new BrevoEmailProvider(builder, new BrevoProperties("xkeysib-test", "https://api.brevo.com"), new EmailProperties("sender@example.com"));
+
+        server.expect(requestTo("https://api.brevo.com/v3/smtp/email"))
+                .andExpect(content().json("""
+                        {"sender":{"name":"My-Portfy","email":"sender@example.com"},
+                         "to":[{"email":"user@example.com"}],
+                         "subject":"Assunto","htmlContent":"<p>oi</p>"}""", true))
+                .andRespond(withSuccess("{\"messageId\":\"<id>\"}", MediaType.APPLICATION_JSON));
+
+        client.send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>"));
+        server.verify();
+    }
+
+    @Test
+    void apiErrorPropagates() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        BrevoEmailProvider client = new BrevoEmailProvider(builder, new BrevoProperties("xkeysib-bad", "https://api.brevo.com"), new EmailProperties("sender@example.com"));
+
+        server.expect(requestTo("https://api.brevo.com/v3/smtp/email"))
+                .andRespond(withStatus(HttpStatus.UNAUTHORIZED)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"code\":\"unauthorized\",\"message\":\"Key not found\"}"));
+
+        assertThrows(RestClientResponseException.class,
+                () -> client.send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>")));
+        server.verify();
+    }
+
+    @Test
+    void testDomainSenderIsNotDeliverable() {
+        BrevoEmailProvider client = new BrevoEmailProvider(RestClient.builder(), new BrevoProperties("xkeysib-test", "https://api.brevo.com"), new EmailProperties("onboarding@resend.dev"));
+        assertTrue(client.isConfigured());
+        assertFalse(client.canDeliverToAnyRecipient());
+    }
+
+    @Test
+    void invalidSenderIsNotDeliverableAndSendFailsFast() {
+        BrevoEmailProvider client = new BrevoEmailProvider(RestClient.builder(), new BrevoProperties("xkeysib-test", "https://api.brevo.com"), new EmailProperties("não é email"));
+        assertFalse(client.canDeliverToAnyRecipient());
+        assertThrows(IllegalStateException.class,
+                () -> client.send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>")));
+    }
+
+    @Test
+    void parsesSenderFormats() {
+        assertEquals("João Pedro",
+                EmailSenderAddress.parse("João Pedro <joao@example.com>").name());
+        assertEquals("joao@example.com",
+                EmailSenderAddress.parse("João Pedro <joao@example.com>").email());
+        assertEquals("My-Portfy",
+                EmailSenderAddress.parse("joao@example.com").name());
+        assertEquals("joao@example.com",
+                EmailSenderAddress.parse("  joao@example.com  ").email());
+        assertEquals("My-Portfy",
+                EmailSenderAddress.parse("<joao@example.com>").name());
+        assertEquals("Nome",
+                EmailSenderAddress.parse("\"Nome\" <joao@example.com>").name());
+        assertNull(EmailSenderAddress.parse(""));
+        assertNull(EmailSenderAddress.parse(null));
+        assertNull(EmailSenderAddress.parse("sem-arroba"));
+        assertNull(EmailSenderAddress.parse("Nome <invalido>"));
+    }
+}
