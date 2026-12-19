@@ -21,7 +21,7 @@ public class PortfolioItemDto {
     @HttpUrl(message = "A URL da imagem deve ser uma URL válida começando com http:// ou https://.")
     @Size(max = 500, message = "A URL da imagem deve ter no máximo 500 caracteres.")
     private String imageUrl;
-    @Pattern(regexp = "(https?://\\S+|mailto:[^\\s@]+@[^\\s@]+\\.[^\\s@]+|tel:\\+?[0-9()\\-\\s]+)",
+    @Pattern(regexp = "(|https?://\\S+|mailto:[^\\s@]+@[^\\s@]+\\.[^\\s@]+|tel:\\+?[0-9()\\-\\s]+)",
             message = "O link deve ser uma URL http/https, e-mail ou telefone válido.")
     @Size(max = 500, message = "A URL do link deve ter no máximo 500 caracteres.")
     private String linkUrl;
