@@ -85,5 +85,11 @@ export type Portfolio = {
   sectionSpacing?: "compact" | "normal" | "spacious" | null;
   borderRadius?: "square" | "rounded" | "pill" | null;
   buttonStyle?: "solid" | "outline" | "soft" | null;
+  // Ajuste da foto do hero (opcional; null/ausente = visual padrão).
+  // zoom 1-3, posição X/Y em % (left/top), tamanho = largura em %.
+  photoZoom?: number | null;
+  photoPositionX?: number | null;
+  photoPositionY?: number | null;
+  photoSize?: number | null;
   sections: PortfolioSection[];
 };
