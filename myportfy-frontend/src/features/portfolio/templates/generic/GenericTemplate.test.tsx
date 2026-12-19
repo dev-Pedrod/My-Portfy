@@ -94,6 +94,10 @@ describe("GenericTemplate (editor)", () => {
     );
 
     expect(await screen.findByText("Maria Silva")).toBeInTheDocument();
+    // Marca uma vez só no header: logo sem o nome escrito ao lado.
+    const brand = screen.getByRole("link", { name: "Voltar para o MyPortfy" });
+    expect(brand.querySelector("img")).not.toBeNull();
+    expect(brand).not.toHaveTextContent("MyPortfy");
     expect(screen.getByText("Projeto X")).toBeInTheDocument();
     // Oculta no canvas (só aparece na lista de seções do editor).
     expect(screen.queryByText("Não aparece")).not.toBeInTheDocument();
@@ -109,6 +113,52 @@ describe("GenericTemplate (editor)", () => {
     expect(mockedSave.mock.calls[0][0].displayName).toBe("Maria Dev");
     expect(await screen.findByText("Salvo")).toBeInTheDocument();
   });
+
+  it("itens compactos: x remove, lápis edita e estilo persiste", { timeout: 20000 }, async () => {
+    const withSkills: Portfolio = {
+      ...portfolio,
+      sections: [
+        ...portfolio.sections,
+        {
+          id: 4, type: "SKILLS", title: "Habilidades", text: null,
+          visible: true, sortOrder: 3,
+          items: [
+            { title: "React", subtitle: null, description: null, imageUrl: null, linkUrl: null, sortOrder: 0 },
+            { title: "TypeScript", subtitle: null, description: null, imageUrl: null, linkUrl: null, sortOrder: 1 },
+          ],
+        },
+      ],
+    };
+    mockedGetMine.mockResolvedValue(withSkills);
+    renderWithProviders(
+      <ToastProvider>
+        <GenericTemplate editable />
+      </ToastProvider>,
+      "/editor",
+    );
+    expect(await screen.findByText("React")).toBeInTheDocument();
+    // Sem lista de formulários: campo de título só abre pelo lápis.
+    expect(screen.queryByLabelText("Título do item 1")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Editar item React" }));
+    const titleField = screen.getByLabelText("Título do item 1");
+    fireEvent.change(titleField, { target: { value: "React 19" } });
+    fireEvent.click(screen.getByRole("button", { name: /concluir/i }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Remover item TypeScript" }));
+    expect(screen.queryByText("TypeScript")).not.toBeInTheDocument();
+
+    const layout = screen.getAllByLabelText("Formato de exibição dos itens").at(-1)!;
+    fireEvent.change(layout, { target: { value: "cards" } });
+
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+    await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
+    const saved = mockedSave.mock.calls[0][0];
+    const skills = saved.sections.find((section) => section.type === "SKILLS")!;
+    expect(skills.items.map((item) => item.title)).toEqual(["React 19"]);
+    expect(skills.itemLayout).toBe("cards");
+  });
+
 });
 
 describe("GenericTemplate (público)", () => {
@@ -350,12 +400,12 @@ describe("GenericTemplate (editor) - validacao (#53/#57)", () => {
     renderEditor();
     await screen.findByText("Maria Silva");
 
+    fireEvent.click(screen.getByRole("button", { name: "Editar item Projeto sem link" }));
     const linkField = screen.getByLabelText(/link do projeto 2/i);
     fireEvent.change(linkField, { target: { value: "javascript:alert(1)" } });
-    // Item 3 da fixture já tem link inválido: são dois erros inline.
     expect(
       (await screen.findAllByText(/use um link válido/i)).length,
-    ).toBeGreaterThanOrEqual(2);
+    ).toBeGreaterThanOrEqual(1);
 
     fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
     expect(mockedSave).not.toHaveBeenCalled();
@@ -363,6 +413,7 @@ describe("GenericTemplate (editor) - validacao (#53/#57)", () => {
     fireEvent.change(linkField, {
       target: { value: "https://exemplo.com/sem-link" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "Editar item Projeto link inválido" }));
     fireEvent.change(screen.getByLabelText(/link do projeto 3/i), {
       target: { value: "" },
     });

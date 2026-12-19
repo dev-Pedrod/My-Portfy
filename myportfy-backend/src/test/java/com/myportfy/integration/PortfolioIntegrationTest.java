@@ -34,6 +34,9 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                   "sections": [
                     {"type": "HERO", "title": "Início", "text": "Oi!", "visible": true, "sortOrder": 0, "items": []},
                     {"type": "PROJECTS", "title": "Projetos", "visible": true, "sortOrder": 1,
+                     "itemLayout": "cards", "itemBackgroundColor": "#101522",
+                     "itemTextColor": "#FCFCFC", "itemBorderColor": "#5CEBAE",
+                     "itemSize": "large", "itemSpacing": "spacious",
                      "items": [{"title": "Projeto X", "description": "Descricao X", "sortOrder": 0}]},
                     {"type": "CUSTOM", "title": "Oculta", "text": "Segredo", "visible": false, "sortOrder": 2, "items": []}
                   ]
@@ -63,6 +66,9 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.accentColor").value("#DC143C"))
                 .andExpect(jsonPath("$.sections", hasSize(3)))
                 .andExpect(jsonPath("$.sections[1].items[0].title").value("Projeto X"))
+                .andExpect(jsonPath("$.sections[1].itemLayout").value("cards"))
+                .andExpect(jsonPath("$.sections[1].itemBackgroundColor").value("#101522"))
+                .andExpect(jsonPath("$.sections[1].itemSize").value("large"))
                 .andExpect(jsonPath("$.sections[2].visible").value(false));
 
         mockMvc.perform(get("/templates/me").cookie(owner.cookie()))

@@ -47,3 +47,9 @@
   Front aplica via CSS variables; preview ao vivo no editor.
 - Loading de página é o original da master: logo + barra animada,
   sem card/spinner/skeleton/texto visível.
+- Itens de seção (habilidades/experiência/projetos) são editados de
+  forma compacta no editor: x remove, lápis abre editor inline do
+  item, arrastar reordena. Estilo de exibição por seção (migration
+  V9, null = padrão): formato chips/lista/cards, cores de
+  fundo/texto/borda dos itens, tamanho e espaçamento, com preview
+  ao vivo e reflexo na página pública.
