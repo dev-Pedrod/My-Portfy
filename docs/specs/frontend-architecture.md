@@ -1,0 +1,39 @@
+# Arquitetura do front-end
+
+Estrutura feature-based em `myportfy-frontend/src`:
+
+```text
+src/
+├── features/   auth, feed, engagement, portfolio, notifications, profile
+├── shared/     ui (botão, modal, toast, tokens), api, lib, types
+├── routes/     composição das rotas, home e shell (navbar/sidebar)
+└── assets/     imagens
+```
+
+Cada feature é dona das suas telas, componentes, hooks e estado, e
+expõe uma API pública pelo `index.ts`. Feature não importa interno de
+outra feature; o que é genérico sobe para `shared/`.
+
+## Estado
+
+- **Servidor (TanStack Query):** feed, categorias, comentários,
+  reações, notificações, portfólio e usuário atual, com `staleTime`
+  por tipo de dado, invalidação precisa por query key e optimistic
+  update com rollback em reação e comentário. Retry só em leitura e
+  nunca em 4xx; mutação nunca repete sozinha.
+- **Cliente (Zustand):** sessão (`features/auth/store.ts`), UI do
+  feed (filtro/busca) e rascunho do editor de portfólio persistido
+  localmente com o dono, limpo ao salvar.
+- Hooks por feature (`useFeed`, `useComments`, `useReactions`,
+  `useNotifications`, `usePortfolio`, `useCurrentUser`) encapsulam
+  chamada, cache e atualização otimista. Componente só apresenta:
+  nenhuma chamada HTTP fora de `shared/api`, das `api/` das features
+  e dos hooks.
+- Cliente HTTP único em `shared/api/client.ts`: cookie httpOnly,
+  401 encerra a sessão e volta ao login; 403 nunca desloga.
+
+## Rotas e bundle
+
+Home é eager; feed, editor/portfólio público, auth e conta são
+lazy (`React.lazy` + `Suspense` com a tela de carregamento
+original), para o chunk inicial não carregar o app inteiro.

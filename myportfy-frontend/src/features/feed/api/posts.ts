@@ -1,0 +1,59 @@
+import { api } from "../../../shared/api/client";
+import type { Page } from "../../../shared/types/page";
+import type { Post } from "../types/post";
+import { compressImage } from "../../../shared/lib/image-compression";
+
+export type GetPostsParams = {
+  /** Termo de busca textual (título/conteúdo/descrição/autor). */
+  search?: string;
+  /** Categoria real do back-end, quando conhecida. */
+  categoryId?: number;
+};
+
+/**
+ * Lista publicações. Busca e categoria vão como query params para a
+ * API filtrar no servidor; se uma versão antiga da API ignorar os
+ * params, o feed ainda filtra no client com os mesmos critérios.
+ */
+export async function getAllPosts(params: GetPostsParams = {}) {
+  const search = params.search?.trim();
+  const response = await api.get<Page<Post>>("/posts", {
+    params: {
+      sort: "createdAt,desc",
+      ...(search ? { search } : {}),
+      ...(params.categoryId !== undefined
+        ? { categoryId: params.categoryId }
+        : {}),
+    },
+  });
+  return response.data;
+}
+
+export async function deletePost(id: number) {
+  return api.delete(`/posts/${id}`);
+}
+
+export async function deletePostImage(id: number) {
+  return api.delete(`/posts/delete-image/${id}`);
+}
+
+export async function uploadPostImage(id: number, image: File) {
+  // Comprime/redimensiona no cliente antes de subir (foto de celular
+  // de vários MB vira WebP de no máximo 1600px); imagem já otimizada,
+  // GIF animado ou falha de compressão sobem como estão.
+  const compressed = await compressImage(image);
+  const formData = new FormData();
+  formData.append("file", compressed);
+  return api.post(`/posts/upload-image/${id}`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+}
+
+export async function createPost(data: Post) {
+  // Contrato: 201 com o id criado no corpo e Location /posts/{id}.
+  return api.post<number>("/posts", data);
+}
+
+export async function updatePost(id: number, data: Post) {
+  return api.put(`/posts/${id}`, data);
+}

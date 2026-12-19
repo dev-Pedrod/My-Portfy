@@ -1,0 +1,14 @@
+/** Chaves de cache por domínio, para invalidação precisa. */
+export const queryKeys = {
+  feed: (search: string) => ["feed", search] as const,
+  categories: ["categories"] as const,
+  comments: (postId: number, sort: string) =>
+    ["comments", postId, sort] as const,
+  reactors: (postId: number) => ["reactors", postId] as const,
+  notifications: ["notifications"] as const,
+  unreadCount: ["notifications", "unread-count"] as const,
+  myPortfolio: ["portfolio", "me"] as const,
+  publicPortfolio: (username: string) =>
+    ["portfolio", "public", username] as const,
+  currentUser: ["profile", "me"] as const,
+};
