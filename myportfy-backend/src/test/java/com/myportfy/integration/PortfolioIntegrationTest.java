@@ -40,7 +40,14 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                      "itemTextColor": "#FCFCFC", "itemBorderColor": "#5CEBAE",
                      "itemSize": "large", "itemSpacing": "spacious",
                      "items": [{"title": "Projeto X", "description": "Descricao X", "sortOrder": 0}]},
-                    {"type": "CUSTOM", "title": "Oculta", "text": "Segredo", "visible": false, "sortOrder": 2, "items": []}
+                    {"type": "CONTACT", "title": "Contato", "visible": true, "sortOrder": 2,
+                     "socialDisplay": "icon-text",
+                     "items": [
+                       {"title": "GitHub", "linkUrl": "https://github.com/maria", "sortOrder": 0, "icon": "github"},
+                       {"title": "WhatsApp", "linkUrl": "https://wa.me/5511999999999", "sortOrder": 1, "icon": "whatsapp"},
+                       {"title": "E-mail", "linkUrl": "mailto:maria@example.com", "sortOrder": 2, "icon": "email"}
+                     ]},
+                    {"type": "CUSTOM", "title": "Oculta", "text": "Segredo", "visible": false, "sortOrder": 3, "items": []}
                   ]
                 }
                 """.formatted(displayName, displayName, displayName);
@@ -66,17 +73,21 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayName").value("Maria Dev"))
                 .andExpect(jsonPath("$.accentColor").value("#DC143C"))
-                .andExpect(jsonPath("$.sections", hasSize(3)))
+                .andExpect(jsonPath("$.sections", hasSize(4)))
                 .andExpect(jsonPath("$.sections[1].items[0].title").value("Projeto X"))
                 .andExpect(jsonPath("$.sections[1].itemLayout").value("cards"))
                 .andExpect(jsonPath("$.sections[1].itemBackgroundColor").value("#101522"))
                 .andExpect(jsonPath("$.sections[1].itemSize").value("large"))
-                .andExpect(jsonPath("$.sections[2].visible").value(false));
+                .andExpect(jsonPath("$.sections[2].socialDisplay").value("icon-text"))
+                .andExpect(jsonPath("$.sections[2].items[0].icon").value("github"))
+                .andExpect(jsonPath("$.sections[2].items[1].linkUrl").value("https://wa.me/5511999999999"))
+                .andExpect(jsonPath("$.sections[2].items[2].linkUrl").value("mailto:maria@example.com"))
+                .andExpect(jsonPath("$.sections[3].visible").value(false));
 
         mockMvc.perform(get("/templates/me").cookie(owner.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayName").value("Maria Dev"))
-                .andExpect(jsonPath("$.sections", hasSize(3)));
+                .andExpect(jsonPath("$.sections", hasSize(4)));
     }
 
     @Test

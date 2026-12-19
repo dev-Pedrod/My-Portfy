@@ -1,6 +1,7 @@
 package com.myportfy.portfolio.api;
 
 import com.myportfy.shared.api.HttpUrl;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -20,7 +21,8 @@ public class PortfolioItemDto {
     @HttpUrl(message = "A URL da imagem deve ser uma URL válida começando com http:// ou https://.")
     @Size(max = 500, message = "A URL da imagem deve ter no máximo 500 caracteres.")
     private String imageUrl;
-    @HttpUrl(message = "A URL do link deve ser uma URL válida começando com http:// ou https://.")
+    @Pattern(regexp = "(|https?://\\S+|mailto:[^\\s@]+@[^\\s@]+\\.[^\\s@]+|tel:\\+?[0-9()\\-\\s]+)",
+            message = "O link deve ser uma URL http/https, e-mail ou telefone válido.")
     @Size(max = 500, message = "A URL do link deve ter no máximo 500 caracteres.")
     private String linkUrl;
     private Integer sortOrder;
@@ -29,9 +31,11 @@ public class PortfolioItemDto {
     /** Contadores atuais do post destacado (somente leitura). */
     private Integer reactionCount;
     private Integer commentCount;
+    @Pattern(regexp = "github|gitlab|bitbucket|linkedin|instagram|facebook|x|twitter|youtube|tiktok|whatsapp|telegram|discord|slack|twitch|spotify|soundcloud|medium|devto|hashnode|stackoverflow|codepen|codesandbox|kaggle|behance|dribbble|figma|pinterest|reddit|snapchat|threads|mastodon|bluesky|rss|email|phone|website|link", message = "Ícone de rede social inválido.")
+    private String icon;
 
     public PortfolioItemDto(String title, String subtitle, String description,
                             String imageUrl, String linkUrl, Integer sortOrder) {
-        this(title, subtitle, description, imageUrl, linkUrl, sortOrder, null, null, null);
+        this(title, subtitle, description, imageUrl, linkUrl, sortOrder, null, null, null, null);
     }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { Navbar } from "../../../../routes/layout/Navbar";
 import { Sidebar } from "../../../../routes/layout/Sidebar";
@@ -27,6 +27,7 @@ function parseType(value: string | null): SearchType {
  */
 export const SearchPage = () => {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
   const q = params.get("q") ?? "";
   const type = parseType(params.get("type"));
   const page = Math.max(Number(params.get("page") ?? 0) || 0, 0);
@@ -181,7 +182,7 @@ export const SearchPage = () => {
                     />
                     <div>
                       <h3>
-                        <Link to={`/feed#post-${post.id}`}>{post.title}</Link>
+                        <Link to={`/post/${post.id}`} state={{ background: location }}>{post.title}</Link>
                       </h3>
                       <p>
                         por{" "}

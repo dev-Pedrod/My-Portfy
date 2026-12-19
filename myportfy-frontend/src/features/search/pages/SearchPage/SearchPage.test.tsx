@@ -57,7 +57,7 @@ describe("SearchPage", () => {
     expect(await screen.findByText("React Dev")).toBeInTheDocument();
     expect(screen.getByText("Especialista React")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Guia de React" })).toHaveAttribute(
-      "href", "/feed#post-4",
+      "href", "/post/4",
     );
     expect(searchAll).toHaveBeenCalledWith("react", "all", 0);
   });

@@ -13,7 +13,6 @@ export const Container = styled.article`
     transition: ${theme.transitions.fast};
 
     &:hover {
-      transform: translateY(-0.3rem);
       box-shadow: ${theme.shadows.cardHover};
     }
   `}
@@ -22,6 +21,9 @@ export const Container = styled.article`
 export const Cover = styled.div`
   ${({ theme }) => css`
     position: relative;
+    &[role="button"] {
+      cursor: pointer;
+    }
     aspect-ratio: 16 / 9;
     background: linear-gradient(135deg, ${theme.colors.mintSoft}, ${theme.colors.mint});
   `}
@@ -171,6 +173,7 @@ export const ShowMore = styled.button`
 export const BottomDiv = styled.div`
   ${({ theme }) => css`
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 1.2rem;
@@ -376,4 +379,13 @@ export const ReactorItem = styled.p`
     font-size: 1.4rem;
     color: ${theme.colors.navy};
   `}
+`;
+
+export const TitleButton = styled.button`
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
 `;

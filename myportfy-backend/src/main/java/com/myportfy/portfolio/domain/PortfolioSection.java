@@ -47,6 +47,8 @@ public class PortfolioSection extends DomainEntity {
     private String itemBorderColor;
     private String itemSize;
     private String itemSpacing;
+    // Links sociais (contatos): icon | icon-text; null = só ícone.
+    private String socialDisplay;
 
     @ElementCollection
     @CollectionTable(name = "_portfolio_section_items",

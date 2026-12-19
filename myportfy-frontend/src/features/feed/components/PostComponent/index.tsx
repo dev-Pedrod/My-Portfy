@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState, type KeyboardEvent } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { BsThreeDotsVertical, BsTrashFill } from "react-icons/bs";
 import { MdEdit, MdReport } from "react-icons/md";
 import { FaChevronDown, FaRegComment } from "react-icons/fa";
@@ -27,20 +27,30 @@ import * as Styled from "./styles";
 type PostProps = {
   props: PostType;
   toggleUpdated: () => void;
+  /** "detail" = dentro do modal: texto completo e comentários abertos. */
+  variant?: "card" | "detail";
 };
 
-export const Post = ({ props, toggleUpdated }: PostProps) => {
+export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isDetail = variant === "detail";
+  // Abre o modal sobre a tela atual: a URL vira /post/:id
+  // (compartilhável) e o fundo continua montado, preservando a rolagem.
+  const openDetail = () => {
+    if (isDetail || props.id === undefined) return;
+    navigate(`/post/${props.id}`, { state: { background: location } });
+  };
   const { user } = useAuth();
   const deletePostMutation = useDeletePost();
-  const navigate = useNavigate();
   const { showToast } = useToast();
   const [error, setError] = useState<string | null>(null);
   const [showOptions, setShowOptions] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [showUpdate, setShowUpdate] = useState(false);
-  const [showMore, setShowMore] = useState(props.content.length < 100);
+  const [showMore, setShowMore] = useState(isDetail || props.content.length < 100);
   const [commentCount, setCommentCount] = useState(props.commentCount ?? 0);
-  const [showComments, setShowComments] = useState(false);
+  const [showComments, setShowComments] = useState(isDetail);
   const [isDeleted, setDeleted] = useState(false);
   const [showReactionPicker, setShowReactionPicker] = useState(false);
   const [showReactors, setShowReactors] = useState(false);
@@ -150,7 +160,22 @@ export const Post = ({ props, toggleUpdated }: PostProps) => {
           />
         )}
 
-        <Styled.Cover>
+        <Styled.Cover
+          {...(!isDetail && props.id !== undefined
+            ? {
+                role: "button",
+                tabIndex: 0,
+                "aria-label": `Abrir publicação ${props.title ?? ""}`.trim(),
+                onClick: openDetail,
+                onKeyDown: (event: KeyboardEvent) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    openDetail();
+                  }
+                },
+              }
+            : {})}
+        >
           {props.imageURL ? (
             <Styled.PostImage src={props.imageURL} alt="" />
           ) : (
@@ -162,7 +187,10 @@ export const Post = ({ props, toggleUpdated }: PostProps) => {
             <Styled.CategoryChip>{props.categories[0].name}</Styled.CategoryChip>
           )}
           <Styled.PostOptionsDiv
-            onClick={() => setShowOptions((value) => !value)}
+            onClick={(event) => {
+              event.stopPropagation();
+              setShowOptions((value) => !value);
+            }}
           >
             <BsThreeDotsVertical aria-hidden="true" />
             <Styled.PostOptionsWrapper $isOpen={showOptions} id="options">
@@ -199,7 +227,14 @@ export const Post = ({ props, toggleUpdated }: PostProps) => {
         </Styled.Cover>
 
         <Styled.PostContent>
-          {props.title && <Styled.H2>{props.title}</Styled.H2>}
+          {props.title &&
+            (isDetail ? (
+              <Styled.H2>{props.title}</Styled.H2>
+            ) : (
+              <Styled.TitleButton type="button" onClick={openDetail}>
+                <Styled.H2>{props.title}</Styled.H2>
+              </Styled.TitleButton>
+            ))}
 
           <Styled.Texts>
             {showMore

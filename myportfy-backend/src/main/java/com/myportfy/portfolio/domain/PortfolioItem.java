@@ -29,9 +29,11 @@ public class PortfolioItem {
     /** Post destacado (seção POSTS); null nos demais itens. */
     @Column(name = "post_id")
     private Long postId;
+    /** Ícone do link social (seção de contatos); null nas demais seções. */
+    private String icon;
 
     public PortfolioItem(String title, String subtitle, String description,
                          String imageUrl, String linkUrl, Integer sortOrder) {
-        this(title, subtitle, description, imageUrl, linkUrl, sortOrder, null);
+        this(title, subtitle, description, imageUrl, linkUrl, sortOrder, null, null);
     }
 }

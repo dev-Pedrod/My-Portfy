@@ -225,6 +225,7 @@ public class TemplateService {
             section.setItemBorderColor(blankToNull(sectionDto.getItemBorderColor()));
             section.setItemSize(blankToNull(sectionDto.getItemSize()));
             section.setItemSpacing(blankToNull(sectionDto.getItemSpacing()));
+            section.setSocialDisplay(blankToNull(sectionDto.getSocialDisplay()));
             List<PortfolioItemDto> itemDtos =
                     sectionDto.getItems() != null ? sectionDto.getItems() : List.of();
             if (sectionDto.getType() == SectionType.POSTS) {
@@ -239,7 +240,8 @@ public class TemplateService {
                         itemDto.getImageUrl(),
                         itemDto.getLinkUrl(),
                         itemDto.getSortOrder() != null ? itemDto.getSortOrder() : j,
-                        sectionDto.getType() == SectionType.POSTS ? itemDto.getPostId() : null));
+                        sectionDto.getType() == SectionType.POSTS ? itemDto.getPostId() : null,
+                        blankToNull(itemDto.getIcon())));
             }
             sections.add(section);
         }
@@ -340,7 +342,7 @@ public class TemplateService {
     }
 
     private PortfolioItem item(String title, String subtitle, String description, int sortOrder) {
-        return new PortfolioItem(title, subtitle, description, null, null, sortOrder);
+        return new PortfolioItem(title, subtitle, description, null, null, sortOrder, null, null);
     }
 
     /**
@@ -362,9 +364,11 @@ public class TemplateService {
             dto.setCommentCount(post.getCommentCount());
             return dto;
         }
-        return new PortfolioItemDto(
+        PortfolioItemDto dto = new PortfolioItemDto(
                 item.getTitle(), item.getSubtitle(), item.getDescription(),
                 item.getImageUrl(), item.getLinkUrl(), item.getSortOrder());
+        dto.setIcon(item.getIcon());
+        return dto;
     }
 
     private PortfolioDto toDto(Template template) {
@@ -385,6 +389,7 @@ public class TemplateService {
                         section.getItemBorderColor(),
                         section.getItemSize(),
                         section.getItemSpacing(),
+                        section.getSocialDisplay(),
                         section.getItems().stream()
                                 .sorted(Comparator.comparing(
                                         PortfolioItem::getSortOrder,

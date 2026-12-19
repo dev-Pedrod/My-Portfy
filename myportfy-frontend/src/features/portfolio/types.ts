@@ -52,6 +52,8 @@ export type PortfolioItem = {
   postId?: number | null;
   reactionCount?: number | null;
   commentCount?: number | null;
+  // Ícone do link social (contatos); null/ausente nas demais seções.
+  icon?: string | null;
 };
 
 export type PortfolioSection = {
@@ -68,6 +70,8 @@ export type PortfolioSection = {
   itemBorderColor?: string | null;
   itemSize?: "small" | "normal" | "large" | null;
   itemSpacing?: "compact" | "normal" | "spacious" | null;
+  // Links sociais: só ícone ou ícone + texto (null = só ícone).
+  socialDisplay?: "icon" | "icon-text" | null;
   items: PortfolioItem[];
 };
 

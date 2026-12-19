@@ -140,6 +140,64 @@ describe("GenericTemplate (editor)", () => {
     expect(posts?.items[0].postId).toBe(7);
   });
 
+  it("contatos: adiciona link social com seletor de ícone e salva normalizado", { timeout: 20000 }, async () => {
+    const withContact: Portfolio = {
+      ...portfolio,
+      sections: [
+        ...portfolio.sections,
+        {
+          id: 9,
+          type: "CONTACT",
+          title: "Vamos conversar?",
+          text: "Me chama!",
+          visible: true,
+          sortOrder: 3,
+          socialDisplay: "icon-text",
+          items: [
+            {
+              title: "GitHub",
+              subtitle: null,
+              description: null,
+              imageUrl: null,
+              linkUrl: "https://github.com/maria",
+              sortOrder: 0,
+              icon: "github",
+            },
+          ],
+        },
+      ],
+    };
+    mockedGetMine.mockResolvedValue(withContact);
+    renderWithProviders(
+      <ToastProvider>
+        <GenericTemplate editable />
+      </ToastProvider>,
+      "/editor",
+    );
+    await screen.findByText("Maria Silva");
+    expect(screen.getByLabelText("GitHub")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /adicionar link social/i }));
+    const search = await screen.findByLabelText("Buscar rede social");
+    fireEvent.change(search, { target: { value: "whats" } });
+    fireEvent.click(screen.getByRole("button", { name: /whatsapp/i }));
+    fireEvent.change(screen.getByLabelText(/url do link 2/i), {
+      target: { value: "+55 11 99999-9999" },
+    });
+
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+    await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
+    const saved = mockedSave.mock.calls[0][0];
+    const contact = saved.sections.find((section) => section.type === "CONTACT");
+    expect(contact?.socialDisplay).toBe("icon-text");
+    expect(contact?.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ icon: "github", linkUrl: "https://github.com/maria" }),
+        expect.objectContaining({ icon: "whatsapp", linkUrl: "https://wa.me/5511999999999" }),
+      ]),
+    );
+  });
+
   it("itens compactos: x remove, lápis edita e estilo persiste", { timeout: 20000 }, async () => {
     const withSkills: Portfolio = {
       ...portfolio,

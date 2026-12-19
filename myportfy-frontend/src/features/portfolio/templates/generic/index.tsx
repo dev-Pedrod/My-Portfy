@@ -8,7 +8,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import {
   FaArrowDown,
   FaArrowLeft,
@@ -79,6 +79,12 @@ import {
   safeHttpUrl,
   validatePortfolioFields,
 } from "../../validation";
+import {
+  SOCIAL_NETWORKS,
+  isValidSocialUrl,
+  normalizeSocialUrl,
+  socialNetwork,
+} from "../../social";
 import * as Styled from "./styles";
 
 type GenericTemplateProps = {
@@ -147,6 +153,7 @@ const isNotFound = (error: unknown) =>
 
 export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const { username } = useParams();
+  const location = useLocation();
   const sessionUsername = useAuthStore((state) => state.user?.username);
   const isOwner =
     !editable &&
@@ -158,6 +165,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const [preview, setPreview] = useState(false);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<string | null>(null);
+  const [iconSearch, setIconSearch] = useState("");
   const dragItem = useRef<{ section: number; item: number } | null>(null);
   const [dirty, setDirty] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -506,11 +514,19 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           (item) => item.linkUrl?.trim() && !isHttpUrl(item.linkUrl),
         ),
     ) ?? false;
+  const hasInvalidSocialLink =
+    portfolio?.sections.some(
+      (section) =>
+        section.type === "CONTACT" &&
+        section.items.some(
+          (item) => item.linkUrl?.trim() && !isValidSocialUrl(item.icon, item.linkUrl),
+        ),
+    ) ?? false;
 
   const save = async () => {
     if (!portfolio || saving) return;
     // Não salva inválido: os erros já estão inline nos campos (#53).
-    if (hasPortfolioFieldErrors(fieldErrors) || hasInvalidProjectLink) {
+    if (hasPortfolioFieldErrors(fieldErrors) || hasInvalidProjectLink || hasInvalidSocialLink) {
       showToast(
         "Confira os campos destacados antes de salvar o portfólio.",
         false,
@@ -524,6 +540,20 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         headline: portfolio.headline?.trim() || null,
         bio: portfolio.bio?.trim() || null,
         photoUrl: portfolio.photoUrl?.trim() || null,
+        sections: portfolio.sections.map((section) =>
+          section.type === "CONTACT"
+            ? {
+                ...section,
+                items: section.items
+                  .filter((item) => item.linkUrl?.trim())
+                  .map((item) => ({
+                    ...item,
+                    title: item.title?.trim() || socialNetwork(item.icon).label,
+                    linkUrl: normalizeSocialUrl(item.icon, item.linkUrl),
+                  })),
+              }
+            : section,
+        ),
       });
       setPortfolio(saved);
       setDirty(false);
@@ -706,6 +736,75 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     if (openSection !== sectionIndex) return null;
     const item = section.items[openItem];
     if (!item) return null;
+    if (section.type === "CONTACT") {
+      const network = socialNetwork(item.icon);
+      const query = iconSearch.trim().toLowerCase();
+      const options = SOCIAL_NETWORKS.filter(
+        (option) =>
+          !query ||
+          option.label.toLowerCase().includes(query) ||
+          option.id.includes(query),
+      );
+      const invalid = Boolean(item.linkUrl?.trim()) && !isValidSocialUrl(item.icon, item.linkUrl);
+      return (
+        <Styled.ItemEdit>
+          <Styled.IconPicker>
+            <input
+              aria-label="Buscar rede social"
+              value={iconSearch}
+              placeholder="Buscar rede (ex.: github, instagram...)"
+              onChange={(event) => setIconSearch(event.target.value)}
+            />
+            <div className="grid" role="group" aria-label="Ícone da rede social">
+              {options.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={network.id === option.id}
+                  onClick={() =>
+                    patchItem(sectionIndex, openItem, {
+                      icon: option.id,
+                      title:
+                        !item.title?.trim() || item.title === network.label
+                          ? option.label
+                          : item.title,
+                    })
+                  }
+                >
+                  <option.Icon aria-hidden="true" /> {option.label}
+                </button>
+              ))}
+              {options.length === 0 && <span>Nenhuma rede encontrada.</span>}
+            </div>
+          </Styled.IconPicker>
+          <input
+            aria-label={`Texto do link ${openItem + 1}`}
+            value={item.title ?? ""}
+            placeholder={`Texto exibido (ex.: ${network.label})`}
+            onChange={(event) =>
+              patchItem(sectionIndex, openItem, { title: event.target.value })
+            }
+          />
+          <input
+            aria-label={`URL do link ${openItem + 1}`}
+            aria-invalid={invalid || undefined}
+            value={item.linkUrl ?? ""}
+            placeholder={network.placeholder}
+            onChange={(event) =>
+              patchItem(sectionIndex, openItem, { linkUrl: event.target.value || null })
+            }
+          />
+          {invalid && (
+            <Styled.FieldError role="alert">
+              Informe um link válido para {network.label} — ou remova o item.
+            </Styled.FieldError>
+          )}
+          <Styled.SmallButton type="button" onClick={() => setEditingItem(null)}>
+            <FaCheck aria-hidden="true" /> Concluir
+          </Styled.SmallButton>
+        </Styled.ItemEdit>
+      );
+    }
     return (
       <Styled.ItemEdit>
         <input
@@ -920,6 +1019,100 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       </Styled.Timeline>
     );
   };
+
+  /** Links sociais da seção de contatos, clicáveis no público. */
+  const renderSocialLinks = (section: PortfolioSection, sectionIndex: number) => {
+    const links = section.items.filter(
+      (item) => editing || normalizeSocialUrl(item.icon, item.linkUrl),
+    );
+    if (links.length === 0) return null;
+    const showText = section.socialDisplay === "icon-text";
+    return (
+      <Styled.SocialList aria-label="Redes sociais">
+        {section.items.map((item, itemIndex) => {
+          const network = socialNetwork(item.icon);
+          const href = normalizeSocialUrl(item.icon, item.linkUrl);
+          if (!editing && !href) return null;
+          const label = item.title?.trim() || network.label;
+          const content = (
+            <>
+              <network.Icon aria-hidden="true" />
+              {showText && <span>{label}</span>}
+            </>
+          );
+          return (
+            <li key={itemIndex} {...itemDropProps(section, sectionIndex, itemIndex)}>
+              {href && !editing ? (
+                <a
+                  href={href}
+                  {...(href.startsWith("http")
+                    ? { target: "_blank", rel: "noreferrer" }
+                    : {})}
+                  aria-label={`${label} (abre em nova aba)`}
+                  title={label}
+                >
+                  {content}
+                </a>
+              ) : (
+                <a href={href ?? "#"} onClick={(event) => event.preventDefault()} title={label} aria-label={label}>
+                  {content}
+                </a>
+              )}
+              {renderItemActions(section, sectionIndex, item, itemIndex)}
+            </li>
+          );
+        })}
+      </Styled.SocialList>
+    );
+  };
+
+  /** Barra do editor de contatos: exibição + adicionar link. */
+  const renderSocialToolbar = (section: PortfolioSection, sectionIndex: number) =>
+    editing ? (
+      <>
+        <Styled.ItemStyleBar aria-label="Exibição dos links sociais">
+          <label>
+            Exibição
+            <select
+              aria-label="Exibição dos links sociais"
+              value={section.socialDisplay ?? "icon"}
+              onChange={(event) =>
+                patchSection(sectionIndex, {
+                  socialDisplay: event.target.value as PortfolioSection["socialDisplay"],
+                })
+              }
+            >
+              <option value="icon">Só ícone</option>
+              <option value="icon-text">Ícone + texto</option>
+            </select>
+          </label>
+        </Styled.ItemStyleBar>
+        {renderItemEditor(section, sectionIndex)}
+        <Styled.SmallButton
+          type="button"
+          onClick={() => {
+            patchSection(sectionIndex, {
+              items: [
+                ...section.items,
+                {
+                  title: "GitHub",
+                  subtitle: null,
+                  description: null,
+                  imageUrl: null,
+                  linkUrl: null,
+                  sortOrder: section.items.length,
+                  icon: "github",
+                },
+              ],
+            });
+            setIconSearch("");
+            setEditingItem(itemKey(sectionIndex, section.items.length));
+          }}
+        >
+          <FaPlus aria-hidden="true" /> Adicionar link social
+        </Styled.SmallButton>
+      </>
+    ) : null;
 
   const renderSection = (section: PortfolioSection, index: number) => {
     if (!section.visible) return null;
@@ -1139,7 +1332,8 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 return (
                   <Styled.FeaturedPostCard
                     key={item.postId ?? itemIndex}
-                    to={`/feed#post-${item.postId}`}
+                    to={`/post/${item.postId}`}
+                    state={{ background: location }}
                     aria-label={`Abrir publicação ${item.title ?? ""}`}
                   >
                     {card}
@@ -1226,6 +1420,8 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   <p>{section.text}</p>
                 </>
               )}
+              {renderSocialLinks(section, index)}
+              {renderSocialToolbar(section, index)}
               <Styled.AccentButton className="pf-cta" type="button" onClick={share}>
                 Compartilhar este portfólio
               </Styled.AccentButton>
