@@ -57,10 +57,19 @@ public class PostController {
        String term = (search != null && !search.isBlank()) ? search : q;
        return ResponseEntity.ok(postService.findAll(pageable, term, categoryId, category));
     }
+    /** Posts do usuário logado, com busca opcional (seletor de destaques). */
+    @GetMapping("/mine")
+    public ResponseEntity<List<PostGetDto>> getMine(
+            @RequestParam(required = false) String search) {
+        return ResponseEntity.ok(postService.findMine(search));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<PostGetDto> getById(@PathVariable Long id){
         PostGetDto dto = PostMapper.toDto(postService.findById(id));
-        dto.setReactedByMe(postService.reactedByMe(id));
+        String myReactionType = postService.myReactionType(id);
+        dto.setReactedByMe(myReactionType != null);
+        dto.setMyReactionType(myReactionType);
         return ResponseEntity.ok(dto);
     }
 

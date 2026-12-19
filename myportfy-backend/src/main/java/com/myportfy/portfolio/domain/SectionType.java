@@ -8,5 +8,6 @@ public enum SectionType {
     SKILLS,
     EXPERIENCE,
     CONTACT,
+    POSTS,
     CUSTOM
 }

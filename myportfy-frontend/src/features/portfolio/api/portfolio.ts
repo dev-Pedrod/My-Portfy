@@ -51,6 +51,25 @@ export async function uploadPortfolioPhoto(file: File): Promise<string> {
   return response.data.photoUrl;
 }
 
+/** Post do dono, para o seletor de publicações destacadas. */
+export type MyPost = {
+  id: number;
+  title: string;
+  description: string | null;
+  content: string | null;
+  imageURL: string | null;
+  reactionCount: number;
+  commentCount: number;
+};
+
+/** Posts do usuário logado, com busca opcional (seletor de destaques). */
+export async function getMyPosts(search = ""): Promise<MyPost[]> {
+  const response = await api.get<MyPost[]>("/posts/mine", {
+    params: search.trim() ? { search: search.trim() } : {},
+  });
+  return response.data;
+}
+
 /** Portfólio público por username (somente leitura, sem login). */
 export async function getPortfolioByUsername(
   username: string,

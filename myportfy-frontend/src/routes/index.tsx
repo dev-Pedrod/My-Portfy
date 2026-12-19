@@ -42,6 +42,11 @@ const SearchPage = lazy(() =>
     default: module.SearchPage,
   })),
 );
+const PostDetailModal = lazy(() =>
+  import("../features/feed/components/PostDetailModal").then((module) => ({
+    default: module.PostDetailModal,
+  })),
+);
 const GenericTemplate = lazy(() =>
   import("../features/portfolio/templates/generic").then((module) => ({
     default: module.GenericTemplate,
@@ -76,13 +81,18 @@ const Private = ({ children }: { children: ReactNode }) => {
   return <>{children}</>;
 };
 
-export const MyRoutes = () => {
+const AppRoutes = () => {
+  const location = useLocation();
+  // Modal de publicação: /post/:id abre sobre a tela de fundo, que
+  // continua montada (rolagem preservada). Sem fundo (URL direta), o
+  // fundo é o feed.
+  const background = (
+    location.state as { background?: typeof location } | null
+  )?.background;
+  const isPostDetail = /^\/post\/\d+$/.test(location.pathname);
   return (
-    <QueryClientProvider client={queryClient}>
-    <Router>
-      <ToastProvider>
-        <AuthProvider>
-          <Routes>
+    <>
+          <Routes location={background ?? (isPostDetail ? { ...location, pathname: "/feed" } : location)}>
             {/* Rotas públicas */}
             <Route path="/" element={<HomePage />} />
             <Route path="/signin" element={<Suspense fallback={<Loading />}><LoginPage /></Suspense>} />
@@ -170,6 +180,31 @@ export const MyRoutes = () => {
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          {isPostDetail && (
+            <Routes>
+              <Route
+                path="/post/:id"
+                element={
+                  <Private>
+                    <Suspense fallback={<Loading />}>
+                      <PostDetailModal />
+                    </Suspense>
+                  </Private>
+                }
+              />
+            </Routes>
+          )}
+    </>
+  );
+};
+
+export const MyRoutes = () => {
+  return (
+    <QueryClientProvider client={queryClient}>
+    <Router>
+      <ToastProvider>
+        <AuthProvider>
+          <AppRoutes />
         </AuthProvider>
       </ToastProvider>
     </Router>

@@ -5,7 +5,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -38,7 +40,14 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                      "itemTextColor": "#FCFCFC", "itemBorderColor": "#5CEBAE",
                      "itemSize": "large", "itemSpacing": "spacious",
                      "items": [{"title": "Projeto X", "description": "Descricao X", "sortOrder": 0}]},
-                    {"type": "CUSTOM", "title": "Oculta", "text": "Segredo", "visible": false, "sortOrder": 2, "items": []}
+                    {"type": "CONTACT", "title": "Contato", "visible": true, "sortOrder": 2,
+                     "socialDisplay": "icon-text",
+                     "items": [
+                       {"title": "GitHub", "linkUrl": "https://github.com/maria", "sortOrder": 0, "icon": "github"},
+                       {"title": "WhatsApp", "linkUrl": "https://wa.me/5511999999999", "sortOrder": 1, "icon": "whatsapp"},
+                       {"title": "E-mail", "linkUrl": "mailto:maria@example.com", "sortOrder": 2, "icon": "email"}
+                     ]},
+                    {"type": "CUSTOM", "title": "Oculta", "text": "Segredo", "visible": false, "sortOrder": 3, "items": []}
                   ]
                 }
                 """.formatted(displayName, displayName, displayName);
@@ -64,17 +73,21 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayName").value("Maria Dev"))
                 .andExpect(jsonPath("$.accentColor").value("#DC143C"))
-                .andExpect(jsonPath("$.sections", hasSize(3)))
+                .andExpect(jsonPath("$.sections", hasSize(4)))
                 .andExpect(jsonPath("$.sections[1].items[0].title").value("Projeto X"))
                 .andExpect(jsonPath("$.sections[1].itemLayout").value("cards"))
                 .andExpect(jsonPath("$.sections[1].itemBackgroundColor").value("#101522"))
                 .andExpect(jsonPath("$.sections[1].itemSize").value("large"))
-                .andExpect(jsonPath("$.sections[2].visible").value(false));
+                .andExpect(jsonPath("$.sections[2].socialDisplay").value("icon-text"))
+                .andExpect(jsonPath("$.sections[2].items[0].icon").value("github"))
+                .andExpect(jsonPath("$.sections[2].items[1].linkUrl").value("https://wa.me/5511999999999"))
+                .andExpect(jsonPath("$.sections[2].items[2].linkUrl").value("mailto:maria@example.com"))
+                .andExpect(jsonPath("$.sections[3].visible").value(false));
 
         mockMvc.perform(get("/templates/me").cookie(owner.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayName").value("Maria Dev"))
-                .andExpect(jsonPath("$.sections", hasSize(3)));
+                .andExpect(jsonPath("$.sections", hasSize(4)));
     }
 
     @Test
@@ -182,5 +195,92 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(portfolioJson("Invasor")))
                 .andExpect(status().is4xxClientError());
+    }
+
+    private long createPost(LoginResult login, String title) throws Exception {
+        String body = """
+                {"title": "%s", "content": "Conteudo", "description": "Resumo", "categoriesId": []}
+                """.formatted(title);
+        String response = mockMvc.perform(post("/posts").cookie(login.cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return Long.parseLong(response);
+    }
+
+    private String featuredJson(long... postIds) {
+        StringBuilder items = new StringBuilder();
+        for (int i = 0; i < postIds.length; i++) {
+            if (i > 0) items.append(",");
+            items.append("{\"postId\": ").append(postIds[i])
+                    .append(", \"sortOrder\": ").append(i).append("}");
+        }
+        return """
+                {"displayName": "Maria Dev", "sections": [
+                  {"type": "POSTS", "title": "Publicações", "visible": true,
+                   "sortOrder": 0, "items": [%s]}]}
+                """.formatted(items);
+    }
+
+    @Test
+    void secaoPublicacoesComPostsEscolhidos() throws Exception {
+        long first = createPost(owner, "Primeiro post");
+        long second = createPost(owner, "Segundo post");
+
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(featuredJson(second, first)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections[0].type").value("POSTS"))
+                .andExpect(jsonPath("$.sections[0].items", hasSize(2)))
+                .andExpect(jsonPath("$.sections[0].items[0].postId").value((int) second))
+                .andExpect(jsonPath("$.sections[0].items[0].title").value("Segundo post"))
+                .andExpect(jsonPath("$.sections[0].items[1].title").value("Primeiro post"));
+
+        // Público vê os destaques sem login, com contadores.
+        mockMvc.perform(get("/templates/by-username/maria"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections[0].items[0].reactionCount").value(0));
+
+        // Seletor lista só os posts do dono, com busca.
+        mockMvc.perform(get("/posts/mine?search=primeiro").cookie(owner.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].title").value("Primeiro post"));
+    }
+
+    @Test
+    void secaoPublicacoesRejeitaPostDeOutroELimite() throws Exception {
+        long othersPost = createPost(otherUser, "Post do outro");
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(featuredJson(othersPost)))
+                .andExpect(status().isUnprocessableEntity());
+
+        long[] many = new long[7];
+        for (int i = 0; i < many.length; i++) many[i] = createPost(owner, "Post " + i);
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(featuredJson(many)))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void postApagadoSomeDaSecaoSemQuebrar() throws Exception {
+        long postId = createPost(owner, "Vai sumir");
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(featuredJson(postId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections[0].items", hasSize(1)));
+
+        mockMvc.perform(delete("/posts/" + postId).cookie(owner.cookie()))
+                .andExpect(status().isNoContent());
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(get("/templates/by-username/maria"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections[0].items", hasSize(0)));
     }
 }

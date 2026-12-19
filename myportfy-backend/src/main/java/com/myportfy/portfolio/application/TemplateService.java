@@ -26,6 +26,9 @@ import com.myportfy.identity.infrastructure.UserRepository;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
+import com.myportfy.content.domain.Post;
+import com.myportfy.content.infrastructure.PostRepository;
+import com.myportfy.shared.domain.InteractionException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -49,8 +52,10 @@ public class TemplateService {
     private final CurrentUserProvider currentUser;
     private final DistributedCache cache;
     private final ImageStorageService imageStorageService;
+    private final PostRepository postRepository;
 
-    public TemplateService(TemplateRepository templateRepository, UserService userService, UserRepository userRepository, CurrentUserProvider currentUser, DistributedCache cache, ImageStorageService imageStorageService) {
+    public TemplateService(TemplateRepository templateRepository, UserService userService, UserRepository userRepository, CurrentUserProvider currentUser, DistributedCache cache, ImageStorageService imageStorageService, PostRepository postRepository) {
+        this.postRepository = postRepository;
         this.imageStorageService = imageStorageService;
         this.cache = cache;
         this.currentUser = currentUser;
@@ -220,8 +225,12 @@ public class TemplateService {
             section.setItemBorderColor(blankToNull(sectionDto.getItemBorderColor()));
             section.setItemSize(blankToNull(sectionDto.getItemSize()));
             section.setItemSpacing(blankToNull(sectionDto.getItemSpacing()));
+            section.setSocialDisplay(blankToNull(sectionDto.getSocialDisplay()));
             List<PortfolioItemDto> itemDtos =
                     sectionDto.getItems() != null ? sectionDto.getItems() : List.of();
+            if (sectionDto.getType() == SectionType.POSTS) {
+                validateFeaturedPosts(template, itemDtos);
+            }
             for (int j = 0; j < itemDtos.size(); j++) {
                 PortfolioItemDto itemDto = itemDtos.get(j);
                 section.getItems().add(new PortfolioItem(
@@ -230,12 +239,44 @@ public class TemplateService {
                         itemDto.getDescription(),
                         itemDto.getImageUrl(),
                         itemDto.getLinkUrl(),
-                        itemDto.getSortOrder() != null ? itemDto.getSortOrder() : j));
+                        itemDto.getSortOrder() != null ? itemDto.getSortOrder() : j,
+                        sectionDto.getType() == SectionType.POSTS ? itemDto.getPostId() : null,
+                        blankToNull(itemDto.getIcon())));
             }
             sections.add(section);
         }
         template.getSections().clear();
         template.getSections().addAll(sections);
+    }
+
+    /** Máximo de posts destacados na seção Publicações. */
+    static final int MAX_FEATURED_POSTS = 6;
+
+    /**
+     * Posts destacados precisam existir, ser do dono do portfólio,
+     * não repetir e respeitar o limite da seção.
+     */
+    private void validateFeaturedPosts(Template template, List<PortfolioItemDto> itemDtos) {
+        if (itemDtos.size() > MAX_FEATURED_POSTS) {
+            throw InteractionException.unprocessable("FEATURED_POSTS_LIMIT",
+                    "A seção de publicações aceita no máximo " + MAX_FEATURED_POSTS + " posts.");
+        }
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        for (PortfolioItemDto item : itemDtos) {
+            Long postId = item.getPostId();
+            if (postId == null || !seen.add(postId)) {
+                throw InteractionException.unprocessable("FEATURED_POST_INVALID",
+                        "Selecione posts válidos, sem repetir, para a seção de publicações.");
+            }
+            Post post = postRepository.findById(postId).orElseThrow(() ->
+                    InteractionException.unprocessable("FEATURED_POST_INVALID",
+                            "Um dos posts selecionados não existe mais."));
+            if (post.getAuthor() == null || template.getOwner() == null
+                    || !post.getAuthor().getId().equals(template.getOwner().getId())) {
+                throw InteractionException.unprocessable("FEATURED_POST_NOT_OWNED",
+                        "Só é possível destacar as suas próprias publicações.");
+            }
+        }
     }
 
     /** Conteúdo de exemplo genérico, a partir dos dados do próprio usuário. */
@@ -301,7 +342,33 @@ public class TemplateService {
     }
 
     private PortfolioItem item(String title, String subtitle, String description, int sortOrder) {
-        return new PortfolioItem(title, subtitle, description, null, null, sortOrder);
+        return new PortfolioItem(title, subtitle, description, null, null, sortOrder, null, null);
+    }
+
+    /**
+     * Item para o DTO. Na seção POSTS, título/trecho/imagem/contadores
+     * vêm do post atual; post apagado some da seção sem quebrar o
+     * portfólio (retorna null e é filtrado).
+     */
+    private PortfolioItemDto toItemDto(SectionType type, PortfolioItem item) {
+        if (type == SectionType.POSTS) {
+            if (item.getPostId() == null) return null;
+            Post post = postRepository.findById(item.getPostId()).orElse(null);
+            if (post == null) return null;
+            PortfolioItemDto dto = new PortfolioItemDto(
+                    post.getTitle(), null,
+                    post.getDescription() != null ? post.getDescription() : post.getContent(),
+                    post.getImageURL(), null, item.getSortOrder());
+            dto.setPostId(post.getId());
+            dto.setReactionCount(post.getReactionCount());
+            dto.setCommentCount(post.getCommentCount());
+            return dto;
+        }
+        PortfolioItemDto dto = new PortfolioItemDto(
+                item.getTitle(), item.getSubtitle(), item.getDescription(),
+                item.getImageUrl(), item.getLinkUrl(), item.getSortOrder());
+        dto.setIcon(item.getIcon());
+        return dto;
     }
 
     private PortfolioDto toDto(Template template) {
@@ -322,17 +389,13 @@ public class TemplateService {
                         section.getItemBorderColor(),
                         section.getItemSize(),
                         section.getItemSpacing(),
+                        section.getSocialDisplay(),
                         section.getItems().stream()
                                 .sorted(Comparator.comparing(
                                         PortfolioItem::getSortOrder,
                                         Comparator.nullsLast(Comparator.naturalOrder())))
-                                .map(item -> new PortfolioItemDto(
-                                        item.getTitle(),
-                                        item.getSubtitle(),
-                                        item.getDescription(),
-                                        item.getImageUrl(),
-                                        item.getLinkUrl(),
-                                        item.getSortOrder()))
+                                .map(item -> toItemDto(section.getType(), item))
+                                .filter(java.util.Objects::nonNull)
                                 .toList()))
                 .toList();
 

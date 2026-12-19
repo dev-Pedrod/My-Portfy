@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../../shared/ui/toast";
 import {
   getMyPortfolio,
+  getMyPosts,
   getPortfolioByUsername,
   saveMyPortfolio,
   uploadPortfolioPhoto,
@@ -18,12 +19,14 @@ import { GenericTemplate } from ".";
 
 vi.mock("../../api/portfolio", () => ({
   getMyPortfolio: vi.fn(),
+  getMyPosts: vi.fn(),
   getPortfolioByUsername: vi.fn(),
   saveMyPortfolio: vi.fn(),
   uploadPortfolioPhoto: vi.fn(),
 }));
 
 const mockedGetMine = vi.mocked(getMyPortfolio);
+const mockedGetMyPosts = vi.mocked(getMyPosts);
 const mockedGetByUsername = vi.mocked(getPortfolioByUsername);
 const mockedSave = vi.mocked(saveMyPortfolio);
 const mockedUploadPhoto = vi.mocked(uploadPortfolioPhoto);
@@ -83,6 +86,9 @@ describe("GenericTemplate (editor)", () => {
     vi.clearAllMocks();
     mockedGetMine.mockResolvedValue(portfolio);
     mockedSave.mockImplementation(async (data) => data);
+    mockedGetMyPosts.mockResolvedValue([
+      { id: 7, title: "Meu post destaque", description: "Resumo", content: "Texto", imageURL: null, reactionCount: 3, commentCount: 2 },
+    ]);
   });
 
   it("carrega o portfólio da API e salva alterações de verdade", { timeout: 20000 }, async () => {
@@ -112,6 +118,84 @@ describe("GenericTemplate (editor)", () => {
     await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
     expect(mockedSave.mock.calls[0][0].displayName).toBe("Maria Dev");
     expect(await screen.findByText("Salvo")).toBeInTheDocument();
+  });
+
+  it("seção de publicações: adiciona, escolhe post e salva", { timeout: 20000 }, async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ToastProvider>
+        <GenericTemplate editable />
+      </ToastProvider>,
+      "/editor",
+    );
+    expect(await screen.findByText("Maria Silva")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /adicionar publicações/i }));
+    const option = await screen.findByRole("button", { name: /meu post destaque/i });
+    await user.click(option);
+    expect(await screen.findByText("1/6 publicações escolhidas. Arraste os cards para reordenar.")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+    await waitFor(() => expect(mockedSave).toHaveBeenCalled());
+    const saved = mockedSave.mock.calls.at(-1)![0];
+    const posts = saved.sections.find((section) => section.type === "POSTS");
+    expect(posts?.items[0].postId).toBe(7);
+  });
+
+  it("contatos: adiciona link social com seletor de ícone e salva normalizado", { timeout: 20000 }, async () => {
+    const withContact: Portfolio = {
+      ...portfolio,
+      sections: [
+        ...portfolio.sections,
+        {
+          id: 9,
+          type: "CONTACT",
+          title: "Vamos conversar?",
+          text: "Me chama!",
+          visible: true,
+          sortOrder: 3,
+          socialDisplay: "icon-text",
+          items: [
+            {
+              title: "GitHub",
+              subtitle: null,
+              description: null,
+              imageUrl: null,
+              linkUrl: "https://github.com/maria",
+              sortOrder: 0,
+              icon: "github",
+            },
+          ],
+        },
+      ],
+    };
+    mockedGetMine.mockResolvedValue(withContact);
+    renderWithProviders(
+      <ToastProvider>
+        <GenericTemplate editable />
+      </ToastProvider>,
+      "/editor",
+    );
+    await screen.findByText("Maria Silva");
+    expect(screen.getByLabelText("GitHub")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /adicionar link social/i }));
+    const search = await screen.findByLabelText("Buscar rede social");
+    fireEvent.change(search, { target: { value: "whats" } });
+    fireEvent.click(screen.getByRole("button", { name: /whatsapp/i }));
+    fireEvent.change(screen.getByLabelText(/url do link 2/i), {
+      target: { value: "+55 11 99999-9999" },
+    });
+
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+    await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
+    const saved = mockedSave.mock.calls[0][0];
+    const contact = saved.sections.find((section) => section.type === "CONTACT");
+    expect(contact?.socialDisplay).toBe("icon-text");
+    expect(contact?.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ icon: "github", linkUrl: "https://github.com/maria" }),
+        expect.objectContaining({ icon: "whatsapp", linkUrl: "https://wa.me/5511999999999" }),
+      ]),
+    );
   });
 
   it("itens compactos: x remove, lápis edita e estilo persiste", { timeout: 20000 }, async () => {

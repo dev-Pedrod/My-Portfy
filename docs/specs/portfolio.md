@@ -53,3 +53,18 @@
   V9, null = padrão): formato chips/lista/cards, cores de
   fundo/texto/borda dos itens, tamanho e espaçamento, com preview
   ao vivo e reflexo na página pública.
+- Seção Publicações (POSTS, opcional): posts escolhidos manualmente
+  pelo dono no editor (busca em `GET /posts/mine`, reordenar
+  arrastando, máximo 6, validação no back: post existe, é do dono,
+  sem repetir; migration V12 com `post_id` no item). Cards públicos
+  com imagem, título, trecho e contadores atuais do post, clicáveis
+  abrindo o modal da publicação; post apagado some da seção sem quebrar o portfólio.
+- Links sociais na seção de contatos (migration V11, campos
+  opcionais): itens da seção CONTACT ganham `icon` (catálogo de
+  redes do react-icons, validado no DTO) e a seção ganha
+  `socialDisplay` (`icon` ou `icon-text`, null = só ícone). Editor
+  com seletor de ícone buscável, adicionar/remover (x)/reordenar
+  arrastando e URL validada; e-mail vira `mailto:`, WhatsApp vira
+  `wa.me`, telefone vira `tel:` e domínio sem esquema ganha
+  `https://` ao salvar. Página pública exibe ícones clicáveis nas
+  cores do tema; sem links configurados, contato atual intacto.

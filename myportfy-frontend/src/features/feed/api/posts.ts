@@ -29,6 +29,12 @@ export async function getAllPosts(params: GetPostsParams = {}) {
   return response.data;
 }
 
+/** Detalhe de uma publicação (modal compartilhável /post/:id). */
+export async function getPostById(id: number) {
+  const response = await api.get<Post>(`/posts/${id}`);
+  return response.data;
+}
+
 export async function deletePost(id: number) {
   return api.delete(`/posts/${id}`);
 }
