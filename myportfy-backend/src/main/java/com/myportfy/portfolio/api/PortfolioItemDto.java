@@ -29,4 +29,9 @@ public class PortfolioItemDto {
     /** Contadores atuais do post destacado (somente leitura). */
     private Integer reactionCount;
     private Integer commentCount;
+
+    public PortfolioItemDto(String title, String subtitle, String description,
+                            String imageUrl, String linkUrl, Integer sortOrder) {
+        this(title, subtitle, description, imageUrl, linkUrl, sortOrder, null, null, null);
+    }
 }
