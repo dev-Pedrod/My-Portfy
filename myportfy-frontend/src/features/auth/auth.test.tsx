@@ -10,6 +10,11 @@ import { AuthProvider } from "./components/AuthProvider";
 import { useAuth } from "./hooks/useAuth";
 import { ToastProvider } from "../../shared/ui/toast";
 
+vi.mock("../../shared/api/client", () => ({
+  refreshSession: vi.fn().mockResolvedValue(undefined),
+  setUnauthorizedHandler: vi.fn(),
+}));
+
 vi.mock("./api/auth", () => ({
   authenticate: vi.fn(),
   logoutSession: vi.fn(),
