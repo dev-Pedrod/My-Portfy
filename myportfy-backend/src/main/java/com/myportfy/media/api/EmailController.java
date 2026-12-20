@@ -1,7 +1,5 @@
 package com.myportfy.media.api;
 
-import com.myportfy.media.api.EmailMapper;
-
 import com.myportfy.identity.api.CurrentUserProvider;
 
 import com.myportfy.media.domain.Email;
@@ -15,9 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/emails")
@@ -34,17 +30,6 @@ public class EmailController {
         this.userService = userService;
     }
 
-    @PostMapping("/send")
-    public ResponseEntity<Void> sendEmail(@Valid @RequestBody EmailDto emailDto){
-        Email email = EmailMapper.toEntity(emailDto);
-        email.setEmailFrom(userService.findById(currentUser.id()).getEmail());
-        emailService.sendPrivateEmail(email, userService.findById(currentUser.id()));
-        return ResponseEntity.created(ServletUriComponentsBuilder.fromCurrentRequest()
-                .path("/{id}")
-                .buildAndExpand(email.getId())
-                .toUri()).build();
-    }
-
     @GetMapping("send-account-confirmation")
     public ResponseEntity<String> sendAccountConfirmation() {
         emailService.sendAccountConfirmation(userService.findById(currentUser.id()));
@@ -58,7 +43,9 @@ public class EmailController {
     }
 
     @PreAuthorize("hasAnyRole('ADMIN')")
-    @GetMapping("/{id}")
+    // Id numérico: sem a restrição, POST /emails/send (legado removido)
+    // casava este path e retornava 405 em vez de 404.
+    @GetMapping("/{id:\\d+}")
     public ResponseEntity<EmailDto> getById(@PathVariable Long id) {
         return ResponseEntity.ok(emailService.findDtoById(id));
     }

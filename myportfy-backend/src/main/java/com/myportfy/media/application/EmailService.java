@@ -91,32 +91,6 @@ public class EmailService {
         });
     }
 
-    @Transactional
-    @Async
-    public void sendPrivateEmail(Email object, User author) {
-        object.setCreatedAt(now());
-
-        if(!author.getIsEmailEnabled()) {
-            log.error("Authorization exception for user {} on send private email", author.getUsername());
-            throw new AuthorizationException(AUTHORIZATION_EXCEPTION_MESSAGE);
-        }
-        userService.findByEmailIgnoreCase(object.getEmailTo());
-
-        try {
-            log.info("Sending email from {} to: {}", object.getEmailFrom(), object.getEmailTo());
-            deliver(object.getEmailFrom(), object.getEmailTo(), object.getSubject(),
-                    "<h1>Você recebeu um email de: "+object.getEmailFrom()+"</h1>" + object.getContent());
-            object.setStatusEmail(SENT);
-
-        } catch (Exception e) {
-            object.setStatusEmail(ERROR);
-            log.error("Failed to send email", e);
-            throw new EmailException(EMAIL_EXCEPTION_MESSAGE);
-        } finally {
-                emailRepository.save(object);
-        }
-    }
-
     /**
      * Síncrono de propósito (sem @Async): quem chama no cadastro precisa
      * saber se o envio falhou para responder com honestidade
