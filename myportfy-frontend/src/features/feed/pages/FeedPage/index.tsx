@@ -68,9 +68,9 @@ export const FeedPage = () => {
     isFetchingNextPage,
   } = useFeed("", categoryFilter);
   const page = useMemo(() => {
-    const seen = new Set<number>();
+    const seen = new Set<number | undefined>();
     const content = (data?.pages ?? []).flatMap((item) => item.content).filter((post) => {
-      if (seen.has(post.id)) return false;
+      if (post.id !== undefined && seen.has(post.id)) return false;
       seen.add(post.id);
       return true;
     });
