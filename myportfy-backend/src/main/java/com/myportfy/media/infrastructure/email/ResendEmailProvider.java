@@ -7,6 +7,7 @@ import com.myportfy.media.infrastructure.ResendProperties;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
@@ -29,9 +30,9 @@ public class ResendEmailProvider implements EmailProvider {
     private final String apiKey;
     private final String from;
 
-    public ResendEmailProvider(RestClient.Builder builder, ResendProperties resend,
+    public ResendEmailProvider(@Qualifier("emailRestClient") RestClient restClient, ResendProperties resend,
                                EmailProperties email) {
-        this.restClient = builder.baseUrl(resend.baseUrl()).build();
+        this.restClient = restClient.mutate().baseUrl(resend.baseUrl()).build();
         this.apiKey = resend.apiKey();
         this.from = email.from();
     }

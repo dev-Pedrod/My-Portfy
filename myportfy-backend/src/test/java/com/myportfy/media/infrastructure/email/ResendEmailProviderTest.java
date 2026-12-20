@@ -27,7 +27,7 @@ class ResendEmailProviderTest {
 
     @Test
     void notConfiguredWithoutApiKey() {
-        ResendEmailProvider client = new ResendEmailProvider(RestClient.builder(), new ResendProperties("", "https://api.resend.com"), new EmailProperties("onboarding@resend.dev"));
+        ResendEmailProvider client = new ResendEmailProvider(RestClient.builder().build(), new ResendProperties("", "https://api.resend.com"), new EmailProperties("onboarding@resend.dev"));
         assertFalse(client.isConfigured());
     }
 
@@ -35,7 +35,7 @@ class ResendEmailProviderTest {
     void sendsPayloadWithBearerAuth() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        ResendEmailProvider client = new ResendEmailProvider(builder, new ResendProperties("re_test_key", "https://api.resend.com"), new EmailProperties("onboarding@resend.dev"));
+        ResendEmailProvider client = new ResendEmailProvider(builder.build(), new ResendProperties("re_test_key", "https://api.resend.com"), new EmailProperties("onboarding@resend.dev"));
         assertTrue(client.isConfigured());
 
         server.expect(requestTo("https://api.resend.com/emails"))
@@ -56,7 +56,7 @@ class ResendEmailProviderTest {
     void apiErrorPropagates() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        ResendEmailProvider client = new ResendEmailProvider(builder, new ResendProperties("re_bad_key", "https://api.resend.com"), new EmailProperties("onboarding@resend.dev"));
+        ResendEmailProvider client = new ResendEmailProvider(builder.build(), new ResendProperties("re_bad_key", "https://api.resend.com"), new EmailProperties("onboarding@resend.dev"));
 
         server.expect(requestTo("https://api.resend.com/emails"))
                 .andRespond(withStatus(HttpStatus.UNAUTHORIZED)

@@ -26,7 +26,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 class CloudinaryImageStorageProviderTest {
 
     private CloudinaryImageStorageProvider service(RestClient.Builder builder) {
-        return new CloudinaryImageStorageProvider(builder, new CloudinaryProperties("demo-cloud", "123456", "test-secret", "https://api.cloudinary.com/v1_1"));
+        return new CloudinaryImageStorageProvider(builder.build(), new CloudinaryProperties("demo-cloud", "123456", "test-secret", "https://api.cloudinary.com/v1_1"));
     }
 
     @Test
@@ -45,11 +45,11 @@ class CloudinaryImageStorageProviderTest {
     void isConfiguredExigeAsTresCredenciais() {
         RestClient.Builder builder = RestClient.builder();
         assertThat(service(builder).isConfigured()).isTrue();
-        assertThat(new CloudinaryImageStorageProvider(builder, new CloudinaryProperties("", "k", "s", "https://x"))
+        assertThat(new CloudinaryImageStorageProvider(builder.build(), new CloudinaryProperties("", "k", "s", "https://x"))
                 .isConfigured()).isFalse();
-        assertThat(new CloudinaryImageStorageProvider(builder, new CloudinaryProperties("c", "", "s", "https://x"))
+        assertThat(new CloudinaryImageStorageProvider(builder.build(), new CloudinaryProperties("c", "", "s", "https://x"))
                 .isConfigured()).isFalse();
-        assertThat(new CloudinaryImageStorageProvider(builder, new CloudinaryProperties("c", "k", " ", "https://x"))
+        assertThat(new CloudinaryImageStorageProvider(builder.build(), new CloudinaryProperties("c", "k", " ", "https://x"))
                 .isConfigured()).isFalse();
     }
 
@@ -79,7 +79,7 @@ class CloudinaryImageStorageProviderTest {
 
     @Test
     void uploadSemConfigRetornaErroClaro() {
-        CloudinaryImageStorageProvider service = new CloudinaryImageStorageProvider(RestClient.builder(),
+        CloudinaryImageStorageProvider service = new CloudinaryImageStorageProvider(RestClient.builder().build(),
                 new CloudinaryProperties("", "", "", "https://api.cloudinary.com/v1_1"));
 
         assertThatThrownBy(() -> service.uploadFile(

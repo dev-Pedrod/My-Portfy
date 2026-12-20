@@ -96,8 +96,11 @@ public class EmailService {
      * Síncrono de propósito (sem @Async): quem chama no cadastro precisa
      * saber se o envio falhou para responder com honestidade
      * (emailConfirmationSent). O custo é o cadastro esperar o provedor.
+     * Sem lock global: cadastros concorrentes nao se serializam atras
+     * da chamada de rede de um deles (timeouts curtos nos provedores
+     * limitam a espera).
      */
-    public synchronized void sendAccountConfirmation(User user) {
+    public void sendAccountConfirmation(User user) {
         String token = UUID.randomUUID().toString();
         tokenService.create(new ConfirmationToken(token, now().plusMinutes(20), user,
                 TokenPurpose.ACCOUNT_CONFIRMATION));
