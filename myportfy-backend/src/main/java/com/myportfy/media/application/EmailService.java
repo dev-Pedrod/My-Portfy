@@ -79,6 +79,10 @@ public class EmailService {
     }
 
     @Transactional(readOnly = true)
+    @Transactional(readOnly = true)
+    public EmailDto findDtoById(Long id) { return EmailMapper.toDto(findById(id)); }
+
+    @Transactional(readOnly = true)
     public Email findById(Long id) {
         Optional<Email> email = emailRepository.findById(id);
         log.info("Fetching email by id: {}",id);
