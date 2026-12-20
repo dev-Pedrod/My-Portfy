@@ -53,7 +53,7 @@ class PostDetailLazyIntegrationTest extends IntegrationTestSupport {
                     .andExpect(jsonPath("$.categories[0].name").value(category.getName()));
             mockMvc.perform(get("/categories/" + category.getId()))
                     .andExpect(status().isOk());
-            mockMvc.perform(get("/users/by-username/" + author.getUsername()))
+            mockMvc.perform(get("/users/by-username/" + author.getUsername()).cookie(login(author.getUsername()).cookie()))
                     .andExpect(status().isOk());
         } finally {
             postRepository.deleteById(post.getId());
