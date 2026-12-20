@@ -83,7 +83,7 @@ export const Ghost = styled.button`
     &:hover { background: ${theme.colors.mintSoft}; }
   `}
 `;
-export const Item = styled.button<{ $read: boolean }>`
+export const Item = styled.div<{ $read: boolean }>`
   ${({ theme, $read }) => css`
     display: flex;
     gap: 1rem;
@@ -93,7 +93,6 @@ export const Item = styled.button<{ $read: boolean }>`
     border-radius: 1.2rem;
     background: ${$read ? "transparent" : theme.colors.mintSoft};
     text-align: left;
-    cursor: pointer;
     &:hover { background: ${theme.colors.mintSoft}; }
     img { width: 4rem; height: 4rem; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
   `}
@@ -111,5 +110,20 @@ export const Message = styled.p`
     padding: 1rem;
     font-size: 1.4rem;
     color: ${theme.colors.textMuted};
+  `}
+`;
+
+export const ItemAction = styled.button`
+  ${({ theme }) => css`
+    display: inline;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 0.4rem;
+    &:focus-visible { outline: 0.2rem solid ${theme.colors.mintDark}; outline-offset: 0.2rem; }
   `}
 `;

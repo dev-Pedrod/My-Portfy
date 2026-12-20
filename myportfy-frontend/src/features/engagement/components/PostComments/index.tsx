@@ -15,6 +15,7 @@ import {
 import { getApiErrorMessage } from "../../../../shared/api/api-error";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
 import { ReactionIcon } from "../ReactionIcon";
+import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import * as Styled from "./styles";
 
 type Props = {
@@ -194,11 +195,13 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
     return (
       <Styled.CommentItem key={comment.id} data-comment-id={comment.id}>
         <Styled.AvatarColumn>
-          <Styled.Avatar
-            $small={isReply}
-            src={resolveAvatarUrl(comment.author)}
-            alt=""
-          />
+          {comment.deleted ? (
+            <Styled.Avatar $small={isReply} src={resolveAvatarUrl(comment.author)} alt="" />
+          ) : (
+            <ProfileLink username={comment.author?.username} ariaLabel={comment.author ? `Ver perfil de ${comment.author.fullName}` : undefined}>
+              <Styled.Avatar $small={isReply} src={resolveAvatarUrl(comment.author)} alt="" />
+            </ProfileLink>
+          )}
           {comment.replies.length > 0 && !threadCollapsed && (
             <Styled.ThreadLine aria-hidden="true" />
           )}
@@ -206,8 +209,20 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
         <Styled.CommentMain>
           <Styled.Bubble>
             <Styled.Author>
-              {comment.deleted ? "Comentário removido" : comment.author?.fullName}{" "}
-              {!comment.deleted && <span>@{comment.author?.username}</span>}
+              {comment.deleted ? (
+                "Comentário removido"
+              ) : (
+                <ProfileLink username={comment.author?.username}>
+                  {comment.author?.fullName}
+                </ProfileLink>
+              )}{" "}
+              {!comment.deleted && (
+                <span>
+                  <ProfileLink username={comment.author?.username}>
+                    @{comment.author?.username}
+                  </ProfileLink>
+                </span>
+              )}
               {comment.editedAt && !comment.deleted && <span> • editado</span>}
             </Styled.Author>
             {comment.content && (

@@ -11,6 +11,7 @@ import { useFeed, useInvalidateFeed } from "../../hooks/useFeed";
 import { useFeedUiStore } from "../../store";
 import type { Post } from "../../types/post";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
+import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import * as Styled from "./styles";
 
 /**
@@ -120,12 +121,18 @@ export const FeedPage = () => {
       <Styled.Main>
         <Styled.Layout>
           <Styled.ProfileCard aria-label={user ? "Seu perfil" : "Visitante"}>
-            <Styled.ProfileAvatar src={resolveAvatarUrl(user)} alt="" />
+            <ProfileLink username={user?.username} ariaLabel={user ? "Ver meu portfólio" : undefined}>
+              <Styled.ProfileAvatar src={resolveAvatarUrl(user)} alt="" />
+            </ProfileLink>
             <Styled.ProfileName>
-              {user?.fullName || user?.username || "Comunidade MyPortfy"}
+              <ProfileLink username={user?.username}>
+                {user?.fullName || user?.username || "Comunidade MyPortfy"}
+              </ProfileLink>
             </Styled.ProfileName>
             {user?.username && (
-              <Styled.ProfileUsername>@{user.username}</Styled.ProfileUsername>
+              <Styled.ProfileUsername>
+                <ProfileLink username={user.username}>@{user.username}</ProfileLink>
+              </Styled.ProfileUsername>
             )}
             {user ? (
               <Styled.ProfileLinks aria-label="Atalhos do perfil">
@@ -219,10 +226,16 @@ export const FeedPage = () => {
               <Styled.SuggestionList>
                 {suggestedAuthors.map((author) => (
                   <Styled.SuggestionItem key={author.username}>
-                    <img src={resolveAvatarUrl(author)} alt="" />
+                    <ProfileLink username={author.username} ariaLabel={`Ver perfil de ${author.fullName}`}>
+                      <img src={resolveAvatarUrl(author)} alt="" />
+                    </ProfileLink>
                     <span className="who">
-                      <span className="name">{author.fullName}</span>
-                      <span className="username">@{author.username}</span>
+                      <span className="name">
+                        <ProfileLink username={author.username}>{author.fullName}</ProfileLink>
+                      </span>
+                      <span className="username">
+                        <ProfileLink username={author.username}>@{author.username}</ProfileLink>
+                      </span>
                     </span>
                     <Link to={`/${author.username}`}>Ver portfólio</Link>
                   </Styled.SuggestionItem>
