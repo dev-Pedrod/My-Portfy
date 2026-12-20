@@ -1,0 +1,190 @@
+package com.myportfy.media.application;
+import com.myportfy.identity.application.ConfirmationTokenService;
+import com.myportfy.identity.application.UserService;
+
+import com.myportfy.shared.infrastructure.config.AppProperties;
+import com.myportfy.media.domain.Email;
+import com.myportfy.media.infrastructure.EmailRepository;
+import com.myportfy.media.infrastructure.email.BrevoEmailProvider;
+import com.myportfy.media.infrastructure.email.EmailMessage;
+import com.myportfy.media.infrastructure.email.EmailProvider;
+import com.myportfy.media.infrastructure.email.ResendEmailProvider;
+import com.myportfy.media.infrastructure.email.SmtpEmailProvider;
+import com.myportfy.shared.domain.EmailException;
+import com.myportfy.media.application.EmailService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class EmailProviderSelectionTest {
+
+    private BrevoEmailProvider brevo;
+    private ResendEmailProvider resend;
+    private SmtpEmailProvider smtp;
+
+    @BeforeEach
+    void setUp() {
+        brevo = mock(BrevoEmailProvider.class);
+        resend = mock(ResendEmailProvider.class);
+        smtp = mock(SmtpEmailProvider.class);
+        // Prioridades reais, como o Spring entregaria os beans.
+        when(brevo.priority()).thenReturn(10);
+        when(resend.priority()).thenReturn(20);
+        when(smtp.priority()).thenReturn(30);
+        when(smtp.isConfigured()).thenReturn(true);
+    }
+
+    private EmailService service(EmailProvider... providers) {
+        return new EmailService(
+                mock(EmailRepository.class),
+                mock(UserService.class),
+                mock(ConfirmationTokenService.class),
+                List.of(providers),
+                new AppProperties("http://localhost:8080", "http://localhost:3000"),
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
+                io.micrometer.tracing.Tracer.NOOP);
+    }
+
+    private Email email() {
+        return new Email("user@example.com", "Assunto", "<p>oi</p>");
+    }
+
+    @Test
+    void usesBrevoFirstWhenBothConfigured() throws Exception {
+        when(brevo.isConfigured()).thenReturn(true);
+        when(resend.isConfigured()).thenReturn(true);
+
+        // Lista fora de ordem de propósito: quem manda é a prioridade.
+        service(smtp, resend, brevo).sendSystemEmail(email());
+
+        verify(brevo).send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>"));
+        verify(resend, never()).send(any());
+        verify(smtp, never()).send(any());
+    }
+
+    @Test
+    void brevoFailureBecomesEmailException() throws Exception {
+        when(brevo.isConfigured()).thenReturn(true);
+        doThrow(new RuntimeException("api down")).when(brevo).send(any());
+
+        assertThrows(EmailException.class,
+                () -> service(brevo, resend, smtp).sendSystemEmail(email()));
+    }
+
+    @Test
+    void canDeliverTrueComBrevoESenderVerificado() {
+        when(brevo.isConfigured()).thenReturn(true);
+        when(brevo.canDeliverToAnyRecipient()).thenReturn(true);
+        // Mesmo com Resend em domínio de teste, o Brevo manda na decisão.
+        when(resend.isConfigured()).thenReturn(true);
+        when(resend.canDeliverToAnyRecipient()).thenReturn(false);
+
+        assertTrue(service(brevo, resend, smtp).canDeliverToAnyRecipient());
+    }
+
+    @Test
+    void canDeliverFalseComBrevoERemetenteDeTeste() {
+        when(brevo.isConfigured()).thenReturn(true);
+        when(brevo.canDeliverToAnyRecipient()).thenReturn(false);
+
+        assertFalse(service(brevo, resend, smtp).canDeliverToAnyRecipient());
+    }
+
+    @Test
+    void usesResendWhenBrevoNotConfigured() throws Exception {
+        when(brevo.isConfigured()).thenReturn(false);
+        when(resend.isConfigured()).thenReturn(true);
+
+        service(brevo, resend, smtp).sendSystemEmail(email());
+
+        verify(resend).send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>"));
+        verify(smtp, never()).send(any());
+    }
+
+    @Test
+    void fallsBackToSmtpWithoutApiProviders() throws Exception {
+        when(brevo.isConfigured()).thenReturn(false);
+        when(resend.isConfigured()).thenReturn(false);
+
+        service(brevo, resend, smtp).sendSystemEmail(email());
+
+        verify(smtp).send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>"));
+        verify(resend, never()).send(any());
+    }
+
+    @Test
+    void resendFailureBecomesEmailException() throws Exception {
+        when(resend.isConfigured()).thenReturn(true);
+        doThrow(new RuntimeException("api down")).when(resend).send(any());
+
+        assertThrows(EmailException.class,
+                () -> service(brevo, resend, smtp).sendSystemEmail(email()));
+    }
+
+    @Test
+    void canDeliverDependeDoProvedorSelecionado() {
+        when(resend.isConfigured()).thenReturn(true);
+        when(resend.canDeliverToAnyRecipient()).thenReturn(false);
+        assertFalse(service(brevo, resend, smtp).canDeliverToAnyRecipient());
+
+        when(resend.canDeliverToAnyRecipient()).thenReturn(true);
+        assertTrue(service(brevo, resend, smtp).canDeliverToAnyRecipient());
+    }
+
+    @Test
+    void canDeliverSemApiDependeDoSmtp() {
+        when(brevo.isConfigured()).thenReturn(false);
+        when(resend.isConfigured()).thenReturn(false);
+        when(smtp.canDeliverToAnyRecipient()).thenReturn(false);
+        assertFalse(service(brevo, resend, smtp).canDeliverToAnyRecipient());
+
+        when(smtp.canDeliverToAnyRecipient()).thenReturn(true);
+        assertTrue(service(brevo, resend, smtp).canDeliverToAnyRecipient());
+    }
+
+    @Test
+    void semProvedorNaoEntregaENaoPromete() {
+        EmailService service = service();
+
+        assertFalse(service.canDeliverToAnyRecipient());
+        assertThrows(EmailException.class, () -> service.sendSystemEmail(email()));
+    }
+
+    /**
+     * Plug-and-play de verdade: um provedor que não existia quando o
+     * EmailService foi escrito entra só pela lista (como o Spring
+     * faria com um novo @Component), sem alterar o serviço.
+     */
+    @Test
+    void provedorNovoEntraSemAlterarOServico() throws Exception {
+        AtomicReference<EmailMessage> delivered = new AtomicReference<>();
+        EmailProvider novoProvedor = new EmailProvider() {
+            @Override public String name() { return "novo"; }
+            @Override public int priority() { return 5; }
+            @Override public boolean isConfigured() { return true; }
+            @Override public boolean canDeliverToAnyRecipient() { return true; }
+            @Override public void send(EmailMessage message) { delivered.set(message); }
+        };
+        when(brevo.isConfigured()).thenReturn(true);
+
+        EmailService service = service(brevo, novoProvedor, smtp);
+        service.sendSystemEmail(email());
+
+        assertEquals("user@example.com", delivered.get().to());
+        assertTrue(service.canDeliverToAnyRecipient());
+        verify(brevo, never()).send(any());
+    }
+}

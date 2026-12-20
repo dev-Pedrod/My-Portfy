@@ -1,0 +1,118 @@
+# Backend deploy (Render free web service, Docker) — branch dev
+# Database: Neon Postgres free tier (Render's free Postgres expires in 30 days).
+# Create the service from this Blueprint, then fill the sync:false env vars
+# in the Render dashboard. Never commit real secrets.
+services:
+  - type: web
+    name: myportfy-api
+    runtime: docker
+    plan: free
+    branch: dev
+    rootDir: myportfy-backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # Ambiente publicado atual e dev (branch dev), nao producao.
+      - key: APP_PROFILE
+        value: dev
+      # SQL fora do log no ambiente publicado; debug local usa SHOW_SQL=true.
+      - key: SHOW_SQL
+        value: "false"
+      - key: REDIS_URL
+        sync: false
+      # Observabilidade (Grafana Cloud, etapas 1+2): sem as tres envs
+      # principais a exportacao OTLP (metricas, traces e logs de
+      # request) fica desligada e a aplicacao sobe igual. Endpoint e
+      # instance id em Connections > OTLP da stack; token de access
+      # policy com escrita de metricas, traces e logs. Os endpoints
+      # de traces/logs sao derivados do de metricas; os overrides e a
+      # amostragem abaixo sao opcionais. Ver docs/observability/.
+      - key: GRAFANA_CLOUD_OTLP_ENDPOINT
+        sync: false
+      - key: GRAFANA_CLOUD_INSTANCE_ID
+        sync: false
+      - key: GRAFANA_CLOUD_API_TOKEN
+        sync: false
+      # Rate limit: 2 proxies confiaveis entre o cliente e o app
+      # (Netlify /api + balanceador do Render) para validar a cadeia
+      # do X-Forwarded-For. Demais limites tem padrao no codigo.
+      - key: RATE_LIMIT_TRUSTED_PROXIES
+        value: "2"
+      - key: GRAFANA_CLOUD_OTLP_TRACES_ENDPOINT
+        sync: false
+      - key: GRAFANA_CLOUD_OTLP_LOGS_ENDPOINT
+        sync: false
+      - key: GRAFANA_TRACING_SAMPLING_RATIO
+        sync: false
+      - key: GRAFANA_TRACING_SLOW_THRESHOLD_MS
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: Lax
+      # Refresh cookie so trafega nos endpoints de auth via proxy /api
+      - key: COOKIE_REFRESH_PATH
+        value: /api/auth
+      # Public frontend origin (CORS + password-reset links)
+      - key: FRONT_BASE_URL
+        value: https://dev-myportfy.netlify.app
+      - key: BASE_URL
+        value: https://myportfy-api.onrender.com
+      # Filled in the dashboard (sync: false = not stored in git)
+      - key: JWT_SECRET
+        sync: false
+      # JDBC URL from Neon, e.g.
+      # jdbc:postgresql://<host>/<db>?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      # Email providers (HTTPS APIs; Render free blocks outbound SMTP
+      # ports, so Gmail SMTP does not work here), in priority order:
+      # Brevo > Resend > SMTP. Brevo is preferred: its free plan
+      # (300 emails/day) lets you verify a single sender (e.g. a Gmail
+      # address) and email any recipient without owning a domain.
+      # Create the free account at brevo.com, verify the sender under
+      # Settings > Senders, then generate an API key under SMTP & API.
+      # Do NOT enable authorized-IP blocking for the key — Render's
+      # outbound IPs are not fixed, so sends would be rejected.
+      # EMAIL_FROM must be that verified sender, as "Name <email>" or
+      # just the email. RESEND_API_KEY is only a fallback (its default
+      # onboarding@resend.dev sender only delivers to the account owner).
+      - key: BREVO_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      # Optional: Gmail SMTP fallback (only used when both API keys are
+      # empty; blocked on Render free).
+      # Image upload (post/profile): Cloudinary free is the preferred
+      # provider — create a free account at cloudinary.com and copy
+      # cloud name / API key / API secret from its dashboard.
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      # S3 is only a fallback when Cloudinary is not configured.
+      # Without either provider posts still publish, but image upload
+      # returns IMAGE_STORAGE_NOT_CONFIGURED.
+      - key: EMAIL
+        sync: false
+      - key: GMAIL_TOKEN
+        sync: false
+      - key: AWS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_KEY
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_URL
+        sync: false
