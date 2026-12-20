@@ -72,6 +72,8 @@ export type PortfolioSection = {
   itemSpacing?: "compact" | "normal" | "spacious" | null;
   // Links sociais: só ícone ou ícone + texto (null = só ícone).
   socialDisplay?: "icon" | "icon-text" | null;
+  // Alinhamento do texto da seção (null/ausente = padrão atual).
+  textAlignment?: "left" | "center" | "right" | "justify" | null;
   items: PortfolioItem[];
 };
 
@@ -100,6 +102,11 @@ export type Portfolio = {
   logoImageHeight?: number | null;
   logoAlignment?: "left" | "center" | null;
   ctaText?: string | null;
+  // Rótulos editáveis da navbar (null/ausente = texto padrão).
+  navProjectsLabel?: string | null;
+  navPostsLabel?: string | null;
+  navAboutLabel?: string | null;
+  navContactLabel?: string | null;
   showNavbar?: boolean | null;
   heroAlignment?: "left" | "center" | null;
   containerWidth?: "narrow" | "normal" | "wide" | "full" | null;
