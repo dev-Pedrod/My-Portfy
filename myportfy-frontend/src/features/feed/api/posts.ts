@@ -1,7 +1,10 @@
 import { api } from "../../../shared/api/client";
 import type { Page } from "../../../shared/types/page";
 import type { Post } from "../types/post";
-import { compressImage } from "../../../shared/lib/image-compression";
+import {
+  IMAGE_PRESETS,
+  compressImage,
+} from "../../../shared/lib/image-compression";
 
 export type GetPostsParams = {
   /** Termo de busca textual (título/conteúdo/descrição/autor). */
@@ -45,9 +48,10 @@ export async function deletePostImage(id: number) {
 
 export async function uploadPostImage(id: number, image: File) {
   // Comprime/redimensiona no cliente antes de subir (foto de celular
-  // de vários MB vira WebP de no máximo 1600px); imagem já otimizada,
+  // de vários MB vira WebP de no máximo 2048px, qualidade alta para
+  // retina; a entrega responsiva baixa só o tamanho exibido); imagem
   // GIF animado ou falha de compressão sobem como estão.
-  const compressed = await compressImage(image);
+  const compressed = await compressImage(image, IMAGE_PRESETS.post);
   const formData = new FormData();
   formData.append("file", compressed);
   return api.post(`/posts/upload-image/${id}`, formData, {
