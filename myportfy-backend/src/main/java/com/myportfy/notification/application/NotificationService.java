@@ -36,7 +36,7 @@ public class NotificationService {
    n.postTitle(),n.commentId(),n.read(),n.createdAt())).toList(),next);
  }
  /**
-  * Polling do sino: cache curto por usuario (15s), invalidado na
+  * Polling do sino: cache curto por usuario (45s), invalidado na
   * escrita (nova notificacao, marcar lida). Sem Redis, cai para a
   * query indexada, como antes: 1 query no pior caso, 0 no quente.
   * So o numero vai ao cache, nenhum dado da notificacao.
@@ -44,7 +44,7 @@ public class NotificationService {
  @Transactional(readOnly=true)
  public UnreadCount unreadCount(){
   long me=me();
-  Long unread=cache.getOrLoad(unreadKey(me),Duration.ofSeconds(15),Long.class,
+  Long unread=cache.getOrLoad(unreadKey(me),Duration.ofSeconds(45),Long.class,
    ()->notifications.countByRecipientIdAndReadAtIsNull(me));
   return new UnreadCount(unread==null?0:unread);
  }

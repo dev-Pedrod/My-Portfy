@@ -55,6 +55,7 @@ public class EmailService {
      */
     private final List<EmailProvider> providers;
     private final MeterRegistry meters;
+    private final EmailBudget budget;
     private final String urlConfirmAccount;
     private final String urlReactivateAccount;
     private final String urlResetPassword;
@@ -65,6 +66,20 @@ public class EmailService {
                             List<EmailProvider> providers,
                             AppProperties appProperties,
                             MeterRegistry meters) {
+        this(emailRepository, userService, tokenService, providers,
+                appProperties, meters, new EmailBudget(300,
+                        java.time.Clock.system(java.time.ZoneId.of("America/Sao_Paulo"))));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public EmailService(EmailRepository emailRepository,
+                            UserService userService,
+                            ConfirmationTokenService tokenService,
+                            List<EmailProvider> providers,
+                            AppProperties appProperties,
+                            MeterRegistry meters,
+                            EmailBudget budget) {
+        this.budget = budget;
         this.meters = meters;
         this.emailRepository = emailRepository;
         this.userService = userService;
@@ -145,7 +160,7 @@ public class EmailService {
     public void sendSystemEmail(Email email) {
         userService.findByEmailIgnoreCase(email.getEmailTo());
         try {
-            deliver(null, email.getEmailTo(), email.getSubject(), email.getContent());
+            deliver(null, email.getEmailTo(), email.getSubject(), email.getContent(), EmailBudget.Priority.ESSENTIAL);
         } catch (Exception e) {
             log.error("Failed to send system email to {}", email.getEmailTo(), e);
             throw new EmailException(EMAIL_EXCEPTION_MESSAGE);
@@ -155,7 +170,7 @@ public class EmailService {
     @Async
     public void sendSystemEmailUserDisabled(Email email) {
         try {
-            deliver(null, email.getEmailTo(), email.getSubject(), email.getContent());
+            deliver(null, email.getEmailTo(), email.getSubject(), email.getContent(), EmailBudget.Priority.ESSENTIAL);
             log.info("Sending email to deactivated user: {}", email.getEmailTo());
         } catch (Exception e) {
             log.error("Failed to send system email to {}", email.getEmailTo(), e);
@@ -175,14 +190,19 @@ public class EmailService {
                 buildEmailReactivateUser(urlReactivateAccount + token)));
     }
 
-    public void sendNotificationDigest(User user, java.util.List<String> lines) {
+    public boolean sendNotificationDigest(User user, java.util.List<String> lines) {
         StringBuilder html = new StringBuilder("<p>Você tem notificações não vistas no My-Portfy:</p><ul>");
         for (String line : lines) {
             html.append("<li>").append(line.replace("<", "&lt;")).append("</li>");
         }
         html.append("</ul><p>Entre no site para ver tudo.</p>");
         try {
-            deliver(null, user.getEmail(), "Suas notificações no My-Portfy", html.toString());
+            if (!deliver(null, user.getEmail(), "Suas notificações no My-Portfy", html.toString(),
+                    EmailBudget.Priority.NON_ESSENTIAL)) {
+                log.warn("Notification digest adiado pelo orçamento diário de e-mail");
+                return false;
+            }
+            return true;
         } catch (Exception e) {
             log.error("Failed to send notification digest to {}", user.getEmail(), e);
             throw new EmailException(EMAIL_EXCEPTION_MESSAGE);
@@ -202,7 +222,14 @@ public class EmailService {
      * Entrega pelo primeiro provedor configurado, na ordem de
      * prioridade (hoje Brevo > Resend > SMTP).
      */
-    private void deliver(String from, String to, String subject, String html) throws Exception {
+    private boolean deliver(String from, String to, String subject, String html,
+                            EmailBudget.Priority priority) throws Exception {
+        if (!budget.tryReserve(priority)) {
+            if (priority == EmailBudget.Priority.ESSENTIAL) {
+                throw new EmailException("Limite diário de e-mails atingido. Tente novamente amanhã.");
+            }
+            return false;
+        }
         // Métrica do provedor: nome fechado (brevo/resend/smtp/none),
         // operação e desfecho — nunca destinatário nem conteúdo.
         Timer.Sample sample = Timer.start(meters);
@@ -215,6 +242,7 @@ public class EmailService {
             providerName = provider.name() != null ? provider.name() : "unknown";
             provider.send(new EmailMessage(from, to, subject, html));
             outcome = "success";
+            return true;
         } finally {
             sample.stop(Timer.builder("myportfy.provider.requests")
                     .description("Chamadas a provedores externos por desfecho")

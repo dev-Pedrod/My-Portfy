@@ -116,7 +116,7 @@ public class TemplateService {
         applyContent(template, portfolio);
         template.setUpdatedAt(now());
         PortfolioDto saved = toDto(templateRepository.save(template));
-        cache.evict(publicKey(saved.getUsername()));
+        cache.evict(publicKey(saved.getUsername()), publicKey(saved.getUsername()) + ":missing");
         return saved;
     }
 
@@ -162,10 +162,32 @@ public class TemplateService {
         return "portfolio:public:" + username.toLowerCase();
     }
 
+    private record MissingPortfolio(boolean missing) {}
+
     @Transactional
     public PortfolioDto getByUsername(String username) {
-        return cache.getOrLoad(publicKey(username), Duration.ofMinutes(10), PortfolioDto.class,
-                () -> loadByUsername(username));
+        String canonical = username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
+        // Slug fora do formato nem toca cache/banco: chave livre poluiria
+        // o Redis e acordaria o Neon à toa (proteção de cota).
+        if (!canonical.matches("[a-z0-9][a-z0-9._-]{0,63}")) {
+            throw new ObjectNotFoundException("Portfólio não encontrado.");
+        }
+        String key = publicKey(canonical);
+        PortfolioDto cached = cache.get(key, PortfolioDto.class).orElse(null);
+        if (cached != null) {
+            return cached;
+        }
+        if (cache.get(key + ":missing", MissingPortfolio.class).isPresent()) {
+            throw new ObjectNotFoundException("Portfólio não encontrado.");
+        }
+        try {
+            PortfolioDto loaded = loadByUsername(canonical);
+            cache.put(key, loaded, Duration.ofMinutes(10));
+            return loaded;
+        } catch (ObjectNotFoundException e) {
+            cache.put(key + ":missing", new MissingPortfolio(true), Duration.ofSeconds(60));
+            throw e;
+        }
     }
 
     private PortfolioDto loadByUsername(String username) {

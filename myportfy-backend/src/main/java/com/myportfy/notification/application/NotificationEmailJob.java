@@ -31,8 +31,9 @@ public class NotificationEmailJob {
    User recipient=group.get(0).getRecipient();
    List<String> lines=group.stream().map(this::line).toList();
    try{
-    emailService.sendNotificationDigest(recipient,lines);
-    notifications.markEmailSent(group.stream().map(Notification::getId).toList(),Instant.now());
+    if(emailService.sendNotificationDigest(recipient,lines)){
+     notifications.markEmailSent(group.stream().map(Notification::getId).toList(),Instant.now());
+    }
    }catch(Exception e){
     log.error("Notification digest failed for user {}",recipient.getUsername(),e);
    }
