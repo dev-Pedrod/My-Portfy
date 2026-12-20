@@ -228,11 +228,20 @@ export function useComments(postId: number, sort: CommentSort) {
   });
 
   const loadReplies = useMutation({
-    mutationFn: (comment: PostComment) => getReplies(postId, comment.id),
+    mutationFn: (comment: PostComment) =>
+      getReplies(postId, comment.id, comment.repliesNextCursor),
     onSuccess: (page, comment) => {
+      const seen = new Set(comment.replies.map((reply) => reply.id));
+      const replies = [
+        ...comment.replies,
+        ...page.items.filter((reply) => !seen.has(reply.id)),
+      ];
       setData((data) => ({
         ...data,
-        items: patchComment(data.items, comment.id, { replies: page.items }),
+        items: patchComment(data.items, comment.id, {
+          replies,
+          repliesNextCursor: page.nextCursor,
+        }),
       }));
     },
   });
