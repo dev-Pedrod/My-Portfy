@@ -3,6 +3,7 @@ package com.myportfy.media.application;
 import com.myportfy.media.api.EmailMapper;
 
 import com.myportfy.identity.domain.ConfirmationToken;
+import com.myportfy.identity.domain.TokenPurpose;
 import com.myportfy.media.domain.Email;
 import com.myportfy.identity.domain.User;
 import com.myportfy.media.api.EmailDto;
@@ -124,7 +125,8 @@ public class EmailService {
      */
     public synchronized void sendAccountConfirmation(User user) {
         String token = UUID.randomUUID().toString();
-        tokenService.create(new ConfirmationToken(token, now().plusMinutes(20), user));
+        tokenService.create(new ConfirmationToken(token, now().plusMinutes(20), user,
+                TokenPurpose.ACCOUNT_CONFIRMATION));
         log.info("Sending confirmation email to: {}", user.getEmail());
         sendSystemEmail(new Email(
                 user.getEmail(),
@@ -135,7 +137,8 @@ public class EmailService {
     public void sendPasswordUpdateConfirmation(User user) {
         String token = UUID.randomUUID().toString();
         log.info("Sending password update confirmation email to: {}", user.getEmail());
-        tokenService.create(new ConfirmationToken(token, now().plusMinutes(15), user));
+        tokenService.create(new ConfirmationToken(token, now().plusMinutes(15), user,
+                TokenPurpose.PASSWORD_UPDATE));
 
         sendSystemEmail(new Email(
                 user.getEmail(),
@@ -146,7 +149,8 @@ public class EmailService {
     @Async
     public void sendResetPassword(User user) {
         String token = UUID.randomUUID().toString();
-        tokenService.create(new ConfirmationToken(token, now().plusMinutes(10), user));
+        tokenService.create(new ConfirmationToken(token, now().plusMinutes(10), user,
+                TokenPurpose.PASSWORD_RESET));
         log.info("Sending password reset confirmation email to: {}", user.getEmail());
 
         sendSystemEmail(new Email(
@@ -180,7 +184,8 @@ public class EmailService {
     @Async
     public void sendEmailReactivateUser(String email) {
         String token = UUID.randomUUID().toString();
-        tokenService.create(new ConfirmationToken(token, now().plusMinutes(30), email));
+        tokenService.create(new ConfirmationToken(token, now().plusMinutes(30), email,
+                TokenPurpose.ACCOUNT_REACTIVATION));
         log.info("Sending account reactivation email to: {}", email);
         sendSystemEmailUserDisabled(new Email(
                 email,

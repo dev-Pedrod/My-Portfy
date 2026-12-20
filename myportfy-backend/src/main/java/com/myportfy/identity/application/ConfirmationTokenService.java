@@ -1,6 +1,7 @@
 package com.myportfy.identity.application;
 
 import com.myportfy.identity.domain.ConfirmationToken;
+import com.myportfy.identity.domain.TokenPurpose;
 import com.myportfy.shared.api.DtoDomain;
 import com.myportfy.identity.api.PasswordDto;
 import com.myportfy.identity.infrastructure.ConfirmationTokenRepository;
@@ -46,7 +47,7 @@ public class ConfirmationTokenService {
     @Transactional
     public ConfirmationToken update(ConfirmationToken object) {
         object.setUpdatedAt(now());
-        log.info("Updated token: {}", object.getToken());
+        log.info("Updated confirmation token id: {}", object.getId());
         return confirmationTokenRepository.saveAndFlush(object);
     }
 
@@ -55,16 +56,15 @@ public class ConfirmationTokenService {
     @Transactional(readOnly = true)
     public ConfirmationToken findByToken(String token) {
         Optional<ConfirmationToken> confirmationToken = confirmationTokenRepository.findByToken(token);
-        log.info("Fetching confirmation tokens by token: {}", token);
         return confirmationToken.orElseThrow(() -> {
-            log.error("Token not found: {}", token);
+            log.error("Confirmation token not found");
             return new ObjectNotFoundException(TOKEN_NOT_FOUND_MESSAGE);
         });
     }
 
     public void validateAndConfirmAccount(String token) {
         ConfirmationToken cToken = findByToken(token);
-        if (isValidToken(cToken)) {
+        if (isValidToken(cToken, TokenPurpose.ACCOUNT_CONFIRMATION)) {
             cToken.setConfirmedAt(now());
             update(cToken);
             userService.enableUser(cToken.getUser().getId());
@@ -72,20 +72,25 @@ public class ConfirmationTokenService {
         }
     }
 
+    @Transactional
     public void validateAndConfirmUpdatePassword(String token, PasswordDto password) {
         ConfirmationToken cToken = findByToken(token);
-        if (isValidToken(cToken)) {
+        if (isValidToken(cToken, TokenPurpose.PASSWORD_UPDATE)) {
             cToken.setConfirmedAt(now());
             update(cToken);
+            invalidatePending(cToken);
             userService.updatePassword(password);
             log.info("Confirmed token and confirmed update password for user: {}", cToken.getUser().getUsername());
         }
     }
 
+    @Transactional
     public void validateAndConfirmResetPassword(String token, PasswordDto password) {
         ConfirmationToken cToken = findByToken(token);
-        if (isValidToken(cToken)) {
+        if (isValidToken(cToken, TokenPurpose.PASSWORD_RESET)) {
             cToken.setConfirmedAt(now());
+            update(cToken);
+            invalidatePending(cToken);
             userService.resetPassword(password, userService.findByEmailIgnoreCase(cToken.getUser().getEmail()));
             log.info("Confirmed token and confirmed password reset for user: {}", cToken.getUser().getUsername());
         }
@@ -93,7 +98,7 @@ public class ConfirmationTokenService {
 
     public void validateAndReactivateUser(String token) {
         ConfirmationToken cToken = findByToken(token);
-        if (isValidToken(cToken)) {
+        if (isValidToken(cToken, TokenPurpose.ACCOUNT_REACTIVATION)) {
             cToken.setConfirmedAt(now());
             update(cToken);
             userService.reactivateUser(cToken.getUserEmail());
@@ -101,11 +106,20 @@ public class ConfirmationTokenService {
         }
     }
 
-    public boolean isValidToken(ConfirmationToken token){
-        if (token.getExpiresAt().isBefore(now()) || token.getConfirmedAt() != null) {
-            log.error("Expired or already used token: {}", token.getToken());
+    public boolean isValidToken(ConfirmationToken token, TokenPurpose purpose) {
+        if (token.getPurpose() != purpose
+                || token.getExpiresAt().isBefore(now())
+                || token.getConfirmedAt() != null) {
+            log.error("Invalid confirmation token id: {}", token.getId());
             throw new ConfirmationTokenException(TOKEN_EXCEPTION_MESSAGE);
         }
         return true;
+    }
+
+    private void invalidatePending(ConfirmationToken used) {
+        if (used.getUser() != null) {
+            confirmationTokenRepository.invalidatePendingForUser(
+                    used.getUser().getId(), used.getId(), now());
+        }
     }
 }
