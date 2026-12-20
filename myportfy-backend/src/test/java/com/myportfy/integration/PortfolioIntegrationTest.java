@@ -351,44 +351,24 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void blocosInternosEPresetProprioRoundTrip() throws Exception {
-        String json = """
-                {"displayName":"Maria","sections":[
-                  {"type":"CUSTOM","title":"Montagem","visible":true,"sortOrder":0,"items":[
-                    {"kind":"TEXT","title":"Bloco","description":"<p>Oi <strong>mundo</strong></p>","sortOrder":0},
-                    {"kind":"CTA","title":"Chamar","linkUrl":"https://example.com","sortOrder":1},
-                    {"kind":"DIVIDER","sortOrder":2}
-                  ]}]}
-                """;
+    void postTemplatesLegadoNaoSobrescrevePortfolioAlheio() throws Exception {
         mockMvc.perform(put("/templates/me").cookie(owner.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content(json))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.sections[0].items[0].kind").value("TEXT"))
-                .andExpect(jsonPath("$.sections[0].items[1].kind").value("CTA"));
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(portfolioJson("Maria Dev")))
+                .andExpect(status().isOk());
 
-        String preset = """
-                {"name":"Minha montagem","section":{"id":99,"type":"CUSTOM","title":"Montagem",
-                 "visible":true,"items":[{"kind":"CARD","title":"Card","postId":42,"sortOrder":0}]}}
-                """;
-        String created = mockMvc.perform(post("/templates/me/presets").cookie(owner.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content(preset))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.name").value("Minha montagem"))
-                .andExpect(jsonPath("$.section.id").doesNotExist())
-                .andReturn().getResponse().getContentAsString();
-        long presetId = new com.fasterxml.jackson.databind.ObjectMapper()
-                .readTree(created).get("id").asLong();
-
-        mockMvc.perform(get("/templates/me/presets").cookie(owner.cookie()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].section.items[0].kind").value("CARD"));
-        // Preset é do dono: outro usuário não vê nem apaga.
-        mockMvc.perform(get("/templates/me/presets").cookie(otherUser.cookie()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
-        mockMvc.perform(delete("/templates/me/presets/" + presetId).cookie(otherUser.cookie()))
+        // Endpoint legado removido: postar entidade com id da vítima
+        // não pode fazer merge nem trocar o dono/seções dela.
+        mockMvc.perform(post("/templates").cookie(otherUser.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":1,\"displayName\":\"Invadido\",\"sections\":[]}"))
+                .andExpect(status().isMethodNotAllowed());
+        mockMvc.perform(get("/templates/1").cookie(otherUser.cookie()))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(delete("/templates/me/presets/" + presetId).cookie(owner.cookie()))
-                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/templates/by-username/maria"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("Maria Dev"))
+                .andExpect(jsonPath("$.sections", hasSize(4)));
     }
 }

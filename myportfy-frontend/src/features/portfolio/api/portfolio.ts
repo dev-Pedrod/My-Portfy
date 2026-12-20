@@ -3,7 +3,7 @@ import {
   IMAGE_PRESETS,
   compressImage,
 } from "../../../shared/lib/image-compression";
-import type { Navbar, Portfolio, PortfolioSection, Template } from "../types";
+import type { Navbar, Portfolio } from "../types";
 
 /** Portfólio do usuário logado; o back cria o padrão se ainda não existir. */
 export async function getMyPortfolio(): Promise<Portfolio> {
@@ -85,12 +85,6 @@ export async function getPortfolioByUsername(
   return response.data;
 }
 
-/** Template legado por id numérico (GET /templates/:id). */
-export async function getTemplateById(id: string) {
-  const response = await api.get<Template>(`/templates/${id}`);
-  return response.data;
-}
-
 /** Salva a navbar do template legado. */
 export async function saveNavbar(navbar: Navbar) {
   return api.put("/templates/navbar", navbar);
@@ -136,21 +130,4 @@ export async function uploadPortfolioCardImage(
     { headers: { "Content-Type": "multipart/form-data" } },
   );
   return response.data.photoUrl;
-}
-
-/** Preset próprio da biblioteca: seção salva pelo usuário. */
-export type MyPreset = { id: number; name: string; section: PortfolioSection };
-
-export async function getMyPresets(): Promise<MyPreset[]> {
-  const response = await api.get<MyPreset[]>("/templates/me/presets");
-  return response.data;
-}
-
-export async function createMyPreset(name: string, section: PortfolioSection): Promise<MyPreset> {
-  const response = await api.post<MyPreset>("/templates/me/presets", { name, section });
-  return response.data;
-}
-
-export async function deleteMyPreset(id: number): Promise<void> {
-  await api.delete(`/templates/me/presets/${id}`);
 }

@@ -1,6 +1,5 @@
 package com.myportfy.portfolio.api;
 
-import com.myportfy.portfolio.domain.Template;
 import com.myportfy.portfolio.domain.NavbarDto;
 import com.myportfy.portfolio.api.PortfolioDto;
 import com.myportfy.portfolio.application.PortfolioPresetService;
@@ -11,7 +10,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @RestController
 @RequestMapping("/templates")
@@ -84,23 +82,10 @@ public class TemplateController {
         return ResponseEntity.ok(templateService.getByUsername(username));
     }
 
-    @PostMapping
-    public ResponseEntity<Void> createTemplate(@RequestBody Template object) {
-        templateService.create(object);
-        return ResponseEntity.created(ServletUriComponentsBuilder.fromCurrentRequest()
-                .path("/{id}")
-                .buildAndExpand(object.getId())
-                .toUri()).build();
-    }
-
     @PutMapping("/navbar")
     public ResponseEntity<Void> updateNavbar(@RequestBody NavbarDto object) {
         templateService.saveNavbar(object);
         return ResponseEntity.ok().build();
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<PortfolioDto> GetById(@PathVariable Long id) {
-        return ResponseEntity.ok(templateService.getDtoById(id));
-    }
 }
