@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -15,9 +16,12 @@ import { getAllPosts } from "../api/posts";
  * confirma (o filtro client-side responde na hora).
  */
 export function useFeed(search: string, category?: string) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: [...queryKeys.feed(search), category ?? ""],
-    queryFn: () => getAllPosts({ search, category }),
+    queryFn: ({ pageParam }) =>
+      getAllPosts({ search, category, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 30_000,
     placeholderData: keepPreviousData,
   });
