@@ -13,6 +13,10 @@ export const FooterContainer = styled.footer`
 export const FooterWrap = styled.div`
   ${({theme}) => css`
     padding: ${theme.spacings.xxlarge} ${theme.spacings.medium};
+
+    @media screen and (max-width: 42rem) {
+      padding: ${theme.spacings.large} ${theme.spacings.medium};
+    }
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -40,6 +44,13 @@ export const FooterLinksWrapper = styled.div`
     @media screen and (max-width: 82rem) {
       flex-direction: column;
     }
+
+    @media screen and (max-width: 42rem) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.8rem 2.4rem;
+      width: 100%;
+    }
   `}
 `;
 
@@ -64,6 +75,8 @@ export const FooterLinksItems = styled.div`
 
 export const FooterLinkTitle = styled.h2`
   ${({theme}) => css`
+    /* O h2 global e navy; sem isto o titulo some no fundo escuro. */
+    color: ${theme.colors.mint};
     font-size: 1.4rem;
     margin-bottom: ${theme.spacings.xsmall};
   `}
@@ -103,6 +116,8 @@ export const SocialMediaWrap = styled.div`
 
     @media screen and (max-width: 82rem) {
       flex-direction: column;
+      gap: 0.8rem;
+      text-align: center;
     }
   `}
 `;
