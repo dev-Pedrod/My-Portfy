@@ -16,6 +16,11 @@
   índices GIN trigram (`pg_trgm`) sobre `lower(title/content/description)`
   — criados na V8 (busca global) e garantidos de forma idempotente
   para o feed na V16.
+- Conteúdo da publicação é texto rico leve (negrito, itálico,
+  sublinhado, títulos, listas, links) em formato versionado
+  `rich:v1:<html sanitizado>`; texto puro antigo sem prefixo
+  renderiza como parágrafos. Sanitização por whitelist no front e
+  de novo no back; limite de 1500 é de texto puro.
 - Categorias semeadas (Flyway V3): Geral, Tecnologia, Design,
   Carreira, Projetos, Comunidade. Post sem categoria válida cai em
   "Geral"; IDs inválidos são ignorados; edição sem categoria válida

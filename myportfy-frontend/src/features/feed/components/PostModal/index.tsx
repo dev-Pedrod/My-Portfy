@@ -1,5 +1,6 @@
 import {
-  useContext,
+  Suspense,
+  lazy,
   useEffect,
   useState,
   type ChangeEvent,
@@ -26,6 +27,10 @@ import {
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
 import { TextComponent } from "../../../../shared/ui/TextComponent";
 import * as Styled from "./styles";
+
+const RichTextEditor = lazy(
+  () => import("../../../../shared/rich-text/RichTextEditor"),
+);
 
 type PostModalProps = {
   toggle: () => void;
@@ -352,15 +357,19 @@ export const PostModal = ({
         </Styled.TopDiv>
 
         <Styled.PostForm onSubmit={handleSubmit}>
-          <Styled.TextArea
-            aria-label="Conteúdo da publicação"
-            placeholder="Começar publicação"
-            name="content"
-            value={post.content}
-            onChange={onChange}
-            required
-            maxLength={1500}
-          />
+          <Suspense fallback={null}>
+            <RichTextEditor
+              ariaLabel="Conteúdo da publicação"
+              placeholder="Começar publicação"
+              value={post.content}
+              maxLength={1500}
+              rows={5}
+              onChange={(content) => {
+                setPost((current) => ({ ...current, content }));
+                if (!emailConfirmationPending) setErrors(null);
+              }}
+            />
+          </Suspense>
           {categories.length > 0 && (
             <Styled.CategoryFieldset>
               <Styled.CategoryLegend>Categoria</Styled.CategoryLegend>

@@ -23,6 +23,8 @@ import { timeDifference } from "../../../../shared/lib/time-difference";
 import { ConfirmAction } from "../../../../shared/ui/ConfirmAction";
 import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import { PostModal } from "../PostModal";
+import { RichText } from "../../../../shared/rich-text/RichText";
+import { richTextPlainText } from "../../../../shared/rich-text/rich-text";
 import * as Styled from "./styles";
 
 type PostProps = {
@@ -49,7 +51,7 @@ export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
   const [showOptions, setShowOptions] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [showUpdate, setShowUpdate] = useState(false);
-  const [showMore, setShowMore] = useState(isDetail || props.content.length < 100);
+  const [showMore, setShowMore] = useState(isDetail || richTextPlainText(props.content).length < 100);
   const [commentCount, setCommentCount] = useState(props.commentCount ?? 0);
   const [showComments, setShowComments] = useState(isDetail);
   const [isDeleted, setDeleted] = useState(false);
@@ -240,11 +242,22 @@ export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
               </Styled.TitleButton>
             ))}
 
-          <Styled.Texts>
-            {showMore
-              ? props.content
-              : `${props.content.substring(0, 99)}...`}
-            {props.content.length > 99 && (
+          <Styled.Texts as="div">
+            <div
+              style={
+                showMore
+                  ? undefined
+                  : {
+                      display: "-webkit-box",
+                      WebkitLineClamp: 4,
+                      WebkitBoxOrient: "vertical",
+                      overflow: "hidden",
+                    }
+              }
+            >
+              <RichText value={props.content} />
+            </div>
+            {richTextPlainText(props.content).length > 99 && (
               <Styled.ShowMore
                 type="button"
                 onClick={() => setShowMore((value) => !value)}

@@ -17,7 +17,7 @@ public class PostCreateDto {
     @Length(max = 50, message = "O tamanho máximo do título é de 50 caracteres.")
     private String title;
 
-    @Length(max = 1500, message = "O tamanho máximo é de 1500 caracteres.")
+    @Length(max = 12000, message = "O tamanho máximo é de 1500 caracteres.")
     @NotNull(message = "O conteúdo não pode estar vazio.")
     @NotBlank(message = "O conteúdo não pode estar em branco.")
     private String content;

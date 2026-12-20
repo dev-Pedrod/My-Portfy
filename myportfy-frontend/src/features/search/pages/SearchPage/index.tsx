@@ -8,6 +8,7 @@ import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
 import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import { useSearch } from "../../hooks/useSearch";
 import type { SearchType } from "../../types/search";
+import { richTextPlainText } from "../../../../shared/rich-text/rich-text";
 import * as Styled from "./styles";
 
 const TABS: Array<{ id: SearchType; label: string }> = [
@@ -167,7 +168,7 @@ export const SearchPage = () => {
                       {portfolio.headline && (
                         <Styled.Meta>{portfolio.headline}</Styled.Meta>
                       )}
-                      {portfolio.bio && <p>{portfolio.bio}</p>}
+                      {portfolio.bio && <p>{richTextPlainText(portfolio.bio)}</p>}
                     </div>
                   </Styled.Card>
                 ))}
@@ -178,7 +179,7 @@ export const SearchPage = () => {
               <Styled.Section aria-label="Postagens">
                 <h2>Postagens</h2>
                 {data?.posts.content.map((post) => {
-                  const excerpt = post.description || post.content;
+                  const excerpt = post.description || richTextPlainText(post.content);
                   // Post sem título: o link precisa de texto visível,
                   // senão o card não tem como ser aberto.
                   const heading =

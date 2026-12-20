@@ -120,7 +120,13 @@ import {
   presetById,
   type SectionPreset,
 } from "../../library";
+import { RichText } from "../../../../shared/rich-text/RichText";
+import { richTextPlainText } from "../../../../shared/rich-text/rich-text";
 import * as Styled from "./styles";
+
+const RichTextEditor = lazy(
+  () => import("../../../../shared/rich-text/RichTextEditor"),
+);
 
 type GenericTemplateProps = {
   /**
@@ -1234,15 +1240,19 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           />
         )}
         {section.type !== "SKILLS" && (
-          <textarea
-            aria-label={`Descrição do item ${openItem + 1}`}
-            rows={2}
-            value={item.description ?? ""}
-            placeholder="Descrição"
-            onChange={(event) =>
-              patchItem(sectionIndex, openItem, { description: event.target.value })
-            }
-          />
+          <Suspense fallback={null}>
+            <RichTextEditor
+              ariaLabel={`Descrição do item ${openItem + 1}`}
+              rows={2}
+              value={item.description ?? ""}
+              placeholder="Descrição"
+              maxLength={1000}
+              allowHeadings={false}
+              onChange={(description) =>
+                patchItem(sectionIndex, openItem, { description })
+              }
+            />
+          </Suspense>
         )}
         {section.type === "PROJECTS" && (
           <>
@@ -1430,7 +1440,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             <li key={itemIndex} {...itemDropProps(section, sectionIndex, itemIndex)}>
               <strong>{item.title}</strong>
               {item.subtitle && <span>{item.subtitle}</span>}
-              {item.description && <p>{item.description}</p>}
+              {item.description && <RichText value={item.description} />}
               {renderItemActions(section, sectionIndex, item, itemIndex)}
             </li>
           ))}
@@ -1443,7 +1453,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           <li key={itemIndex} {...itemDropProps(section, sectionIndex, itemIndex)}>
             <strong>{item.title}</strong>
             {item.subtitle && <span>{item.subtitle}</span>}
-            {item.description && <p>{item.description}</p>}
+            {item.description && <RichText value={item.description} />}
             {renderItemActions(section, sectionIndex, item, itemIndex)}
           </li>
         ))}
@@ -1572,7 +1582,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                     portfolio.headline ?? portfolio.displayName
                   )}
                 </Styled.HeroTitle>
-                <Styled.HeroText>{portfolio.bio}</Styled.HeroText>
+                <Styled.HeroText as="div"><RichText value={portfolio.bio} /></Styled.HeroText>
                 {(hasVisibleSection("PROJECTS") ||
                   hasVisibleSection("CONTACT")) && (
                   <Styled.HeroActions className="pf-hero-actions">
@@ -1695,7 +1705,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                     {cardImage}
                     <div>
                       <h3>{item.title}</h3>
-                      <p>{item.description}</p>
+                      <RichText value={item.description} />
                       {linkUrl && (
                         <Styled.ProjectCardCta>
                           Ver projeto
@@ -1779,7 +1789,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 // e rótulo acessível no card clicável.
                 const heading =
                   item.title?.trim() ||
-                  item.description ||
+                  richTextPlainText(item.description) ||
                   "Publicação sem título";
                 const card = (
                   <>
@@ -1793,8 +1803,8 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                     )}
                     <div>
                       <h3>{heading}</h3>
-                      {item.description && item.description !== heading && (
-                        <p>{item.description}</p>
+                      {item.description && richTextPlainText(item.description) !== heading && (
+                        <RichText value={item.description} />
                       )}
                       <Styled.PostCardMeta>
                         <span>
@@ -2388,20 +2398,20 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 </Styled.FieldError>
               )}
             </Styled.EditorField>
-            <Styled.EditorField>
+            <Styled.EditorField as="div">
               Bio
-              <textarea
-                rows={3}
-                value={portfolio.bio ?? ""}
-                maxLength={PORTFOLIO_LIMITS.bio}
-                aria-invalid={fieldErrors.bio ? true : undefined}
-                aria-describedby={
-                  fieldErrors.bio ? "pf-bio-error" : undefined
-                }
-                onChange={(event) => update({ bio: event.target.value })}
-              />
+              <Suspense fallback={null}>
+                <RichTextEditor
+                  ariaLabel="Bio"
+                  rows={3}
+                  value={portfolio.bio ?? ""}
+                  placeholder="Conte um pouco sobre você"
+                  maxLength={PORTFOLIO_LIMITS.bio}
+                  onChange={(bio) => update({ bio })}
+                />
+              </Suspense>
               <Styled.FieldHint>
-                {(portfolio.bio ?? "").length}/{PORTFOLIO_LIMITS.bio}{" "}
+                {richTextPlainText(portfolio.bio).length}/{PORTFOLIO_LIMITS.bio}{" "}
                 caracteres
               </Styled.FieldHint>
               {fieldErrors.bio && (

@@ -29,6 +29,7 @@ import com.myportfy.shared.domain.ObjectNotFoundException;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.shared.domain.InteractionException;
+import com.myportfy.shared.richtext.RichTextSanitizer;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.Hibernate;
 import org.springframework.data.domain.Page;
@@ -219,7 +220,7 @@ public class TemplateService {
     private void applyContent(Template template, PortfolioDto dto) {
         template.setDisplayName(dto.getDisplayName());
         template.setHeadline(dto.getHeadline());
-        template.setBio(dto.getBio());
+        template.setBio(sanitizeRich(dto.getBio(), 2000, "A bio deve ter no máximo 2000 caracteres."));
         template.setPhotoUrl(dto.getPhotoUrl());
         template.setAccentColor(dto.getAccentColor() != null ? dto.getAccentColor() : "#5CEBAE");
         template.setHeadingFont(dto.getHeadingFont() != null ? dto.getHeadingFont() : "Montserrat");
@@ -287,7 +288,8 @@ public class TemplateService {
                 section.getItems().add(new PortfolioItem(
                         postsSection ? null : itemDto.getTitle(),
                         postsSection ? null : itemDto.getSubtitle(),
-                        postsSection ? null : itemDto.getDescription(),
+                        postsSection ? null : sanitizeRich(itemDto.getDescription(), 1000,
+                                "A descrição do item deve ter no máximo 1000 caracteres."),
                         postsSection ? null : itemDto.getImageUrl(),
                         postsSection ? null : itemDto.getLinkUrl(),
                         itemDto.getSortOrder() != null ? itemDto.getSortOrder() : j,
@@ -298,6 +300,18 @@ public class TemplateService {
         }
         template.getSections().clear();
         template.getSections().addAll(sections);
+    }
+
+    /** Sanitiza texto rico e aplica o limite sobre o texto puro. */
+    private String sanitizeRich(String value, int maxPlainLength, String message) {
+        if (value == null) {
+            return null;
+        }
+        String sanitized = RichTextSanitizer.sanitize(value);
+        if (RichTextSanitizer.plainLength(sanitized) > maxPlainLength) {
+            throw InteractionException.unprocessable("RICH_TEXT_LENGTH", message);
+        }
+        return sanitized;
     }
 
     /** Máximo de posts destacados na seção Publicações. */

@@ -71,7 +71,7 @@ describe("PostModal - categoria", () => {
     await userEvent.click(screen.getByRole("button", { name: "Publicar" }));
 
     expect(createPost).toHaveBeenCalledWith(
-      expect.objectContaining({ content: "Post de teste", categoriesId: [2] }),
+      expect.objectContaining({ content: "rich:v1:Post de teste", categoriesId: [2] }),
     );
   });
 
@@ -87,7 +87,7 @@ describe("PostModal - categoria", () => {
     await userEvent.click(screen.getByRole("button", { name: "Publicar" }));
 
     expect(createPost).toHaveBeenCalledWith(
-      expect.objectContaining({ content: "Sem categoria", categoriesId: [] }),
+      expect.objectContaining({ content: "rich:v1:Sem categoria", categoriesId: [] }),
     );
   });
 });
@@ -323,7 +323,7 @@ describe("PostModal - edição (portal)", () => {
     expect(updatePost).toHaveBeenCalledWith(
       7,
       expect.objectContaining({
-        content: "Conteúdo editado",
+        content: expect.stringContaining("Conteúdo editado"),
         categoriesId: [2],
       }),
     );
