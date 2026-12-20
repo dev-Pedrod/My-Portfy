@@ -348,6 +348,11 @@ public class UserService implements org.springframework.security.core.userdetail
         evictAuthor(user);
     }
 
+    @Transactional(readOnly = true)
+    public boolean isDisabledAccount(String email) {
+        return email != null && userRepository.existsDisabledByEmailIgnoreCase(email.trim());
+    }
+
     public void reactivateUser(String email) {
         log.info("Reactivate user by email: {}", email);
         userRepository.reactivateUser(email);

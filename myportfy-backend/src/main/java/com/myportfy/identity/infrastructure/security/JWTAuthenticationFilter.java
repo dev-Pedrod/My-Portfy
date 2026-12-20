@@ -1,5 +1,6 @@
 package com.myportfy.identity.infrastructure.security;
 import com.myportfy.identity.application.JwtUtil;
+import com.myportfy.identity.application.RefreshRateLimiter;
 import com.myportfy.identity.application.RefreshTokenService;
 import com.myportfy.identity.domain.User;
 import com.myportfy.identity.application.UserService;
@@ -17,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -48,15 +50,23 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
 
     private final JwtUtil jwtUtil;
     private final AuthenticationManager authenticationManager;
+    /** Falhas de login por IP+identificador antes do 429. */
+    static final int MAX_FAILED_LOGINS = 10;
+    private static final java.time.Duration LOGIN_WINDOW = java.time.Duration.ofMinutes(5);
+    private static final String LOGIN_KEY_ATTRIBUTE = "loginRateLimitKey";
+
     private final RefreshTokenService refreshTokens;
     private final UserService userService;
+    private final RefreshRateLimiter rateLimiter;
 
     public JWTAuthenticationFilter(AuthenticationManager authenticationManager, JwtUtil jwtUtil,
-                                   RefreshTokenService refreshTokens, UserService userService) {
+                                   RefreshTokenService refreshTokens, UserService userService,
+                                   RefreshRateLimiter rateLimiter) {
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
         this.refreshTokens = refreshTokens;
         this.userService = userService;
+        this.rateLimiter = rateLimiter;
     }
 
     @Override
@@ -72,6 +82,16 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
                 || cred.getUsername() == null || cred.getUsername().isBlank()
                 || cred.getPassword() == null || cred.getPassword().isBlank()) {
             throw new BadCredentialsException(INVALID_CREDENTIALS_MESSAGE);
+        }
+        // Throttle de forca bruta: so falhas contam, sucesso nao.
+        String forwarded = req.getHeader("X-Forwarded-For");
+        String ip = forwarded != null && !forwarded.isBlank()
+                ? forwarded.split(",")[0].trim() : req.getRemoteAddr();
+        String key = "login:" + ip + ":"
+                + cred.getUsername().trim().toLowerCase(java.util.Locale.ROOT);
+        req.setAttribute(LOGIN_KEY_ATTRIBUTE, key);
+        if (rateLimiter.isBlocked(key, MAX_FAILED_LOGINS, LOGIN_WINDOW)) {
+            throw new LockedException("Muitas tentativas de login.");
         }
         UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(cred.getUsername(),
                 cred.getPassword(), new ArrayList<>());
@@ -99,18 +119,27 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     @Override
     protected void unsuccessfulAuthentication(HttpServletRequest req, HttpServletResponse res,
                                               AuthenticationException failed) throws IOException {
+        boolean throttled = failed instanceof LockedException;
+        Object key = req.getAttribute(LOGIN_KEY_ATTRIBUTE);
+        if (!throttled && key instanceof String loginKey) {
+            rateLimiter.record(loginKey, LOGIN_WINDOW);
+        }
         // Mesmo formato do ControllerExceptionHandler (timeStamp/status/
         // statusCode/code/message/path). Mapa em vez do DTO Response para
         // não depender de módulos Jackson fora do contexto Spring aqui.
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timeStamp", LocalDateTime.now().toString());
-        body.put("status", HttpStatus.UNAUTHORIZED.name());
-        body.put("statusCode", HttpStatus.UNAUTHORIZED.value());
-        body.put("code", INVALID_CREDENTIALS_CODE);
-        body.put("message", INVALID_CREDENTIALS_MESSAGE);
+        HttpStatus status = throttled
+                ? HttpStatus.TOO_MANY_REQUESTS : HttpStatus.UNAUTHORIZED;
+        body.put("status", status.name());
+        body.put("statusCode", status.value());
+        body.put("code", throttled ? "TOO_MANY_REQUESTS" : INVALID_CREDENTIALS_CODE);
+        body.put("message", throttled
+                ? "Muitas tentativas de login. Aguarde alguns minutos."
+                : INVALID_CREDENTIALS_MESSAGE);
         body.put("path", req.getRequestURI());
 
-        res.setStatus(HttpStatus.UNAUTHORIZED.value());
+        res.setStatus(status.value());
         res.setContentType(MediaType.APPLICATION_JSON_VALUE);
         res.setCharacterEncoding(StandardCharsets.UTF_8.name());
         new ObjectMapper().writeValue(res.getWriter(), body);

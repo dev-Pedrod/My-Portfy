@@ -30,6 +30,12 @@
   `POST /auth/resend-confirmation` (204; 409 `EMAIL_ALREADY_CONFIRMED`
   se já confirmado) e visível no `/profile`.
 - Troca de senha confere a atual (401 se errada, 422 se inválida).
+- Endpoints públicos que disparam e-mail (`forgot-password`,
+  `send-reactivate-user`) têm teto por e-mail+IP (3/h) e por IP
+  (10/h), resposta uniforme exista ou não a conta, e reativação só
+  envia para conta desativada existente. Reenvio de confirmação:
+  3/h por usuário (429 acima). Login: 10 falhas por IP+identificador
+  em 5 min bloqueiam com 429 `TOO_MANY_REQUESTS`.
 - Validação de cadastro espelhada front/back (username, e-mail,
   nome, senha, confirmação), erros inline + 422 do servidor.
 - E-mail sai pelo provedor plug-and-play (ver providers.md);
