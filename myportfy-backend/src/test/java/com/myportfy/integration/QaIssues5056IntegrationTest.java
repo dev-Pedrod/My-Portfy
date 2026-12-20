@@ -119,7 +119,7 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
 
         // Sem autenticação continua negado.
         mockMvc.perform(post("/auth/resend-confirmation"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     // ---------- #53/#57: validação do portfólio ----------
@@ -202,15 +202,15 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.gender").value("FEMALE"))
                 .andExpect(jsonPath("$.emailConfirmed").value(true));
 
-        mockMvc.perform(get("/users/me")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/users/me")).andExpect(status().isUnauthorized());
         mockMvc.perform(put("/users/me")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fullName\": \"Maria Dev\"}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(put("/users/me/password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"currentPassword\": \"Senha123\", \"newPassword\": \"NovaSenha1\", \"confirmPassword\": \"NovaSenha1\"}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

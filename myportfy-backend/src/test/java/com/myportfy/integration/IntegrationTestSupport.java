@@ -56,7 +56,7 @@ public abstract class IntegrationTestSupport {
     @PersistenceContext
     protected EntityManager entityManager;
 
-    protected record LoginResult(String token, Cookie cookie, String userId) {
+    protected record LoginResult(String token, Cookie cookie, String userId, Cookie refreshCookie) {
     }
 
     protected void registerUser(String username, String email) throws Exception {
@@ -100,7 +100,8 @@ public abstract class IntegrationTestSupport {
         return new LoginResult(
                 result.getResponse().getHeader("Authorization"),
                 result.getResponse().getCookie(JwtUtil.COOKIE_NAME),
-                result.getResponse().getHeader("user_id"));
+                result.getResponse().getHeader("user_id"),
+                result.getResponse().getCookie(JwtUtil.REFRESH_COOKIE_NAME));
     }
 
     protected LoginResult registerConfirmAndLogin(String username, String email) throws Exception {

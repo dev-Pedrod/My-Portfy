@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { setUnauthorizedHandler } from "../../../shared/api/client";
+import axios from "axios";
+
+import { refreshSession, setUnauthorizedHandler } from "../../../shared/api/client";
 import { useToast } from "../../../shared/ui/toast";
 import { authenticate, getUserById, logoutSession } from "../api/auth";
 import { useAuthStore } from "../store";
@@ -14,6 +16,7 @@ import { useAuthStore } from "../store";
  */
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
 
@@ -60,16 +63,41 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     useAuthStore.setState({ login, logout });
   }, [login, logout]);
 
+  // Sessão expirada de verdade (refresh falhou): limpa o estado,
+  // avisa e volta ao login preservando a rota para retornar após
+  // autenticar. Não chama logout: os cookies já foram limpos pelo back.
+  const expireSession = useCallback(() => {
+    if (!useAuthStore.getState().user) return;
+    const from = `${location.pathname}${location.search}`;
+    useAuthStore.getState().setUser(null);
+    queryClient.clear();
+    showToast("Sua sessão expirou. Faça login novamente.", false);
+    if (location.pathname !== "/signin") {
+      navigate("/signin", {
+        replace: true,
+        state: { from, message: "Sua sessão expirou. Faça login novamente." },
+      });
+    }
+  }, [location.pathname, location.search, navigate, queryClient, showToast]);
+
   useEffect(() => {
-    setUnauthorizedHandler((url) => {
-      // 401 no próprio login é credencial inválida, não sessão expirada.
-      if (url.includes("/login")) return;
-      if (!useAuthStore.getState().user) return;
-      showToast("Você foi desconectado por motivos de segurança.", false);
-      void logout();
-    });
+    setUnauthorizedHandler(() => expireSession());
     return () => setUnauthorizedHandler(null);
-  }, [logout, showToast]);
+  }, [expireSession]);
+
+  // Ao abrir o app com usuário salvo, renova a sessão de forma
+  // transparente; se o refresh já expirou, expira com mensagem em vez
+  // de deixar a tela "logada" falhando em silêncio.
+  useEffect(() => {
+    if (!useAuthStore.getState().user) return;
+    refreshSession().catch((error: unknown) => {
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        expireSession();
+      }
+    });
+    // Só na montagem: renovações seguintes são do interceptor HTTP.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return <>{children}</>;
 };

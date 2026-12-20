@@ -80,28 +80,28 @@ class PublicFeedIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(post("/posts")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"x\",\"content\":\"y\"}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(put("/posts/" + postId + "/reactions/me")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"LIKE\"}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/posts/" + postId + "/reactions/me"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(post("/posts/" + postId + "/comments")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"oi\"}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(put("/posts/" + postId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"x\",\"content\":\"y\"}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/posts/" + postId))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         // "/posts/mine" não cai no matcher público de "/posts/{id}".
         mockMvc.perform(get("/posts/mine"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(post("/categories")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Nova\"}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 }

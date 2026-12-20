@@ -21,6 +21,9 @@ services:
         value: "true"
       - key: COOKIE_SAMESITE
         value: Lax
+      # Refresh cookie so trafega nos endpoints de auth via proxy /api
+      - key: COOKIE_REFRESH_PATH
+        value: /api/auth
       # Public frontend origin (CORS + password-reset links)
       - key: FRONT_BASE_URL
         value: https://dev-myportfy.netlify.app

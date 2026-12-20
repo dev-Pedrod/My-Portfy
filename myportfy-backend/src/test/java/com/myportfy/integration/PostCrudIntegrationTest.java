@@ -136,7 +136,7 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(post("/posts")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\": \"x\", \"content\": \"y\"}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     private long createPostRaw(LoginResult login, String body) throws Exception {

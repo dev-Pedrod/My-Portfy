@@ -46,7 +46,8 @@ class UserServiceCreateTest {
                 new com.myportfy.identity.api.CurrentUserProvider(),
                 new com.myportfy.shared.infrastructure.cache.DistributedCache(
                         new com.myportfy.shared.infrastructure.cache.CacheProperties(null),
-                        new com.fasterxml.jackson.databind.ObjectMapper()));
+                        new com.fasterxml.jackson.databind.ObjectMapper()),
+                mock(com.myportfy.identity.application.RefreshTokenService.class));
     }
 
     private User femaleUser() {

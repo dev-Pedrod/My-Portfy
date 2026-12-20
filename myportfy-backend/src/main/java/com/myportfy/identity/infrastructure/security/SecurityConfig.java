@@ -3,6 +3,7 @@ package com.myportfy.identity.infrastructure.security;
 import com.myportfy.identity.infrastructure.security.JWTAuthenticationFilter;
 import com.myportfy.identity.infrastructure.security.JWTAuthorizationFilter;
 import com.myportfy.identity.application.JwtUtil;
+import com.myportfy.identity.application.RefreshTokenService;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.shared.infrastructure.config.AppProperties;
 import org.springframework.context.annotation.Bean;
@@ -35,15 +36,18 @@ public class SecurityConfig {
     private final Environment environment;
     private final UserService userService;
     private final JwtUtil jwtUtil;
+    private final RefreshTokenService refreshTokens;
     private final String allowedOrigin;
 
     public SecurityConfig(Environment environment,
                           @Lazy UserService userService, // circular dependency
                           JwtUtil jwtUtil,
+                          RefreshTokenService refreshTokens,
                           AppProperties appProperties) {
         this.environment = environment;
         this.userService = userService;
         this.jwtUtil = jwtUtil;
+        this.refreshTokens = refreshTokens;
         this.allowedOrigin = appProperties.frontBaseUrl();
     }
 
@@ -70,6 +74,10 @@ public class SecurityConfig {
     private static final String[] PUBLIC_MATCHERS_POST = {
             "/users",
             "/auth/forgot-password",
+            // Renovacao de sessao: o access token pode ja ter expirado;
+            // quem autentica e o refresh token (cookie restrito + CSRF
+            // header + rate limit no controller).
+            "/auth/refresh-token",
             // Logout idempotente: sempre 204 limpando o cookie, mesmo sem
             // cookie, com sessão expirada ou token inválido.
             "/auth/logout"
@@ -94,6 +102,18 @@ public class SecurityConfig {
 
         http.cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
+                // Sem sessao valida e 401 SESSION_EXPIRED (front tenta
+                // refresh e, se falhar, volta ao login com mensagem);
+                // logado sem permissao continua 403 FORBIDDEN.
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, e) ->
+                                writeError(response, 401, "SESSION_EXPIRED",
+                                        "Sua sessão expirou. Faça login novamente.",
+                                        request.getRequestURI()))
+                        .accessDeniedHandler((request, response, e) ->
+                                writeError(response, 403, "FORBIDDEN",
+                                        "Você não tem permissão para esta ação.",
+                                        request.getRequestURI())))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> {
                     // Antes dos públicos: "/posts/{id}" também casaria
@@ -110,13 +130,28 @@ public class SecurityConfig {
                 })
                 .addFilterBefore(new JWTAuthorizationFilter(jwtUtil, userService),
                         UsernamePasswordAuthenticationFilter.class)
-                .addFilter(new JWTAuthenticationFilter(authenticationManager, jwtUtil));
+                .addFilter(new JWTAuthenticationFilter(authenticationManager, jwtUtil, refreshTokens, userService));
 
         if (testProfile) {
             // O console do H2 usa frames.
             http.headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()));
         }
         return http.build();
+    }
+
+    private static void writeError(jakarta.servlet.http.HttpServletResponse response,
+                                   int status, String code, String message, String path)
+            throws java.io.IOException {
+        response.setStatus(status);
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write(
+                "{\"timeStamp\":\"" + java.time.LocalDateTime.now()
+                        + "\",\"status\":\"" + (status == 401 ? "UNAUTHORIZED" : "FORBIDDEN")
+                        + "\",\"statusCode\":" + status
+                        + ",\"code\":\"" + code
+                        + "\",\"message\":\"" + message
+                        + "\",\"path\":\"" + path.replace("\\", "").replace("\"", "") + "\"}");
     }
 
     @Bean

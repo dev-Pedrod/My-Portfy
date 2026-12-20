@@ -64,8 +64,10 @@ public class UserService implements org.springframework.security.core.userdetail
 
     private final CurrentUserProvider currentUser;
     private final DistributedCache cache;
+    private final RefreshTokenService refreshTokens;
 
-    public UserService(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, ImageStorageService imageStorageService, ApplicationEventPublisher eventPublisher, CurrentUserProvider currentUser, DistributedCache cache) {
+    public UserService(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, ImageStorageService imageStorageService, ApplicationEventPublisher eventPublisher, CurrentUserProvider currentUser, DistributedCache cache, RefreshTokenService refreshTokens) {
+        this.refreshTokens = refreshTokens;
         this.cache = cache;
         this.currentUser = currentUser;
         this.userRepository = userRepository;
@@ -233,6 +235,7 @@ public class UserService implements org.springframework.security.core.userdetail
         user.setUpdatedAt(now());
         log.info("Updating user password for user: {}", user.getUsername());
         userRepository.saveAndFlush(user);
+        refreshTokens.revokeAllForUser(user.getId());
     }
 
     @Transactional(propagation = REQUIRED)
@@ -275,6 +278,8 @@ public class UserService implements org.springframework.security.core.userdetail
         user.setUpdatedAt(now());
         log.info("Password changed by user: {}", user.getUsername());
         userRepository.saveAndFlush(user);
+        // Troca de senha derruba as sessoes (refresh) existentes.
+        refreshTokens.revokeAllForUser(user.getId());
     }
 
     public void enableUser(Long id) {
@@ -291,6 +296,7 @@ public class UserService implements org.springframework.security.core.userdetail
         user.setUpdatedAt(now());
         log.info("Reset password for user: {}", user.getUsername());
         userRepository.saveAndFlush(user);
+        refreshTokens.revokeAllForUser(user.getId());
     }
 
     @Transactional(propagation = REQUIRED)
