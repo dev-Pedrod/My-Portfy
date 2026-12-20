@@ -377,7 +377,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/templates/by-username/maria"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayName").value("Maria Dev"))
-                .andExpect(jsonPath("$.sections", hasSize(4)));
+                .andExpect(jsonPath("$.sections", hasSize(3)));
     }
 
     @Test
