@@ -119,8 +119,15 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                     .andExpect(jsonPath("$.depth").value(depth)).andReturn();
             parentId = extractId(created);
         }
+        // replyCount conta só filhos diretos: numa cadeia cada nível tem 1,
+        // mesmo com 25 descendentes abaixo da raiz.
         mockMvc.perform(get("/posts/" + postId + "/comments").cookie(other.cookie()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].replyCount").value(25));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].replyCount").value(1))
+                .andExpect(jsonPath("$.items[0].replies[0].depth").value(1))
+                .andExpect(jsonPath("$.items[0].replies[0].replyCount").value(1));
+        mockMvc.perform(get("/posts").cookie(other.cookie()))
+                .andExpect(jsonPath("$.content[0].commentCount").value(26));
     }
 
     @Test
