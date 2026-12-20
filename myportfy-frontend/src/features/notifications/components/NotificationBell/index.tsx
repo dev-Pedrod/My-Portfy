@@ -12,21 +12,21 @@ import {
 import type { AppNotification } from "../../types";
 import { getApiErrorMessage } from "../../../../shared/api/api-error";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
+import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import { timeDifference } from "../../../../shared/lib/time-difference";
 import * as Styled from "./styles";
 
-function notificationText(notification: AppNotification) {
-  const name = notification.actor?.fullName ?? "Alguém";
+function notificationSuffix(notification: AppNotification) {
   const post = notification.postTitle ? ` "${notification.postTitle}"` : "";
   switch (notification.type) {
     case "POST_REACTION":
       return notification.actorCount > 1
-        ? `${name} e mais ${notification.actorCount - 1} reagiram à sua publicação${post}.`
-        : `${name} reagiu à sua publicação${post}.`;
+        ? ` e mais ${notification.actorCount - 1} reagiram à sua publicação${post}.`
+        : ` reagiu à sua publicação${post}.`;
     case "COMMENT_REPLY":
-      return `${name} respondeu seu comentário${post ? ` em${post}` : ""}.`;
+      return ` respondeu seu comentário${post ? ` em${post}` : ""}.`;
     default:
-      return `${name} comentou na sua publicação${post}.`;
+      return ` comentou na sua publicação${post}.`;
   }
 }
 
@@ -113,16 +113,28 @@ export const NotificationBell = () => {
             <Styled.Message>Nenhuma notificação por aqui.</Styled.Message>
           )}
           {items.map((notification) => (
-            <Styled.Item
-              key={notification.id}
-              type="button"
-              $read={notification.read}
-              onClick={() => void openNotification(notification)}
-            >
-              <img src={resolveAvatarUrl(notification.actor)} alt="" />
+            <Styled.Item key={notification.id} $read={notification.read}>
+              <ProfileLink
+                username={notification.actor?.username}
+                ariaLabel={notification.actor ? `Ver perfil de ${notification.actor.fullName}` : undefined}
+                onNavigate={() => setOpen(false)}
+              >
+                <img src={resolveAvatarUrl(notification.actor)} alt="" />
+              </ProfileLink>
               <Styled.ItemText>
-                {notificationText(notification)}
-                <small>{timeDifference(notification.createdAt)}</small>
+                <ProfileLink
+                  username={notification.actor?.username}
+                  onNavigate={() => setOpen(false)}
+                >
+                  {notification.actor?.fullName ?? "Alguém"}
+                </ProfileLink>
+                <Styled.ItemAction
+                  type="button"
+                  onClick={() => void openNotification(notification)}
+                >
+                  {notificationSuffix(notification)}
+                  <small>{timeDifference(notification.createdAt)}</small>
+                </Styled.ItemAction>
               </Styled.ItemText>
             </Styled.Item>
           ))}
