@@ -30,6 +30,7 @@ import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.shared.domain.InteractionException;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.Hibernate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -93,7 +94,26 @@ public class TemplateService {
 
     @Transactional
     public PortfolioDto getOrCreateMine() {
-        return toDto(getOrCreateTemplate(currentUser()));
+        return toDto(loadForRead(currentUser()));
+    }
+
+    /**
+     * Template pronto para montar o DTO: seções já vêm no JOIN FETCH de
+     * {@code findByOwnerId} e os itens de todas as seções são
+     * inicializados numa query em lote, então o custo de leitura é fixo
+     * e não cresce com o número de seções (vale para o portfólio
+     * público e para o editor, que compartilham este caminho).
+     * Template recém-criado/completado com o padrão já tem os itens em
+     * memória e não paga a query extra.
+     */
+    private Template loadForRead(User owner) {
+        Template template = getOrCreateTemplate(owner);
+        boolean itemsPending = template.getSections().stream()
+                .anyMatch(section -> !Hibernate.isInitialized(section.getItems()));
+        if (itemsPending) {
+            templateRepository.findSectionsWithItemsByTemplateId(template.getId());
+        }
+        return template;
     }
 
     @Transactional
@@ -148,7 +168,7 @@ public class TemplateService {
         if (owner == null) {
             throw new ObjectNotFoundException("Portfólio não encontrado.");
         }
-        return toDto(getOrCreateTemplate(owner));
+        return toDto(loadForRead(owner));
     }
 
     private User currentUser() {
