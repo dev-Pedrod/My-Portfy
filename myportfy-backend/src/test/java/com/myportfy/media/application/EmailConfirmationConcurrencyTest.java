@@ -47,7 +47,8 @@ class EmailConfirmationConcurrencyTest {
                 mock(EmailRepository.class), mock(UserService.class),
                 mock(ConfirmationTokenService.class), List.of(slow),
                 new AppProperties("http://localhost:8080", "http://localhost:3000"),
-                new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
+                io.micrometer.tracing.Tracer.NOOP);
 
         User a = new User();
         a.setUsername("a");

@@ -37,8 +37,8 @@ class ObservabilityConfigTest {
         assertThat(matches(env("", "", ""))).isFalse();
         assertThat(matches(env("https://otlp.example.net/otlp/v1/metrics", "123", null))).isFalse();
         assertThat(matches(env("https://otlp.example.net/otlp/v1/metrics", " ", "token"))).isFalse();
-        assertThat(new GrafanaProperties(null, null, null).enabled()).isFalse();
-        assertThat(new GrafanaProperties("https://x", "1", "").enabled()).isFalse();
+        assertThat(new GrafanaProperties(null, null, null, null, null, null, null).enabled()).isFalse();
+        assertThat(new GrafanaProperties("https://x", "1", "", null, null, null, null).enabled()).isFalse();
     }
 
     @Test
@@ -46,7 +46,7 @@ class ObservabilityConfigTest {
         String endpoint = "https://otlp-gateway-prod-us-central-0.grafana.net/otlp/v1/metrics";
         assertThat(matches(env(endpoint, "123456", "token-de-teste"))).isTrue();
 
-        GrafanaProperties grafana = new GrafanaProperties(endpoint, "123456", "token-de-teste");
+        GrafanaProperties grafana = new GrafanaProperties(endpoint, "123456", "token-de-teste", null, null, null, null);
         assertThat(grafana.enabled()).isTrue();
         OtlpConfig config = ObservabilityConfig.otlpConfig(grafana, "dev");
         assertThat(config.url()).isEqualTo(endpoint);

@@ -33,7 +33,8 @@ class ImageStorageServiceTest {
         when(cloudinary.priority()).thenReturn(10);
         when(s3.priority()).thenReturn(20);
         return new ImageStorageService(List.of(providers),
-                new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
+                io.micrometer.tracing.Tracer.NOOP);
     }
 
     @Test
@@ -79,7 +80,8 @@ class ImageStorageServiceTest {
 
     @Test
     void semProvedorRegistradoRetornaErroClaro() {
-        ImageStorageService selector = new ImageStorageService(List.of(), new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
+        ImageStorageService selector = new ImageStorageService(List.of(), new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
+                io.micrometer.tracing.Tracer.NOOP);
 
         assertThat(selector.isConfigured()).isFalse();
         assertThatThrownBy(() -> selector.uploadFile(image, "POST-x", "image"))

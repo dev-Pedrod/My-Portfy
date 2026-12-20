@@ -24,7 +24,8 @@ class DistributedCacheTest {
     @Test
     void desativado_sem_redis_url_sempre_carrega_do_fornecedor() {
         DistributedCache cache = new DistributedCache(new CacheProperties(null), mapper,
-                new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
+                io.micrometer.tracing.Tracer.NOOP);
         AtomicInteger loads = new AtomicInteger();
 
         String value = cache.getOrLoad("k", Duration.ofMinutes(1), String.class,
