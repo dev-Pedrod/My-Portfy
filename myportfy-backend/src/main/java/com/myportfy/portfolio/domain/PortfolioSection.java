@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.SQLRestriction;
 
 import java.util.ArrayList;
@@ -50,6 +51,11 @@ public class PortfolioSection extends DomainEntity {
     // Links sociais (contatos): icon | icon-text; null = só ícone.
     private String socialDisplay;
 
+    // BatchSize é a rede de segurança para qualquer caminho que toque
+    // nos itens sem a query em lote do TemplateRepository (ex.: leitura
+    // da entidade): inicializa os itens de até 20 seções (máximo de um
+    // portfólio) numa query só, em vez de uma por seção.
+    @BatchSize(size = 20)
     @ElementCollection
     @CollectionTable(name = "_portfolio_section_items",
             joinColumns = @JoinColumn(name = "section_id"))
