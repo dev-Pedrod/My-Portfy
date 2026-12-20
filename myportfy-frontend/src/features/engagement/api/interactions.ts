@@ -9,7 +9,7 @@ import type {
 
 export async function reactToPost(
   postId: number,
-  type: ReactionType = "LIGHTNING",
+  type: ReactionType = "LIKE",
 ) {
   const response = await api.put<ReactionResponse>(
     `/posts/${postId}/reactions/me`,
@@ -29,7 +29,6 @@ export async function getPostReactions(postId: number) {
 export async function unreactToPost(postId: number) {
   const response = await api.delete<ReactionResponse>(
     `/posts/${postId}/reactions/me`,
-    { params: { type: "LIGHTNING" } },
   );
   return response.data;
 }
@@ -71,7 +70,7 @@ export async function uploadCommentImage(postId: number, image: File) {
 export async function reactToComment(
   postId: number,
   commentId: number,
-  type: ReactionType = "LIGHTNING",
+  type: ReactionType = "LIKE",
 ) {
   const response = await api.put<{
     commentId: number;

@@ -1,5 +1,4 @@
 import styled, { css } from "styled-components";
-import { BsLightningChargeFill, BsLightningCharge } from "react-icons/bs";
 
 export const Container = styled.article`
   ${({ theme }) => css`
@@ -18,22 +17,61 @@ export const Container = styled.article`
   `}
 `;
 
-export const Cover = styled.div`
-  ${({ theme }) => css`
+/**
+ * Capa do card: proporção travada em 16/9 com teto de altura, para
+ * foto vertical de celular não dominar o feed. A imagem é absoluta
+ * (fora do fluxo) — sem isso o tamanho intrínseco da foto esticava
+ * o card apesar do aspect-ratio. O espaço já nasce reservado, então
+ * não há salto de layout enquanto a imagem carrega.
+ * No detalhe (modal) a imagem aparece inteira, sem recorte.
+ */
+export const Cover = styled.div<{ $detail?: boolean }>`
+  ${({ theme, $detail }) => css`
     position: relative;
+    overflow: hidden;
     &[role="button"] {
       cursor: pointer;
     }
-    aspect-ratio: 16 / 9;
-    background: linear-gradient(135deg, ${theme.colors.mintSoft}, ${theme.colors.mint});
+    ${$detail
+      ? css`
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          max-height: min(72vh, 64rem);
+          background: ${theme.colors.navy};
+        `
+      : css`
+          aspect-ratio: 16 / 9;
+          max-height: 42rem;
+          background: linear-gradient(
+            135deg,
+            ${theme.colors.mintSoft},
+            ${theme.colors.mint}
+          );
+        `}
   `}
 `;
 
-export const PostImage = styled.img`
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+export const PostImage = styled.img<{ $detail?: boolean }>`
+  ${({ $detail }) =>
+    $detail
+      ? css`
+          display: block;
+          max-width: 100%;
+          width: auto;
+          height: auto;
+          max-height: min(72vh, 64rem);
+          object-fit: contain;
+        `
+      : css`
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center;
+          display: block;
+        `}
 `;
 
 export const CoverFallback = styled.div`
@@ -41,7 +79,9 @@ export const CoverFallback = styled.div`
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 100%;
     height: 100%;
+    min-height: 28rem;
     font-family: ${theme.font.family.heading};
     font-size: 6.4rem;
     font-weight: 800;
@@ -226,36 +266,6 @@ export const MetaRow = styled.div`
   `}
 `;
 
-export const BoostDiv = styled.div`
-  ${({ theme }) => css`
-    display: inline-flex;
-    width: 4rem;
-    height: 4rem;
-    align-items: center;
-    justify-content: center;
-    border-radius: 1rem;
-    color: ${theme.colors.textMuted};
-    cursor: pointer;
-    transition: ${theme.transitions.fast};
-
-    &:hover {
-      background: ${theme.colors.mintSoft};
-      color: ${theme.colors.mintDark};
-    }
-  `}
-`;
-
-export const LightningFill = styled(BsLightningChargeFill)`
-  ${({ theme }) => css`
-    color: ${theme.colors.mintDark};
-    font-size: 2rem;
-  `}
-`;
-
-export const Lightning = styled(BsLightningCharge)`
-  font-size: 2rem;
-`;
-
 export const Count = styled.span`
   ${({ theme }) => css`
     font-size: 1.4rem;
@@ -292,19 +302,6 @@ export const ReactionWrap = styled.div`
   gap: 0.2rem;
 `;
 
-export const PickerButton = styled.button`
-  ${({ theme }) => css`
-    width: 2.8rem;
-    height: 4rem;
-    border: none;
-    border-radius: 1rem;
-    background: transparent;
-    color: ${theme.colors.textMuted};
-    cursor: pointer;
-    &:hover { background: ${theme.colors.mintSoft}; color: ${theme.colors.mintDark}; }
-  `}
-`;
-
 export const CountButton = styled.button`
   ${({ theme }) => css`
     min-width: 3.2rem;
@@ -317,41 +314,6 @@ export const CountButton = styled.button`
     font-size: 1.4rem;
     font-weight: ${theme.font.weight.bold};
     cursor: pointer;
-    &:hover { background: ${theme.colors.mintSoft}; }
-  `}
-`;
-
-export const ReactionPicker = styled.div`
-  ${({ theme }) => css`
-    position: absolute;
-    bottom: 4.6rem;
-    left: 0;
-    z-index: 90;
-    display: flex;
-    flex-direction: column;
-    min-width: 18rem;
-    padding: 0.6rem;
-    border: 0.1rem solid ${theme.colors.border};
-    border-radius: 1.4rem;
-    background: ${theme.colors.surface};
-    box-shadow: ${theme.shadows.cardHover};
-  `}
-`;
-
-export const ReactionOption = styled.button`
-  ${({ theme }) => css`
-    display: flex;
-    gap: 0.8rem;
-    align-items: center;
-    min-height: 4rem;
-    padding: 0 1rem;
-    border: none;
-    border-radius: 1rem;
-    background: transparent;
-    color: ${theme.colors.navy};
-    font-size: 1.45rem;
-    cursor: pointer;
-    text-align: left;
     &:hover { background: ${theme.colors.mintSoft}; }
   `}
 `;

@@ -2,20 +2,19 @@ import { useEffect, useState, type KeyboardEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { BsThreeDotsVertical, BsTrashFill } from "react-icons/bs";
 import { MdEdit, MdReport } from "react-icons/md";
-import { FaChevronDown, FaRegComment } from "react-icons/fa";
+import { FaRegComment } from "react-icons/fa";
 
 import { useAuth } from "../../../auth";
 import { useToast } from "../../../../shared/ui/toast";
 import { useDeletePost } from "../../hooks/usePostMutations";
 import {
+  PostComments,
+  ReactionButton,
+  ReactionIcon,
   useReactors,
   useToggleReaction,
-} from "../../../engagement";
-import {
-  REACTION_OPTIONS,
   type ReactionType,
 } from "../../../engagement";
-import { PostComments, ReactionIcon } from "../../../engagement";
 import type { Post as PostType } from "../../types/post";
 import { getApiErrorMessage } from "../../../../shared/api/api-error";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
@@ -54,10 +53,8 @@ export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
   const [commentCount, setCommentCount] = useState(props.commentCount ?? 0);
   const [showComments, setShowComments] = useState(isDetail);
   const [isDeleted, setDeleted] = useState(false);
-  const [showReactionPicker, setShowReactionPicker] = useState(false);
   const [showReactors, setShowReactors] = useState(false);
   const {
-    isLiked,
     myReaction,
     reactionCount,
     isPending: reacting,
@@ -82,13 +79,12 @@ export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
     }
   }, [reactorsQuery.isError, reactorsQuery.error, showToast]);
 
-  const toggleReaction = async (type: ReactionType = "LIGHTNING") => {
+  const toggleReaction = async (type: ReactionType = "LIKE") => {
     if (props.id === undefined || reacting) return;
     if (!user) {
       navigate("/signin");
       return;
     }
-    setShowReactionPicker(false);
     try {
       await toggleReactionMutation(type);
     } catch (reactionError) {
@@ -163,6 +159,7 @@ export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
         )}
 
         <Styled.Cover
+          $detail={isDetail}
           {...(!isDetail && props.id !== undefined
             ? {
                 role: "button",
@@ -180,13 +177,19 @@ export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
         >
           {props.imageURL ? (
             <Styled.PostImage
+              $detail={isDetail}
               src={props.imageURL}
-              srcSet={imageSrcSet(props.imageURL, [480, 800, 1200, 1600, 2048])}
+              srcSet={imageSrcSet(
+                props.imageURL,
+                isDetail ? [800, 1200, 1600, 2048] : [480, 800, 1200],
+              )}
               sizes={
                 isDetail
                   ? "(max-width: 768px) 95vw, 900px"
                   : "(max-width: 768px) 95vw, 640px"
               }
+              loading={isDetail ? "eager" : "lazy"}
+              decoding="async"
               alt=""
             />
           ) : (
@@ -288,45 +291,13 @@ export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
 
           <Styled.MetaRow>
             <Styled.ReactionWrap>
-              <Styled.BoostDiv
-                role="button"
-                tabIndex={0}
-                aria-pressed={isLiked}
-                aria-label={
-                  isLiked
-                    ? `Remover reação, ${reactionCount} reações`
-                    : `Reagir à publicação, ${reactionCount} reações`
-                }
-                onClick={() => void toggleReaction(myReaction ?? "LIGHTNING")}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    void toggleReaction(myReaction ?? "LIGHTNING");
-                  }
-                }}
-              >
-                {myReaction && myReaction !== "LIGHTNING" ? (
-                  <ReactionIcon type={myReaction} size={18} />
-                ) : isLiked ? (
-                  <Styled.LightningFill />
-                ) : (
-                  <Styled.Lightning />
-                )}
-              </Styled.BoostDiv>
-              <Styled.PickerButton
-                type="button"
-                aria-label="Escolher tipo de reação"
-                aria-expanded={showReactionPicker}
-                onClick={() => {
-                  if (!user) {
-                    navigate("/signin");
-                    return;
-                  }
-                  setShowReactionPicker((value) => !value);
-                }}
-              >
-                <FaChevronDown aria-hidden="true" size={10} />
-              </Styled.PickerButton>
+              <ReactionButton
+                myReaction={myReaction}
+                reactionCount={reactionCount}
+                ariaLabel="Reagir à publicação"
+                disabled={reacting}
+                onToggle={(type) => void toggleReaction(type)}
+              />
               {reactionCount > 0 && (
                 <Styled.CountButton
                   type="button"
@@ -336,21 +307,6 @@ export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
                 >
                   {reactionCount}
                 </Styled.CountButton>
-              )}
-              {showReactionPicker && (
-                <Styled.ReactionPicker role="menu" aria-label="Tipos de reação">
-                  {REACTION_OPTIONS.map((option) => (
-                    <Styled.ReactionOption
-                      key={option.type}
-                      type="button"
-                      role="menuitem"
-                      aria-pressed={myReaction === option.type}
-                      onClick={() => void toggleReaction(option.type)}
-                    >
-                      <ReactionIcon type={option.type} /> {option.label}
-                    </Styled.ReactionOption>
-                  ))}
-                </Styled.ReactionPicker>
               )}
               {showReactors && (
                 <Styled.ReactorsList aria-label="Quem reagiu">

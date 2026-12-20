@@ -27,18 +27,30 @@
   imagem vai depois em `POST /posts/upload-image/{id}`. Se a imagem
   falhar, o post permanece sem imagem e o front avisa.
 - Imagem: compressão no browser (máx. 1600px, WebP q0.82) antes do
-  upload; provedor plug-and-play (ver providers.md).
+  upload; provedor plug-and-play (ver providers.md). No card do feed
+  a capa tem proporção travada 16/9 com teto de altura e recorte
+  central (foto vertical de celular não domina o feed), espaço
+  reservado sem salto de layout e variantes responsivas menores;
+  no modal de detalhe a imagem aparece inteira (`contain`, teto de
+  72vh) com variantes maiores. Imagem de comentário idem: teto de
+  altura e variantes do tamanho exibido.
 - Só o autor (ou ADMIN) edita/deleta o próprio post/imagem.
 
 ## Interação: reações e comentários
 
-- Reações: tipos `LIGHTNING` (Impulsionar, padrão), `LIKE` (Curtir), `CLAP`
+- Reações: tipos `LIKE` (Curtir, coração, padrão do clique direto),
+  `LIGHTNING` (Impulsionar, raio amarelo), `CLAP`
   (Aplaudir) e `IDEA` (Ideia), apresentados com ícones react-icons, um tipo por usuário/post (trocar substitui, contador não
   muda). `PUT/DELETE /posts/{id}/reactions/me` idempotentes;
   `GET /posts/{id}/reactions` lista quem reagiu (cursor). Feed traz
   `reactionCount`, `reactedByMe` e `myReactionType` (1 query por página).
   Contador desnormalizado em `_post.reaction_count`, incremento atômico.
   Contador zero é escondido na UI; visitante clicando vai para o login.
+  Escolher outro tipo é por hover estilo LinkedIn (bandeja sobre o
+  botão, com tolerância de mouse), foco de teclado ou toque longo
+  no mobile — sem setinha de expandir; vale para post e comentário.
+  O contador de quem reagiu é botão separado, sem conflito com a
+  bandeja.
   Reagir no próprio post é permitido, mas não notifica. Exige e-mail
   confirmado, como publicar.
 - Comentários com respostas: `GET/POST /posts/{id}/comments`,

@@ -4,10 +4,12 @@ import { FaHandsClapping } from "react-icons/fa6";
 import type { ReactionType } from "../../types";
 
 const ICONS: Record<ReactionType, { Icon: typeof FaBolt; color: string }> = {
-  LIGHTNING: { Icon: FaBolt, color: "#0E7A4F" },
+  // Impulsionar é raio amarelo; cada reação tem cor própria de
+  // leitura rápida, sem emoji.
+  LIGHTNING: { Icon: FaBolt, color: "#EAB308" },
   LIKE: { Icon: FaHeart, color: "#DC143C" },
-  CLAP: { Icon: FaHandsClapping, color: "#D97706" },
-  IDEA: { Icon: FaLightbulb, color: "#B45309" },
+  CLAP: { Icon: FaHandsClapping, color: "#0E7A4F" },
+  IDEA: { Icon: FaLightbulb, color: "#2563EB" },
 };
 
 export const ReactionIcon = ({
