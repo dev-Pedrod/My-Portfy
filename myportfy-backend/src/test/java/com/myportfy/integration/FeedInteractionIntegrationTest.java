@@ -107,6 +107,23 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void cadeiaDeRespostasAteProfundidade25() throws Exception {
+        Long parentId = null;
+        for (int depth = 0; depth <= 25; depth++) {
+            String body = parentId == null
+                    ? "{\"content\":\"Nivel 0\"}"
+                    : "{\"content\":\"Nivel " + depth + "\",\"parentId\":" + parentId + "}";
+            MvcResult created = mockMvc.perform(post("/posts/" + postId + "/comments")
+                            .cookie(other.cookie()).contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.depth").value(depth)).andReturn();
+            parentId = extractId(created);
+        }
+        mockMvc.perform(get("/posts/" + postId + "/comments").cookie(other.cookie()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].replyCount").value(25));
+    }
+
+    @Test
     void notificacoesDeReacaoEComentarioSemNotificarSiMesmo() throws Exception {
         mockMvc.perform(put("/posts/" + postId + "/reactions/me").cookie(other.cookie())
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
