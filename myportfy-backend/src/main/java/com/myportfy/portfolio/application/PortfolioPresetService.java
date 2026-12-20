@@ -1,0 +1,117 @@
+package com.myportfy.portfolio.application;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.myportfy.identity.api.CurrentUserProvider;
+import com.myportfy.identity.application.UserService;
+import com.myportfy.portfolio.api.PortfolioItemDto;
+import com.myportfy.portfolio.api.PortfolioPresetDto;
+import com.myportfy.portfolio.api.PortfolioSectionDto;
+import com.myportfy.portfolio.domain.PortfolioPreset;
+import com.myportfy.portfolio.domain.SectionType;
+import com.myportfy.portfolio.infrastructure.PortfolioPresetRepository;
+import com.myportfy.shared.domain.InteractionException;
+import com.myportfy.shared.domain.ObjectNotFoundException;
+import com.myportfy.shared.richtext.RichTextSanitizer;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * Presets próprios da biblioteca: a seção é guardada como JSON
+ * validado (mesmo DTO do portfólio), sem ids nem postId — estrutura
+ * e estilo reutilizáveis, nunca dados de outra conta.
+ */
+@Service
+public class PortfolioPresetService {
+
+    static final int MAX_PRESETS = 30;
+    private static final int MAX_PAYLOAD = 64_000;
+
+    private final PortfolioPresetRepository repository;
+    private final CurrentUserProvider currentUser;
+    private final UserService userService;
+    private final ObjectMapper objectMapper;
+
+    public PortfolioPresetService(PortfolioPresetRepository repository,
+                                  CurrentUserProvider currentUser,
+                                  UserService userService,
+                                  ObjectMapper objectMapper) {
+        this.repository = repository;
+        this.currentUser = currentUser;
+        this.userService = userService;
+        this.objectMapper = objectMapper;
+    }
+
+    @Transactional(readOnly = true)
+    public List<PortfolioPresetDto> listMine() {
+        return repository.findByOwnerIdOrderByNameAsc(currentUser.id()).stream()
+                .map(this::toDto)
+                .toList();
+    }
+
+    @Transactional
+    public PortfolioPresetDto create(PortfolioPresetDto dto) {
+        if (repository.countByOwnerId(currentUser.id()) >= MAX_PRESETS) {
+            throw InteractionException.unprocessable("PRESET_LIMIT",
+                    "Você já tem " + MAX_PRESETS + " presets. Remova um para salvar outro.");
+        }
+        PortfolioSectionDto section = sanitize(dto.getSection());
+        String payload = write(section);
+        if (payload.length() > MAX_PAYLOAD) {
+            throw InteractionException.unprocessable("PRESET_TOO_LARGE",
+                    "Essa seção é grande demais para virar preset.");
+        }
+        PortfolioPreset saved = repository.save(new PortfolioPreset(
+                userService.findById(currentUser.id()), dto.getName().trim(), payload));
+        return new PortfolioPresetDto(saved.getId(), saved.getName(), section);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        PortfolioPreset preset = repository.findByIdAndOwnerId(id, currentUser.id())
+                .orElseThrow(() -> new ObjectNotFoundException("Preset não encontrado."));
+        repository.delete(preset);
+    }
+
+    /** Limpa ids/vínculos e sanitiza textos ricos antes de guardar. */
+    private PortfolioSectionDto sanitize(PortfolioSectionDto section) {
+        if (section.getType() == SectionType.HERO || section.getType() == SectionType.POSTS) {
+            throw InteractionException.unprocessable("PRESET_TYPE",
+                    "Seções de início e publicações não viram preset.");
+        }
+        section.setId(null);
+        section.setSortOrder(null);
+        section.setText(section.getText() == null ? null
+                : RichTextSanitizer.sanitize(section.getText()));
+        List<PortfolioItemDto> items = section.getItems() == null ? List.of() : section.getItems();
+        for (PortfolioItemDto item : items) {
+            item.setPostId(null);
+            item.setReactionCount(null);
+            item.setCommentCount(null);
+            if (item.getDescription() != null) {
+                item.setDescription(RichTextSanitizer.sanitize(item.getDescription()));
+            }
+        }
+        section.setItems(items);
+        return section;
+    }
+
+    private PortfolioPresetDto toDto(PortfolioPreset preset) {
+        try {
+            return new PortfolioPresetDto(preset.getId(), preset.getName(),
+                    objectMapper.readValue(preset.getPayload(), PortfolioSectionDto.class));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Preset salvo ilegível.", e);
+        }
+    }
+
+    private String write(PortfolioSectionDto section) {
+        try {
+            return objectMapper.writeValueAsString(section);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Não foi possível guardar o preset.", e);
+        }
+    }
+}

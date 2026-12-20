@@ -22,6 +22,9 @@ import { GenericTemplate } from ".";
 vi.mock("../../api/portfolio", () => ({
   getMyPortfolio: vi.fn(),
   getMyPosts: vi.fn(),
+  getMyPresets: vi.fn(async () => []),
+  createMyPreset: vi.fn(),
+  deleteMyPreset: vi.fn(),
   getPortfolioByUsername: vi.fn(),
   saveMyPortfolio: vi.fn(),
   uploadPortfolioCardImage: vi.fn(),
@@ -272,18 +275,18 @@ describe("GenericTemplate (editor)", () => {
       ),
     );
     expect(
-      await screen.findByText("O que dizem sobre meu trabalho"),
+      await screen.findByRole("heading", { name: "O que dizem sobre meu trabalho" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Alterações pendentes")).toBeInTheDocument();
 
     // Desfazer remove a seção adicionada; refazer traz de volta.
     await user.click(screen.getByRole("button", { name: "Desfazer" }));
     expect(
-      screen.queryByText("O que dizem sobre meu trabalho"),
+      screen.queryByRole("heading", { name: "O que dizem sobre meu trabalho" }),
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Refazer" }));
     expect(
-      await screen.findByText("O que dizem sobre meu trabalho"),
+      await screen.findByRole("heading", { name: "O que dizem sobre meu trabalho" }),
     ).toBeInTheDocument();
 
     // Volta para a lista, duplica a seção de projetos e salva: as duas

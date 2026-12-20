@@ -162,3 +162,19 @@
   (como o navigator), inserção por arrastar e por clique, preset
   como seção comum em vez de modelo de blocos novo — componentes
   menores dentro das seções ficam para a etapa 2.
+- Biblioteca etapa 2: blocos internos nas seções de texto (Sobre e
+  personalizadas) — texto, imagem, botão/CTA, divisor, lista e
+  card — adicionáveis pela biblioteca (arrastar, toque ou clique;
+  sem seção de texto, cria uma), editáveis pelo lápis do item,
+  reordenáveis e removíveis como itens comuns. Modelo: item com
+  `kind` (migration V22 aditiva; null = item legado, portfólios
+  antigos intactos), limite de 30 itens por seção. Seção própria
+  vira preset reutilizável do usuário (botão na lista de seções,
+  nome, busca e remoção na biblioteca; até 30 presets, guardados
+  como JSON validado sem ids/postId em `_portfolio_preset`, só o
+  dono vê/apaga; hero e publicações não viram preset). Miniaturas
+  da biblioteca renderizam o conteúdo real do preset em escala no
+  cliente, sem custo no servidor. Mobile: arrastar por toque
+  (pointer events) para adicionar seção/bloco/preset e reordenar
+  seções pela alça, com toque simples no botão de adicionar e
+  setas como alternativas sempre disponíveis.

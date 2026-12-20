@@ -54,7 +54,11 @@ export type PortfolioItem = {
   commentCount?: number | null;
   // Ícone do link social (contatos); null/ausente nas demais seções.
   icon?: string | null;
+  // Bloco interno da biblioteca; null/ausente = item comum legado.
+  kind?: BlockKind | null;
 };
+
+export type BlockKind = "TEXT" | "IMAGE" | "CTA" | "DIVIDER" | "LIST" | "CARD";
 
 export type PortfolioSection = {
   id: number | null;

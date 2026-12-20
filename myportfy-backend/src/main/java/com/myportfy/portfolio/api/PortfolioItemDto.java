@@ -33,9 +33,11 @@ public class PortfolioItemDto {
     private Integer commentCount;
     @Pattern(regexp = "github|gitlab|bitbucket|linkedin|instagram|facebook|x|twitter|youtube|tiktok|whatsapp|telegram|discord|slack|twitch|spotify|soundcloud|medium|devto|hashnode|stackoverflow|codepen|codesandbox|kaggle|behance|dribbble|figma|pinterest|reddit|snapchat|threads|mastodon|bluesky|rss|email|phone|website|link", message = "Ícone de rede social inválido.")
     private String icon;
+    @Pattern(regexp = "TEXT|IMAGE|CTA|DIVIDER|LIST|CARD", message = "Tipo de bloco inválido.")
+    private String kind;
 
     public PortfolioItemDto(String title, String subtitle, String description,
                             String imageUrl, String linkUrl, Integer sortOrder) {
-        this(title, subtitle, description, imageUrl, linkUrl, sortOrder, null, null, null, null);
+        this(title, subtitle, description, imageUrl, linkUrl, sortOrder, null, null, null, null, null);
     }
 }

@@ -3,6 +3,7 @@ package com.myportfy.portfolio.api;
 import com.myportfy.portfolio.domain.Template;
 import com.myportfy.portfolio.domain.NavbarDto;
 import com.myportfy.portfolio.api.PortfolioDto;
+import com.myportfy.portfolio.application.PortfolioPresetService;
 import com.myportfy.portfolio.application.TemplateService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -17,9 +18,12 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class TemplateController {
 
     private final TemplateService templateService;
+    private final PortfolioPresetService presetService;
 
-    public TemplateController(TemplateService templateService) {
+    public TemplateController(TemplateService templateService,
+                              PortfolioPresetService presetService) {
         this.templateService = templateService;
+        this.presetService = presetService;
     }
 
     /** Portfólio do usuário logado (cria o padrão se ainda não existir). */
@@ -54,6 +58,24 @@ public class TemplateController {
     public ResponseEntity<Map<String, String>> uploadLogo(
             @RequestParam(name = "file") MultipartFile file) {
         return ResponseEntity.ok(Map.of("logoImageUrl", templateService.uploadLogo(file)));
+    }
+
+    /** Presets próprios da biblioteca de seções do usuário logado. */
+    @GetMapping("/me/presets")
+    public ResponseEntity<java.util.List<PortfolioPresetDto>> listPresets() {
+        return ResponseEntity.ok(presetService.listMine());
+    }
+
+    @PostMapping("/me/presets")
+    public ResponseEntity<PortfolioPresetDto> createPreset(
+            @Valid @RequestBody PortfolioPresetDto preset) {
+        return ResponseEntity.status(201).body(presetService.create(preset));
+    }
+
+    @DeleteMapping("/me/presets/{id}")
+    public ResponseEntity<Void> deletePreset(@PathVariable Long id) {
+        presetService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 
     /** Portfólio público, somente leitura, pelo username do dono. */
