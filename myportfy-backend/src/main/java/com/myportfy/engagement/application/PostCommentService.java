@@ -28,6 +28,7 @@ import java.util.*;
 import static com.myportfy.identity.domain.Role.ADMIN;
 @Service
 public class PostCommentService {
+ private static final int FIRST_REPLIES_PER_ROOT=5;
  private final PostRepository posts; private final PostCommentRepository comments;
  private final CommentReactionRepository commentReactions;
  private final ConfirmedUser confirmedUser; private final CurrentUserProvider currentUser;
@@ -60,12 +61,13 @@ public class PostCommentService {
      cursorScore=Double.parseDouble(parts[0]); cursorId=Long.parseLong(parts[1]);}
     catch(Exception e){throw InteractionException.unprocessable("INVALID_CURSOR","Cursor de paginação inválido.");}
    }
-   rows=comments.findRootsByRelevance(postId,cursorScore,cursorId,PageRequest.of(0,size+1));
-   boolean more=rows.size()>size; if(more) rows=new ArrayList<>(rows.subList(0,size));
-   if(more&&!rows.isEmpty()){
-    PostComment last=rows.get(rows.size()-1);
-    Double score=comments.relevanceScore(last.getId());
-    next=Base64.getUrlEncoder().withoutPadding().encodeToString(((score==null?0:score)+":"+last.getId()).getBytes(StandardCharsets.UTF_8));
+   List<Object[]> ranked=comments.findRootIdsByRelevance(postId,cursorScore,cursorId,PageRequest.of(0,size+1));
+   boolean more=ranked.size()>size; if(more) ranked=new ArrayList<>(ranked.subList(0,size));
+   rows=byIdsInOrder(ranked.stream().map(r->((Number)r[0]).longValue()).toList());
+   if(more&&!ranked.isEmpty()){
+    Object[] last=ranked.get(ranked.size()-1);
+    double score=last[1]==null?0:((Number)last[1]).doubleValue();
+    next=Base64.getUrlEncoder().withoutPadding().encodeToString((score+":"+((Number)last[0]).longValue()).getBytes(StandardCharsets.UTF_8));
    }
   } else {
    Cursor cursor=Cursor.decodeAsc(cursorRaw);
@@ -73,22 +75,47 @@ public class PostCommentService {
    boolean more=rows.size()>size; if(more) rows=new ArrayList<>(rows.subList(0,size));
    next=more&&!rows.isEmpty()?Cursor.encode(rows.get(rows.size()-1).getCreatedAt(),rows.get(rows.size()-1).getId()):null;
   }
-  Map<Long,Long> counts=replyCounts(rows);
-  Map<Long,ReactionType> mine=myReactions(rows);
-  List<CommentDto> items=rows.stream().map(c->{
-   List<PostComment> first=comments.findReplies(c.getId(),Cursor.firstAsc().createdAt(),Cursor.firstAsc().id(),PageRequest.of(0,5));
-   return toDto(c,counts.getOrDefault(c.getId(),0L),mine.get(c.getId()),withReplies(first));
-  }).toList();
+  // Lote único da página: primeiras respostas de todas as raízes, contadores
+  // e minhas reações (raízes + respostas) sem query por raiz nem por nível.
+  Map<Long,List<PostComment>> firstByRoot=firstReplies(rows);
+  List<Long> pageIds=new ArrayList<>(rows.stream().map(PostComment::getId).toList());
+  firstByRoot.values().forEach(first->first.forEach(c->pageIds.add(c.getId())));
+  Map<Long,Long> counts=replyCounts(pageIds);
+  Map<Long,ReactionType> mine=myReactions(pageIds);
+  List<CommentDto> items=rows.stream().map(c->toDto(c,counts.getOrDefault(c.getId(),0L),mine.get(c.getId()),
+   toDtos(firstByRoot.getOrDefault(c.getId(),List.of()),counts,mine))).toList();
   return new CursorPage<>(items,next);
  }
+ // Primeiras respostas agrupadas por raiz, ordem/limite iguais ao findReplies
+ // por raiz (createdAt,id; FIRST_REPLIES_PER_ROOT por raiz), em 2 queries.
+ private Map<Long,List<PostComment>> firstReplies(List<PostComment> roots){
+  if(roots.isEmpty()) return Map.of();
+  List<Long> replyIds=comments.findFirstReplyIds(roots.stream().map(PostComment::getId).toList(),FIRST_REPLIES_PER_ROOT)
+   .stream().map(Number::longValue).toList();
+  if(replyIds.isEmpty()) return Map.of();
+  Map<Long,List<PostComment>> byRoot=new HashMap<>();
+  comments.findAllByIdsWithAuthor(replyIds)
+   .forEach(c->byRoot.computeIfAbsent(c.getParent().getId(),k->new ArrayList<>()).add(c));
+  return byRoot;
+ }
+ // Entidades com autor na mesma ordem dos ids (ex.: ranking de relevância).
+ private List<PostComment> byIdsInOrder(List<Long> ids){
+  if(ids.isEmpty()) return List.of();
+  Map<Long,PostComment> byId=new HashMap<>();
+  comments.findAllByIdsWithAuthor(ids).forEach(c->byId.put(c.getId(),c));
+  return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
+ }
  private List<CommentDto> withReplies(List<PostComment> rows){
-  Map<Long,Long> counts=replyCounts(rows); Map<Long,ReactionType> mine=myReactions(rows);
+  List<Long> ids=rows.stream().map(PostComment::getId).toList();
+  return toDtos(rows,replyCounts(ids),myReactions(ids));
+ }
+ private List<CommentDto> toDtos(List<PostComment> rows,Map<Long,Long> counts,Map<Long,ReactionType> mine){
   return rows.stream().map(c->toDto(c,counts.getOrDefault(c.getId(),0L),mine.get(c.getId()),List.of())).toList();
  }
- private Map<Long,ReactionType> myReactions(List<PostComment> rows){
-  if(rows.isEmpty()||currentUser.id()==null) return Map.of();
+ private Map<Long,ReactionType> myReactions(Collection<Long> ids){
+  if(ids.isEmpty()||currentUser.id()==null) return Map.of();
   Map<Long,ReactionType> map=new HashMap<>();
-  commentReactions.findMyReactions(currentUser.id(),rows.stream().map(PostComment::getId).toList())
+  commentReactions.findMyReactions(currentUser.id(),ids)
    .forEach(r->map.put((Long)r[0],(ReactionType)r[1]));
   return map;
  }
@@ -100,10 +127,10 @@ public class PostCommentService {
   String next=more&&!rows.isEmpty()?Cursor.encode(rows.get(rows.size()-1).getCreatedAt(),rows.get(rows.size()-1).getId()):null;
   return new CursorPage<>(withReplies(rows),next);
  }
- private Map<Long,Long> replyCounts(List<PostComment> rows){
-  if(rows.isEmpty()) return Map.of();
+ private Map<Long,Long> replyCounts(Collection<Long> ids){
+  if(ids.isEmpty()) return Map.of();
   Map<Long,Long> map=new HashMap<>();
-  comments.countReplies(rows.stream().map(PostComment::getId).toList()).forEach(r->map.put((Long)r[0],(Long)r[1]));
+  comments.countReplies(ids).forEach(r->map.put((Long)r[0],(Long)r[1]));
   return map;
  }
  @Transactional
@@ -140,8 +167,8 @@ public class PostCommentService {
   if(!comment.getAuthor().getId().equals(author.getId())) throw InteractionException.forbidden("COMMENT_FORBIDDEN","Você só pode editar seus comentários.");
   comment.setContent(clean(request.content(),comment.getImageUrl()!=null)); comment.setEditedAt(Instant.now());
   comments.saveAndFlush(comment);
-  return toDto(comment,replyCounts(List.of(comment)).getOrDefault(commentId,0L),
-   myReactions(List.of(comment)).get(commentId),List.of());
+  return toDto(comment,replyCounts(List.of(commentId)).getOrDefault(commentId,0L),
+   myReactions(List.of(commentId)).get(commentId),List.of());
  }
  @Transactional
  public void delete(Long postId,Long commentId){
