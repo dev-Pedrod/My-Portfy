@@ -33,11 +33,14 @@ import java.util.Date;
 public class JwtUtil {
 
     public static final String COOKIE_NAME = "myportfy_token";
+    public static final String REFRESH_COOKIE_NAME = "myportfy_refresh";
 
     private final SecretKey signingKey;
     private final long expiration;
     private final boolean cookieSecure;
     private final String cookieSameSite;
+    private final String refreshCookiePath;
+    private final long refreshExpiration;
 
     public JwtUtil(JwtProperties jwt, CookieProperties cookie) {
         String secret = jwt.secret();
@@ -49,6 +52,8 @@ public class JwtUtil {
         this.expiration = jwt.expiration();
         this.cookieSecure = cookie.secure();
         this.cookieSameSite = cookie.samesite();
+        this.refreshCookiePath = cookie.refreshPath();
+        this.refreshExpiration = jwt.refreshExpiration();
     }
 
     private static byte[] sha512(String secret) {
@@ -134,5 +139,38 @@ public class JwtUtil {
 
     public void clearAuthCookie(HttpServletResponse response) {
         response.addHeader(HttpHeaders.SET_COOKIE, buildClearCookie().toString());
+    }
+
+    /**
+     * Cookie do refresh token: httpOnly, mesmo Secure/SameSite do access,
+     * mas caminho restrito aos endpoints de auth e vida longa (a rotacao
+     * e a revogacao no banco sao quem mandam na validade real).
+     */
+    public ResponseCookie buildRefreshCookie(String refreshToken) {
+        return ResponseCookie.from(REFRESH_COOKIE_NAME, refreshToken)
+                .httpOnly(true)
+                .secure(cookieSecure)
+                .sameSite(cookieSameSite)
+                .path(refreshCookiePath)
+                .maxAge(Duration.ofMillis(refreshExpiration))
+                .build();
+    }
+
+    public ResponseCookie buildClearRefreshCookie() {
+        return ResponseCookie.from(REFRESH_COOKIE_NAME, "")
+                .httpOnly(true)
+                .secure(cookieSecure)
+                .sameSite(cookieSameSite)
+                .path(refreshCookiePath)
+                .maxAge(Duration.ZERO)
+                .build();
+    }
+
+    public void addRefreshCookie(HttpServletResponse response, String refreshToken) {
+        response.addHeader(HttpHeaders.SET_COOKIE, buildRefreshCookie(refreshToken).toString());
+    }
+
+    public void clearRefreshCookie(HttpServletResponse response) {
+        response.addHeader(HttpHeaders.SET_COOKIE, buildClearRefreshCookie().toString());
     }
 }
