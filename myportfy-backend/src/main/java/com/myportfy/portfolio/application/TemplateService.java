@@ -236,6 +236,10 @@ public class TemplateService {
         template.setLogoImageHeight(dto.getLogoImageHeight());
         template.setLogoAlignment(blankToNull(dto.getLogoAlignment()));
         template.setCtaText(blankToNull(dto.getCtaText()));
+        template.setNavProjectsLabel(blankToNull(dto.getNavProjectsLabel()));
+        template.setNavPostsLabel(blankToNull(dto.getNavPostsLabel()));
+        template.setNavAboutLabel(blankToNull(dto.getNavAboutLabel()));
+        template.setNavContactLabel(blankToNull(dto.getNavContactLabel()));
         template.setShowNavbar(dto.getShowNavbar());
         template.setHeroAlignment(blankToNull(dto.getHeroAlignment()));
         template.setContainerWidth(blankToNull(dto.getContainerWidth()));
@@ -266,6 +270,7 @@ public class TemplateService {
             section.setItemSize(blankToNull(sectionDto.getItemSize()));
             section.setItemSpacing(blankToNull(sectionDto.getItemSpacing()));
             section.setSocialDisplay(blankToNull(sectionDto.getSocialDisplay()));
+            section.setTextAlignment(blankToNull(sectionDto.getTextAlignment()));
             List<PortfolioItemDto> itemDtos =
                     sectionDto.getItems() != null ? sectionDto.getItems() : List.of();
             if (sectionDto.getType() == SectionType.POSTS) {
@@ -434,6 +439,7 @@ public class TemplateService {
                         section.getItemSize(),
                         section.getItemSpacing(),
                         section.getSocialDisplay(),
+                        section.getTextAlignment(),
                         section.getItems().stream()
                                 .sorted(Comparator.comparing(
                                         PortfolioItem::getSortOrder,
@@ -465,6 +471,10 @@ public class TemplateService {
                 template.getLogoImageHeight(),
                 template.getLogoAlignment(),
                 template.getCtaText(),
+                template.getNavProjectsLabel(),
+                template.getNavPostsLabel(),
+                template.getNavAboutLabel(),
+                template.getNavContactLabel(),
                 template.getShowNavbar(),
                 template.getHeroAlignment(),
                 template.getContainerWidth(),
