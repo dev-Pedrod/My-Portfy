@@ -65,7 +65,8 @@ export const Welcome = styled.section`
 
     @media ${theme.media.lteMedium} {
       h2 {
-        font-size: 2.6rem;
+        margin-top: 1.2rem;
+        font-size: 2.4rem;
       }
       p {
         font-size: 1.5rem;
@@ -96,9 +97,9 @@ export const WelcomeArt = styled.div`
     }
 
     @media ${theme.media.lteMedium} {
-      padding: 1.6rem;
+      padding: 1.2rem;
       img {
-        max-height: 22rem;
+        max-height: 14rem;
       }
     }
   `}
