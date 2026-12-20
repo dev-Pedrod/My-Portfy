@@ -548,6 +548,35 @@ export const PortfolioNav = styled.nav`
         display: none;
       }
     }
+
+    /* No editor a navbar continua editável no mobile: os itens
+       descem para uma linha própria em vez de sumirem. */
+    &[data-editing="true"] {
+      .brand {
+        min-width: 0;
+        flex-wrap: wrap;
+      }
+
+      .inline-logo-text {
+        min-height: 3.6rem;
+        padding-inline: 0.2rem;
+      }
+
+      span.inline-logo-text input {
+        width: 12rem;
+      }
+
+      @media ${theme.media.lteMedium} {
+        .links {
+          display: flex;
+          flex-wrap: wrap;
+          order: 3;
+          width: 100%;
+          margin-left: 0;
+          gap: 0.4rem 1.2rem;
+        }
+      }
+    }
   `}
 `;
 
@@ -627,6 +656,51 @@ export const HireLink = styled.a`
 
 export const PortfolioSection = styled.section`
   ${({ theme }) => css`
+    &[data-text-alignment="left"] {
+      text-align: left;
+    }
+
+    &[data-text-alignment="center"] {
+      text-align: center;
+
+      p {
+        margin-inline: auto;
+      }
+
+      .pf-align-flex {
+        justify-content: center;
+      }
+
+      .pf-hero-actions {
+        justify-content: center;
+      }
+    }
+
+    &[data-text-alignment="right"] {
+      text-align: right;
+
+      p {
+        margin-left: auto;
+      }
+
+      .pf-align-flex {
+        justify-content: flex-end;
+      }
+
+      .pf-hero-actions {
+        justify-content: flex-end;
+      }
+    }
+
+    &[data-text-alignment="justify"] {
+      text-align: justify;
+      hyphens: auto;
+    }
+
+    &[data-text-alignment] > div {
+      text-align: inherit;
+    }
+
     padding-block: var(--pf-spacing, 4.8rem);
     padding-inline: max(3.2rem, calc((100% - var(--pf-container, 112rem)) / 2));
     scroll-margin-top: 8rem;
@@ -1020,6 +1094,7 @@ export const CustomSectionText = styled.textarea`
     font-size: 1.6rem;
     line-height: 1.6;
     color: var(--pf-text, ${theme.colors.textMuted});
+    text-align: inherit;
     resize: vertical;
 
     &:focus,
@@ -1426,6 +1501,63 @@ export const ItemActions = styled.span`
     article > &,
     li > & {
       float: right;
+    }
+  `}
+`;
+
+export const AlignmentBar = styled.div`
+  ${({ theme }) => css`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 1.4rem;
+    padding: 0.8rem;
+    border: 0.1rem dashed ${theme.colors.border};
+    border-radius: 1.2rem;
+    background: color-mix(in srgb, ${theme.colors.mintSoft} 45%, transparent);
+    color: ${theme.colors.navy};
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-align: left;
+
+    > span {
+      padding-inline: 0.4rem;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-height: 4.4rem;
+      padding: 0 1rem;
+      border: 0.1rem solid ${theme.colors.border};
+      border-radius: ${theme.radii.pill};
+      background: ${theme.colors.surface};
+      color: ${theme.colors.navy};
+      font: inherit;
+      cursor: pointer;
+
+      &[aria-pressed="true"] {
+        border-color: ${theme.colors.mintDark};
+        background: ${theme.colors.mint};
+        color: ${theme.colors.navy};
+      }
+
+      &:focus-visible {
+        outline: 0.25rem solid ${theme.colors.mintDark};
+        outline-offset: 0.2rem;
+      }
+
+      @media ${theme.media.lteMedium} {
+        flex: 1 1 auto;
+        padding-inline: 0.7rem;
+
+        span {
+          display: none;
+        }
+      }
     }
   `}
 `;

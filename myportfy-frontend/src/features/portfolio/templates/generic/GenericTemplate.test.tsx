@@ -992,3 +992,150 @@ describe("GenericTemplate (descartar e round-trip #110 #111 #116)", () => {
     expect(contact?.items[0].linkUrl).toBe("https://github.com/maria");
   });
 });
+
+describe("GenericTemplate (alinhamento e edição inline #112 #118)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    usePortfolioDraftStore.getState().clearDraft();
+    // fullPortfolio tem um link inválido de propósito (teste de
+    // validação); aqui o salvar precisa passar.
+    mockedGetMine.mockResolvedValue({
+      ...fullPortfolio,
+      sections: fullPortfolio.sections.map((section) => ({
+        ...section,
+        items: section.items.map((item) => ({
+          ...item,
+          linkUrl: item.linkUrl?.startsWith("javascript:")
+            ? null
+            : item.linkUrl,
+        })),
+      })),
+    });
+    mockedSave.mockImplementation(async (data) => data);
+    useAuthStore.setState({ user: null, authenticated: false });
+  });
+
+  it("edita título da seção e item da navbar inline, alinha e salva", { timeout: 20000 }, async () => {
+    const user = userEvent.setup();
+    renderEditor();
+    await screen.findByText("Maria Silva");
+
+    await user.click(
+      screen.getByRole("button", {
+        name: /editar título da seção projetos: projetos em destaque/i,
+      }),
+    );
+    const titleField = screen.getByLabelText("Título da seção Projetos");
+    await user.clear(titleField);
+    await user.type(titleField, "Trabalhos selecionados{Enter}");
+    expect(
+      await screen.findByRole("button", {
+        name: /editar título da seção projetos: trabalhos selecionados/i,
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", {
+        name: /editar item projetos da barra de navegação: projetos/i,
+      }),
+    );
+    const navField = screen.getByLabelText(
+      "Item Projetos da barra de navegação",
+    );
+    await user.clear(navField);
+    await user.type(navField, "Trabalhos{Enter}");
+
+    await user.click(
+      screen.getByRole("button", {
+        name: /alinhar texto da seção projetos: centralizado/i,
+      }),
+    );
+    expect(
+      screen.getByRole("button", {
+        name: /alinhar texto da seção projetos: centralizado/i,
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+    await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
+    const saved = mockedSave.mock.calls[0][0];
+    const projects = saved.sections.find(
+      (section) => section.type === "PROJECTS",
+    );
+    expect(projects?.title).toBe("Trabalhos selecionados");
+    expect(projects?.textAlignment).toBe("center");
+    expect(saved.navProjectsLabel).toBe("Trabalhos");
+    // Seções não tocadas mantêm o padrão antigo (sem alinhamento).
+    expect(
+      saved.sections.find((section) => section.type === "ABOUT")
+        ?.textAlignment,
+    ).toBeUndefined();
+  });
+
+  it("Esc cancela e título vazio não confirma", { timeout: 20000 }, async () => {
+    const user = userEvent.setup();
+    renderEditor();
+    await screen.findByText("Maria Silva");
+
+    await user.click(
+      screen.getByRole("button", {
+        name: /editar título da seção sobre: sobre mim/i,
+      }),
+    );
+    const aboutField = screen.getByLabelText("Título da seção Sobre");
+    await user.clear(aboutField);
+    await user.type(aboutField, "Texto descartado{Escape}");
+    expect(
+      await screen.findByRole("button", {
+        name: /editar título da seção sobre: sobre mim/i,
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", {
+        name: /editar título da seção contato: vamos conversar\?/i,
+      }),
+    );
+    const contactField = screen.getByLabelText("Título da seção Contato");
+    await user.clear(contactField);
+    await user.type(contactField, "{Enter}");
+    expect(
+      await screen.findByText(/o texto não pode ficar vazio/i),
+    ).toBeInTheDocument();
+    await user.type(contactField, "Fale comigo{Enter}");
+    expect(
+      await screen.findByRole("button", {
+        name: /editar título da seção contato: fale comigo/i,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("público aplica rótulos da navbar e alinhamento salvos", async () => {
+    mockedGetByUsername.mockResolvedValue({
+      ...fullPortfolio,
+      navProjectsLabel: "Trabalhos",
+      navAboutLabel: "Quem sou",
+      sections: fullPortfolio.sections.map((section) =>
+        section.type === "PROJECTS"
+          ? { ...section, textAlignment: "center" as const }
+          : section,
+      ),
+    });
+    const { container } = renderPublic();
+    expect(
+      await screen.findByRole("link", { name: "Trabalhos" }),
+    ).toHaveAttribute("href", "#pf-projects");
+    expect(screen.getByRole("link", { name: "Quem sou" })).toHaveAttribute(
+      "href",
+      "#pf-about",
+    );
+    expect(container.querySelector("#pf-projects")).toHaveAttribute(
+      "data-text-alignment",
+      "center",
+    );
+    // Sem alinhamento salvo, nenhum atributo: visual padrão intacto.
+    expect(container.querySelector("#pf-about")).not.toHaveAttribute(
+      "data-text-alignment",
+    );
+  });
+});
