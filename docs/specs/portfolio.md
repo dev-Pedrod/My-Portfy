@@ -131,3 +131,31 @@
   No mobile os itens da navbar descem para uma linha própria no
   editor para continuarem editáveis; no público a navbar segue
   como antes.
+- Biblioteca de seções prontas (etapa 1): aba "Biblioteca" no painel
+  esquerdo do editor, carregada sob demanda (code splitting; quem
+  só visita o portfólio não baixa o código). Categorias (Sobre,
+  Projetos, Habilidades, Experiência, Depoimentos, Publicações,
+  Contato), busca sem acento/caixa e miniatura em wireframe de cada
+  preset. Adicionar arrastando para a lista de seções (na posição
+  soltada) ou para a página, ou clicando em adicionar — alternativa
+  para mobile/teclado; pelo clique a seção entra antes do contato.
+  Cada preset monta uma seção comum do modelo atual (nenhum campo
+  novo no back): conteúdo de exemplo editável inline, herdando
+  tema/fontes/cores, e portfólios antigos abrem e salvam sem
+  migração. Limite de 20 seções respeitado na biblioteca, na
+  duplicação e no back; Publicações só existe uma vez. Na lista de
+  seções: arrastar pela alça reordena (setas continuam como
+  alternativa), duplicar cria cópia independente logo abaixo,
+  ocultar/mostrar e remover valem para qualquer seção menos o
+  hero. Desfazer/refazer na barra do editor e por Ctrl+Z/Ctrl+Y
+  (digitação contínua agrupada num passo), com rascunho local
+  acompanhando o estado; salvar/descartar limpam o histórico.
+  Referências de UX pesquisadas: Wix Studio (Add Elements >
+  Sections por categoria, arrastar seção para a página, reordenar
+  e ações por seção), Webflow (painel Add com layouts prontos,
+  navigator/estrutura ao lado do canvas, atalhos desfazer/duplicar)
+  e Framer (biblioteca de componentes com miniaturas e inserção
+  por arrastar). Decisões: estrutura em lista ao lado do canvas
+  (como o navigator), inserção por arrastar e por clique, preset
+  como seção comum em vez de modelo de blocos novo — componentes
+  menores dentro das seções ficam para a etapa 2.

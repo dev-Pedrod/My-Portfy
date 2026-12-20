@@ -106,6 +106,11 @@ export const ToolbarActions = styled.div`
   align-items: center;
   gap: 0.8rem;
   margin-left: auto;
+  @media (max-width: 768px) {
+    .toolbar-label {
+      display: none;
+    }
+  }
 
   @media (max-width: 768px) {
     margin-left: 0;
@@ -137,12 +142,12 @@ export const ToolbarButton = styled.button<{ $primary?: boolean }>`
 export const EditorBody = styled.div<{ $preview?: boolean }>`
   ${({ theme, $preview }) => css`
     display: grid;
-    grid-template-columns: ${$preview ? "1fr" : "24rem 1fr 28rem"};
+    grid-template-columns: ${$preview ? "1fr" : "34rem 1fr 28rem"};
     gap: 0;
     align-items: start;
 
     @media (max-width: 1100px) {
-      grid-template-columns: ${$preview ? "1fr" : "20rem 1fr"};
+      grid-template-columns: ${$preview ? "1fr" : "30rem 1fr"};
     }
 
     @media ${theme.media.lteMedium} {
@@ -179,6 +184,43 @@ export const SectionsPanel = styled.aside`
   `}
 `;
 
+export const PanelTabs = styled.div`
+  ${({ theme }) => css`
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+    padding: 0.4rem;
+    border-radius: 1.4rem;
+    background: ${theme.colors.mintSoft};
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      min-height: 4.4rem;
+      border: none;
+      border-radius: 1.1rem;
+      background: transparent;
+      color: ${theme.colors.navy};
+      font-family: ${theme.font.family.heading};
+      font-size: 1.45rem;
+      font-weight: ${theme.font.weight.bold};
+      cursor: pointer;
+
+      &[aria-selected="true"] {
+        background: ${theme.colors.surface};
+        box-shadow: 0 0.2rem 0.8rem rgba(16, 21, 34, 0.12);
+      }
+
+      &:focus-visible {
+        outline: 0.3rem solid ${theme.colors.focusRing};
+        outline-offset: 0.2rem;
+      }
+    }
+  `}
+`;
+
 export const SectionList = styled.ul`
   ${({ theme }) => css`
     display: grid;
@@ -192,8 +234,12 @@ export const SectionList = styled.ul`
   `}
 `;
 
-export const SectionItem = styled.li<{ $active?: boolean; $hidden?: boolean }>`
-  ${({ theme, $active, $hidden }) => css`
+export const SectionItem = styled.li<{
+  $active?: boolean;
+  $hidden?: boolean;
+  $dropTarget?: boolean;
+}>`
+  ${({ theme, $active, $hidden, $dropTarget }) => css`
     display: flex;
     align-items: center;
     gap: 0.6rem;
@@ -202,6 +248,25 @@ export const SectionItem = styled.li<{ $active?: boolean; $hidden?: boolean }>`
     background: ${$active ? theme.colors.mintSoft : "transparent"};
     border-left: 0.4rem solid ${$active ? theme.colors.mintStrong : "transparent"};
     opacity: ${$hidden ? 0.55 : 1};
+    box-shadow: ${$dropTarget
+      ? `inset 0 0.3rem 0 ${theme.colors.mintDark}`
+      : "none"};
+
+    .section-grip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.4rem;
+      min-height: 4.4rem;
+      margin-left: -0.8rem;
+      color: ${theme.colors.textMuted};
+      cursor: grab;
+      touch-action: none;
+
+      &:active {
+        cursor: grabbing;
+      }
+    }
 
     button {
       border: none;
@@ -238,6 +303,9 @@ export const SectionItem = styled.li<{ $active?: boolean; $hidden?: boolean }>`
       min-height: 4.4rem;
       padding: 0.8rem 0;
       text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       font-size: 1.45rem;
       font-weight: ${$active ? theme.font.weight.bold : theme.font.weight.medium};
       font-family: ${theme.font.family.body};
