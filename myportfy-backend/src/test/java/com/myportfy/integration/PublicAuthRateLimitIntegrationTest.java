@@ -3,6 +3,7 @@ package com.myportfy.integration;
 import com.myportfy.identity.domain.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
@@ -11,6 +12,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -18,6 +20,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * e-mail/IP: repeticao nao vira email bombing nem forca bruta, e a
  * resposta nao revela se a conta existe.
  */
+@TestPropertySource(properties = {
+        "rate-limit.login-per-email-ip-per-minute=5",
+        "rate-limit.login-per-ip-per-minute=20"
+})
 class PublicAuthRateLimitIntegrationTest extends IntegrationTestSupport {
 
     @Test
@@ -58,10 +64,13 @@ class PublicAuthRateLimitIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void loginBloqueiaAposDezFalhas() throws Exception {
+    void loginBloqueiaAposCincoTentativasPorMinuto() throws Exception {
         registerConfirmAndLogin("rate-login", "rate-login@example.com");
         String wrong = "{\"username\": \"rate-login\", \"password\": \"Errada123\"}";
-        for (int i = 0; i < 10; i++) {
+        // O login do registerConfirmAndLogin já consumiu 1 das 5
+        // tentativas/min por e-mail+IP; mais 4 falhas tomam 401 e a
+        // seguinte, mesmo com a senha certa, toma 429 antes do hash.
+        for (int i = 0; i < 4; i++) {
             mockMvc.perform(post("/login")
                             .contentType(MediaType.APPLICATION_JSON).content(wrong))
                     .andExpect(status().isUnauthorized());
@@ -70,6 +79,13 @@ class PublicAuthRateLimitIntegrationTest extends IntegrationTestSupport {
                 + PASSWORD + "\"}";
         mockMvc.perform(post("/login")
                         .contentType(MediaType.APPLICATION_JSON).content(right))
-                .andExpect(status().isTooManyRequests());
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"));
+        // Senha acima do teto do BCrypt: 401 genérico, sem hash.
+        String longPassword = "{\"username\": \"rate-login\", \"password\": \""
+                + "A".repeat(100) + "\"}";
+        mockMvc.perform(post("/login")
+                        .contentType(MediaType.APPLICATION_JSON).content(longPassword))
+                .andExpect(status().isUnauthorized());
     }
 }

@@ -14,10 +14,18 @@ public abstract class DomainException extends RuntimeException {
 
     private final HttpStatus status;
     private final String code;
+    /** Segundos para o header Retry-After; 0 = sem header. */
+    private final long retryAfterSeconds;
 
     protected DomainException(HttpStatus status, String code, String message) {
+        this(status, code, message, 0);
+    }
+
+    protected DomainException(HttpStatus status, String code, String message,
+                              long retryAfterSeconds) {
         super(message);
         this.status = status;
         this.code = code;
+        this.retryAfterSeconds = retryAfterSeconds;
     }
 }

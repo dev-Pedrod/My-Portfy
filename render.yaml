@@ -31,6 +31,11 @@ services:
         sync: false
       - key: GRAFANA_CLOUD_API_TOKEN
         sync: false
+      # Rate limit: 2 proxies confiaveis entre o cliente e o app
+      # (Netlify /api + balanceador do Render) para validar a cadeia
+      # do X-Forwarded-For. Demais limites tem padrao no codigo.
+      - key: RATE_LIMIT_TRUSTED_PROXIES
+        value: "2"
       - key: COOKIE_SECURE
         value: "true"
       - key: COOKIE_SAMESITE
