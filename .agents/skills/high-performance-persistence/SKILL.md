@@ -1,0 +1,74 @@
+---
+name: high-performance-persistence
+description: Regras obrigatórias de performance de persistência (JPA/Hibernate/Postgres) do My-Portfy, baseadas em High Performance Java Persistence (Vlad Mihalcea). Leia antes de criar ou alterar qualquer query, repository, entidade ou endpoint de leitura.
+---
+
+# High Performance Persistence (obrigatório)
+
+Objetivo: máxima performance e mínima memória de servidor/banco.
+Cada query extra multiplica com o número de usuários. Na dúvida,
+meça: conte statements por requisição antes e depois.
+
+## Regras
+
+1. **Leitura é projeção DTO, não entidade.** Endpoint que só
+   exibe dado seleciona só as colunas da tela, direto num
+   record/DTO (JPQL constructor expression ou SQL nativo).
+   Entidade é para escrita (dirty checking/lock).
+2. **Associação nasce `LAZY`. Fetch é por query.** Nunca
+   `FetchType.EAGER` global. Quem lê declara: projeção com
+   join, `JOIN FETCH` (to-one e no máximo uma coleção) ou
+   `@EntityGraph`.
+3. **N+1 é bug.** Proibido acessar associação lazy dentro de
+   loop/stream. Resolva na query: projeção > fetch join >
+   batch (`@BatchSize`). Cache não corrige N+1, só esconde.
+4. **Paginação sem `COUNT` e sem OFFSET profundo.** Feed/lista
+   infinita usa keyset/cursor `(created_at, id)` ou `Slice`
+   com `size + 1`. `Page` só quando o total é exibido de
+   verdade. Fetch de coleção nunca junto com paginação
+   (Hibernate pagina em memória): pagine IDs, busque depois.
+5. **Transação de leitura é `readOnly`.** Serviço de leitura
+   com `@Transactional(readOnly = true)`; escrita com
+   transação curta, sem chamada externa (HTTP/e-mail) dentro.
+6. **OSIV desligado.** `spring.jpa.open-in-view=false`. Tudo
+   que a tela precisa é buscado no serviço, dentro da
+   transação. `LazyInitializationException` indica fetch
+   faltando na query, não motivo para religar OSIV.
+7. **Índice segue a query quente.** `WHERE` + `ORDER BY` da
+   query viram índice composto na mesma ordem, via migration
+   Flyway idempotente. Valide com `EXPLAIN ANALYZE` em volume
+   realista (dezenas de milhares de linhas), nunca no banco
+   vazio.
+8. **Contador não se busca em loop.** Contagem exibida em
+   lista vem agregada na mesma projeção (`COUNT`/`GROUP BY`/
+   window) ou de coluna desnormalizada mantida na escrita.
+9. **Usuário da sessão não se relê.** Principal do JWT já traz
+   id/username; leitura não recarrega a entidade do usuário.
+   Dado pessoal (ex.: minha reação) entra na projeção com
+   `LEFT JOIN` filtrado, sem query extra por item.
+10. **Cache é a última camada.** Primeiro a query certa,
+    depois cache (Redis) do que é igual para todo mundo.
+    Invalidação sem `KEYS` (bloqueante): `SCAN` ou chave
+    versionada. Nunca cachear dado pessoal em chave pública.
+11. **Pool enxuto e explícito.** Hikari dimensionado para o
+    banco real (free tier = pool pequeno, timeout curto).
+    Conexão presa é memória e fila no Postgres.
+12. **Orçamento de queries por endpoint.** Metas: feed ≤2,
+    comentários ≤2, quem reagiu 1, notificações 1, portfólio
+    público ≤2 sem cache, editor ≤2. Feature nova de leitura
+    declara quantas queries faz e prova com teste/log
+    (Hibernate Statistics). Estourou a meta, justifique no PR
+    ou corrija antes do merge.
+
+## Checklist antes de commit (leitura nova/alterada)
+
+- [ ] Projeção DTO com só as colunas exibidas?
+- [ ] Nenhum lazy acessado em loop; fetch declarado na query?
+- [ ] Sem `COUNT` desnecessário; paginação keyset/`Slice`?
+- [ ] `readOnly` na leitura; transação de escrita curta?
+- [ ] Índice cobre `WHERE` + `ORDER BY` (EXPLAIN conferido)?
+- [ ] Statements por requisição contados e dentro da meta?
+
+Referências públicas: vladmihalcea.com — Hibernate performance
+tuning tips, Open Session in View anti-pattern, DTO projection,
+SQL Seek/Keyset Pagination.
