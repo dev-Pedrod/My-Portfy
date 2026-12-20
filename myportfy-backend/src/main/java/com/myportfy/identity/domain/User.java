@@ -49,7 +49,9 @@ public class User extends DomainEntity{
 
     public User() {
         super();
-        setRoles(Collections.singleton(Role.USER));
+        // Coleção mutável: o Hibernate faz clear/add nela no merge;
+        // um singleton imutável quebra com UnsupportedOperationException.
+        setRoles(new HashSet<>(Collections.singleton(Role.USER)));
         setIsEmailEnabled(false);
     }
 }

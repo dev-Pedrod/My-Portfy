@@ -16,7 +16,10 @@ public interface ConfirmationTokenRepository extends JpaRepository<ConfirmationT
     Optional<ConfirmationToken> findByToken(String token);
 
     /** Invalida os demais tokens pendentes do usuário (uso único real). */
-    @Modifying
+    // clearAutomatically: o update em massa não passa pelo contexto de
+    // persistência; sem limpar, um token já carregado continuaria
+    // parecendo pendente (confirmedAt null) numa leitura seguinte.
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update _ConfirmationToken t set t.confirmedAt = :now "
             + "where t.user.id = :userId and t.confirmedAt is null and t.id <> :exceptId "
             + "and t.purpose in (com.myportfy.identity.domain.TokenPurpose.PASSWORD_RESET, "

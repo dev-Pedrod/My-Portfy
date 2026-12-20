@@ -76,11 +76,14 @@ public class ConfirmationTokenService {
     public void validateAndConfirmUpdatePassword(String token, PasswordDto password) {
         ConfirmationToken cToken = findByToken(token);
         if (isValidToken(cToken, TokenPurpose.PASSWORD_UPDATE)) {
+            // Captura antes de invalidar: a invalidação limpa o contexto
+            // de persistência e o proxy do usuário fica destacado.
+            String username = cToken.getUser().getUsername();
             cToken.setConfirmedAt(now());
             update(cToken);
             invalidatePending(cToken);
             userService.updatePassword(password);
-            log.info("Confirmed token and confirmed update password for user: {}", cToken.getUser().getUsername());
+            log.info("Confirmed token and confirmed update password for user: {}", username);
         }
     }
 
@@ -88,11 +91,13 @@ public class ConfirmationTokenService {
     public void validateAndConfirmResetPassword(String token, PasswordDto password) {
         ConfirmationToken cToken = findByToken(token);
         if (isValidToken(cToken, TokenPurpose.PASSWORD_RESET)) {
+            String email = cToken.getUser().getEmail();
+            String username = cToken.getUser().getUsername();
             cToken.setConfirmedAt(now());
             update(cToken);
             invalidatePending(cToken);
-            userService.resetPassword(password, userService.findByEmailIgnoreCase(cToken.getUser().getEmail()));
-            log.info("Confirmed token and confirmed password reset for user: {}", cToken.getUser().getUsername());
+            userService.resetPassword(password, userService.findByEmailIgnoreCase(email));
+            log.info("Confirmed token and confirmed password reset for user: {}", username);
         }
     }
 
