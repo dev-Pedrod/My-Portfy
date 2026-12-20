@@ -6,7 +6,10 @@ on:
   pull_request:
     branches: [master, dev]
 
-jobs:
+permissions:
+  contents: read
+  
+  jobs:
   backend:
     name: Backend (Java 21)
     runs-on: ubuntu-latest
