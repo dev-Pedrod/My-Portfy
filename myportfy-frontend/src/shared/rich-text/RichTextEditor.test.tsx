@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import RichTextEditor from "./RichTextEditor";
@@ -74,6 +74,67 @@ describe("RichTextEditor autocomplete", () => {
     fireEvent.keyDown(editor, { key: "Enter" });
     expect(option).toBeTruthy();
     expect(editor.querySelector(".tag-chip")?.textContent).toBe("@dev-pedrod");
+  });
+
+  it("busca menção só depois de parar de digitar (debounce 300ms)", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchUsers = vi.fn(async (query: string) => [
+        {
+          id: "user-9",
+          label: `@${query}ilia`,
+          sublabel: "Cecília",
+          insert: `@${query}ilia `,
+        },
+      ]);
+      render(
+        <RichTextEditor
+          value=""
+          onChange={() => {}}
+          ariaLabel="Conteúdo"
+          tags={{ categories: [], fetchUsers }}
+        />,
+      );
+      const editor = screen.getByRole("textbox", { name: "Conteúdo" });
+      typeInEditor(editor, "oi @C");
+      typeInEditor(editor, "oi @Ce");
+      typeInEditor(editor, "oi @Cec");
+      // Nenhuma busca por tecla: só agenda.
+      expect(fetchUsers).not.toHaveBeenCalled();
+      await act(async () => {
+        vi.advanceTimersByTime(299);
+      });
+      expect(fetchUsers).not.toHaveBeenCalled();
+      await act(async () => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(fetchUsers).toHaveBeenCalledTimes(1);
+      expect(fetchUsers).toHaveBeenCalledWith("Cec");
+      expect(screen.getByRole("option", { name: /@Cecilia/ })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("hashtag conhecida e menção digitadas por extenso viram chip", () => {
+    const onChange = vi.fn();
+    render(
+      <RichTextEditor
+        value=""
+        onChange={onChange}
+        ariaLabel="Conteúdo"
+        tags={{ categories: [{ id: 1, name: "Geral" }] }}
+      />,
+    );
+    const editor = screen.getByRole("textbox", { name: "Conteúdo" });
+    typeInEditor(editor, "Carro #Geral ");
+    expect(editor.querySelector(".tag-chip")?.textContent).toBe("#Geral");
+    typeInEditor(editor, "Carro #Geral @cecilia ");
+    const chips = [...editor.querySelectorAll(".tag-chip")].map(
+      (chip) => chip.textContent,
+    );
+    expect(chips).toContain("@cecilia");
+    expect(onChange.mock.calls.at(-1)?.[0]).not.toContain("tag-chip");
   });
 
   it("destaca hashtag conhecida ao abrir texto salvo", () => {

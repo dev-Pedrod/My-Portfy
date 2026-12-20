@@ -62,9 +62,16 @@ export function triggerBeforeCaret(
 }
 
 const List = styled.ul`
-  /* Fluxo normal, abaixo do campo: overlay absoluto era clipado pelo
-     overflow do editor/modal e as sugestões nunca apareciam. */
-  margin: 0.4rem;
+  /* Absoluto sobre o conteúdo abaixo do editor (linha de imagem,
+     botões do modal): em fluxo normal a lista empurrava o modal e
+     ficava fora da área visível ao editar publicação com imagem.
+     O Wrap do editor não tem overflow hidden, então não clipa. */
+  position: absolute;
+  left: 0.4rem;
+  right: 0.4rem;
+  top: calc(100% + 0.4rem);
+  z-index: 60;
+  margin: 0;
   padding: 0.4rem;
   list-style: none;
   background: #fff;
@@ -129,31 +136,48 @@ export function useTagSuggestions(providers?: TagProviders) {
     typeof triggerBeforeCaret
   >>(null);
   const requestRef = useRef(0);
+  const timerRef = useRef<number | null>(null);
+
+  const cancelPending = () => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = null;
+    // Invalida resposta em voo: só a busca mais recente pode pintar.
+    requestRef.current += 1;
+  };
 
   const update = (textBeforeCaret: string) => {
     const next = providers ? triggerBeforeCaret(textBeforeCaret) : null;
     setTrigger(next);
     setActiveIndex(0);
+    cancelPending();
     if (!next || !providers) {
       setItems([]);
       return;
     }
     if (next.kind === "#") {
+      // Categoria é lista local: sem rede, sugestão imediata.
       setItems(categorySuggestions(providers.categories, next.query));
       return;
     }
-    const request = ++requestRef.current;
+    // Usuário vai ao servidor: só busca 300ms depois de parar de
+    // digitar; cada tecla cancela a busca anterior agendada.
+    setItems([]);
+    const request = requestRef.current;
     const fetchUsers = providers.fetchUsers ?? fetchUserSuggestions;
-    void fetchUsers(next.query)
-      .then((found) => {
-        if (requestRef.current === request) setItems(found);
-      })
-      .catch(() => {
-        if (requestRef.current === request) setItems([]);
-      });
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      void fetchUsers(next.query)
+        .then((found) => {
+          if (requestRef.current === request) setItems(found);
+        })
+        .catch(() => {
+          if (requestRef.current === request) setItems([]);
+        });
+    }, 300);
   };
 
   const close = () => {
+    cancelPending();
     setTrigger(null);
     setItems([]);
   };
@@ -185,9 +209,13 @@ export function useTagSuggestions(providers?: TagProviders) {
     return false;
   };
 
-  useEffect(() => () => {
-    requestRef.current += 1;
-  }, []);
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      requestRef.current += 1;
+    },
+    [],
+  );
 
   return { items, activeIndex, trigger, update, close, handleKey };
 }

@@ -192,19 +192,86 @@ export default function RichTextEditor({
   const suggestions = useTagSuggestions(tags);
   const editableRef = useRef<HTMLDivElement>(null);
   const lastEmittedRef = useRef<string | null>(null);
+  const decoratedWithRef = useRef<string>("");
+  const categoriesKey = (tags?.categories ?? [])
+    .map((category) => category.name)
+    .join("|");
 
   // Sincroniza valor externo (abrir, descartar, trocar de item) sem
   // atropelar a digitação: só reaplica quando muda fora do editor.
+  // Se as categorias chegarem depois de abrir (busca assíncrona),
+  // redecora para a hashtag conhecida virar chip sem reabrir.
   useEffect(() => {
     const editable = editableRef.current;
-    if (!editable || value === lastEmittedRef.current) return;
+    if (!editable) return;
+    const externalChange = value !== lastEmittedRef.current;
+    const categoriesArrived =
+      !externalChange &&
+      categoriesKey !== decoratedWithRef.current &&
+      document.activeElement !== editable;
+    if (!externalChange && !categoriesArrived) return;
     editable.innerHTML = decorateTags(
       richTextToHtml(value),
       tags?.categories ?? [],
     );
     lastEmittedRef.current = value;
+    decoratedWithRef.current = categoriesKey;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+  }, [value, categoriesKey]);
+
+  /**
+   * Tag digitada por extenso e fechada com espaço vira chip na hora
+   * (#Geral conhecida ou @pessoa), sem esperar selecionar sugestão
+   * nem reabrir o editor. Chip é só visual, texto salvo não muda.
+   */
+  const decorateCompletedTag = () => {
+    const editable = editableRef.current;
+    const selection = window.getSelection();
+    if (!editable || !selection?.anchorNode) return;
+    const before = textBeforeCaret(editable);
+    if (before === null) return;
+    const match = /(^|\s)([#@][\p{L}\p{N}._-]+)(\s)$/u.exec(before);
+    if (!match) return;
+    const tag = match[2];
+    if (tag.startsWith("#")) {
+      const known = (tags?.categories ?? []).some(
+        (category) =>
+          category.name
+            .normalize("NFD")
+            .replace(/\p{M}/gu, "")
+            .toLowerCase() ===
+          tag
+            .slice(1)
+            .normalize("NFD")
+            .replace(/\p{M}/gu, "")
+            .toLowerCase(),
+      );
+      if (!known) return;
+    }
+    const tagStart = before.length - tag.length - 1;
+    const start = positionAt(editable, tagStart);
+    const end = positionAt(editable, tagStart + tag.length);
+    if (!start || !end) return;
+    if (start.node.parentElement?.closest(".tag-chip")) return;
+    const range = document.createRange();
+    range.setStart(start.node, start.offset);
+    range.setEnd(end.node, end.offset);
+    range.deleteContents();
+    const chip = document.createElement("span");
+    chip.className = "tag-chip";
+    chip.contentEditable = "false";
+    chip.textContent = tag;
+    range.insertNode(chip);
+    // Cursor volta para depois do espaço que fechou a tag.
+    const caret = positionAt(editable, before.length);
+    if (caret) {
+      const next = document.createRange();
+      next.setStart(caret.node, caret.offset);
+      next.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(next);
+    }
+  };
 
   const emit = () => {
     const editable = editableRef.current;
@@ -220,6 +287,7 @@ export default function RichTextEditor({
     }
     lastEmittedRef.current = stored;
     onChange(stored);
+    decorateCompletedTag();
     const before = textBeforeCaret(editable);
     if (before !== null) suggestions.update(before);
     else suggestions.close();
