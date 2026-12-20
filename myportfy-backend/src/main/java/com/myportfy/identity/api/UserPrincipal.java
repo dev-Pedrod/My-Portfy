@@ -14,6 +14,7 @@ public class UserPrincipal implements UserDetails {
     private String username;
     private String password;
     private Set<Role> roles = Set.of();
+    private long tokenVersion;
     private Collection<? extends GrantedAuthority> authorities;
 
     public UserPrincipal() {
@@ -30,6 +31,16 @@ public class UserPrincipal implements UserDetails {
     /** Principal montado das claims do JWT, sem senha e sem ir ao banco. */
     public UserPrincipal(Long id, String username, Set<Role> roles) {
         this(id, username, null, roles);
+    }
+
+    public UserPrincipal(Long id, String username, String password,
+                         Set<Role> roles, long tokenVersion) {
+        this(id, username, password, roles);
+        this.tokenVersion = tokenVersion;
+    }
+
+    public long getTokenVersion() {
+        return tokenVersion;
     }
 
     public Set<Role> getRoles() {

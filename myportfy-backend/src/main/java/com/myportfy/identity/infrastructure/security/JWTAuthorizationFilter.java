@@ -1,7 +1,9 @@
 package com.myportfy.identity.infrastructure.security;
 import com.myportfy.identity.application.JwtUtil;
 
+import com.myportfy.identity.application.TokenVersionRegistry;
 import com.myportfy.identity.application.UserService;
+import com.myportfy.identity.api.UserPrincipal;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -25,10 +27,13 @@ public class JWTAuthorizationFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final UserService userService;
+    private final TokenVersionRegistry tokenVersions;
 
-    public JWTAuthorizationFilter(JwtUtil jwtUtil, UserService userService) {
+    public JWTAuthorizationFilter(JwtUtil jwtUtil, UserService userService,
+                                  TokenVersionRegistry tokenVersions) {
         this.jwtUtil = jwtUtil;
         this.userService = userService;
+        this.tokenVersions = tokenVersions;
     }
 
     @Override
@@ -65,8 +70,14 @@ public class JWTAuthorizationFilter extends OncePerRequestFilter {
     private UsernamePasswordAuthenticationToken getAuthentication(String token) {
         // Caminho quente: principal direto das claims assinadas
         // (id/username/roles), zero query de autenticacao.
-        UserDetails principal = jwtUtil.principalFromToken(token);
+        UserPrincipal principal = jwtUtil.principalFromToken(token);
         if (principal != null) {
+            // Senha trocada/resetada depois da emissao revoga o access:
+            // a claim tv precisa ser a versao vigente do usuario.
+            if (!tokenVersions.isCurrent(principal.getId(),
+                    principal.getTokenVersion())) {
+                return null;
+            }
             return new UsernamePasswordAuthenticationToken(
                     principal, null, principal.getAuthorities());
         }

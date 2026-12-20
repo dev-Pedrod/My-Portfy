@@ -55,8 +55,8 @@ public class RefreshTokenService {
 
     /** Principal com roles, montado dentro da transacao da rotacao. */
     private static UserPrincipal principalOf(User user) {
-        return new UserPrincipal(user.getId(), user.getUsername(),
-                java.util.Set.copyOf(user.getRoles()));
+        return new UserPrincipal(user.getId(), user.getUsername(), null,
+                java.util.Set.copyOf(user.getRoles()), user.getTokenVersion());
     }
 
     /** Novo login = nova familia (um dispositivo/sessao revogavel). */
