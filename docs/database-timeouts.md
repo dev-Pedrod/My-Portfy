@@ -12,7 +12,6 @@ conexões do Hikari. Valores padrão no código, ajustáveis por env:
 | Hikari espera por conexão | 3s, depois 503 + `Retry-After: 5` | `DB_POOL_CONNECTION_TIMEOUT` |
 | Hikari validação / idle / lifetime | 1s / 60s / 5min | `DB_POOL_VALIDATION_TIMEOUT`, `DB_POOL_IDLE_TIMEOUT`, `DB_POOL_MAX_LIFETIME` |
 | Leak detection | 20s só no perfil dev | `DB_POOL_LEAK_DETECTION` |
-| Query JPA (Hibernate) | 10s | `DB_QUERY_TIMEOUT_SECONDS` |
 | Postgres `statement_timeout` | 30s por papel (migration V28) | — |
 | Postgres `idle_in_transaction_session_timeout` | 30s por papel (migration V28) | — |
 | Provedores HTTP (Brevo/Resend) | conectar 3s, ler 10s | — |
