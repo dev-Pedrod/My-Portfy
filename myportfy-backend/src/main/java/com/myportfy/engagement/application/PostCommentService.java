@@ -41,6 +41,9 @@ public class PostCommentService {
   posts=p;comments=c;commentReactions=cr;confirmedUser=cu;currentUser=cur;events=e;imageStorage=img;this.cache=cache;this.queries=queries;this.mentions=mentions;}
  private Post post(Long id){return posts.findById(id).orElseThrow(()->InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada..."));}
  private PostComment comment(Long postId,Long id){return comments.findByIdAndPostId(id,postId).orElseThrow(()->InteractionException.notFound("COMMENT_NOT_FOUND","Comentário não encontrado."));}
+ // Lock na linha do comentario durante reagir/desreagir (corrida do
+ // mesmo usuario vira sequencial, sem dobrar contador).
+ private PostComment commentForUpdate(Long postId,Long id){return comments.findByIdAndPostIdForUpdate(id,postId).orElseThrow(()->InteractionException.notFound("COMMENT_NOT_FOUND","Comentário não encontrado."));}
  private String clean(String content,boolean imageOnlyAllowed){
   String value=content==null?"":content.trim();
   if((value.isEmpty()&&!imageOnlyAllowed)||value.length()>2000) throw InteractionException.unprocessable("COMMENT_CONTENT_INVALID","Comentário deve ter entre 1 e 2000 caracteres.");
@@ -192,7 +195,7 @@ public class PostCommentService {
  @Transactional
  public CommentReactionResponse react(Long postId,Long commentId,String typeRaw){
   ReactionType type=parseType(typeRaw); User user=confirmedUser.require(); post(postId);
-  PostComment comment=comment(postId,commentId);
+  PostComment comment=commentForUpdate(postId,commentId);
   if(comment.getDeletedAt()!=null) throw InteractionException.notFound("COMMENT_NOT_FOUND","Comentário não encontrado.");
   var existing=commentReactions.findByCommentIdAndUserId(commentId,user.getId());
   if(existing.isEmpty()){
@@ -206,7 +209,7 @@ public class PostCommentService {
  }
  @Transactional
  public CommentReactionResponse unreact(Long postId,Long commentId){
-  User user=confirmedUser.require(); post(postId); comment(postId,commentId);
+  User user=confirmedUser.require(); post(postId); commentForUpdate(postId,commentId);
   var existing=commentReactions.findByCommentIdAndUserId(commentId,user.getId());
   ReactionType type=existing.map(CommentReaction::getType).orElse(ReactionType.LIGHTNING);
   if(existing.isPresent()){

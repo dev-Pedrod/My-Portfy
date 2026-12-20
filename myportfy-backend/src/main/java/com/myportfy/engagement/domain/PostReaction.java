@@ -6,7 +6,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.time.Instant;
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor
-@Entity @Table(name="post_reactions", uniqueConstraints=@UniqueConstraint(name="uq_post_reactions_post_user_type",columnNames={"post_id","user_id","type"}))
+@Entity @Table(name="post_reactions", uniqueConstraints=@UniqueConstraint(name="uq_post_reactions_post_user",columnNames={"post_id","user_id"}))
 public class PostReaction {
  @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;
  @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="post_id",nullable=false) private Post post;

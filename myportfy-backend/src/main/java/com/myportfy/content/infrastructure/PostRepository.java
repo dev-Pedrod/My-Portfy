@@ -4,6 +4,8 @@ import com.myportfy.content.domain.Post;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -30,4 +32,11 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
 
     @Query("select p.reactionCount from _post p where p.id = :id")
     Integer reactionCount(@Param("id") Long id);
+
+    // Serializa reagir/desreagir no mesmo post: sem isto, duas
+    // requisicoes concorrentes do mesmo usuario passam no
+    // check-then-insert e dobram reacao/contador.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from _post p where p.id = :id")
+    java.util.Optional<Post> findByIdForUpdate(@Param("id") Long id);
 }
