@@ -46,7 +46,8 @@ class UserServiceCreateTest {
                 new com.myportfy.identity.api.CurrentUserProvider(),
                 new com.myportfy.shared.infrastructure.cache.DistributedCache(
                         new com.myportfy.shared.infrastructure.cache.CacheProperties(null),
-                        new com.fasterxml.jackson.databind.ObjectMapper()),
+                        new com.fasterxml.jackson.databind.ObjectMapper(),
+                        new io.micrometer.core.instrument.simple.SimpleMeterRegistry()),
                 mock(com.myportfy.identity.application.RefreshTokenService.class),
                 mock(com.myportfy.identity.application.TokenVersionRegistry.class));
     }

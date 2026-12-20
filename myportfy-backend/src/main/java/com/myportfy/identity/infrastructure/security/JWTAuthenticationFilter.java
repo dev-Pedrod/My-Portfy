@@ -1,5 +1,7 @@
 package com.myportfy.identity.infrastructure.security;
 import com.myportfy.identity.application.JwtUtil;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import com.myportfy.identity.application.RefreshRateLimiter;
 import com.myportfy.identity.application.RefreshTokenService;
 import com.myportfy.identity.application.TokenVersionRegistry;
@@ -61,16 +63,33 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     private final RefreshRateLimiter rateLimiter;
     private final TokenVersionRegistry tokenVersions;
 
+    private final Counter loginSuccess;
+    private final Counter loginFailure;
+    private final Counter loginThrottled;
+
     public JWTAuthenticationFilter(AuthenticationManager authenticationManager, JwtUtil jwtUtil,
                                    RefreshTokenService refreshTokens, UserService userService,
                                    RefreshRateLimiter rateLimiter,
-                                   TokenVersionRegistry tokenVersions) {
+                                   TokenVersionRegistry tokenVersions,
+                                   MeterRegistry meters) {
+        // Só o desfecho vira label: nunca usuário, IP ou identificador.
+        this.loginSuccess = loginCounter(meters, "success");
+        this.loginFailure = loginCounter(meters, "failure");
+        this.loginThrottled = loginCounter(meters, "throttled");
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
         this.refreshTokens = refreshTokens;
         this.userService = userService;
         this.rateLimiter = rateLimiter;
         this.tokenVersions = tokenVersions;
+    }
+
+    private static Counter loginCounter(
+            MeterRegistry meters, String outcome) {
+        return Counter.builder("myportfy.auth.logins")
+                .description("Tentativas de login por desfecho")
+                .tag("outcome", outcome)
+                .register(meters);
     }
 
     @Override
@@ -105,6 +124,7 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     @Override
     protected void successfulAuthentication(HttpServletRequest req, HttpServletResponse res, FilterChain chain,
                                             Authentication auth) throws IOException, ServletException {
+        loginSuccess.increment();
         UserPrincipal principal = (UserPrincipal) auth.getPrincipal();
         tokenVersions.recordCurrent(principal.getId(), principal.getTokenVersion());
         String token = jwtUtil.generateToken(principal);
@@ -125,6 +145,7 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     protected void unsuccessfulAuthentication(HttpServletRequest req, HttpServletResponse res,
                                               AuthenticationException failed) throws IOException {
         boolean throttled = failed instanceof LockedException;
+        (throttled ? loginThrottled : loginFailure).increment();
         Object key = req.getAttribute(LOGIN_KEY_ATTRIBUTE);
         if (!throttled && key instanceof String loginKey) {
             rateLimiter.record(loginKey, LOGIN_WINDOW);

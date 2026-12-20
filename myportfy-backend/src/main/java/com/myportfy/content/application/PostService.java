@@ -7,6 +7,7 @@ import com.myportfy.identity.api.CurrentUserProvider;
 
 import com.myportfy.content.domain.Category;
 import com.myportfy.content.domain.Post;
+import com.myportfy.content.domain.PostCreatedEvent;
 import com.myportfy.identity.domain.User;
 import com.myportfy.identity.api.UserPrincipal;
 import com.myportfy.content.api.PostGetDto;
@@ -293,6 +294,7 @@ public class PostService {
         object.setAuthor(author);
         object.setId(null);
         postRepository.saveAndFlush(object);
+        events.publishEvent(new PostCreatedEvent(object.getId(), author.getId()));
         notifyMentions(object, null, author.getId());
         cache.evictByPrefix("content:feed:public:");
         cache.evictByPrefix("portfolio:public:");

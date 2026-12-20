@@ -32,7 +32,8 @@ class ImageStorageServiceTest {
         // Prioridades reais dos provedores, como o Spring entregaria.
         when(cloudinary.priority()).thenReturn(10);
         when(s3.priority()).thenReturn(20);
-        return new ImageStorageService(List.of(providers));
+        return new ImageStorageService(List.of(providers),
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
     }
 
     @Test
@@ -78,7 +79,7 @@ class ImageStorageServiceTest {
 
     @Test
     void semProvedorRegistradoRetornaErroClaro() {
-        ImageStorageService selector = new ImageStorageService(List.of());
+        ImageStorageService selector = new ImageStorageService(List.of(), new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
 
         assertThat(selector.isConfigured()).isFalse();
         assertThatThrownBy(() -> selector.uploadFile(image, "POST-x", "image"))
