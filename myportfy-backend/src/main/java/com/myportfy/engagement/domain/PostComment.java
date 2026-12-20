@@ -11,7 +11,7 @@ public class PostComment {
  @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="post_id",nullable=false) private Post post;
  @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="author_id",nullable=false) private User author;
  @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="parent_id") private PostComment parent;
- @Column(nullable=false,length=255) private String path;
+ @Column(nullable=false,columnDefinition="TEXT") private String path;
  @Column(nullable=false) private int depth;
  @Column(name="image_url",length=1024) private String imageUrl;
  @Column(nullable=false) private int reactionCount;
