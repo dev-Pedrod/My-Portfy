@@ -13,4 +13,8 @@ public class FileException extends DomainException {
     public FileException(String msg, String code) {
         super(HttpStatus.BAD_REQUEST, code, msg);
     }
+
+    public FileException(String msg, String code, HttpStatus status) {
+        super(status, code, msg);
+    }
 }
