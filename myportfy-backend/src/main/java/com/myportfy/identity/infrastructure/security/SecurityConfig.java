@@ -3,6 +3,7 @@ package com.myportfy.identity.infrastructure.security;
 import com.myportfy.identity.infrastructure.security.JWTAuthenticationFilter;
 import com.myportfy.identity.infrastructure.security.JWTAuthorizationFilter;
 import com.myportfy.identity.application.JwtUtil;
+import com.myportfy.identity.application.RefreshRateLimiter;
 import com.myportfy.identity.application.RefreshTokenService;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.shared.infrastructure.config.AppProperties;
@@ -37,17 +38,20 @@ public class SecurityConfig {
     private final UserService userService;
     private final JwtUtil jwtUtil;
     private final RefreshTokenService refreshTokens;
+    private final RefreshRateLimiter rateLimiter;
     private final String allowedOrigin;
 
     public SecurityConfig(Environment environment,
                           @Lazy UserService userService, // circular dependency
                           JwtUtil jwtUtil,
                           RefreshTokenService refreshTokens,
+                          RefreshRateLimiter rateLimiter,
                           AppProperties appProperties) {
         this.environment = environment;
         this.userService = userService;
         this.jwtUtil = jwtUtil;
         this.refreshTokens = refreshTokens;
+        this.rateLimiter = rateLimiter;
         this.allowedOrigin = appProperties.frontBaseUrl();
     }
 
@@ -130,7 +134,7 @@ public class SecurityConfig {
                 })
                 .addFilterBefore(new JWTAuthorizationFilter(jwtUtil, userService),
                         UsernamePasswordAuthenticationFilter.class)
-                .addFilter(new JWTAuthenticationFilter(authenticationManager, jwtUtil, refreshTokens, userService));
+                .addFilter(new JWTAuthenticationFilter(authenticationManager, jwtUtil, refreshTokens, userService, rateLimiter));
 
         if (testProfile) {
             // O console do H2 usa frames.

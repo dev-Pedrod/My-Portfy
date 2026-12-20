@@ -72,4 +72,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Modifying
     @Query("UPDATE _user x SET x.disabledAt = null WHERE x.email =?1")
     void reactivateUser(String email);
+
+    /**
+     * Reativacao so dispara para conta desativada existente. Nativo
+     * porque o @SQLRestriction da entidade esconde desativados das
+     * queries JPQL/derivadas.
+     */
+    @Query(value = "select count(*) > 0 from _user "
+            + "where lower(email) = lower(?1) and disabled_at is not null",
+            nativeQuery = true)
+    boolean existsDisabledByEmailIgnoreCase(String email);
 }
