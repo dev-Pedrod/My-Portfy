@@ -242,7 +242,6 @@ public class EmailService {
             providerName = provider.name() != null ? provider.name() : "unknown";
             provider.send(new EmailMessage(from, to, subject, html));
             outcome = "success";
-            return true;
         } finally {
             sample.stop(Timer.builder("myportfy.provider.requests")
                     .description("Chamadas a provedores externos por desfecho")
@@ -251,6 +250,7 @@ public class EmailService {
                     .tag("outcome", outcome)
                     .register(meters));
         }
+        return true;
     }
 
     private Optional<EmailProvider> activeProvider() {
