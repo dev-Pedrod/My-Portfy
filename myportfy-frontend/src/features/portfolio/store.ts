@@ -7,8 +7,15 @@ type PortfolioDraftState = {
   /** Dono do rascunho; rascunho de outro usuário nunca é restaurado. */
   owner: string | null;
   draft: Portfolio | null;
+  /** Estado salvo no servidor do qual o rascunho partiu. */
+  base: Portfolio | null;
   dirty: boolean;
-  setDraft: (owner: string | null, draft: Portfolio, dirty: boolean) => void;
+  setDraft: (
+    owner: string | null,
+    draft: Portfolio,
+    dirty: boolean,
+    base?: Portfolio | null,
+  ) => void;
   clearDraft: () => void;
 };
 
@@ -21,9 +28,12 @@ export const usePortfolioDraftStore = create<PortfolioDraftState>()(
     (set) => ({
       owner: null,
       draft: null,
+      base: null,
       dirty: false,
-      setDraft: (owner, draft, dirty) => set({ owner, draft, dirty }),
-      clearDraft: () => set({ owner: null, draft: null, dirty: false }),
+      setDraft: (owner, draft, dirty, base = null) =>
+        set({ owner, draft, dirty, base }),
+      clearDraft: () =>
+        set({ owner: null, draft: null, base: null, dirty: false }),
     }),
     { name: "my-portfy:_portfolio-draft" },
   ),
