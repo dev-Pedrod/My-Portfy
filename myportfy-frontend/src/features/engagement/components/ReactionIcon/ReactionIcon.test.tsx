@@ -11,11 +11,19 @@ describe("ReactionIcon", () => {
       expect(container.querySelector("svg")).not.toBeNull();
       expect(container.textContent).toBe("");
     }
+    // Curtir (coração) é a reação padrão e vem primeiro.
     expect(REACTION_OPTIONS.map((o) => o.label)).toEqual([
-      "Impulsionar",
       "Curtir",
+      "Impulsionar",
       "Aplaudir",
       "Ideia",
     ]);
+  });
+
+  it("impulsionar é raio amarelo", () => {
+    const { container } = render(<ReactionIcon type="LIGHTNING" />);
+    expect(container.querySelector("svg")?.getAttribute("color")).toBe(
+      "#EAB308",
+    );
   });
 });
