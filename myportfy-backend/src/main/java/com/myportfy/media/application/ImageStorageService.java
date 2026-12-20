@@ -5,6 +5,8 @@ import com.myportfy.media.infrastructure.storage.ImageStorageProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 
 import java.io.InputStream;
 import java.net.URI;
@@ -30,8 +32,10 @@ import java.util.Optional;
 public class ImageStorageService {
 
     private final List<ImageStorageProvider> providers;
+    private final MeterRegistry meters;
 
-    public ImageStorageService(List<ImageStorageProvider> providers) {
+    public ImageStorageService(List<ImageStorageProvider> providers, MeterRegistry meters) {
+        this.meters = meters;
         this.providers = providers.stream()
                 .sorted(Comparator.comparingInt(ImageStorageProvider::priority))
                 .toList();
@@ -42,14 +46,35 @@ public class ImageStorageService {
     }
 
     public URI uploadFile(InputStream is, String fileName, String contentType) {
-        return activeProvider()
-                .orElseThrow(() -> new FileException(
-                        "Upload de imagens não está configurado no servidor "
-                                + "(defina as variáveis de um provedor de imagens, "
-                                + "ex.: CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET "
-                                + "ou as variáveis do S3).",
-                        FileException.IMAGE_STORAGE_NOT_CONFIGURED))
-                .uploadFile(is, fileName, contentType);
+        Timer.Sample sample = Timer.start(meters);
+        String providerName = "none";
+        String outcome = "failure";
+        try {
+            ImageStorageProvider provider = activeProvider()
+                    .orElseThrow(() -> new FileException(
+                            "Upload de imagens não está configurado no servidor "
+                                    + "(defina as variáveis de um provedor de imagens, "
+                                    + "ex.: CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET "
+                                    + "ou as variáveis do S3).",
+                            FileException.IMAGE_STORAGE_NOT_CONFIGURED));
+            providerName = provider.name() != null ? provider.name() : "unknown";
+            URI uri = provider.uploadFile(is, fileName, contentType);
+            outcome = "success";
+            return uri;
+        } finally {
+            recordProvider(sample, providerName, "image_upload", outcome);
+        }
+    }
+
+    private void recordProvider(Timer.Sample sample, String provider, String operation, String outcome) {
+        // Nome fechado do provedor (cloudinary/s3/none), operação e
+        // desfecho — nunca URL, arquivo ou usuário.
+        sample.stop(Timer.builder("myportfy.provider.requests")
+                .description("Chamadas a provedores externos por desfecho")
+                .tag("provider", provider)
+                .tag("operation", operation)
+                .tag("outcome", outcome)
+                .register(meters));
     }
 
     /**
@@ -62,6 +87,9 @@ public class ImageStorageService {
         if (urlOrKey == null || urlOrKey.isBlank()) {
             return;
         }
+        Timer.Sample sample = Timer.start(meters);
+        String providerName = "none";
+        String outcome = "failure";
         try {
             Optional<ImageStorageProvider> owner = providers.stream()
                     .filter(provider -> provider.owns(urlOrKey))
@@ -73,9 +101,13 @@ public class ImageStorageService {
                         + "imagem não removida: {}", urlOrKey);
                 return;
             }
+            providerName = target.get().name() != null ? target.get().name() : "unknown";
             target.get().deletePicture(urlOrKey);
+            outcome = "success";
         } catch (Exception e) {
             log.warn("Falha ao remover imagem {}: {}", urlOrKey, e.getMessage());
+        } finally {
+            recordProvider(sample, providerName, "image_delete", outcome);
         }
     }
 

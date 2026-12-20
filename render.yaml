@@ -21,6 +21,16 @@ services:
         value: "false"
       - key: REDIS_URL
         sync: false
+      # Observabilidade (Grafana Cloud, etapa 1): sem as tres envs a
+      # exportacao OTLP fica desligada e a aplicacao sobe igual.
+      # Endpoint/instance id em Connections > OTLP da stack; token de
+      # access policy com metrics:write. Ver docs/observability/.
+      - key: GRAFANA_CLOUD_OTLP_ENDPOINT
+        sync: false
+      - key: GRAFANA_CLOUD_INSTANCE_ID
+        sync: false
+      - key: GRAFANA_CLOUD_API_TOKEN
+        sync: false
       - key: COOKIE_SECURE
         value: "true"
       - key: COOKIE_SAMESITE

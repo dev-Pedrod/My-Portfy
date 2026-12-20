@@ -171,6 +171,18 @@ which only works where SMTP ports are open (e.g. locally). Neon free:
 after 5 idle minutes. Netlify free is credit-based (300 credits/month;
 a production deploy costs 15).
 
+## Observability (Grafana Cloud, optional)
+
+Backend metrics (RED per route template, JVM, Hikari pool, Redis
+cache, external providers, business counters) are collected with
+Actuator + Micrometer and pushed over OTLP to Grafana Cloud every
+60s — only when `GRAFANA_CLOUD_OTLP_ENDPOINT`,
+`GRAFANA_CLOUD_INSTANCE_ID` and `GRAFANA_CLOUD_API_TOKEN` are set.
+Without them the app runs exactly as before and nothing is exported;
+no metrics endpoint is exposed publicly. Dashboard JSON, alerts and
+the activation checklist live in
+[docs/observability](docs/observability/README.md).
+
 ## Providers (plug-and-play)
 
 Image storage and email delivery are **pluggable providers**: the

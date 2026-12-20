@@ -22,6 +22,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 
 import java.util.Comparator;
 import java.util.List;
@@ -52,6 +54,7 @@ public class EmailService {
      * EmailProvider. Ver docs/architecture.md.
      */
     private final List<EmailProvider> providers;
+    private final MeterRegistry meters;
     private final String urlConfirmAccount;
     private final String urlReactivateAccount;
     private final String urlResetPassword;
@@ -60,7 +63,9 @@ public class EmailService {
                             UserService userService,
                             ConfirmationTokenService tokenService,
                             List<EmailProvider> providers,
-                            AppProperties appProperties) {
+                            AppProperties appProperties,
+                            MeterRegistry meters) {
+        this.meters = meters;
         this.emailRepository = emailRepository;
         this.userService = userService;
         this.tokenService = tokenService;
@@ -198,10 +203,26 @@ public class EmailService {
      * prioridade (hoje Brevo > Resend > SMTP).
      */
     private void deliver(String from, String to, String subject, String html) throws Exception {
-        EmailProvider provider = activeProvider()
-                .orElseThrow(() -> new IllegalStateException(
-                        "Nenhum provedor de e-mail configurado"));
-        provider.send(new EmailMessage(from, to, subject, html));
+        // Métrica do provedor: nome fechado (brevo/resend/smtp/none),
+        // operação e desfecho — nunca destinatário nem conteúdo.
+        Timer.Sample sample = Timer.start(meters);
+        String providerName = "none";
+        String outcome = "failure";
+        try {
+            EmailProvider provider = activeProvider()
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Nenhum provedor de e-mail configurado"));
+            providerName = provider.name() != null ? provider.name() : "unknown";
+            provider.send(new EmailMessage(from, to, subject, html));
+            outcome = "success";
+        } finally {
+            sample.stop(Timer.builder("myportfy.provider.requests")
+                    .description("Chamadas a provedores externos por desfecho")
+                    .tag("provider", providerName)
+                    .tag("operation", "email_send")
+                    .tag("outcome", outcome)
+                    .register(meters));
+        }
     }
 
     private Optional<EmailProvider> activeProvider() {

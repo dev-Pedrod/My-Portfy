@@ -8,6 +8,7 @@ import com.myportfy.identity.application.RefreshTokenService;
 import com.myportfy.identity.application.TokenVersionRegistry;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.shared.infrastructure.config.AppProperties;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
@@ -42,6 +43,7 @@ public class SecurityConfig {
     private final RefreshRateLimiter rateLimiter;
     private final TokenVersionRegistry tokenVersions;
     private final String allowedOrigin;
+    private final MeterRegistry meters;
 
     public SecurityConfig(Environment environment,
                           @Lazy UserService userService, // circular dependency
@@ -49,7 +51,9 @@ public class SecurityConfig {
                           RefreshTokenService refreshTokens,
                           RefreshRateLimiter rateLimiter,
                           TokenVersionRegistry tokenVersions,
-                          AppProperties appProperties) {
+                          AppProperties appProperties,
+                          MeterRegistry meters) {
+        this.meters = meters;
         this.environment = environment;
         this.userService = userService;
         this.jwtUtil = jwtUtil;
@@ -61,6 +65,10 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_MATCHERS_GET = {
             "/health",
+            // Actuator mínimo: health sem detalhes e info vazia.
+            // Métricas saem por push OTLP, nunca por endpoint.
+            "/actuator/health",
+            "/actuator/info",
             "/users/confirm-account",
             "/emails/send-reactivate-user",
             "/users/reactivate-user",
@@ -138,7 +146,7 @@ public class SecurityConfig {
                 })
                 .addFilterBefore(new JWTAuthorizationFilter(jwtUtil, userService, tokenVersions),
                         UsernamePasswordAuthenticationFilter.class)
-                .addFilter(new JWTAuthenticationFilter(authenticationManager, jwtUtil, refreshTokens, userService, rateLimiter, tokenVersions));
+                .addFilter(new JWTAuthenticationFilter(authenticationManager, jwtUtil, refreshTokens, userService, rateLimiter, tokenVersions, meters));
 
         if (testProfile) {
             // O console do H2 usa frames.

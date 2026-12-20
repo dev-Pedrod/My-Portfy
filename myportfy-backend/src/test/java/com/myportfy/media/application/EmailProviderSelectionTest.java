@@ -53,7 +53,8 @@ class EmailProviderSelectionTest {
                 mock(UserService.class),
                 mock(ConfirmationTokenService.class),
                 List.of(providers),
-                new AppProperties("http://localhost:8080", "http://localhost:3000"));
+                new AppProperties("http://localhost:8080", "http://localhost:3000"),
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
     }
 
     private Email email() {

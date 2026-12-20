@@ -10,6 +10,8 @@ import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactor
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 
 import java.net.URI;
 import java.time.Duration;
@@ -40,10 +42,16 @@ public class DistributedCache {
     private final AtomicLong hits = new AtomicLong();
     private final AtomicLong misses = new AtomicLong();
     private final AtomicLong errors = new AtomicLong();
+    private final Timer getTimer;
+    private final Timer putTimer;
 
     @Autowired
-    public DistributedCache(CacheProperties properties, ObjectMapper mapper) {
+    public DistributedCache(CacheProperties properties, ObjectMapper mapper, MeterRegistry meters) {
         this.mapper = mapper;
+        // Latência da operação no Redis (só operation=get|put, sem
+        // chave: chave carrega id e explodiria a cardinalidade).
+        this.getTimer = operationTimer(meters, "get");
+        this.putTimer = operationTimer(meters, "put");
         this.redis = properties.enabled() ? connect(properties.redisUrl()) : null;
         if (this.redis == null) {
             log.info("Cache distribuído desativado (REDIS_URL vazia); leituras vão direto ao banco.");
@@ -54,6 +62,21 @@ public class DistributedCache {
     DistributedCache(StringRedisTemplate redis, ObjectMapper mapper) {
         this.redis = redis;
         this.mapper = mapper;
+        this.getTimer = null;
+        this.putTimer = null;
+    }
+
+    private static Timer operationTimer(MeterRegistry meters, String operation) {
+        return Timer.builder("myportfy.cache.operation")
+                .description("Latência das operações no cache distribuído")
+                .tag("operation", operation)
+                .register(meters);
+    }
+
+    private void record(Timer timer, long startNanos) {
+        if (timer != null) {
+            timer.record(System.nanoTime() - startNanos, java.util.concurrent.TimeUnit.NANOSECONDS);
+        }
     }
 
     public boolean enabled() {
@@ -90,6 +113,7 @@ public class DistributedCache {
 
     public <T> T getOrLoad(String key, Duration ttl, TypeReference<T> type, Supplier<T> loader) {
         if (redis != null) {
+            long start = System.nanoTime();
             try {
                 String json = redis.opsForValue().get(key);
                 if (json != null) {
@@ -99,6 +123,8 @@ public class DistributedCache {
                 misses.incrementAndGet();
             } catch (Exception e) {
                 onError("leitura", key, e);
+            } finally {
+                record(getTimer, start);
             }
         }
         T value = loader.get();
@@ -112,6 +138,7 @@ public class DistributedCache {
         if (redis == null) {
             return Optional.empty();
         }
+        long start = System.nanoTime();
         try {
             String json = redis.opsForValue().get(key);
             if (json == null) {
@@ -123,6 +150,8 @@ public class DistributedCache {
         } catch (Exception e) {
             onError("leitura", key, e);
             return Optional.empty();
+        } finally {
+            record(getTimer, start);
         }
     }
 
@@ -130,6 +159,7 @@ public class DistributedCache {
         if (redis == null) {
             return;
         }
+        long start = System.nanoTime();
         try {
             // Jitter de até 10% do TTL: chaves gravadas juntas não expiram juntas.
             long jitterMs = ThreadLocalRandom.current().nextLong(Math.max(1, ttl.toMillis() / 10));
@@ -137,6 +167,8 @@ public class DistributedCache {
                     ttl.plusMillis(jitterMs));
         } catch (Exception e) {
             onError("escrita", key, e);
+        } finally {
+            record(putTimer, start);
         }
     }
 
