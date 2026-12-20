@@ -23,6 +23,20 @@ public interface UserRepository extends JpaRepository<User, Long> {
     User findByUsernameIgnoreCase(String username);
     List<User> findByUsernameStartsWithIgnoreCase(String username);
 
+    /** Sugestões de @menção: projeção enxuta, 1 query, sem entidade. */
+    @Query("select new com.myportfy.identity.api.UserSuggestionDto(u.id, u.username, "
+            + "u.fullName, u.profilePictureURL) from _user u "
+            + "where u.disabledAt is null and (lower(u.username) like lower(concat(:q, '%')) "
+            + "or lower(u.fullName) like lower(concat('%', :q, '%'))) "
+            + "order by u.username")
+    List<com.myportfy.identity.api.UserSuggestionDto> findSuggestions(
+            @Param("q") String q, org.springframework.data.domain.Pageable pageable);
+
+    /** Ids dos @usernames mencionados, 1 query para todos. */
+    @Query("select u.id from _user u where u.disabledAt is null "
+            + "and lower(u.username) in :usernames")
+    List<Long> findIdsByUsernames(@Param("usernames") java.util.Collection<String> usernames);
+
     /**
      * Autores de uma página em 1 query, só com os campos públicos do DTO:
      * não carrega a entidade (nem roles) por autor nas listagens.

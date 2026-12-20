@@ -12,6 +12,8 @@ import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
 import { imageSrcSet } from "../../../../shared/lib/image-variants";
 import { ReactionButton } from "../ReactionButton";
 import { ProfileLink } from "../../../../shared/ui/ProfileLink";
+import { MentionTextarea } from "../../../../shared/mentions";
+import { LinkifiedText } from "../../../../shared/mentions/LinkifiedText";
 import * as Styled from "./styles";
 
 type Props = {
@@ -221,7 +223,11 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
             </Styled.Author>
             {comment.content && (
               <Styled.Body>
-                {comment.deleted ? "Este comentário foi removido." : comment.content}
+                {comment.deleted ? (
+                  "Este comentário foi removido."
+                ) : (
+                  <LinkifiedText value={comment.content} />
+                )}
               </Styled.Body>
             )}
             {!comment.deleted && comment.imageUrl && (
@@ -283,11 +289,12 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
                 void saveEdit(comment);
               }}
             >
-              <Styled.Textarea
+              <MentionTextarea
                 aria-label="Editar comentário"
                 value={editDraft}
                 maxLength={2000}
-                onChange={(event) => setEditDraft(event.target.value)}
+                providers={{ categories: [] }}
+                onValueChange={setEditDraft}
               />
               <Styled.Primary type="submit" disabled={busy || !editDraft.trim()}>
                 Salvar
@@ -301,12 +308,13 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
                 void submit(replyDraft, comment.id);
               }}
             >
-              <Styled.Textarea
+              <MentionTextarea
                 aria-label="Responder comentário"
-                placeholder="Escreva uma resposta..."
+                placeholder="Escreva uma resposta... Use @ para mencionar"
                 value={replyDraft}
                 maxLength={2000}
-                onChange={(event) => setReplyDraft(event.target.value)}
+                providers={{ categories: [] }}
+                onValueChange={setReplyDraft}
               />
               <Styled.Primary type="submit" disabled={busy || !replyDraft.trim()}>
                 Responder
@@ -367,12 +375,13 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
             void submit(draft, null);
           }}
         >
-          <Styled.Textarea
+          <MentionTextarea
             aria-label="Novo comentário"
-            placeholder="Escreva um comentário..."
+            placeholder="Escreva um comentário... Use @ para mencionar"
             value={draft}
             maxLength={2000}
-            onChange={(event) => setDraft(event.target.value)}
+            providers={{ categories: [] }}
+            onValueChange={setDraft}
           />
           <Styled.FileLabel>
             <FcAddImage aria-hidden="true" size={24} />

@@ -28,7 +28,12 @@
 - Categorias semeadas (Flyway V3): Geral, Tecnologia, Design,
   Carreira, Projetos, Comunidade. Post sem categoria válida cai em
   "Geral"; IDs inválidos são ignorados; edição sem categoria válida
-  mantém as atuais. Modal tem seletor de categoria (chips).
+  mantém as atuais. Categoria vem de #hashtag no texto: digitar `#`
+  sugere categorias existentes, várias hashtags vinculam várias
+  categorias, hashtag desconhecida é só texto e a conhecida renderiza
+  como link que filtra o feed (`/feed?category=Nome`). `@usuario`
+  sugere pessoas, renderiza link do portfólio e notifica a pessoa
+  mencionada em publicação e comentário (tipo MENTION).
 - Publicar exige e-mail confirmado: sem confirmar, 403 com
   `code: EMAIL_NOT_CONFIRMED`, sessão continua válida, front oferece
   reenvio. Nunca deslogar por isso.

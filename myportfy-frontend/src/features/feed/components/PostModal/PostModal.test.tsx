@@ -52,7 +52,7 @@ describe("PostModal - categoria", () => {
     vi.mocked(createPost).mockResolvedValue({ status: 201, data: 1 } as never);
   });
 
-  it("renderiza opcoes, pre-seleciona Geral e envia categoriesId escolhido", async () => {
+  it("sugere categoria ao digitar # e publica com a hashtag", async () => {
     vi.mocked(getCategories).mockResolvedValue([
       { id: 1, name: "Geral" },
       { id: 2, name: "Tecnologia" },
@@ -60,18 +60,20 @@ describe("PostModal - categoria", () => {
 
     renderModal();
 
-    const geral = await screen.findByRole("button", { name: "Geral" });
-    expect(geral).toHaveAttribute("aria-pressed", "true");
-
-    await userEvent.click(screen.getByRole("button", { name: "Tecnologia" }));
     await userEvent.type(
-      screen.getByLabelText(/conteúdo da publicação/i),
-      "Post de teste",
+      await screen.findByLabelText(/conteúdo da publicação/i),
+      "Post de teste #Tec",
+    );
+    await userEvent.click(
+      await screen.findByRole("option", { name: /#Tecnologia/ }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Publicar" }));
 
     expect(createPost).toHaveBeenCalledWith(
-      expect.objectContaining({ content: "rich:v1:Post de teste", categoriesId: [2] }),
+      expect.objectContaining({
+        content: expect.stringContaining("#Tecnologia"),
+        categoriesId: [],
+      }),
     );
   });
 
@@ -81,7 +83,7 @@ describe("PostModal - categoria", () => {
     renderModal();
 
     await userEvent.type(
-      screen.getByLabelText(/conteúdo da publicação/i),
+      await screen.findByLabelText(/conteúdo da publicação/i),
       "Sem categoria",
     );
     await userEvent.click(screen.getByRole("button", { name: "Publicar" }));
@@ -116,7 +118,7 @@ describe("PostModal - e-mail nao confirmado (#50)", () => {
     renderModal();
 
     await userEvent.type(
-      screen.getByLabelText(/conteúdo da publicação/i),
+      await screen.findByLabelText(/conteúdo da publicação/i),
       "Meu primeiro post",
     );
     await userEvent.click(screen.getByRole("button", { name: "Publicar" }));
@@ -150,7 +152,7 @@ describe("PostModal - e-mail nao confirmado (#50)", () => {
     renderModal();
 
     await userEvent.type(
-      screen.getByLabelText(/conteúdo da publicação/i),
+      await screen.findByLabelText(/conteúdo da publicação/i),
       "Post",
     );
     await userEvent.click(screen.getByRole("button", { name: "Publicar" }));
@@ -178,7 +180,7 @@ describe("PostModal - e-mail nao confirmado (#50)", () => {
     renderModal();
 
     await userEvent.type(
-      screen.getByLabelText(/conteúdo da publicação/i),
+      await screen.findByLabelText(/conteúdo da publicação/i),
       "Post",
     );
     await userEvent.click(screen.getByRole("button", { name: "Publicar" }));
@@ -214,9 +216,8 @@ describe("PostModal - imagem", () => {
   });
 
   async function fillAndAttachImage(container: HTMLElement) {
-    await screen.findByRole("button", { name: "Tecnologia" });
     await userEvent.type(
-      screen.getByLabelText(/conteúdo da publicação/i),
+      await screen.findByLabelText(/conteúdo da publicação/i),
       "Post com imagem",
     );
     const input = document.body.querySelector<HTMLInputElement>('input[type="file"]'); // modal em portal
@@ -312,10 +313,10 @@ describe("PostModal - edição (portal)", () => {
     expect(document.body.contains(dialog)).toBe(true);
     expect(screen.getByText("Editar publicação")).toBeInTheDocument();
     expect(
-      await screen.findByRole("button", { name: "Tecnologia" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      screen.queryByRole("button", { name: "Tecnologia" }),
+    ).not.toBeInTheDocument();
 
-    const content = screen.getByLabelText(/conteúdo da publicação/i);
+    const content = await screen.findByLabelText(/conteúdo da publicação/i);
     await userEvent.clear(content);
     await userEvent.type(content, "Conteúdo editado");
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
@@ -324,7 +325,7 @@ describe("PostModal - edição (portal)", () => {
       7,
       expect.objectContaining({
         content: expect.stringContaining("Conteúdo editado"),
-        categoriesId: [2],
+        categoriesId: [],
       }),
     );
     expect(toggle).toHaveBeenCalled();

@@ -49,6 +49,7 @@ public class NotificationEmailJob {
      : actor+" reagiu à sua publicação.";
    case COMMENT_REPLY -> actor+" respondeu seu comentário.";
    case POST_COMMENT -> actor+" comentou na sua publicação.";
+   case MENTION -> actor+" mencionou você numa publicação.";
   };
  }
 }

@@ -255,7 +255,10 @@ export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
                     }
               }
             >
-              <RichText value={props.content} />
+              <RichText
+                value={props.content}
+                categories={props.categories?.map((c) => c.name)}
+              />
             </div>
             {richTextPlainText(props.content).length > 99 && (
               <Styled.ShowMore

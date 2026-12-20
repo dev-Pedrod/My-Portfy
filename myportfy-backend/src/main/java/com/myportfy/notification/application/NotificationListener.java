@@ -5,6 +5,7 @@ import com.myportfy.notification.domain.Notification;
 import com.myportfy.notification.domain.NotificationType;
 import com.myportfy.engagement.domain.PostCommentedEvent;
 import com.myportfy.engagement.domain.PostReactedEvent;
+import com.myportfy.engagement.domain.UserMentionedEvent;
 import com.myportfy.identity.infrastructure.UserRepository;
 import com.myportfy.notification.infrastructure.NotificationRepository;
 import com.myportfy.shared.infrastructure.cache.DistributedCache;
@@ -36,6 +37,15 @@ public class NotificationListener {
   for(Long recipient:recipients){
    NotificationType type=recipient.equals(e.parentAuthorId())&&e.parentAuthorId()!=null?NotificationType.COMMENT_REPLY:NotificationType.POST_COMMENT;
    create(recipient,e.actorId(),type,e.postId(),e.commentId(),type+":"+e.postId()+":"+e.commentId());
+  }
+ }
+ @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT)
+ @Transactional(propagation=Propagation.REQUIRES_NEW)
+ public void onMentioned(UserMentionedEvent e){
+  for(Long recipient:e.mentionedUserIds()){
+   if(recipient.equals(e.actorId())) continue;
+   create(recipient,e.actorId(),NotificationType.MENTION,e.postId(),e.commentId(),
+    "MENTION:"+e.postId()+":"+(e.commentId()==null?"post":e.commentId())+":"+recipient);
   }
  }
  private void create(Long recipientId,Long actorId,NotificationType type,Long postId,Long commentId,String groupKey){

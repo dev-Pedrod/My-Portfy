@@ -1,6 +1,7 @@
 import styled from "styled-components";
 
 import { richTextToHtml } from "./rich-text";
+import { linkifyHtml } from "../mentions/LinkifiedText";
 
 const Container = styled.div`
   overflow-wrap: anywhere;
@@ -15,22 +16,29 @@ const Container = styled.div`
     opacity: 0.9;
   }
   a { color: #0e7a4f; text-decoration: underline; }
+  a.tag-link { font-weight: 700; text-decoration: none; }
+  a.tag-link:hover { text-decoration: underline; }
 `;
 
 /** Renderiza texto rico salvo (ou texto puro legado) já sanitizado. */
 export function RichText({
   value,
   className,
+  categories,
 }: {
   value: string | null | undefined;
   className?: string;
+  /** Categorias do post: #hashtag conhecida vira link de filtro. */
+  categories?: string[];
 }) {
   if (!value) return null;
   return (
     <Container
       className={className}
       // HTML passa pela whitelist de sanitizeRichHtml antes de chegar aqui.
-      dangerouslySetInnerHTML={{ __html: richTextToHtml(value) }}
+      dangerouslySetInnerHTML={{
+        __html: linkifyHtml(richTextToHtml(value), categories ?? []),
+      }}
     />
   );
 }

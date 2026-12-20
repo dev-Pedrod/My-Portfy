@@ -14,10 +14,10 @@ import { getAllPosts } from "../api/posts";
  * última página; buscar mantém a lista anterior enquanto a API
  * confirma (o filtro client-side responde na hora).
  */
-export function useFeed(search: string) {
+export function useFeed(search: string, category?: string) {
   return useQuery({
-    queryKey: queryKeys.feed(search),
-    queryFn: () => getAllPosts({ search }),
+    queryKey: [...queryKeys.feed(search), category ?? ""],
+    queryFn: () => getAllPosts({ search, category }),
     staleTime: 30_000,
     placeholderData: keepPreviousData,
   });

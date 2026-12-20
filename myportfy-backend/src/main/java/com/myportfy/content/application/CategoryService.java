@@ -118,6 +118,22 @@ public class CategoryService {
         return categoryRepository.findAllById(categoriesIds);
     }
 
+    /**
+     * Hashtags do texto -> categorias existentes (1 query; a lista é
+     * pequena). Hashtag sem categoria correspondente é só texto.
+     */
+    @Transactional(readOnly = true)
+    public List<Category> resolveHashtags(java.util.Set<String> hashtags) {
+        if (hashtags == null || hashtags.isEmpty()) return List.of();
+        java.util.Set<String> wanted = hashtags.stream()
+                .map(com.myportfy.shared.mentions.TextTags::normalize)
+                .collect(java.util.stream.Collectors.toSet());
+        return categoryRepository.findAll().stream()
+                .filter(category -> wanted.contains(
+                        com.myportfy.shared.mentions.TextTags.normalize(category.getName())))
+                .toList();
+    }
+
     public static final String BASE_CATEGORY_NAME = "Geral";
 
     @Transactional

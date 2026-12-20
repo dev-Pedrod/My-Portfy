@@ -11,6 +11,8 @@ export type GetPostsParams = {
   search?: string;
   /** Categoria real do back-end, quando conhecida. */
   categoryId?: number;
+  /** Nome da categoria (link de #hashtag). */
+  category?: string;
   /** Cursor da próxima página (nextCursor da resposta anterior). */
   cursor?: string;
   size?: number;
@@ -29,6 +31,7 @@ export async function getAllPosts(params: GetPostsParams = {}) {
       ...(params.categoryId !== undefined
         ? { categoryId: params.categoryId }
         : {}),
+      ...(params.category ? { category: params.category } : {}),
       ...(params.cursor ? { cursor: params.cursor } : {}),
       ...(params.size !== undefined ? { size: params.size } : {}),
     },
