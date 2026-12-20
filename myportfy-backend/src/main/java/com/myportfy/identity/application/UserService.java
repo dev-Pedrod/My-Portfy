@@ -153,6 +153,14 @@ public class UserService implements org.springframework.security.core.userdetail
      * cacheada, que nunca era chamada.
      */
     @Transactional(readOnly = true)
+    public java.util.List<com.myportfy.identity.api.UserSuggestionDto> suggestions(String q) {
+        String term = q == null ? "" : q.trim().replace("%", "").replace("_", "");
+        // Termo vazio (só "@") sugere as primeiras pessoas, limite 8.
+        return userRepository.findSuggestions(term,
+                org.springframework.data.domain.PageRequest.of(0, 8));
+    }
+
+    @Transactional(readOnly = true)
     public java.util.Map<Long, UserGetDto> authorProjections(
             java.util.Collection<Long> userIds) {
         if (userIds == null || userIds.isEmpty()) {
@@ -219,8 +227,9 @@ public class UserService implements org.springframework.security.core.userdetail
     }
 
     @Transactional(readOnly = true)
-    @Transactional(readOnly = true)
     public List<UserGetDto> findDtoByName(String name) { return findByName(name).stream().map(UserMapper::toDto).toList(); }
+
+    @Transactional(readOnly = true)
     public List<User> findByName(String name) {
         log.info("Fetching users by name: {}", name);
         List<User> users = userRepository.findByFullNameStartsWithIgnoreCase(name);
@@ -232,8 +241,9 @@ public class UserService implements org.springframework.security.core.userdetail
     }
 
     @Transactional(readOnly = true)
-    @Transactional(readOnly = true)
     public UserGetDto findDtoByEmailIgnoreCase(String email) { return UserMapper.toDto(findByEmailIgnoreCase(email)); }
+
+    @Transactional(readOnly = true)
     public User findByEmailIgnoreCase(String email) {
         log.info("Fetching users by email: {}", email);
         User user = userRepository.findByEmailIgnoreCase(email);
@@ -246,6 +256,7 @@ public class UserService implements org.springframework.security.core.userdetail
 
     @Transactional(readOnly = true)
     public List<UserGetDto> findDtoByUsername(String username) { return findByUsername(username).stream().map(UserMapper::toDto).toList(); }
+
     @Transactional(readOnly = true)
     public List<User> findByUsername(String username) {
         log.info("Fetching users by username: {}", username);

@@ -24,6 +24,10 @@ import com.myportfy.identity.application.UserService;
 import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.shared.richtext.RichTextSanitizer;
+import com.myportfy.shared.mentions.TextTags;
+import com.myportfy.identity.application.MentionResolver;
+import com.myportfy.engagement.domain.UserMentionedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import com.myportfy.shared.domain.EmailNotConfirmedException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import com.myportfy.shared.application.FillNullProperty;
@@ -62,8 +66,12 @@ public class PostService {
     private final CurrentUserProvider currentUser;
     private final DistributedCache cache;
     private final FeedQueryRepository feedQuery;
+    private final MentionResolver mentions;
+    private final ApplicationEventPublisher events;
 
-    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository, UserService userService, CategoryService categoryService, ImageStorageService imageStorageService, CurrentUserProvider currentUser, DistributedCache cache, FeedQueryRepository feedQuery) {
+    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository, UserService userService, CategoryService categoryService, ImageStorageService imageStorageService, CurrentUserProvider currentUser, DistributedCache cache, FeedQueryRepository feedQuery, MentionResolver mentions, ApplicationEventPublisher events) {
+        this.mentions = mentions;
+        this.events = events;
         this.feedQuery = feedQuery;
         this.cache = cache;
         this.currentUser = currentUser;
@@ -270,7 +278,6 @@ public class PostService {
 
     @Transactional
     public void create(Post object, Set<Long> categoriesId) {
-        addCategoriesToPost(object, categoriesId, true);
 
         User author = userService.findById(currentUser.id());
         if (!Boolean.TRUE.equals(author.getIsEmailEnabled())) {
@@ -280,11 +287,13 @@ public class PostService {
             throw new EmailNotConfirmedException(CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
         clearProps(object);
+        addCategoriesToPost(object, categoriesId, true);
 
         object.setCreatedAt(now());
         object.setAuthor(author);
         object.setId(null);
         postRepository.saveAndFlush(object);
+        notifyMentions(object, null, author.getId());
         cache.evictByPrefix("content:feed:public:");
         cache.evictByPrefix("portfolio:public:");
         log.info("New post by {} created. id: {}", author.getUsername(), object.getId());
@@ -322,6 +331,7 @@ public class PostService {
         updateObject.setUpdatedAt(now());
         log.info("Post {} updated by {}", updateObject.getId(), user.getUsername());
         Post saved = postRepository.save(updateObject);
+        notifyMentions(saved, null, user.getId());
         cache.evictByPrefix("content:feed:public:");
         cache.evictByPrefix("portfolio:public:");
         // DTO montado na transacao: devolver a entidade serializava
@@ -483,7 +493,25 @@ public class PostService {
      * na criacao usa a categoria base ("Geral", criada se nao existir) para
      * nunca bloquear o post; na edicao deixa vazio para manter as atuais.
      */
+    private void notifyMentions(Post post, Long commentId, Long actorId) {
+        List<Long> mentioned = mentions.mentionedIds(
+                RichTextSanitizer.plainText(post.getContent()), actorId);
+        if (!mentioned.isEmpty()) {
+            events.publishEvent(new UserMentionedEvent(
+                    post.getId(), commentId, actorId, mentioned));
+        }
+    }
+
     private void addCategoriesToPost(Post object, Set<Long> categoriesId, boolean fallbackToBase) {
+        // Hashtags existentes mandam: #Tecnologia vincula a categoria e
+        // dispensa seleção manual. Sem hashtag válida, vale o fluxo antigo.
+        List<Category> fromHashtags = categoryService.resolveHashtags(
+                TextTags.hashtags(RichTextSanitizer.plainText(object.getContent())));
+        if (!fromHashtags.isEmpty()) {
+            object.getCategories().clear();
+            object.getCategories().addAll(fromHashtags);
+            return;
+        }
         Set<Long> ids = categoriesId == null ? Set.of() : categoriesId;
         List<Category> categories = ids.isEmpty()
                 ? List.of()

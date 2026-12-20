@@ -114,7 +114,6 @@ public class FeedQueryRepository {
         return new ArrayList<>(byId.values());
     }
 
-
     /** Detalhe em 1 query de projecao, sem entidade/proxy fora da transacao. */
     @SuppressWarnings("unchecked")
     public Optional<PostGetDto> detail(long postId, long me) {

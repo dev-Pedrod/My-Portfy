@@ -79,7 +79,6 @@ public class EmailService {
     }
 
     @Transactional(readOnly = true)
-    @Transactional(readOnly = true)
     public EmailDto findDtoById(Long id) { return EmailMapper.toDto(findById(id)); }
 
     @Transactional(readOnly = true)
