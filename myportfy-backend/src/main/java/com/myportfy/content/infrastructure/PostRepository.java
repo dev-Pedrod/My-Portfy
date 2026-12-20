@@ -12,8 +12,6 @@ import java.util.List;
 
 @Repository
 public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificationExecutor<Post> {
-    List<Post> findByTitleContainingIgnoreCase(String title);
-    List<Post> findByContentContainingIgnoreCase(String content);
 
     @Query("SELECT obj FROM _post obj WHERE obj.author.id = ?1")
     List<Post> findByAuthor(Long authorId);

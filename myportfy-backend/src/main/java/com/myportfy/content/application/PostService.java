@@ -368,6 +368,7 @@ public class PostService {
                 .sorted(java.util.Comparator.comparing(
                         com.myportfy.shared.domain.DomainEntity::getCreatedAt,
                         java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())).reversed())
+                .limit(50)
                 .toList();
         return toDtos(mine);
     }
@@ -389,39 +390,6 @@ public class PostService {
         return posts.stream()
                 .map(post -> PostMapper.toDto(post, authors.get(authorId(post))))
                 .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public List<PostGetDto> findByTitle(String title) {
-        List<Post> object = postRepository.findByTitleContainingIgnoreCase(title);
-        log.info("Fetching post by title: {}", title);
-        if (object.isEmpty()) {
-            log.error("Post with title: {} not found", title);
-            throw new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE);
-        }
-        return toDtos(object);
-    }
-
-    @Transactional(readOnly = true)
-    public List<PostGetDto> findByAuthor(Long idAuthor) {
-        List<Post> object = postRepository.findByAuthor(idAuthor);
-        log.info("Fetching post by author id: {}", idAuthor);
-        if (object.isEmpty()) {
-            log.error("Post with author id: {} not found", idAuthor);
-            throw new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE);
-        }
-        return toDtos(object);
-    }
-
-    @Transactional(readOnly = true)
-    public List<PostGetDto> findByContent(String content) {
-        List<Post> object = postRepository.findByContentContainingIgnoreCase(content);
-        log.info("Fetching post by content: {}", content);
-        if (object.isEmpty()) {
-            log.error("Post with content: {} not found", content);
-            throw new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE);
-        }
-        return toDtos(object);
     }
 
     @Transactional

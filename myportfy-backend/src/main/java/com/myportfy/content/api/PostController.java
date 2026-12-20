@@ -104,21 +104,6 @@ public class PostController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/by-title/{title}")
-    public ResponseEntity<List<PostGetDto>> getByTitle(@PathVariable String title) {
-        return ResponseEntity.ok(postService.findByTitle(title));
-    }
-
-    @GetMapping("/by-author/{idAuthor}")
-    public ResponseEntity<List<PostGetDto>> getByAuthor(@PathVariable Long idAuthor) {
-        return ResponseEntity.ok(postService.findByAuthor(idAuthor));
-    }
-
-    @GetMapping("/by-content/{content}")
-    public ResponseEntity<List<PostGetDto>> getByContent(@PathVariable String content) {
-        return ResponseEntity.ok(postService.findByContent(content));
-    }
-
     @DeleteMapping("/delete-image/{id}")
     public ResponseEntity<Void> deleteImage(@PathVariable Long id) {
         postService.deleteImage(postService.findById(id), currentUser.id());
