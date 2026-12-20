@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -47,6 +48,17 @@ class ControllerExceptionHandlerTest {
         assertThat(response.getBody().getMessage())
                 .isEqualTo("Você não tem permissão para realizar esta ação.");
         assertThat(response.getBody().getPath()).isEqualTo("/posts/1");
+    }
+
+    @Test
+    void poolEsgotadoRetorna503RapidoComRetryAfter() {
+        var response = handler.databaseUnavailable(
+                new CannotCreateTransactionException("pool exhausted"), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(response.getHeaders().getFirst("Retry-After")).isEqualTo("5");
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getCode()).isEqualTo("DATABASE_UNAVAILABLE");
     }
 
     @Test
