@@ -5,7 +5,6 @@ import {
   applyTemplatePreset,
   getMyPortfolio,
   getPortfolioByUsername,
-  getTemplateById,
   saveMyPortfolio,
   saveNavbar,
   type TemplatePreset,
@@ -61,16 +60,6 @@ export function useApplyTemplatePreset() {
         );
       }
     },
-  });
-}
-
-/** Template legado por id; sem id, nenhuma chamada é feita. */
-export function useTemplateById(id: string | undefined) {
-  return useQuery({
-    queryKey: ["portfolio", "template", id],
-    queryFn: () => getTemplateById(id as string),
-    enabled: Boolean(id),
-    staleTime: 5 * 60_000,
   });
 }
 

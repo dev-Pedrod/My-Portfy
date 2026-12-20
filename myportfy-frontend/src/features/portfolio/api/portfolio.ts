@@ -3,7 +3,7 @@ import {
   IMAGE_PRESETS,
   compressImage,
 } from "../../../shared/lib/image-compression";
-import type { Navbar, Portfolio, PortfolioSection, Template } from "../types";
+import type { Navbar, Portfolio, PortfolioSection } from "../types";
 
 /** Portfólio do usuário logado; o back cria o padrão se ainda não existir. */
 export async function getMyPortfolio(): Promise<Portfolio> {
@@ -82,12 +82,6 @@ export async function getPortfolioByUsername(
   const response = await api.get<Portfolio>(
     `/templates/by-username/${encodeURIComponent(username)}`,
   );
-  return response.data;
-}
-
-/** Template legado por id numérico (GET /templates/:id). */
-export async function getTemplateById(id: string) {
-  const response = await api.get<Template>(`/templates/${id}`);
   return response.data;
 }
 

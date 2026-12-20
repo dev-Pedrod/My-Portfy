@@ -351,6 +351,28 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void postTemplatesLegadoNaoSobrescrevePortfolioAlheio() throws Exception {
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(portfolioJson("Maria Dev")))
+                .andExpect(status().isOk());
+
+        // Endpoint legado removido: postar entidade com id da vítima
+        // não pode fazer merge nem trocar o dono/seções dela.
+        mockMvc.perform(post("/templates").cookie(otherUser.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":1,\"displayName\":\"Invadido\",\"sections\":[]}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/templates/1").cookie(otherUser.cookie()))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/templates/by-username/maria"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("Maria Dev"))
+                .andExpect(jsonPath("$.sections", hasSize(4)));
+    }
+
+    @Test
     void blocosInternosEPresetProprioRoundTrip() throws Exception {
         String json = """
                 {"displayName":"Maria","sections":[

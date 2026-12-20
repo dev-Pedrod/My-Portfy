@@ -1,8 +1,6 @@
-import { useEffect, useState, type ChangeEvent } from "react";
-import { useParams } from "react-router-dom";
+import { useState, type ChangeEvent } from "react";
 
-import { useTemplateById } from "../../hooks/usePortfolio";
-import type { Navbar, Template } from "../../types";
+import type { Navbar } from "../../types";
 import { NavbarEdit } from "./edit";
 import * as Styled from "./styles";
 
@@ -34,20 +32,8 @@ const defaultNavbar: Navbar = {
 };
 
 export const PNavbar = ({ toggle, editActive }: PNavbarProps) => {
-  const { id } = useParams();
   const [showConfigs, setShowConfigs] = useState(false);
   const [props, setProps] = useState<Navbar>(defaultNavbar);
-
-  // A API atual só resolve o template pelo id numérico
-  // (GET /templates/:id). Na rota pública /:username não há id,
-  // então nenhum endpoint é chamado e o template padrão é exibido.
-  const { data: template } = useTemplateById(id);
-
-  useEffect(() => {
-    if (template?.navbar) {
-      setProps(template.navbar);
-    }
-  }, [template]);
 
   const toggleConfigs = () => setShowConfigs((value) => !value);
 

@@ -66,34 +66,6 @@ public class TemplateService {
         this.userRepository = userRepository;
     }
 
-
-
-    /** GET /templates/{id} legado: DTO montado dentro da transacao,
-     *  nunca a entidade (owner/sections LAZY sem sessao na serializacao). */
-    @Transactional
-    public PortfolioDto getDtoById(Long id) {
-        Template template = findById(id);
-        User owner = userService.findById(template.getOwner().getId());
-        return toDto(loadForRead(owner));
-    }
-
-    @Transactional(readOnly = true)
-    public Template findById(Long id) {
-        return templateRepository.findById(id)
-                .orElseThrow(() -> new ObjectNotFoundException("Portfólio não encontrado."));
-    }
-
-    @Transactional
-    public boolean create(Template object) {
-        object.setOwner(userService.findById(currentUser.id()));
-        templateRepository.save(object);
-        return true;
-    }
-
-
-
-
-
     @Transactional
     public void saveNavbar(NavbarDto navbar) {
         Template template = getOrCreateTemplate(currentUser());
