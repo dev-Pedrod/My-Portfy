@@ -8,9 +8,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import software.amazon.awssdk.awscore.exception.AwsServiceException;
 import software.amazon.awssdk.core.exception.SdkClientException;
 
@@ -21,6 +23,8 @@ import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 import static org.springframework.http.HttpStatus.CONFLICT;
 import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
+import static org.springframework.http.HttpStatus.METHOD_NOT_ALLOWED;
+import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY;
 
 /**
@@ -88,6 +92,24 @@ public class ControllerExceptionHandler {
             message = "Hmm... não esperávamos por este erro";
         }
         return build(CONFLICT, "DATA_INTEGRITY", message, request);
+    }
+
+    /**
+     * Rota inexistente (ex.: endpoint legado removido) e método não
+     * suportado são erro do cliente: sem estes handlers, o genérico
+     * abaixo transformava os dois em 500.
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Response> notFound(NoResourceFoundException e,
+                                             HttpServletRequest request) {
+        return build(NOT_FOUND, "NOT_FOUND", "Recurso não encontrado.", request);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<Response> methodNotAllowed(
+            HttpRequestMethodNotSupportedException e, HttpServletRequest request) {
+        return build(METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED",
+                "Método não permitido para este recurso.", request);
     }
 
     /** Último recurso: mesmo formato, sem vazar detalhe interno. */
