@@ -12,6 +12,10 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import {
   FaArrowDown,
   FaArrowLeft,
+  FaAlignCenter,
+  FaAlignJustify,
+  FaAlignLeft,
+  FaAlignRight,
   FaArrowUp,
   FaBolt,
   FaCheck,
@@ -86,6 +90,7 @@ import {
   normalizeSocialUrl,
   socialNetwork,
 } from "../../social";
+import { InlineEditableText } from "../../components/InlineEditableText";
 import * as Styled from "./styles";
 
 type GenericTemplateProps = {
@@ -691,6 +696,64 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const headingFont = theme.headingFont;
   const bodyFont = theme.bodyFont;
 
+  const renderAlignmentToolbar = (section: PortfolioSection, index: number) =>
+    editing ? (
+      <Styled.AlignmentBar
+        role="group"
+        aria-label={`Alinhamento do texto da seção ${SECTION_LABELS[section.type]}`}
+      >
+        <span>Alinhamento</span>
+        <button
+          type="button"
+          aria-pressed={!section.textAlignment}
+          onClick={() => patchSection(index, { textAlignment: null })}
+        >
+          Padrão
+        </button>
+        {(
+          [
+            ["left", "À esquerda", FaAlignLeft],
+            ["center", "Centralizado", FaAlignCenter],
+            ["right", "À direita", FaAlignRight],
+            ["justify", "Justificado", FaAlignJustify],
+          ] as const
+        ).map(([value, label, Icon]) => (
+          <button
+            key={value}
+            type="button"
+            aria-label={`Alinhar texto da seção ${SECTION_LABELS[section.type]}: ${label.toLowerCase()}`}
+            aria-pressed={section.textAlignment === value}
+            title={label}
+            onClick={() => patchSection(index, { textAlignment: value })}
+          >
+            <Icon aria-hidden="true" />
+            <span>{label}</span>
+          </button>
+        ))}
+      </Styled.AlignmentBar>
+    ) : null;
+
+  const renderSectionTitle = (
+    section: PortfolioSection,
+    index: number,
+    fallback: string,
+  ) =>
+    editing ? (
+      <InlineEditableText
+        value={section.title}
+        fallback={fallback}
+        label={`Título da seção ${SECTION_LABELS[section.type]}`}
+        maxLength={120}
+        onCommit={(title) => patchSection(index, { title })}
+      />
+    ) : (
+      section.title?.trim() || fallback
+    );
+
+  const sectionAlignmentProps = (section: PortfolioSection) => ({
+    "data-text-alignment": section.textAlignment ?? undefined,
+  });
+
   const itemKey = (sectionIndex: number, itemIndex: number) =>
     `${sectionIndex}:${itemIndex}`;
 
@@ -1066,7 +1129,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     const style = itemStyleVars(section);
     if (layout === "chips") {
       return (
-        <Styled.SkillsList style={style}>
+        <Styled.SkillsList className="pf-align-flex" style={style}>
           {section.items.map((item, itemIndex) => (
             <li key={itemIndex} {...itemDropProps(section, sectionIndex, itemIndex)}>
               {item.title}
@@ -1112,7 +1175,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     if (links.length === 0) return null;
     const showText = section.socialDisplay === "icon-text";
     return (
-      <Styled.SocialList aria-label="Redes sociais">
+      <Styled.SocialList className="pf-align-flex" aria-label="Redes sociais">
         {section.items.map((item, itemIndex) => {
           const network = socialNetwork(item.icon);
           const href = normalizeSocialUrl(item.icon, item.linkUrl);
@@ -1209,11 +1272,21 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         // vai para o <img>: cai na ilustração padrão (#53).
         const photoUrl = safeHttpUrl(portfolio.photoUrl);
         return (
-          <Styled.PortfolioSection key={key} id={anchorId} className="pf-hero">
+          <Styled.PortfolioSection key={key} id={anchorId} className="pf-hero" {...sectionAlignmentProps(section)}>
             <Styled.HeroGrid className="pf-hero-grid">
               <div>
                 <Styled.HeroTitle>
-                  {portfolio.headline ?? portfolio.displayName}
+                  {editing ? (
+                    <InlineEditableText
+                      value={portfolio.headline}
+                      fallback={portfolio.displayName ?? "Meu portfólio"}
+                      label="Título principal"
+                      maxLength={PORTFOLIO_LIMITS.headline}
+                      onCommit={(headline) => update({ headline })}
+                    />
+                  ) : (
+                    portfolio.headline ?? portfolio.displayName
+                  )}
                 </Styled.HeroTitle>
                 <Styled.HeroText>{portfolio.bio}</Styled.HeroText>
                 {(hasVisibleSection("PROJECTS") ||
@@ -1238,6 +1311,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                     )}
                   </Styled.HeroActions>
                 )}
+                {renderAlignmentToolbar(section, index)}
               </div>
               <Styled.HeroArt className="pf-hero-art">
                 <img
@@ -1259,39 +1333,36 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       case "ABOUT":
       case "CUSTOM":
         return (
-          <Styled.PortfolioSection key={key} id={anchorId}>
+          <Styled.PortfolioSection key={key} id={anchorId} {...sectionAlignmentProps(section)}>
+            <Styled.SectionHeading>
+              {renderSectionTitle(
+                section,
+                index,
+                section.type === "ABOUT" ? "Sobre mim" : "Nova seção",
+              )}
+            </Styled.SectionHeading>
             {editing ? (
-              <>
-                <Styled.CustomSectionInput
-                  aria-label="Título da seção"
-                  value={section.title ?? ""}
-                  onChange={(event) =>
-                    patchSection(index, { title: event.target.value })
-                  }
-                />
-                <Styled.CustomSectionText
-                  aria-label="Texto da seção"
-                  rows={3}
-                  value={section.text ?? ""}
-                  onChange={(event) =>
-                    patchSection(index, { text: event.target.value })
-                  }
-                />
-              </>
+              <Styled.CustomSectionText
+                aria-label="Texto da seção"
+                rows={3}
+                value={section.text ?? ""}
+                onChange={(event) =>
+                  patchSection(index, { text: event.target.value })
+                }
+              />
             ) : (
-              <>
-                <Styled.SectionHeading>{section.title}</Styled.SectionHeading>
-                <Styled.SectionLead>{section.text}</Styled.SectionLead>
-              </>
+              <Styled.SectionLead>{section.text}</Styled.SectionLead>
             )}
+            {renderAlignmentToolbar(section, index)}
           </Styled.PortfolioSection>
         );
       case "PROJECTS":
         return (
-          <Styled.PortfolioSection key={key} id={anchorId}>
+          <Styled.PortfolioSection key={key} id={anchorId} {...sectionAlignmentProps(section)}>
             <Styled.SectionHeading>
-              {section.title ?? "Projetos em destaque"}
+              {renderSectionTitle(section, index, "Projetos em destaque")}
             </Styled.SectionHeading>
+            {renderAlignmentToolbar(section, index)}
             {defaultLayout(section) !== "cards" ? (
               renderItems(section, index)
             ) : (
@@ -1351,30 +1422,33 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         );
       case "SKILLS":
         return (
-          <Styled.PortfolioSection key={key} id={anchorId}>
+          <Styled.PortfolioSection key={key} id={anchorId} {...sectionAlignmentProps(section)}>
             <Styled.SectionHeading>
-              {section.title ?? "Habilidades"}
+              {renderSectionTitle(section, index, "Habilidades")}
             </Styled.SectionHeading>
+            {renderAlignmentToolbar(section, index)}
             {renderItems(section, index)}
             {renderItemsToolbar(section, index)}
           </Styled.PortfolioSection>
         );
       case "EXPERIENCE":
         return (
-          <Styled.PortfolioSection key={key} id={anchorId}>
+          <Styled.PortfolioSection key={key} id={anchorId} {...sectionAlignmentProps(section)}>
             <Styled.SectionHeading>
-              {section.title ?? "Experiência"}
+              {renderSectionTitle(section, index, "Experiência")}
             </Styled.SectionHeading>
+            {renderAlignmentToolbar(section, index)}
             {renderItems(section, index)}
             {renderItemsToolbar(section, index)}
           </Styled.PortfolioSection>
         );
       case "POSTS":
         return (
-          <Styled.PortfolioSection key={key} id={anchorId}>
+          <Styled.PortfolioSection key={key} id={anchorId} {...sectionAlignmentProps(section)}>
             <Styled.SectionHeading>
-              {section.title ?? "Publicações"}
+              {renderSectionTitle(section, index, "Publicações")}
             </Styled.SectionHeading>
+            {renderAlignmentToolbar(section, index)}
             {section.items.length === 0 && !editing && (
               <Styled.SectionLead>
                 Nenhuma publicação destacada ainda.
@@ -1486,32 +1560,24 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         );
       case "CONTACT":
         return (
-          <Styled.PortfolioSection key={key} id={anchorId}>
+          <Styled.PortfolioSection key={key} id={anchorId} {...sectionAlignmentProps(section)}>
             <Styled.ContactBox>
+              <h2>
+                {renderSectionTitle(section, index, "Vamos trabalhar juntos?")}
+              </h2>
               {editing ? (
-                <>
-                  <Styled.CustomSectionInput
-                    aria-label="Título da seção de contato"
-                    value={section.title ?? ""}
-                    onChange={(event) =>
-                      patchSection(index, { title: event.target.value })
-                    }
-                  />
-                  <Styled.CustomSectionText
-                    aria-label="Texto da seção de contato"
-                    rows={2}
-                    value={section.text ?? ""}
-                    onChange={(event) =>
-                      patchSection(index, { text: event.target.value })
-                    }
-                  />
-                </>
+                <Styled.CustomSectionText
+                  aria-label="Texto da seção de contato"
+                  rows={2}
+                  value={section.text ?? ""}
+                  onChange={(event) =>
+                    patchSection(index, { text: event.target.value })
+                  }
+                />
               ) : (
-                <>
-                  <h2>{section.title ?? "Vamos trabalhar juntos?"}</h2>
-                  <p>{section.text}</p>
-                </>
+                <p>{section.text}</p>
               )}
+              {renderAlignmentToolbar(section, index)}
               {renderSocialLinks(section, index)}
               {renderSocialToolbar(section, index)}
               <Styled.AccentButton className="pf-cta" type="button" onClick={share}>
@@ -1536,6 +1602,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       {portfolio.showNavbar !== false && (
         <Styled.PortfolioNav
           data-logo-align={portfolio.logoAlignment ?? "left"}
+          data-editing={editing ? "true" : undefined}
         >
           <span className="brand">
             {safeHttpUrl(portfolio.logoImageUrl) ? (
@@ -1549,6 +1616,26 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   height: `${portfolio.logoImageHeight ?? 40}px`,
                 }}
               />
+            ) : editing ? (
+              <>
+                <Styled.Avatar>
+                  <InlineEditableText
+                    className="inline-logo-text"
+                    value={portfolio.logoText}
+                    fallback={initials(portfolio.displayName)}
+                    label="Texto da logo"
+                    maxLength={30}
+                    onCommit={(logoText) => update({ logoText })}
+                  />
+                </Styled.Avatar>
+                <InlineEditableText
+                  value={portfolio.displayName}
+                  fallback="Meu portfólio"
+                  label="Nome exibido na barra de navegação"
+                  maxLength={PORTFOLIO_LIMITS.displayName}
+                  onCommit={(displayName) => update({ displayName })}
+                />
+              </>
             ) : (
               <>
                 <Styled.Avatar aria-hidden="true">
@@ -1560,39 +1647,58 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             )}
           </span>
           <span className="links">
-            {hasVisibleSection("PROJECTS") && (
-              <a href="#pf-projects" onClick={handleAnchorClick("PROJECTS")}>
-                Projetos
-              </a>
-            )}
-            {hasVisibleSection("POSTS") && (
-              <a href="#pf-posts" onClick={handleAnchorClick("POSTS")}>
-                Publicações
-              </a>
-            )}
-            {hasVisibleSection("ABOUT") && (
-              <a href="#pf-about" onClick={handleAnchorClick("ABOUT")}>
-                Sobre
-              </a>
-            )}
-            {hasVisibleSection("CONTACT") && (
-              <a href="#pf-contact" onClick={handleAnchorClick("CONTACT")}>
-                Contato
-              </a>
+            {(
+              [
+                ["PROJECTS", "navProjectsLabel", "Projetos", "#pf-projects"],
+                ["POSTS", "navPostsLabel", "Publicações", "#pf-posts"],
+                ["ABOUT", "navAboutLabel", "Sobre", "#pf-about"],
+                ["CONTACT", "navContactLabel", "Contato", "#pf-contact"],
+              ] as const
+            ).map(([type, field, fallback, href]) =>
+              hasVisibleSection(type) ? (
+                editing ? (
+                  <InlineEditableText
+                    key={field}
+                    value={portfolio[field]}
+                    fallback={fallback}
+                    label={`Item ${fallback} da barra de navegação`}
+                    maxLength={40}
+                    onCommit={(label) => update({ [field]: label })}
+                  />
+                ) : (
+                  <a
+                    key={field}
+                    href={href}
+                    onClick={handleAnchorClick(type)}
+                  >
+                    {portfolio[field]?.trim() || fallback}
+                  </a>
+                )
+              ) : null,
             )}
           </span>
-          {hasVisibleSection("CONTACT") && (
-            <Styled.HireLink
-              className="pf-cta"
-              href="#pf-contact"
-              onClick={handleAnchorClick("CONTACT")}
-            >
-              {portfolio.ctaText?.trim() || "Contrate-me"}
-            </Styled.HireLink>
-          )}
+          {hasVisibleSection("CONTACT") &&
+            (editing ? (
+              <Styled.HireButton as="div" className="pf-cta">
+                <InlineEditableText
+                  value={portfolio.ctaText}
+                  fallback="Contrate-me"
+                  label="Texto do botão de contato"
+                  maxLength={40}
+                  onCommit={(ctaText) => update({ ctaText })}
+                />
+              </Styled.HireButton>
+            ) : (
+              <Styled.HireLink
+                className="pf-cta"
+                href="#pf-contact"
+                onClick={handleAnchorClick("CONTACT")}
+              >
+                {portfolio.ctaText?.trim() || "Contrate-me"}
+              </Styled.HireLink>
+            ))}
         </Styled.PortfolioNav>
       )}
-
       {portfolio.sections.map(renderSection)}
     </Styled.Portfolio>
   );
@@ -2190,6 +2296,26 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 }
               />
             </Styled.EditorField>
+            {(
+              [
+                ["navProjectsLabel", "Rótulo Projetos da barra de navegação", "Projetos"],
+                ["navPostsLabel", "Rótulo Publicações da barra de navegação", "Publicações"],
+                ["navAboutLabel", "Rótulo Sobre da barra de navegação", "Sobre"],
+                ["navContactLabel", "Rótulo Contato da barra de navegação", "Contato"],
+              ] as const
+            ).map(([field, label, placeholder]) => (
+              <Styled.EditorField key={field}>
+                {label}
+                <input
+                  value={portfolio[field] ?? ""}
+                  placeholder={placeholder}
+                  maxLength={40}
+                  onChange={(event) =>
+                    update({ [field]: event.target.value || null })
+                  }
+                />
+              </Styled.EditorField>
+            ))}
             <Styled.ToggleField>
               <input
                 type="checkbox"

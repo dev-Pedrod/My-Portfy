@@ -66,6 +66,14 @@ public class PortfolioDto {
     private String logoAlignment;
     @Size(max = 40, message = "O texto do botão de contato deve ter no máximo 40 caracteres.")
     private String ctaText;
+    @Size(max = 40, message = "O item Projetos da barra de navegação deve ter no máximo 40 caracteres.")
+    private String navProjectsLabel;
+    @Size(max = 40, message = "O item Publicações da barra de navegação deve ter no máximo 40 caracteres.")
+    private String navPostsLabel;
+    @Size(max = 40, message = "O item Sobre da barra de navegação deve ter no máximo 40 caracteres.")
+    private String navAboutLabel;
+    @Size(max = 40, message = "O item Contato da barra de navegação deve ter no máximo 40 caracteres.")
+    private String navContactLabel;
     private Boolean showNavbar;
     @Pattern(regexp = "^$|^(left|center)$", message = "O alinhamento do hero deve ser left ou center.")
     private String heroAlignment;

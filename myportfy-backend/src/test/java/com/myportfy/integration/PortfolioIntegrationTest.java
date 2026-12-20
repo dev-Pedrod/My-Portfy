@@ -33,12 +33,16 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                   "accentColor": "#DC143C",
                   "headingFont": "Montserrat",
                   "bodyFont": "Open Sans",
+                  "navProjectsLabel": "Trabalhos",
+                  "navAboutLabel": "Quem sou",
+                  "navContactLabel": "Fale comigo",
                   "sections": [
                     {"type": "HERO", "title": "Início", "text": "Oi!", "visible": true, "sortOrder": 0, "items": []},
                     {"type": "PROJECTS", "title": "Projetos", "visible": true, "sortOrder": 1,
                      "itemLayout": "cards", "itemBackgroundColor": "#101522",
                      "itemTextColor": "#FCFCFC", "itemBorderColor": "#5CEBAE",
                      "itemSize": "large", "itemSpacing": "spacious",
+                     "textAlignment": "justify",
                      "items": [{"title": "Projeto X", "description": "Descricao X", "sortOrder": 0}]},
                     {"type": "CONTACT", "title": "Contato", "visible": true, "sortOrder": 2,
                      "socialDisplay": "icon-text",
@@ -78,6 +82,9 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.sections[1].itemLayout").value("cards"))
                 .andExpect(jsonPath("$.sections[1].itemBackgroundColor").value("#101522"))
                 .andExpect(jsonPath("$.sections[1].itemSize").value("large"))
+                .andExpect(jsonPath("$.sections[1].textAlignment").value("justify"))
+                .andExpect(jsonPath("$.navProjectsLabel").value("Trabalhos"))
+                .andExpect(jsonPath("$.navAboutLabel").value("Quem sou"))
                 .andExpect(jsonPath("$.sections[2].socialDisplay").value("icon-text"))
                 .andExpect(jsonPath("$.sections[2].items[0].icon").value("github"))
                 .andExpect(jsonPath("$.sections[2].items[1].linkUrl").value("https://wa.me/5511999999999"))
@@ -180,7 +187,9 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
     void personalizacaoInvalidaRetorna422() throws Exception {
         String json = """
                 {"displayName": "Maria Dev", "backgroundColor": "vermelho",
-                 "heroAlignment": "right", "sections": []}
+                 "heroAlignment": "right",
+                 "sections": [{"type": "ABOUT", "title": "Sobre",
+                               "textAlignment": "diagonal", "items": []}]}
                 """;
         mockMvc.perform(put("/templates/me").cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON).content(json))
