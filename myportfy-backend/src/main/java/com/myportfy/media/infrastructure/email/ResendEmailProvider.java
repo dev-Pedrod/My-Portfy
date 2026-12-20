@@ -7,6 +7,8 @@ import com.myportfy.media.infrastructure.ResendProperties;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
+import com.myportfy.media.infrastructure.HttpTimeouts;
+import java.time.Duration;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
@@ -31,7 +33,10 @@ public class ResendEmailProvider implements EmailProvider {
 
     public ResendEmailProvider(RestClient.Builder builder, ResendProperties resend,
                                EmailProperties email) {
-        this.restClient = builder.baseUrl(resend.baseUrl()).build();
+        this.restClient = builder.baseUrl(resend.baseUrl())
+                .requestFactory(HttpTimeouts.factory(
+                        Duration.ofSeconds(3), Duration.ofSeconds(10)))
+                .build();
         this.apiKey = resend.apiKey();
         this.from = email.from();
     }

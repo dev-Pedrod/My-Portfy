@@ -13,3 +13,6 @@ Detalhe de implementação em `docs/architecture.md`.
   + envs declaradas (`application.properties`, `render.yaml`,
   README) + teste. Nenhum `if` novo em service/controller.
 - Segredos só em env vars do Render; nunca no repo.
+- Chamadas a provedor têm timeout curto (HTTP: conexão 3s, leitura
+  10s e-mail / 30s upload; SMTP 5s/10s): provedor mudo falha no
+  prazo. Confirmação de conta não tem lock global.
