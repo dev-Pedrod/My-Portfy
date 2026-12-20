@@ -90,3 +90,20 @@
   demais personalizações. Na seção Publicações o editor envia só
   `postId` + ordem; título/descrição/imagem são derivados do post
   atual na leitura, então post com texto longo não quebra o salvar.
+- Alinhamento por seção (migration V18, `textAlignment`
+  left/center/right/justify, null = padrão atual de cada seção):
+  barra compacta no preview do editor com opção "Padrão" para
+  voltar ao visual antigo; título, texto, itens e ações da seção
+  acompanham o alinhamento no editor e no público, inclusive no
+  mobile.
+- Edição inline no preview: clicar/tocar (ou focar e pressionar
+  Enter/Espaço) no título de qualquer seção, no título principal,
+  no nome/texto da logo, nos itens da barra de navegação
+  (`navProjectsLabel`/`navPostsLabel`/`navAboutLabel`/
+  `navContactLabel`, migration V18, null = texto padrão) e no
+  botão de contato edita no lugar. Enter ou sair do campo
+  confirma, Esc cancela restaurando o texto anterior e texto
+  vazio não confirma (erro legível, edição continua aberta).
+  No mobile os itens da navbar descem para uma linha própria no
+  editor para continuarem editáveis; no público a navbar segue
+  como antes.
