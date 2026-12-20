@@ -2,6 +2,7 @@ package com.myportfy.integration;
 
 import com.myportfy.identity.application.JwtUtil;
 import com.myportfy.identity.domain.ConfirmationToken;
+import com.myportfy.identity.domain.TokenPurpose;
 import com.myportfy.identity.domain.User;
 import com.myportfy.identity.infrastructure.ConfirmationTokenRepository;
 import com.myportfy.identity.infrastructure.UserRepository;
@@ -80,7 +81,8 @@ public abstract class IntegrationTestSupport {
         User user = userRepository.findByUsernameIgnoreCase(username);
         String token = UUID.randomUUID().toString();
         confirmationTokenRepository.saveAndFlush(
-                new ConfirmationToken(token, LocalDateTime.now().plusMinutes(20), user));
+                new ConfirmationToken(token, LocalDateTime.now().plusMinutes(20), user,
+                        TokenPurpose.ACCOUNT_CONFIRMATION));
         mockMvc.perform(get("/users/confirm-account").param("token", token))
                 .andExpect(status().isOk());
         // enableEmail é um UPDATE em massa; limpa o contexto para reler o estado.
