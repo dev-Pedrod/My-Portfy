@@ -62,19 +62,16 @@ export function triggerBeforeCaret(
 }
 
 const List = styled.ul`
-  position: absolute;
-  left: 0.8rem;
-  right: 0.8rem;
-  top: calc(100% + 0.4rem);
-  z-index: 30;
-  margin: 0;
+  /* Fluxo normal, abaixo do campo: overlay absoluto era clipado pelo
+     overflow do editor/modal e as sugestões nunca apareciam. */
+  margin: 0.4rem;
   padding: 0.4rem;
   list-style: none;
   background: #fff;
   border: 1px solid #d8dee9;
   border-radius: 14px;
   box-shadow: 0 16px 40px rgba(16, 21, 34, 0.18);
-  max-height: 24rem;
+  max-height: 18rem;
   overflow: auto;
 `;
 
@@ -143,10 +140,6 @@ export function useTagSuggestions(providers?: TagProviders) {
     }
     if (next.kind === "#") {
       setItems(categorySuggestions(providers.categories, next.query));
-      return;
-    }
-    if (!next.query) {
-      setItems([]);
       return;
     }
     const request = ++requestRef.current;
