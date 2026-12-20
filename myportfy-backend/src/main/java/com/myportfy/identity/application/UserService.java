@@ -155,7 +155,7 @@ public class UserService implements org.springframework.security.core.userdetail
     @Transactional(readOnly = true)
     public java.util.List<com.myportfy.identity.api.UserSuggestionDto> suggestions(String q) {
         String term = q == null ? "" : q.trim().replace("%", "").replace("_", "");
-        if (term.isEmpty()) return java.util.List.of();
+        // Termo vazio (só "@") sugere as primeiras pessoas, limite 8.
         return userRepository.findSuggestions(term,
                 org.springframework.data.domain.PageRequest.of(0, 8));
     }

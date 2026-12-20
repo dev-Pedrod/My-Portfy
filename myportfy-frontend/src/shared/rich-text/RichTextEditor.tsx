@@ -27,7 +27,6 @@ const Wrap = styled.div`
   border: 1px solid #d8dee9;
   border-radius: 12px;
   background: #fff;
-  overflow: hidden;
   &:focus-within { border-color: #5cebae; box-shadow: 0 0 0 3px rgba(92, 235, 174, 0.25); }
 `;
 
@@ -37,6 +36,7 @@ const Toolbar = styled.div`
   gap: 2px;
   padding: 6px;
   border-bottom: 1px solid #edf1f5;
+  border-radius: 12px 12px 0 0;
   background: #fcfcfc;
 `;
 
@@ -75,7 +75,89 @@ const Editable = styled.div<{ $rows?: number }>`
   ul, ol { padding-left: 1.4em; }
   blockquote { border-left: 3px solid #5cebae; padding-left: 0.8em; }
   a { color: #0e7a4f; }
+  .tag-chip {
+    color: #0e7a4f;
+    background: rgba(160, 243, 208, 0.55);
+    border-radius: 6px;
+    padding: 0 4px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
 `;
+
+
+/** Texto do editor até o cursor, atravessando nós/blocos. */
+function textBeforeCaret(editable: HTMLElement): string | null {
+  const selection = window.getSelection();
+  if (!selection?.anchorNode || !editable.contains(selection.anchorNode)) {
+    return null;
+  }
+  const range = document.createRange();
+  range.selectNodeContents(editable);
+  range.setEnd(selection.anchorNode, selection.anchorOffset);
+  return range.toString();
+}
+
+/** Posição (nó+offset) correspondente a um índice no texto concatenado. */
+function positionAt(editable: HTMLElement, index: number) {
+  const walker = document.createTreeWalker(editable, NodeFilter.SHOW_TEXT);
+  let remaining = index;
+  let node = walker.nextNode() as Text | null;
+  let last: Text | null = null;
+  while (node) {
+    last = node;
+    if (remaining <= node.length) return { node, offset: remaining };
+    remaining -= node.length;
+    node = walker.nextNode() as Text | null;
+  }
+  return last ? { node: last, offset: last.length } : null;
+}
+
+/**
+ * Destaca #categoria conhecida e @pessoa já presentes ao abrir o
+ * editor. O chip é só visual: o sanitizador remove o span ao salvar,
+ * preservando o texto da tag.
+ */
+function decorateTags(html: string, categories: { name: string }[]): string {
+  if (!html) return html;
+  const known = new Set(
+    categories.map((c) => c.name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()),
+  );
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const walker = document.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  let node = walker.nextNode() as Text | null;
+  while (node) {
+    if (!node.parentElement?.closest("a")) texts.push(node);
+    node = walker.nextNode() as Text | null;
+  }
+  const pattern = /(^|\s)([#@][\p{L}\p{N}._-]+)/gu;
+  texts.forEach((text) => {
+    const value = text.textContent ?? "";
+    if (!/[#@]/.test(value)) return;
+    const fragment = doc.createDocumentFragment();
+    let last = 0;
+    for (const match of value.matchAll(pattern)) {
+      const tag = match[2];
+      const isCategory =
+        tag.startsWith("#") &&
+        known.has(tag.slice(1).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase());
+      if (!isCategory && !tag.startsWith("@")) continue;
+      const start = (match.index ?? 0) + match[1].length;
+      fragment.append(value.slice(last, start));
+      const chip = doc.createElement("span");
+      chip.className = "tag-chip";
+      chip.contentEditable = "false";
+      chip.textContent = tag;
+      fragment.append(chip);
+      last = start + tag.length;
+    }
+    if (last === 0) return;
+    fragment.append(value.slice(last));
+    text.replaceWith(fragment);
+  });
+  return doc.body.innerHTML;
+}
 
 type Props = {
   value: string;
@@ -116,8 +198,12 @@ export default function RichTextEditor({
   useEffect(() => {
     const editable = editableRef.current;
     if (!editable || value === lastEmittedRef.current) return;
-    editable.innerHTML = richTextToHtml(value);
+    editable.innerHTML = decorateTags(
+      richTextToHtml(value),
+      tags?.categories ?? [],
+    );
     lastEmittedRef.current = value;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
   const emit = () => {
@@ -126,36 +212,45 @@ export default function RichTextEditor({
     const stored = htmlToStoredRichText(editable.innerHTML);
     if (maxLength && richTextPlainText(stored).length > maxLength) {
       // Volta ao último estado válido em vez de truncar no meio da tag.
-      editable.innerHTML = richTextToHtml(lastEmittedRef.current ?? "");
+      editable.innerHTML = decorateTags(
+        richTextToHtml(lastEmittedRef.current ?? ""),
+        tags?.categories ?? [],
+      );
       return;
     }
     lastEmittedRef.current = stored;
     onChange(stored);
-    const selection = window.getSelection();
-    if (selection?.anchorNode?.nodeType === Node.TEXT_NODE) {
-      suggestions.update(
-        (selection.anchorNode.textContent ?? "").slice(
-          0,
-          selection.anchorOffset,
-        ),
-      );
-    }
+    const before = textBeforeCaret(editable);
+    if (before !== null) suggestions.update(before);
+    else suggestions.close();
   };
 
   const pickSuggestion = (item: TagSuggestion) => {
+    const editable = editableRef.current;
     const selection = window.getSelection();
     const trigger = suggestions.trigger;
-    if (!selection?.anchorNode || !trigger) return;
+    if (!editable || !selection?.anchorNode || !trigger) return;
+    const before = textBeforeCaret(editable);
+    if (before === null) return;
+    const start = positionAt(editable, trigger.start);
+    const end = positionAt(editable, before.length);
+    if (!start || !end) return;
     const range = document.createRange();
-    range.setStart(selection.anchorNode, trigger.start);
-    range.setEnd(selection.anchorNode, selection.anchorOffset);
+    range.setStart(start.node, start.offset);
+    range.setEnd(end.node, end.offset);
     range.deleteContents();
-    const text = document.createTextNode(item.insert);
-    range.insertNode(text);
-    range.setStartAfter(text);
+    const chip = document.createElement("span");
+    chip.className = "tag-chip";
+    chip.contentEditable = "false";
+    chip.textContent = item.insert.trim();
+    const space = document.createTextNode(" ");
+    range.insertNode(space);
+    range.insertNode(chip);
+    range.setStartAfter(space);
     range.collapse(true);
     selection.removeAllRanges();
     selection.addRange(range);
+    editable.focus();
     suggestions.close();
     emit();
   };
@@ -214,6 +309,12 @@ export default function RichTextEditor({
         aria-label={ariaLabel}
         data-placeholder={placeholder ?? ""}
         onInput={emit}
+        onClick={() => {
+          const before = editableRef.current
+            ? textBeforeCaret(editableRef.current)
+            : null;
+          if (before !== null) suggestions.update(before);
+        }}
         onKeyDown={(event) => {
           if (suggestions.handleKey(event.key, pickSuggestion)) {
             event.preventDefault();
