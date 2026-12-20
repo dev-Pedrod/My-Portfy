@@ -26,7 +26,18 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     @Query("update RefreshToken t set t.revokedAt = :now where t.user.id = :userId and t.revokedAt is null")
     int revokeAllForUser(@Param("userId") Long userId, @Param("now") LocalDateTime now);
 
+    /**
+     * Apaga tokens mortos alem da retencao: expirados, substituidos ou
+     * revogados antes do corte. Token ativo (nao substituido, nao
+     * revogado, nao expirado) nunca entra; substituido recente fica
+     * para a deteccao de reuso continuar enxergando a replay.
+     */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("delete from RefreshToken t where t.expiresAt < :now")
-    int deleteExpiredBefore(@Param("now") LocalDateTime now);
+    @Query("""
+            delete from RefreshToken t
+            where t.expiresAt < :cutoff
+               or (t.replacedAt is not null and t.replacedAt < :cutoff)
+               or (t.revokedAt is not null and t.revokedAt < :cutoff)
+            """)
+    int deleteDeadBefore(@Param("cutoff") LocalDateTime cutoff);
 }
