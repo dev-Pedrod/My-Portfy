@@ -150,6 +150,22 @@ public class TemplateService {
                 contentType).toString();
     }
 
+    /**
+     * Upload da logo em imagem: PNG/JPG/WebP com a validação dos posts
+     * ou SVG sanitizado no servidor (sem script/referência externa),
+     * hospedado pelo provedor plug-and-play. Retorna só a URL: quem
+     * persiste é o PUT /templates/me, então abandonar o editor não
+     * troca a logo pública; salvar invalida o cache do público.
+     */
+    public String uploadLogo(MultipartFile file) {
+        currentUser();
+        ImageUtils.LogoUpload logo = ImageUtils.validateLogoUpload(file);
+        return imageStorageService.uploadFile(
+                new ByteArrayInputStream(logo.bytes()),
+                "LOGO-" + UUID.randomUUID() + "." + logo.extension(),
+                logo.contentType()).toString();
+    }
+
     private static String publicKey(String username) {
         return "portfolio:public:" + username.toLowerCase();
     }
@@ -215,6 +231,10 @@ public class TemplateService {
         template.setButtonTextColor(blankToNull(dto.getButtonTextColor()));
         template.setLogoColor(blankToNull(dto.getLogoColor()));
         template.setLogoText(blankToNull(dto.getLogoText()));
+        template.setLogoImageUrl(blankToNull(dto.getLogoImageUrl()));
+        template.setLogoImageAlt(blankToNull(dto.getLogoImageAlt()));
+        template.setLogoImageHeight(dto.getLogoImageHeight());
+        template.setLogoAlignment(blankToNull(dto.getLogoAlignment()));
         template.setCtaText(blankToNull(dto.getCtaText()));
         template.setShowNavbar(dto.getShowNavbar());
         template.setHeroAlignment(blankToNull(dto.getHeroAlignment()));
@@ -436,6 +456,10 @@ public class TemplateService {
                 template.getButtonTextColor(),
                 template.getLogoColor(),
                 template.getLogoText(),
+                template.getLogoImageUrl(),
+                template.getLogoImageAlt(),
+                template.getLogoImageHeight(),
+                template.getLogoAlignment(),
                 template.getCtaText(),
                 template.getShowNavbar(),
                 template.getHeroAlignment(),
