@@ -29,7 +29,7 @@ class BrevoEmailProviderTest {
 
     @Test
     void notConfiguredWithoutApiKey() {
-        BrevoEmailProvider client = new BrevoEmailProvider(RestClient.builder(), new BrevoProperties("", "https://api.brevo.com"), new EmailProperties("My-Portfy <sender@example.com>"));
+        BrevoEmailProvider client = new BrevoEmailProvider(RestClient.builder().build(), new BrevoProperties("", "https://api.brevo.com"), new EmailProperties("My-Portfy <sender@example.com>"));
         assertFalse(client.isConfigured());
     }
 
@@ -37,7 +37,7 @@ class BrevoEmailProviderTest {
     void sendsPayloadWithApiKeyHeader() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        BrevoEmailProvider client = new BrevoEmailProvider(builder, new BrevoProperties("xkeysib-test", "https://api.brevo.com"), new EmailProperties("My-Portfy <sender@example.com>"));
+        BrevoEmailProvider client = new BrevoEmailProvider(builder.build(), new BrevoProperties("xkeysib-test", "https://api.brevo.com"), new EmailProperties("My-Portfy <sender@example.com>"));
         assertTrue(client.isConfigured());
         assertTrue(client.canDeliverToAnyRecipient());
 
@@ -60,7 +60,7 @@ class BrevoEmailProviderTest {
     void omitsReplyToWhenAbsentAndUsesDefaultSenderName() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        BrevoEmailProvider client = new BrevoEmailProvider(builder, new BrevoProperties("xkeysib-test", "https://api.brevo.com"), new EmailProperties("sender@example.com"));
+        BrevoEmailProvider client = new BrevoEmailProvider(builder.build(), new BrevoProperties("xkeysib-test", "https://api.brevo.com"), new EmailProperties("sender@example.com"));
 
         server.expect(requestTo("https://api.brevo.com/v3/smtp/email"))
                 .andExpect(content().json("""
@@ -77,7 +77,7 @@ class BrevoEmailProviderTest {
     void apiErrorPropagates() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        BrevoEmailProvider client = new BrevoEmailProvider(builder, new BrevoProperties("xkeysib-bad", "https://api.brevo.com"), new EmailProperties("sender@example.com"));
+        BrevoEmailProvider client = new BrevoEmailProvider(builder.build(), new BrevoProperties("xkeysib-bad", "https://api.brevo.com"), new EmailProperties("sender@example.com"));
 
         server.expect(requestTo("https://api.brevo.com/v3/smtp/email"))
                 .andRespond(withStatus(HttpStatus.UNAUTHORIZED)
@@ -91,14 +91,14 @@ class BrevoEmailProviderTest {
 
     @Test
     void testDomainSenderIsNotDeliverable() {
-        BrevoEmailProvider client = new BrevoEmailProvider(RestClient.builder(), new BrevoProperties("xkeysib-test", "https://api.brevo.com"), new EmailProperties("onboarding@resend.dev"));
+        BrevoEmailProvider client = new BrevoEmailProvider(RestClient.builder().build(), new BrevoProperties("xkeysib-test", "https://api.brevo.com"), new EmailProperties("onboarding@resend.dev"));
         assertTrue(client.isConfigured());
         assertFalse(client.canDeliverToAnyRecipient());
     }
 
     @Test
     void invalidSenderIsNotDeliverableAndSendFailsFast() {
-        BrevoEmailProvider client = new BrevoEmailProvider(RestClient.builder(), new BrevoProperties("xkeysib-test", "https://api.brevo.com"), new EmailProperties("não é email"));
+        BrevoEmailProvider client = new BrevoEmailProvider(RestClient.builder().build(), new BrevoProperties("xkeysib-test", "https://api.brevo.com"), new EmailProperties("não é email"));
         assertFalse(client.canDeliverToAnyRecipient());
         assertThrows(IllegalStateException.class,
                 () -> client.send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>")));

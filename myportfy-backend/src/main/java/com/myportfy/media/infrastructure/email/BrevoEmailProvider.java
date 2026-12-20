@@ -7,8 +7,7 @@ import com.myportfy.media.infrastructure.EmailProperties;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
-import com.myportfy.media.infrastructure.HttpTimeouts;
-import java.time.Duration;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
@@ -36,12 +35,9 @@ public class BrevoEmailProvider implements EmailProvider {
     private final String apiKey;
     private final EmailSenderAddress sender;
 
-    public BrevoEmailProvider(RestClient.Builder builder, BrevoProperties brevo,
+    public BrevoEmailProvider(@Qualifier("emailRestClient") RestClient restClient, BrevoProperties brevo,
                               EmailProperties email) {
-        this.restClient = builder.baseUrl(brevo.baseUrl())
-                .requestFactory(HttpTimeouts.factory(
-                        Duration.ofSeconds(3), Duration.ofSeconds(10)))
-                .build();
+        this.restClient = restClient.mutate().baseUrl(brevo.baseUrl()).build();
         this.apiKey = brevo.apiKey();
         this.sender = EmailSenderAddress.parse(email.from());
     }
