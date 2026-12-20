@@ -20,7 +20,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * e-mail/IP: repeticao nao vira email bombing nem forca bruta, e a
  * resposta nao revela se a conta existe.
  */
+// Banco H2 proprio pelo mesmo motivo do RateLimitIntegrationTest:
+// nao derrubar o schema compartilhado nem reusar IDs entre contextos.
 @TestPropertySource(properties = {
+        "spring.datasource.url=jdbc:h2:mem:publicauthdb;DB_CLOSE_DELAY=-1",
         "rate-limit.login-per-email-ip-per-minute=5",
         "rate-limit.login-per-ip-per-minute=20"
 })

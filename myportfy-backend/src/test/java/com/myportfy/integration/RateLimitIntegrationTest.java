@@ -20,7 +20,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Netlify; o remoteAddr do MockMvc faz o papel do balanceador), para
  * os buckets não vazarem entre testes do mesmo contexto.
  */
+// Banco H2 proprio: contexto novo com o mesmo banco em memoria dos
+// demais testes derrubaria/recriaria o schema compartilhado (create-drop)
+// e reusaria IDs, poluindo caches em memoria do contexto principal.
 @TestPropertySource(properties = {
+        "spring.datasource.url=jdbc:h2:mem:ratelimitdb;DB_CLOSE_DELAY=-1",
         "rate-limit.signup-per-ip-per-hour=3",
         "rate-limit.anon-read-per-ip-per-minute=5",
         "rate-limit.write-per-account-per-minute=3",
