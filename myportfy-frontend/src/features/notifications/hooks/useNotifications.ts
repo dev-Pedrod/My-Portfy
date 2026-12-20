@@ -9,7 +9,7 @@ import {
 } from "../api/notifications";
 import type { AppNotification } from "../types";
 
-const POLL_MS = 45_000;
+const POLL_MS = 60_000;
 
 /**
  * Contador de não lidas com polling leve. O TanStack pausa o
@@ -21,6 +21,7 @@ export function useUnreadCount() {
     queryFn: getUnreadCount,
     staleTime: POLL_MS,
     refetchInterval: POLL_MS,
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
   });
 }

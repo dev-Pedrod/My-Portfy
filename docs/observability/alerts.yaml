@@ -135,3 +135,54 @@ groups:
         labels: { severity: warning, service: my-portfy }
         annotations:
           summary: Sem métricas há 30 min (considerar o sleep do Render free).
+      # Queima de cota: tráfego constante de baixa taxa mantém
+      # Render/Neon acordados. Acima de ~2 req/s sustentadas por 6h,
+      # projetar o mês nos consoles antes de estourar a cota.
+      - uid: myportfy-quota-burn-rate
+        title: My-Portfy tráfego sustentado (queima de cota free)
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 21600, to: 0 }
+            datasourceUid: grafanacloud-prom
+            model:
+              expr: >-
+                sum(rate(http_server_requests_seconds_count{application="my-portfy"}[6h]))
+              instant: true
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [2] }
+              refId: C
+        for: 6h
+        labels: { severity: warning, service: my-portfy }
+        annotations:
+          summary: Tráfego sustentado acima de 2 req/s por 6h; projetar cotas Render/Neon/Upstash.
+      - uid: myportfy-email-budget
+        title: My-Portfy e-mails acima de 80% da cota diária
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 86400, to: 0 }
+            datasourceUid: grafanacloud-prom
+            model:
+              expr: >-
+                sum(increase(myportfy_provider_requests_seconds_count{application="my-portfy",operation="email_send",outcome="success"}[24h]))
+              instant: true
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [240] }
+              refId: C
+        for: 30m
+        labels: { severity: warning, service: my-portfy }
+        annotations:
+          summary: Mais de 240 e-mails em 24h (80% da cota Brevo free de 300/dia).
