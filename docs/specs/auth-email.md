@@ -12,7 +12,10 @@
   `X-Requested-With` (CSRF) e tem rate limit por IP. Reuso de token
   já substituído (fora da tolerância de 10s para corrida entre abas)
   revoga a família inteira. Front renova de forma transparente com
-  fila única e repete a requisição original uma vez.
+  fila única e repete a requisição original uma vez. Limpeza
+  periódica (a cada 6h) apaga refresh expirados, substituídos ou
+  revogados há mais de 7 dias; substituído recente fica para a
+  detecção de reuso e token ativo nunca é apagado.
 - Sem sessão válida: **401 `SESSION_EXPIRED`** (logado sem permissão
   continua 403 `FORBIDDEN`). Se o refresh também falhar, o front
   limpa o estado, mostra "Sua sessão expirou" e volta ao login
