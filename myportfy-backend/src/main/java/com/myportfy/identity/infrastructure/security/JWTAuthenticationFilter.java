@@ -1,5 +1,7 @@
 package com.myportfy.identity.infrastructure.security;
 import com.myportfy.identity.application.JwtUtil;
+import com.myportfy.identity.application.RefreshTokenService;
+import com.myportfy.identity.domain.User;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.shared.api.ControllerExceptionHandler;
 import com.myportfy.shared.api.Response;
@@ -46,10 +48,15 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
 
     private final JwtUtil jwtUtil;
     private final AuthenticationManager authenticationManager;
+    private final RefreshTokenService refreshTokens;
+    private final UserService userService;
 
-    public JWTAuthenticationFilter(AuthenticationManager authenticationManager, JwtUtil jwtUtil) {
+    public JWTAuthenticationFilter(AuthenticationManager authenticationManager, JwtUtil jwtUtil,
+                                   RefreshTokenService refreshTokens, UserService userService) {
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
+        this.refreshTokens = refreshTokens;
+        this.userService = userService;
     }
 
     @Override
@@ -79,6 +86,11 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         Long id = ((UserPrincipal) auth.getPrincipal()).getId();
 
         jwtUtil.addAuthCookie(res, token);
+        // Sessao longa: refresh token rotativo em cookie de caminho
+        // restrito; o access acima e curto e renova sem novo login.
+        User user = userService.findById(id);
+        jwtUtil.addRefreshCookie(res,
+                refreshTokens.issue(user, req.getHeader("User-Agent")));
         res.addHeader("Authorization", token);
         res.addHeader("user_id", id.toString());
         res.addHeader("access-control-expose-headers", "Authorization, user_id");
