@@ -58,6 +58,15 @@ public class Template extends DomainEntity {
     @Column(name = "pf_logo_alignment")
     private String logoAlignment;
     private String ctaText;
+    // Rotulos editaveis da navbar (opcional; null = texto padrao).
+    @Column(name = "pf_nav_projects_label")
+    private String navProjectsLabel;
+    @Column(name = "pf_nav_posts_label")
+    private String navPostsLabel;
+    @Column(name = "pf_nav_about_label")
+    private String navAboutLabel;
+    @Column(name = "pf_nav_contact_label")
+    private String navContactLabel;
     private Boolean showNavbar;
     private String heroAlignment;
     private String containerWidth;

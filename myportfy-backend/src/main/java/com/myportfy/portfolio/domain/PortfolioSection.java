@@ -50,6 +50,8 @@ public class PortfolioSection extends DomainEntity {
     private String itemSpacing;
     // Links sociais (contatos): icon | icon-text; null = só ícone.
     private String socialDisplay;
+    // Alinhamento do texto da secao: left | center | right | justify; null = padrao.
+    private String textAlignment;
 
     // BatchSize é a rede de segurança para qualquer caminho que toque
     // nos itens sem a query em lote do TemplateRepository (ex.: leitura
