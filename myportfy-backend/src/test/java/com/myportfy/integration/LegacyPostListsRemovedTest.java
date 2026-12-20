@@ -10,9 +10,13 @@ class LegacyPostListsRemovedTest extends IntegrationTestSupport {
 
     @Test
     void listagensLegadasNaoExistemEFeedTemTeto() throws Exception {
-        mockMvc.perform(get("/posts/by-title/x")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/posts/by-author/1")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/posts/by-content/x")).andExpect(status().isNotFound());
+        var login = registerConfirmAndLogin("legado", "legado@example.com");
+        mockMvc.perform(get("/posts/by-title/x").cookie(login.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/posts/by-author/1").cookie(login.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/posts/by-content/x").cookie(login.cookie()))
+                .andExpect(status().isNotFound());
         mockMvc.perform(get("/posts").param("size", "10000"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.size").value(50));
