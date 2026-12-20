@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { FaTimes } from "react-icons/fa";
 
 import { Loading } from "../../../../shared/ui/Loading";
@@ -22,6 +22,8 @@ export const PostDetailModal = () => {
   const location = useLocation();
   const toggleUpdated = useInvalidateFeed();
   const { data: post, isPending, isError } = usePostDetail(postId);
+  const [searchParams] = useSearchParams();
+  const highlightCommentId = Number(searchParams.get("comment")) || undefined;
   const hasBackground = Boolean(
     (location.state as { background?: unknown } | null)?.background,
   );
@@ -70,7 +72,7 @@ export const PostDetailModal = () => {
             removida.
           </Styled.Message>
         ) : (
-          <Post props={post} toggleUpdated={toggleUpdated} variant="detail" />
+          <Post props={post} toggleUpdated={toggleUpdated} variant="detail" highlightCommentId={highlightCommentId} />
         )}
       </Styled.Dialog>
     </Styled.Overlay>,

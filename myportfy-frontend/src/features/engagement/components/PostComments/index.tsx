@@ -18,10 +18,11 @@ import * as Styled from "./styles";
 
 type Props = {
   postId: number;
+  highlightCommentId?: number;
   onCountChange?: (delta: number) => void;
 };
 
-export const PostComments = ({ postId, onCountChange }: Props) => {
+export const PostComments = ({ postId, onCountChange, highlightCommentId }: Props) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -78,6 +79,17 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
       false,
     );
   };
+
+  useEffect(() => {
+    if (!highlightCommentId || comments.length === 0) return;
+    const timer = window.setTimeout(() => {
+      sectionRef.current
+        ?.querySelector(`[data-comment-id="${highlightCommentId}"]`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 150);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlightCommentId, comments.length]);
 
   const scrollToComment = (id: number) => {
     requestAnimationFrame(() => {
@@ -189,7 +201,7 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
       comment.replies.length > 0 &&
       !expandedThreads.has(comment.id);
     return (
-      <Styled.CommentItem key={comment.id} data-comment-id={comment.id}>
+      <Styled.CommentItem key={comment.id} data-comment-id={comment.id} $highlight={comment.id === highlightCommentId}>
         <Styled.AvatarColumn>
           {comment.deleted ? (
             <Styled.Avatar $small={isReply} src={resolveAvatarUrl(comment.author)} alt="" />

@@ -63,10 +63,16 @@ export const Ghost = styled.button`
     &:hover { background: ${theme.colors.mintSoft}; }
   `}
 `;
-export const CommentItem = styled.div`
-  display: flex;
-  gap: 0.8rem;
-  min-width: 0;
+export const CommentItem = styled.div<{ $highlight?: boolean }>`
+  ${({ theme, $highlight }) => css`
+    display: flex;
+    gap: 0.8rem;
+    min-width: 0;
+    border-radius: 1.2rem;
+    ${$highlight
+      ? `background: ${theme.colors.mintSoft}; outline: 0.2rem solid ${theme.colors.mintStrong}; outline-offset: 0.4rem;`
+      : ""}
+  `}
 `;
 export const AvatarColumn = styled.div`
   display: flex;

@@ -77,7 +77,7 @@ export const NotificationBell = () => {
       markRead.mutate(notification.id);
     }
     setOpen(false);
-    navigate(`/feed#post-${notification.postId}`);
+    navigate(`/post/${notification.postId}${notification.commentId ? `?comment=${notification.commentId}` : ""}`);
   };
 
   const readAll = async () => {
@@ -115,7 +115,7 @@ export const NotificationBell = () => {
             <Styled.Message>Nenhuma notificação por aqui.</Styled.Message>
           )}
           {items.map((notification) => (
-            <Styled.Item key={notification.id} $read={notification.read}>
+            <Styled.Item key={notification.id} $read={notification.read} onClick={() => void openNotification(notification)}>
               <ProfileLink
                 username={notification.actor?.username}
                 ariaLabel={notification.actor ? `Ver perfil de ${notification.actor.fullName}` : undefined}

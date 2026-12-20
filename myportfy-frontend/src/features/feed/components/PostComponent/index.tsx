@@ -32,9 +32,10 @@ type PostProps = {
   toggleUpdated: () => void;
   /** "detail" = dentro do modal: texto completo e comentários abertos. */
   variant?: "card" | "detail";
+  highlightCommentId?: number;
 };
 
-export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
+export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentId }: PostProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const isDetail = variant === "detail";
@@ -347,6 +348,7 @@ export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
         {showComments && props.id !== undefined && (
           <PostComments
             postId={props.id}
+            highlightCommentId={highlightCommentId}
             onCountChange={(delta) =>
               setCommentCount((value) => Math.max(0, value + delta))
             }

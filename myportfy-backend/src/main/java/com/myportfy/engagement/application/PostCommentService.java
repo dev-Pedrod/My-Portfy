@@ -166,6 +166,8 @@ public class PostCommentService {
   if(!comment.getAuthor().getId().equals(author.getId())) throw InteractionException.forbidden("COMMENT_FORBIDDEN","Você só pode editar seus comentários.");
   comment.setContent(clean(request.content(),comment.getImageUrl()!=null)); comment.setEditedAt(Instant.now());
   comments.saveAndFlush(comment);
+  List<Long> mentioned=mentions.mentionedIds(comment.getContent(),author.getId());
+  if(!mentioned.isEmpty()) events.publishEvent(new UserMentionedEvent(postId,commentId,author.getId(),mentioned));
   return toDto(comment,replyCounts(List.of(commentId)).getOrDefault(commentId,0L),
    myReactions(List.of(commentId)).get(commentId),List.of());
  }

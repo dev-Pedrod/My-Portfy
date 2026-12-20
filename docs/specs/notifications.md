@@ -2,7 +2,9 @@
 
 - Geradas por listener de Domain Events após commit
   (`PostReactedEvent`, `PostCommentedEvent`); outbox só se virar crítico.
-- Tipos: `POST_REACTION`, `POST_COMMENT`, `COMMENT_REPLY`. Nunca
+- Tipos: `POST_REACTION`, `POST_COMMENT`, `COMMENT_REPLY`, `MENTION`
+  (menção em publicação/comentário, criação e edição; sem duplicar
+  na mesma publicação/comentário, nunca a si mesmo). Nunca
   notifica a si mesmo; resposta notifica autor do comentário pai e
   autor do post (sem duplicar). Reação repetida do mesmo ator no mesmo
   post não empilha notificação não lida (dedupe por `group_key`).
@@ -10,7 +12,10 @@
   `GET /notifications/unread-count`, `POST /notifications/{id}/read`,
   `POST /notifications/read-all`. Notificação de outro usuário é 404.
 - Front: sino com badge e dropdown na navbar, polling leve de 45s do
-  contador (pausado com aba oculta), clique marca lida e leva ao post.
+  contador (pausado com aba oculta), clique em qualquer parte do item marca lida e leva a
+  `/post/:id` (com `?comment=<id>` destacando e rolando até o
+  comentário quando a notificação é de comentário/resposta/menção
+  em comentário). Nome/avatar levam ao perfil.
   Sem tempo real na v1 (Render free). E-mail: só 1h depois
   (`email_due_at`) e apenas se ainda não vista no site; job leve a cada
   5 min agrupa por usuário num e-mail só via provedor plug-and-play e
