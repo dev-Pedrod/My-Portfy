@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -57,11 +57,15 @@ function auth(user: AuthState["user"]): AuthState {
   };
 }
 
-function renderPost(user: AuthState["user"], overrides: Partial<PostType> = {}) {
+function renderPost(
+  user: AuthState["user"],
+  overrides: Partial<PostType> = {},
+  variant?: "card" | "detail",
+) {
   return renderWithProviders(
     <>{seedAuth(auth(user))}
       <ToastProvider>
-        <Post props={{ ...post, ...overrides }} toggleUpdated={vi.fn()} />
+        <Post props={{ ...post, ...overrides }} toggleUpdated={vi.fn()} variant={variant} />
       </ToastProvider>
     </>,
   );
@@ -139,3 +143,28 @@ describe("Post (abrir detalhe)", () => {
   });
 });
 
+
+describe("Post sem foto (#137)", () => {
+  it("card e detalhe mostram só texto, sem capa nem imagem da publicação", () => {
+    const { container } = renderPost(null, {
+      categories: [{ id: 1, name: "Geral" }] as PostType["categories"],
+    });
+    expect(screen.getByText("Geral")).toBeInTheDocument();
+    expect(screen.getByText("Conteúdo do post")).toBeInTheDocument();
+    // Só o avatar do autor é imagem; nenhuma capa/fallback é renderizada.
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    expect(screen.queryByText("M")).not.toBeInTheDocument();
+    cleanup();
+    const detail = renderPost(null, {}, "detail");
+    expect(detail.container.querySelectorAll("img")).toHaveLength(1);
+  });
+
+  it("com foto mantém a capa", () => {
+    const { container } = renderPost(null, {
+      imageURL: "https://exemplo.com/foto.png",
+    });
+    expect(
+      container.querySelector('img[src="https://exemplo.com/foto.png"]'),
+    ).not.toBeNull();
+  });
+});

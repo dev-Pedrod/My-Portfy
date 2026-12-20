@@ -1774,9 +1774,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             )}
             <Styled.ProjectsGrid style={itemStyleVars(section)}>
               {section.items.map((item, itemIndex) => {
-                const imageUrl =
-                  safeHttpUrl(item.imageUrl) ??
-                  PROJECT_ART[itemIndex % PROJECT_ART.length];
+                const imageUrl = safeHttpUrl(item.imageUrl);
                 // Publicação sem título ainda precisa de texto visível
                 // e rótulo acessível no card clicável.
                 const heading =
@@ -1785,12 +1783,14 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   "Publicação sem título";
                 const card = (
                   <>
-                    <img
-                      src={imageUrl}
-                      srcSet={imageSrcSet(safeHttpUrl(item.imageUrl), [480, 800, 1200, 1600])}
-                      sizes="(max-width: 768px) 90vw, 400px"
-                      alt=""
-                    />
+                    {imageUrl && (
+                      <img
+                        src={imageUrl}
+                        srcSet={imageSrcSet(imageUrl, [480, 800, 1200, 1600])}
+                        sizes="(max-width: 768px) 90vw, 400px"
+                        alt=""
+                      />
+                    )}
                     <div>
                       <h3>{heading}</h3>
                       {item.description && item.description !== heading && (

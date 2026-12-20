@@ -101,6 +101,35 @@ export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
   };
 
   const isAuthor = user?.id !== undefined && user.id === props.author?.id;
+  const postOptions = (
+    <Styled.PostOptionsDiv
+      $static={!props.imageURL}
+      onClick={(event) => {
+        event.stopPropagation();
+        setShowOptions((value) => !value);
+      }}
+    >
+      <BsThreeDotsVertical aria-hidden="true" />
+      <Styled.PostOptionsWrapper $isOpen={showOptions} id="options">
+        <Styled.DivOptions>
+          <Styled.DivIcon><MdReport aria-hidden="true" /></Styled.DivIcon>
+          <Styled.DivText>Denunciar</Styled.DivText>
+        </Styled.DivOptions>
+        {isAuthor && (
+          <>
+            <Styled.DivOptions>
+              <Styled.DivIcon><MdEdit aria-hidden="true" /></Styled.DivIcon>
+              <Styled.DivText onClick={() => setShowUpdate(true)}>Editar</Styled.DivText>
+            </Styled.DivOptions>
+            <Styled.DivOptions>
+              <Styled.DivIcon><BsTrashFill aria-hidden="true" /></Styled.DivIcon>
+              <Styled.DivText onClick={() => setShowDelete(true)}>Excluir</Styled.DivText>
+            </Styled.DivOptions>
+          </>
+        )}
+      </Styled.PostOptionsWrapper>
+    </Styled.PostOptionsDiv>
+  );
 
   const handleDelete = async () => {
     if (props.id === undefined) {
@@ -158,87 +187,48 @@ export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
           />
         )}
 
-        <Styled.Cover
-          $detail={isDetail}
-          {...(!isDetail && props.id !== undefined
-            ? {
-                role: "button",
-                tabIndex: 0,
-                "aria-label": `Abrir publicação ${props.title ?? ""}`.trim(),
-                onClick: openDetail,
-                onKeyDown: (event: KeyboardEvent) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    openDetail();
-                  }
-                },
-              }
-            : {})}
-        >
-          {props.imageURL ? (
+        {props.imageURL ? (
+          <Styled.Cover
+            $detail={isDetail}
+            {...(!isDetail && props.id !== undefined
+              ? {
+                  role: "button",
+                  tabIndex: 0,
+                  "aria-label": `Abrir publicação ${props.title ?? ""}`.trim(),
+                  onClick: openDetail,
+                  onKeyDown: (event: KeyboardEvent) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      openDetail();
+                    }
+                  },
+                }
+              : {})}
+          >
             <Styled.PostImage
               $detail={isDetail}
               src={props.imageURL}
-              srcSet={imageSrcSet(
-                props.imageURL,
-                isDetail ? [800, 1200, 1600, 2048] : [480, 800, 1200],
-              )}
-              sizes={
-                isDetail
-                  ? "(max-width: 768px) 95vw, 900px"
-                  : "(max-width: 768px) 95vw, 640px"
-              }
+              srcSet={imageSrcSet(props.imageURL, isDetail ? [800, 1200, 1600, 2048] : [480, 800, 1200])}
+              sizes={isDetail ? "(max-width: 768px) 95vw, 900px" : "(max-width: 768px) 95vw, 640px"}
               loading={isDetail ? "eager" : "lazy"}
               decoding="async"
               alt=""
             />
-          ) : (
-            <Styled.CoverFallback aria-hidden="true">
-              {props.title?.charAt(0) ?? "M"}
-            </Styled.CoverFallback>
-          )}
-          {props.categories && props.categories.length > 0 && (
-            <Styled.CategoryChip>{props.categories[0].name}</Styled.CategoryChip>
-          )}
-          <Styled.PostOptionsDiv
-            onClick={(event) => {
-              event.stopPropagation();
-              setShowOptions((value) => !value);
-            }}
-          >
-            <BsThreeDotsVertical aria-hidden="true" />
-            <Styled.PostOptionsWrapper $isOpen={showOptions} id="options">
-              <Styled.DivOptions>
-                <Styled.DivIcon>
-                  <MdReport aria-hidden="true" />
-                </Styled.DivIcon>
-                <Styled.DivText>Denunciar</Styled.DivText>
-              </Styled.DivOptions>
-
-              {isAuthor && (
-                <>
-                  <Styled.DivOptions>
-                    <Styled.DivIcon>
-                      <MdEdit aria-hidden="true" />
-                    </Styled.DivIcon>
-                    <Styled.DivText onClick={() => setShowUpdate(true)}>
-                      Editar
-                    </Styled.DivText>
-                  </Styled.DivOptions>
-
-                  <Styled.DivOptions>
-                    <Styled.DivIcon>
-                      <BsTrashFill aria-hidden="true" />
-                    </Styled.DivIcon>
-                    <Styled.DivText onClick={() => setShowDelete(true)}>
-                      Excluir
-                    </Styled.DivText>
-                  </Styled.DivOptions>
-                </>
-              )}
-            </Styled.PostOptionsWrapper>
-          </Styled.PostOptionsDiv>
-        </Styled.Cover>
+            {props.categories && props.categories.length > 0 && (
+              <Styled.CategoryChip>{props.categories[0].name}</Styled.CategoryChip>
+            )}
+            {postOptions}
+          </Styled.Cover>
+        ) : (
+          <Styled.TextOnlyHeader>
+            {props.categories && props.categories.length > 0 ? (
+              <Styled.CategoryChip $static>{props.categories[0].name}</Styled.CategoryChip>
+            ) : (
+              <span />
+            )}
+            {postOptions}
+          </Styled.TextOnlyHeader>
+        )}
 
         <Styled.PostContent>
           {props.title &&
