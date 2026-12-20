@@ -32,6 +32,10 @@ public class User extends DomainEntity{
     @JsonIgnore
     private String password;
     private Boolean isEmailEnabled;
+    // Incrementada a cada troca/reset de senha: access JWT emitido
+    // com a versao anterior deixa de autenticar (claim tv).
+    @Column(name = "token_version", nullable = false)
+    private long tokenVersion;
     private String profilePictureURL;
 
     // LAZY: listagens com usuário (quem reagiu, notificações, comentários,
