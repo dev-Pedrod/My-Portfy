@@ -41,5 +41,6 @@ export type PostComment = {
   reactedByMe: boolean;
   myReactionType: ReactionType | null;
   replies: PostComment[];
+  repliesNextCursor?: string | null;
 };
 
