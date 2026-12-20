@@ -39,7 +39,14 @@ public class ControllerExceptionHandler {
 
     @ExceptionHandler(DomainException.class)
     public ResponseEntity<Response> domain(DomainException e, HttpServletRequest request) {
-        return build(e.getStatus(), e.getCode(), e.getMessage(), request);
+        ResponseEntity<Response> response =
+                build(e.getStatus(), e.getCode(), e.getMessage(), request);
+        if (e.getRetryAfterSeconds() > 0) {
+            return ResponseEntity.status(response.getStatusCode())
+                    .header("Retry-After", String.valueOf(e.getRetryAfterSeconds()))
+                    .body(response.getBody());
+        }
+        return response;
     }
 
     /**

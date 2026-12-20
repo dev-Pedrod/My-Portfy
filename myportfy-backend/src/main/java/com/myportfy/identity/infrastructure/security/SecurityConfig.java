@@ -3,7 +3,9 @@ package com.myportfy.identity.infrastructure.security;
 import com.myportfy.identity.infrastructure.security.JWTAuthenticationFilter;
 import com.myportfy.identity.infrastructure.security.JWTAuthorizationFilter;
 import com.myportfy.identity.application.JwtUtil;
-import com.myportfy.identity.application.RefreshRateLimiter;
+import com.myportfy.shared.application.ratelimit.ClientIpResolver;
+import com.myportfy.shared.application.ratelimit.RateLimitProperties;
+import com.myportfy.shared.application.ratelimit.RateLimiter;
 import com.myportfy.identity.application.RefreshTokenService;
 import com.myportfy.identity.application.TokenVersionRegistry;
 import com.myportfy.identity.application.UserService;
@@ -40,7 +42,9 @@ public class SecurityConfig {
     private final UserService userService;
     private final JwtUtil jwtUtil;
     private final RefreshTokenService refreshTokens;
-    private final RefreshRateLimiter rateLimiter;
+    private final RateLimiter rateLimiter;
+    private final ClientIpResolver clientIp;
+    private final RateLimitProperties rateLimitProperties;
     private final TokenVersionRegistry tokenVersions;
     private final String allowedOrigin;
     private final MeterRegistry meters;
@@ -49,7 +53,9 @@ public class SecurityConfig {
                           @Lazy UserService userService, // circular dependency
                           JwtUtil jwtUtil,
                           RefreshTokenService refreshTokens,
-                          RefreshRateLimiter rateLimiter,
+                          RateLimiter rateLimiter,
+                          ClientIpResolver clientIp,
+                          RateLimitProperties rateLimitProperties,
                           TokenVersionRegistry tokenVersions,
                           AppProperties appProperties,
                           MeterRegistry meters) {
@@ -59,6 +65,8 @@ public class SecurityConfig {
         this.jwtUtil = jwtUtil;
         this.refreshTokens = refreshTokens;
         this.rateLimiter = rateLimiter;
+        this.clientIp = clientIp;
+        this.rateLimitProperties = rateLimitProperties;
         this.tokenVersions = tokenVersions;
         this.allowedOrigin = appProperties.frontBaseUrl();
     }
@@ -104,10 +112,11 @@ public class SecurityConfig {
     };
 
     @Bean
-    public AuthenticationManager authenticationManager() {
+    public AuthenticationManager authenticationManager(
+            BCryptPasswordEncoder passwordEncoder) {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
         provider.setUserDetailsService(userService);
-        provider.setPasswordEncoder(bCryptPasswordEncoder());
+        provider.setPasswordEncoder(passwordEncoder);
         return new ProviderManager(provider);
     }
 
@@ -146,7 +155,13 @@ public class SecurityConfig {
                 })
                 .addFilterBefore(new JWTAuthorizationFilter(jwtUtil, userService, tokenVersions),
                         UsernamePasswordAuthenticationFilter.class)
-                .addFilter(new JWTAuthenticationFilter(authenticationManager, jwtUtil, refreshTokens, userService, rateLimiter, tokenVersions, meters));
+                // Rate limit geral depois da autenticação JWT (chave por
+                // conta na escrita) e antes dos controllers; o login tem
+                // o limite dele, por e-mail+IP, no filtro abaixo.
+                .addFilterAfter(new RateLimitFilter(rateLimiter, clientIp,
+                                rateLimitProperties, meters),
+                        JWTAuthorizationFilter.class)
+                .addFilter(new JWTAuthenticationFilter(authenticationManager, jwtUtil, refreshTokens, userService, rateLimiter, clientIp, rateLimitProperties, tokenVersions, meters));
 
         if (testProfile) {
             // O console do H2 usa frames.
@@ -178,15 +193,17 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(List.of(allowedOrigin));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
-        configuration.setExposedHeaders(Arrays.asList("Authorization", "user_id"));
+        configuration.setExposedHeaders(Arrays.asList("Authorization", "user_id", "Retry-After"));
         configuration.setAllowCredentials(true);
         final UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
     }
 
+    /** BCrypt atrás do bulkhead de hashes simultâneos (login/cadastro). */
     @Bean
-    public BCryptPasswordEncoder bCryptPasswordEncoder() {
-        return new BCryptPasswordEncoder();
+    public BCryptPasswordEncoder bCryptPasswordEncoder(
+            PasswordHashBulkhead bulkhead) {
+        return new BulkheadBCryptPasswordEncoder(bulkhead);
     }
 }

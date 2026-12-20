@@ -37,8 +37,31 @@
   `send-reactivate-user`) têm teto por e-mail+IP (3/h) e por IP
   (10/h), resposta uniforme exista ou não a conta, e reativação só
   envia para conta desativada existente. Reenvio de confirmação:
-  3/h por usuário (429 acima). Login: 10 falhas por IP+identificador
-  em 5 min bloqueiam com 429 `TOO_MANY_REQUESTS`.
+  3/h por usuário (429 acima).
+- Rate limit geral em memória (Bucket4j + Caffeine com teto de
+  chaves, sem custo de Redis por requisição; vale por instância),
+  aplicado antes do hash de senha, com 429 `TOO_MANY_REQUESTS` +
+  `Retry-After` no excedente. Limites calibráveis por env
+  (`RATE_LIMIT_*`): login 5/min por identificador+IP e 20/min por
+  IP; cadastro 5/h por IP; reset de senha 20/h por IP; leitura
+  anônima 120/min por IP; escrita anônima 30/min por IP; escrita
+  autenticada 60/min por conta e criação de conteúdo
+  (post/comentário/reação) 20/min por conta. Refresh segue com
+  30/min por IP. Senha de login acima de 72 caracteres (teto do
+  BCrypt; cadastro aceita até 32) é 401 genérico sem hash.
+- IP do cliente: a cadeia `X-Forwarded-For` só é aceita descartando
+  os saltos dos proxies confiáveis (`RATE_LIMIT_TRUSTED_PROXIES`,
+  padrão 2 = proxy `/api` da Netlify + balanceador do Render);
+  variar o trecho inventado pelo cliente não escapa do limite,
+  entrada inválida invalida o header e IPv6 é agrupado por /64.
+  Acesso direto ao Render, pulando a Netlify, encurta a cadeia e
+  pode deslocar a resolução — limitação conhecida enquanto a
+  origem não é restringida no Render.
+- Bulkhead de hashes: no máximo `RATE_LIMIT_HASH_PERMITS` (padrão
+  4) BCrypt simultâneos entre login, cadastro e troca/reset de
+  senha; excedente recebe 503 `SERVICE_BUSY` + `Retry-After` na
+  hora, sem enfileirar, para rajada de login não derrubar as rotas
+  baratas.
 - Validação de cadastro espelhada front/back (username, e-mail,
   nome, senha, confirmação), erros inline + 422 do servidor.
 - E-mail sai pelo provedor plug-and-play (ver providers.md);

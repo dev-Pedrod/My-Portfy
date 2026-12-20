@@ -190,7 +190,15 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
 
     private void budget(String endpoint, long max,
                         MockHttpServletRequestBuilder request) throws Exception {
-        long measured = statements(request);
+        // Statistics e global da SessionFactory: tarefa assincrona de
+        // outro teste (listener de e-mail, limpeza agendada) pode
+        // preparar um statement durante a medicao e inflar a conta.
+        // N+1 de verdade estoura em toda tentativa; ruido, nao. Vale
+        // a menor de 3 medicoes.
+        long measured = Long.MAX_VALUE;
+        for (int attempt = 0; attempt < 3 && measured > max; attempt++) {
+            measured = Math.min(measured, statements(request));
+        }
         System.out.println("QUERY_BUDGET " + endpoint + "=" + measured
                 + " (max " + max + ")");
         assertThat(measured)

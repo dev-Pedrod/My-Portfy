@@ -13,7 +13,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import com.myportfy.identity.application.RefreshRateLimiter;
+import com.myportfy.shared.application.ratelimit.ClientIpResolver;
+import com.myportfy.shared.application.ratelimit.RateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import java.util.Locale;
@@ -27,15 +28,17 @@ public class EmailController {
     private final UserService userService;
 
     private final CurrentUserProvider currentUser;
-    private final RefreshRateLimiter rateLimiter;
+    private final RateLimiter rateLimiter;
+    private final ClientIpResolver clientIp;
 
     public EmailController(EmailService emailService, UserService userService,
                            CurrentUserProvider currentUser,
-                           RefreshRateLimiter rateLimiter) {
+                           RateLimiter rateLimiter, ClientIpResolver clientIp) {
         this.currentUser = currentUser;
         this.emailService = emailService;
         this.userService = userService;
         this.rateLimiter = rateLimiter;
+        this.clientIp = clientIp;
     }
 
     @GetMapping("send-account-confirmation")
@@ -77,13 +80,11 @@ public class EmailController {
     public ResponseEntity<String> ReactivateUser(@RequestParam String email,
                                                  HttpServletRequest request) {
         String normalized = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
-        String forwarded = request.getHeader("X-Forwarded-For");
-        String ip = forwarded != null && !forwarded.isBlank()
-                ? forwarded.split(",")[0].trim() : request.getRemoteAddr();
+        String ip = clientIp.resolve(request);
         boolean allowed = rateLimiter.tryAcquire(
-                        "reactivate:ip:" + ip, 10, Duration.ofHours(1))
+                        "reactivate:ip:" + ip, 10, Duration.ofHours(1)).allowed()
                 && rateLimiter.tryAcquire(
-                        "reactivate:" + normalized + ":" + ip, 3, Duration.ofHours(1));
+                        "reactivate:" + normalized + ":" + ip, 3, Duration.ofHours(1)).allowed();
         if (allowed && userService.isDisabledAccount(normalized)) {
             emailService.sendEmailReactivateUser(normalized);
         }

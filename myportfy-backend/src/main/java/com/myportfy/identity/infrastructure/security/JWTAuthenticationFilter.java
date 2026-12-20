@@ -2,7 +2,10 @@ package com.myportfy.identity.infrastructure.security;
 import com.myportfy.identity.application.JwtUtil;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
-import com.myportfy.identity.application.RefreshRateLimiter;
+import com.myportfy.shared.domain.ServiceBusyException;
+import com.myportfy.shared.application.ratelimit.ClientIpResolver;
+import com.myportfy.shared.application.ratelimit.RateLimitProperties;
+import com.myportfy.shared.application.ratelimit.RateLimiter;
 import com.myportfy.identity.application.RefreshTokenService;
 import com.myportfy.identity.application.TokenVersionRegistry;
 import com.myportfy.identity.domain.User;
@@ -53,14 +56,19 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
 
     private final JwtUtil jwtUtil;
     private final AuthenticationManager authenticationManager;
-    /** Falhas de login por IP+identificador antes do 429. */
-    static final int MAX_FAILED_LOGINS = 10;
-    private static final java.time.Duration LOGIN_WINDOW = java.time.Duration.ofMinutes(5);
-    private static final String LOGIN_KEY_ATTRIBUTE = "loginRateLimitKey";
+    /**
+     * Teto de senha compatível com o BCrypt (ele só usa os primeiros
+     * 72 bytes): acima disso é credencial inválida, recusada antes de
+     * qualquer hash. Senha válida do cadastro tem no máximo 32.
+     */
+    static final int MAX_PASSWORD_LENGTH = 72;
+    private static final String RETRY_AFTER_ATTRIBUTE = "loginRetryAfterSeconds";
 
     private final RefreshTokenService refreshTokens;
     private final UserService userService;
-    private final RefreshRateLimiter rateLimiter;
+    private final RateLimiter rateLimiter;
+    private final ClientIpResolver clientIp;
+    private final RateLimitProperties rateLimitProperties;
     private final TokenVersionRegistry tokenVersions;
 
     private final Counter loginSuccess;
@@ -69,7 +77,9 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
 
     public JWTAuthenticationFilter(AuthenticationManager authenticationManager, JwtUtil jwtUtil,
                                    RefreshTokenService refreshTokens, UserService userService,
-                                   RefreshRateLimiter rateLimiter,
+                                   RateLimiter rateLimiter,
+                                   ClientIpResolver clientIp,
+                                   RateLimitProperties rateLimitProperties,
                                    TokenVersionRegistry tokenVersions,
                                    MeterRegistry meters) {
         // Só o desfecho vira label: nunca usuário, IP ou identificador.
@@ -81,6 +91,8 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         this.refreshTokens = refreshTokens;
         this.userService = userService;
         this.rateLimiter = rateLimiter;
+        this.clientIp = clientIp;
+        this.rateLimitProperties = rateLimitProperties;
         this.tokenVersions = tokenVersions;
     }
 
@@ -103,22 +115,45 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         }
         if (cred == null
                 || cred.getUsername() == null || cred.getUsername().isBlank()
-                || cred.getPassword() == null || cred.getPassword().isBlank()) {
+                || cred.getPassword() == null || cred.getPassword().isBlank()
+                || cred.getPassword().length() > MAX_PASSWORD_LENGTH) {
             throw new BadCredentialsException(INVALID_CREDENTIALS_MESSAGE);
         }
-        // Throttle de forca bruta: so falhas contam, sucesso nao.
-        String forwarded = req.getHeader("X-Forwarded-For");
-        String ip = forwarded != null && !forwarded.isBlank()
-                ? forwarded.split(",")[0].trim() : req.getRemoteAddr();
-        String key = "login:" + ip + ":"
-                + cred.getUsername().trim().toLowerCase(java.util.Locale.ROOT);
-        req.setAttribute(LOGIN_KEY_ATTRIBUTE, key);
-        if (rateLimiter.isBlocked(key, MAX_FAILED_LOGINS, LOGIN_WINDOW)) {
+        // Rate limit antes do hash: por IP (rajada distribuída entre
+        // contas) e por identificador+IP (força bruta numa conta). O IP
+        // vem da cadeia de proxies validada, não do header cru.
+        String ip = clientIp.resolve(req);
+        String identifier = cred.getUsername().trim()
+                .toLowerCase(java.util.Locale.ROOT);
+        if (identifier.length() > 254) {
+            identifier = identifier.substring(0, 254);
+        }
+        RateLimiter.Decision byIp = rateLimiter.tryAcquire("login:ip:" + ip,
+                rateLimitProperties.loginPerIpPerMinute(),
+                java.time.Duration.ofMinutes(1));
+        RateLimiter.Decision byAccount = byIp.allowed()
+                ? rateLimiter.tryAcquire("login:" + identifier + ":" + ip,
+                        rateLimitProperties.loginPerEmailIpPerMinute(),
+                        java.time.Duration.ofMinutes(1))
+                : byIp;
+        if (!byAccount.allowed()) {
+            req.setAttribute(RETRY_AFTER_ATTRIBUTE, byAccount.retryAfterSeconds());
             throw new LockedException("Muitas tentativas de login.");
         }
         UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(cred.getUsername(),
                 cred.getPassword(), new ArrayList<>());
-        return authenticationManager.authenticate(authToken);
+        try {
+            return authenticationManager.authenticate(authToken);
+        } catch (RuntimeException e) {
+            // Bulkhead de hashes cheio: 503 + Retry-After, sem enfileirar.
+            for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+                if (cause instanceof ServiceBusyException busy) {
+                    req.setAttribute(RETRY_AFTER_ATTRIBUTE, busy.getRetryAfterSeconds());
+                    throw new BulkheadFullException();
+                }
+            }
+            throw e;
+        }
     }
 
     @Override
@@ -145,29 +180,40 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     protected void unsuccessfulAuthentication(HttpServletRequest req, HttpServletResponse res,
                                               AuthenticationException failed) throws IOException {
         boolean throttled = failed instanceof LockedException;
-        (throttled ? loginThrottled : loginFailure).increment();
-        Object key = req.getAttribute(LOGIN_KEY_ATTRIBUTE);
-        if (!throttled && key instanceof String loginKey) {
-            rateLimiter.record(loginKey, LOGIN_WINDOW);
-        }
+        boolean busy = failed instanceof BulkheadFullException;
+        (throttled || busy ? loginThrottled : loginFailure).increment();
         // Mesmo formato do ControllerExceptionHandler (timeStamp/status/
         // statusCode/code/message/path). Mapa em vez do DTO Response para
         // não depender de módulos Jackson fora do contexto Spring aqui.
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timeStamp", LocalDateTime.now().toString());
-        HttpStatus status = throttled
-                ? HttpStatus.TOO_MANY_REQUESTS : HttpStatus.UNAUTHORIZED;
+        HttpStatus status = throttled ? HttpStatus.TOO_MANY_REQUESTS
+                : busy ? HttpStatus.SERVICE_UNAVAILABLE
+                : HttpStatus.UNAUTHORIZED;
         body.put("status", status.name());
         body.put("statusCode", status.value());
-        body.put("code", throttled ? "TOO_MANY_REQUESTS" : INVALID_CREDENTIALS_CODE);
+        body.put("code", throttled ? "TOO_MANY_REQUESTS"
+                : busy ? "SERVICE_BUSY" : INVALID_CREDENTIALS_CODE);
         body.put("message", throttled
                 ? "Muitas tentativas de login. Aguarde alguns minutos."
+                : busy ? "Muitas operações simultâneas. Tente novamente em instantes."
                 : INVALID_CREDENTIALS_MESSAGE);
         body.put("path", req.getRequestURI());
 
         res.setStatus(status.value());
+        if ((throttled || busy)
+                && req.getAttribute(RETRY_AFTER_ATTRIBUTE) instanceof Long retryAfter) {
+            res.setHeader("Retry-After", String.valueOf(retryAfter));
+        }
         res.setContentType(MediaType.APPLICATION_JSON_VALUE);
         res.setCharacterEncoding(StandardCharsets.UTF_8.name());
         new ObjectMapper().writeValue(res.getWriter(), body);
+    }
+
+    /** Sinal interno do bulkhead cheio para o unsuccessfulAuthentication. */
+    static class BulkheadFullException extends AuthenticationException {
+        BulkheadFullException() {
+            super("Bulkhead de hashes cheio.");
+        }
     }
 }
