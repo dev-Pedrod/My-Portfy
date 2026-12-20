@@ -7,7 +7,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.*;
 /**
@@ -23,7 +22,6 @@ public class NotificationEmailJob {
  private final EmailService emailService;
  public NotificationEmailJob(NotificationRepository n,EmailService e){notifications=n;emailService=e;}
  @Scheduled(fixedDelayString="${notifications.email-job-delay-ms:300000}",initialDelayString="${notifications.email-job-initial-delay-ms:60000}")
- @Transactional
  public void sendDueDigests(){
   List<Notification> due=notifications.findEmailDue(Instant.now(),PageRequest.of(0,200));
   if(due.isEmpty()) return;
@@ -34,8 +32,7 @@ public class NotificationEmailJob {
    List<String> lines=group.stream().map(this::line).toList();
    try{
     emailService.sendNotificationDigest(recipient,lines);
-    Instant now=Instant.now();
-    group.forEach(n->{n.setEmailSentAt(now); notifications.save(n);});
+    notifications.markEmailSent(group.stream().map(Notification::getId).toList(),Instant.now());
    }catch(Exception e){
     log.error("Notification digest failed for user {}",recipient.getUsername(),e);
    }
