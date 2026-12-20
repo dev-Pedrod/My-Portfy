@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   PHOTO_DEFAULTS,
+  clearedPhotoAdjustment,
   hasPhotoAdjustment,
   photoAdjustmentStyle,
   resolvePhotoAdjustment,
+  resolvePhotoRotation,
+  resolvePhotoShape,
 } from "./photo";
 
 describe("ajuste da foto do portfólio", () => {
@@ -45,5 +48,23 @@ describe("ajuste da foto do portfólio", () => {
       size: PHOTO_DEFAULTS.size,
     });
     expect(resolvePhotoAdjustment({ photoSize: 10 }).size).toBe(40);
+  });
+
+  it("forma padrão é blob e forma inválida cai no padrão", () => {
+    expect(resolvePhotoShape({})).toBe("blob");
+    expect(resolvePhotoShape({ photoShape: "arch" })).toBe("arch");
+    expect(
+      resolvePhotoShape({ photoShape: "triangulo" as never }),
+    ).toBe("blob");
+  });
+
+  it("rotação entra no transform e é limitada a -180..180", () => {
+    expect(resolvePhotoRotation({ photoRotation: 270 })).toBe(180);
+    expect(photoAdjustmentStyle({ photoRotation: -90 })?.transform).toContain(
+      "rotate(-90deg)",
+    );
+    expect(hasPhotoAdjustment({ photoShape: "circle" })).toBe(true);
+    expect(clearedPhotoAdjustment.photoShape).toBeNull();
+    expect(clearedPhotoAdjustment.photoRotation).toBeNull();
   });
 });

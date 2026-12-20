@@ -21,7 +21,32 @@ export const PHOTO_LIMITS = {
   positionX: { min: 0, max: 100 },
   positionY: { min: -20, max: 80 },
   size: { min: 40, max: 160 },
+  rotation: { min: -180, max: 180 },
 } as const;
+
+/** Formas da máscara da foto do hero (null/ausente = blob orgânico). */
+export type PhotoShape = NonNullable<Portfolio["photoShape"]>;
+
+export const PHOTO_SHAPES: Array<{ value: PhotoShape; label: string }> = [
+  { value: "blob", label: "Orgânica" },
+  { value: "circle", label: "Círculo" },
+  { value: "rounded", label: "Quadrado arredondado" },
+  { value: "arch", label: "Arco" },
+  { value: "rectangle", label: "Retângulo" },
+  { value: "none", label: "Sem máscara" },
+];
+
+export const resolvePhotoShape = (
+  portfolio: Pick<Portfolio, "photoShape">,
+): PhotoShape =>
+  PHOTO_SHAPES.some((shape) => shape.value === portfolio.photoShape)
+    ? (portfolio.photoShape as PhotoShape)
+    : "blob";
+
+export const resolvePhotoRotation = (
+  portfolio: Pick<Portfolio, "photoRotation">,
+) =>
+  clampPhotoValue(portfolio.photoRotation ?? 0, PHOTO_LIMITS.rotation);
 
 export const clampPhotoValue = (
   value: number,
@@ -30,14 +55,21 @@ export const clampPhotoValue = (
 
 type PhotoAdjustment = Pick<
   Portfolio,
-  "photoZoom" | "photoPositionX" | "photoPositionY" | "photoSize"
+  | "photoZoom"
+  | "photoPositionX"
+  | "photoPositionY"
+  | "photoSize"
+  | "photoShape"
+  | "photoRotation"
 >;
 
 export const hasPhotoAdjustment = (portfolio: PhotoAdjustment) =>
   portfolio.photoZoom != null ||
   portfolio.photoPositionX != null ||
   portfolio.photoPositionY != null ||
-  portfolio.photoSize != null;
+  portfolio.photoSize != null ||
+  portfolio.photoShape != null ||
+  portfolio.photoRotation != null;
 
 /** Valores efetivos (salvos ou padrão), já limitados às faixas válidas. */
 export const resolvePhotoAdjustment = (portfolio: PhotoAdjustment) => ({
@@ -69,11 +101,15 @@ export const photoAdjustmentStyle = (
   if (!hasPhotoAdjustment(portfolio)) return undefined;
   const { zoom, positionX, positionY, size } =
     resolvePhotoAdjustment(portfolio);
+  const rotation = resolvePhotoRotation(portfolio);
   return {
     width: `${size}%`,
     left: `${positionX}%`,
     top: `${positionY}%`,
-    transform: `translateX(-50%) scale(${zoom})`,
+    transform:
+      rotation === 0
+        ? `translateX(-50%) scale(${zoom})`
+        : `translateX(-50%) scale(${zoom}) rotate(${rotation}deg)`,
     transformOrigin: "center top",
   };
 };
@@ -84,4 +120,6 @@ export const clearedPhotoAdjustment: PhotoAdjustment = {
   photoPositionX: null,
   photoPositionY: null,
   photoSize: null,
+  photoShape: null,
+  photoRotation: null,
 };
