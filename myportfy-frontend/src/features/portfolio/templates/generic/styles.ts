@@ -110,10 +110,14 @@ export const ToolbarActions = styled.div`
   @media (max-width: 768px) {
     margin-left: 0;
     width: 100%;
+    flex-wrap: nowrap;
 
     > button {
       flex: 1;
-      padding: 0 1rem;
+      min-width: 0;
+      padding: 0 0.6rem;
+      font-size: 1.3rem;
+      white-space: nowrap;
     }
   }
 `;
@@ -498,7 +502,25 @@ export const PortfolioNav = styled.nav`
     padding-inline: max(3.2rem, calc((100% - var(--pf-container, 112rem)) / 2));
 
     @media ${theme.media.lteMedium} {
+      flex-wrap: nowrap;
+      gap: 1.2rem;
       padding-inline: 2rem;
+
+      .brand {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        gap: 0.8rem;
+        font-size: 1.35rem;
+      }
+
+      .pf-cta {
+        flex-shrink: 0;
+        margin-left: auto;
+        padding: 0 1.4rem;
+        font-size: 1.35rem;
+        white-space: nowrap;
+      }
     }
     border-bottom: 0.1rem solid ${theme.colors.border};
     background: var(--pf-bg, ${theme.colors.surface});
@@ -567,6 +589,8 @@ export const PortfolioNav = styled.nav`
       }
 
       @media ${theme.media.lteMedium} {
+        flex-wrap: wrap;
+
         .links {
           display: flex;
           flex-wrap: wrap;
@@ -583,6 +607,7 @@ export const PortfolioNav = styled.nav`
 export const Avatar = styled.span`
   ${({ theme }) => css`
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
     width: 3.6rem;
@@ -1073,6 +1098,15 @@ export const ContactBox = styled.div`
     h2 {
       color: var(--pf-heading-color, ${theme.colors.navy});
       font-size: 2.8rem;
+      overflow-wrap: break-word;
+    }
+
+    @media ${theme.media.lteMedium} {
+      padding: 2.4rem 1.6rem;
+
+      h2 {
+        font-size: 2.3rem;
+      }
     }
 
     p {
