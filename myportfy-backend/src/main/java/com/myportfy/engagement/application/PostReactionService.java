@@ -28,9 +28,13 @@ public class PostReactionService {
   catch(IllegalArgumentException e){throw InteractionException.unprocessable("INVALID_REACTION_TYPE","Tipo de reação inválido.");}
  }
  private Post post(Long id){return posts.findById(id).orElseThrow(()->InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada..."));}
+ // Lock na linha do post durante reagir/desreagir: a corrida do mesmo
+ // usuario vira sequencial e a segunda chamada so troca o tipo (ou
+ // nao faz nada), sem dobrar contador nem estourar a unique.
+ private Post postForUpdate(Long id){return posts.findByIdForUpdate(id).orElseThrow(()->InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada..."));}
  @Transactional
  public ReactionResponse react(Long postId,String typeRaw){
-  ReactionType type=parse(typeRaw); User user=confirmedUser.require(); Post post=post(postId);
+  ReactionType type=parse(typeRaw); User user=confirmedUser.require(); Post post=postForUpdate(postId);
   var existing=reactions.findByPostIdAndUserId(postId,user.getId());
   if(existing.isEmpty()){
    reactions.saveAndFlush(new PostReaction(post,user,type));
@@ -47,7 +51,7 @@ public class PostReactionService {
  }
  @Transactional
  public ReactionResponse unreact(Long postId,String typeRaw){
-  ReactionType type=parse(typeRaw); User user=confirmedUser.require(); post(postId);
+  ReactionType type=parse(typeRaw); User user=confirmedUser.require(); postForUpdate(postId);
   var existing=reactions.findByPostIdAndUserId(postId,user.getId());
   if(existing.isPresent()){
    type=existing.get().getType();

@@ -5,7 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import java.time.Instant;
 @Getter @Setter @NoArgsConstructor
-@Entity @Table(name="comment_reactions", uniqueConstraints=@UniqueConstraint(name="uq_comment_reactions_comment_user_type",columnNames={"comment_id","user_id","type"}))
+@Entity @Table(name="comment_reactions", uniqueConstraints=@UniqueConstraint(name="uq_comment_reactions_comment_user",columnNames={"comment_id","user_id"}))
 public class CommentReaction {
  @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;
  @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="comment_id",nullable=false) private PostComment comment;
