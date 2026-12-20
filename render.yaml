@@ -14,7 +14,7 @@ services:
     autoDeploy: true
     envVars:
       - key: APP_PROFILE
-        value: dev
+        value: prod
       - key: REDIS_URL
         sync: false
       - key: COOKIE_SECURE
