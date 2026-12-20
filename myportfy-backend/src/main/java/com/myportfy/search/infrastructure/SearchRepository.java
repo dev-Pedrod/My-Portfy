@@ -40,15 +40,10 @@ public class SearchRepository {
         return p;
     }
 
+    /** Busca size+1: a linha extra so diz se ha proxima pagina, sem COUNT. */
     private Query bind(Query q, Map<String, Object> params, int page, int size) {
         bindPresent(q, params);
-        return q.setFirstResult(page * size).setMaxResults(size);
-    }
-
-    private long count(String jpql, Map<String, Object> params) {
-        Query q = em.createQuery(jpql);
-        bindPresent(q, params);
-        return (Long) q.getSingleResult();
+        return q.setFirstResult(page * size).setMaxResults(size + 1);
     }
 
     /** Liga só os parâmetros que a consulta realmente declara. */
@@ -60,9 +55,10 @@ public class SearchRepository {
         });
     }
 
-    private static <T> PageDto<T> page(List<T> content, long total, int page, int size) {
-        int totalPages = size == 0 ? 0 : (int) Math.ceil((double) total / size);
-        return new PageDto<>(content, total, page, size, totalPages);
+    private static <T> PageDto<T> page(List<T> content, int page, int size) {
+        boolean hasNext = content.size() > size;
+        return new PageDto<>(
+                hasNext ? content.subList(0, size) : content, page, size, hasNext);
     }
 
     public PageDto<UserResult> searchUsers(String query, int page, int size) {
@@ -70,7 +66,6 @@ public class SearchRepository {
         String where = " from _user u left join _template t on t.owner = u"
                 + " where lower(u.username) like :contains escape '\\'"
                 + " or lower(u.fullName) like :contains escape '\\'";
-        long total = count("select count(u)" + where, p);
         @SuppressWarnings("unchecked")
         List<Object[]> rows = bind(em.createQuery(
                 "select u.id, u.username, u.fullName, u.profilePictureURL, u.gender, t.headline" + where
@@ -81,7 +76,7 @@ public class SearchRepository {
         List<UserResult> content = rows.stream().map(r -> new UserResult(
                 (Long) r[0], (String) r[1], (String) r[2], (String) r[3],
                 r[4] == null ? null : r[4].toString(), (String) r[5])).toList();
-        return page(content, total, page, size);
+        return page(content, page, size);
     }
 
     public PageDto<PostResult> searchPosts(String query, int page, int size) {
@@ -91,7 +86,6 @@ public class SearchRepository {
                 + " or lower(post.content) like :contains escape '\\'"
                 + " or lower(post.description) like :contains escape '\\'"
                 + " or exists (select c from post.categories c where lower(c.name) like :contains escape '\\')";
-        long total = count("select count(post)" + where, p);
         @SuppressWarnings("unchecked")
         List<Object[]> rows = bind(em.createQuery(
                 "select post.id, post.title, post.description, post.content, post.ImageURL,"
@@ -102,13 +96,14 @@ public class SearchRepository {
                 + " post.createdAt desc"),
                 p, page, size).getResultList();
 
-        Map<Long, List<String>> categories = categoriesOf(rows.stream().map(r -> (Long) r[0]).toList());
+        Map<Long, List<String>> categories = categoriesOf(
+                rows.stream().limit(size).map(r -> (Long) r[0]).toList());
         List<PostResult> content = rows.stream().map(r -> new PostResult(
                 (Long) r[0], (String) r[1], (String) r[2], (String) r[3], (String) r[4],
                 (String) r[5], (String) r[6], (String) r[7],
                 categories.getOrDefault((Long) r[0], List.of()),
                 ((Number) r[8]).intValue(), ((Number) r[9]).intValue(), (LocalDateTime) r[10])).toList();
-        return page(content, total, page, size);
+        return page(content, page, size);
     }
 
     private Map<Long, List<String>> categoriesOf(List<Long> postIds) {
@@ -137,7 +132,6 @@ public class SearchRepository {
                 + "                   where lower(i.title) like :contains escape '\\'"
                 + "                      or lower(i.subtitle) like :contains escape '\\'"
                 + "                      or lower(i.description) like :contains escape '\\')))";
-        long total = count("select count(t)" + where, p);
         @SuppressWarnings("unchecked")
         List<Object[]> rows = bind(em.createQuery(
                 "select t.id, owner.username, t.displayName, t.headline, t.bio, t.photoUrl" + where
@@ -148,6 +142,6 @@ public class SearchRepository {
         List<PortfolioResult> content = rows.stream().map(r -> new PortfolioResult(
                 (Long) r[0], (String) r[1], (String) r[2], (String) r[3],
                 (String) r[4], (String) r[5])).toList();
-        return page(content, total, page, size);
+        return page(content, page, size);
     }
 }

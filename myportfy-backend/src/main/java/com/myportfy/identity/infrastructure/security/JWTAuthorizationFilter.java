@@ -63,6 +63,15 @@ public class JWTAuthorizationFilter extends OncePerRequestFilter {
     }
 
     private UsernamePasswordAuthenticationToken getAuthentication(String token) {
+        // Caminho quente: principal direto das claims assinadas
+        // (id/username/roles), zero query de autenticacao.
+        UserDetails principal = jwtUtil.principalFromToken(token);
+        if (principal != null) {
+            return new UsernamePasswordAuthenticationToken(
+                    principal, null, principal.getAuthorities());
+        }
+        // Token antigo, sem claims: valida e le o usuario uma vez,
+        // como antes. Some sozinho quando esses tokens expirarem.
         if (Boolean.TRUE.equals(jwtUtil.validateToken(token))) {
             String username = jwtUtil.getUsernameFromToken(token);
             try {

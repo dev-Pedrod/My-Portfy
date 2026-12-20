@@ -32,6 +32,11 @@ public class CurrentUserProvider {
         return principal == null ? null : principal.getId();
     }
 
+    public boolean hasRole(com.myportfy.identity.domain.Role role) {
+        UserPrincipal principal = principal();
+        return principal != null && principal.hasRole(role);
+    }
+
     public String username() {
         UserPrincipal principal = principal();
         return principal == null ? null : principal.getUsername();

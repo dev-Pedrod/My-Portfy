@@ -13,6 +13,7 @@ public class UserPrincipal implements UserDetails {
     private Long id;
     private String username;
     private String password;
+    private Set<Role> roles = Set.of();
     private Collection<? extends GrantedAuthority> authorities;
 
     public UserPrincipal() {
@@ -22,7 +23,17 @@ public class UserPrincipal implements UserDetails {
         this.id = id;
         this.username = username;
         this.password = password;
-        authorities = roles.stream().map(x -> new SimpleGrantedAuthority(x.getDescription())).collect(Collectors.toList());
+        this.roles = roles == null ? Set.of() : Set.copyOf(roles);
+        authorities = this.roles.stream().map(x -> new SimpleGrantedAuthority(x.getDescription())).collect(Collectors.toList());
+    }
+
+    /** Principal montado das claims do JWT, sem senha e sem ir ao banco. */
+    public UserPrincipal(Long id, String username, Set<Role> roles) {
+        this(id, username, null, roles);
+    }
+
+    public Set<Role> getRoles() {
+        return roles;
     }
 
     public Long getId(){

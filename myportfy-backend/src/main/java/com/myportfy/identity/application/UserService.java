@@ -9,6 +9,7 @@ import com.myportfy.identity.api.PasswordDto;
 import com.myportfy.identity.api.UserPrincipal;
 import com.myportfy.identity.api.ChangePasswordDto;
 import com.myportfy.identity.api.UserGetDto;
+import com.myportfy.identity.api.UserMeDto;
 import com.myportfy.identity.api.UserMeUpdateDto;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.identity.infrastructure.UserRepository;
@@ -83,6 +84,14 @@ public class UserService implements org.springframework.security.core.userdetail
         return userRepository.findAll(pageable).map(UserMapper::toDto);
     }
 
+
+    /** GET /users/me: 1 projecao (a autenticacao nao le mais o banco). */
+    @Transactional(readOnly = true)
+    public UserMeDto me() {
+        Long id = currentUser.id();
+        return userRepository.findMeById(id).orElseThrow(() ->
+                new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE));
+    }
 
     @Transactional(readOnly = true)
     public User findById(Long id) {

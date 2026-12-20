@@ -12,8 +12,6 @@ import com.myportfy.content.application.CategoryService;
 import com.myportfy.content.application.PostService;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.media.application.ImageUtils;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -42,19 +40,22 @@ public class PostController {
     }
 
     /**
-     * Feed paginado com filtros opcionais combináveis: {@code search}
-     * (ou {@code q}) busca em título/conteúdo/descrição; {@code categoryId}
-     * e {@code category} (nome exato, ex.: Projetos) filtram por categoria.
-     * Sem parâmetros, mantém a listagem atual.
+     * Feed por cursor (keyset, sem COUNT) com filtros opcionais
+     * combináveis: {@code search} (ou {@code q}) busca em
+     * título/conteúdo/descrição; {@code categoryId} e {@code category}
+     * (nome exato, ex.: Projetos) filtram por categoria. A resposta
+     * traz {@code content} + {@code nextCursor} (null = acabou);
+     * {@code size} padrao 20, maximo 50.
      */
     @GetMapping("")
-    public ResponseEntity<Page<?>> getAll(Pageable pageable,
+    public ResponseEntity<FeedPage> getAll(@RequestParam(required = false) String cursor,
+                                          @RequestParam(required = false) Integer size,
                                           @RequestParam(required = false) String search,
                                           @RequestParam(required = false) String q,
                                           @RequestParam(required = false) Long categoryId,
                                           @RequestParam(required = false) String category){
        String term = (search != null && !search.isBlank()) ? search : q;
-       return ResponseEntity.ok(postService.findAll(pageable, term, categoryId, category));
+       return ResponseEntity.ok(postService.feed(cursor, size, term, categoryId, category));
     }
     /** Posts do usuário logado, com busca opcional (seletor de destaques). */
     @GetMapping("/mine")

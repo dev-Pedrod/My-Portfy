@@ -23,7 +23,9 @@ import java.util.List;
 @NoArgsConstructor
 @SQLRestriction("disabled_at is null")
 public class Template extends DomainEntity {
-    @OneToOne
+    // LAZY: quem le o portfolio declara o fetch do dono na query
+    // (projecao); EAGER pagava select do dono em toda leitura.
+    @OneToOne(fetch = FetchType.LAZY)
     private User owner;
     @Embedded
     private NavbarDto navbar;
@@ -94,7 +96,7 @@ public class Template extends DomainEntity {
     @Column(name = "photo_rotation")
     private Double photoRotation;
 
-    @OneToMany(mappedBy = "template", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "template", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder ASC")
     private List<PortfolioSection> sections = new ArrayList<>();
 }

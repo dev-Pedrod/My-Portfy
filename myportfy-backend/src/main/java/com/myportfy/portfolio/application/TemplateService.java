@@ -16,12 +16,12 @@ import com.myportfy.portfolio.domain.PortfolioSection;
 import com.myportfy.portfolio.domain.Template;
 import com.myportfy.identity.domain.User;
 import com.myportfy.portfolio.domain.SectionType;
-import com.myportfy.shared.api.DtoDomain;
 import com.myportfy.portfolio.domain.NavbarDto;
 import com.myportfy.portfolio.api.PortfolioDto;
 import com.myportfy.portfolio.api.PortfolioItemDto;
 import com.myportfy.portfolio.api.PortfolioSectionDto;
 import com.myportfy.portfolio.infrastructure.TemplateRepository;
+import com.myportfy.portfolio.infrastructure.PortfolioQueryRepository;
 import com.myportfy.identity.infrastructure.UserRepository;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.shared.domain.AuthorizationException;
@@ -32,8 +32,6 @@ import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.shared.richtext.RichTextSanitizer;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.Hibernate;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,8 +53,10 @@ public class TemplateService {
     private final DistributedCache cache;
     private final ImageStorageService imageStorageService;
     private final PostRepository postRepository;
+    private final PortfolioQueryRepository queries;
 
-    public TemplateService(TemplateRepository templateRepository, UserService userService, UserRepository userRepository, CurrentUserProvider currentUser, DistributedCache cache, ImageStorageService imageStorageService, PostRepository postRepository) {
+    public TemplateService(TemplateRepository templateRepository, UserService userService, UserRepository userRepository, CurrentUserProvider currentUser, DistributedCache cache, ImageStorageService imageStorageService, PostRepository postRepository, PortfolioQueryRepository queries) {
+        this.queries = queries;
         this.postRepository = postRepository;
         this.imageStorageService = imageStorageService;
         this.cache = cache;
@@ -95,6 +95,16 @@ public class TemplateService {
 
     @Transactional
     public PortfolioDto getOrCreateMine() {
+        if (currentUser.principal() == null) {
+            throw new AuthorizationException("Usuário não autenticado.");
+        }
+        // Editor em 2 queries de projecao, sem reler o usuario da
+        // sessao: o principal ja traz o id. So cai para a entidade
+        // quando o portfolio ainda precisa ser criado/completado.
+        PortfolioDto projected = queries.byOwnerId(currentUser.id()).dto();
+        if (projected != null) {
+            return projected;
+        }
         return toDto(loadForRead(currentUser()));
     }
 
@@ -178,13 +188,18 @@ public class TemplateService {
     }
 
     private PortfolioDto loadByUsername(String username) {
-        // Usuario existente sempre tem portfolio publico: quem nunca abriu
-        // o editor recebe o padrao (criado nesta primeira leitura).
+        // Publico em 2 queries de projecao. Usuario existente sempre
+        // tem portfolio publico: quem nunca abriu o editor recebe o
+        // padrao (criado nesta primeira leitura, caminho de entidade).
         // 404 apenas para username inexistente.
-        User owner = userRepository.findByUsernameIgnoreCase(username);
-        if (owner == null) {
+        PortfolioQueryRepository.Result result = queries.byUsername(username);
+        if (!result.userExists()) {
             throw new ObjectNotFoundException("Portfólio não encontrado.");
         }
+        if (result.dto() != null) {
+            return result.dto();
+        }
+        User owner = userRepository.findByUsernameIgnoreCase(username);
         return toDto(loadForRead(owner));
     }
 

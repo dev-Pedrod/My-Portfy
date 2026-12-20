@@ -7,9 +7,13 @@ import java.util.List;
 public final class SearchDtos {
     private SearchDtos() {}
 
-    public record PageDto<T>(List<T> content, long totalElements, int page, int size, int totalPages) {
+    /**
+     * Pagina sem COUNT: {@code hasNext} vem de buscar size+1 linhas.
+     * Total de resultados nao e exibido e custava 1 query por tipo.
+     */
+    public record PageDto<T>(List<T> content, int page, int size, boolean hasNext) {
         public static <T> PageDto<T> empty(int page, int size) {
-            return new PageDto<>(List.of(), 0, page, size, 0);
+            return new PageDto<>(List.of(), page, size, false);
         }
     }
 

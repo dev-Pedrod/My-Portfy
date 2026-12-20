@@ -1,5 +1,5 @@
 import { api } from "../../../shared/api/client";
-import type { Page } from "../../../shared/types/page";
+import type { FeedPage } from "../../../shared/types/feed-page";
 import type { Post } from "../types/post";
 import {
   IMAGE_PRESETS,
@@ -11,6 +11,9 @@ export type GetPostsParams = {
   search?: string;
   /** Categoria real do back-end, quando conhecida. */
   categoryId?: number;
+  /** Cursor da próxima página (nextCursor da resposta anterior). */
+  cursor?: string;
+  size?: number;
 };
 
 /**
@@ -20,13 +23,14 @@ export type GetPostsParams = {
  */
 export async function getAllPosts(params: GetPostsParams = {}) {
   const search = params.search?.trim();
-  const response = await api.get<Page<Post>>("/posts", {
+  const response = await api.get<FeedPage<Post>>("/posts", {
     params: {
-      sort: "createdAt,desc",
       ...(search ? { search } : {}),
       ...(params.categoryId !== undefined
         ? { categoryId: params.categoryId }
         : {}),
+      ...(params.cursor ? { cursor: params.cursor } : {}),
+      ...(params.size !== undefined ? { size: params.size } : {}),
     },
   });
   return response.data;

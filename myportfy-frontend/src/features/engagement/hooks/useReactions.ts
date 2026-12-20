@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { queryKeys } from "../../../shared/api/query-keys";
-import type { Page } from "../../../shared/types/page";
+import type { FeedPage } from "../../../shared/types/feed-page";
 import type { Post } from "../../feed/types/post";
 import {
   getPostReactions,
@@ -16,7 +16,7 @@ function patchFeedPost(
   postId: number,
   patch: Partial<Post>,
 ) {
-  queryClient.setQueriesData<Page<Post>>({ queryKey: ["feed"] }, (page) =>
+  queryClient.setQueriesData<FeedPage<Post>>({ queryKey: ["feed"] }, (page) =>
     page
       ? {
           ...page,
@@ -72,10 +72,10 @@ export function useToggleReaction(post: Post) {
       setLike(next.reactedByMe);
       setMyReaction(next.myReactionType);
       setReactionCount(next.reactionCount);
-      let previousFeed: Array<[readonly unknown[], Page<Post> | undefined]> = [];
+      let previousFeed: Array<[readonly unknown[], FeedPage<Post> | undefined]> = [];
       if (post.id !== undefined) {
         await queryClient.cancelQueries({ queryKey: ["feed"] });
-        previousFeed = queryClient.getQueriesData<Page<Post>>({
+        previousFeed = queryClient.getQueriesData<FeedPage<Post>>({
           queryKey: ["feed"],
         });
         patchFeedPost(queryClient, post.id, next);

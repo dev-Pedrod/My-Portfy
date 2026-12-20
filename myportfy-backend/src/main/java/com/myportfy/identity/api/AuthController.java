@@ -67,7 +67,7 @@ public class AuthController {
             RefreshTokenService.RotatedSession session = refreshTokens.rotate(
                     cookieValue(request, JwtUtil.REFRESH_COOKIE_NAME),
                     request.getHeader("User-Agent"));
-            String token = jwtUtil.generateToken(session.user().getUsername());
+            String token = jwtUtil.generateToken(session.principal());
             jwtUtil.addAuthCookie(response, token);
             jwtUtil.addRefreshCookie(response, session.refreshToken());
             response.addHeader("Authorization", "Bearer " + token);

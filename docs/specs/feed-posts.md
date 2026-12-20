@@ -4,14 +4,18 @@
   comentários, quem reagiu e categorias); interagir (reagir, comentar,
   publicar) exige login e o front redireciona para `/signin`. A primeira
   página é cacheada 60s no Redis como página base sem dado
-  personalizado, valendo para anônimo e logado; `reactedByMe`/
-  `myReactionType` do logado são mesclados por cima com 1 query
-  indexada. Criar/editar/apagar post, reação ou comentário que muda
+  personalizado, valendo para anônimo e logado; em cache quente,
+  `reactedByMe`/`myReactionType` do logado são mesclados por cima
+  com 1 query indexada. Em cache frio, a projeção única já traz a
+  reação de quem aqueceu (LEFT JOIN) e só a cópia sem dado pessoal
+  vai para o cache: anônimo 1 query, logado 1 query. Criar/editar/apagar post, reação ou comentário que muda
   contador exibido invalida a página base.
-- `GET /posts` paginado, filtros combináveis: `search`/`q` (título,
-  conteúdo, descrição), `categoryId`, `category` (nome exato).
-  Sem filtro, listagem simples (Specification dinâmica — não voltar
-  à JPQL fixa com parâmetros nulos, que quebrava no PostgreSQL).
+- `GET /posts` por cursor keyset `(created_at, id)` sem COUNT
+  (`cursor`/`size`, resposta `content` + `nextCursor`), filtros
+  combináveis: `search`/`q` (título, conteúdo, descrição),
+  `categoryId`, `category` (nome exato). Projeção DTO única
+  (post + autor + categorias + minha reação) em 1 query; não voltar
+  a entidade + Page/COUNT + OFFSET no feed.
   A busca é `lower(...) like '%termo%'` nos três campos, atendida por
   índices GIN trigram (`pg_trgm`) sobre `lower(title/content/description)`
   — criados na V8 (busca global) e garantidos de forma idempotente

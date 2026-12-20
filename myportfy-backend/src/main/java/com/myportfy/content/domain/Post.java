@@ -36,6 +36,6 @@ public class Post extends DomainEntity{
     @Column(nullable=false) private int commentCount;
 
     @JsonIgnore
-    @ManyToMany(cascade = CascadeType.REFRESH)
+    @ManyToMany(fetch = FetchType.LAZY, cascade = CascadeType.REFRESH)
     private Set<Category> categories = new HashSet<>();
 }

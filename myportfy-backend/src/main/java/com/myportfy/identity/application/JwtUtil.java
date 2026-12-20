@@ -10,12 +10,18 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 
+import com.myportfy.identity.api.UserPrincipal;
+import com.myportfy.identity.domain.Role;
+
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.Date;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Emissão/validação de JWT (jjwt 0.12.x) e do cookie httpOnly de autenticação.
@@ -65,14 +71,53 @@ public class JwtUtil {
         }
     }
 
-    public String generateToken(String username) {
+    /**
+     * Access token com id e roles nas claims: o filtro de autorizacao
+     * monta o principal direto do token assinado, sem reler _user a
+     * cada requisicao. O preco e o conhecido de JWT stateless: role
+     * revogada ou conta desativada so refletem no proximo refresh
+     * (access curto, 15 min; o refresh confere o banco e reemite).
+     */
+    public String generateToken(UserPrincipal principal) {
         Date now = new Date(System.currentTimeMillis());
         return Jwts.builder()
-                .subject(username)
+                .subject(principal.getUsername())
+                .claim("uid", principal.getId())
+                .claim("roles", principal.getRoles().stream()
+                        .map(Role::name).sorted().toList())
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expiration))
                 .signWith(signingKey, Jwts.SIG.HS512)
                 .compact();
+    }
+
+    /**
+     * Principal das claims, ou null se o token e invalido/expirado ou
+     * foi emitido antes das claims existirem (nesse caso o filtro cai
+     * para a leitura no banco, so durante a janela de 15 min do token
+     * antigo).
+     */
+    public UserPrincipal principalFromToken(String token) {
+        Claims claims = getClaims(token);
+        if (claims == null || claims.getSubject() == null
+                || claims.getExpiration() == null
+                || !new Date().before(claims.getExpiration())) {
+            return null;
+        }
+        Object uid = claims.get("uid");
+        Object roles = claims.get("roles");
+        if (!(uid instanceof Number) || !(roles instanceof List<?> roleNames)) {
+            return null;
+        }
+        try {
+            Set<Role> parsed = roleNames.stream()
+                    .map(name -> Role.valueOf(String.valueOf(name)))
+                    .collect(Collectors.toSet());
+            return new UserPrincipal(((Number) uid).longValue(),
+                    claims.getSubject(), parsed);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     public Boolean validateToken(String token) {

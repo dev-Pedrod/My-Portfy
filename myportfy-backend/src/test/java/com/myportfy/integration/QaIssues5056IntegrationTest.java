@@ -302,43 +302,45 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
         createPost(login, "Pedido de opiniao", "quero feedback neste layout", feedbackId);
         createPost(login, "Projeto secreto", "conteudo tres", feedbackId);
 
-        // Sem parâmetros: listagem atual completa e paginada.
-        mockMvc.perform(get("/posts").cookie(login.cookie()).param("sort", "createdAt,desc"))
+        // Sem parâmetros: listagem completa, cursor sem proxima pagina.
+        mockMvc.perform(get("/posts").cookie(login.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(3));
+                .andExpect(jsonPath("$.numberOfElements").value(3))
+                .andExpect(jsonPath("$.nextCursor").value(org.hamcrest.Matchers.nullValue()));
+        // size=2: pagina cheia e cursor para a proxima (sem COUNT/total).
         mockMvc.perform(get("/posts").cookie(login.cookie()).param("size", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(2))
-                .andExpect(jsonPath("$.totalElements").value(3));
+                .andExpect(jsonPath("$.nextCursor").isNotEmpty());
 
         // Busca textual (search e alias q), sem diferenciar maiúsculas.
         mockMvc.perform(get("/posts").cookie(login.cookie()).param("search", "PORTFOLIO"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.numberOfElements").value(1))
                 .andExpect(jsonPath("$.content[0].title").value("Meu portfolio de projeto"));
         mockMvc.perform(get("/posts").cookie(login.cookie()).param("q", "feedback"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.numberOfElements").value(1))
                 .andExpect(jsonPath("$.content[0].title").value("Pedido de opiniao"));
 
         // Categoria por nome (chips do front) e por id.
         mockMvc.perform(get("/posts").cookie(login.cookie()).param("category", "Projetos"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(1));
+                .andExpect(jsonPath("$.numberOfElements").value(1));
         mockMvc.perform(get("/posts").cookie(login.cookie()).param("categoryId", feedbackId.toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(2));
+                .andExpect(jsonPath("$.numberOfElements").value(2));
 
         // Busca + categoria combinados.
         mockMvc.perform(get("/posts").cookie(login.cookie())
                         .param("search", "projeto").param("category", "Feedback"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.numberOfElements").value(1))
                 .andExpect(jsonPath("$.content[0].title").value("Projeto secreto"));
         mockMvc.perform(get("/posts").cookie(login.cookie())
                         .param("search", "projeto").param("categoryId", projetosId.toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.numberOfElements").value(1))
                 .andExpect(jsonPath("$.content[0].title").value("Meu portfolio de projeto"));
     }
 }

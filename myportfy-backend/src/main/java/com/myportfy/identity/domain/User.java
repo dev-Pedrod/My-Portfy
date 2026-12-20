@@ -44,7 +44,7 @@ public class User extends DomainEntity{
     private Set<Role> roles = new HashSet<>();
 
     @JsonIgnore
-    @OneToMany(mappedBy = "author")
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "author")
     private List<Post> posts = new ArrayList<>();
 
     public User() {
