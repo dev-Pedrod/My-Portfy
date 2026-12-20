@@ -34,7 +34,11 @@ public class User extends DomainEntity{
     private Boolean isEmailEnabled;
     private String profilePictureURL;
 
-    @ElementCollection(fetch = FetchType.EAGER)
+    // LAZY: listagens com usuário (quem reagiu, notificações, comentários,
+    // feed) não usam roles e não devem pagar um select por usuário listado.
+    // Quem precisa das roles (login/filtro JWT) busca com fetch join —
+    // ver UserRepository.findWithRolesBy* e UserService.loadUserByUsername.
+    @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "_USER_ROLES")
     @Enumerated(EnumType.STRING)
     private Set<Role> roles = new HashSet<>();
