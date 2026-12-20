@@ -64,6 +64,8 @@ public class NotificationListener {
     return;
    }
   }
+  // Menção repetida na edição do mesmo post/comentário não duplica.
+  if(type==NotificationType.MENTION&&notifications.existsByRecipientIdAndGroupKey(recipientId,groupKey)) return;
   Notification n=new Notification();
   n.setRecipient(users.getReferenceById(recipientId)); n.setActor(users.getReferenceById(actorId));
   n.setType(type); n.setPost(posts.getReferenceById(postId));

@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -44,13 +45,20 @@ class HashtagMentionIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].username").value("mencionada"));
 
+        // Reeditar com a mesma menção não duplica a notificação.
+        mockMvc.perform(put("/posts/" + postId).cookie(author.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Oi\",\"content\":\"rich:v1:<p>Oi @mencionada #Tecnologia</p>\"}"))
+                .andExpect(status().isOk());
+
         TestTransaction.flagForCommit();
         TestTransaction.end();
         try {
             mockMvc.perform(get("/notifications").cookie(mentioned.cookie()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items[0].type").value("MENTION"))
-                    .andExpect(jsonPath("$.items[0].postId").value(postId));
+                    .andExpect(jsonPath("$.items[0].postId").value(postId))
+                    .andExpect(jsonPath("$.items.length()").value(1));
         } finally {
             TestTransaction.start();
             entityManager.createNativeQuery("delete from notifications").executeUpdate();
