@@ -9,6 +9,11 @@
 | Release | `master` | — | — (tag + GitHub Release) |
 
 O push na `dev` faz auto-deploy do front (Netlify) e do back (Render).
+O Render atual e ambiente **dev**, nao producao: `APP_PROFILE=dev`
+(declarado no `render.yaml` e no painel) e `SHOW_SQL=false`, para o
+SQL nao poluir o log nem custar CPU/IO no free tier. O perfil `prod`
+fica reservado para um futuro ambiente de producao. Para debug local
+com SQL no log, rode o back com `SHOW_SQL=true`.
 Mergear `dev` → `master` não faz deploy: gera a tag de versão e a
 release (ver abaixo).
 
