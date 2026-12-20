@@ -26,7 +26,9 @@ import java.util.function.Supplier;
  * contadores de hit/miss para acompanhar a efetividade.
  *
  * Só entra aqui dado público/compartilhável — nunca dado personalizado,
- * token ou dado sensível.
+ * token ou dado sensível. Única exceção: contador agregado por usuário
+ * sem conteúdo (ex.: notificações não lidas), chaveado pelo id e com
+ * TTL curto + invalidação na escrita.
  */
 @Component
 public class DistributedCache {

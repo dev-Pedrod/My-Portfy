@@ -6,24 +6,22 @@ import com.myportfy.identity.domain.User;
 import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.engagement.domain.PostReactedEvent;
 import com.myportfy.engagement.api.InteractionDtos.*;
-import com.myportfy.identity.api.UserMapper;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
+import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.shared.infrastructure.cache.DistributedCache;
 import com.myportfy.shared.api.Cursor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
-import java.util.List;
 @Service
 public class PostReactionService {
  private final PostRepository posts; private final PostReactionRepository reactions;
  private final ConfirmedUser confirmedUser; private final ApplicationEventPublisher events;
- private final DistributedCache cache;
- public PostReactionService(PostRepository p,PostReactionRepository r,ConfirmedUser c,ApplicationEventPublisher e,DistributedCache cache){posts=p;reactions=r;confirmedUser=c;events=e;this.cache=cache;}
+ private final DistributedCache cache; private final EngagementQueryRepository queries;
+ public PostReactionService(PostRepository p,PostReactionRepository r,ConfirmedUser c,ApplicationEventPublisher e,DistributedCache cache,EngagementQueryRepository queries){posts=p;reactions=r;confirmedUser=c;events=e;this.cache=cache;this.queries=queries;}
  private ReactionType parse(String type){
   if(type==null||type.isBlank()) return ReactionType.LIGHTNING;
   try{return ReactionType.valueOf(type.trim().toUpperCase());}
@@ -60,12 +58,17 @@ public class PostReactionService {
   return new ReactionResponse(postId,count(postId),false,type);
  }
  private int count(Long postId){Integer c=posts.reactionCount(postId);return c==null?0:c;}
+ /** Quem reagiu em 1 query de projecao (reacao + usuario em join). */
  @Transactional(readOnly=true)
  public CursorPage<ReactionUserDto> list(Long postId,String cursorRaw,Integer limit){
-  post(postId); Cursor cursor=Cursor.decodeDesc(cursorRaw); int size=Cursor.clampLimit(limit);
-  List<PostReaction> rows=reactions.findPage(postId,cursor.createdAt(),cursor.id(),PageRequest.of(0,size+1));
+  Cursor cursor=Cursor.decodeDesc(cursorRaw); int size=Cursor.clampLimit(limit);
+  var rows=queries.reactions(postId,cursor.createdAt(),cursor.id(),size+1);
+  if(rows==null) throw InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada...");
+  // Usuario desativado nao aparece na lista (como no join fetch anterior).
+  rows=rows.stream().filter(r->r.user()!=null).toList();
   boolean more=rows.size()>size; if(more) rows=rows.subList(0,size);
-  String next=more&&!rows.isEmpty()?Cursor.encode(rows.get(rows.size()-1).getCreatedAt(),rows.get(rows.size()-1).getId()):null;
-  return new CursorPage<>(rows.stream().map(r->new ReactionUserDto(UserMapper.toDto(r.getUser()),r.getType(),r.getCreatedAt())).toList(),next);
+  String next=more&&!rows.isEmpty()?Cursor.encode(rows.get(rows.size()-1).createdAt(),rows.get(rows.size()-1).id()):null;
+  return new CursorPage<>(rows.stream()
+   .map(r->new ReactionUserDto(r.user(),ReactionType.valueOf(r.type()),r.createdAt())).toList(),next);
  }
 }

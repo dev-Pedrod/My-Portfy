@@ -2,10 +2,10 @@ export type SearchType = "all" | "users" | "posts" | "portfolios";
 
 export type SearchPage<T> = {
   content: T[];
-  totalElements: number;
   page: number;
   size: number;
-  totalPages: number;
+  /** Sem total no servidor (sem COUNT): só se há próxima página. */
+  hasNext: boolean;
 };
 
 export type UserResult = {

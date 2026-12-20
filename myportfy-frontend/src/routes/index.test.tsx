@@ -9,7 +9,7 @@ import { getCurrentUser } from "../features/profile/api/user";
 import { MyRoutes } from ".";
 
 vi.mock("../features/feed/api/posts", () => ({
-  getAllPosts: vi.fn(async () => ({ content: [], totalElements: 0 })),
+  getAllPosts: vi.fn(async () => ({ content: [], nextCursor: null })),
   getPostById: vi.fn(),
   deletePost: vi.fn(),
   deletePostImage: vi.fn(),

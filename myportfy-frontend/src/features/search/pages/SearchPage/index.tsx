@@ -58,15 +58,13 @@ export const SearchPage = () => {
     update({ q: draft.trim(), page: 0 });
   };
 
-  const totalPages = Math.max(
-    data?.users.totalPages ?? 0,
-    data?.posts.totalPages ?? 0,
-    data?.portfolios.totalPages ?? 0,
+  const hasNext = Boolean(
+    data?.users.hasNext || data?.posts.hasNext || data?.portfolios.hasNext,
   );
   const totalResults =
-    (data?.users.totalElements ?? 0) +
-    (data?.posts.totalElements ?? 0) +
-    (data?.portfolios.totalElements ?? 0);
+    (data?.users.content.length ?? 0) +
+    (data?.posts.content.length ?? 0) +
+    (data?.portfolios.content.length ?? 0);
   const showUsers = type === "all" || type === "users";
   const showPosts = type === "all" || type === "posts";
   const showPortfolios = type === "all" || type === "portfolios";
@@ -224,7 +222,7 @@ export const SearchPage = () => {
               </Styled.Section>
             )}
 
-            {totalPages > 1 && (
+            {(page > 0 || hasNext) && (
               <Styled.Pagination>
                 <button
                   type="button"
@@ -233,12 +231,10 @@ export const SearchPage = () => {
                 >
                   Anterior
                 </button>
-                <span>
-                  Página {page + 1} de {totalPages}
-                </span>
+                <span>Página {page + 1}</span>
                 <button
                   type="button"
-                  disabled={page + 1 >= totalPages || isFetching}
+                  disabled={!hasNext || isFetching}
                   onClick={() => update({ page: page + 1 })}
                 >
                   Próxima

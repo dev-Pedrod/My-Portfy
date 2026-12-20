@@ -8,6 +8,7 @@ import org.hibernate.validator.constraints.Length;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Embeddable;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +42,6 @@ public class NavbarDto{
     @Length(max = 16,message = "O tamanho máximo é de 16 caracteres.")
     private String logoColor;
     private Integer logoSize;
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.LAZY)
     private List<String> sections = new ArrayList<>();
 }

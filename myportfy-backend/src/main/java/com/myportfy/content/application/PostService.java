@@ -11,9 +11,10 @@ import com.myportfy.identity.domain.User;
 import com.myportfy.identity.api.UserPrincipal;
 import com.myportfy.content.api.PostGetDto;
 import com.myportfy.content.api.CachedFeedPage;
+import com.myportfy.content.api.FeedPage;
+import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.shared.infrastructure.cache.DistributedCache;
 import java.time.Duration;
-import org.springframework.data.domain.PageImpl;
 import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
 import com.myportfy.content.infrastructure.PostRepository;
@@ -28,9 +29,6 @@ import com.myportfy.shared.domain.ObjectNotFoundException;
 import com.myportfy.shared.application.FillNullProperty;
 import com.myportfy.media.application.ImageUtils;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,8 +61,10 @@ public class PostService {
 
     private final CurrentUserProvider currentUser;
     private final DistributedCache cache;
+    private final FeedQueryRepository feedQuery;
 
-    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository, UserService userService, CategoryService categoryService, ImageStorageService imageStorageService, CurrentUserProvider currentUser, DistributedCache cache) {
+    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository, UserService userService, CategoryService categoryService, ImageStorageService imageStorageService, CurrentUserProvider currentUser, DistributedCache cache, FeedQueryRepository feedQuery) {
+        this.feedQuery = feedQuery;
         this.cache = cache;
         this.currentUser = currentUser;
         this.postRepository = postRepository;
@@ -74,64 +74,74 @@ public class PostService {
         this.imageStorageService = imageStorageService;
     }
 
+    /**
+     * Feed publico por cursor (keyset), projecao DTO unica sem COUNT:
+     * anonimo 1 query (0 com cache quente), logado 1 query com a
+     * minha reacao em LEFT JOIN na mesma projecao. A primeira pagina
+     * base (sem dado pessoal) fica 60s no cache distribuido; em cache
+     * quente o logado mescla reactedByMe com 1 query indexada, sem
+     * furar o cache nem vazar reacao entre usuarios. Em cache frio, a
+     * projecao ja traz a reacao de quem aqueceu e so a copia sem dado
+     * pessoal vai para o cache.
+     */
     @Transactional(readOnly = true)
-    public Page<PostGetDto> findAll(Pageable pageable) {
-        return findAll(pageable, null, null, null);
-    }
-
-    @Transactional(readOnly = true)
-    public Page<PostGetDto> findAll(Pageable pageable, String search, Long categoryId, String categoryName) {
-        // Feed público: a primeira página é a leitura mais quente e a
-        // página base (sem dado personalizado) fica 60s no cache
-        // distribuído, valendo para anônimo e logado. Para logado,
-        // reactedByMe/myReactionType são mesclados por cima com 1 query
-        // indexada, sem furar o cache nem vazar reação entre usuários.
-        if (pageable.getPageNumber() == 0) {
-            String key = "content:feed:public:" + pageable.getPageSize() + ":" + pageable.getSort()
-                    + ":" + normalizeSearch(search) + ":" + categoryId + ":"
-                    + normalizeCategoryName(categoryName);
-            CachedFeedPage cached = cache.getOrLoad(key, Duration.ofSeconds(60), CachedFeedPage.class,
-                    () -> {
-                        Page<PostGetDto> page = loadFeed(pageable, search, categoryId, categoryName);
-                        return new CachedFeedPage(page.getContent(), page.getTotalElements());
-                    });
-            return new PageImpl<>(withMyReactions(cached.content()), pageable, cached.totalElements());
+    public FeedPage feed(String cursorRaw, Integer sizeRaw, String search,
+                         Long categoryId, String categoryName) {
+        int size = sizeRaw == null ? 20 : Math.max(1, Math.min(sizeRaw, 50));
+        String term = normalizeSearch(search);
+        String category = normalizeCategoryName(categoryName);
+        FeedCursor cursor = FeedCursor.decode(cursorRaw);
+        if (cursor != null) {
+            return loadFeed(cursor, size, term, categoryId, category, false);
         }
-        Page<PostGetDto> page = loadFeed(pageable, search, categoryId, categoryName);
-        return new PageImpl<>(withMyReactions(page.getContent()), pageable, page.getTotalElements());
-    }
-
-    /** Página base do feed: nunca carrega reactedByMe (é o que vai ao cache). */
-    private Page<PostGetDto> loadFeed(Pageable pageable, String search, Long categoryId, String categoryName) {
-        log.info("Fetching posts (search={}, categoryId={}, category={})", search, categoryId, categoryName);
-        Page<Post> posts = postRepository.findAll(
-                feedSpecification(normalizeSearch(search), categoryId,
-                        normalizeCategoryName(categoryName)), pageable);
-        if (!posts.isEmpty()) {
-            // Inicializa as categorias da página (evita N+1/lazy fora da tx).
-            postRepository.findAllPosts(posts.stream().collect(Collectors.toList()));
+        String key = "content:feed:public:" + size + ":" + term + ":"
+                + categoryId + ":" + category;
+        java.util.Optional<CachedFeedPage> cached =
+                cache.get(key, CachedFeedPage.class);
+        if (cached.isPresent()) {
+            return FeedPage.of(withMyReactions(cached.get().content()),
+                    cached.get().nextCursor(), size, true);
         }
-        // Autores da página em 1 query de projeção (sem select por autor,
-        // independente de quantos autores distintos a página tem). A
-        // página base continua sem reactedByMe: é o que vai ao cache.
-        java.util.Map<Long, com.myportfy.identity.api.UserGetDto> authors =
-                userService.authorProjections(posts.stream()
-                        .map(PostService::authorId)
-                        .filter(java.util.Objects::nonNull)
-                        .collect(Collectors.toSet()));
-        return posts.map(post ->
-                PostMapper.toDto(post, authors.get(authorId(post))));
+        FeedPage page = loadFeed(null, size, term, categoryId, category, true);
+        cache.put(key, new CachedFeedPage(
+                page.content().stream().map(PostService::stripped).toList(),
+                page.nextCursor()), Duration.ofSeconds(60));
+        return page;
     }
 
-    private static Long authorId(Post post) {
-        return post.getAuthor() == null ? null : post.getAuthor().getId();
+    private FeedPage loadFeed(FeedCursor cursor, int size, String term,
+                              Long categoryId, String category, boolean first) {
+        log.info("Fetching posts (search={}, categoryId={}, category={})",
+                term, categoryId, category);
+        Long me = currentUser.id();
+        List<PostGetDto> rows = feedQuery.feed(
+                me == null ? -1L : me,
+                cursor == null ? FeedCursor.FIRST_AT : cursor.createdAt(),
+                cursor == null ? Long.MAX_VALUE : cursor.id(),
+                size + 1,
+                term == null ? null : "%" + term + "%",
+                categoryId, category);
+        boolean hasNext = rows.size() > size;
+        List<PostGetDto> content = hasNext
+                ? new ArrayList<>(rows.subList(0, size)) : rows;
+        String nextCursor = hasNext && !content.isEmpty()
+                ? FeedCursor.encode(content.get(content.size() - 1)) : null;
+        return FeedPage.of(content, nextCursor, size, first);
+    }
+
+    /** Copia sem dado pessoal, para a pagina base do cache. */
+    private static PostGetDto stripped(PostGetDto dto) {
+        PostGetDto copy = copyOf(dto);
+        copy.setReactedByMe(false);
+        copy.setMyReactionType(null);
+        return copy;
     }
 
     /**
-     * Mescla reactedByMe/myReactionType do usuário logado sobre a página
-     * base (1 query indexada para a página inteira). Anônimo recebe a
-     * página como está (reactedByMe=false). Logado recebe cópias, para
-     * nunca mutar os DTOs que estão (ou vão) para o cache compartilhado.
+     * Mescla reactedByMe/myReactionType sobre a pagina base do cache
+     * (1 query indexada para a pagina inteira). Anonimo recebe a
+     * pagina como esta; logado recebe copias, para nunca mutar os
+     * DTOs do cache compartilhado.
      */
     private List<PostGetDto> withMyReactions(List<PostGetDto> base) {
         Long userId = currentUser.id();
@@ -152,7 +162,7 @@ public class PostService {
         }).collect(Collectors.toList());
     }
 
-    private PostGetDto copyOf(PostGetDto dto) {
+    private static PostGetDto copyOf(PostGetDto dto) {
         PostGetDto copy = new PostGetDto();
         copy.setId(dto.getId());
         copy.setCreatedAt(dto.getCreatedAt());
@@ -170,36 +180,41 @@ public class PostService {
     }
 
     /**
-     * Filtros do feed montados dinamicamente: predicados só entram na
-     * consulta quando o filtro está ativo. Isso evita parâmetros nulos
-     * em JPQL (frágeis no PostgreSQL) e JOIN/DISTINCT desnecessários na
-     * listagem sem categoria.
+     * Cursor opaco do feed: (createdAt com precisao total, id). O
+     * Cursor generico usa epochMilli e truncaria os microssegundos de
+     * _post.created_at, pulando posts do mesmo milissegundo.
      */
-    private Specification<Post> feedSpecification(String search, Long categoryId,
-                                                  String categoryName) {
-        return (root, query, criteriaBuilder) -> {
-            List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
-            if (search != null) {
-                String pattern = "%" + search + "%";
-                predicates.add(criteriaBuilder.or(
-                        criteriaBuilder.like(criteriaBuilder.lower(root.get("title")), pattern, '\\'),
-                        criteriaBuilder.like(criteriaBuilder.lower(root.get("content")), pattern, '\\'),
-                        criteriaBuilder.like(criteriaBuilder.lower(root.get("description")), pattern, '\\')));
+    private record FeedCursor(LocalDateTime createdAt, long id) {
+        static final LocalDateTime FIRST_AT =
+                LocalDateTime.of(9999, 12, 31, 23, 59, 59);
+
+        static String encode(PostGetDto last) {
+            String raw = last.getCreatedAt() + "|" + last.getId();
+            return java.util.Base64.getUrlEncoder().withoutPadding()
+                    .encodeToString(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+
+        static FeedCursor decode(String raw) {
+            if (raw == null || raw.isBlank()) {
+                return null;
             }
-            if (categoryId != null || categoryName != null) {
-                var category = root.join("categories");
-                query.distinct(true);
-                if (categoryId != null) {
-                    predicates.add(criteriaBuilder.equal(category.get("id"), categoryId));
-                }
-                if (categoryName != null) {
-                    predicates.add(criteriaBuilder.equal(
-                            criteriaBuilder.lower(category.get("name")), categoryName));
-                }
+            try {
+                String decoded = new String(
+                        java.util.Base64.getUrlDecoder().decode(raw),
+                        java.nio.charset.StandardCharsets.UTF_8);
+                int separator = decoded.lastIndexOf('|');
+                return new FeedCursor(
+                        LocalDateTime.parse(decoded.substring(0, separator)),
+                        Long.parseLong(decoded.substring(separator + 1)));
+            } catch (Exception e) {
+                throw InteractionException.unprocessable(
+                        "INVALID_CURSOR", "Cursor de paginação inválido.");
             }
-            return criteriaBuilder.and(predicates.toArray(
-                    jakarta.persistence.criteria.Predicate[]::new));
-        };
+        }
+    }
+
+    private static Long authorId(Post post) {
+        return post.getAuthor() == null ? null : post.getAuthor().getId();
     }
 
     /** Termo em minúsculas e com curingas do LIKE escapados; vazio vira nulo. */
@@ -414,9 +429,7 @@ public class PostService {
 
     @Transactional
     public void deleteImage(Post post, Long userLoggedInId) {
-        User user = userService.findById(userLoggedInId);
-
-        if (!user.getRoles().contains(ADMIN) && !post.getAuthor().getId().equals(user.getId())) {
+        if (!currentUser.hasRole(ADMIN) && !post.getAuthor().getId().equals(userLoggedInId)) {
             log.error("Authorization exception for user {} on delete image from post", userLoggedInId);
             throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
         }

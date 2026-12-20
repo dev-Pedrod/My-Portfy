@@ -11,13 +11,14 @@ import com.myportfy.identity.api.UserMapper;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.infrastructure.CommentReactionRepository;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
+import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
+import com.myportfy.engagement.infrastructure.EngagementQueryRepository.CommentRow;
 import com.myportfy.identity.api.CurrentUserProvider;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.shared.api.Cursor;
 import com.myportfy.shared.infrastructure.cache.DistributedCache;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -33,9 +34,9 @@ public class PostCommentService {
  private final CommentReactionRepository commentReactions;
  private final ConfirmedUser confirmedUser; private final CurrentUserProvider currentUser;
  private final ApplicationEventPublisher events; private final ImageStorageService imageStorage;
- private final DistributedCache cache;
- public PostCommentService(PostRepository p,PostCommentRepository c,CommentReactionRepository cr,ConfirmedUser cu,CurrentUserProvider cur,ApplicationEventPublisher e,ImageStorageService img,DistributedCache cache){
-  posts=p;comments=c;commentReactions=cr;confirmedUser=cu;currentUser=cur;events=e;imageStorage=img;this.cache=cache;}
+ private final DistributedCache cache; private final EngagementQueryRepository queries;
+ public PostCommentService(PostRepository p,PostCommentRepository c,CommentReactionRepository cr,ConfirmedUser cu,CurrentUserProvider cur,ApplicationEventPublisher e,ImageStorageService img,DistributedCache cache,EngagementQueryRepository queries){
+  posts=p;comments=c;commentReactions=cr;confirmedUser=cu;currentUser=cur;events=e;imageStorage=img;this.cache=cache;this.queries=queries;}
  private Post post(Long id){return posts.findById(id).orElseThrow(()->InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada..."));}
  private PostComment comment(Long postId,Long id){return comments.findByIdAndPostId(id,postId).orElseThrow(()->InteractionException.notFound("COMMENT_NOT_FOUND","Comentário não encontrado."));}
  private String clean(String content,boolean imageOnlyAllowed){
@@ -50,10 +51,16 @@ public class PostCommentService {
    throw InteractionException.unprocessable("COMMENT_IMAGE_INVALID","Imagem do comentário inválida.");
   return value;
  }
+ /**
+  * Raizes em 2 queries no pior caso: projecao das raizes (autor,
+  * contador de respostas e minha reacao no mesmo SQL) + primeiras
+  * respostas de todas elas em lote. Sem post: a projecao volta null
+  * (a existencia vem do LEFT JOIN, sem query extra de checagem).
+  */
  @Transactional(readOnly=true)
  public CursorPage<CommentDto> roots(Long postId,String cursorRaw,Integer limit,String sort){
-  post(postId); int size=Cursor.clampLimit(limit);
-  List<PostComment> rows; String next=null;
+  int size=Cursor.clampLimit(limit); long me=currentUser.id()==null?-1L:currentUser.id();
+  List<CommentRow> rows; String next=null;
   if("relevant".equalsIgnoreCase(sort)){
    Double cursorScore=Double.MAX_VALUE; Long cursorId=0L;
    if(cursorRaw!=null&&!cursorRaw.isBlank()){
@@ -61,56 +68,37 @@ public class PostCommentService {
      cursorScore=Double.parseDouble(parts[0]); cursorId=Long.parseLong(parts[1]);}
     catch(Exception e){throw InteractionException.unprocessable("INVALID_CURSOR","Cursor de paginação inválido.");}
    }
-   List<Object[]> ranked=comments.findRootIdsByRelevance(postId,cursorScore,cursorId,PageRequest.of(0,size+1));
-   boolean more=ranked.size()>size; if(more) ranked=new ArrayList<>(ranked.subList(0,size));
-   rows=byIdsInOrder(ranked.stream().map(r->((Number)r[0]).longValue()).toList());
-   if(more&&!ranked.isEmpty()){
-    Object[] last=ranked.get(ranked.size()-1);
-    double score=last[1]==null?0:((Number)last[1]).doubleValue();
-    next=Base64.getUrlEncoder().withoutPadding().encodeToString((score+":"+((Number)last[0]).longValue()).getBytes(StandardCharsets.UTF_8));
+   rows=queries.rootsByRelevance(me,postId,cursorScore,cursorId,size+1);
+   if(rows==null) throw InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada...");
+   boolean more=rows.size()>size; if(more) rows=new ArrayList<>(rows.subList(0,size));
+   if(more&&!rows.isEmpty()){
+    CommentRow last=rows.get(rows.size()-1);
+    next=Base64.getUrlEncoder().withoutPadding().encodeToString((last.score()+":"+last.id()).getBytes(StandardCharsets.UTF_8));
    }
   } else {
    Cursor cursor=Cursor.decodeAsc(cursorRaw);
-   rows=comments.findRoots(postId,cursor.createdAt(),cursor.id(),PageRequest.of(0,size+1));
+   rows=queries.roots(me,postId,cursor.createdAt(),cursor.id(),size+1);
+   if(rows==null) throw InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada...");
    boolean more=rows.size()>size; if(more) rows=new ArrayList<>(rows.subList(0,size));
-   next=more&&!rows.isEmpty()?Cursor.encode(rows.get(rows.size()-1).getCreatedAt(),rows.get(rows.size()-1).getId()):null;
+   next=more&&!rows.isEmpty()?Cursor.encode(rows.get(rows.size()-1).createdAt(),rows.get(rows.size()-1).id()):null;
   }
-  // Lote único da página: primeiras respostas de todas as raízes, contadores
-  // e minhas reações (raízes + respostas) sem query por raiz nem por nível.
-  Map<Long,List<PostComment>> firstByRoot=firstReplies(rows);
-  List<Long> pageIds=new ArrayList<>(rows.stream().map(PostComment::getId).toList());
-  firstByRoot.values().forEach(first->first.forEach(c->pageIds.add(c.getId())));
-  Map<Long,Long> counts=replyCounts(pageIds);
-  Map<Long,ReactionType> mine=myReactions(pageIds);
-  List<CommentDto> items=rows.stream().map(c->toDto(c,counts.getOrDefault(c.getId(),0L),mine.get(c.getId()),
-   toDtos(firstByRoot.getOrDefault(c.getId(),List.of()),counts,mine))).toList();
-  return new CursorPage<>(items,next);
+  Map<Long,List<CommentDto>> firstByRoot=Map.of();
+  if(!rows.isEmpty()){
+   firstByRoot=new HashMap<>();
+   for(CommentRow reply:queries.firstReplies(me,rows.stream().map(CommentRow::id).toList(),FIRST_REPLIES_PER_ROOT)){
+    firstByRoot.computeIfAbsent(reply.parentId(),k->new ArrayList<>()).add(toDto(reply,List.of()));
+   }
+  }
+  Map<Long,List<CommentDto>> first=firstByRoot;
+  return new CursorPage<>(rows.stream()
+   .map(r->toDto(r,first.getOrDefault(r.id(),List.of()))).toList(),next);
  }
- // Primeiras respostas agrupadas por raiz, ordem/limite iguais ao findReplies
- // por raiz (createdAt,id; FIRST_REPLIES_PER_ROOT por raiz), em 2 queries.
- private Map<Long,List<PostComment>> firstReplies(List<PostComment> roots){
-  if(roots.isEmpty()) return Map.of();
-  List<Long> replyIds=comments.findFirstReplyIds(roots.stream().map(PostComment::getId).toList(),FIRST_REPLIES_PER_ROOT)
-   .stream().map(Number::longValue).toList();
-  if(replyIds.isEmpty()) return Map.of();
-  Map<Long,List<PostComment>> byRoot=new HashMap<>();
-  comments.findAllByIdsWithAuthor(replyIds)
-   .forEach(c->byRoot.computeIfAbsent(c.getParent().getId(),k->new ArrayList<>()).add(c));
-  return byRoot;
- }
- // Entidades com autor na mesma ordem dos ids (ex.: ranking de relevância).
- private List<PostComment> byIdsInOrder(List<Long> ids){
-  if(ids.isEmpty()) return List.of();
-  Map<Long,PostComment> byId=new HashMap<>();
-  comments.findAllByIdsWithAuthor(ids).forEach(c->byId.put(c.getId(),c));
-  return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
- }
- private List<CommentDto> withReplies(List<PostComment> rows){
-  List<Long> ids=rows.stream().map(PostComment::getId).toList();
-  return toDtos(rows,replyCounts(ids),myReactions(ids));
- }
- private List<CommentDto> toDtos(List<PostComment> rows,Map<Long,Long> counts,Map<Long,ReactionType> mine){
-  return rows.stream().map(c->toDto(c,counts.getOrDefault(c.getId(),0L),mine.get(c.getId()),List.of())).toList();
+ private CommentDto toDto(CommentRow r,List<CommentDto> replies){
+  boolean deleted=r.deletedAt()!=null;
+  return new CommentDto(r.id(),r.postId(),r.parentId(),r.depth(),
+   deleted?null:r.content(),deleted?null:r.imageUrl(),r.author(),
+   r.createdAt(),r.editedAt(),deleted,r.replyCount(),r.reactionCount(),
+   r.myReactionType()!=null,r.myReactionType(),replies);
  }
  private Map<Long,ReactionType> myReactions(Collection<Long> ids){
   if(ids.isEmpty()||currentUser.id()==null) return Map.of();
@@ -119,13 +107,20 @@ public class PostCommentService {
    .forEach(r->map.put((Long)r[0],(ReactionType)r[1]));
   return map;
  }
+ /** Respostas em 1 query de projecao (existencia do pai incluida). */
  @Transactional(readOnly=true)
  public CursorPage<CommentDto> replies(Long postId,Long commentId,String cursorRaw,Integer limit){
-  post(postId); comment(postId,commentId); Cursor cursor=Cursor.decodeAsc(cursorRaw); int size=Cursor.clampLimit(limit);
-  List<PostComment> rows=comments.findReplies(commentId,cursor.createdAt(),cursor.id(),PageRequest.of(0,size+1));
+  Cursor cursor=Cursor.decodeAsc(cursorRaw); int size=Cursor.clampLimit(limit);
+  long me=currentUser.id()==null?-1L:currentUser.id();
+  List<CommentRow> rows=queries.replies(me,postId,commentId,cursor.createdAt(),cursor.id(),size+1);
+  if(rows==null){
+   // Distingue post inexistente de comentario inexistente so no erro.
+   post(postId);
+   throw InteractionException.notFound("COMMENT_NOT_FOUND","Comentário não encontrado.");
+  }
   boolean more=rows.size()>size; if(more) rows=new ArrayList<>(rows.subList(0,size));
-  String next=more&&!rows.isEmpty()?Cursor.encode(rows.get(rows.size()-1).getCreatedAt(),rows.get(rows.size()-1).getId()):null;
-  return new CursorPage<>(withReplies(rows),next);
+  String next=more&&!rows.isEmpty()?Cursor.encode(rows.get(rows.size()-1).createdAt(),rows.get(rows.size()-1).id()):null;
+  return new CursorPage<>(rows.stream().map(r->toDto(r,List.of())).toList(),next);
  }
  private Map<Long,Long> replyCounts(Collection<Long> ids){
   if(ids.isEmpty()) return Map.of();

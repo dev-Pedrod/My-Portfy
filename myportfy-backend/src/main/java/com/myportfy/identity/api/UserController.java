@@ -52,8 +52,7 @@ public class UserController {
     /** Dados da conta do usuário logado (Perfil/Configurações). */
     @GetMapping("/me")
     public ResponseEntity<UserMeDto> getMe() {
-        return ResponseEntity.ok(UserMeDto.from(
-                userService.findById(currentUser.id())));
+        return ResponseEntity.ok(userService.me());
     }
 
     /** Edita o próprio perfil; username e e-mail são imutáveis aqui. */

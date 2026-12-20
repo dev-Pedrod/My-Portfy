@@ -60,15 +60,15 @@ class SearchIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/search").param("q", "react").param("type", "posts")
                         .param("page", "0").param("size", "1").cookie(login.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.posts.totalElements").value(1))
-                .andExpect(jsonPath("$.users.totalElements").value(0));
+                .andExpect(jsonPath("$.posts.content.length()").value(1))
+                .andExpect(jsonPath("$.users.content.length()").value(0));
     }
 
     @Test
     void termoCurtoRetornaVazioESemLoginNaoBusca() throws Exception {
         mockMvc.perform(get("/search").param("q", "r").cookie(login.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.posts.totalElements").value(0));
+                .andExpect(jsonPath("$.posts.content.length()").value(0));
         mockMvc.perform(get("/search").param("q", "react"))
                 .andExpect(status().isUnauthorized());
     }

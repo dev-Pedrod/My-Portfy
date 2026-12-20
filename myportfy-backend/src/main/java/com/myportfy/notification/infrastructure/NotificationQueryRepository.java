@@ -1,0 +1,69 @@
+package com.myportfy.notification.infrastructure;
+
+import com.myportfy.content.infrastructure.FeedQueryRepository;
+import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
+import com.myportfy.identity.api.UserGetDto;
+import com.myportfy.identity.domain.Gender;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import org.springframework.stereotype.Repository;
+
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * Lista de notificacoes em 1 query de projecao: notificacao + ator +
+ * titulo do post em join, keyset (created_at, id) sem COUNT. Antes
+ * era entidade com join fetch (ator/post) entrando no persistence
+ * context so para montar DTO.
+ */
+@Repository
+public class NotificationQueryRepository {
+
+    @PersistenceContext
+    private EntityManager em;
+
+    public record NotificationRow(Long id, String type, UserGetDto actor,
+                                  int actorCount, Long postId, String postTitle,
+                                  Long commentId, boolean read,
+                                  Instant createdAt) {
+    }
+
+    public List<NotificationRow> page(long recipientId, Instant cursorAt,
+                                      long cursorId, int limit) {
+        String sql = "select n.id, n.type, n.actor_count, n.post_id, p.title,"
+                + " n.comment_id, n.read_at, n.created_at,"
+                + " a.id, a.created_at, a.updated_at, a.disabled_at,"
+                + " a.username, a.full_name, a.profile_pictureurl, a.gender"
+                + " from notifications n"
+                + " join _user a on a.id = n.actor_id and a.disabled_at is null"
+                + " join _post p on p.id = n.post_id"
+                + " where n.recipient_id = :recipientId"
+                + " and (n.created_at < :cursorAt"
+                + " or (n.created_at = :cursorAt and n.id < :cursorId))"
+                + " order by n.created_at desc, n.id desc limit :limit";
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = em.createNativeQuery(sql)
+                .setParameter("recipientId", recipientId)
+                .setParameter("cursorAt", cursorAt)
+                .setParameter("cursorId", cursorId)
+                .setParameter("limit", limit)
+                .getResultList();
+        return rows.stream().map(row -> new NotificationRow(
+                ((Number) row[0]).longValue(),
+                (String) row[1],
+                new UserGetDto(
+                        ((Number) row[8]).longValue(),
+                        FeedQueryRepository.toLocalDateTime(row[9]),
+                        FeedQueryRepository.toLocalDateTime(row[10]),
+                        FeedQueryRepository.toLocalDateTime(row[11]),
+                        (String) row[12], (String) row[13], (String) row[14],
+                        row[15] == null ? null : Gender.valueOf((String) row[15])),
+                ((Number) row[2]).intValue(),
+                ((Number) row[3]).longValue(),
+                (String) row[4],
+                row[5] == null ? null : ((Number) row[5]).longValue(),
+                row[6] != null,
+                EngagementQueryRepository.toInstant(row[7]))).toList();
+    }
+}

@@ -1,6 +1,7 @@
 package com.myportfy.identity.infrastructure;
 
 import com.myportfy.identity.api.UserGetDto;
+import com.myportfy.identity.api.UserMeDto;
 import com.myportfy.identity.domain.User;
 import org.springframework.data.repository.query.Param;
 
@@ -30,6 +31,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + "u.updatedAt, u.disabledAt, u.username, u.fullName, "
             + "u.profilePictureURL, u.gender) from _user u where u.id in :ids")
     List<UserGetDto> findAuthorProjections(@Param("ids") Collection<Long> ids);
+
+    /** Conta do logado em 1 projecao, sem carregar a entidade inteira. */
+    @Query("select new com.myportfy.identity.api.UserMeDto(u.id, u.username, "
+            + "u.fullName, u.email, u.profilePictureURL, u.birthDate, u.gender, "
+            + "u.isEmailEnabled) from _user u where u.id = :id")
+    java.util.Optional<UserMeDto> findMeById(@Param("id") Long id);
     // Autenticação (login e filtro JWT) roda fora de transação e precisa
     // das roles para montar as authorities: fetch join inicializa a
     // coleção LAZY na mesma query, sem LazyInitializationException e sem

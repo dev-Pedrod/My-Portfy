@@ -7,6 +7,7 @@ import com.myportfy.engagement.domain.PostCommentedEvent;
 import com.myportfy.engagement.domain.PostReactedEvent;
 import com.myportfy.identity.infrastructure.UserRepository;
 import com.myportfy.notification.infrastructure.NotificationRepository;
+import com.myportfy.shared.infrastructure.cache.DistributedCache;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +19,8 @@ import java.util.*;
 public class NotificationListener {
  private final NotificationRepository notifications; private final UserRepository users;
  private final PostRepository posts; private final PostCommentRepository comments;
- public NotificationListener(NotificationRepository n,UserRepository u,PostRepository p,PostCommentRepository c){notifications=n;users=u;posts=p;comments=c;}
+ private final DistributedCache cache;
+ public NotificationListener(NotificationRepository n,UserRepository u,PostRepository p,PostCommentRepository c,DistributedCache cache){notifications=n;users=u;posts=p;comments=c;this.cache=cache;}
  @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT)
  @Transactional(propagation=Propagation.REQUIRES_NEW)
  public void onReacted(PostReactedEvent e){
@@ -48,6 +50,7 @@ public class NotificationListener {
      existing.setActorCount(existing.getActorCount()+1);
     }
     notifications.saveAndFlush(existing);
+    cache.evict(NotificationService.unreadKey(recipientId));
     return;
    }
   }
@@ -59,5 +62,6 @@ public class NotificationListener {
   // E-mail só 1h depois, e apenas se ainda não tiver sido vista no site.
   n.setEmailDueAt(Instant.now().plusSeconds(3600));
   notifications.saveAndFlush(n);
+  cache.evict(NotificationService.unreadKey(recipientId));
  }
 }

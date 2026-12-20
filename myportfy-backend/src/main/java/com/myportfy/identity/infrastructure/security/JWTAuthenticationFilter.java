@@ -81,9 +81,9 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     @Override
     protected void successfulAuthentication(HttpServletRequest req, HttpServletResponse res, FilterChain chain,
                                             Authentication auth) throws IOException, ServletException {
-        String username = ((UserPrincipal) auth.getPrincipal()).getUsername();
-        String token = jwtUtil.generateToken(username);
-        Long id = ((UserPrincipal) auth.getPrincipal()).getId();
+        UserPrincipal principal = (UserPrincipal) auth.getPrincipal();
+        String token = jwtUtil.generateToken(principal);
+        Long id = principal.getId();
 
         jwtUtil.addAuthCookie(res, token);
         // Sessao longa: refresh token rotativo em cookie de caminho

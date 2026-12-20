@@ -58,7 +58,7 @@ public class PortfolioSection extends DomainEntity {
     // da entidade): inicializa os itens de até 20 seções (máximo de um
     // portfólio) numa query só, em vez de uma por seção.
     @BatchSize(size = 20)
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "_portfolio_section_items",
             joinColumns = @JoinColumn(name = "section_id"))
     @OrderBy("sortOrder ASC")

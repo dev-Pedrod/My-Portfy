@@ -20,7 +20,7 @@ const authValue: AuthState = {
   restore: vi.fn(),
 };
 
-const emptyPage = { content: [], totalElements: 0, page: 0, size: 10, totalPages: 0 };
+const emptyPage = { content: [], page: 0, size: 10, hasNext: false };
 
 describe("SearchPage", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -30,20 +30,14 @@ describe("SearchPage", () => {
       query: "react",
       users: {
         ...emptyPage,
-        totalElements: 1,
-        totalPages: 1,
         content: [{ id: 2, username: "reactdev", fullName: "React Dev", headline: "Front" }],
       },
       portfolios: {
         ...emptyPage,
-        totalElements: 1,
-        totalPages: 1,
         content: [{ id: 3, username: "maria", displayName: "Maria", headline: "Especialista React" }],
       },
       posts: {
         ...emptyPage,
-        totalElements: 1,
-        totalPages: 1,
         content: [{
           id: 4, title: "Guia de React", authorUsername: "maria",
           categories: ["Tecnologia"], reactionCount: 2, commentCount: 1,
@@ -69,8 +63,6 @@ describe("SearchPage", () => {
       portfolios: emptyPage,
       posts: {
         ...emptyPage,
-        totalElements: 1,
-        totalPages: 1,
         content: [{
           id: 7, title: "", content: "carro", authorUsername: "maria",
           authorFullName: "Maria", categories: ["Geral"],

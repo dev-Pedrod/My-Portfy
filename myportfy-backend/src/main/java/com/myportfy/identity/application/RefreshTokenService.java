@@ -1,5 +1,6 @@
 package com.myportfy.identity.application;
 
+import com.myportfy.identity.api.UserPrincipal;
 import com.myportfy.identity.domain.RefreshToken;
 import com.myportfy.identity.domain.User;
 import com.myportfy.identity.infrastructure.JwtProperties;
@@ -49,7 +50,13 @@ public class RefreshTokenService {
         this.refreshTtl = Duration.ofMillis(jwt.refreshExpiration());
     }
 
-    public record RotatedSession(User user, String refreshToken) {
+    public record RotatedSession(User user, UserPrincipal principal, String refreshToken) {
+    }
+
+    /** Principal com roles, montado dentro da transacao da rotacao. */
+    private static UserPrincipal principalOf(User user) {
+        return new UserPrincipal(user.getId(), user.getUsername(),
+                java.util.Set.copyOf(user.getRoles()));
     }
 
     /** Novo login = nova familia (um dispositivo/sessao revogavel). */
@@ -68,13 +75,16 @@ public class RefreshTokenService {
                 .orElseThrow(SessionExpiredException::new);
         LocalDateTime now = LocalDateTime.now();
 
-        if (current.getRevokedAt() != null) {
+        if (current.getRevokedAt() != null
+                || current.getUser().getDisabledAt() != null) {
+            // Conta desativada nao renova: e aqui, no refresh, que o
+            // banco volta a ser consultado sobre quem pode continuar.
             throw new SessionExpiredException();
         }
         if (current.getReplacedAt() != null) {
             if (current.getReplacedAt().plus(REUSE_LEEWAY).isAfter(now)) {
                 // Outra aba rotacionou primeiro; emite um irmao na familia.
-                return new RotatedSession(current.getUser(),
+                return new RotatedSession(current.getUser(), principalOf(current.getUser()),
                         create(current.getUser(), current.getFamilyId(), userAgent,
                                 current.getFamilyExpiresAt()));
             }
@@ -92,7 +102,7 @@ public class RefreshTokenService {
         }
         current.setReplacedAt(now);
         repository.save(current);
-        return new RotatedSession(current.getUser(),
+        return new RotatedSession(current.getUser(), principalOf(current.getUser()),
                 create(current.getUser(), current.getFamilyId(), userAgent,
                                 current.getFamilyExpiresAt()));
     }

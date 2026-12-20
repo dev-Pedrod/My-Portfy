@@ -32,6 +32,20 @@ public class UserMeDto {
     private Gender gender;
     private Boolean emailConfirmed;
 
+    /** Projecao JPQL de GET /users/me: so as colunas da tela. */
+    public UserMeDto(Long id, String username, String fullName, String email,
+                     String profilePictureURL, Date birthDate, Gender gender,
+                     Boolean isEmailEnabled) {
+        this.id = id;
+        this.username = username;
+        this.fullName = fullName;
+        this.email = email;
+        this.profilePictureURL = profilePictureURL;
+        this.birthDate = birthDate;
+        this.gender = gender;
+        this.emailConfirmed = Boolean.TRUE.equals(isEmailEnabled);
+    }
+
     public static UserMeDto from(User user) {
         UserMeDto dto = new UserMeDto();
         dto.setId(user.getId());

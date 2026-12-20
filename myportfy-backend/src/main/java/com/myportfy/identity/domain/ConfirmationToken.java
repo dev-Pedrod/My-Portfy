@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.validation.constraints.NotNull;
@@ -23,7 +24,7 @@ public class ConfirmationToken extends DomainEntity{
     private LocalDateTime expiresAt;
     private LocalDateTime confirmedAt;
     private String userEmail; //only for user reactivation tokens
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "_user_id")
     private User user;
 

@@ -1,0 +1,162 @@
+package com.myportfy.content.infrastructure;
+
+import com.myportfy.content.api.CategoryDto;
+import com.myportfy.content.api.PostGetDto;
+import com.myportfy.identity.api.UserGetDto;
+import com.myportfy.identity.domain.Gender;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Query;
+import org.springframework.stereotype.Repository;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Leitura do feed em UMA query de projecao: post + autor + categorias +
+ * minha reacao (LEFT JOIN), paginacao keyset (created_at, id) sem
+ * COUNT e sem OFFSET. A subquery interna escolhe os ids da pagina
+ * (limit size+1 para saber se ha proxima); o join externo com
+ * categorias pode multiplicar linhas sem quebrar o limite, e o
+ * agrupamento por post acontece aqui, fora do persistence context.
+ */
+@Repository
+public class FeedQueryRepository {
+
+    @PersistenceContext
+    private EntityManager em;
+
+    /**
+     * @param me id do logado, ou -1 para anonimo (LEFT JOIN nao casa)
+     * @param searchPattern padrao LIKE ja escapado/minusculo, ou null
+     * @return ate {@code limit} posts, recentes primeiro
+     */
+    @SuppressWarnings("unchecked")
+    public List<PostGetDto> feed(long me, LocalDateTime cursorAt, long cursorId,
+                                 int limit, String searchPattern,
+                                 Long categoryId, String categoryName) {
+        StringBuilder inner = new StringBuilder(
+                "select p.id from _post p where "
+                        + "(p.created_at < :cursorAt "
+                        + "or (p.created_at = :cursorAt and p.id < :cursorId))");
+        if (searchPattern != null) {
+            inner.append(" and (lower(p.title) like :pattern escape '\\'"
+                    + " or lower(p.content) like :pattern escape '\\'"
+                    + " or lower(p.description) like :pattern escape '\\')");
+        }
+        if (categoryId != null || categoryName != null) {
+            inner.append(" and exists (select 1 from _post_categories pc"
+                    + " join _category c on c.id = pc.categories_id"
+                    + " where pc.posts_id = p.id");
+            if (categoryId != null) {
+                inner.append(" and c.id = :categoryId");
+            }
+            if (categoryName != null) {
+                inner.append(" and lower(c.name) = :categoryName");
+            }
+            inner.append(")");
+        }
+        inner.append(" order by p.created_at desc, p.id desc limit :limit");
+
+        String sql = "select p.id, p.created_at, p.updated_at, p.disabled_at,"
+                + " p.title, p.content, p.description, p.imageurl,"
+                + " p.reaction_count, p.comment_count,"
+                + " a.id, a.created_at, a.updated_at, a.disabled_at,"
+                + " a.username, a.full_name, a.profile_pictureurl, a.gender,"
+                + " mr.type,"
+                + " c.id, c.created_at, c.updated_at, c.disabled_at, c.name"
+                + " from (" + inner + ") page"
+                + " join _post p on p.id = page.id"
+                // Autor desativado some do DTO, como na projecao JPQL
+                // anterior (SQLRestriction de _user).
+                + " left join _user a on a.id = p.user_id and a.disabled_at is null"
+                + " left join post_reactions mr on mr.post_id = p.id and mr.user_id = :me"
+                + " left join _post_categories pc on pc.posts_id = p.id"
+                + " left join _category c on c.id = pc.categories_id"
+                + " order by p.created_at desc, p.id desc, c.name asc";
+
+        Query query = em.createNativeQuery(sql)
+                .setParameter("cursorAt", cursorAt)
+                .setParameter("cursorId", cursorId)
+                .setParameter("limit", limit)
+                .setParameter("me", me);
+        if (searchPattern != null) {
+            query.setParameter("pattern", searchPattern);
+        }
+        if (categoryId != null) {
+            query.setParameter("categoryId", categoryId);
+        }
+        if (categoryName != null) {
+            query.setParameter("categoryName", categoryName);
+        }
+
+        Map<Long, PostGetDto> byId = new LinkedHashMap<>();
+        for (Object[] row : (List<Object[]>) query.getResultList()) {
+            Long postId = ((Number) row[0]).longValue();
+            PostGetDto dto = byId.computeIfAbsent(postId, id -> toDto(row));
+            if (row[19] != null) {
+                CategoryDto category = new CategoryDto();
+                category.setId(((Number) row[19]).longValue());
+                category.setCreatedAt(toLocalDateTime(row[20]));
+                category.setUpdatedAt(toLocalDateTime(row[21]));
+                category.setDisabledAt(toLocalDateTime(row[22]));
+                category.setName((String) row[23]);
+                dto.getCategories().add(category);
+            }
+        }
+        return new ArrayList<>(byId.values());
+    }
+
+    private PostGetDto toDto(Object[] row) {
+        PostGetDto dto = new PostGetDto();
+        dto.setId(((Number) row[0]).longValue());
+        dto.setCreatedAt(toLocalDateTime(row[1]));
+        dto.setUpdatedAt(toLocalDateTime(row[2]));
+        dto.setDisabledAt(toLocalDateTime(row[3]));
+        dto.setTitle((String) row[4]);
+        dto.setContent((String) row[5]);
+        dto.setDescription((String) row[6]);
+        dto.setImageURL((String) row[7]);
+        dto.setReactionCount(((Number) row[8]).intValue());
+        dto.setCommentCount(((Number) row[9]).intValue());
+        if (row[10] != null) {
+            dto.setAuthor(new UserGetDto(
+                    ((Number) row[10]).longValue(),
+                    toLocalDateTime(row[11]), toLocalDateTime(row[12]),
+                    toLocalDateTime(row[13]), (String) row[14],
+                    (String) row[15], (String) row[16],
+                    row[17] == null ? null : Gender.valueOf((String) row[17])));
+        }
+        String myReaction = (String) row[18];
+        dto.setReactedByMe(myReaction != null);
+        dto.setMyReactionType(myReaction);
+        return dto;
+    }
+
+    /** Timestamp nativo varia por banco (H2 x Postgres); normaliza aqui. */
+    public static LocalDateTime toLocalDateTime(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof LocalDateTime local) {
+            return local;
+        }
+        if (value instanceof Timestamp timestamp) {
+            return timestamp.toLocalDateTime();
+        }
+        if (value instanceof OffsetDateTime offset) {
+            return offset.toLocalDateTime();
+        }
+        if (value instanceof Instant instant) {
+            return LocalDateTime.ofInstant(instant, java.time.ZoneOffset.UTC);
+        }
+        throw new IllegalStateException("Tipo de timestamp inesperado: "
+                + value.getClass());
+    }
+}
