@@ -60,10 +60,22 @@ export const FeedPage = () => {
 
   const toggleUpdated = useInvalidateFeed();
   const {
-    data: page,
+    data,
     isPending: loading,
     isError,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
   } = useFeed("", categoryFilter);
+  const page = useMemo(() => {
+    const seen = new Set<number>();
+    const content = (data?.pages ?? []).flatMap((item) => item.content).filter((post) => {
+      if (seen.has(post.id)) return false;
+      seen.add(post.id);
+      return true;
+    });
+    return { content };
+  }, [data]);
   // 401 é tratado pelo cliente HTTP (encerra a sessão); aqui só o
   // erro de carregamento vira mensagem na tela.
   const loadError = isError
@@ -211,6 +223,13 @@ export const FeedPage = () => {
               />
             ))}
           </Styled.Grid>
+          {hasNextPage && (
+            <Styled.FeedMessage>
+              <button type="button" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+                {isFetchingNextPage ? "Carregando..." : "Carregar mais"}
+              </button>
+            </Styled.FeedMessage>
+          )}
           </Styled.CenterColumn>
 
           <Styled.RightColumn aria-label="Sugestões da comunidade">
