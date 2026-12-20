@@ -33,7 +33,10 @@
   reservado sem salto de layout e variantes responsivas menores;
   no modal de detalhe a imagem aparece inteira (`contain`, teto de
   72vh) com variantes maiores. Imagem de comentário idem: teto de
-  altura e variantes do tamanho exibido.
+  altura e variantes do tamanho exibido. Publicação sem foto não
+  exibe capa, ilustração nem espaço de mídia: card do feed, modal,
+  busca e seção Publicações do portfólio mostram só texto (categoria
+  e opções continuam acessíveis no topo do card).
 - Só o autor (ou ADMIN) edita/deleta o próprio post/imagem.
 
 ## Interação: reações e comentários

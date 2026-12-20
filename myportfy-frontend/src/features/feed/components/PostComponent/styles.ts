@@ -74,26 +74,17 @@ export const PostImage = styled.img<{ $detail?: boolean }>`
         `}
 `;
 
-export const CoverFallback = styled.div`
-  ${({ theme }) => css`
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-    min-height: 28rem;
-    font-family: ${theme.font.family.heading};
-    font-size: 6.4rem;
-    font-weight: 800;
-    color: ${theme.colors.mintDark};
-  `}
-`;
-
-export const CategoryChip = styled.span`
-  ${({ theme }) => css`
-    position: absolute;
-    left: 1.4rem;
-    bottom: 1.4rem;
+export const CategoryChip = styled.span<{ $static?: boolean }>`
+  ${({ theme, $static }) => css`
+    ${$static
+      ? css`
+          position: static;
+        `
+      : css`
+          position: absolute;
+          left: 1.4rem;
+          bottom: 1.4rem;
+        `}
     padding: 0.5rem 1.2rem;
     border-radius: ${theme.radii.pill};
     background: ${theme.colors.mint};
@@ -103,11 +94,17 @@ export const CategoryChip = styled.span`
   `}
 `;
 
-export const PostOptionsDiv = styled.div`
-  ${({ theme }) => css`
-    position: absolute;
-    top: 1.2rem;
-    right: 1.2rem;
+export const PostOptionsDiv = styled.div<{ $static?: boolean }>`
+  ${({ theme, $static }) => css`
+    position: ${$static ? "relative" : "absolute"};
+    ${$static
+      ? css`
+          flex-shrink: 0;
+        `
+      : css`
+          top: 1.2rem;
+          right: 1.2rem;
+        `}
     display: inline-flex;
     width: 4rem;
     height: 4rem;
@@ -164,6 +161,14 @@ export const DivIcon = styled.div`
 export const DivText = styled.div`
   font-size: 1.45rem;
   font-weight: 500;
+`;
+
+export const TextOnlyHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+  padding: 1.4rem 2rem 0;
 `;
 
 export const PostContent = styled.div`

@@ -139,6 +139,9 @@ describe("GenericTemplate (editor)", () => {
     const option = await screen.findByRole("button", { name: /meu post destaque/i });
     await user.click(option);
     expect(await screen.findByText("1/6 publicações escolhidas. Arraste os cards para reordenar.")).toBeInTheDocument();
+    // Post escolhido sem foto: o card de Publicações é só texto (#137).
+    const postCard = screen.getByRole("heading", { name: "Meu post destaque" }).closest("article, a, div");
+    expect(postCard?.querySelector("img")).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
     await waitFor(() => expect(mockedSave).toHaveBeenCalled());
     const saved = mockedSave.mock.calls.at(-1)![0];

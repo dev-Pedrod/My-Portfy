@@ -88,6 +88,8 @@ describe("SearchPage", () => {
     expect(screen.getByRole("link", { name: "Maria" })).toHaveAttribute(
       "href", "/maria",
     );
+    // Sem foto da publicação: só o avatar do autor aparece como imagem.
+    expect(document.querySelectorAll("img")).toHaveLength(1);
   });
 
   it("estado vazio quando nada é encontrado", async () => {
