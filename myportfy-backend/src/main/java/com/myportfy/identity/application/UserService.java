@@ -20,7 +20,6 @@ import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.InvalidCredentialsException;
 import com.myportfy.shared.domain.InvalidPasswordException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
-import com.myportfy.shared.application.FillNullProperty;
 import com.myportfy.identity.application.PasswordValidator;
 import com.myportfy.media.application.ImageUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -179,37 +178,6 @@ public class UserService implements org.springframework.security.core.userdetail
             cache.evict("portfolio:public:" + user.getUsername().toLowerCase());
         }
     }
-
-    @Transactional(propagation = REQUIRED)
-    public User update(User object) {
-        UserPrincipal user = currentUser.principal();
-        if (!user.hasRole(ADMIN) && !object.getId().equals(user.getId())) {
-            log.error("Authorization exception for user {} on update user {}", user.getUsername(), object.getUsername());
-            throw new AuthorizationException(AUTHORIZARTION_EXCEPTION_MESSAGE);
-        }
-        log.info("Updating user, id: {}", object.getId());
-        User updateObject = findById(object.getId());
-        updateObject.setId(user.getId());
-        Set<Role> role = updateObject.getRoles();
-        LocalDateTime createAt = updateObject.getCreatedAt();
-
-        if(object.getEmail() != null){
-            object.setIsEmailEnabled(object.getEmail().equalsIgnoreCase(updateObject.getEmail()));
-        } else {
-            object.setIsEmailEnabled(updateObject.getIsEmailEnabled());
-        }
-
-        FillNullProperty.copyNonNullProperties(object, updateObject);
-
-        updateObject.setCreatedAt(createAt);
-        updateObject.setUpdatedAt(now());
-        updateObject.setRoles(role);
-        log.info("User updated, id: {}", object.getId());
-        User saved = userRepository.save(updateObject);
-        evictAuthor(saved);
-        return saved;
-    }
-
 
     @Transactional(propagation = REQUIRED)
     public void delete(Long id) {

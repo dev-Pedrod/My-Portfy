@@ -3,7 +3,6 @@ package com.myportfy.identity.api;
 import com.myportfy.identity.domain.User;
 import com.myportfy.identity.api.UserCreateDto;
 import com.myportfy.identity.api.UserGetDto;
-import com.myportfy.identity.api.UserUpdateDto;
 
 /**
  * Conversão explícita User ↔ DTO (antes ModelMapper por reflexão:
@@ -43,14 +42,4 @@ public final class UserMapper {
         return user;
     }
 
-    public static User toEntity(UserUpdateDto dto) {
-        User user = new User();
-        user.setId(dto.getId());
-        user.setUsername(dto.getUsername());
-        user.setFullName(dto.getFullName());
-        user.setBirthDate(dto.getBirthDate());
-        user.setGender(dto.getGender());
-        user.setEmail(dto.getEmail());
-        return user;
-    }
 }

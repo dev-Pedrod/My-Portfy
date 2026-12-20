@@ -12,7 +12,6 @@ import com.myportfy.identity.api.UserCreateDto;
 import com.myportfy.identity.api.UserGetDto;
 import com.myportfy.identity.api.UserMeDto;
 import com.myportfy.identity.api.UserMeUpdateDto;
-import com.myportfy.identity.api.UserUpdateDto;
 import com.myportfy.identity.application.ConfirmationTokenService;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.media.application.ImageUtils;
@@ -96,14 +95,6 @@ public class UserController {
                 .path("/{id}")
                 .buildAndExpand(user.getId())
                 .toUri()).body(Map.of("emailConfirmationSent", emailConfirmationSent));
-    }
-
-    @PutMapping("/{id}")
-    public ResponseEntity<Void> updateUser(@Valid @RequestBody UserUpdateDto object, @PathVariable Long id) {
-        userService.isCurrentUserLoggedIn(id);
-        object.setId(id);
-        userService.update(UserMapper.toEntity(object));
-        return ResponseEntity.ok().build();
     }
 
     @PutMapping("/update-password")
