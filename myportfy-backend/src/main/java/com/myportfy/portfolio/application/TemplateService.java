@@ -68,6 +68,15 @@ public class TemplateService {
 
 
 
+    /** GET /templates/{id} legado: DTO montado dentro da transacao,
+     *  nunca a entidade (owner/sections LAZY sem sessao na serializacao). */
+    @Transactional
+    public PortfolioDto getDtoById(Long id) {
+        Template template = findById(id);
+        User owner = userService.findById(template.getOwner().getId());
+        return toDto(loadForRead(owner));
+    }
+
     @Transactional(readOnly = true)
     public Template findById(Long id) {
         return templateRepository.findById(id)

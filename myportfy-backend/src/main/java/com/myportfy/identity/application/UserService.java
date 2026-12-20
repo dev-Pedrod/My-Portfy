@@ -93,6 +93,27 @@ public class UserService implements org.springframework.security.core.userdetail
                 new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE));
     }
 
+    /**
+     * GET /users/{id} em 1 projecao, sem serializar a entidade: com
+     * open-in-view desligado, roles LAZY estourava
+     * LazyInitializationException na serializacao (login pos-autenticacao).
+     * Dono/admin recebe os dados da conta; os demais, so o DTO publico
+     * (sem e-mail nem roles).
+     */
+    @Transactional(readOnly = true)
+    public Object getByIdDto(Long id) {
+        UserPrincipal principal = currentUser.principal();
+        boolean ownOrAdmin = principal != null
+                && (id.equals(principal.getId()) || principal.hasRole(ADMIN));
+        if (ownOrAdmin) {
+            return userRepository.findMeById(id).orElseThrow(() ->
+                    new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE));
+        }
+        return userRepository.findAuthorProjections(List.of(id)).stream()
+                .findFirst()
+                .orElseThrow(() -> new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE));
+    }
+
     @Transactional(readOnly = true)
     public User findById(Long id) {
         Optional<User> object = userRepository.findById(id);

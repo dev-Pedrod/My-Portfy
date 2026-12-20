@@ -100,7 +100,7 @@ public class TemplateController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Template> GetById(@PathVariable Long id) {
-        return ResponseEntity.ok(templateService.findById(id));
+    public ResponseEntity<PortfolioDto> GetById(@PathVariable Long id) {
+        return ResponseEntity.ok(templateService.getDtoById(id));
     }
 }
