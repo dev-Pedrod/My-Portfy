@@ -245,6 +245,13 @@ public class PostService {
 
 
     @Transactional(readOnly = true)
+    public PostGetDto detail(Long id) {
+        long me = currentUser.id() == null ? -1L : currentUser.id();
+        return feedQuery.detail(id, me)
+                .orElseThrow(() -> new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE));
+    }
+
+    @Transactional(readOnly = true)
     public Post findById(Long id) {
         log.info("Fetching post by id {}", id);
         Optional<Post> object = postRepository.findById(id);

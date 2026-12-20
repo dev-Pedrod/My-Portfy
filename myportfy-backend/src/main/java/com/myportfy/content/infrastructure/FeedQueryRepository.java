@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Leitura do feed em UMA query de projecao: post + autor + categorias +
@@ -111,6 +112,40 @@ public class FeedQueryRepository {
             }
         }
         return new ArrayList<>(byId.values());
+    }
+
+    /** Detalhe em 1 query de projecao, sem entidade/proxy fora da transacao. */
+    @SuppressWarnings("unchecked")
+    public Optional<PostGetDto> detail(long postId, long me) {
+        String sql = "select p.id, p.created_at, p.updated_at, p.disabled_at,"
+                + " p.title, p.content, p.description, p.imageurl,"
+                + " p.reaction_count, p.comment_count,"
+                + " a.id, a.created_at, a.updated_at, a.disabled_at,"
+                + " a.username, a.full_name, a.profile_pictureurl, a.gender,"
+                + " mr.type,"
+                + " c.id, c.created_at, c.updated_at, c.disabled_at, c.name"
+                + " from _post p"
+                + " left join _user a on a.id = p.user_id and a.disabled_at is null"
+                + " left join post_reactions mr on mr.post_id = p.id and mr.user_id = :me"
+                + " left join _post_categories pc on pc.posts_id = p.id"
+                + " left join _category c on c.id = pc.categories_id"
+                + " where p.id = :postId order by c.name asc";
+        List<Object[]> rows = em.createNativeQuery(sql)
+                .setParameter("postId", postId).setParameter("me", me).getResultList();
+        if (rows.isEmpty()) return Optional.empty();
+        PostGetDto dto = toDto(rows.get(0));
+        for (Object[] row : rows) {
+            if (row[19] != null) {
+                CategoryDto category = new CategoryDto();
+                category.setId(((Number) row[19]).longValue());
+                category.setCreatedAt(toLocalDateTime(row[20]));
+                category.setUpdatedAt(toLocalDateTime(row[21]));
+                category.setDisabledAt(toLocalDateTime(row[22]));
+                category.setName((String) row[23]);
+                dto.getCategories().add(category);
+            }
+        }
+        return Optional.of(dto);
     }
 
     private PostGetDto toDto(Object[] row) {

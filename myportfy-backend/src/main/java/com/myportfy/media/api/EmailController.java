@@ -60,7 +60,7 @@ public class EmailController {
     @PreAuthorize("hasAnyRole('ADMIN')")
     @GetMapping("/{id}")
     public ResponseEntity<EmailDto> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(EmailMapper.toDto(emailService.findById(id)));
+        return ResponseEntity.ok(emailService.findDtoById(id));
     }
 
     @GetMapping("/send-password-change")

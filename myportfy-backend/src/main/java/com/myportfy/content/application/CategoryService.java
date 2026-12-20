@@ -57,6 +57,9 @@ public class CategoryService {
 
 
     @Transactional(readOnly = true)
+    public CategoryDto findDtoById(Long id) { return CategoryMapper.toDto(findById(id)); }
+
+    @Transactional(readOnly = true)
     public Category findById(Long id) {
         Optional<Category> object = categoryRepository.findById(id);
         log.info("Fetching category by id: {}", id);

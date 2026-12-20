@@ -122,21 +122,17 @@ public class UserController {
 
     @GetMapping("/by-name/{name}")
     public ResponseEntity<List<UserGetDto>> getByName(@PathVariable String name) {
-        return ResponseEntity.ok(userService.findByName(name).stream()
-                .map(UserMapper::toDto)
-                .collect(Collectors.toList()));
+        return ResponseEntity.ok(userService.findDtoByName(name));
     }
 
     @GetMapping("/by-email/{email}")
     public ResponseEntity<UserGetDto> getByEmail(@PathVariable String email) {
-        return ResponseEntity.ok(UserMapper.toDto(userService.findByEmailIgnoreCase(email)));
+        return ResponseEntity.ok(userService.findDtoByEmailIgnoreCase(email));
     }
 
     @GetMapping("/by-username/{username}")
     public ResponseEntity<List<UserGetDto>> getByUsername(@PathVariable String username) {
-        return ResponseEntity.ok(userService.findByUsername(username).stream()
-                .map(UserMapper::toDto)
-                .collect(Collectors.toList()));
+        return ResponseEntity.ok(userService.findDtoByUsername(username));
     }
 
     @GetMapping("/confirm-account")

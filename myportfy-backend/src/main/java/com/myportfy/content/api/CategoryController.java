@@ -31,7 +31,7 @@ public class CategoryController {
 
     @GetMapping("/{id}")
     public ResponseEntity<CategoryDto> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(CategoryMapper.toDto(categoryService.findById(id)));
+        return ResponseEntity.ok(categoryService.findDtoById(id));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
