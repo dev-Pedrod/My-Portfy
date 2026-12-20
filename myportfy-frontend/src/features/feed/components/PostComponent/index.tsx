@@ -21,6 +21,7 @@ import { getApiErrorMessage } from "../../../../shared/api/api-error";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
 import { timeDifference } from "../../../../shared/lib/time-difference";
 import { ConfirmAction } from "../../../../shared/ui/ConfirmAction";
+import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import { PostModal } from "../PostModal";
 import * as Styled from "./styles";
 
@@ -253,17 +254,23 @@ export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
 
         <Styled.BottomDiv>
           <Styled.AuthorRow>
-            <Styled.AuthorImage
-              src={resolveAvatarUrl(props.author)}
-              alt={props.author ? `Foto de ${props.author.fullName}` : ""}
-            />
+            <ProfileLink username={props.author?.username} ariaLabel={props.author ? `Ver perfil de ${props.author.fullName}` : undefined}>
+              <Styled.AuthorImage
+                src={resolveAvatarUrl(props.author)}
+                alt=""
+              />
+            </ProfileLink>
             <Styled.AuthorContentDiv>
               <Styled.AuthorName>
-                {props.author?.fullName}
+                <ProfileLink username={props.author?.username}>
+                  {props.author?.fullName}
+                </ProfileLink>
                 {isAuthor && " • Você"}
               </Styled.AuthorName>
               <Styled.Texts $fontSmall>
-                @{props.author?.username}
+                <ProfileLink username={props.author?.username}>
+                  @{props.author?.username}
+                </ProfileLink>
                 {props.updatedAt && " • Editado"}
               </Styled.Texts>
             </Styled.AuthorContentDiv>
@@ -343,7 +350,9 @@ export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
                     reactors.map((reactor, index) => (
                       <Styled.ReactorItem key={`${reactor.user?.id ?? index}-${reactor.type}`}>
                         <ReactionIcon type={reactor.type} size={14} />{" "}
-                        {reactor.user?.fullName} (@{reactor.user?.username})
+                        <ProfileLink username={reactor.user?.username}>
+                          {reactor.user?.fullName} (@{reactor.user?.username})
+                        </ProfileLink>
                       </Styled.ReactorItem>
                     ))
                   )}
