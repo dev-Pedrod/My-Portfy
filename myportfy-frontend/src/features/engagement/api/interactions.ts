@@ -1,3 +1,5 @@
+import axios from "axios";
+
 import { api } from "../../../shared/api/client";
 import type {
   CursorPage,
@@ -7,15 +9,42 @@ import type {
   ReactionUser,
 } from "../types";
 
+const TRANSIENT_STATUSES = new Set([500, 502, 503, 504]);
+
+/**
+ * Reagir/remover é idempotente no back (PUT/DELETE da própria
+ * reação): uma nova tentativa curta cobre deploy/cold start do
+ * servidor sem duplicar reação nem contador. Erro de permissão,
+ * validação ou sessão não entra no retry.
+ */
+async function withTransientRetry<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    const status = axios.isAxiosError(error)
+      ? error.response?.status
+      : undefined;
+    const transient =
+      axios.isAxiosError(error) &&
+      (!error.response ||
+        (status !== undefined && TRANSIENT_STATUSES.has(status)));
+    if (!transient) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    return operation();
+  }
+}
+
 export async function reactToPost(
   postId: number,
   type: ReactionType = "LIKE",
 ) {
-  const response = await api.put<ReactionResponse>(
-    `/posts/${postId}/reactions/me`,
-    { type },
-  );
-  return response.data;
+  return withTransientRetry(async () => {
+    const response = await api.put<ReactionResponse>(
+      `/posts/${postId}/reactions/me`,
+      { type },
+    );
+    return response.data;
+  });
 }
 
 export async function getPostReactions(postId: number) {
@@ -27,10 +56,12 @@ export async function getPostReactions(postId: number) {
 }
 
 export async function unreactToPost(postId: number) {
-  const response = await api.delete<ReactionResponse>(
-    `/posts/${postId}/reactions/me`,
-  );
-  return response.data;
+  return withTransientRetry(async () => {
+    const response = await api.delete<ReactionResponse>(
+      `/posts/${postId}/reactions/me`,
+    );
+    return response.data;
+  });
 }
 
 export async function getComments(
@@ -72,23 +103,27 @@ export async function reactToComment(
   commentId: number,
   type: ReactionType = "LIKE",
 ) {
-  const response = await api.put<{
-    commentId: number;
-    reactionCount: number;
-    reactedByMe: boolean;
-    type: ReactionType;
-  }>(`/posts/${postId}/comments/${commentId}/reactions/me`, { type });
-  return response.data;
+  return withTransientRetry(async () => {
+    const response = await api.put<{
+      commentId: number;
+      reactionCount: number;
+      reactedByMe: boolean;
+      type: ReactionType;
+    }>(`/posts/${postId}/comments/${commentId}/reactions/me`, { type });
+    return response.data;
+  });
 }
 
 export async function unreactToComment(postId: number, commentId: number) {
-  const response = await api.delete<{
-    commentId: number;
-    reactionCount: number;
-    reactedByMe: boolean;
-    type: ReactionType;
-  }>(`/posts/${postId}/comments/${commentId}/reactions/me`);
-  return response.data;
+  return withTransientRetry(async () => {
+    const response = await api.delete<{
+      commentId: number;
+      reactionCount: number;
+      reactedByMe: boolean;
+      type: ReactionType;
+    }>(`/posts/${postId}/comments/${commentId}/reactions/me`);
+    return response.data;
+  });
 }
 
 export async function getReplies(

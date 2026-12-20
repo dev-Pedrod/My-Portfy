@@ -35,13 +35,17 @@ public class PostReactionService {
  @Transactional
  public ReactionResponse react(Long postId,String typeRaw){
   ReactionType type=parse(typeRaw); User user=confirmedUser.require(); Post post=postForUpdate(postId);
+  // Captura antes do update em massa: addReactionCount limpa o
+  // persistence context (clearAutomatically) e o autor lazy nao
+  // deve ser acessado depois disso.
+  Long authorId=post.getAuthor().getId();
   var existing=reactions.findByPostIdAndUserId(postId,user.getId());
   if(existing.isEmpty()){
    reactions.saveAndFlush(new PostReaction(post,user,type));
    posts.addReactionCount(postId,1);
    // Contador exibido no feed público mudou: invalida a página base.
    cache.evictByPrefix("content:feed:public:");
-   events.publishEvent(new PostReactedEvent(postId,user.getId(),post.getAuthor().getId(),type,Instant.now()));
+   events.publishEvent(new PostReactedEvent(postId,user.getId(),authorId,type,Instant.now()));
   } else if(existing.get().getType()!=type){
    // Um tipo por usuário: trocar substitui, contador não muda, sem nova notificação.
    existing.get().setType(type);
