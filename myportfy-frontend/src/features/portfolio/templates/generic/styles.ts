@@ -504,6 +504,10 @@ export const PortfolioNav = styled.nav`
     background: var(--pf-bg, ${theme.colors.surface});
     color: var(--pf-heading-color, ${theme.colors.navy});
 
+    &[data-logo-align="center"] .brand {
+      margin-inline: auto;
+    }
+
     .brand {
       display: flex;
       align-items: center;
@@ -559,6 +563,33 @@ export const Avatar = styled.span`
     color: var(--pf-button-text, ${theme.colors.navy});
     font-size: 1.35rem;
     font-weight: 800;
+  `}
+`;
+
+export const LogoImage = styled.img`
+  display: block;
+  width: auto;
+  max-width: 22rem;
+  object-fit: contain;
+`;
+
+export const LogoPreview = styled.div`
+  ${({ theme }) => css`
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 7.2rem;
+    padding: 1.2rem;
+    border: 0.1rem dashed ${theme.colors.border};
+    border-radius: 1.2rem;
+    background: var(--pf-bg, ${theme.colors.surface});
+
+    img {
+      display: block;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+    }
   `}
 `;
 

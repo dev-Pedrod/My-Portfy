@@ -9,6 +9,7 @@ import {
   getMyPosts,
   getPortfolioByUsername,
   saveMyPortfolio,
+  uploadPortfolioLogo,
   uploadPortfolioPhoto,
 } from "../../api/portfolio";
 import type { Portfolio } from "../../types";
@@ -22,6 +23,7 @@ vi.mock("../../api/portfolio", () => ({
   getMyPosts: vi.fn(),
   getPortfolioByUsername: vi.fn(),
   saveMyPortfolio: vi.fn(),
+  uploadPortfolioLogo: vi.fn(),
   uploadPortfolioPhoto: vi.fn(),
 }));
 
@@ -30,6 +32,7 @@ const mockedGetMyPosts = vi.mocked(getMyPosts);
 const mockedGetByUsername = vi.mocked(getPortfolioByUsername);
 const mockedSave = vi.mocked(saveMyPortfolio);
 const mockedUploadPhoto = vi.mocked(uploadPortfolioPhoto);
+const mockedUploadLogo = vi.mocked(uploadPortfolioLogo);
 
 const portfolio: Portfolio = {
   id: 1,
@@ -807,5 +810,72 @@ describe("GenericTemplate (foto: upload e ajuste #80)", () => {
     const img = await screen.findByAltText("Foto de Maria Silva");
     expect(img.style.width).toBe("");
     expect(img.style.transform).toBe("");
+  });
+});
+
+describe("GenericTemplate (logo em imagem #106)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    usePortfolioDraftStore.getState().clearDraft();
+    mockedSave.mockImplementation(async (data) => data);
+    useAuthStore.setState({ user: null, authenticated: false });
+  });
+
+  it("público mostra a logo em imagem com alt e altura salvos", async () => {
+    mockedGetByUsername.mockResolvedValue({
+      ...fullPortfolio,
+      logoText: "MS",
+      logoImageUrl: "https://cdn.exemplo.com/logo.svg",
+      logoImageAlt: "Logo da Maria",
+      logoImageHeight: 56,
+      logoAlignment: "center",
+    });
+    renderPublic();
+    const img = await screen.findByAltText("Logo da Maria");
+    expect(img).toHaveAttribute("src", "https://cdn.exemplo.com/logo.svg");
+    expect(img.style.height).toBe("56px");
+    expect(screen.queryByText("MS")).not.toBeInTheDocument();
+  });
+
+  it("editor envia logo, mostra preview/controles e salva; remover volta ao texto", async () => {
+    mockedGetMine
+      .mockResolvedValueOnce({ ...portfolio, logoText: "MS" })
+      .mockResolvedValue({
+        ...portfolio,
+        logoText: "MS",
+        logoImageUrl: "https://cdn.exemplo.com/logo.png",
+      });
+    mockedUploadLogo.mockResolvedValue("https://cdn.exemplo.com/logo.png");
+    renderEditor();
+    await screen.findByText("Maria Silva");
+
+    const file = new File(["png"], "logo.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("Enviar logo do portfólio"), {
+      target: { files: [file] },
+    });
+    await waitFor(() => expect(mockedUploadLogo).toHaveBeenCalledWith(file));
+    expect(
+      await screen.findByLabelText("Texto alternativo da logo"),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Altura da logo")).toBeInTheDocument();
+    expect(screen.getByLabelText("Alinhamento da logo")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Remover logo").closest("button")!);
+    await waitFor(() =>
+      expect(
+        screen.queryByLabelText("Texto alternativo da logo"),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getAllByText("MS").length).toBeGreaterThan(0);
+
+    fireEvent.change(screen.getByLabelText("Enviar logo do portfólio"), {
+      target: { files: [file] },
+    });
+    await screen.findByLabelText("Texto alternativo da logo");
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+    await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
+    expect(mockedSave.mock.calls[0][0].logoImageUrl).toBe(
+      "https://cdn.exemplo.com/logo.png",
+    );
   });
 });
