@@ -92,6 +92,16 @@ Em `.agents/skills/<nome>/SKILL.md`, uma por fluxo:
 `run-tests`, `screenshots`, `deploy`. Siga a skill do fluxo antes de
 improvisar.
 
+## Performance de persistência (obrigatório)
+
+Antes de criar ou alterar query, repository, entidade ou endpoint
+de leitura, siga `.agents/skills/high-performance-persistence/SKILL.md`:
+leitura em projeção DTO, associação `LAZY` com fetch por query,
+N+1 é bug, paginação keyset/`Slice` sem `COUNT` desnecessário,
+`readOnly` em leitura, OSIV desligado e orçamento de queries por
+endpoint (feed ≤2, comentários ≤2, quem reagiu 1, notificações 1,
+portfólio ≤2, editor ≤2).
+
 ## O que não fazer
 
 - Não mude comportamento externo/envs numa refatoração sem avisar.
