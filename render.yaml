@@ -13,8 +13,12 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
+      # Ambiente publicado atual e dev (branch dev), nao producao.
       - key: APP_PROFILE
-        value: prod
+        value: dev
+      # SQL fora do log no ambiente publicado; debug local usa SHOW_SQL=true.
+      - key: SHOW_SQL
+        value: "false"
       - key: REDIS_URL
         sync: false
       - key: COOKIE_SECURE

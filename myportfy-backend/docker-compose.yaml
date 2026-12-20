@@ -25,6 +25,7 @@ services:
     restart: unless-stopped
     environment:
       APP_PROFILE: dev
+      SHOW_SQL: ${SHOW_SQL:-false}
       DATABASE_URL: jdbc:postgresql://myportfydb:5432/${POSTGRES_DB:-myportfy}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-myportfy}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your environment}

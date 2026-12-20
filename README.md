@@ -85,6 +85,9 @@ export DATABASE_URL='jdbc:postgresql://localhost:5432/myportfy'
 
 - `dev` profile (default): PostgreSQL, schema managed by Flyway
   (`src/main/resources/db/migration`), Hibernate in `validate` mode.
+  This is also the published Render environment (branch `dev`), not
+  production. SQL logging stays off there; for local debugging run
+  with `SHOW_SQL=true`.
 - `test` profile: in-memory H2, console at
   [http://localhost:8080/h2-console/](http://localhost:8080/h2-console/)
   (only exposed on this profile). Run it with
