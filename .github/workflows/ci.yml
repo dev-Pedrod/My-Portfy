@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
   
-  jobs:
+jobs:
   backend:
     name: Backend (Java 21)
     runs-on: ubuntu-latest
