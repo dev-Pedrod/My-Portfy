@@ -81,3 +81,12 @@
   preservada) e `logoAlignment` (`left`/`center`). Sem logo em
   imagem, a navbar mostra texto/iniciais; remover no editor volta à
   logo em texto.
+- Editor: "Descartar" pede confirmação e volta ao último estado
+  salvo no servidor (sem refetch), limpando o rascunho local;
+  desabilitado sem alterações pendentes. O rascunho local só é
+  restaurado se partiu do estado atual do servidor — rascunho
+  velho nunca mascara foto/contatos já salvos. Salvar sem tocar
+  preserva foto, contatos (inclusive item ainda sem link) e
+  demais personalizações. Na seção Publicações o editor envia só
+  `postId` + ordem; título/descrição/imagem são derivados do post
+  atual na leitura, então post com texto longo não quebra o salvar.
