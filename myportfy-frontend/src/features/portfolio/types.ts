@@ -119,5 +119,8 @@ export type Portfolio = {
   photoPositionX?: number | null;
   photoPositionY?: number | null;
   photoSize?: number | null;
+  // Forma da máscara da foto e rotação em graus (null = blob, 0).
+  photoShape?: "blob" | "circle" | "rounded" | "arch" | "rectangle" | "none" | null;
+  photoRotation?: number | null;
   sections: PortfolioSection[];
 };
