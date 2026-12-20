@@ -255,7 +255,7 @@ public class UserService implements org.springframework.security.core.userdetail
         userRepository.saveAndFlush(user);
         refreshTokens.revokeAllForUser(user.getId());
         // Access JWT ja emitido com a versao anterior deixa de valer.
-        tokenVersions.recordCurrent(user.getId(), user.getTokenVersion());
+        tokenVersions.bump(user.getId(), user.getTokenVersion());
     }
 
     @Transactional(propagation = REQUIRED)
@@ -357,6 +357,11 @@ public class UserService implements org.springframework.security.core.userdetail
         log.info("Removing the user's profile picture: {}", user.getUsername());
         userRepository.saveAndFlush(user);
         evictAuthor(user);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isDisabledAccount(String email) {
+        return email != null && userRepository.existsDisabledByEmailIgnoreCase(email.trim());
     }
 
     public void reactivateUser(String email) {

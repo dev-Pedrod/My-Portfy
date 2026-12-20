@@ -37,11 +37,21 @@ public class TokenVersionRegistry {
     }
 
     /**
-     * Registra a versao vigente: no login/refresh (evita a query de
-     * carga no caminho quente) e na troca/reset de senha, junto do
-     * incremento no banco.
+     * Registra a versao vigente no login/refresh (evita a query de
+     * carga no caminho quente). Nunca regride: um login concorrente
+     * com a versao anterior nao pode desfazer um bump ja aplicado.
      */
     public void recordCurrent(Long userId, long newVersion) {
-        versions.put(userId, newVersion);
+        versions.merge(userId, newVersion, Math::max);
+    }
+
+    /**
+     * Bump da troca/reset de senha: a nova versao (ja incrementada e
+     * persistida no banco) passa a ser a unica vigente, entao access
+     * JWT emitido com a claim {@code tv} anterior deixa de autenticar
+     * na hora. Monotonico pelo mesmo motivo do {@link #recordCurrent}.
+     */
+    public void bump(Long userId, long newVersion) {
+        versions.merge(userId, newVersion, Math::max);
     }
 }

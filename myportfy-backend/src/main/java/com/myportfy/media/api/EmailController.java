@@ -13,6 +13,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import com.myportfy.identity.application.RefreshRateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Duration;
+import java.util.Locale;
 
 
 @RestController
@@ -23,11 +27,15 @@ public class EmailController {
     private final UserService userService;
 
     private final CurrentUserProvider currentUser;
+    private final RefreshRateLimiter rateLimiter;
 
-    public EmailController(EmailService emailService, UserService userService, CurrentUserProvider currentUser) {
+    public EmailController(EmailService emailService, UserService userService,
+                           CurrentUserProvider currentUser,
+                           RefreshRateLimiter rateLimiter) {
         this.currentUser = currentUser;
         this.emailService = emailService;
         this.userService = userService;
+        this.rateLimiter = rateLimiter;
     }
 
     @GetMapping("send-account-confirmation")
@@ -60,9 +68,25 @@ public class EmailController {
         return ResponseEntity.ok("E-mail enviado com sucesso!");
     }
 
+    /**
+     * Publico, entao: teto por e-mail+IP e por IP, resposta uniforme
+     * e envio so para conta desativada existente (sem relay para
+     * qualquer endereco nem enumeracao).
+     */
     @GetMapping("/send-reactivate-user")
-    public ResponseEntity<String> ReactivateUser(@RequestParam String email) {
-        emailService.sendEmailReactivateUser(email);
+    public ResponseEntity<String> ReactivateUser(@RequestParam String email,
+                                                 HttpServletRequest request) {
+        String normalized = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+        String forwarded = request.getHeader("X-Forwarded-For");
+        String ip = forwarded != null && !forwarded.isBlank()
+                ? forwarded.split(",")[0].trim() : request.getRemoteAddr();
+        boolean allowed = rateLimiter.tryAcquire(
+                        "reactivate:ip:" + ip, 10, Duration.ofHours(1))
+                && rateLimiter.tryAcquire(
+                        "reactivate:" + normalized + ":" + ip, 3, Duration.ofHours(1));
+        if (allowed && userService.isDisabledAccount(normalized)) {
+            emailService.sendEmailReactivateUser(normalized);
+        }
         return ResponseEntity.ok("E-mail enviado com sucesso!");
     }
 }

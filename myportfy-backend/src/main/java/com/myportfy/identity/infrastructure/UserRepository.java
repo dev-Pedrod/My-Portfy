@@ -76,4 +76,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /** Versao de token vigente (revogacao de access JWT pos-troca de senha). */
     @Query("select u.tokenVersion from _user u where u.id = :id")
     java.util.Optional<Long> findTokenVersionById(@Param("id") Long id);
+
+    /**
+     * Reativacao so dispara para conta desativada existente. Nativo
+     * porque o @SQLRestriction da entidade esconde desativados das
+     * queries JPQL/derivadas.
+     */
+    @Query(value = "select count(*) > 0 from _user "
+            + "where lower(email) = lower(?1) and disabled_at is not null",
+            nativeQuery = true)
+    boolean existsDisabledByEmailIgnoreCase(String email);
 }

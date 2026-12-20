@@ -20,7 +20,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 @RestController
 @RequestMapping("auth/")
@@ -135,13 +137,39 @@ public class AuthController {
                     .path(request.getRequestURI())
                     .build());
         }
+        // Teto por usuario: reenvio em loop nao pode esgotar a cota
+        // de e-mail do provedor.
+        if (!rateLimiter.tryAcquire("resend-confirmation:" + user.getId(),
+                3, Duration.ofHours(1))) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
+        }
         emailService.sendAccountConfirmation(user);
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * Resposta uniforme (200) exista ou nao a conta e tenha ou nao
+     * disparado e-mail: sem enumeracao de usuarios e sem email
+     * bombing. Teto por e-mail+IP e por IP; acima dele, nada e
+     * enviado, mas a resposta e identica.
+     */
     @PostMapping("/forgot-password")
-    public ResponseEntity<Void> forgotPassword(@RequestParam String email) {
-        emailService.sendResetPassword(userService.findByEmailIgnoreCase(email));
+    public ResponseEntity<Void> forgotPassword(@RequestParam String email,
+                                               HttpServletRequest request) {
+        String normalized = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+        boolean allowed = rateLimiter.tryAcquire(
+                        "forgot:ip:" + clientKey(request), 10, Duration.ofHours(1))
+                && rateLimiter.tryAcquire(
+                        "forgot:" + normalized + ":" + clientKey(request),
+                        3, Duration.ofHours(1));
+        if (allowed && !normalized.isBlank()) {
+            try {
+                emailService.sendResetPassword(
+                        userService.findByEmailIgnoreCase(normalized));
+            } catch (RuntimeException e) {
+                // Conta inexistente: mesma resposta, nenhum e-mail.
+            }
+        }
         return ResponseEntity.ok().build();
     }
 }
