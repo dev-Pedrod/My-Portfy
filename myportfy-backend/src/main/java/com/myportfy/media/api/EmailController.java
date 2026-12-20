@@ -43,7 +43,9 @@ public class EmailController {
     }
 
     @PreAuthorize("hasAnyRole('ADMIN')")
-    @GetMapping("/{id}")
+    // Id numérico: sem a restrição, POST /emails/send (legado removido)
+    // casava este path e retornava 405 em vez de 404.
+    @GetMapping("/{id:\\d+}")
     public ResponseEntity<EmailDto> getById(@PathVariable Long id) {
         return ResponseEntity.ok(emailService.findDtoById(id));
     }
