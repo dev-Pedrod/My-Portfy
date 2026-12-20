@@ -1,13 +1,10 @@
 package com.myportfy.identity.api;
-import com.myportfy.identity.infrastructure.security.SecurityConfig;
-
-import com.myportfy.identity.api.CurrentUserProvider;
 
 import com.myportfy.identity.application.JwtUtil;
 import com.myportfy.identity.application.RefreshRateLimiter;
+import com.myportfy.identity.application.RefreshRequestGuard;
 import com.myportfy.identity.application.RefreshTokenService;
 import com.myportfy.shared.domain.SessionExpiredException;
-import com.myportfy.shared.infrastructure.config.AppProperties;
 import jakarta.servlet.http.Cookie;
 import java.util.Arrays;
 import com.myportfy.shared.api.Response;
@@ -34,20 +31,20 @@ public class AuthController {
     private final EmailService emailService;
     private final RefreshTokenService refreshTokens;
     private final RefreshRateLimiter rateLimiter;
-    private final String allowedOrigin;
+    private final RefreshRequestGuard requestGuard;
 
     private final CurrentUserProvider currentUser;
 
     public AuthController(JwtUtil jwtUtil, UserService userService, EmailService emailService,
                           CurrentUserProvider currentUser, RefreshTokenService refreshTokens,
-                          RefreshRateLimiter rateLimiter, AppProperties appProperties) {
+                          RefreshRateLimiter rateLimiter, RefreshRequestGuard requestGuard) {
         this.currentUser = currentUser;
         this.jwtUtil = jwtUtil;
         this.userService = userService;
         this.emailService = emailService;
         this.refreshTokens = refreshTokens;
         this.rateLimiter = rateLimiter;
-        this.allowedOrigin = appProperties.frontBaseUrl();
+        this.requestGuard = requestGuard;
     }
 
     /**
@@ -61,11 +58,8 @@ public class AuthController {
      */
     @PostMapping("/refresh-token")
     public ResponseEntity<Void> refreshToken(HttpServletRequest request, HttpServletResponse response) {
-        String origin = request.getHeader("Origin");
-        if (request.getHeader("X-Requested-With") == null
-                || (origin != null && !origin.equals(allowedOrigin))) {
-            throw new SessionExpiredException();
-        }
+        requestGuard.assertAllowed(request.getHeader("X-Requested-With"),
+                request.getHeader("Origin"));
         if (!rateLimiter.tryAcquire(clientKey(request))) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
         }
