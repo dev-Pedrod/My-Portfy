@@ -37,14 +37,14 @@ export function useToggleReaction(post: Post) {
   const queryClient = useQueryClient();
   const [isLiked, setLike] = useState(Boolean(post.reactedByMe));
   const [myReaction, setMyReaction] = useState<ReactionType | null>(
-    post.myReactionType ?? (post.reactedByMe ? "LIGHTNING" : null),
+    post.myReactionType ?? (post.reactedByMe ? "LIKE" : null),
   );
   const [reactionCount, setReactionCount] = useState(post.reactionCount ?? 0);
 
   useEffect(() => {
     setLike(Boolean(post.reactedByMe));
     setMyReaction(
-      post.myReactionType ?? (post.reactedByMe ? "LIGHTNING" : null),
+      post.myReactionType ?? (post.reactedByMe ? "LIKE" : null),
     );
     setReactionCount(post.reactionCount ?? 0);
   }, [post.reactedByMe, post.myReactionType, post.reactionCount]);
@@ -113,7 +113,7 @@ export function useToggleReaction(post: Post) {
     myReaction,
     reactionCount,
     isPending: mutation.isPending,
-    toggle: (type: ReactionType = "LIGHTNING") =>
+    toggle: (type: ReactionType = "LIKE") =>
       mutation.mutateAsync({ type, removing: myReaction === type }),
   };
 }
