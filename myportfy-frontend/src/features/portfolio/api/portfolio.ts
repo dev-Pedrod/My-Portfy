@@ -1,5 +1,8 @@
 import { api } from "../../../shared/api/client";
-import { compressImage } from "../../../shared/lib/image-compression";
+import {
+  IMAGE_PRESETS,
+  compressImage,
+} from "../../../shared/lib/image-compression";
 import type { Navbar, Portfolio, Template } from "../types";
 
 /** Portfólio do usuário logado; o back cria o padrão se ainda não existir. */
@@ -40,7 +43,9 @@ export async function applyTemplatePreset(
  * a URL — persistir no portfólio é o PUT /templates/me do editor.
  */
 export async function uploadPortfolioPhoto(file: File): Promise<string> {
-  const compressed = await compressImage(file);
+  // Foto protagonista: maior e com qualidade alta para retina; a
+  // entrega responsiva evita baixar esse arquivo em tela pequena.
+  const compressed = await compressImage(file, IMAGE_PRESETS.hero);
   const formData = new FormData();
   formData.append("file", compressed);
   const response = await api.post<{ photoUrl: string }>(
@@ -110,4 +115,25 @@ export async function uploadPortfolioLogo(file: File): Promise<string> {
     { headers: { "Content-Type": "multipart/form-data" } },
   );
   return response.data.logoImageUrl;
+}
+
+/**
+ * Upload da foto de um card (projeto/item): qualidade alta para o
+ * tamanho exibido em retina, sem arquivo gigante. Reaproveita o
+ * endpoint autenticado de foto do portfólio — o back só hospeda e
+ * devolve a URL; persistir no item é o PUT /templates/me do editor,
+ * então abandonar sem salvar não troca a foto pública do card.
+ */
+export async function uploadPortfolioCardImage(
+  file: File,
+): Promise<string> {
+  const compressed = await compressImage(file, IMAGE_PRESETS.card);
+  const formData = new FormData();
+  formData.append("file", compressed);
+  const response = await api.post<{ photoUrl: string }>(
+    "/templates/me/photo",
+    formData,
+    { headers: { "Content-Type": "multipart/form-data" } },
+  );
+  return response.data.photoUrl;
 }

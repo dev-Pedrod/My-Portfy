@@ -1,4 +1,6 @@
 import {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useRef,
@@ -18,6 +20,8 @@ import {
   FaAlignRight,
   FaArrowUp,
   FaBolt,
+  FaCamera,
+  FaCropAlt,
   FaCheck,
   FaComment,
   FaEye,
@@ -48,18 +52,27 @@ import { useAuthStore } from "../../../auth";
 import { usePortfolioDraftStore } from "../../store";
 import {
   getMyPosts,
+  uploadPortfolioCardImage,
   uploadPortfolioLogo,
   uploadPortfolioPhoto,
   type MyPost,
 } from "../../api/portfolio";
 import {
   PHOTO_LIMITS,
+  PHOTO_SHAPES,
   clampPhotoValue,
   clearedPhotoAdjustment,
   hasPhotoAdjustment,
   photoAdjustmentStyle,
   resolvePhotoAdjustment,
+  resolvePhotoRotation,
+  resolvePhotoShape,
 } from "../../photo";
+import { imageSrcSet } from "../../../../shared/lib/image-variants";
+
+// Editor de foto (recorte/formas/remover fundo) só entra no bundle
+// quando aberto: quem só visita o portfólio não baixa esse código.
+const PhotoEditor = lazy(() => import("../../components/PhotoEditor"));
 import type {
   Portfolio,
   PortfolioItem,
@@ -180,6 +193,14 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const canvasRef = useRef<HTMLDivElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoEditorOpen, setPhotoEditorOpen] = useState(false);
+  const cardImageInputRef = useRef<HTMLInputElement>(null);
+  const cardImageTarget = useRef<{ section: number; item: number } | null>(
+    null,
+  );
+  const [uploadingCardImage, setUploadingCardImage] = useState<string | null>(
+    null,
+  );
   const logoInputRef = useRef<HTMLInputElement>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [postSearch, setPostSearch] = useState("");
@@ -457,6 +478,46 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       setUploadingPhoto(false);
       if (photoInputRef.current) photoInputRef.current.value = "";
     }
+  };
+
+  /** Foto editada no editor visual: sobe e entra no rascunho. */
+  const handleEditedPhoto = async (file: File) => {
+    const photoUrl = await uploadPortfolioPhoto(file);
+    update({ photoUrl, photoZoom: null, photoPositionX: null, photoPositionY: null, photoSize: null, photoRotation: null });
+    showToast("Foto editada! Salve para publicar.", true);
+  };
+
+  /**
+   * Trocar a foto de um card: upload com qualidade de card/retina,
+   * URL entra no item do rascunho e só publica no Salvar. Arquivo
+   * inválido mantém a foto anterior do card.
+   */
+  const handleCardImageFile = async (file: File | undefined) => {
+    const target = cardImageTarget.current;
+    if (!file || !target || uploadingCardImage) return;
+    setUploadingCardImage(`${target.section}-${target.item}`);
+    try {
+      const imageUrl = await uploadPortfolioCardImage(file);
+      patchItem(target.section, target.item, { imageUrl });
+      showToast("Foto do card enviada! Salve para publicar.", true);
+    } catch (error) {
+      showToast(
+        getApiErrorMessage(
+          error,
+          "Não foi possível enviar a foto do card. Use PNG, JPG ou WebP de até 5MB.",
+        ),
+        false,
+      );
+    } finally {
+      setUploadingCardImage(null);
+      cardImageTarget.current = null;
+      if (cardImageInputRef.current) cardImageInputRef.current.value = "";
+    }
+  };
+
+  const openCardImagePicker = (section: number, item: number) => {
+    cardImageTarget.current = { section, item };
+    cardImageInputRef.current?.click();
   };
 
   /**
@@ -1000,6 +1061,30 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 Use um link válido começando com http:// ou https:// — ou deixe o campo vazio.
               </Styled.FieldError>
             )}
+            <Styled.PhotoActions>
+              <Styled.SmallButton
+                type="button"
+                disabled={uploadingCardImage === `${sectionIndex}-${openItem}`}
+                onClick={() => openCardImagePicker(sectionIndex, openItem)}
+              >
+                <FaCamera aria-hidden="true" />
+                {uploadingCardImage === `${sectionIndex}-${openItem}`
+                  ? "Enviando foto..."
+                  : item.imageUrl
+                    ? "Trocar foto do card"
+                    : "Adicionar foto do card"}
+              </Styled.SmallButton>
+              {item.imageUrl && (
+                <Styled.SmallButton
+                  type="button"
+                  onClick={() =>
+                    patchItem(sectionIndex, openItem, { imageUrl: null })
+                  }
+                >
+                  <FaTrashAlt aria-hidden="true" /> Remover foto do card
+                </Styled.SmallButton>
+              )}
+            </Styled.PhotoActions>
           </>
         )}
         <Styled.SmallButton type="button" onClick={() => setEditingItem(null)}>
@@ -1313,12 +1398,18 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 )}
                 {renderAlignmentToolbar(section, index)}
               </div>
-              <Styled.HeroArt className="pf-hero-art">
+              <Styled.HeroArt className="pf-hero-art" data-shape={resolvePhotoShape(portfolio)}>
                 <img
                   style={
                     photoUrl ? photoAdjustmentStyle(portfolio) : undefined
                   }
                   src={photoUrl ?? customization}
+                  srcSet={
+                    photoUrl
+                      ? imageSrcSet(photoUrl, [480, 800, 1200, 1600, 2048])
+                      : undefined
+                  }
+                  sizes="(max-width: 768px) 90vw, 560px"
                   alt={
                     photoUrl
                       ? `Foto de ${portfolio.displayName ?? "portfólio"}`
@@ -1372,9 +1463,37 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 const imageUrl =
                   safeHttpUrl(item.imageUrl) ??
                   PROJECT_ART[itemIndex % PROJECT_ART.length];
+                const cardImage = editing ? (
+                  <Styled.CardImageButton
+                    type="button"
+                    disabled={uploadingCardImage === `${index}-${itemIndex}`}
+                    aria-label={`Trocar foto do card ${item.title ?? itemIndex + 1}`}
+                    onClick={() => openCardImagePicker(index, itemIndex)}
+                  >
+                    <img
+                      src={imageUrl}
+                      srcSet={imageSrcSet(safeHttpUrl(item.imageUrl), [480, 800, 1200, 1600])}
+                      sizes="(max-width: 768px) 90vw, 400px"
+                      alt=""
+                    />
+                    <span>
+                      <FaCamera aria-hidden="true" />
+                      {uploadingCardImage === `${index}-${itemIndex}`
+                        ? "Enviando..."
+                        : "Trocar foto"}
+                    </span>
+                  </Styled.CardImageButton>
+                ) : (
+                  <img
+                    src={imageUrl}
+                    srcSet={imageSrcSet(safeHttpUrl(item.imageUrl), [480, 800, 1200, 1600])}
+                    sizes="(max-width: 768px) 90vw, 400px"
+                    alt=""
+                  />
+                );
                 const cardContent = (
                   <>
-                    <img src={imageUrl} alt="" />
+                    {cardImage}
                     <div>
                       <h3>{item.title}</h3>
                       <p>{item.description}</p>
@@ -1467,7 +1586,12 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   "Publicação sem título";
                 const card = (
                   <>
-                    <img src={imageUrl} alt="" />
+                    <img
+                      src={imageUrl}
+                      srcSet={imageSrcSet(safeHttpUrl(item.imageUrl), [480, 800, 1200, 1600])}
+                      sizes="(max-width: 768px) 90vw, 400px"
+                      alt=""
+                    />
                     <div>
                       <h3>{heading}</h3>
                       {item.description && item.description !== heading && (
@@ -2014,6 +2138,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
 
             {safeHttpUrl(portfolio.photoUrl) && (
               <Styled.PhotoPreview
+                data-shape={resolvePhotoShape(portfolio)}
                 role="img"
                 aria-label="Pré-visualização da foto. Arraste para posicionar."
                 onPointerDown={handlePhotoDragStart}
@@ -2067,6 +2192,14 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   <FaUndoAlt aria-hidden="true" /> Restaurar padrão
                 </Styled.SmallButton>
               )}
+              {safeHttpUrl(portfolio.photoUrl) && (
+                <Styled.SmallButton
+                  type="button"
+                  onClick={() => setPhotoEditorOpen(true)}
+                >
+                  <FaCropAlt aria-hidden="true" /> Editar foto
+                </Styled.SmallButton>
+              )}
               <Styled.HiddenFileInput
                 ref={photoInputRef}
                 type="file"
@@ -2114,6 +2247,27 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   (value) => update({ photoPositionY: value }),
                   (value) => `${Math.round(value)}%`,
                 )}
+                {photoSlider(
+                  "Rotação da foto",
+                  resolvePhotoRotation(portfolio),
+                  PHOTO_LIMITS.rotation,
+                  1,
+                  (value) => update({ photoRotation: value }),
+                  (value) => `${Math.round(value)}°`,
+                )}
+                <Styled.FieldHint>Forma da foto</Styled.FieldHint>
+                <Styled.PhotoShapeRow role="group" aria-label="Forma da foto">
+                  {PHOTO_SHAPES.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={resolvePhotoShape(portfolio) === option.value}
+                      onClick={() => update({ photoShape: option.value })}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </Styled.PhotoShapeRow>
               </>
             )}
 
@@ -2413,6 +2567,26 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           </Styled.CustomizePanel>
         )}
       </Styled.EditorBody>
+      <Styled.HiddenFileInput
+        ref={cardImageInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        aria-label="Enviar foto do card"
+        onChange={(event) =>
+          void handleCardImageFile(event.target.files?.[0])
+        }
+      />
+      {photoEditorOpen && safeHttpUrl(portfolio.photoUrl) && (
+        <Suspense fallback={null}>
+          <PhotoEditor
+            photoUrl={safeHttpUrl(portfolio.photoUrl) as string}
+            shape={resolvePhotoShape(portfolio)}
+            onShapeChange={(photoShape) => update({ photoShape })}
+            onApply={handleEditedPhoto}
+            onClose={() => setPhotoEditorOpen(false)}
+          />
+        </Suspense>
+      )}
     </Styled.EditorShell>
   );
 };

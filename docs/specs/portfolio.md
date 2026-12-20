@@ -31,6 +31,30 @@
   foto e restaurar padrão, com preview ao vivo; página pública
   aplica via estilo inline (sem ajuste salvo, nenhum estilo inline).
 
+- Formas e editor da foto (migration V19, campos opcionais, null =
+  blob sem rotação): `photoShape`
+  (blob/circle/rounded/arch/rectangle/none) e `photoRotation`
+  (-180–180 graus), validados no DTO e aplicados no hero público,
+  no preview do editor e no editor visual. O editor de foto é
+  carregado sob demanda (code splitting) e roda no navegador:
+  recorte 4:3 com arrastar/zoom, girar (slider e botões de 90°),
+  trocar imagem e remoção de fundo uniforme conectado às bordas
+  (flood fill com tolerância ajustável e preview), exportando WebP
+  1600×1200 qualidade 0.92. Aplicar sobe pelo endpoint de foto e
+  entra no rascunho; só publica no Salvar.
+- Foto do card de projeto: clicar na imagem do card no editor (ou
+  no editor do item) troca a foto; remover volta à ilustração
+  padrão. Upload reaproveita `POST /templates/me/photo` com
+  compressão no cliente em preset de card (máx. 1600px, qualidade
+  0.9) e persiste em `imageUrl` do item no Salvar (invalida o
+  cache do público); arquivo inválido mantém a foto anterior.
+- Qualidade de imagem: presets por uso no cliente — hero/post até
+  2048px qualidade 0.92, card até 1600px qualidade 0.9, miniatura
+  menor — sem recompressão no servidor. A entrega usa variantes
+  responsivas (`srcSet`/`sizes` reescrevendo a transformação do
+  Cloudinary com `q_auto:good`), então tela pequena baixa arquivo
+  pequeno e retina baixa o grande nítido; URL externa segue sem
+  srcSet.
 - Público (`/:username`) é landing page full-screen: sem card/margens,
   hero ocupando a viewport, seções em largura total com container
   interno legível e navbar própria do portfólio. Seção de contato é

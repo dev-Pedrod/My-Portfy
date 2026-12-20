@@ -250,6 +250,8 @@ public class TemplateService {
         template.setPhotoPositionX(dto.getPhotoPositionX());
         template.setPhotoPositionY(dto.getPhotoPositionY());
         template.setPhotoSize(dto.getPhotoSize());
+        template.setPhotoShape(blankToNull(dto.getPhotoShape()));
+        template.setPhotoRotation(dto.getPhotoRotation());
 
         List<PortfolioSectionDto> sectionDtos =
                 dto.getSections() != null ? dto.getSections() : List.of();
@@ -485,6 +487,8 @@ public class TemplateService {
                 template.getPhotoPositionX(),
                 template.getPhotoPositionY(),
                 template.getPhotoSize(),
+                template.getPhotoShape(),
+                template.getPhotoRotation(),
                 sections);
     }
 }

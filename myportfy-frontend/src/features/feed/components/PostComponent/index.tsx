@@ -19,6 +19,7 @@ import { PostComments, ReactionIcon } from "../../../engagement";
 import type { Post as PostType } from "../../types/post";
 import { getApiErrorMessage } from "../../../../shared/api/api-error";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
+import { imageSrcSet } from "../../../../shared/lib/image-variants";
 import { timeDifference } from "../../../../shared/lib/time-difference";
 import { ConfirmAction } from "../../../../shared/ui/ConfirmAction";
 import { ProfileLink } from "../../../../shared/ui/ProfileLink";
@@ -178,7 +179,16 @@ export const Post = ({ props, toggleUpdated, variant = "card" }: PostProps) => {
             : {})}
         >
           {props.imageURL ? (
-            <Styled.PostImage src={props.imageURL} alt="" />
+            <Styled.PostImage
+              src={props.imageURL}
+              srcSet={imageSrcSet(props.imageURL, [480, 800, 1200, 1600, 2048])}
+              sizes={
+                isDetail
+                  ? "(max-width: 768px) 95vw, 900px"
+                  : "(max-width: 768px) 95vw, 640px"
+              }
+              alt=""
+            />
           ) : (
             <Styled.CoverFallback aria-hidden="true">
               {props.title?.charAt(0) ?? "M"}

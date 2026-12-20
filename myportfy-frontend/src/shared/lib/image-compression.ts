@@ -56,7 +56,22 @@ export type CompressOptions = {
   maxDimension?: number;
   /** Abaixo disso (e dentro da dimensão) não reencoda. */
   skipMaxBytes?: number;
+  /** Qualidade WebP/JPEG (0-1). Protagonista pede mais que miniatura. */
+  quality?: number;
 };
+
+/**
+ * Presets por uso: imagem protagonista (hero, card, post) sobe maior
+ * e com qualidade alta para tela retina; miniatura economiza banda.
+ * A entrega usa variantes responsivas, então o arquivo maior só é
+ * baixado por quem realmente exibe grande.
+ */
+export const IMAGE_PRESETS = {
+  hero: { maxDimension: 2048, quality: 0.92, skipMaxBytes: 900 * 1024 },
+  card: { maxDimension: 1600, quality: 0.9, skipMaxBytes: 700 * 1024 },
+  post: { maxDimension: 2048, quality: 0.92, skipMaxBytes: 900 * 1024 },
+  thumbnail: { maxDimension: 612, quality: 0.85, skipMaxBytes: 300 * 1024 },
+} as const satisfies Record<string, CompressOptions>;
 
 export function shouldSkipCompression(
   info: ImageInfo,
@@ -213,21 +228,24 @@ export async function compressImage(
     if (!context) {
       return file;
     }
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
     context.drawImage(decoded.source, 0, 0, target.width, target.height);
 
-    let blob = await canvasToBlob(canvas, "image/webp", IMAGE_QUALITY);
+    const quality = options.quality ?? IMAGE_QUALITY;
+    let blob = await canvasToBlob(canvas, "image/webp", quality);
     if (!blob || blob.type !== "image/webp") {
       // Navegador sem exportação WebP (ex.: Safari antigo): JPEG para
       // fotos; PNG quando a origem é PNG, para manter a transparência.
       if (type === "image/png") {
-        blob = await canvasToBlob(canvas, "image/png", IMAGE_QUALITY);
+        blob = await canvasToBlob(canvas, "image/png", quality);
       } else {
         // Fundo branco atrás da imagem: JPEG não tem alpha e a
         // transparência viraria preto sem ele.
         context.globalCompositeOperation = "destination-over";
         context.fillStyle = "#ffffff";
         context.fillRect(0, 0, target.width, target.height);
-        blob = await canvasToBlob(canvas, "image/jpeg", IMAGE_QUALITY);
+        blob = await canvasToBlob(canvas, "image/jpeg", quality);
       }
     }
     if (!blob) {

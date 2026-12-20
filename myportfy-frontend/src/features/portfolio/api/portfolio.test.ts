@@ -3,15 +3,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../../shared/api/client";
 import type { Portfolio } from "../types";
 import { compressImage } from "../../../shared/lib/image-compression";
-import { applyTemplatePreset, uploadPortfolioPhoto } from "./portfolio";
+import {
+  applyTemplatePreset,
+  uploadPortfolioCardImage,
+  uploadPortfolioPhoto,
+} from "./portfolio";
 
 vi.mock("../../../shared/api/client", () => ({
   api: { get: vi.fn(), put: vi.fn(), post: vi.fn() },
 }));
 
-vi.mock("../../../shared/lib/image-compression", () => ({
-  compressImage: vi.fn(),
-}));
+vi.mock("../../../shared/lib/image-compression", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../../shared/lib/image-compression")>();
+  return { ...actual, compressImage: vi.fn() };
+});
 
 const current: Portfolio = {
   id: 1,
@@ -88,12 +94,34 @@ describe("uploadPortfolioPhoto (#80)", () => {
     await expect(uploadPortfolioPhoto(original)).resolves.toBe(
       "https://cdn.exemplo.com/foto.webp",
     );
-    expect(compressImage).toHaveBeenCalledWith(original);
+    expect(compressImage).toHaveBeenCalledWith(original, expect.objectContaining({ quality: 0.92 }));
     const [url, body, config] = vi.mocked(api.post).mock.calls[0];
     expect(url).toBe("/templates/me/photo");
     expect((body as FormData).get("file")).toBe(compressed);
     expect(config).toEqual({
       headers: { "Content-Type": "multipart/form-data" },
     });
+  });
+});
+
+describe("uploadPortfolioCardImage (#120)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("comprime com preset de card e devolve a URL hospedada", async () => {
+    const original = new File(["a"], "card.png", { type: "image/png" });
+    const compressed = new File(["b"], "card.webp", { type: "image/webp" });
+    vi.mocked(compressImage).mockResolvedValue(compressed);
+    vi.mocked(api.post).mockResolvedValue({
+      data: { photoUrl: "https://cdn.exemplo.com/card.webp" },
+    } as never);
+
+    await expect(uploadPortfolioCardImage(original)).resolves.toBe(
+      "https://cdn.exemplo.com/card.webp",
+    );
+    expect(compressImage).toHaveBeenCalledWith(
+      original,
+      expect.objectContaining({ maxDimension: 1600, quality: 0.9 }),
+    );
+    expect(vi.mocked(api.post).mock.calls[0][0]).toBe("/templates/me/photo");
   });
 });

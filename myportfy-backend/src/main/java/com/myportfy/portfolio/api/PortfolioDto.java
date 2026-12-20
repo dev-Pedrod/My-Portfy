@@ -97,6 +97,11 @@ public class PortfolioDto {
     @Min(value = 40, message = "O tamanho da foto deve ser no mínimo 40.")
     @Max(value = 160, message = "O tamanho da foto deve ser no máximo 160.")
     private Integer photoSize;
+    @Pattern(regexp = "^$|^(blob|circle|rounded|arch|rectangle|none)$", message = "A forma da foto é inválida.")
+    private String photoShape;
+    @DecimalMin(value = "-180.0", message = "A rotação da foto deve ser no mínimo -180.")
+    @DecimalMax(value = "180.0", message = "A rotação da foto deve ser no máximo 180.")
+    private Double photoRotation;
     @Valid
     @Size(max = 20, message = "Um portfólio pode ter no máximo 20 seções.")
     private List<PortfolioSectionDto> sections = new ArrayList<>();
