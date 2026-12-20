@@ -32,6 +32,13 @@ public class RefreshTokenService {
     private static final int TOKEN_BYTES = 32;
     /** Corrida legitima entre abas: token substituido ha poucos segundos ainda rotaciona. */
     static final Duration REUSE_LEEWAY = Duration.ofSeconds(10);
+    /**
+     * Quanto tempo um token morto fica no banco antes da limpeza.
+     * Substituido recente precisa continuar existindo para a deteccao
+     * de reuso revogar a familia; 7 dias cobre replay tardio sem deixar
+     * a tabela crescer para sempre.
+     */
+    static final Duration CLEANUP_RETENTION = Duration.ofDays(7);
 
     private final RefreshTokenRepository repository;
     private final Duration refreshTtl;
@@ -48,7 +55,6 @@ public class RefreshTokenService {
     /** Novo login = nova familia (um dispositivo/sessao revogavel). */
     @Transactional
     public String issue(User user, String userAgent) {
-        repository.deleteExpiredBefore(LocalDateTime.now());
         return create(user, UUID.randomUUID().toString(), userAgent,
                 LocalDateTime.now().plus(refreshTtl.multipliedBy(3)));
     }
@@ -99,6 +105,16 @@ public class RefreshTokenService {
         }
         repository.findByTokenHashForUpdate(hash(rawToken))
                 .ifPresent(token -> repository.revokeFamily(token.getFamilyId(), LocalDateTime.now()));
+    }
+
+    /**
+     * Limpeza periodica (RefreshTokenCleanupJob): apaga expirados,
+     * substituidos e revogados alem da retencao. Token ativo e
+     * substituido recente (janela de deteccao de reuso) ficam.
+     */
+    @Transactional
+    public int cleanUpDeadTokens(LocalDateTime now) {
+        return repository.deleteDeadBefore(now.minus(CLEANUP_RETENTION));
     }
 
     /** Troca/reset de senha derruba todas as sessoes do usuario. */

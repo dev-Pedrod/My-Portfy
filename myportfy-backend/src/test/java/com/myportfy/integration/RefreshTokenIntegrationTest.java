@@ -1,12 +1,18 @@
 package com.myportfy.integration;
 
 import com.myportfy.identity.application.JwtUtil;
+import com.myportfy.identity.application.RefreshTokenService;
+import com.myportfy.identity.domain.RefreshToken;
+import com.myportfy.identity.domain.User;
 import com.myportfy.identity.infrastructure.RefreshTokenRepository;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
 import org.springframework.test.web.servlet.MvcResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,6 +26,8 @@ class RefreshTokenIntegrationTest extends IntegrationTestSupport {
 
     @Autowired
     private RefreshTokenRepository refreshTokenRepository;
+    @Autowired
+    private RefreshTokenService refreshTokenService;
 
     private MvcResult refresh(Cookie refreshCookie) throws Exception {
         var request = post("/auth/refresh-token")
@@ -121,5 +129,40 @@ class RefreshTokenIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.code").value("SESSION_EXPIRED"))
                 .andExpect(jsonPath("$.message").value(
                         org.hamcrest.Matchers.containsString("sessão expirou")));
+    }
+
+    @Test
+    void limpezaApagaMortosAlemDaRetencaoEMantemAtivoESubstituidoRecente() throws Exception {
+        registerConfirmAndLogin("maria", "maria@example.com");
+        User user = userRepository.findByUsernameIgnoreCase("maria");
+        LocalDateTime now = LocalDateTime.now();
+        // Mortos alem da retencao de 7 dias: expirado, substituido e revogado antigos.
+        RefreshToken expired = token(user, now.minusDays(40), now.minusDays(10), now.minusDays(10));
+        RefreshToken replacedOld = token(user, now.minusDays(20), now.plusDays(10), now.plusDays(10));
+        replacedOld.setReplacedAt(now.minusDays(8));
+        RefreshToken revokedOld = token(user, now.minusDays(20), now.plusDays(10), now.plusDays(10));
+        revokedOld.setRevokedAt(now.minusDays(8));
+        // Vivos: ativo e substituido recente (janela de deteccao de reuso).
+        RefreshToken active = token(user, now, now.plusDays(30), now.plusDays(90));
+        RefreshToken replacedRecent = token(user, now.minusDays(1), now.plusDays(29), now.plusDays(90));
+        replacedRecent.setReplacedAt(now.minusHours(1));
+        refreshTokenRepository.saveAllAndFlush(
+                java.util.List.of(expired, replacedOld, revokedOld, active, replacedRecent));
+
+        int removed = refreshTokenService.cleanUpDeadTokens(now);
+
+        assertThat(removed).isEqualTo(3);
+        assertThat(refreshTokenRepository.findById(active.getId())).isPresent();
+        assertThat(refreshTokenRepository.findById(replacedRecent.getId())).isPresent();
+        assertThat(refreshTokenRepository.findById(expired.getId())).isEmpty();
+        assertThat(refreshTokenRepository.findById(replacedOld.getId())).isEmpty();
+        assertThat(refreshTokenRepository.findById(revokedOld.getId())).isEmpty();
+    }
+
+    private RefreshToken token(User user, LocalDateTime createdAt,
+                               LocalDateTime expiresAt, LocalDateTime familyExpiresAt) {
+        return new RefreshToken(user, UUID.randomUUID().toString(),
+                RefreshTokenService.class.getSimpleName() + UUID.randomUUID().toString().replace("-", ""),
+                "test", createdAt, expiresAt, familyExpiresAt);
     }
 }

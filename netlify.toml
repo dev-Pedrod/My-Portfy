@@ -22,3 +22,17 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Vite emits content-hashed files under /assets: a new deploy gets new
+# names, so browsers/CDN can keep them for a year without revalidation.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# The HTML shell references those hashed names: always revalidate it,
+# otherwise a cached shell would point at assets from an old deploy.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
