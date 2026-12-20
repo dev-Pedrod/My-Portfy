@@ -1,10 +1,25 @@
 # Spec — auth e e-mail
 
-- Login por **username ou e-mail** (`POST /login`), JWT em cookie
-  httpOnly `myportfy_token` (+ Bearer aceito). Credencial errada:
-  401 `INVALID_CREDENTIALS`, mensagem genérica, sem vazar o campo.
-- Logout idempotente: `POST /auth/logout` sempre 204 limpando o
-  cookie. Front só desloga em 401.
+- Login por **username ou e-mail** (`POST /login`), access JWT curto
+  (15 min) em cookie httpOnly `myportfy_token` (header de autorização
+  também aceito). Credencial errada: 401 `INVALID_CREDENTIALS`,
+  mensagem genérica, sem vazar o campo.
+- Sessão longa por **refresh token rotativo** (30 dias): cookie
+  httpOnly `myportfy_refresh` de caminho restrito aos endpoints de
+  auth (`COOKIE_REFRESH_PATH`; `/api/auth` atrás do proxy), banco só
+  com hash SHA-256, família por login/dispositivo. `POST
+  /auth/refresh-token` rotaciona e emite access novo; exige header
+  `X-Requested-With` (CSRF) e tem rate limit por IP. Reuso de token
+  já substituído (fora da tolerância de 10s para corrida entre abas)
+  revoga a família inteira. Front renova de forma transparente com
+  fila única e repete a requisição original uma vez.
+- Sem sessão válida: **401 `SESSION_EXPIRED`** (logado sem permissão
+  continua 403 `FORBIDDEN`). Se o refresh também falhar, o front
+  limpa o estado, mostra "Sua sessão expirou" e volta ao login
+  preservando a rota de retorno.
+- Logout idempotente: `POST /auth/logout` sempre 204, limpa os
+  cookies e revoga a família do refresh. Troca/reset de senha revoga
+  todas as sessões do usuário.
 - Cadastro retorna `emailConfirmationSent`: `true` só se o envio não
   falhou **e** o provedor entrega a qualquer destinatário. Falha de
   e-mail nunca derruba o cadastro nem é prometida na UI.
