@@ -70,6 +70,6 @@ class SearchIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.posts.totalElements").value(0));
         mockMvc.perform(get("/search").param("q", "react"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 }
