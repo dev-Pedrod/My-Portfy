@@ -96,6 +96,7 @@ export const ProfileCard = styled(SideCard)`
 
   @media (max-width: 820px) {
     position: static;
+    padding: 1.6rem;
   }
 `;
 
@@ -103,6 +104,11 @@ export const ProfileAvatar = styled.img`
   ${({ theme }) => css`
     width: 8.8rem;
     height: 8.8rem;
+
+    @media (max-width: 820px) {
+      width: 5.6rem;
+      height: 5.6rem;
+    }
     border-radius: 50%;
     object-fit: cover;
     border: 0.3rem solid ${theme.colors.mint};
@@ -135,6 +141,17 @@ export const ProfileLinks = styled.nav`
     gap: 0.8rem;
     margin-top: 2rem;
     text-align: left;
+
+    @media (max-width: 820px) {
+      grid-template-columns: 1fr 1fr;
+      margin-top: 1.2rem;
+
+      a {
+        justify-content: center;
+        padding: 0 0.8rem;
+        text-align: center;
+      }
+    }
 
     a {
       display: flex;

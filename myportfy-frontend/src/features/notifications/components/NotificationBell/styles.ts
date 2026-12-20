@@ -52,6 +52,18 @@ export const Dropdown = styled.div`
     border-radius: 1.6rem;
     background: ${theme.colors.surface};
     box-shadow: ${theme.shadows.cardHover};
+
+    /* No mobile o sino nao fica na borda direita (avatar e menu vem
+       depois), entao ancorar no sino joga o painel para fora da tela.
+       Fixo nas margens da viewport, abaixo da navbar. */
+    @media ${theme.media.lteMedium} {
+      position: fixed;
+      top: 7.2rem;
+      right: 1.6rem;
+      left: 1.6rem;
+      width: auto;
+      max-height: calc(100svh - 9.6rem);
+    }
   `}
 `;
 export const Header = styled.div`
