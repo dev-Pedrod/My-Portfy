@@ -271,17 +271,21 @@ public class TemplateService {
             if (sectionDto.getType() == SectionType.POSTS) {
                 validateFeaturedPosts(template, itemDtos);
             }
+            boolean postsSection = sectionDto.getType() == SectionType.POSTS;
             for (int j = 0; j < itemDtos.size(); j++) {
                 PortfolioItemDto itemDto = itemDtos.get(j);
+                // POSTS guarda só o postId: título/descrição/imagem são
+                // derivados do post atual na leitura, nunca uma cópia
+                // que envelhece (e estoura limite de item ao salvar).
                 section.getItems().add(new PortfolioItem(
-                        itemDto.getTitle(),
-                        itemDto.getSubtitle(),
-                        itemDto.getDescription(),
-                        itemDto.getImageUrl(),
-                        itemDto.getLinkUrl(),
+                        postsSection ? null : itemDto.getTitle(),
+                        postsSection ? null : itemDto.getSubtitle(),
+                        postsSection ? null : itemDto.getDescription(),
+                        postsSection ? null : itemDto.getImageUrl(),
+                        postsSection ? null : itemDto.getLinkUrl(),
                         itemDto.getSortOrder() != null ? itemDto.getSortOrder() : j,
-                        sectionDto.getType() == SectionType.POSTS ? itemDto.getPostId() : null,
-                        blankToNull(itemDto.getIcon())));
+                        postsSection ? itemDto.getPostId() : null,
+                        postsSection ? null : blankToNull(itemDto.getIcon())));
             }
             sections.add(section);
         }

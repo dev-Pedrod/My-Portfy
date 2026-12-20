@@ -169,6 +169,9 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const [iconSearch, setIconSearch] = useState("");
   const dragItem = useRef<{ section: number; item: number } | null>(null);
   const [dirty, setDirty] = useState(false);
+  // Último estado confirmado pelo servidor: é para ele que o
+  // Descartar volta, sem depender de refetch.
+  const savedSnapshot = useRef<Portfolio | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -206,13 +209,23 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     const key = `${editable ? "me" : username}:${data.id ?? data.username ?? ""}`;
     if (initializedFor.current === key) return;
     initializedFor.current = key;
+    savedSnapshot.current = data;
     if (editable) {
-      const { owner, draft, dirty: draftDirty } =
+      const { owner, draft, base, dirty: draftDirty } =
         usePortfolioDraftStore.getState();
       if (draft && draftDirty && owner === data.username) {
-        setPortfolio(draft);
-        setDirty(true);
-        return;
+        // Rascunho só vale se partiu do estado atual do servidor.
+        // Se o servidor mudou desde então (salvou em outra aba ou
+        // sessão), o rascunho velho mascarava foto/contatos salvos:
+        // descarta o rascunho e mostra o estado salvo.
+        const baseMatches =
+          base !== null && JSON.stringify(base) === JSON.stringify(data);
+        if (baseMatches) {
+          setPortfolio(draft);
+          setDirty(true);
+          return;
+        }
+        usePortfolioDraftStore.getState().clearDraft();
       }
     }
     setPortfolio(data);
@@ -239,7 +252,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       if (editable) {
         usePortfolioDraftStore
           .getState()
-          .setDraft(next.username, next, true);
+          .setDraft(next.username, next, true, savedSnapshot.current);
       }
       return next;
     });
@@ -569,22 +582,45 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         headline: portfolio.headline?.trim() || null,
         bio: portfolio.bio?.trim() || null,
         photoUrl: portfolio.photoUrl?.trim() || null,
-        sections: portfolio.sections.map((section) =>
-          section.type === "CONTACT"
-            ? {
-                ...section,
-                items: section.items
-                  .filter((item) => item.linkUrl?.trim())
-                  .map((item) => ({
-                    ...item,
-                    title: item.title?.trim() || socialNetwork(item.icon).label,
-                    linkUrl: normalizeSocialUrl(item.icon, item.linkUrl),
-                  })),
-              }
-            : section,
-        ),
+        sections: portfolio.sections.map((section) => {
+          if (section.type === "CONTACT") {
+            return {
+              ...section,
+              // Item ainda sem link é preservado: salvar sem tocar
+              // não apaga contato nenhum do editor.
+              items: section.items.map((item) => ({
+                ...item,
+                title: item.title?.trim() || socialNetwork(item.icon).label,
+                linkUrl: item.linkUrl?.trim()
+                  ? normalizeSocialUrl(item.icon, item.linkUrl)
+                  : null,
+              })),
+            };
+          }
+          if (section.type === "POSTS") {
+            return {
+              ...section,
+              // Só o postId vai para o servidor: título/descrição/
+              // imagem são derivados do post atual na leitura.
+              // Enviar a cópia fazia o salvar falhar quando o texto
+              // do post passava do limite de descrição do item.
+              items: section.items.map((item, index) => ({
+                title: null,
+                subtitle: null,
+                description: null,
+                imageUrl: null,
+                linkUrl: null,
+                sortOrder: index,
+                postId: item.postId ?? null,
+                icon: null,
+              })),
+            };
+          }
+          return section;
+        }),
       });
       setPortfolio(saved);
+      savedSnapshot.current = saved;
       setDirty(false);
       usePortfolioDraftStore.getState().clearDraft();
       showToast("Portfólio salvo com sucesso!", true);
@@ -599,6 +635,25 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         false,
       );
     }
+  };
+
+  /** Descartar volta ao último estado salvo, com confirmação. */
+  const discard = () => {
+    if (!dirty || saving) return;
+    if (
+      !window.confirm(
+        "Descartar as alterações não salvas e voltar ao portfólio salvo?",
+      )
+    ) {
+      return;
+    }
+    const saved = savedSnapshot.current ?? query.data;
+    if (!saved) return;
+    setPortfolio(saved);
+    setDirty(false);
+    setEditingItem(null);
+    usePortfolioDraftStore.getState().clearDraft();
+    showToast("Alterações descartadas.", true);
   };
 
   if (loading) {
@@ -2208,7 +2263,11 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             )}
 
             <Styled.PanelActions>
-              <Styled.PanelButton type="button" onClick={() => void load()}>
+              <Styled.PanelButton
+                type="button"
+                disabled={!dirty || saving}
+                onClick={discard}
+              >
                 Descartar
               </Styled.PanelButton>
               <Styled.PanelButton
