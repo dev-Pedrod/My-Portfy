@@ -16,7 +16,7 @@ public class PortfolioItemDto {
     private String title;
     @Size(max = 120, message = "O subtítulo do item deve ter no máximo 120 caracteres.")
     private String subtitle;
-    @Size(max = 1000, message = "A descrição do item deve ter no máximo 1000 caracteres.")
+    @Size(max = 6000, message = "A descrição do item deve ter no máximo 1000 caracteres.")
     private String description;
     @HttpUrl(message = "A URL da imagem deve ser uma URL válida começando com http:// ou https://.")
     @Size(max = 500, message = "A URL da imagem deve ter no máximo 500 caracteres.")

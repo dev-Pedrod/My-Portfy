@@ -12,6 +12,9 @@
   ordenáveis (HERO/ABOUT/PROJECTS/SKILLS/EXPERIENCE/CONTACT/CUSTOM,
   máx. 20 seções/30 itens, mostrar/ocultar, itens de
   projeto/habilidade/experiência com link).
+- Bio e descrição dos itens são texto rico leve no mesmo formato
+  versionado `rich:v1:` dos posts (headline segue texto curto);
+  limites contam texto puro e o back sanitiza antes de salvar.
 - Editor (`/editor`, alias `/test`): carrega da API, salva de
   verdade com status "Salvo/Alterações pendentes", preview ao vivo.
 - "Usar este template" logado aplica preset de cor/fonte preservando

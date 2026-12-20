@@ -12,6 +12,7 @@ import { useFeedUiStore } from "../../store";
 import type { Post } from "../../types/post";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
 import { ProfileLink } from "../../../../shared/ui/ProfileLink";
+import { richTextPlainText } from "../../../../shared/rich-text/rich-text";
 import * as Styled from "./styles";
 
 /**
@@ -34,7 +35,7 @@ const FILTERS = [
 function postMatches(post: Post, terms: string[]) {
   const haystack = [
     post.title,
-    post.content,
+    richTextPlainText(post.content),
     post.description,
     post.author?.fullName ?? "",
     post.author?.username ?? "",

@@ -1,4 +1,5 @@
 import type { Portfolio } from "./types";
+import { richTextPlainText } from "../../shared/rich-text/rich-text";
 
 /**
  * Limites dos campos do editor, espelhando a validação do back-end
@@ -53,7 +54,7 @@ export function validatePortfolioFields(
     errors.headline = `A headline deve ter no máximo ${PORTFOLIO_LIMITS.headline} caracteres.`;
   }
 
-  if ((portfolio.bio?.length ?? 0) > PORTFOLIO_LIMITS.bio) {
+  if (richTextPlainText(portfolio.bio).length > PORTFOLIO_LIMITS.bio) {
     errors.bio = `A bio deve ter no máximo ${PORTFOLIO_LIMITS.bio} caracteres.`;
   }
 

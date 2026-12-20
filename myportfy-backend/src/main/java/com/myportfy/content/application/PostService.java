@@ -21,6 +21,8 @@ import com.myportfy.content.application.CategoryService;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.shared.domain.AuthorizationException;
+import com.myportfy.shared.domain.InteractionException;
+import com.myportfy.shared.richtext.RichTextSanitizer;
 import com.myportfy.shared.domain.EmailNotConfirmedException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import com.myportfy.shared.application.FillNullProperty;
@@ -432,7 +434,15 @@ public class PostService {
     private void clearProps(Post object) {
         String cleanDescription = "";
         String cleanTitle = "";
-        object.setContent(object.getContent().trim());
+        // Texto rico: sanitiza no servidor e o limite de 1500 é de
+        // texto puro, sem contar a marcação de formatação.
+        String sanitized = RichTextSanitizer.sanitize(object.getContent().trim());
+        if (RichTextSanitizer.plainLength(sanitized) > 1500
+                || RichTextSanitizer.plainLength(sanitized) == 0) {
+            throw InteractionException.unprocessable("POST_CONTENT_LENGTH",
+                    "O conteúdo deve ter entre 1 e 1500 caracteres.");
+        }
+        object.setContent(sanitized);
 
         if (object.getDescription() != null) {
             cleanDescription = object.getDescription().replaceAll("\\s+", " ").trim();

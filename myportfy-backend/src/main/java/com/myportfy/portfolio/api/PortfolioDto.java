@@ -29,7 +29,7 @@ public class PortfolioDto {
     private String displayName;
     @Size(max = 120, message = "A headline deve ter no máximo 120 caracteres.")
     private String headline;
-    @Size(max = 2000, message = "A bio deve ter no máximo 2000 caracteres.")
+    @Size(max = 8000, message = "A bio deve ter no máximo 2000 caracteres.")
     private String bio;
     @HttpUrl(message = "A URL da foto deve ser uma URL válida começando com http:// ou https://.")
     @Size(max = 500, message = "A URL da foto deve ter no máximo 500 caracteres.")

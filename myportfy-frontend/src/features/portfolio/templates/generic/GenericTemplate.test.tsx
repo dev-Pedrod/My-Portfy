@@ -529,10 +529,9 @@ describe("GenericTemplate (editor) - validacao (#53/#57)", () => {
 
     const headlineField = screen.getByDisplayValue("a".repeat(3000));
     expect(headlineField).toHaveAttribute("maxLength", "120");
-    expect(screen.getByDisplayValue("Bio da Maria.")).toHaveAttribute(
-      "maxLength",
-      "500",
-    );
+    // Bio virou editor rico: limite de 500 é de texto puro, aplicado
+    // pelo editor, e o conteúdo legado aparece formatável.
+    expect(screen.getByText(/13\/500 caracteres/)).toBeInTheDocument();
     expect(
       await screen.findByText(/headline deve ter no máximo 120/i),
     ).toBeInTheDocument();
