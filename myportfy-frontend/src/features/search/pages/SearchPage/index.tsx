@@ -5,6 +5,7 @@ import { Navbar } from "../../../../routes/layout/Navbar";
 import { Sidebar } from "../../../../routes/layout/Sidebar";
 import { Loading } from "../../../../shared/ui/Loading";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
+import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import { useSearch } from "../../hooks/useSearch";
 import type { SearchType } from "../../types/search";
 import * as Styled from "./styles";
@@ -128,14 +129,16 @@ export const SearchPage = () => {
                 <h2>Usuários</h2>
                 {data?.users.content.map((user) => (
                   <Styled.Card key={user.id}>
-                    <img src={resolveAvatarUrl(user)} alt="" />
+                    <ProfileLink username={user.username} ariaLabel={`Ver perfil de ${user.fullName || user.username}`}>
+                      <img src={resolveAvatarUrl(user)} alt="" />
+                    </ProfileLink>
                     <div>
                       <h3>
                         <Link to={`/${user.username}`}>
                           {user.fullName || user.username}
                         </Link>
                       </h3>
-                      <p>@{user.username}</p>
+                      <p><ProfileLink username={user.username}>@{user.username}</ProfileLink></p>
                       {user.headline && <Styled.Meta>{user.headline}</Styled.Meta>}
                     </div>
                   </Styled.Card>
@@ -148,17 +151,19 @@ export const SearchPage = () => {
                 <h2>Portfólios</h2>
                 {data?.portfolios.content.map((portfolio) => (
                   <Styled.Card key={portfolio.id}>
-                    <img
-                      src={resolveAvatarUrl({ profilePictureURL: portfolio.photoUrl })}
-                      alt=""
-                    />
+                    <ProfileLink username={portfolio.username} ariaLabel={`Ver perfil de ${portfolio.displayName || portfolio.username}`}>
+                      <img
+                        src={resolveAvatarUrl({ profilePictureURL: portfolio.photoUrl })}
+                        alt=""
+                      />
+                    </ProfileLink>
                     <div>
                       <h3>
                         <Link to={`/${portfolio.username}`}>
                           {portfolio.displayName || portfolio.username}
                         </Link>
                       </h3>
-                      <p>@{portfolio.username}</p>
+                      <p><ProfileLink username={portfolio.username}>@{portfolio.username}</ProfileLink></p>
                       {portfolio.headline && (
                         <Styled.Meta>{portfolio.headline}</Styled.Meta>
                       )}
@@ -180,12 +185,14 @@ export const SearchPage = () => {
                     post.title?.trim() || excerpt || "Publicação sem título";
                   return (
                     <Styled.PostCard key={post.id}>
-                      <img
-                        src={resolveAvatarUrl({
-                          profilePictureURL: post.authorProfilePictureURL,
-                        })}
-                        alt=""
-                      />
+                      <ProfileLink username={post.authorUsername} ariaLabel={`Ver perfil de ${post.authorFullName || post.authorUsername}`}>
+                        <img
+                          src={resolveAvatarUrl({
+                            profilePictureURL: post.authorProfilePictureURL,
+                          })}
+                          alt=""
+                        />
+                      </ProfileLink>
                       <div>
                         <h3>
                           <Link
