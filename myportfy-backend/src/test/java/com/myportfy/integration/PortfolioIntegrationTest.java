@@ -100,6 +100,14 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayName").value("Maria Dev"))
                 .andExpect(jsonPath("$.sections", hasSize(4)));
+
+        // Público não recebe a seção oculta nem no JSON.
+        mockMvc.perform(get("/templates/by-username/maria"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections", hasSize(3)))
+                .andExpect(jsonPath("$.sections[*].title",
+                        org.hamcrest.Matchers.not(
+                                org.hamcrest.Matchers.hasItem("Oculta"))));
     }
 
     @Test

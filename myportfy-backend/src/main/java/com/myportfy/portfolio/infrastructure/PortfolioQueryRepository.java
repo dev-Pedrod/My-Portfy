@@ -47,15 +47,17 @@ public class PortfolioQueryRepository {
                     + " t.photo_zoom, t.photo_position_x, t.photo_position_y,"
                     + " t.photo_size, t.photo_shape, t.photo_rotation";
 
+    /** Editor do dono: todas as seções, inclusive ocultas. */
     public Result byOwnerId(long ownerId) {
-        return load("where u.id = :key", ownerId);
+        return load("where u.id = :key", ownerId, false);
     }
 
+    /** Público: seção oculta não sai nem no JSON. */
     public Result byUsername(String username) {
-        return load("where lower(u.username) = lower(:key)", username);
+        return load("where lower(u.username) = lower(:key)", username, true);
     }
 
-    private Result load(String where, Object key) {
+    private Result load(String where, Object key, boolean publicView) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery(
                         "select " + HEADER_COLUMNS
@@ -75,7 +77,7 @@ public class PortfolioQueryRepository {
             return new Result(true, null);
         }
         PortfolioDto dto = header(row);
-        dto.setSections(sections(dto.getId()));
+        dto.setSections(sections(dto.getId(), publicView));
         return new Result(true, dto);
     }
 
@@ -121,7 +123,7 @@ public class PortfolioQueryRepository {
         return dto;
     }
 
-    private List<PortfolioSectionDto> sections(long templateId) {
+    private List<PortfolioSectionDto> sections(long templateId, boolean publicView) {
         String sql = "select s.id, s.section_type, s.title, s.text, s.visible,"
                 + " s.sort_order, s.item_layout, s.item_background_color,"
                 + " s.item_text_color, s.item_border_color, s.item_size,"
@@ -134,6 +136,8 @@ public class PortfolioQueryRepository {
                 + " left join _portfolio_section_items i on i.section_id = s.id"
                 + " left join _post p on p.id = i.post_id"
                 + " where s.template_id = :templateId and s.disabled_at is null"
+                + (publicView
+                        ? " and (s.visible is null or s.visible = true)" : "")
                 + " order by s.sort_order asc, s.id asc, i.sort_order asc";
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery(sql)
