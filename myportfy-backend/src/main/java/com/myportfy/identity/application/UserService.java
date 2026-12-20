@@ -336,10 +336,13 @@ public class UserService implements org.springframework.security.core.userdetail
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         // O identificador do login pode ser o nome de usuário ou o e-mail.
+        // findWithRoles*: roles são LAZY e este método roda fora de
+        // transação (filtro JWT/login), então a coleção precisa vir
+        // inicializada da query para o UserPrincipal montar as authorities.
         String identifier = username == null ? "" : username.trim();
-        User user = userRepository.findByUsernameIgnoreCase(identifier);
+        User user = userRepository.findWithRolesByUsernameIgnoreCase(identifier);
         if (user == null) {
-            user = userRepository.findByEmailIgnoreCase(identifier);
+            user = userRepository.findWithRolesByEmailIgnoreCase(identifier);
         }
         if(user == null){
             log.error("Username not found: {}", identifier);
