@@ -15,6 +15,8 @@ public interface NotificationRepository extends JpaRepository<Notification,Long>
  java.util.Optional<Notification> findFirstByRecipientIdAndGroupKeyAndReadAtIsNullOrderByCreatedAtDesc(Long recipientId,String groupKey);
  @Query("select n from Notification n join fetch n.recipient join fetch n.actor join fetch n.post where n.readAt is null and n.emailSentAt is null and n.emailDueAt is not null and n.emailDueAt<=:now order by n.recipient.id,n.createdAt")
  List<Notification> findEmailDue(@Param("now") Instant now,Pageable pageable);
+ @org.springframework.transaction.annotation.Transactional @Modifying(clearAutomatically=true) @Query("update Notification n set n.emailSentAt=:now where n.id in :ids and n.emailSentAt is null")
+ int markEmailSent(@Param("ids") java.util.Collection<Long> ids,@Param("now") Instant now);
  @Modifying(clearAutomatically=true) @Query("update Notification n set n.readAt=:now where n.recipient.id=:recipientId and n.readAt is null")
  int markAllRead(@Param("recipientId") Long recipientId,@Param("now") Instant now);
 }
