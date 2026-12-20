@@ -39,3 +39,4 @@ ALTER ROLE <usuario_da_aplicacao> SET idle_in_transaction_session_timeout = '30s
 ```
 
 Conferir com `SHOW statement_timeout;` numa conexão nova.
+
