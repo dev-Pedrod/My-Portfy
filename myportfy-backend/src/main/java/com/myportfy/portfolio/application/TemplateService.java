@@ -192,6 +192,9 @@ public class TemplateService {
     }
 
     private Template getOrCreateTemplate(User owner) {
+        // Serializa a criacao do padrao por dono: duas leituras simultaneas
+        // nao disputam o unique de owner_id.
+        userRepository.findByIdForUpdate(owner.getId());
         return templateRepository.findByOwnerId(owner.getId())
                 .map(template -> {
                     // Template antigo (só navbar, sem conteúdo): completa com o
