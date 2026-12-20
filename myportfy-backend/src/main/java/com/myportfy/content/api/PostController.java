@@ -95,7 +95,7 @@ public class PostController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Post> UpdatePost(@Valid @RequestBody PostUpdateDto object, @PathVariable Long id) {
+    public ResponseEntity<PostGetDto> UpdatePost(@Valid @RequestBody PostUpdateDto object, @PathVariable Long id) {
         object.setId(id);
         Post post = PostMapper.toEntity(object);
         post.getCategories().clear();

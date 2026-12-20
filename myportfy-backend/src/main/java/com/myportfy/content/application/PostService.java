@@ -285,7 +285,7 @@ public class PostService {
 
 
     @Transactional
-    public Post update(Post object, Set<Long> categoriesId) {
+    public PostGetDto update(Post object, Set<Long> categoriesId) {
         Post updateObject = findById(object.getId());
         LocalDateTime createAt = updateObject.getCreatedAt();
 
@@ -317,7 +317,9 @@ public class PostService {
         Post saved = postRepository.save(updateObject);
         cache.evictByPrefix("content:feed:public:");
         cache.evictByPrefix("portfolio:public:");
-        return saved;
+        // DTO montado na transacao: devolver a entidade serializava
+        // author/categories LAZY sem sessao (open-in-view desligado).
+        return toDtos(List.of(saved)).get(0);
     }
 
     @Transactional
