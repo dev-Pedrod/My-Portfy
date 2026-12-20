@@ -68,6 +68,53 @@ public class ImageUtils {
         return bytes;
     }
 
+    /** Arquivo de logo já validado (e, no SVG, sanitizado). */
+    public record LogoUpload(byte[] bytes, String contentType, String extension) {
+    }
+
+    /**
+     * Valida o upload da logo do portfólio: PNG/JPG/WebP com a mesma
+     * validação dos posts e SVG com tratamento próprio — limite menor
+     * (512KB), extensão/content-type conferidos e conteúdo sanitizado
+     * por {@link SvgSanitizer} antes de hospedar, para script ou
+     * referência externa nunca chegarem ao navegador do visitante.
+     */
+    public static LogoUpload validateLogoUpload(MultipartFile uploadedFile) {
+        if (uploadedFile == null || uploadedFile.isEmpty()) {
+            throw new FileException("Nenhum arquivo de logo foi enviado.");
+        }
+        String filename = uploadedFile.getOriginalFilename();
+        String ext = filename == null ? ""
+                : FilenameUtils.getExtension(filename).toLowerCase(Locale.ROOT);
+        String contentType = uploadedFile.getContentType() == null ? ""
+                : uploadedFile.getContentType().toLowerCase(Locale.ROOT).split(";")[0].trim();
+
+        if ("svg".equals(ext) || "image/svg+xml".equals(contentType)) {
+            if (!"svg".equals(ext) || !"image/svg+xml".equals(contentType)) {
+                throw new FileException(
+                        "A extensão do arquivo não corresponde a um SVG válido.");
+            }
+            if (uploadedFile.getSize() > SvgSanitizer.MAX_SVG_SIZE_BYTES) {
+                throw new FileException("O SVG da logo deve ter no máximo 512KB.");
+            }
+            final byte[] bytes;
+            try {
+                bytes = uploadedFile.getBytes();
+            } catch (IOException e) {
+                throw new FileException("Erro ao ler arquivo.");
+            }
+            return new LogoUpload(SvgSanitizer.sanitize(bytes), "image/svg+xml", "svg");
+        }
+
+        byte[] bytes = validateImageUpload(uploadedFile);
+        String extension = switch (contentType) {
+            case "image/png" -> "png";
+            case "image/webp" -> "webp";
+            default -> "jpg";
+        };
+        return new LogoUpload(bytes, contentType, extension);
+    }
+
     private static boolean hasExpectedMagicBytes(byte[] bytes, String contentType) {
         return switch (contentType) {
             // PNG: 89 50 4E 47 0D 0A 1A 0A

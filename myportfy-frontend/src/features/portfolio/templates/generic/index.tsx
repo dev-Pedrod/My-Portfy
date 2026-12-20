@@ -44,6 +44,7 @@ import { useAuthStore } from "../../../auth";
 import { usePortfolioDraftStore } from "../../store";
 import {
   getMyPosts,
+  uploadPortfolioLogo,
   uploadPortfolioPhoto,
   type MyPost,
 } from "../../api/portfolio";
@@ -171,6 +172,8 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const canvasRef = useRef<HTMLDivElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [postSearch, setPostSearch] = useState("");
   const [myPosts, setMyPosts] = useState<MyPost[]>([]);
   const [postsLoading, setPostsLoading] = useState(false);
@@ -435,6 +438,32 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     } finally {
       setUploadingPhoto(false);
       if (photoInputRef.current) photoInputRef.current.value = "";
+    }
+  };
+
+  /**
+   * Upload da logo em imagem: o back valida/sanitiza (SVG) e hospeda;
+   * a URL entra no rascunho e só vira pública no Salvar. Arquivo
+   * inválido mantém a logo anterior.
+   */
+  const handleLogoFile = async (file: File | undefined) => {
+    if (!file || uploadingLogo) return;
+    setUploadingLogo(true);
+    try {
+      const logoImageUrl = await uploadPortfolioLogo(file);
+      update({ logoImageUrl });
+      showToast("Logo enviada! Salve para publicar.", true);
+    } catch (error) {
+      showToast(
+        getApiErrorMessage(
+          error,
+          "Não foi possível enviar a logo. Use PNG, JPG, WebP de até 5MB ou SVG de até 512KB.",
+        ),
+        false,
+      );
+    } finally {
+      setUploadingLogo(false);
+      if (logoInputRef.current) logoInputRef.current.value = "";
     }
   };
 
@@ -1450,12 +1479,30 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       style={portfolioCssVars(theme)}
     >
       {portfolio.showNavbar !== false && (
-        <Styled.PortfolioNav>
+        <Styled.PortfolioNav
+          data-logo-align={portfolio.logoAlignment ?? "left"}
+        >
           <span className="brand">
-            <Styled.Avatar aria-hidden="true">
-              {portfolio.logoText?.trim() || initials(portfolio.displayName)}
-            </Styled.Avatar>
-            {portfolio.displayName}
+            {safeHttpUrl(portfolio.logoImageUrl) ? (
+              <Styled.LogoImage
+                src={safeHttpUrl(portfolio.logoImageUrl) ?? undefined}
+                alt={
+                  portfolio.logoImageAlt?.trim() ||
+                  `Logo de ${portfolio.displayName ?? "portfólio"}`
+                }
+                style={{
+                  height: `${portfolio.logoImageHeight ?? 40}px`,
+                }}
+              />
+            ) : (
+              <>
+                <Styled.Avatar aria-hidden="true">
+                  {portfolio.logoText?.trim() ||
+                    initials(portfolio.displayName)}
+                </Styled.Avatar>
+                {portfolio.displayName}
+              </>
+            )}
           </span>
           <span className="links">
             {hasVisibleSection("PROJECTS") && (
@@ -1986,6 +2033,97 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 }
               />
             </Styled.EditorField>
+            {safeHttpUrl(portfolio.logoImageUrl) && (
+              <Styled.LogoPreview>
+                <img
+                  src={safeHttpUrl(portfolio.logoImageUrl) ?? undefined}
+                  alt={
+                    portfolio.logoImageAlt?.trim() ||
+                    `Logo de ${portfolio.displayName ?? "portfólio"}`
+                  }
+                  style={{
+                    height: `${portfolio.logoImageHeight ?? 40}px`,
+                  }}
+                />
+              </Styled.LogoPreview>
+            )}
+            <Styled.PhotoActions>
+              <Styled.SmallButton
+                type="button"
+                disabled={uploadingLogo}
+                onClick={() => logoInputRef.current?.click()}
+              >
+                <FaUpload aria-hidden="true" />
+                {uploadingLogo
+                  ? "Enviando logo..."
+                  : portfolio.logoImageUrl
+                    ? "Trocar logo"
+                    : "Enviar logo"}
+              </Styled.SmallButton>
+              {portfolio.logoImageUrl && (
+                <Styled.SmallButton
+                  type="button"
+                  onClick={() =>
+                    update({
+                      logoImageUrl: null,
+                      logoImageAlt: null,
+                      logoImageHeight: null,
+                      logoAlignment: null,
+                    })
+                  }
+                >
+                  <FaTrashAlt aria-hidden="true" /> Remover logo
+                </Styled.SmallButton>
+              )}
+              <Styled.HiddenFileInput
+                ref={logoInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"
+                aria-label="Enviar logo do portfólio"
+                onChange={(event) =>
+                  void handleLogoFile(event.target.files?.[0])
+                }
+              />
+            </Styled.PhotoActions>
+            <Styled.FieldHint>
+              PNG, JPG ou WebP de até 5MB, ou SVG de até 512KB. Sem logo
+              em imagem, vale o texto/iniciais acima.
+            </Styled.FieldHint>
+            {portfolio.logoImageUrl && (
+              <>
+                <Styled.EditorField>
+                  Texto alternativo da logo
+                  <input
+                    value={portfolio.logoImageAlt ?? ""}
+                    placeholder={`Logo de ${portfolio.displayName ?? "portfólio"}`}
+                    maxLength={80}
+                    onChange={(event) =>
+                      update({ logoImageAlt: event.target.value || null })
+                    }
+                  />
+                </Styled.EditorField>
+                {photoSlider(
+                  "Altura da logo",
+                  portfolio.logoImageHeight ?? 40,
+                  { min: 24, max: 96 },
+                  2,
+                  (value) => update({ logoImageHeight: value }),
+                  (value) => `${Math.round(value)}px`,
+                )}
+                {selectControl(
+                  "Alinhamento da logo",
+                  portfolio.logoAlignment ?? "left",
+                  [
+                    { value: "left", label: "À esquerda" },
+                    { value: "center", label: "Centralizada" },
+                  ],
+                  (value) =>
+                    update({
+                      logoAlignment: value as "left" | "center",
+                    }),
+                )}
+              </>
+            )}
             <Styled.EditorField>
               Texto do botão de contato
               <input

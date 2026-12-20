@@ -48,6 +48,15 @@ public class Template extends DomainEntity {
     private String logoColor;
     @Column(name = "pf_logo_text")
     private String logoText;
+    // Logo em imagem (opcional; null = logo em texto/iniciais).
+    @Column(name = "pf_logo_image_url")
+    private String logoImageUrl;
+    @Column(name = "pf_logo_image_alt")
+    private String logoImageAlt;
+    @Column(name = "pf_logo_image_height")
+    private Integer logoImageHeight;
+    @Column(name = "pf_logo_alignment")
+    private String logoAlignment;
     private String ctaText;
     private Boolean showNavbar;
     private String heroAlignment;

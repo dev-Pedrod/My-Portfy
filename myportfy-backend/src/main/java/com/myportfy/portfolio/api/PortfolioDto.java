@@ -54,6 +54,16 @@ public class PortfolioDto {
     private String logoColor;
     @Size(max = 30, message = "O texto da logo deve ter no máximo 30 caracteres.")
     private String logoText;
+    @HttpUrl(message = "A URL da logo deve ser uma URL válida começando com http:// ou https://.")
+    @Size(max = 500, message = "A URL da logo deve ter no máximo 500 caracteres.")
+    private String logoImageUrl;
+    @Size(max = 80, message = "O texto alternativo da logo deve ter no máximo 80 caracteres.")
+    private String logoImageAlt;
+    @Min(value = 24, message = "A altura da logo deve ser no mínimo 24.")
+    @Max(value = 96, message = "A altura da logo deve ser no máximo 96.")
+    private Integer logoImageHeight;
+    @Pattern(regexp = "^$|^(left|center)$", message = "O alinhamento da logo deve ser left ou center.")
+    private String logoAlignment;
     @Size(max = 40, message = "O texto do botão de contato deve ter no máximo 40 caracteres.")
     private String ctaText;
     private Boolean showNavbar;

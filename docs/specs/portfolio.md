@@ -68,3 +68,16 @@
   `wa.me`, telefone vira `tel:` e domínio sem esquema ganha
   `https://` ao salvar. Página pública exibe ícones clicáveis nas
   cores do tema; sem links configurados, contato atual intacto.
+- Logo em imagem (migration V17, campos opcionais): no editor, em
+  "Logo e topo", enviar PNG/JPG/WebP (até 5MB, compressão no browser
+  para o tamanho de exibição) ou SVG (até 512KB) via
+  `POST /templates/me/logo`; o back valida tipo/extensão/tamanho e
+  sanitiza o SVG por whitelist (sem script, handler de evento,
+  referência externa ou DOCTYPE/XXE) antes de hospedar no provedor
+  plug-and-play. O upload só hospeda e retorna `{logoImageUrl}`;
+  persistir é o `PUT /templates/me` (salvar invalida o cache do
+  público). Campos: `logoImageUrl`, `logoImageAlt` (máx. 80, padrão
+  derivado do nome), `logoImageHeight` (24–96px, proporção
+  preservada) e `logoAlignment` (`left`/`center`). Sem logo em
+  imagem, a navbar mostra texto/iniciais; remover no editor volta à
+  logo em texto.

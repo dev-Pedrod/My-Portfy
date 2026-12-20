@@ -45,6 +45,17 @@ public class TemplateController {
         return ResponseEntity.ok(Map.of("photoUrl", templateService.uploadPhoto(file)));
     }
 
+    /**
+     * Upload da logo em imagem (multipart, autenticado): PNG/JPG/WebP
+     * ou SVG sanitizado no servidor. Retorna a URL hospedada sem salvar
+     * no portfólio; o front persiste via PUT /templates/me.
+     */
+    @PostMapping("/me/logo")
+    public ResponseEntity<Map<String, String>> uploadLogo(
+            @RequestParam(name = "file") MultipartFile file) {
+        return ResponseEntity.ok(Map.of("logoImageUrl", templateService.uploadLogo(file)));
+    }
+
     /** Portfólio público, somente leitura, pelo username do dono. */
     @GetMapping("/by-username/{username}")
     public ResponseEntity<PortfolioDto> getByUsername(@PathVariable String username) {

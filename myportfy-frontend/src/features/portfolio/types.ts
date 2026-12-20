@@ -94,6 +94,11 @@ export type Portfolio = {
   buttonTextColor?: string | null;
   logoColor?: string | null;
   logoText?: string | null;
+  // Logo em imagem (opcional; null/ausente = logo em texto/iniciais).
+  logoImageUrl?: string | null;
+  logoImageAlt?: string | null;
+  logoImageHeight?: number | null;
+  logoAlignment?: "left" | "center" | null;
   ctaText?: string | null;
   showNavbar?: boolean | null;
   heroAlignment?: "left" | "center" | null;
