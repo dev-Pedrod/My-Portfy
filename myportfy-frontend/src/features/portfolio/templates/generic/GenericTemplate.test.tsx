@@ -9,6 +9,7 @@ import {
   getMyPosts,
   getPortfolioByUsername,
   saveMyPortfolio,
+  uploadPortfolioCardImage,
   uploadPortfolioLogo,
   uploadPortfolioPhoto,
 } from "../../api/portfolio";
@@ -23,6 +24,7 @@ vi.mock("../../api/portfolio", () => ({
   getMyPosts: vi.fn(),
   getPortfolioByUsername: vi.fn(),
   saveMyPortfolio: vi.fn(),
+  uploadPortfolioCardImage: vi.fn(),
   uploadPortfolioLogo: vi.fn(),
   uploadPortfolioPhoto: vi.fn(),
 }));
@@ -33,6 +35,7 @@ const mockedGetByUsername = vi.mocked(getPortfolioByUsername);
 const mockedSave = vi.mocked(saveMyPortfolio);
 const mockedUploadPhoto = vi.mocked(uploadPortfolioPhoto);
 const mockedUploadLogo = vi.mocked(uploadPortfolioLogo);
+const mockedUploadCardImage = vi.mocked(uploadPortfolioCardImage);
 
 const portfolio: Portfolio = {
   id: 1,
@@ -1136,6 +1139,91 @@ describe("GenericTemplate (alinhamento e edição inline #112 #118)", () => {
     // Sem alinhamento salvo, nenhum atributo: visual padrão intacto.
     expect(container.querySelector("#pf-about")).not.toHaveAttribute(
       "data-text-alignment",
+    );
+  });
+});
+
+describe("GenericTemplate (formas da foto e foto do card #113/#120)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    usePortfolioDraftStore.getState().clearDraft();
+    mockedSave.mockImplementation(async (data) => data);
+    useAuthStore.setState({ user: null, authenticated: false });
+  });
+
+  const renderEditor = () =>
+    renderWithProviders(
+      <ToastProvider>
+        <GenericTemplate editable />
+      </ToastProvider>,
+      "/editor",
+    );
+
+  it("forma e rotação da foto salvam e aparecem no hero", async () => {
+    mockedGetMine.mockResolvedValue({
+      ...portfolio,
+      photoUrl: "https://exemplo.com/foto.png",
+    });
+    const { container } = renderEditor();
+    await screen.findByText("Maria Silva");
+    expect(screen.getByPlaceholderText("https://...")).toHaveValue(
+      "https://exemplo.com/foto.png",
+    );
+
+    fireEvent.click(await screen.findByText("Arco"));
+    fireEvent.change(screen.getByLabelText("Rotação da foto"), {
+      target: { value: "15" },
+    });
+    expect(container.querySelector(".pf-hero-art")).toHaveAttribute(
+      "data-shape",
+      "arch",
+    );
+    expect(screen.getByAltText("Foto de Maria Silva").style.transform).toContain(
+      "rotate(15deg)",
+    );
+    expect(screen.getByText("Editar foto")).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+    await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
+    expect(mockedSave.mock.calls[0][0].photoShape).toBe("arch");
+    expect(mockedSave.mock.calls[0][0].photoRotation).toBe(15);
+  });
+
+  it("clicar na foto do card troca a imagem e salvar persiste no item", async () => {
+    mockedGetMine.mockResolvedValue(portfolio);
+    mockedUploadCardImage.mockResolvedValue(
+      "https://cdn.exemplo.com/card.webp",
+    );
+    renderEditor();
+    await screen.findByText("Maria Silva");
+
+    expect(
+      screen.getByRole("button", { name: /trocar foto do card projeto x/i }),
+    ).toBeInTheDocument();
+    const file = new File(["png"], "card.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("Enviar foto do card"), {
+      target: { files: [file] },
+    });
+    // Sem clique prévio no card não há alvo: nada sobe.
+    expect(mockedUploadCardImage).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /trocar foto do card projeto x/i }),
+    );
+    fireEvent.change(screen.getByLabelText("Enviar foto do card"), {
+      target: { files: [file] },
+    });
+    await waitFor(() =>
+      expect(mockedUploadCardImage).toHaveBeenCalledWith(file),
+    );
+
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+    await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
+    const projects = mockedSave.mock.calls[0][0].sections.find(
+      (section) => section.type === "PROJECTS",
+    );
+    expect(projects?.items[0].imageUrl).toBe(
+      "https://cdn.exemplo.com/card.webp",
     );
   });
 });

@@ -858,6 +858,27 @@ export const HeroArt = styled.div`
       opacity: 0.45;
     }
 
+    &[data-shape="circle"] {
+      aspect-ratio: 1;
+      border-radius: 50%;
+    }
+    &[data-shape="rounded"] {
+      border-radius: 2.4rem;
+    }
+    &[data-shape="arch"] {
+      border-radius: 999px 999px 2.4rem 2.4rem;
+    }
+    &[data-shape="rectangle"] {
+      border-radius: 0.8rem;
+    }
+    &[data-shape="none"] {
+      border-radius: 0;
+      overflow: visible;
+    }
+    &[data-shape="none"]::before {
+      display: none;
+    }
+
     img {
       position: absolute;
       left: 50%;
@@ -1629,6 +1650,23 @@ export const PhotoPreview = styled.div`
       cursor: grabbing;
     }
 
+    &[data-shape="circle"] {
+      aspect-ratio: 1;
+      border-radius: 50%;
+    }
+    &[data-shape="rounded"] {
+      border-radius: 2.4rem;
+    }
+    &[data-shape="arch"] {
+      border-radius: 999px 999px 2.4rem 2.4rem;
+    }
+    &[data-shape="rectangle"] {
+      border-radius: 0.8rem;
+    }
+    &[data-shape="none"] {
+      border-radius: 0;
+    }
+
     img {
       position: absolute;
       max-width: none;
@@ -1870,6 +1908,77 @@ export const IconPicker = styled.div`
         border-color: var(--pf-accent, ${theme.colors.mintStrong});
         outline: none;
       }
+    }
+  `}
+`;
+
+/** Foto do card clicável no editor: trocar/remover sem sair do card. */
+export const CardImageButton = styled.button`
+  ${({ theme }) => css`
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    font: inherit;
+
+    img {
+      display: block;
+    }
+    span {
+      position: absolute;
+      right: 1rem;
+      bottom: 1rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 3.4rem;
+      padding: 0 1.2rem;
+      border-radius: ${theme.radii.pill};
+      background: rgba(16, 21, 34, 0.85);
+      color: #a0f3d0;
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+    &:focus-visible {
+      outline: 0.25rem solid ${theme.colors.mintDark};
+      outline-offset: -0.25rem;
+    }
+    &:disabled {
+      cursor: wait;
+      opacity: 0.75;
+    }
+  `}
+`;
+
+export const PhotoShapeRow = styled.div`
+  ${({ theme }) => css`
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    margin-top: 1rem;
+
+    button {
+      min-height: 3.8rem;
+      padding: 0 1.3rem;
+      border: 0.1rem solid ${theme.colors.border};
+      border-radius: ${theme.radii.pill};
+      background: ${theme.colors.surface};
+      color: ${theme.colors.navy};
+      font: inherit;
+      font-size: 1.35rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] {
+      background: ${theme.colors.mint};
+      border-color: ${theme.colors.mintDark};
+    }
+    button:focus-visible {
+      outline: 0.25rem solid ${theme.colors.mintDark};
+      outline-offset: 0.2rem;
     }
   `}
 `;
