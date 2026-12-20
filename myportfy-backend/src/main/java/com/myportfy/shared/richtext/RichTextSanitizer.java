@@ -111,6 +111,14 @@ public final class RichTextSanitizer {
         return out.toString();
     }
 
+    /** Texto puro de um valor salvo (rico ou legado). */
+    public static String plainText(String value) {
+        if (value == null) return "";
+        if (!isRich(value)) return value;
+        String text = TAG.matcher(value.substring(PREFIX.length())).replaceAll(" ");
+        return unescape(text).replaceAll("\\s+", " ").trim();
+    }
+
     /** Comprimento do texto puro (formatação não conta no limite). */
     public static int plainLength(String value) {
         if (value == null) {

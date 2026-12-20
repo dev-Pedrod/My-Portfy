@@ -23,6 +23,8 @@ function notificationSuffix(notification: AppNotification) {
       return notification.actorCount > 1
         ? ` e mais ${notification.actorCount - 1} reagiram à sua publicação${post}.`
         : ` reagiu à sua publicação${post}.`;
+    case "MENTION":
+      return ` mencionou você${post ? ` em${post}` : " numa publicação"}.`;
     case "COMMENT_REPLY":
       return ` respondeu seu comentário${post ? ` em${post}` : ""}.`;
     default:

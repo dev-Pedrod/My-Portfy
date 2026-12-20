@@ -10,6 +10,12 @@ import {
 } from "react-icons/fa";
 
 import {
+  SuggestionList,
+  useTagSuggestions,
+  type TagProviders,
+  type TagSuggestion,
+} from "../mentions";
+import {
   htmlToStoredRichText,
   richTextPlainText,
   richTextToHtml,
@@ -17,6 +23,7 @@ import {
 } from "./rich-text";
 
 const Wrap = styled.div`
+  position: relative;
   border: 1px solid #d8dee9;
   border-radius: 12px;
   background: #fff;
@@ -80,6 +87,8 @@ type Props = {
   rows?: number;
   /** Títulos fazem sentido no corpo da publicação/bio, não em item curto. */
   allowHeadings?: boolean;
+  /** Autocomplete de #categoria e @pessoa enquanto digita. */
+  tags?: TagProviders;
 };
 
 /**
@@ -96,7 +105,9 @@ export default function RichTextEditor({
   maxLength,
   rows = 4,
   allowHeadings = true,
+  tags,
 }: Props) {
+  const suggestions = useTagSuggestions(tags);
   const editableRef = useRef<HTMLDivElement>(null);
   const lastEmittedRef = useRef<string | null>(null);
 
@@ -120,6 +131,33 @@ export default function RichTextEditor({
     }
     lastEmittedRef.current = stored;
     onChange(stored);
+    const selection = window.getSelection();
+    if (selection?.anchorNode?.nodeType === Node.TEXT_NODE) {
+      suggestions.update(
+        (selection.anchorNode.textContent ?? "").slice(
+          0,
+          selection.anchorOffset,
+        ),
+      );
+    }
+  };
+
+  const pickSuggestion = (item: TagSuggestion) => {
+    const selection = window.getSelection();
+    const trigger = suggestions.trigger;
+    if (!selection?.anchorNode || !trigger) return;
+    const range = document.createRange();
+    range.setStart(selection.anchorNode, trigger.start);
+    range.setEnd(selection.anchorNode, selection.anchorOffset);
+    range.deleteContents();
+    const text = document.createTextNode(item.insert);
+    range.insertNode(text);
+    range.setStartAfter(text);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    suggestions.close();
+    emit();
   };
 
   const run = (command: string, argument?: string) => {
@@ -176,6 +214,12 @@ export default function RichTextEditor({
         aria-label={ariaLabel}
         data-placeholder={placeholder ?? ""}
         onInput={emit}
+        onKeyDown={(event) => {
+          if (suggestions.handleKey(event.key, pickSuggestion)) {
+            event.preventDefault();
+          }
+        }}
+        onBlur={() => window.setTimeout(suggestions.close, 120)}
         onPaste={(event) => {
           // Colar entra sanitizado: nada de HTML/script de fora.
           event.preventDefault();
@@ -188,6 +232,11 @@ export default function RichTextEditor({
           }
           emit();
         }}
+      />
+      <SuggestionList
+        items={suggestions.items}
+        activeIndex={suggestions.activeIndex}
+        onPick={pickSuggestion}
       />
     </Wrap>
   );

@@ -1,97 +1,154 @@
 import styled, { css } from "styled-components";
-import { Link as LinkR } from "react-router-dom";
-
-// icons
+import { Link } from "react-router-dom";
 import { FaTimes } from "react-icons/fa";
 
-// components
-import {ButtonLink} from "../../../shared/ui/Button/styles";
+export const Backdrop = styled.div<{ $isOpen: boolean }>`
+  position: fixed;
+  inset: 0;
+  z-index: 998;
+  background: rgba(16, 21, 34, 0.55);
+  opacity: ${(props) => (props.$isOpen ? 1 : 0)};
+  pointer-events: ${(props) => (props.$isOpen ? "auto" : "none")};
+  transition: opacity 0.25s ease;
+  @media (min-width: 768.1px) { display: none; }
+`;
 
-
-export const SidebarContainer = styled.aside<{$isOpen: boolean}>`
-  ${({ theme,$isOpen }) => css`
+export const Drawer = styled.aside<{ $isOpen: boolean; $dragX: number }>`
+  ${({ theme, $isOpen, $dragX }) => css`
     position: fixed;
+    top: 0;
+    right: 0;
     z-index: 999;
-    width: 100%;
-    height: 100%;
-    background: ${theme.colors.white};
-    display: grid;
-    align-items: center;
-    justify-content: center;
-    transition: 0.3s ease-in-out;
-    opacity: ${ $isOpen ? "100%" : "0"};
-    top: ${$isOpen ? "0" : "-100%"};
-
-    ${ButtonLink} {
-      width: 15rem;
-      padding: 1.5rem;
-      font-size: ${theme.font.sizes.small};
-      text-align: center;
-    }
-
-    @media (min-width: 768.1px) {
-        display: none;
-    }
+    width: min(34rem, 88vw);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    gap: 1.6rem;
+    padding: 2rem;
+    box-sizing: border-box;
+    background: ${theme.colors.surface};
+    border-left: 0.4rem solid ${theme.colors.mintStrong};
+    box-shadow: -1.6rem 0 4rem rgba(16, 21, 34, 0.22);
+    transform: translateX(${$isOpen ? `${$dragX}px` : "105%"});
+    transition: ${$dragX ? "none" : "transform 0.28s ease"};
+    visibility: ${$isOpen ? "visible" : "hidden"};
+    overflow-y: auto;
+    touch-action: pan-y;
+    @media (min-width: 768.1px) { display: none; }
   `}
 `;
 
-export const Icon = styled.div`
-  ${({ theme }) => css`
-    position: absolute;
-    top: 1.2rem;
-    right: 1.5rem;
-    background: transparent;
-    cursor: pointer;
-    outline: none;
-  `}
+export const Header = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
 `;
 
-export const CloseIcon = styled(FaTimes)`
-  ${({ theme }) => css`
-    color: ${theme.colors.black};
-    font-size: ${theme.font.sizes.large};
-  `}
-`;
-
-export const SidebarWrapper = styled.div`
-  ${({ theme }) => css`
-    color: ${theme.colors.white};
-  `}
-`;
-
-export const SidebarMenu = styled.ul`
-  display: grid;
-  grid-template-columns: 1fr;
-  grid-template-rows: repeat(6, 8rem);
-  text-align: center;
-
-  @media screen and (max-width: 48rem) {
-    grid-template-rows: repeat(6, 6rem);
-  }
-`;
-
-export const SidebarLink = styled(LinkR)`
+export const Profile = styled.div`
   ${({ theme }) => css`
     display: flex;
     align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    list-style: none;
-    font-size: 2rem;
-    transition: 0.2s ease-in-out;
-    text-decoration: none;
-    margin-top: 8rem;
-    color: ${theme.colors.black};
-    cursor: pointer;
-
-    &:hover {
-      color: ${theme.colors.primaryColor_II};
-      transition: 0.2 ease-in-out;
+    gap: 1.2rem;
+    min-width: 0;
+    img {
+      width: 5.6rem;
+      height: 5.6rem;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 0.3rem solid ${theme.colors.mintStrong};
     }
+    strong {
+      display: block;
+      font-family: ${theme.font.family.heading};
+      font-size: 1.7rem;
+      color: ${theme.colors.navy};
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    span { color: ${theme.colors.textMuted}; font-size: 1.35rem; }
   `}
 `;
 
-export const SideBtnWrap = styled.div`
-  display: grid;
-  justify-content: center;
+export const CloseButton = styled.button`
+  ${({ theme }) => css`
+    flex-shrink: 0;
+    width: 4.8rem;
+    height: 4.8rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 1.4rem;
+    background: ${theme.colors.mint};
+    color: ${theme.colors.navy};
+    font-size: 2rem;
+    cursor: pointer;
+    &:focus-visible { outline: 0.3rem solid ${theme.colors.mintDark}; }
+  `}
+`;
+
+export const CloseIcon = styled(FaTimes)``;
+
+export const Menu = styled.nav`
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+`;
+
+export const MenuLink = styled(Link)<{ $active?: boolean }>`
+  ${({ theme, $active }) => css`
+    display: flex;
+    align-items: center;
+    gap: 1.4rem;
+    min-height: 5.6rem;
+    padding: 0 1.6rem;
+    border-radius: 1.6rem;
+    text-decoration: none;
+    font-family: ${theme.font.family.heading};
+    font-size: 1.65rem;
+    font-weight: ${theme.font.weight.semibold};
+    color: ${theme.colors.navy};
+    background: ${$active ? theme.colors.mint : "transparent"};
+    svg { font-size: 2rem; color: ${theme.colors.mintDark}; flex-shrink: 0; }
+    &:active { background: ${theme.colors.mint}; }
+  `}
+`;
+
+export const Footer = styled.div`
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+`;
+
+export const PrimaryAction = styled(Link)`
+  ${({ theme }) => css`
+    min-height: 5.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: ${theme.radii.pill};
+    background: ${theme.colors.mintStrong};
+    color: ${theme.colors.navy};
+    font-family: ${theme.font.family.heading};
+    font-size: 1.55rem;
+    font-weight: ${theme.font.weight.bold};
+    text-decoration: none;
+  `}
+`;
+
+export const GhostAction = styled.button`
+  ${({ theme }) => css`
+    min-height: 5.2rem;
+    border: 0.2rem solid ${theme.colors.border};
+    border-radius: ${theme.radii.pill};
+    background: transparent;
+    color: ${theme.colors.navy};
+    font-family: ${theme.font.family.heading};
+    font-size: 1.55rem;
+    font-weight: ${theme.font.weight.semibold};
+    cursor: pointer;
+  `}
 `;

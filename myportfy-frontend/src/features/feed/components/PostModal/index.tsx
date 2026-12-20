@@ -91,30 +91,14 @@ export const PostModal = ({
   const [removeImage, setRemoveImage] = useState(false);
   const [image, setImage] = useState<File | null>(null);
   const { data: categories = [] } = useCategories();
-  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
-    null,
-  );
   const [post, setPost] = useState<Post>({
     title: "",
     content: "",
     description: "",
   });
 
-  // Categoria é opcional: se a lista falhar ou vier vazia, publica
-  // mesmo assim (o back usa a categoria base "Geral").
-  useEffect(() => {
-    if (categories.length === 0) return;
-    setSelectedCategoryId((current) => {
-      if (current !== null) return current;
-      const existingId = postProps?.categories?.[0]?.id;
-      if (existingId !== undefined) return existingId;
-      const base = categories.find(
-        (category) => category.name.toLowerCase() === "geral",
-      );
-      return base?.id ?? null;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categories]);
+  // Categorias vêm das #hashtags do texto; sem hashtag válida o
+  // back usa a categoria base "Geral" (criação) ou mantém (edição).
 
   useEffect(() => {
     if (isUpdate && postProps) {
@@ -257,7 +241,7 @@ export const PostModal = ({
           id,
           post: {
             ...post,
-            categoriesId: selectedCategoryId ? [selectedCategoryId] : [],
+            categoriesId: [],
           },
         });
         if (response.status === 200) {
@@ -276,7 +260,7 @@ export const PostModal = ({
         window.scrollTo(0, 0);
         const response = await createPostMutation.mutateAsync({
           ...post,
-          categoriesId: selectedCategoryId ? [selectedCategoryId] : [],
+          categoriesId: [],
         });
         if (response.status === 201) {
           const postId = createdPostId(response);
@@ -360,7 +344,8 @@ export const PostModal = ({
           <Suspense fallback={null}>
             <RichTextEditor
               ariaLabel="Conteúdo da publicação"
-              placeholder="Começar publicação"
+              placeholder="Começar publicação. Use #categoria e @pessoa"
+              tags={{ categories }}
               value={post.content}
               maxLength={1500}
               rows={5}
@@ -370,28 +355,6 @@ export const PostModal = ({
               }}
             />
           </Suspense>
-          {categories.length > 0 && (
-            <Styled.CategoryFieldset>
-              <Styled.CategoryLegend>Categoria</Styled.CategoryLegend>
-              <Styled.CategoryChips>
-                {categories.map((category) => (
-                  <Styled.CategoryChip
-                    key={category.id}
-                    type="button"
-                    aria-pressed={selectedCategoryId === category.id}
-                    $selected={selectedCategoryId === category.id}
-                    onClick={() =>
-                      setSelectedCategoryId((current) =>
-                        current === category.id ? null : category.id,
-                      )
-                    }
-                  >
-                    {category.name}
-                  </Styled.CategoryChip>
-                ))}
-              </Styled.CategoryChips>
-            </Styled.CategoryFieldset>
-          )}
           {errors && (
             <Styled.ErrorBox>
               <Styled.ErrorMessage role="alert">{errors}</Styled.ErrorMessage>

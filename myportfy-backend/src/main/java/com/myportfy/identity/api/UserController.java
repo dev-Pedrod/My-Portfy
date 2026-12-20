@@ -68,6 +68,13 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
+    /** Sugestões de @menção: prefixo de username ou trecho do nome. */
+    @GetMapping("/suggestions")
+    public ResponseEntity<List<UserSuggestionDto>> suggestions(
+            @RequestParam(defaultValue = "") String q) {
+        return ResponseEntity.ok(userService.suggestions(q));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<Object> getById(@PathVariable Long id) {
         return ResponseEntity.ok(userService.getByIdDto(id));

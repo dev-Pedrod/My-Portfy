@@ -6,6 +6,8 @@ import com.myportfy.engagement.domain.PostComment;
 import com.myportfy.identity.domain.User;
 import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.engagement.domain.PostCommentedEvent;
+import com.myportfy.engagement.domain.UserMentionedEvent;
+import com.myportfy.identity.application.MentionResolver;
 import com.myportfy.engagement.api.InteractionDtos.*;
 import com.myportfy.identity.api.UserMapper;
 import com.myportfy.content.infrastructure.PostRepository;
@@ -34,9 +36,9 @@ public class PostCommentService {
  private final CommentReactionRepository commentReactions;
  private final ConfirmedUser confirmedUser; private final CurrentUserProvider currentUser;
  private final ApplicationEventPublisher events; private final ImageStorageService imageStorage;
- private final DistributedCache cache; private final EngagementQueryRepository queries;
- public PostCommentService(PostRepository p,PostCommentRepository c,CommentReactionRepository cr,ConfirmedUser cu,CurrentUserProvider cur,ApplicationEventPublisher e,ImageStorageService img,DistributedCache cache,EngagementQueryRepository queries){
-  posts=p;comments=c;commentReactions=cr;confirmedUser=cu;currentUser=cur;events=e;imageStorage=img;this.cache=cache;this.queries=queries;}
+ private final DistributedCache cache; private final EngagementQueryRepository queries; private final MentionResolver mentions;
+ public PostCommentService(PostRepository p,PostCommentRepository c,CommentReactionRepository cr,ConfirmedUser cu,CurrentUserProvider cur,ApplicationEventPublisher e,ImageStorageService img,DistributedCache cache,EngagementQueryRepository queries,MentionResolver mentions){
+  posts=p;comments=c;commentReactions=cr;confirmedUser=cu;currentUser=cur;events=e;imageStorage=img;this.cache=cache;this.queries=queries;this.mentions=mentions;}
  private Post post(Long id){return posts.findById(id).orElseThrow(()->InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada..."));}
  private PostComment comment(Long postId,Long id){return comments.findByIdAndPostId(id,postId).orElseThrow(()->InteractionException.notFound("COMMENT_NOT_FOUND","Comentário não encontrado."));}
  private String clean(String content,boolean imageOnlyAllowed){
@@ -153,6 +155,8 @@ public class PostCommentService {
   // Contador exibido no feed público mudou: invalida a página base.
   cache.evictByPrefix("content:feed:public:");
   events.publishEvent(new PostCommentedEvent(postId,comment.getId(),author.getId(),post.getAuthor().getId(),parentAuthorId));
+  List<Long> mentioned=mentions.mentionedIds(content,author.getId());
+  if(!mentioned.isEmpty()) events.publishEvent(new UserMentionedEvent(postId,comment.getId(),author.getId(),mentioned));
   return toDto(comment,0,null,List.of());
  }
  @Transactional

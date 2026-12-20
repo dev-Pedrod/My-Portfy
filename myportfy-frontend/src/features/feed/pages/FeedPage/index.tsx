@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { Loading } from "../../../../shared/ui/Loading";
 import { Navbar } from "../../../../routes/layout/Navbar";
@@ -55,13 +55,15 @@ export const FeedPage = () => {
   const filter = useFeedUiStore((state) => state.filter);
   const setFilter = useFeedUiStore((state) => state.setFilter);
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const categoryFilter = searchParams.get("category") ?? undefined;
 
   const toggleUpdated = useInvalidateFeed();
   const {
     data: page,
     isPending: loading,
     isError,
-  } = useFeed("");
+  } = useFeed("", categoryFilter);
   // 401 é tratado pelo cliente HTTP (encerra a sessão); aqui só o
   // erro de carregamento vira mensagem na tela.
   const loadError = isError
@@ -167,6 +169,17 @@ export const FeedPage = () => {
             ))}
           </Styled.Chips>
 
+          {categoryFilter && (
+            <Styled.FeedMessage>
+              Filtrando por #{categoryFilter}{" "}
+              <button
+                type="button"
+                onClick={() => setSearchParams({})}
+              >
+                Limpar filtro
+              </button>
+            </Styled.FeedMessage>
+          )}
           <PostInputComponent
             showForm={showForm}
             toggle={() => setShowForm((value) => !value)}

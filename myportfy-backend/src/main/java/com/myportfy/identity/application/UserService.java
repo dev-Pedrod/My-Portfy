@@ -153,6 +153,14 @@ public class UserService implements org.springframework.security.core.userdetail
      * cacheada, que nunca era chamada.
      */
     @Transactional(readOnly = true)
+    public java.util.List<com.myportfy.identity.api.UserSuggestionDto> suggestions(String q) {
+        String term = q == null ? "" : q.trim().replace("%", "").replace("_", "");
+        if (term.isEmpty()) return java.util.List.of();
+        return userRepository.findSuggestions(term,
+                org.springframework.data.domain.PageRequest.of(0, 8));
+    }
+
+    @Transactional(readOnly = true)
     public java.util.Map<Long, UserGetDto> authorProjections(
             java.util.Collection<Long> userIds) {
         if (userIds == null || userIds.isEmpty()) {
