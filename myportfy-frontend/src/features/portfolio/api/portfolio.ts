@@ -90,3 +90,24 @@ export async function getTemplateById(id: string) {
 export async function saveNavbar(navbar: Navbar) {
   return api.put("/templates/navbar", navbar);
 }
+
+/**
+ * Upload da logo em imagem: raster comprime no cliente para o tamanho
+ * de exibição; SVG sobe como está e é sanitizado no servidor (sem
+ * script/referência externa). O back só hospeda e devolve a URL —
+ * persistir é o PUT /templates/me do editor.
+ */
+export async function uploadPortfolioLogo(file: File): Promise<string> {
+  const prepared =
+    file.type.toLowerCase() === "image/svg+xml"
+      ? file
+      : await compressImage(file, { maxDimension: 800 });
+  const formData = new FormData();
+  formData.append("file", prepared);
+  const response = await api.post<{ logoImageUrl: string }>(
+    "/templates/me/logo",
+    formData,
+    { headers: { "Content-Type": "multipart/form-data" } },
+  );
+  return response.data.logoImageUrl;
+}
