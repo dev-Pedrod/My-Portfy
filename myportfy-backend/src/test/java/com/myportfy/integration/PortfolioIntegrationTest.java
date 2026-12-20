@@ -283,4 +283,55 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sections[0].items", hasSize(0)));
     }
+
+    @Test
+    void publicacaoComTextoLongoSalvaERelerFotoEContatos() throws Exception {
+        // Post com conteúdo bem acima do limite de descrição de item:
+        // destacar na seção Publicações não pode quebrar o salvar.
+        String longContent = "texto ".repeat(200);
+        String body = "{\"title\": \"Post longo\", \"content\": \"" + longContent
+                + "\", \"description\": \"Resumo\", \"categoriesId\": []}";
+        String response = mockMvc.perform(post("/posts").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        long postId = Long.parseLong(response);
+
+        String json = """
+                {"displayName": "Maria Dev",
+                 "photoUrl": "https://example.com/foto.png",
+                 "photoZoom": 1.8, "photoPositionX": 35.0,
+                 "photoPositionY": 20.0, "photoSize": 90,
+                 "sections": [
+                   {"type": "POSTS", "title": "Publicações", "visible": true,
+                    "sortOrder": 0, "items": [{"postId": %d, "sortOrder": 0}]},
+                   {"type": "CONTACT", "title": "Contato", "visible": true,
+                    "sortOrder": 1, "items": [
+                      {"title": "GitHub", "linkUrl": "https://github.com/maria",
+                       "sortOrder": 0, "icon": "github"}]}]}
+                """.formatted(postId);
+
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.photoUrl").value("https://example.com/foto.png"))
+                .andExpect(jsonPath("$.sections[0].items[0].postId").value((int) postId))
+                .andExpect(jsonPath("$.sections[0].items[0].title").value("Post longo"))
+                .andExpect(jsonPath("$.sections[1].items[0].linkUrl")
+                        .value("https://github.com/maria"));
+
+        // Salvar de novo sem tocar em nada não apaga foto nem contatos.
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/templates/me").cookie(owner.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.photoUrl").value("https://example.com/foto.png"))
+                .andExpect(jsonPath("$.photoZoom").value(1.8))
+                .andExpect(jsonPath("$.sections[0].items", hasSize(1)))
+                .andExpect(jsonPath("$.sections[1].items[0].icon").value("github"))
+                .andExpect(jsonPath("$.sections[1].items[0].linkUrl")
+                        .value("https://github.com/maria"));
+    }
 }
