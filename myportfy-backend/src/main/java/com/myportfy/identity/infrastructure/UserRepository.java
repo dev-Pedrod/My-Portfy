@@ -8,7 +8,9 @@ import org.springframework.data.repository.query.Param;
 import java.util.Collection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import jakarta.persistence.LockModeType;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +21,10 @@ import static org.springframework.transaction.annotation.Propagation.REQUIRED;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findByFullNameStartsWithIgnoreCase(String fullName);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from _user u where u.id = :id")
+    java.util.Optional<User> findByIdForUpdate(@Param("id") Long id);
     User findByEmailIgnoreCase(String email);
     User findByUsernameIgnoreCase(String username);
     List<User> findByUsernameStartsWithIgnoreCase(String username);
