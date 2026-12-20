@@ -24,12 +24,23 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * Autores de uma página em 1 query, só com os campos públicos do DTO:
-     * não carrega a entidade (nem roles eager) por autor nas listagens.
+     * não carrega a entidade (nem roles) por autor nas listagens.
      */
     @Query("select new com.myportfy.identity.api.UserGetDto(u.id, u.createdAt, "
             + "u.updatedAt, u.disabledAt, u.username, u.fullName, "
             + "u.profilePictureURL, u.gender) from _user u where u.id in :ids")
     List<UserGetDto> findAuthorProjections(@Param("ids") Collection<Long> ids);
+    // Autenticação (login e filtro JWT) roda fora de transação e precisa
+    // das roles para montar as authorities: fetch join inicializa a
+    // coleção LAZY na mesma query, sem LazyInitializationException e sem
+    // o segundo select que o EAGER fazia a cada requisição autenticada.
+    @Query("SELECT u FROM _user u LEFT JOIN FETCH u.roles "
+            + "WHERE LOWER(u.username) = LOWER(?1) AND u.disabledAt IS NULL")
+    User findWithRolesByUsernameIgnoreCase(String username);
+
+    @Query("SELECT u FROM _user u LEFT JOIN FETCH u.roles "
+            + "WHERE LOWER(u.email) = LOWER(?1) AND u.disabledAt IS NULL")
+    User findWithRolesByEmailIgnoreCase(String email);
 
     @Transactional(propagation = REQUIRED)
     @Modifying
