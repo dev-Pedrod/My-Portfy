@@ -87,6 +87,12 @@ public class Template extends DomainEntity {
     private Double photoPositionY;
     @Column(name = "photo_size")
     private Integer photoSize;
+    // Forma da mascara da foto (blob/circle/rounded/arch/rectangle/none)
+    // e rotacao em graus (-180..180); null = blob sem rotacao.
+    @Column(name = "photo_shape")
+    private String photoShape;
+    @Column(name = "photo_rotation")
+    private Double photoRotation;
 
     @OneToMany(mappedBy = "template", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder ASC")
