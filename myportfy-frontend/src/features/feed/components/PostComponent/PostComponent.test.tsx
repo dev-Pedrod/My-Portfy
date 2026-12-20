@@ -96,18 +96,33 @@ describe("Post reactions", () => {
     expect(reactToPost).not.toHaveBeenCalled();
   });
 
-  it("permite escolher tipo de reação e mostra quem reagiu", async () => {
+  it("hover abre as reações, sem setinha, e mostra quem reagiu", async () => {
     renderPost({ id: 1, username: "eu" } as AuthState["user"], {
       reactionCount: 1,
     });
-    await userEvent.click(screen.getByLabelText("Escolher tipo de reação"));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Curtir/ }));
+    expect(
+      screen.queryByLabelText("Escolher tipo de reação"),
+    ).not.toBeInTheDocument();
+    await userEvent.hover(screen.getByLabelText(/Reagir à publicação/));
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: /Impulsionar/ }),
+    );
     await waitFor(() =>
-      expect(reactToPost).toHaveBeenCalledWith(7, "LIKE"),
+      expect(reactToPost).toHaveBeenCalledWith(7, "LIGHTNING"),
     );
 
     await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
     expect(await screen.findByText(/Maria \(@maria\)/)).toBeInTheDocument();
+  });
+});
+
+describe("Post (reação padrão)", () => {
+  it("clique direto curte com coração (LIKE)", async () => {
+    renderPost({ id: 1, username: "eu" } as AuthState["user"]);
+    await userEvent.click(screen.getByLabelText(/Reagir à publicação/));
+    await waitFor(() =>
+      expect(reactToPost).toHaveBeenCalledWith(7, "LIKE"),
+    );
   });
 });
 

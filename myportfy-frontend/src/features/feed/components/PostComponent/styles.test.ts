@@ -33,3 +33,17 @@ describe("card hover (#88)", () => {
     expect(blocks.every((block) => !block.includes("transform"))).toBe(true);
   });
 });
+
+describe("post cover image (#122)", () => {
+  it("card trava proporção/altura e imagem fica fora do fluxo", () => {
+    expect(postCardStyles).toContain("aspect-ratio: 16 / 9");
+    expect(postCardStyles).toContain("max-height: 42rem");
+    expect(postCardStyles).toContain("position: absolute");
+    expect(postCardStyles).toContain("object-fit: cover");
+  });
+
+  it("detalhe mostra a imagem inteira com teto de altura", () => {
+    expect(postCardStyles).toContain("object-fit: contain");
+    expect(postCardStyles).toContain("max-height: min(72vh, 64rem)");
+  });
+});
