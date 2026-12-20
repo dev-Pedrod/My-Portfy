@@ -5,6 +5,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.validation.FieldError;
@@ -25,6 +27,7 @@ import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
 import static org.springframework.http.HttpStatus.METHOD_NOT_ALLOWED;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
+import static org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE;
 import static org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY;
 
 /**
@@ -117,6 +120,25 @@ public class ControllerExceptionHandler {
             HttpRequestMethodNotSupportedException e, HttpServletRequest request) {
         return build(METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED",
                 "Método não permitido para este recurso.", request);
+    }
+
+    /**
+     * Pool esgotado/banco inacessível: 503 rápido com Retry-After em
+     * vez de enfileirar atrás do Hikari ou virar 500 genérico.
+     */
+    @ExceptionHandler({CannotCreateTransactionException.class,
+            DataAccessResourceFailureException.class})
+    public ResponseEntity<Response> databaseUnavailable(RuntimeException e,
+                                                        HttpServletRequest request) {
+        log.warn("Database unavailable on {} {}: {}",
+                request.getMethod(), request.getRequestURI(), e.getMessage());
+        ResponseEntity<Response> response = build(SERVICE_UNAVAILABLE,
+                "DATABASE_UNAVAILABLE",
+                "Serviço temporariamente indisponível. Tente novamente em instantes.",
+                request);
+        return ResponseEntity.status(response.getStatusCode())
+                .header("Retry-After", "5")
+                .body(response.getBody());
     }
 
     /** Último recurso: mesmo formato, sem vazar detalhe interno. */
