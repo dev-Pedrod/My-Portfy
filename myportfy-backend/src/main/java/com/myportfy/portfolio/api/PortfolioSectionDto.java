@@ -40,6 +40,8 @@ public class PortfolioSectionDto {
     private String itemSpacing;
     @Pattern(regexp = "icon|icon-text", message = "Exibição dos links sociais inválida.")
     private String socialDisplay;
+    @Pattern(regexp = "left|center|right|justify", message = "Alinhamento do texto inválido.")
+    private String textAlignment;
     @Valid
     @Size(max = 30, message = "Uma seção pode ter no máximo 30 itens.")
     private List<PortfolioItemDto> items = new ArrayList<>();
