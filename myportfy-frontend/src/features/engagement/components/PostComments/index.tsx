@@ -1,20 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaChevronDown } from "react-icons/fa";
 import { FcAddImage } from "react-icons/fc";
 import { IoClose } from "react-icons/io5";
 
 import { useAuth } from "../../../auth";
 import { useToast } from "../../../../shared/ui/toast";
 import { useComments, type CommentSort } from "../../hooks/useComments";
-import {
-  REACTION_OPTIONS,
-  type PostComment,
-  type ReactionType,
-} from "../../types";
+import type { PostComment, ReactionType } from "../../types";
 import { getApiErrorMessage } from "../../../../shared/api/api-error";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
-import { ReactionIcon } from "../ReactionIcon";
+import { imageSrcSet } from "../../../../shared/lib/image-variants";
+import { ReactionButton } from "../ReactionButton";
 import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import * as Styled from "./styles";
 
@@ -35,7 +31,6 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
   const [sort, setSort] = useState<CommentSort>("recent");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [reactionPickerFor, setReactionPickerFor] = useState<number | null>(null);
   const [expandedThreads, setExpandedThreads] = useState<Set<number>>(new Set());
   const sectionRef = useRef<HTMLElement | null>(null);
 
@@ -166,7 +161,6 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
       navigate("/signin");
       return;
     }
-    setReactionPickerFor(null);
     try {
       await toggleReaction.mutateAsync({ comment, type });
     } catch (actionError) {
@@ -231,52 +225,28 @@ export const PostComments = ({ postId, onCountChange }: Props) => {
               </Styled.Body>
             )}
             {!comment.deleted && comment.imageUrl && (
-              <Styled.CommentImage src={comment.imageUrl} alt="Imagem do comentário" />
+              <Styled.CommentImage
+                src={comment.imageUrl}
+                srcSet={imageSrcSet(comment.imageUrl, [360, 720])}
+                sizes="(max-width: 768px) 80vw, 360px"
+                loading="lazy"
+                decoding="async"
+                alt="Imagem do comentário"
+              />
             )}
           </Styled.Bubble>
           {!comment.deleted && (
             <Styled.Actions>
-              <Styled.Ghost
-                type="button"
-                aria-pressed={comment.reactedByMe}
-                aria-label={`Reagir ao comentário, ${comment.reactionCount} reações`}
-                onClick={() =>
-                  void toggleCommentReaction(
-                    comment,
-                    comment.myReactionType ?? "LIGHTNING",
-                  )
+              <ReactionButton
+                compact
+                showCount
+                myReaction={comment.myReactionType}
+                reactionCount={comment.reactionCount}
+                ariaLabel="Reagir ao comentário"
+                onToggle={(type) =>
+                  void toggleCommentReaction(comment, type)
                 }
-              >
-                <ReactionIcon type={comment.myReactionType ?? "LIGHTNING"} size={14} />
-                {comment.reactionCount > 0 ? ` ${comment.reactionCount}` : ""}
-              </Styled.Ghost>
-              <Styled.Ghost
-                type="button"
-                aria-label="Escolher tipo de reação do comentário"
-                aria-expanded={reactionPickerFor === comment.id}
-                onClick={() => {
-                  if (!user) {
-                    navigate("/signin");
-                    return;
-                  }
-                  setReactionPickerFor(
-                    reactionPickerFor === comment.id ? null : comment.id,
-                  );
-                }}
-              >
-                <FaChevronDown aria-hidden="true" size={10} />
-              </Styled.Ghost>
-              {reactionPickerFor === comment.id &&
-                REACTION_OPTIONS.map((option) => (
-                  <Styled.Ghost
-                    key={option.type}
-                    type="button"
-                    aria-label={option.label}
-                    onClick={() => void toggleCommentReaction(comment, option.type)}
-                  >
-                    <ReactionIcon type={option.type} size={14} />
-                  </Styled.Ghost>
-                ))}
+              />
               {user && (
                 <Styled.Ghost
                   type="button"
