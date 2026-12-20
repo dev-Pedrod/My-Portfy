@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  BLOCK_PRESETS,
   LIBRARY_CATEGORIES,
+  sectionAsPreset,
   SECTION_PRESETS,
   duplicateSection,
   insertSectionAt,
@@ -114,5 +116,27 @@ describe("operações de seção", () => {
     expect(copy.title).toBe("Projetos (cópia)");
     copy.items[0].title = "Mudou";
     expect(original.items[0].title).toBe("Um");
+  });
+});
+
+describe("biblioteca etapa 2", () => {
+  it("blocos cobrem texto, imagem, CTA, divisor, lista e card", () => {
+    expect(BLOCK_PRESETS.map((b) => b.kind)).toEqual(
+      ["TEXT", "IMAGE", "CTA", "DIVIDER", "LIST", "CARD"]);
+    for (const block of BLOCK_PRESETS) {
+      expect(block.build().kind).toBe(block.kind);
+    }
+    expect(BLOCK_PRESETS[0].build()).not.toBe(BLOCK_PRESETS[0].build());
+  });
+
+  it("preset próprio sai sem id nem vínculo com post", () => {
+    const preset = sectionAsPreset({
+      ...section("Minha seção"), id: 9, sortOrder: 3,
+      items: [{ title: "Post", subtitle: null, description: null, imageUrl: null,
+        linkUrl: null, sortOrder: 0, postId: 42, kind: "CARD" }],
+    });
+    expect(preset.id).toBeNull();
+    expect(preset.items[0].postId).toBeNull();
+    expect(preset.items[0].kind).toBe("CARD");
   });
 });

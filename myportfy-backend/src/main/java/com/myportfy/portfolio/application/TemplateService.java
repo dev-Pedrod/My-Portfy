@@ -294,7 +294,8 @@ public class TemplateService {
                         postsSection ? null : itemDto.getLinkUrl(),
                         itemDto.getSortOrder() != null ? itemDto.getSortOrder() : j,
                         postsSection ? itemDto.getPostId() : null,
-                        postsSection ? null : blankToNull(itemDto.getIcon())));
+                        postsSection ? null : blankToNull(itemDto.getIcon()),
+                        postsSection ? null : blankToNull(itemDto.getKind())));
             }
             sections.add(section);
         }
@@ -407,7 +408,7 @@ public class TemplateService {
     }
 
     private PortfolioItem item(String title, String subtitle, String description, int sortOrder) {
-        return new PortfolioItem(title, subtitle, description, null, null, sortOrder, null, null);
+        return new PortfolioItem(title, subtitle, description, null, null, sortOrder, null, null, null);
     }
 
     /**
@@ -433,6 +434,7 @@ public class TemplateService {
                 item.getTitle(), item.getSubtitle(), item.getDescription(),
                 item.getImageUrl(), item.getLinkUrl(), item.getSortOrder());
         dto.setIcon(item.getIcon());
+        dto.setKind(item.getKind());
         return dto;
     }
 

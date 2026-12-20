@@ -31,9 +31,11 @@ public class PortfolioItem {
     private Long postId;
     /** Ícone do link social (seção de contatos); null nas demais seções. */
     private String icon;
+    /** Bloco interno da biblioteca (TEXT/IMAGE/CTA/DIVIDER/LIST/CARD); null = item comum legado. */
+    private String kind;
 
     public PortfolioItem(String title, String subtitle, String description,
                          String imageUrl, String linkUrl, Integer sortOrder) {
-        this(title, subtitle, description, imageUrl, linkUrl, sortOrder, null, null);
+        this(title, subtitle, description, imageUrl, linkUrl, sortOrder, null, null, null);
     }
 }

@@ -349,4 +349,46 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.sections[1].items[0].linkUrl")
                         .value("https://github.com/maria"));
     }
+
+    @Test
+    void blocosInternosEPresetProprioRoundTrip() throws Exception {
+        String json = """
+                {"displayName":"Maria","sections":[
+                  {"type":"CUSTOM","title":"Montagem","visible":true,"sortOrder":0,"items":[
+                    {"kind":"TEXT","title":"Bloco","description":"<p>Oi <strong>mundo</strong></p>","sortOrder":0},
+                    {"kind":"CTA","title":"Chamar","linkUrl":"https://example.com","sortOrder":1},
+                    {"kind":"DIVIDER","sortOrder":2}
+                  ]}]}
+                """;
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections[0].items[0].kind").value("TEXT"))
+                .andExpect(jsonPath("$.sections[0].items[1].kind").value("CTA"));
+
+        String preset = """
+                {"name":"Minha montagem","section":{"id":99,"type":"CUSTOM","title":"Montagem",
+                 "visible":true,"items":[{"kind":"CARD","title":"Card","postId":42,"sortOrder":0}]}}
+                """;
+        String created = mockMvc.perform(post("/templates/me/presets").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(preset))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Minha montagem"))
+                .andExpect(jsonPath("$.section.id").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        long presetId = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(created).get("id").asLong();
+
+        mockMvc.perform(get("/templates/me/presets").cookie(owner.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].section.items[0].kind").value("CARD"));
+        // Preset é do dono: outro usuário não vê nem apaga.
+        mockMvc.perform(get("/templates/me/presets").cookie(otherUser.cookie()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+        mockMvc.perform(delete("/templates/me/presets/" + presetId).cookie(otherUser.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/templates/me/presets/" + presetId).cookie(owner.cookie()))
+                .andExpect(status().isNoContent());
+    }
 }

@@ -20,6 +20,7 @@ import {
   FaAlignRight,
   FaArrowUp,
   FaBolt,
+  FaBookmark,
   FaCamera,
   FaCopy,
   FaCropAlt,
@@ -53,11 +54,15 @@ import {
 import { useAuthStore } from "../../../auth";
 import { usePortfolioDraftStore } from "../../store";
 import {
+  createMyPreset,
+  deleteMyPreset,
   getMyPosts,
+  getMyPresets,
   uploadPortfolioCardImage,
   uploadPortfolioLogo,
   uploadPortfolioPhoto,
   type MyPost,
+  type MyPreset,
 } from "../../api/portfolio";
 import {
   PHOTO_LIMITS,
@@ -112,12 +117,17 @@ import {
 } from "../../social";
 import { InlineEditableText } from "../../components/InlineEditableText";
 import {
+  BLOCK_DRAG_TYPE,
+  MAX_ITEMS,
   MAX_SECTIONS,
   PRESET_DRAG_TYPE,
+  blockById,
+  sectionAsPreset,
   duplicateSection,
   insertSectionAt,
   moveSectionTo,
   presetById,
+  type BlockPreset,
   type SectionPreset,
 } from "../../library";
 import { RichText } from "../../../../shared/rich-text/RichText";
@@ -239,6 +249,8 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const initializedFor = useRef<string | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
+  const [myPresets, setMyPresets] = useState<MyPreset[]>([]);
+  const touchSectionDrag = useRef<number | null>(null);
   const dragSectionIndex = useRef<number | null>(null);
   // Histórico de desfazer/refazer do editor (snapshots do portfólio).
   const portfolioRef = useRef<Portfolio | null>(null);
@@ -291,6 +303,11 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     setPortfolio(data);
     setDirty(false);
   }, [query.data, editable, username]);
+
+  useEffect(() => {
+    if (!editable || !libraryOpen) return;
+    getMyPresets().then(setMyPresets).catch(() => setMyPresets([]));
+  }, [editable, libraryOpen]);
 
   useEffect(() => {
     document.title = portfolio?.displayName
@@ -573,6 +590,106 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     );
   };
 
+
+  const BLOCK_SECTION_TYPES: SectionType[] = ["CUSTOM", "ABOUT"];
+
+  /** Adiciona bloco interno numa seção de texto (ativa, indicada ou nova). */
+  const addBlock = (block: BlockPreset, sectionIndex?: number) => {
+    if (!portfolio) return;
+    let target = sectionIndex;
+    if (target === undefined) {
+      const active = portfolio.sections.findIndex(
+        (section, i) => sectionKey(section, i) === activeKey,
+      );
+      target = active >= 0 && BLOCK_SECTION_TYPES.includes(portfolio.sections[active].type)
+        ? active
+        : portfolio.sections.findIndex((section) => BLOCK_SECTION_TYPES.includes(section.type));
+    }
+    if (target < 0 || !BLOCK_SECTION_TYPES.includes(portfolio.sections[target].type)) {
+      if (portfolio.sections.length >= MAX_SECTIONS) {
+        showToast(`Limite de ${MAX_SECTIONS} seções atingido.`, false);
+        return;
+      }
+      const section: PortfolioSection = {
+        id: null, type: "CUSTOM", title: "Nova seção", text: null,
+        visible: true, sortOrder: portfolio.sections.length,
+        items: [{ ...block.build(), sortOrder: 0 }],
+      };
+      updateSections([...portfolio.sections, section], true);
+      showToast(`Bloco "${block.name}" adicionado numa nova seção.`, true);
+      return;
+    }
+    const section = portfolio.sections[target];
+    if (section.items.length >= MAX_ITEMS) {
+      showToast(`Essa seção já tem ${MAX_ITEMS} itens.`, false);
+      return;
+    }
+    patchSection(target, {
+      items: [...section.items, { ...block.build(), sortOrder: section.items.length }],
+    });
+    setActiveKey(sectionKey(section, target));
+    setEditingItem(itemKey(target, section.items.length));
+    showToast(`Bloco "${block.name}" adicionado. Clique no lápis para editar.`, true);
+  };
+
+  const addMyPresetSection = (preset: MyPreset, atIndex?: number) => {
+    if (!portfolio) return;
+    if (portfolio.sections.length >= MAX_SECTIONS) {
+      showToast(`Limite de ${MAX_SECTIONS} seções atingido.`, false);
+      return;
+    }
+    const section = sectionAsPreset(structuredClone(preset.section));
+    section.visible = true;
+    const contactIndex = portfolio.sections.findIndex((s) => s.type === "CONTACT");
+    const index = atIndex ?? (contactIndex >= 0 ? contactIndex : portfolio.sections.length);
+    updateSections(insertSectionAt(portfolio.sections, section, index), true);
+    showToast(`Preset "${preset.name}" adicionado.`, true);
+  };
+
+  const saveSectionAsPreset = async (section: PortfolioSection) => {
+    const name = window.prompt("Nome do preset", section.title || "Meu preset")?.trim();
+    if (!name) return;
+    try {
+      const created = await createMyPreset(name, sectionAsPreset(structuredClone(section)));
+      setMyPresets((current) => [...current, created].sort((a, b) => a.name.localeCompare(b.name)));
+      showToast(`Preset "${created.name}" salvo na biblioteca.`, true);
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "Não foi possível salvar o preset."), false);
+    }
+  };
+
+  const removeMyPreset = async (preset: MyPreset) => {
+    if (!window.confirm(`Remover o preset "${preset.name}"?`)) return;
+    try {
+      await deleteMyPreset(preset.id);
+      setMyPresets((current) => current.filter((p) => p.id !== preset.id));
+      showToast("Preset removido.", true);
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "Não foi possível remover o preset."), false);
+    }
+  };
+
+  /** Arrastar por toque da biblioteca: resolve seção/posição pelo ponto solto. */
+  const handleTouchDrop = (kind: "preset" | "block" | "my-preset", id: string, x: number, y: number) => {
+    if (!portfolio) return;
+    const el = document.elementFromPoint(x, y) as HTMLElement | null;
+    const sectionEl = el?.closest<HTMLElement>("[data-section-index]");
+    const listEl = el?.closest<HTMLElement>("[data-section-item]");
+    const index = sectionEl
+      ? Number(sectionEl.dataset.sectionIndex)
+      : listEl ? Number(listEl.dataset.sectionItem) : undefined;
+    if (kind === "block") {
+      const block = blockById(id);
+      if (block) addBlock(block, index);
+    } else if (kind === "my-preset") {
+      const preset = myPresets.find((p) => String(p.id) === id);
+      if (preset) addMyPresetSection(preset, index);
+    } else {
+      const preset = presetById(id);
+      if (preset) addPresetSection(preset, index);
+    }
+  };
+
   /** Soltar sobre a lista de seções: preset novo ou reordenar arrastando. */
   const handleSectionDrop = (targetIndex: number) => (event: ReactDragEvent) => {
     event.preventDefault();
@@ -580,8 +697,13 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     if (!portfolio) return;
     const presetId = event.dataTransfer.getData(PRESET_DRAG_TYPE);
     if (presetId) {
-      const preset = presetById(presetId);
-      if (preset) addPresetSection(preset, targetIndex);
+      if (presetId.startsWith("mine:")) {
+        const mine = myPresets.find((p) => `mine:${p.id}` === presetId);
+        if (mine) addMyPresetSection(mine, targetIndex);
+      } else {
+        const preset = presetById(presetId);
+        if (preset) addPresetSection(preset, targetIndex);
+      }
       return;
     }
     const from = dragSectionIndex.current;
@@ -1254,7 +1376,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             />
           </Suspense>
         )}
-        {section.type === "PROJECTS" && (
+        { (section.type === "PROJECTS" || item.kind === "CTA" || item.kind === "CARD" || item.kind === "IMAGE") && (
           <>
             <input
               aria-label={`Link do projeto ${openItem + 1}`}
@@ -1270,7 +1392,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 Use um link válido começando com http:// ou https:// — ou deixe o campo vazio.
               </Styled.FieldError>
             )}
-            <Styled.PhotoActions>
+            {(section.type === "PROJECTS" || item.kind === "IMAGE" || item.kind === "CARD") && (<Styled.PhotoActions>
               <Styled.SmallButton
                 type="button"
                 disabled={uploadingCardImage === `${sectionIndex}-${openItem}`}
@@ -1293,7 +1415,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   <FaTrashAlt aria-hidden="true" /> Remover foto do card
                 </Styled.SmallButton>
               )}
-            </Styled.PhotoActions>
+            </Styled.PhotoActions>)}
           </>
         )}
         <Styled.SmallButton type="button" onClick={() => setEditingItem(null)}>
@@ -1555,6 +1677,94 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       </>
     ) : null;
 
+
+  /** Blocos internos (biblioteca etapa 2) de uma seção de texto. */
+  const renderBlocks = (section: PortfolioSection, sectionIndex: number) => {
+    const blocks = section.items
+      .map((item, itemIndex) => ({ item, itemIndex }))
+      .filter(({ item }) => item.kind);
+    if (blocks.length === 0 && !editing) return null;
+    return (
+      <Styled.BlockList>
+        {blocks.map(({ item, itemIndex }) => {
+          const actions = renderItemActions(section, sectionIndex, item, itemIndex);
+          const drop = itemDropProps(section, sectionIndex, itemIndex);
+          const imageUrl = safeHttpUrl(item.imageUrl);
+          const linkUrl = safeHttpUrl(item.linkUrl);
+          switch (item.kind) {
+            case "DIVIDER":
+              return (
+                <Styled.BlockDivider key={itemIndex} {...drop}>
+                  <hr />{actions}
+                </Styled.BlockDivider>
+              );
+            case "CTA":
+              return (
+                <Styled.BlockCta key={itemIndex} {...drop}>
+                  {linkUrl && !editing ? (
+                    <a href={linkUrl} target="_blank" rel="noreferrer">{item.title || "Saiba mais"}</a>
+                  ) : (
+                    <span>{item.title || "Saiba mais"}</span>
+                  )}
+                  {actions}
+                </Styled.BlockCta>
+              );
+            case "IMAGE":
+              return (
+                <Styled.BlockImage key={itemIndex} {...drop}>
+                  {imageUrl ? (
+                    <img src={imageUrl} srcSet={imageSrcSet(imageUrl, [480, 800, 1200, 1600])}
+                      sizes="(max-width: 768px) 90vw, 720px" alt={item.title ?? ""} loading="lazy" />
+                  ) : editing ? (
+                    <button type="button" onClick={() => openCardImagePicker(sectionIndex, itemIndex)}>
+                      <FaCamera aria-hidden="true" /> Adicionar imagem
+                    </button>
+                  ) : null}
+                  {item.title && <figcaption>{item.title}</figcaption>}
+                  {actions}
+                </Styled.BlockImage>
+              );
+            case "LIST":
+              return (
+                <Styled.BlockText key={itemIndex} {...drop}>
+                  {item.title && <h3>{item.title}</h3>}
+                  <ul>
+                    {(item.description ?? "").split("\n").filter(Boolean).map((line, i) => (
+                      <li key={i}>{line}</li>
+                    ))}
+                  </ul>
+                  {actions}
+                </Styled.BlockText>
+              );
+            case "CARD":
+              return (
+                <Styled.BlockCard key={itemIndex} {...drop}>
+                  {imageUrl && <img src={imageUrl} alt="" loading="lazy" />}
+                  <div>
+                    {item.title && <h3>{item.title}</h3>}
+                    {item.description && <RichText value={item.description} />}
+                    {linkUrl && !editing && (
+                      <a href={linkUrl} target="_blank" rel="noreferrer">Ver mais</a>
+                    )}
+                  </div>
+                  {actions}
+                </Styled.BlockCard>
+              );
+            default:
+              return (
+                <Styled.BlockText key={itemIndex} {...drop}>
+                  {item.title && <h3>{item.title}</h3>}
+                  {item.description && <RichText value={item.description} />}
+                  {actions}
+                </Styled.BlockText>
+              );
+          }
+        })}
+        {editing && renderItemEditor(section, sectionIndex)}
+      </Styled.BlockList>
+    );
+  };
+
   const renderSection = (section: PortfolioSection, index: number) => {
     if (!section.visible) return null;
     const key = sectionKey(section, index);
@@ -1633,7 +1843,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       case "ABOUT":
       case "CUSTOM":
         return (
-          <Styled.PortfolioSection key={key} id={anchorId} {...sectionAlignmentProps(section)}>
+          <Styled.PortfolioSection key={key} id={anchorId} data-section-index={index} {...sectionAlignmentProps(section)}>
             <Styled.SectionHeading>
               {renderSectionTitle(
                 section,
@@ -1653,6 +1863,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             ) : (
               <Styled.SectionLead>{section.text}</Styled.SectionLead>
             )}
+            {renderBlocks(section, index)}
             {renderAlignmentToolbar(section, index)}
           </Styled.PortfolioSection>
         );
@@ -2212,6 +2423,11 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 <SectionLibrary
                   onAdd={(preset) => addPresetSection(preset)}
                   disabledReason={presetDisabledReason}
+                  onAddBlock={(block) => addBlock(block)}
+                  myPresets={myPresets}
+                  onAddMyPreset={(preset) => addMyPresetSection(preset)}
+                  onDeleteMyPreset={(preset) => void removeMyPreset(preset)}
+                  onTouchDrop={handleTouchDrop}
                 />
               </Suspense>
             ) : (
@@ -2226,6 +2442,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 return (
                   <Styled.SectionItem
                     key={key}
+                    data-section-item={index}
                     $active={activeKey === key}
                     $hidden={!section.visible}
                     $dropTarget={dropIndex === index}
@@ -2247,6 +2464,24 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                         dragSectionIndex.current = null;
                         setDropIndex(null);
                       }}
+                      style={{ touchAction: "none" }}
+                      onPointerDown={(event) => {
+                        if (event.pointerType === "mouse") return;
+                        touchSectionDrag.current = index;
+                        (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
+                      }}
+                      onPointerUp={(event) => {
+                        const from = touchSectionDrag.current;
+                        touchSectionDrag.current = null;
+                        if (from === null || event.pointerType === "mouse") return;
+                        const el = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null;
+                        const target = el?.closest<HTMLElement>("[data-section-item]");
+                        if (target) {
+                          const to = Number(target.dataset.sectionItem);
+                          if (to !== from) updateSections(moveSectionTo(portfolio.sections, from, to), true);
+                        }
+                      }}
+                      onPointerCancel={() => { touchSectionDrag.current = null; }}
                     >
                       <FaGripVertical aria-hidden="true" />
                     </span>
@@ -2298,6 +2533,16 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                           <FaCopy aria-hidden="true" />
                         </button>
                       )}
+                      {section.type !== "HERO" && section.type !== "POSTS" && (
+                        <button
+                          type="button"
+                          aria-label={`Salvar seção ${label} como preset`}
+                          title="Salvar como preset na biblioteca"
+                          onClick={() => void saveSectionAsPreset(section)}
+                        >
+                          <FaBookmark aria-hidden="true" />
+                        </button>
+                      )}
                       {section.type !== "HERO" && (
                         <button
                           type="button"
@@ -2334,17 +2579,34 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
 
         <Styled.CanvasWrap
           onDragOver={(event) => {
-            if (event.dataTransfer.types.includes(PRESET_DRAG_TYPE)) {
+            if (
+              event.dataTransfer.types.includes(PRESET_DRAG_TYPE) ||
+              event.dataTransfer.types.includes(BLOCK_DRAG_TYPE)
+            ) {
               event.preventDefault();
               event.dataTransfer.dropEffect = "copy";
             }
           }}
           onDrop={(event) => {
+            const blockId = event.dataTransfer.getData(BLOCK_DRAG_TYPE);
+            const sectionEl = (event.target as HTMLElement).closest<HTMLElement>("[data-section-index]");
+            const sectionIndex = sectionEl ? Number(sectionEl.dataset.sectionIndex) : undefined;
+            if (blockId) {
+              event.preventDefault();
+              const block = blockById(blockId);
+              if (block) addBlock(block, sectionIndex);
+              return;
+            }
             const presetId = event.dataTransfer.getData(PRESET_DRAG_TYPE);
             if (!presetId) return;
             event.preventDefault();
+            if (presetId.startsWith("mine:")) {
+              const mine = myPresets.find((p) => `mine:${p.id}` === presetId);
+              if (mine) addMyPresetSection(mine, sectionIndex);
+              return;
+            }
             const preset = presetById(presetId);
-            if (preset) addPresetSection(preset);
+            if (preset) addPresetSection(preset, sectionIndex);
           }}
         >
           <Styled.Canvas>{portfolioView}</Styled.Canvas>
