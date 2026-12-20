@@ -74,3 +74,9 @@
   feed). Dentro do modal: texto completo, reações e comentários
   abertos e funcionais. Mobile em tela cheia. `GET /posts/{id}` traz
   `reactedByMe` e `myReactionType` como o feed.
+- Nome, @username e avatar de uma pessoa são sempre clicáveis para o
+  portfólio dela (`/:username`): autor do post, quem reagiu, autores
+  de comentários/respostas, ator da notificação, resultados da busca,
+  criadores para conhecer e card do próprio perfil. O clique na pessoa
+  não dispara a abertura do card/modal pai e funciona por teclado com
+  foco visível (componente compartilhado `ProfileLink`).
