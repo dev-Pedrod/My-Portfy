@@ -4,6 +4,7 @@ import com.myportfy.identity.infrastructure.security.JWTAuthenticationFilter;
 import com.myportfy.identity.infrastructure.security.JWTAuthorizationFilter;
 import com.myportfy.identity.application.JwtUtil;
 import com.myportfy.identity.application.RefreshTokenService;
+import com.myportfy.identity.application.TokenVersionRegistry;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.shared.infrastructure.config.AppProperties;
 import org.springframework.context.annotation.Bean;
@@ -37,17 +38,20 @@ public class SecurityConfig {
     private final UserService userService;
     private final JwtUtil jwtUtil;
     private final RefreshTokenService refreshTokens;
+    private final TokenVersionRegistry tokenVersions;
     private final String allowedOrigin;
 
     public SecurityConfig(Environment environment,
                           @Lazy UserService userService, // circular dependency
                           JwtUtil jwtUtil,
                           RefreshTokenService refreshTokens,
+                          TokenVersionRegistry tokenVersions,
                           AppProperties appProperties) {
         this.environment = environment;
         this.userService = userService;
         this.jwtUtil = jwtUtil;
         this.refreshTokens = refreshTokens;
+        this.tokenVersions = tokenVersions;
         this.allowedOrigin = appProperties.frontBaseUrl();
     }
 
@@ -128,9 +132,9 @@ public class SecurityConfig {
                     }
                     auth.anyRequest().authenticated();
                 })
-                .addFilterBefore(new JWTAuthorizationFilter(jwtUtil, userService),
+                .addFilterBefore(new JWTAuthorizationFilter(jwtUtil, userService, tokenVersions),
                         UsernamePasswordAuthenticationFilter.class)
-                .addFilter(new JWTAuthenticationFilter(authenticationManager, jwtUtil, refreshTokens, userService));
+                .addFilter(new JWTAuthenticationFilter(authenticationManager, jwtUtil, refreshTokens, userService, tokenVersions));
 
         if (testProfile) {
             // O console do H2 usa frames.

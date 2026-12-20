@@ -1,6 +1,7 @@
 package com.myportfy.identity.infrastructure.security;
 import com.myportfy.identity.application.JwtUtil;
 import com.myportfy.identity.application.RefreshTokenService;
+import com.myportfy.identity.application.TokenVersionRegistry;
 import com.myportfy.identity.domain.User;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.shared.api.ControllerExceptionHandler;
@@ -50,13 +51,16 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     private final AuthenticationManager authenticationManager;
     private final RefreshTokenService refreshTokens;
     private final UserService userService;
+    private final TokenVersionRegistry tokenVersions;
 
     public JWTAuthenticationFilter(AuthenticationManager authenticationManager, JwtUtil jwtUtil,
-                                   RefreshTokenService refreshTokens, UserService userService) {
+                                   RefreshTokenService refreshTokens, UserService userService,
+                                   TokenVersionRegistry tokenVersions) {
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
         this.refreshTokens = refreshTokens;
         this.userService = userService;
+        this.tokenVersions = tokenVersions;
     }
 
     @Override
@@ -82,6 +86,7 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     protected void successfulAuthentication(HttpServletRequest req, HttpServletResponse res, FilterChain chain,
                                             Authentication auth) throws IOException, ServletException {
         UserPrincipal principal = (UserPrincipal) auth.getPrincipal();
+        tokenVersions.recordCurrent(principal.getId(), principal.getTokenVersion());
         String token = jwtUtil.generateToken(principal);
         Long id = principal.getId();
 

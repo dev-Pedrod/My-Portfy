@@ -65,8 +65,10 @@ public class UserService implements org.springframework.security.core.userdetail
     private final CurrentUserProvider currentUser;
     private final DistributedCache cache;
     private final RefreshTokenService refreshTokens;
+    private final TokenVersionRegistry tokenVersions;
 
-    public UserService(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, ImageStorageService imageStorageService, ApplicationEventPublisher eventPublisher, CurrentUserProvider currentUser, DistributedCache cache, RefreshTokenService refreshTokens) {
+    public UserService(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, ImageStorageService imageStorageService, ApplicationEventPublisher eventPublisher, CurrentUserProvider currentUser, DistributedCache cache, RefreshTokenService refreshTokens, TokenVersionRegistry tokenVersions) {
+        this.tokenVersions = tokenVersions;
         this.refreshTokens = refreshTokens;
         this.cache = cache;
         this.currentUser = currentUser;
@@ -247,10 +249,13 @@ public class UserService implements org.springframework.security.core.userdetail
     public void updatePassword(PasswordDto passwordUpdate) {
         User user = findById(currentUser.id());
         user.setPassword(bCryptPasswordEncoder.encode(passwordUpdate.getPassword()));
+        user.setTokenVersion(user.getTokenVersion() + 1);
         user.setUpdatedAt(now());
         log.info("Updating user password for user: {}", user.getUsername());
         userRepository.saveAndFlush(user);
         refreshTokens.revokeAllForUser(user.getId());
+        // Access JWT ja emitido com a versao anterior deixa de valer.
+        tokenVersions.recordCurrent(user.getId(), user.getTokenVersion());
     }
 
     @Transactional(propagation = REQUIRED)
@@ -290,11 +295,14 @@ public class UserService implements org.springframework.security.core.userdetail
                     "A nova senha deve ser diferente da senha atual.");
         }
         user.setPassword(bCryptPasswordEncoder.encode(object.getNewPassword()));
+        user.setTokenVersion(user.getTokenVersion() + 1);
         user.setUpdatedAt(now());
         log.info("Password changed by user: {}", user.getUsername());
         userRepository.saveAndFlush(user);
         // Troca de senha derruba as sessoes (refresh) existentes.
         refreshTokens.revokeAllForUser(user.getId());
+        // Access JWT ja emitido com a versao anterior deixa de valer.
+        tokenVersions.bump(user.getId(), user.getTokenVersion());
     }
 
     public void enableUser(Long id) {
@@ -305,6 +313,7 @@ public class UserService implements org.springframework.security.core.userdetail
     @Transactional(propagation = REQUIRED)
     public void resetPassword(PasswordDto passwordUpdate, User user) {
         user.setPassword(bCryptPasswordEncoder.encode(passwordUpdate.getPassword()));
+        user.setTokenVersion(user.getTokenVersion() + 1);
         if (!user.getIsEmailEnabled()) {
             enableUser(user.getId());
         }
@@ -312,6 +321,8 @@ public class UserService implements org.springframework.security.core.userdetail
         log.info("Reset password for user: {}", user.getUsername());
         userRepository.saveAndFlush(user);
         refreshTokens.revokeAllForUser(user.getId());
+        // Access JWT ja emitido com a versao anterior deixa de valer.
+        tokenVersions.bump(user.getId(), user.getTokenVersion());
     }
 
     @Transactional(propagation = REQUIRED)
@@ -369,6 +380,6 @@ public class UserService implements org.springframework.security.core.userdetail
             log.error("Username not found: {}", identifier);
             throw new UsernameNotFoundException("Username não encontrado: " + identifier);
         }
-        return new UserPrincipal(user.getId(), user.getUsername(), user.getPassword(), user.getRoles());
+        return new UserPrincipal(user.getId(), user.getUsername(), user.getPassword(), user.getRoles(), user.getTokenVersion());
     }
 }

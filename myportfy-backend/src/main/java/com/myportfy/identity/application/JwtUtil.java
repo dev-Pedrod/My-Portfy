@@ -85,6 +85,7 @@ public class JwtUtil {
                 .claim("uid", principal.getId())
                 .claim("roles", principal.getRoles().stream()
                         .map(Role::name).sorted().toList())
+                .claim("tv", principal.getTokenVersion())
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expiration))
                 .signWith(signingKey, Jwts.SIG.HS512)
@@ -113,8 +114,10 @@ public class JwtUtil {
             Set<Role> parsed = roleNames.stream()
                     .map(name -> Role.valueOf(String.valueOf(name)))
                     .collect(Collectors.toSet());
+            Object tv = claims.get("tv");
+            long tokenVersion = tv instanceof Number n ? n.longValue() : 0L;
             return new UserPrincipal(((Number) uid).longValue(),
-                    claims.getSubject(), parsed);
+                    claims.getSubject(), null, parsed, tokenVersion);
         } catch (IllegalArgumentException e) {
             return null;
         }

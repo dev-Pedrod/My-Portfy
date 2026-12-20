@@ -22,7 +22,10 @@
   preservando a rota de retorno.
 - Logout idempotente: `POST /auth/logout` sempre 204, limpa os
   cookies e revoga a família do refresh. Troca/reset de senha revoga
-  todas as sessões do usuário.
+  todas as sessões do usuário e incrementa `token_version`: access
+  JWT já emitido (claim `tv` antiga) deixa de autenticar na hora,
+  sem esperar os 15 min. Refresh tem teto absoluto da família
+  (90 dias).
 - Cadastro retorna `emailConfirmationSent`: `true` só se o envio não
   falhou **e** o provedor entrega a qualquer destinatário. Falha de
   e-mail nunca derruba o cadastro nem é prometida na UI.
