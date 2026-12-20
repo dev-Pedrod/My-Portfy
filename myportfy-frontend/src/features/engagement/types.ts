@@ -4,9 +4,10 @@ export type { CursorPage } from "../../shared/types/cursor-page";
 
 export type ReactionType = "LIGHTNING" | "LIKE" | "CLAP" | "IDEA";
 
+/** Curtir (coração) primeiro: é a reação padrão do clique direto. */
 export const REACTION_OPTIONS: Array<{ type: ReactionType; label: string }> = [
-  { type: "LIGHTNING", label: "Impulsionar" },
   { type: "LIKE", label: "Curtir" },
+  { type: "LIGHTNING", label: "Impulsionar" },
   { type: "CLAP", label: "Aplaudir" },
   { type: "IDEA", label: "Ideia" },
 ];
