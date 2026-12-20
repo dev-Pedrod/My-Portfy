@@ -21,6 +21,7 @@ import {
   FaArrowUp,
   FaBolt,
   FaCamera,
+  FaCopy,
   FaCropAlt,
   FaCheck,
   FaComment,
@@ -29,6 +30,7 @@ import {
   FaGripVertical,
   FaPencilAlt,
   FaPlus,
+  FaRedoAlt,
   FaSave,
   FaShareAlt,
   FaTimes,
@@ -73,6 +75,11 @@ import { imageSrcSet } from "../../../../shared/lib/image-variants";
 // Editor de foto (recorte/formas/remover fundo) só entra no bundle
 // quando aberto: quem só visita o portfólio não baixa esse código.
 const PhotoEditor = lazy(() => import("../../components/PhotoEditor"));
+// Biblioteca de seções prontas sob demanda: só o editor baixa, e só
+// quando a aba Biblioteca é aberta.
+const SectionLibrary = lazy(
+  () => import("../../components/SectionLibrary"),
+);
 import type {
   Portfolio,
   PortfolioItem,
@@ -104,6 +111,15 @@ import {
   socialNetwork,
 } from "../../social";
 import { InlineEditableText } from "../../components/InlineEditableText";
+import {
+  MAX_SECTIONS,
+  PRESET_DRAG_TYPE,
+  duplicateSection,
+  insertSectionAt,
+  moveSectionTo,
+  presetById,
+  type SectionPreset,
+} from "../../library";
 import * as Styled from "./styles";
 
 type GenericTemplateProps = {
@@ -215,6 +231,15 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     height: number;
   } | null>(null);
   const initializedFor = useRef<string | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [dropIndex, setDropIndex] = useState<number | null>(null);
+  const dragSectionIndex = useRef<number | null>(null);
+  // Histórico de desfazer/refazer do editor (snapshots do portfólio).
+  const portfolioRef = useRef<Portfolio | null>(null);
+  const historyPast = useRef<Portfolio[]>([]);
+  const historyFuture = useRef<Portfolio[]>([]);
+  const lastHistoryAt = useRef(0);
+  const [historyVersion, setHistoryVersion] = useState(0);
 
   const myQuery = useMyPortfolio(editable);
   const publicQuery = usePublicPortfolio(editable ? "" : (username ?? ""));
@@ -236,6 +261,9 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     if (initializedFor.current === key) return;
     initializedFor.current = key;
     savedSnapshot.current = data;
+    historyPast.current = [];
+    historyFuture.current = [];
+    setHistoryVersion((version) => version + 1);
     if (editable) {
       const { owner, draft, base, dirty: draftDirty } =
         usePortfolioDraftStore.getState();
@@ -271,7 +299,83 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     }
   }, [portfolio]);
 
-  const update = (patch: Partial<Portfolio>) => {
+  useEffect(() => {
+    portfolioRef.current = portfolio;
+  }, [portfolio]);
+
+  const applyHistoryState = (next: Portfolio) => {
+    setPortfolio(next);
+    const isDirty =
+      JSON.stringify(next) !== JSON.stringify(savedSnapshot.current);
+    setDirty(isDirty);
+    if (editable) {
+      if (isDirty) {
+        usePortfolioDraftStore
+          .getState()
+          .setDraft(next.username, next, true, savedSnapshot.current);
+      } else {
+        usePortfolioDraftStore.getState().clearDraft();
+      }
+    }
+    setHistoryVersion((version) => version + 1);
+  };
+
+  const undo = useCallback(() => {
+    const current = portfolioRef.current;
+    const previous = historyPast.current.pop();
+    if (!current || !previous) return;
+    historyFuture.current.push(current);
+    applyHistoryState(previous);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editable]);
+
+  const redo = useCallback(() => {
+    const current = portfolioRef.current;
+    const next = historyFuture.current.pop();
+    if (!current || !next) return;
+    historyPast.current.push(current);
+    applyHistoryState(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editable]);
+
+  useEffect(() => {
+    if (!editable) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      // Dentro de campo de texto, Ctrl+Z é do campo, não do editor.
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const key = event.key.toLowerCase();
+      if (key === "z" && !event.shiftKey) {
+        event.preventDefault();
+        undo();
+      } else if (key === "y" || (key === "z" && event.shiftKey)) {
+        event.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editable, undo, redo]);
+
+  const update = (patch: Partial<Portfolio>, forceHistory = false) => {
+    // Registra o estado anterior para desfazer, agrupando digitação
+    // contínua num passo só (janela de 800 ms).
+    const previous = portfolioRef.current;
+    const now = Date.now();
+    if (editable && previous && (forceHistory || now - lastHistoryAt.current > 800)) {
+      historyPast.current = [...historyPast.current.slice(-49), previous];
+      historyFuture.current = [];
+      lastHistoryAt.current = now;
+      setHistoryVersion((version) => version + 1);
+    }
     setPortfolio((current) => {
       if (!current) return current;
       const next = { ...current, ...patch };
@@ -285,17 +389,23 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     setDirty(true);
   };
 
-  const updateSections = (sections: PortfolioSection[]) =>
-    update({
-      sections: sections.map((section, index) => ({
-        ...section,
-        sortOrder: index,
-        items: section.items.map((item, itemIndex) => ({
-          ...item,
-          sortOrder: itemIndex,
+  const updateSections = (
+    sections: PortfolioSection[],
+    structural = false,
+  ) =>
+    update(
+      {
+        sections: sections.map((section, index) => ({
+          ...section,
+          sortOrder: index,
+          items: section.items.map((item, itemIndex) => ({
+            ...item,
+            sortOrder: itemIndex,
+          })),
         })),
-      })),
-    });
+      },
+      structural,
+    );
 
   const patchSection = (index: number, patch: Partial<PortfolioSection>) => {
     if (!portfolio) return;
@@ -326,7 +436,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     if (target < 0 || target >= portfolio.sections.length) return;
     const sections = [...portfolio.sections];
     [sections[index], sections[target]] = [sections[target], sections[index]];
-    updateSections(sections);
+    updateSections(sections, true);
   };
 
   const addSection = () => {
@@ -342,7 +452,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         sortOrder: portfolio.sections.length,
         items: [],
       },
-    ]);
+    ], true);
   };
 
   const addPostsSection = () => {
@@ -362,7 +472,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     const sections = [...portfolio.sections];
     if (contactIndex >= 0) sections.splice(contactIndex, 0, section);
     else sections.push(section);
-    updateSections(sections);
+    updateSections(sections, true);
   };
 
   const toggleFeaturedPost = (
@@ -401,7 +511,90 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
 
   const removeSection = (index: number) => {
     if (!portfolio) return;
-    updateSections(portfolio.sections.filter((_, i) => i !== index));
+    updateSections(
+      portfolio.sections.filter((_, i) => i !== index),
+      true,
+    );
+  };
+
+  /** Motivo para um preset da biblioteca estar indisponível. */
+  const presetDisabledReason = (preset: SectionPreset): string | null => {
+    if (!portfolio) return null;
+    if (portfolio.sections.length >= MAX_SECTIONS) {
+      return `Limite de ${MAX_SECTIONS} seções atingido.`;
+    }
+    if (
+      preset.uniqueType &&
+      portfolio.sections.some((section) => section.type === preset.uniqueType)
+    ) {
+      return "Já existe no seu portfólio.";
+    }
+    return null;
+  };
+
+  /**
+   * Adiciona seção pronta da biblioteca. Sem posição (clique), entra
+   * antes do contato, como as publicações; arrastando, na posição
+   * soltada. O conteúdo de exemplo já nasce editável inline.
+   */
+  const addPresetSection = (preset: SectionPreset, atIndex?: number) => {
+    if (!portfolio || presetDisabledReason(preset)) return;
+    const contactIndex = portfolio.sections.findIndex(
+      (section) => section.type === "CONTACT",
+    );
+    const index =
+      atIndex ?? (contactIndex >= 0 ? contactIndex : portfolio.sections.length);
+    updateSections(
+      insertSectionAt(portfolio.sections, preset.build(), index),
+      true,
+    );
+    showToast(`Seção "${preset.name}" adicionada. Clique nela para editar.`, true);
+  };
+
+  const duplicateSectionAt = (index: number) => {
+    if (!portfolio) return;
+    if (portfolio.sections.length >= MAX_SECTIONS) {
+      showToast(`Limite de ${MAX_SECTIONS} seções atingido.`, false);
+      return;
+    }
+    updateSections(
+      insertSectionAt(
+        portfolio.sections,
+        duplicateSection(portfolio.sections[index]),
+        index + 1,
+      ),
+      true,
+    );
+  };
+
+  /** Soltar sobre a lista de seções: preset novo ou reordenar arrastando. */
+  const handleSectionDrop = (targetIndex: number) => (event: ReactDragEvent) => {
+    event.preventDefault();
+    setDropIndex(null);
+    if (!portfolio) return;
+    const presetId = event.dataTransfer.getData(PRESET_DRAG_TYPE);
+    if (presetId) {
+      const preset = presetById(presetId);
+      if (preset) addPresetSection(preset, targetIndex);
+      return;
+    }
+    const from = dragSectionIndex.current;
+    dragSectionIndex.current = null;
+    if (from !== null && from !== targetIndex) {
+      updateSections(moveSectionTo(portfolio.sections, from, targetIndex), true);
+    }
+  };
+
+  const handleSectionDragOver = (index: number) => (event: ReactDragEvent) => {
+    if (
+      event.dataTransfer.types.includes(PRESET_DRAG_TYPE) ||
+      dragSectionIndex.current !== null
+    ) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect =
+        dragSectionIndex.current !== null ? "move" : "copy";
+      setDropIndex(index);
+    }
   };
 
   const scrollToAnchor = (anchorId: string) => {
@@ -687,6 +880,9 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       });
       setPortfolio(saved);
       savedSnapshot.current = saved;
+      historyPast.current = [];
+      historyFuture.current = [];
+      setHistoryVersion((version) => version + 1);
       setDirty(false);
       usePortfolioDraftStore.getState().clearDraft();
       showToast("Portfólio salvo com sucesso!", true);
@@ -717,6 +913,9 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     if (!saved) return;
     setPortfolio(saved);
     setDirty(false);
+    historyPast.current = [];
+    historyFuture.current = [];
+    setHistoryVersion((version) => version + 1);
     setEditingItem(null);
     usePortfolioDraftStore.getState().clearDraft();
     showToast("Alterações descartadas.", true);
@@ -1940,13 +2139,31 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         <Styled.ToolbarActions>
           <Styled.ToolbarButton
             type="button"
+            aria-label="Desfazer"
+            title="Desfazer (Ctrl+Z)"
+            disabled={historyVersion >= 0 && historyPast.current.length === 0}
+            onClick={undo}
+          >
+            <FaUndoAlt aria-hidden="true" /> <span className="toolbar-label">Desfazer</span>
+          </Styled.ToolbarButton>
+          <Styled.ToolbarButton
+            type="button"
+            aria-label="Refazer"
+            title="Refazer (Ctrl+Y)"
+            disabled={historyFuture.current.length === 0}
+            onClick={redo}
+          >
+            <FaRedoAlt aria-hidden="true" /> <span className="toolbar-label">Refazer</span>
+          </Styled.ToolbarButton>
+          <Styled.ToolbarButton
+            type="button"
             aria-pressed={preview}
             onClick={() => setPreview((value) => !value)}
           >
-            <FaEye aria-hidden="true" /> {preview ? "Editar" : "Pré-visualizar"}
+            <FaEye aria-hidden="true" /> <span className="toolbar-label">{preview ? "Editar" : "Pré-visualizar"}</span>
           </Styled.ToolbarButton>
           <Styled.ToolbarButton type="button" onClick={share}>
-            <FaShareAlt aria-hidden="true" /> Compartilhar
+            <FaShareAlt aria-hidden="true" /> <span className="toolbar-label">Compartilhar</span>
           </Styled.ToolbarButton>
           <Styled.ToolbarButton
             type="button"
@@ -1962,9 +2179,33 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       <Styled.EditorBody $preview={preview}>
         {!preview && (
           <Styled.SectionsPanel aria-label="Seções do portfólio">
-            <h2>
-              Seções <FaPlus aria-hidden="true" />
-            </h2>
+            <Styled.PanelTabs role="tablist" aria-label="Editor de seções">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!libraryOpen}
+                onClick={() => setLibraryOpen(false)}
+              >
+                Seções
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={libraryOpen}
+                onClick={() => setLibraryOpen(true)}
+              >
+                <FaPlus aria-hidden="true" /> Biblioteca
+              </button>
+            </Styled.PanelTabs>
+            {libraryOpen ? (
+              <Suspense fallback={<p>Carregando biblioteca...</p>}>
+                <SectionLibrary
+                  onAdd={(preset) => addPresetSection(preset)}
+                  disabledReason={presetDisabledReason}
+                />
+              </Suspense>
+            ) : (
+              <>
             <Styled.SectionList>
               {portfolio.sections.map((section, index) => {
                 const key = sectionKey(section, index);
@@ -1977,7 +2218,28 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                     key={key}
                     $active={activeKey === key}
                     $hidden={!section.visible}
+                    $dropTarget={dropIndex === index}
+                    onDragOver={handleSectionDragOver(index)}
+                    onDragLeave={() => setDropIndex(null)}
+                    onDrop={handleSectionDrop(index)}
                   >
+                    <span
+                      className="section-grip"
+                      draggable
+                      aria-hidden="true"
+                      title="Arraste para reordenar"
+                      onDragStart={(event) => {
+                        dragSectionIndex.current = index;
+                        event.dataTransfer.effectAllowed = "move";
+                        event.dataTransfer.setData("text/plain", label);
+                      }}
+                      onDragEnd={() => {
+                        dragSectionIndex.current = null;
+                        setDropIndex(null);
+                      }}
+                    >
+                      <FaGripVertical aria-hidden="true" />
+                    </span>
                     <button
                       type="button"
                       className="section-name"
@@ -2016,10 +2278,21 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                       >
                         {section.visible ? <FaEye /> : <FaEyeSlash />}
                       </button>
-                      {(section.type === "CUSTOM" || section.type === "POSTS") && (
+                      {section.type !== "HERO" && section.type !== "POSTS" && (
+                        <button
+                          type="button"
+                          aria-label={`Duplicar seção ${label}`}
+                          title="Duplicar seção"
+                          onClick={() => duplicateSectionAt(index)}
+                        >
+                          <FaCopy aria-hidden="true" />
+                        </button>
+                      )}
+                      {section.type !== "HERO" && (
                         <button
                           type="button"
                           aria-label={`Remover seção ${label}`}
+                          title="Remover seção (dá para desfazer)"
                           onClick={() => removeSection(index)}
                         >
                           <FaTrashAlt aria-hidden="true" />
@@ -2038,10 +2311,32 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 <FaPlus aria-hidden="true" /> Adicionar publicações
               </Styled.AddSectionButton>
             )}
+            <Styled.AddSectionButton
+              type="button"
+              onClick={() => setLibraryOpen(true)}
+            >
+              <FaPlus aria-hidden="true" /> Seções prontas da biblioteca
+            </Styled.AddSectionButton>
+              </>
+            )}
           </Styled.SectionsPanel>
         )}
 
-        <Styled.CanvasWrap>
+        <Styled.CanvasWrap
+          onDragOver={(event) => {
+            if (event.dataTransfer.types.includes(PRESET_DRAG_TYPE)) {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "copy";
+            }
+          }}
+          onDrop={(event) => {
+            const presetId = event.dataTransfer.getData(PRESET_DRAG_TYPE);
+            if (!presetId) return;
+            event.preventDefault();
+            const preset = presetById(presetId);
+            if (preset) addPresetSection(preset);
+          }}
+        >
           <Styled.Canvas>{portfolioView}</Styled.Canvas>
         </Styled.CanvasWrap>
 

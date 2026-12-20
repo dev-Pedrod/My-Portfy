@@ -249,6 +249,61 @@ describe("GenericTemplate (editor)", () => {
     expect(skills.itemLayout).toBe("cards");
   });
 
+  it("biblioteca: adiciona seção pronta, duplica e desfaz/refaz", { timeout: 20000 }, async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ToastProvider>
+        <GenericTemplate editable />
+      </ToastProvider>,
+      "/editor",
+    );
+    expect(await screen.findByText("Maria Silva")).toBeInTheDocument();
+
+    // Abre a biblioteca (carregada sob demanda) e adiciona depoimentos.
+    await user.click(screen.getByRole("tab", { name: /biblioteca/i }));
+    await user.click(
+      await screen.findByRole(
+        "button",
+        { name: "Adicionar seção Depoimentos" },
+        { timeout: 10000 },
+      ),
+    );
+    expect(
+      await screen.findByText("O que dizem sobre meu trabalho"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Alterações pendentes")).toBeInTheDocument();
+
+    // Desfazer remove a seção adicionada; refazer traz de volta.
+    await user.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(
+      screen.queryByText("O que dizem sobre meu trabalho"),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Refazer" }));
+    expect(
+      await screen.findByText("O que dizem sobre meu trabalho"),
+    ).toBeInTheDocument();
+
+    // Volta para a lista, duplica a seção de projetos e salva: as duas
+    // cópias vão no payload, a nova sem id.
+    await user.click(screen.getByRole("tab", { name: "Seções" }));
+    await user.click(
+      screen.getAllByRole("button", { name: "Duplicar seção Projetos" })[0],
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
+    await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
+    const savedSections = mockedSave.mock.calls[0][0].sections;
+    const projects = savedSections.filter(
+      (section) => section.type === "PROJECTS",
+    );
+    expect(projects).toHaveLength(3);
+    expect(projects.some((section) => section.id === null)).toBe(true);
+    expect(
+      savedSections.some(
+        (section) => section.title === "O que dizem sobre meu trabalho",
+      ),
+    ).toBe(true);
+  });
+
 });
 
 describe("GenericTemplate (público)", () => {
@@ -1226,4 +1281,5 @@ describe("GenericTemplate (formas da foto e foto do card #113/#120)", () => {
       "https://cdn.exemplo.com/card.webp",
     );
   });
+
 });
