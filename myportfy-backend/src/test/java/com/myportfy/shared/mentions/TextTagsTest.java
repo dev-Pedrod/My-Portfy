@@ -17,6 +17,13 @@ class TextTagsTest {
     }
 
     @Test
+    void tetoDeMencoesECorpoGrandeSemTravar() {
+        StringBuilder b=new StringBuilder();
+        for(int i=0;i<500;i++) b.append("@user").append(i).append(' ');
+        b.append("#".repeat(100000));
+        assertEquals(10, TextTags.mentions(b.toString()).size());
+    }
+    @Test
     void normalizaCategoriaSemAcentoECaixa() {
         assertEquals(TextTags.normalize("Tecnologia"),
                 TextTags.normalize("tecnologia"));
