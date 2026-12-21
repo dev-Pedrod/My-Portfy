@@ -33,11 +33,16 @@
   `POST /auth/resend-confirmation` (204; 409 `EMAIL_ALREADY_CONFIRMED`
   se já confirmado) e visível no `/profile`.
 - Troca de senha confere a atual (401 se errada, 422 se inválida).
-- Endpoints públicos que disparam e-mail (`forgot-password`,
-  `send-reactivate-user`) têm teto por e-mail+IP (3/h) e por IP
-  (10/h), resposta uniforme exista ou não a conta, e reativação só
-  envia para conta desativada existente. Reenvio de confirmação:
-  3/h por usuário (429 acima).
+- Endpoints públicos que disparam e-mail (`POST
+  /auth/forgot-password`, `POST /emails/send-reactivate-user`) têm
+  teto por e-mail+IP (3/h) e por IP (10/h), resposta uniforme
+  exista ou não a conta, e reativação só envia para conta
+  desativada existente. Reenvio de confirmação: 3/h por usuário
+  (429 acima). Envio de e-mail nunca é `GET` (mutação em GET é
+  acionável cross-site com `SameSite=Lax`): troca de senha é
+  `POST /emails/send-password-change`, exige e-mail confirmado e
+  tem teto de 3/h por usuário (429 + `Retry-After` acima), sem
+  consumir cota antes da checagem de confirmação.
 - Rate limit geral em memória (Bucket4j + Caffeine com teto de
   chaves, sem custo de Redis por requisição; vale por instância),
   aplicado antes do hash de senha, com 429 `TOO_MANY_REQUESTS` +

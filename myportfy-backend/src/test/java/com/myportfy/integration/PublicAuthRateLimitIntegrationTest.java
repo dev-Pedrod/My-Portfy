@@ -57,10 +57,10 @@ class PublicAuthRateLimitIntegrationTest extends IntegrationTestSupport {
 
         // Conta ativa (nao desativada) e conta inexistente: resposta
         // uniforme, nenhum e-mail (sem relay para qualquer endereco).
-        mockMvc.perform(get("/emails/send-reactivate-user")
+        mockMvc.perform(post("/emails/send-reactivate-user")
                         .param("email", "rate-reactivate@example.com"))
                 .andExpect(status().isOk());
-        mockMvc.perform(get("/emails/send-reactivate-user")
+        mockMvc.perform(post("/emails/send-reactivate-user")
                         .param("email", "ninguem-reactivate@example.com"))
                 .andExpect(status().isOk());
         verify(emailService, never()).sendEmailReactivateUser(any());
