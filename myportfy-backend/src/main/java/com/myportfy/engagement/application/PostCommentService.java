@@ -16,6 +16,7 @@ import com.myportfy.engagement.infrastructure.PostCommentRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository.CommentRow;
 import com.myportfy.identity.api.CurrentUserProvider;
+import com.myportfy.media.application.ImageMetadataStripper;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.shared.application.ContentQuotaProperties;
@@ -224,8 +225,11 @@ public class PostCommentService {
   PostComment fresh=comments.findById(commentId).orElseThrow();
   return new CommentReactionResponse(commentId,fresh.getReactionCount(),false,type);
  }
- public String uploadImage(MultipartFile file){
+ public String uploadImage(Long postId,MultipartFile file){
   confirmedUser.require();
+  // Post inexistente: 404 antes de ler/processar os bytes e de tocar
+  // no storage, para upload órfão não consumir banda nem cota.
+  if(!posts.existsById(postId)) throw InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada...");
   if(file==null||file.isEmpty()) throw InteractionException.unprocessable("COMMENT_IMAGE_INVALID","Nenhuma imagem enviada.");
   if(file.getSize()>5L*1024*1024) throw InteractionException.unprocessable("COMMENT_IMAGE_INVALID","A imagem deve ter no máximo 5MB.");
   String contentType=file.getContentType()==null?"":file.getContentType().toLowerCase();
@@ -235,8 +239,10 @@ public class PostCommentService {
    byte[] bytes=file.getBytes();
    if(!magicMatches(bytes,contentType))
     throw InteractionException.unprocessable("COMMENT_IMAGE_INVALID","Arquivo não é uma imagem válida.");
-   // Bytes crus: GIF animado não passa por conversão/compressão no back.
-   return imageStorage.uploadFile(new ByteArrayInputStream(bytes),
+   // Bytes crus sem EXIF/XMP (GIF animado não passa por conversão no
+   // back e não carrega EXIF).
+   byte[] clean=ImageMetadataStripper.strip(bytes,contentType);
+   return imageStorage.uploadFile(new ByteArrayInputStream(clean),
     "COMMENT-"+UUID.randomUUID(),contentType).toString();
   }catch(InteractionException e){throw e;}
   catch(Exception e){throw InteractionException.unprocessable("COMMENT_IMAGE_INVALID","Não foi possível enviar a imagem.");}

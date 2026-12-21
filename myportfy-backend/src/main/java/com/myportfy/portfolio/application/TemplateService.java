@@ -135,8 +135,9 @@ public class TemplateService {
 
     /**
      * Upload da foto do portfólio: valida igual ao upload de imagem dos
-     * posts (PNG/JPG/WebP, máx. 5MB, magic bytes) e sobe os bytes crus
-     * pelo provedor plug-and-play, preservando a transparência de PNG
+     * posts (PNG/JPG/WebP, máx. 5MB, magic bytes), remove EXIF/XMP/texto
+     * embutido na validação e sobe os bytes pelo provedor plug-and-play,
+     * preservando a transparência de PNG
      * recortado. Retorna só a URL: quem persiste no portfólio é o PUT
      * /templates/me, então abandonar o editor não troca a foto pública.
      */

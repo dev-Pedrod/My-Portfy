@@ -60,8 +60,10 @@
   sensíveis avaliadas antes dos limites genéricos, com ou sem JWT,
   para autenticação não trocar o teto estrito pelo de escrita); leitura
   anônima 120/min por IP; escrita anônima 30/min por IP; escrita
-  autenticada 60/min por conta e criação de conteúdo
-  (post/comentário/reação) 20/min por conta. Refresh segue com
+  autenticada 60/min por conta, criação de conteúdo
+  (post/comentário/reação) 20/min por conta e upload de imagem
+  (comentário, post, foto do portfólio/perfil e logo, bucket único
+  por conta) 10/min por conta. Refresh segue com
   30/min por IP. Senha de login acima de 72 caracteres (teto do
   BCrypt; cadastro aceita até 32) é 401 genérico sem hash.
 - IP do cliente: a cadeia `X-Forwarded-For` só é aceita descartando

@@ -145,7 +145,7 @@ class EdgeProxyFilterTest {
         // chave do rate limit.
         ClientIpResolver resolver = new ClientIpResolver(
                 new RateLimitProperties(2, 10_000, 5, 20, 5, 20,
-                        120, 30, 60, 20, 4));
+                        120, 30, 60, 20, 10, 4));
         MockHttpServletRequest request =
                 new MockHttpServletRequest("POST", "/login");
         request.addHeader(EdgeProxyFilter.SIGNATURE_HEADER,

@@ -42,7 +42,8 @@ public class ImageUtils {
     /**
      * Valida o upload antes de qualquer processamento: presença, tamanho,
      * content-type, extensão e magic bytes precisam concordar entre si.
-     * Retorna os bytes do arquivo para reuso na decodificação.
+     * Retorna os bytes já sem metadados EXIF/XMP/texto embutido, para
+     * reuso na decodificação ou envio direto ao storage.
      */
     public static byte[] validateImageUpload(MultipartFile uploadedFile) {
         if (uploadedFile == null || uploadedFile.isEmpty()) {
@@ -75,7 +76,10 @@ public class ImageUtils {
             throw new FileException("O conteúdo do arquivo não corresponde ao formato de imagem informado.");
         }
         assertPixelLimit(bytes, expectedContentType);
-        return bytes;
+        // Sem EXIF/XMP/texto embutido para o storage (GPS, câmera):
+        // foto do portfólio, logo raster e as entradas reencodadas de
+        // post/perfil passam por aqui.
+        return ImageMetadataStripper.strip(bytes, expectedContentType);
     }
 
     /** Arquivo de logo já validado (e, no SVG, sanitizado). */
