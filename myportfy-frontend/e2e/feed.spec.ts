@@ -60,7 +60,9 @@ test.describe("feed e publicações", () => {
     await expect(page.getByText("Publicação removida").first()).toBeVisible();
   });
 
-  test("reagir, comentar, responder em thread e mencionar", async ({ page }) => {
+  // @smoke: registrar reacao ja quebrou em producao sem a rede de
+  // regressao pegar (jornada fora do smoke de PR); nao rebaixar.
+  test("reagir, comentar, responder em thread e mencionar @smoke", async ({ page }) => {
     const author = await createConfirmedUser("dono");
     const visitor = await createConfirmedUser("visitante");
     const id = await createPostViaApi(author, {
@@ -72,8 +74,26 @@ test.describe("feed e publicações", () => {
     const dialog = await openPost(page, id);
 
     const react = dialog.getByRole("button", { name: /reagir à publicação/i });
+    // Espera a resposta da API: aria-pressed sozinho e otimista e
+    // nao prova que a reacao registrou no servidor.
+    const registered = page.waitForResponse(
+      (response) =>
+        response.url().includes(`/posts/${id}/reactions/me`) &&
+        response.request().method() === "PUT",
+    );
     await react.click();
+    expect((await registered).status()).toBe(200);
     await expect(react).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText(/não foi possível registrar a reação/i)).toHaveCount(0);
+
+    // Persiste apos recarregar: reacao vem do servidor, nao do
+    // estado otimista da tela.
+    await page.reload();
+    const reopened = page.getByRole("dialog", { name: /publicação/i });
+    await expect(reopened).toBeVisible();
+    await expect(
+      reopened.getByRole("button", { name: /remover reação/i }),
+    ).toHaveAttribute("aria-pressed", "true");
 
     const commentText = `Comentário de ${visitor.username} para @${author.username}`;
     await dialog.getByLabel(/novo comentário/i).fill(commentText);
