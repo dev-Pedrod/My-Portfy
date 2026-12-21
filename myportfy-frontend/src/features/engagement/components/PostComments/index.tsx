@@ -35,6 +35,8 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
   const [sort, setSort] = useState<CommentSort>("recent");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [replyImageFile, setReplyImageFile] = useState<File | null>(null);
+  const [replyImagePreview, setReplyImagePreview] = useState<string | null>(null);
   const [expandedThreads, setExpandedThreads] = useState<Set<number>>(new Set());
   const sectionRef = useRef<HTMLElement | null>(null);
 
@@ -62,12 +64,58 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
     },
     [imagePreview],
   );
+  useEffect(
+    () => () => {
+      if (replyImagePreview) URL.revokeObjectURL(replyImagePreview);
+    },
+    [replyImagePreview],
+  );
 
   const attachImage = (file: File | null) => {
     setImageFile(file);
     setImagePreview(file ? URL.createObjectURL(file) : null);
   };
-  const removeAttachment = () => attachImage(null);
+  const attachReplyImage = (file: File | null) => {
+    setReplyImageFile(file);
+    setReplyImagePreview(file ? URL.createObjectURL(file) : null);
+  };
+
+  /** Mesmo controle de anexo do comentário principal, na resposta. */
+  const attachmentControl = (
+    label: string,
+    file: File | null,
+    preview: string | null,
+    attach: (file: File | null) => void,
+  ) => (
+    <>
+      <Styled.FileLabel>
+        <FcAddImage aria-hidden="true" size={24} />
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          aria-label={label}
+          onClick={(event) => {
+            event.currentTarget.value = "";
+          }}
+          onChange={(event) => attach(event.target.files?.[0] ?? null)}
+        />
+      </Styled.FileLabel>
+      {file && preview && (
+        <Styled.AttachmentPreview>
+          <img src={preview} alt="Pré-visualização do anexo" />
+          <Styled.RemoveAttachment
+            type="button"
+            aria-label="Remover imagem anexada"
+            title="Remover imagem"
+            onClick={() => attach(null)}
+          >
+            <IoClose aria-hidden="true" size={18} />
+          </Styled.RemoveAttachment>
+          <span>{file.name}</span>
+        </Styled.AttachmentPreview>
+      )}
+    </>
+  );
 
   const fail = (actionError: unknown, fallback: string) => {
     const apiMessage = getApiErrorMessage(actionError, fallback);
@@ -101,7 +149,9 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
   };
 
   const submit = async (content: string, parentId: number | null) => {
-    if ((!content.trim() && !imageFile) || busy || !user) return;
+    const file = parentId ? replyImageFile : imageFile;
+    const preview = parentId ? replyImagePreview : imagePreview;
+    if ((!content.trim() && !file) || busy || !user) return;
     const parent = parentId
       ? comments.flatMap(function find(item: PostComment): PostComment[] {
           return [item, ...item.replies.flatMap(find)];
@@ -121,13 +171,14 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
         content: content.trim(),
         parentId,
         parent,
-        imageFile,
-        imagePreview,
+        imageFile: file,
+        imagePreview: preview,
         author: user,
         tempId,
       });
       scrollToComment(created.id);
-      attachImage(null);
+      if (parentId) attachReplyImage(null);
+      else attachImage(null);
     } catch (actionError) {
       onCountChange?.(-1);
       if (parentId) {
@@ -340,7 +391,16 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
                 providers={{ categories: [] }}
                 onValueChange={setReplyDraft}
               />
-              <Styled.Primary type="submit" disabled={busy || !replyDraft.trim()}>
+              {attachmentControl(
+                "Anexar imagem ou GIF à resposta",
+                replyImageFile,
+                replyImagePreview,
+                attachReplyImage,
+              )}
+              <Styled.Primary
+                type="submit"
+                disabled={busy || (!replyDraft.trim() && !replyImageFile)}
+              >
                 Responder
               </Styled.Primary>
             </Styled.Form>
@@ -407,33 +467,11 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
             providers={{ categories: [] }}
             onValueChange={setDraft}
           />
-          <Styled.FileLabel>
-            <FcAddImage aria-hidden="true" size={24} />
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              aria-label="Anexar imagem ou GIF ao comentário"
-              onClick={(event) => {
-                event.currentTarget.value = "";
-              }}
-              onChange={(event) =>
-                attachImage(event.target.files?.[0] ?? null)
-              }
-            />
-          </Styled.FileLabel>
-          {imageFile && imagePreview && (
-            <Styled.AttachmentPreview>
-              <img src={imagePreview} alt="Pré-visualização do anexo" />
-              <Styled.RemoveAttachment
-                type="button"
-                aria-label="Remover imagem anexada"
-                title="Remover imagem"
-                onClick={removeAttachment}
-              >
-                <IoClose aria-hidden="true" size={18} />
-              </Styled.RemoveAttachment>
-              <span>{imageFile.name}</span>
-            </Styled.AttachmentPreview>
+          {attachmentControl(
+            "Anexar imagem ou GIF ao comentário",
+            imageFile,
+            imagePreview,
+            attachImage,
           )}
           <Styled.Primary
             type="submit"

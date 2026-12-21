@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type AuthState } from "../../../auth/store";
 import { ToastProvider } from "../../../../shared/ui/toast";
-import { createComment, getComments } from "../../api/interactions";
+import { createComment, getComments, uploadCommentImage } from "../../api/interactions";
 import type { PostComment } from "../../types";
 import { renderWithProviders, seedAuth } from "../../../../test/render";
 import { PostComments } from ".";
@@ -162,6 +162,32 @@ describe("PostComments thread e envio imediato", () => {
       expect(document.querySelector("[data-comment-id]")).toBeNull(),
     );
     expect(screen.getByLabelText("Novo comentário")).toHaveValue("vai falhar");
+  });
+
+  it("responde com imagem na thread pelo mesmo anexo", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getComments).mockResolvedValue({
+      items: [comment({})],
+      nextCursor: null,
+    });
+    vi.mocked(uploadCommentImage).mockResolvedValue("https://cdn.example.com/resposta.jpg");
+    vi.mocked(createComment).mockResolvedValue(
+      comment({ id: 11, parentId: 10, depth: 1, content: "com imagem",
+        imageUrl: "https://cdn.example.com/resposta.jpg" }),
+    );
+    renderComments();
+    await screen.findByText("pai");
+    await user.click(screen.getByRole("button", { name: "Responder" }));
+    const input = screen.getByLabelText("Anexar imagem ou GIF à resposta");
+    await user.upload(input, new File([new Uint8Array(10)], "resposta.jpg", { type: "image/jpeg" }));
+    expect(screen.getByAltText("Pré-visualização do anexo")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Responder comentário"), "com imagem");
+    await user.click(screen.getAllByRole("button", { name: "Responder" }).at(-1)!);
+    await waitFor(() =>
+      expect(createComment).toHaveBeenCalledWith(
+        3, "com imagem", 10, "https://cdn.example.com/resposta.jpg"),
+    );
+    expect(await screen.findByAltText("Imagem do comentário")).toBeInTheDocument();
   });
 
   it("exibe tempo do comentário e ícones dos tipos de reação presentes", async () => {
