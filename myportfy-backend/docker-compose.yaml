@@ -35,7 +35,6 @@ services:
       GMAIL_TOKEN: ${GMAIL_TOKEN:-}
       AWS_KEY_ID: ${AWS_KEY_ID:-}
       AWS_SECRET_KEY: ${AWS_SECRET_KEY:-}
-      BASE_URL: ${BASE_URL:-http://localhost:8080}
       FRONT_BASE_URL: ${FRONT_BASE_URL:-http://localhost:5173}
       S3_URL: ${S3_URL:-}
       S3_BUCKET: ${S3_BUCKET:-}

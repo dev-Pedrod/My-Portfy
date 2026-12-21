@@ -69,9 +69,15 @@
   padrão 2 = proxy `/api` da Netlify + balanceador do Render);
   variar o trecho inventado pelo cliente não escapa do limite,
   entrada inválida invalida o header e IPv6 é agrupado por /64.
-  Acesso direto ao Render, pulando a Netlify, encurta a cadeia e
-  pode deslocar a resolução — limitação conhecida enquanto a
-  origem não é restringida no Render.
+  Acesso direto ao Render, pulando a Netlify, encurtaria a cadeia:
+  com `EDGE_PROXY_SECRET` configurado, o backend rejeita tráfego
+  sem a assinatura de borda da Netlify (`x-nf-sign`, signed proxy;
+  `403 EDGE_PROXY_REQUIRED`), exceto o health check. Sem o
+  segredo, a validação fica desligada (rollout seguro). Ativação
+  em `docs/edge-proxy.md`.
+- Links de confirmação/reativação de e-mail vão pelo domínio
+  público do front (`FRONT_BASE_URL` + `/api/users/...`), nunca
+  pela URL direta da origem no Render.
 - Bulkhead de hashes: no máximo `RATE_LIMIT_HASH_PERMITS` (padrão
   4) BCrypt simultâneos entre login, cadastro e troca/reset de
   senha; excedente recebe 503 `SERVICE_BUSY` + `Retry-After` na

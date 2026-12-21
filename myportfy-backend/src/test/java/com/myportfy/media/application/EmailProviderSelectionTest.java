@@ -1,6 +1,8 @@
 package com.myportfy.media.application;
 import com.myportfy.identity.application.ConfirmationTokenService;
 import com.myportfy.identity.application.UserService;
+import com.myportfy.identity.domain.User;
+import org.mockito.ArgumentCaptor;
 
 import com.myportfy.shared.infrastructure.config.AppProperties;
 import com.myportfy.media.domain.Email;
@@ -53,7 +55,7 @@ class EmailProviderSelectionTest {
                 mock(UserService.class),
                 mock(ConfirmationTokenService.class),
                 List.of(providers),
-                new AppProperties("http://localhost:8080", "http://localhost:3000"),
+                new AppProperties("https://dev-myportfy.netlify.app"),
                 new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
                 io.micrometer.tracing.Tracer.NOOP);
     }
@@ -186,5 +188,37 @@ class EmailProviderSelectionTest {
         assertEquals("user@example.com", delivered.get().to());
         assertTrue(service.canDeliverToAnyRecipient());
         verify(brevo, never()).send(any());
+    }
+
+    /**
+     * Links de confirmacao/reativacao vao pelo dominio publico do
+     * front (/api/... atras do proxy da Netlify), nunca pela URL
+     * direta da origem no Render: expo-la convida acesso fora da
+     * borda, onde o X-Forwarded-For do rate limit e forjavel.
+     */
+    @Test
+    void linksDeConfirmacaoEReativacaoUsamDominioDoFront() throws Exception {
+        when(smtp.isConfigured()).thenReturn(true);
+        User user = mock(User.class);
+        when(user.getEmail()).thenReturn("user@example.com");
+        when(user.getUsername()).thenReturn("alguem");
+
+        EmailService service = service(smtp);
+        service.sendAccountConfirmation(user);
+        service.sendEmailReactivateUser("user@example.com");
+
+        ArgumentCaptor<EmailMessage> sent =
+                ArgumentCaptor.forClass(EmailMessage.class);
+        verify(smtp, org.mockito.Mockito.times(2)).send(sent.capture());
+        String confirmHtml = sent.getAllValues().get(0).html();
+        String reactivateHtml = sent.getAllValues().get(1).html();
+        assertTrue(confirmHtml.contains(
+                "https://dev-myportfy.netlify.app/api/users/confirm-account?token="),
+                confirmHtml);
+        assertTrue(reactivateHtml.contains(
+                "https://dev-myportfy.netlify.app/api/users/reactivate-user?token="),
+                reactivateHtml);
+        assertFalse(confirmHtml.contains("onrender.com"));
+        assertFalse(reactivateHtml.contains("onrender.com"));
     }
 }

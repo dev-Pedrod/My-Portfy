@@ -61,7 +61,7 @@ docker compose up --build
 
 The API starts on `http://localhost:8080` and PostgreSQL on `localhost:5432`.
 Optional environment variables: `EMAIL`/`GMAIL_TOKEN` (Google SMTP app
-password), `BASE_URL`, `FRONT_BASE_URL` (CORS origin, default
+password), `FRONT_BASE_URL` (CORS origin and email-link base, default
 `http://localhost:5173`) and `COOKIE_SECURE` (`true` behind HTTPS).
 Image upload uses Cloudinary when `CLOUDINARY_CLOUD_NAME`,
 `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` are set (preferred,
