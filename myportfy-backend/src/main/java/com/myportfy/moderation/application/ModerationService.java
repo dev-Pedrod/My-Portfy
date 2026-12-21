@@ -128,6 +128,18 @@ public class ModerationService {
         }
         moderation.reportCaseId(reportId).ifPresent(caseId -> {
             if (moderation.openReportsInCase(caseId) == 0) {
+                // Caso auto-ocultado sem denúncia aberta não pode
+                // ficar oculto para sempre: restaura e notifica.
+                moderation.caseById(caseId, now)
+                        .filter(ModerationCaseDto::targetHidden)
+                        .ifPresent(current -> {
+                            moderation.unhideTarget(
+                                    current.targetType(),
+                                    current.targetId());
+                            moderation.clearAutoHidden(caseId);
+                            notifier.notifyAuthor(current, false);
+                            evictFeed();
+                        });
                 moderation.closeCaseWithdrawn(caseId, now);
             }
         });
@@ -135,6 +147,16 @@ public class ModerationService {
 
     @Transactional(readOnly = true)
     public ModerationCasePage queue(String cursorRaw, Integer sizeRaw) {
+        return queue(cursorRaw, sizeRaw, false);
+    }
+
+    /**
+     * Fila de revisão ou, com {@code resolvedHidden}, casos já
+     * resolvidos cujo alvo continua oculto (restauráveis).
+     */
+    @Transactional(readOnly = true)
+    public ModerationCasePage queue(String cursorRaw, Integer sizeRaw,
+                                    boolean resolvedHidden) {
         requireAdmin();
         int size = sizeRaw == null ? 20 : Math.max(1, Math.min(sizeRaw, 50));
         QueueCursor cursor = QueueCursor.decode(cursorRaw);
@@ -143,7 +165,7 @@ public class ModerationService {
                 cursor == null ? Double.MAX_VALUE : cursor.score(),
                 cursor == null ? Instant.EPOCH : cursor.first(),
                 cursor == null ? Long.MAX_VALUE : cursor.id(),
-                size + 1, now);
+                size + 1, now, resolvedHidden);
         boolean hasNext = rows.size() > size;
         List<ModerationCaseDto> items = hasNext
                 ? rows.subList(0, size) : rows;
@@ -158,17 +180,30 @@ public class ModerationService {
         return moderation.caseLog(caseId);
     }
 
-    /** Descartar: fecha sem ação e a confiança dos denunciantes cai. */
+    /**
+     * Descartar: fecha sem ação e a confiança dos denunciantes cai.
+     * Se o alvo estava auto-ocultado, descartar restaura o conteúdo
+     * e notifica o autor (nunca oculto para sempre).
+     */
     @Transactional
     public ModerationCaseDto dismiss(long caseId, String reason) {
         long adminId = requireAdmin();
         ModerationCaseDto current = openCase(caseId);
         Instant now = Instant.now();
+        if (current.targetHidden()) {
+            moderation.unhideTarget(
+                    current.targetType(), current.targetId());
+            moderation.clearAutoHidden(caseId);
+        }
         moderation.resolveCase(caseId, "DISMISSED", "DISMISSED",
                 "DISMISSED", adminId, now);
         moderation.log(caseId, adminId, "DISMISS", sanitize(reason),
                 current.scoreComponents(), now);
         learnTrust(caseId, false, now);
+        if (current.targetHidden()) {
+            notifier.notifyAuthor(current, false);
+            evictFeed();
+        }
         return moderation.caseById(caseId, now).orElseThrow();
     }
 
@@ -206,11 +241,26 @@ public class ModerationService {
         return moderation.caseById(caseId, now).orElseThrow();
     }
 
-    /** Restaurar conteúdo ocultado e fechar o caso como descartado. */
+    /**
+     * Restaurar conteúdo ocultado e fechar o caso como descartado.
+     * Também vale para caso já resolvido (ex.: ocultação manual
+     * ACTIONED) cujo alvo continua oculto: é o caminho de volta de
+     * uma ocultação por engano, exposto na consulta de resolvidos
+     * ocultos. Resolvido sem alvo oculto continua 409.
+     */
     @Transactional
     public ModerationCaseDto restore(long caseId, String reason) {
         long adminId = requireAdmin();
-        ModerationCaseDto current = openCase(caseId);
+        ModerationCaseDto current = moderation
+                .caseById(caseId, Instant.now())
+                .orElseThrow(() -> InteractionException.notFound(
+                        "CASE_NOT_FOUND", "Caso não encontrado."));
+        boolean open = "OPEN".equals(current.status())
+                || "UNDER_REVIEW".equals(current.status());
+        if (!open && !current.targetHidden()) {
+            throw new InteractionException(HttpStatus.CONFLICT,
+                    "CASE_ALREADY_RESOLVED", "Este caso já foi resolvido.");
+        }
         Instant now = Instant.now();
         moderation.unhideTarget(current.targetType(), current.targetId());
         moderation.clearAutoHidden(caseId);

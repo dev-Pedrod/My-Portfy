@@ -25,6 +25,15 @@ export const Subtitle = styled.p`
   `}
 `;
 
+export const SectionTitle = styled.h2`
+  ${({ theme }) => css`
+    font-family: ${theme.font.family.heading};
+    font-size: 2rem;
+    color: ${theme.colors.navy};
+    margin: 3.2rem 0 0.8rem;
+  `}
+`;
+
 export const List = styled.div`
   display: flex;
   flex-direction: column;

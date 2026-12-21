@@ -46,7 +46,14 @@
   mais comum, componentes, SLA por faixa (extremo ou score ≥ 50: 4h;
   ≥ 25: 24h; ≥ 10: 72h; senão 7 dias) e ações descartar, ocultar,
   remover (post some; comentário soft-delete), restaurar e histórico.
-  Caso resolvido não aceita outra ação (409).
+  Caso resolvido não aceita outra ação (409), exceto restaurar alvo
+  que continua oculto: `GET /moderation/cases?hidden=true` expõe os
+  resolvidos ocultos (seção "Ocultos aguardando restauração" na tela)
+  e `restore` neles desoculta, registra log e notifica o autor, para
+  ocultação manual por engano ter caminho de volta. Descartar caso
+  auto-ocultado (ou a retirada de todas as denúncias dele) também
+  desoculta e notifica: conteúdo nunca fica oculto para sempre sem
+  decisão humana de manter oculto.
 - Ocultação automática só em caso extremo, com todas as condições
   juntas: motivo grave (severidade ≥ 4), score acima do limiar
   configurável (`MODERATION_AUTO_HIDE_SCORE`, padrão 20 na escala do
