@@ -63,7 +63,7 @@ class RefreshTokenIntegrationTest extends IntegrationTestSupport {
         Cookie rotated = result.getResponse().getCookie(JwtUtil.REFRESH_COOKIE_NAME);
         Cookie access = result.getResponse().getCookie(JwtUtil.COOKIE_NAME);
         assertThat(rotated.getValue()).isNotEqualTo(login.refreshCookie().getValue());
-        mockMvc.perform(get("/users").cookie(access)).andExpect(status().isOk());
+        mockMvc.perform(get("/users/me").cookie(access)).andExpect(status().isOk());
     }
 
     @Test

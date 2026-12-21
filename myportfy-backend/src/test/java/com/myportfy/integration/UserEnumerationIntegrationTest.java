@@ -32,8 +32,10 @@ class UserEnumerationIntegrationTest extends IntegrationTestSupport {
         seedUsers(1);
         LoginResult login = registerConfirmAndLogin("comum", "comum@example.com");
 
+        // O path /users continua existindo para o POST de cadastro,
+        // então a listagem removida responde 405, não 404.
         mockMvc.perform(get("/users").cookie(login.cookie()))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isMethodNotAllowed());
 
         String body = mockMvc.perform(get("/users/by-email/alvo00@example.com")
                         .cookie(login.cookie()))
