@@ -20,9 +20,13 @@ export async function reportContent(data: {
   return response.data;
 }
 
-export async function getModerationQueue(cursor?: string) {
+export async function getModerationQueue(cursor?: string, hidden = false) {
   const response = await api.get<ModerationCasePage>("/moderation/cases", {
-    params: { size: 20, ...(cursor ? { cursor } : {}) },
+    params: {
+      size: 20,
+      ...(cursor ? { cursor } : {}),
+      ...(hidden ? { hidden: true } : {}),
+    },
   });
   return response.data;
 }

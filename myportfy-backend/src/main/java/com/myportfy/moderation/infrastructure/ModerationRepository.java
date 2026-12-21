@@ -265,17 +265,23 @@ public class ModerationRepository {
                 .executeUpdate();
     }
 
-    /** Fila agrupada por risco, keyset (risk_score, first, id). */
+    /**
+     * Fila agrupada por risco, keyset (risk_score, first, id). Com
+     * {@code resolvedHidden}, lista casos resolvidos cujo alvo
+     * continua oculto (restauráveis), na mesma projeção.
+     */
     public List<ModerationCaseDto> queue(double cursorScore,
                                          Instant cursorFirst, long cursorId,
-                                         int limit, Instant now) {
+                                         int limit, Instant now,
+                                         boolean resolvedHidden) {
         String sql = "select mc.id, mc.target_type, mc.target_id,"
                 + " mc.target_author_id, au.username, mc.status,"
                 + " mc.risk_score, mc.score_components,"
                 + " mc.distinct_reporters,"
                 + " (select r.reason from content_report r"
                 + " where r.case_id = mc.id"
-                + " and r.status in ('OPEN', 'UNDER_REVIEW')"
+                + (resolvedHidden ? ""
+                        : " and r.status in ('OPEN', 'UNDER_REVIEW')")
                 + " group by r.reason order by count(*) desc, r.reason"
                 + " limit 1),"
                 + " (select r.snapshot from content_report r"
@@ -292,7 +298,18 @@ public class ModerationRepository {
                 + " end"
                 + " from moderation_case mc"
                 + " left join _user au on au.id = mc.target_author_id"
-                + " where mc.status in ('OPEN', 'UNDER_REVIEW')"
+                + (resolvedHidden
+                        ? " where mc.status in ('ACTIONED', 'DISMISSED')"
+                                + " and ((mc.target_type = 'POST'"
+                                + " and exists (select 1 from _post p"
+                                + " where p.id = mc.target_id"
+                                + " and p.hidden_at is not null))"
+                                + " or (mc.target_type = 'COMMENT'"
+                                + " and exists (select 1"
+                                + " from post_comments c"
+                                + " where c.id = mc.target_id"
+                                + " and c.hidden_at is not null)))"
+                        : " where mc.status in ('OPEN', 'UNDER_REVIEW')")
                 + " and (mc.risk_score < :cursorScore"
                 + " or (mc.risk_score = :cursorScore"
                 + " and (mc.first_reported_at > :cursorFirst"

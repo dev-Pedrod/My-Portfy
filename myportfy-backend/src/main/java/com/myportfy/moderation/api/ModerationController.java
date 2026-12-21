@@ -51,10 +51,13 @@ public class ModerationController {
     @GetMapping("/moderation/cases")
     public ResponseEntity<ModerationCasePage> queue(
             @RequestParam(name = "cursor", required = false) String cursor,
-            @RequestParam(name = "size", required = false) Integer size) {
+            @RequestParam(name = "size", required = false) Integer size,
+            @RequestParam(name = "hidden", required = false)
+            Boolean hidden) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noCache().cachePrivate())
-                .body(moderation.queue(cursor, size));
+                .body(moderation.queue(
+                        cursor, size, Boolean.TRUE.equals(hidden)));
     }
 
     @GetMapping("/moderation/cases/{id}/log")

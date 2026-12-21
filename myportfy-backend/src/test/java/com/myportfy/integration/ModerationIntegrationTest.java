@@ -427,6 +427,121 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk());
     }
 
+    private void simulateAutoHide(long caseId) {
+        entityManager.createNativeQuery(
+                        "update _post set hidden_at = :when where id = :id")
+                .setParameter("when", Instant.now())
+                .setParameter("id", postId)
+                .executeUpdate();
+        entityManager.createNativeQuery(
+                        "update moderation_case set auto_hidden_at = :when"
+                                + " where id = :id")
+                .setParameter("when", Instant.now())
+                .setParameter("id", caseId)
+                .executeUpdate();
+        entityManager.flush();
+        entityManager.clear();
+    }
+
+    private JsonNode hiddenQueue() throws Exception {
+        MvcResult result = mockMvc.perform(
+                        get("/moderation/cases").param("hidden", "true")
+                                .cookie(admin.cookie()))
+                .andExpect(status().isOk()).andReturn();
+        return json.readTree(result.getResponse().getContentAsString());
+    }
+
+    /** #295: descartar caso auto-ocultado desoculta e notifica. */
+    @Test
+    void descartarAutoOcultadoRestauraConteudo() throws Exception {
+        reportOk(reporter, "POST", postId, "VIOLENCE");
+        long caseId = onlyCaseId();
+        simulateAutoHide(caseId);
+        mockMvc.perform(get("/posts/" + postId))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(post("/moderation/cases/" + caseId + "/dismiss")
+                        .cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DISMISSED"))
+                .andExpect(jsonPath("$.targetHidden").value(false));
+
+        mockMvc.perform(get("/posts/" + postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hidden").value(false));
+        assertThat(hiddenQueue().get("items").size()).isZero();
+        // Autor notificado da restauração, sem denunciante.
+        mockMvc.perform(get("/notifications").cookie(author.cookie()))
+                .andExpect(content().string(containsString("MODERATION")))
+                .andExpect(content().string(
+                        not(containsString("modreporter"))));
+        // Manutenção depois não restaura de novo nem quebra.
+        assertThat(moderationService.runMaintenance(
+                Instant.now().plusSeconds(25 * 3600))).isZero();
+    }
+
+    /** #295: retirada da denúncia também restaura o auto-ocultado. */
+    @Test
+    void retirarDenunciaAutoOcultadaRestauraConteudo() throws Exception {
+        long reportId = reportOk(reporter, "POST", postId, "VIOLENCE");
+        simulateAutoHide(onlyCaseId());
+        mockMvc.perform(delete("/reports/" + reportId)
+                        .cookie(reporter.cookie()))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/posts/" + postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hidden").value(false));
+        assertThat(hiddenQueue().get("items").size()).isZero();
+    }
+
+    /** #295: hide manual tem caminho de volta pelo caso resolvido. */
+    @Test
+    void restaurarAposHideManualPeloCasoResolvido() throws Exception {
+        reportOk(reporter, "POST", postId, "VIOLENCE");
+        long caseId = onlyCaseId();
+        mockMvc.perform(post("/moderation/cases/" + caseId + "/hide")
+                        .cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIONED"))
+                .andExpect(jsonPath("$.targetHidden").value(true));
+        mockMvc.perform(get("/posts/" + postId))
+                .andExpect(status().isNotFound());
+
+        // Fora da fila de revisão, mas exposto como oculto restaurável.
+        assertThat(queue().get("items").size()).isZero();
+        JsonNode hiddenItems = hiddenQueue().get("items");
+        assertThat(hiddenItems.size()).isEqualTo(1);
+        assertThat(hiddenItems.get(0).get("id").asLong()).isEqualTo(caseId);
+        assertThat(hiddenItems.get(0).get("targetHidden").asBoolean())
+                .isTrue();
+        assertThat(hiddenItems.get(0).get("mostCommonReason").asText())
+                .isEqualTo("VIOLENCE");
+        // Consulta de ocultos também é só admin.
+        mockMvc.perform(get("/moderation/cases").param("hidden", "true")
+                        .cookie(reporter.cookie()))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/moderation/cases/" + caseId + "/restore")
+                        .cookie(admin.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"ocultado por engano\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.targetHidden").value(false));
+
+        mockMvc.perform(get("/posts/" + postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hidden").value(false));
+        assertThat(hiddenQueue().get("items").size()).isZero();
+        mockMvc.perform(get("/moderation/cases/" + caseId + "/log")
+                        .cookie(admin.cookie()))
+                .andExpect(content().string(containsString("HIDE")))
+                .andExpect(content().string(containsString("RESTORE")));
+        // Restaurar de novo, já visível e resolvido: 409.
+        mockMvc.perform(post("/moderation/cases/" + caseId + "/restore")
+                        .cookie(admin.cookie()))
+                .andExpect(status().isConflict());
+    }
+
     @Test
     void brigadingDeContasNovasNaoOcultaNemEmSombra() throws Exception {
         // Muitas contas novas denunciando grave: confiança teto 0.2 e

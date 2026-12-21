@@ -78,11 +78,20 @@ export const ModerationPage = () => {
     retry: false,
   });
 
+  // Casos resolvidos com alvo ainda oculto: caminho de restauração
+  // de uma ocultação manual/auto por engano.
+  const hiddenCases = useQuery({
+    queryKey: ["moderation-hidden"],
+    queryFn: () => getModerationQueue(undefined, true),
+    retry: false,
+  });
+
   const action = useMutation({
     mutationFn: (data: { caseId: number; action: ModerationAction }) =>
       moderationAction(data.caseId, data.action),
     onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: ["moderation-queue"] });
+      void queryClient.invalidateQueries({ queryKey: ["moderation-hidden"] });
       void queryClient.invalidateQueries({ queryKey: ["feed"] });
       showToast(
         variables.action === "dismiss"
@@ -105,7 +114,7 @@ export const ModerationPage = () => {
 
   const cases = queue.data?.pages.flatMap((page) => page.items) ?? [];
 
-  const renderCase = (item: ModerationCase) => (
+  const renderCase = (item: ModerationCase, resolvedHidden = false) => (
     <Styled.CaseCard key={item.id} aria-label={`Caso ${item.id}`}>
       <Styled.CaseHeader>
         <Styled.Risk>Risco {item.riskScore.toFixed(1)}</Styled.Risk>
@@ -133,13 +142,17 @@ export const ModerationPage = () => {
         </Styled.Components>
       )}
       <Styled.Actions>
-        <Styled.ActionButton
-          type="button"
-          disabled={action.isPending}
-          onClick={() => action.mutate({ caseId: item.id, action: "dismiss" })}
-        >
-          Descartar
-        </Styled.ActionButton>
+        {!resolvedHidden && (
+          <Styled.ActionButton
+            type="button"
+            disabled={action.isPending}
+            onClick={() =>
+              action.mutate({ caseId: item.id, action: "dismiss" })
+            }
+          >
+            Descartar
+          </Styled.ActionButton>
+        )}
         {item.targetHidden ? (
           <Styled.ActionButton
             type="button"
@@ -159,14 +172,18 @@ export const ModerationPage = () => {
             Ocultar
           </Styled.ActionButton>
         )}
-        <Styled.ActionButton
-          type="button"
-          $danger
-          disabled={action.isPending}
-          onClick={() => action.mutate({ caseId: item.id, action: "remove" })}
-        >
-          Remover
-        </Styled.ActionButton>
+        {!resolvedHidden && (
+          <Styled.ActionButton
+            type="button"
+            $danger
+            disabled={action.isPending}
+            onClick={() =>
+              action.mutate({ caseId: item.id, action: "remove" })
+            }
+          >
+            Remover
+          </Styled.ActionButton>
+        )}
         <Styled.ActionButton
           type="button"
           aria-expanded={openLog === item.id}
@@ -199,7 +216,7 @@ export const ModerationPage = () => {
         <Styled.Message>Nenhum caso aguardando revisão.</Styled.Message>
       ) : (
         <Styled.List aria-label="Fila de moderação">
-          {cases.map(renderCase)}
+          {cases.map((item) => renderCase(item))}
           {queue.hasNextPage && (
             <Styled.ActionButton
               type="button"
@@ -211,6 +228,24 @@ export const ModerationPage = () => {
           )}
         </Styled.List>
       )}
+      {!queue.isError &&
+        hiddenCases.data &&
+        hiddenCases.data.items.length > 0 && (
+          <>
+            <Styled.SectionTitle>
+              Ocultos aguardando restauração
+            </Styled.SectionTitle>
+            <Styled.Subtitle>
+              Casos já resolvidos cujo conteúdo continua oculto.
+              Restaurar devolve o conteúdo e notifica o autor.
+            </Styled.Subtitle>
+            <Styled.List aria-label="Casos ocultos restauráveis">
+              {hiddenCases.data.items.map((item) =>
+                renderCase(item, true),
+              )}
+            </Styled.List>
+          </>
+        )}
     </Styled.Page>
   );
 };

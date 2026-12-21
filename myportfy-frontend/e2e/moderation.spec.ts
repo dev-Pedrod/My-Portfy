@@ -57,5 +57,11 @@ test.describe("denúncia e moderação", () => {
     await expect(page.getByText(/só para administradores/i)).toBeVisible({
       timeout: 20_000,
     });
+    // Seção de ocultos restauráveis também não vaza para não-admin.
+    await expect(
+      page.getByRole("heading", {
+        name: "Ocultos aguardando restauração",
+      }),
+    ).toHaveCount(0);
   });
 });
