@@ -82,8 +82,8 @@ class RegistrationEmailHonestyIntegrationTest extends IntegrationTestSupport {
 
         mockMvc.perform(get("/users/by-username/maria").cookie(login.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].username").value("maria"))
-                .andExpect(jsonPath("$[0].gender").value("FEMALE"))
-                .andExpect(jsonPath("$[0].profilePictureURL").doesNotExist());
+                .andExpect(jsonPath("$.content[0].username").value("maria"))
+                .andExpect(jsonPath("$.content[0].gender").value("FEMALE"))
+                .andExpect(jsonPath("$.content[0].profilePictureURL").doesNotExist());
     }
 }
