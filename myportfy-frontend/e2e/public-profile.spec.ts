@@ -43,14 +43,14 @@ test.describe("perfil público", () => {
     await expect(page.getByText(title)).toBeVisible({ timeout: 20_000 });
 
     // Seguir pelo perfil e reagir ao post geram interações do visitante.
-    await page
+    const profileHeader = page.getByLabel(`Perfil de ${author.fullName}`);
+    await profileHeader
       .getByRole("button", { name: new RegExp(`^Seguir ${author.fullName}`) })
-      .first()
       .click();
     await expect(
-      page.getByRole("button", {
+      profileHeader.getByRole("button", {
         name: new RegExp(`Deixar de seguir ${author.fullName}`),
-      }).first(),
+      }),
     ).toBeVisible({ timeout: 20_000 });
 
     await page.goto(`/u/${visitor.username}`);

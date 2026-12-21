@@ -46,10 +46,13 @@ test.describe("seguidores e feed Seguindo", () => {
     // Seguir pelo perfil público: botão vira Seguindo e o
     // contador de seguidores sobe.
     await page.goto(`/u/${author.username}`);
-    await page.getByRole("button", { name: /^Seguir / }).click();
+    const profileHeader = page.getByLabel(`Perfil de ${author.fullName}`);
+    await profileHeader.getByRole("button", { name: /^Seguir / }).click();
     await expect(
-      page.getByRole("button", { name: /^Deixar de seguir / }),
+      profileHeader.getByRole("button", { name: /^Deixar de seguir / }),
     ).toBeVisible();
+    // Seguir não se repete nos posts do perfil.
+    await expect(page.getByRole("button", { name: /^Seguir / })).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: /Ver seguidores, 1/ }),
     ).toBeVisible();
@@ -72,9 +75,10 @@ test.describe("seguidores e feed Seguindo", () => {
 
     // Deixar de seguir pelo perfil remove do feed Seguindo.
     await page.goto(`/u/${author.username}`);
-    await page.getByRole("button", { name: /^Deixar de seguir / }).click();
+    const headerAgain = page.getByLabel(`Perfil de ${author.fullName}`);
+    await headerAgain.getByRole("button", { name: /^Deixar de seguir / }).click();
     await expect(
-      page.getByRole("button", { name: /^Seguir / }),
+      headerAgain.getByRole("button", { name: /^Seguir / }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: /Ver seguidores, 0/ }),

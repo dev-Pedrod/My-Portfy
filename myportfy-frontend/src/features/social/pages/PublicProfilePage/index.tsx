@@ -171,14 +171,14 @@ export const PublicProfilePage = () => {
             <Styled.Counter
               type="button"
               onClick={() => setListKind("followers")}
-              aria-label={`Ver seguidores de ${displayName}`}
+              aria-label={`Ver seguidores de ${displayName}, ${data.followerCount}`}
             >
               <strong>{data.followerCount}</strong> seguidores
             </Styled.Counter>
             <Styled.Counter
               type="button"
               onClick={() => setListKind("following")}
-              aria-label={`Ver quem ${displayName} segue`}
+              aria-label={`Ver quem ${displayName} segue, ${data.followingCount}`}
             >
               <strong>{data.followingCount}</strong> seguindo
             </Styled.Counter>
@@ -240,6 +240,7 @@ export const PublicProfilePage = () => {
                   key={post.id}
                   props={post}
                   toggleUpdated={refreshProfile}
+                  hideAuthorFollow
                 />
               ))}
               {!showAllPosts && data.hasMorePosts && (

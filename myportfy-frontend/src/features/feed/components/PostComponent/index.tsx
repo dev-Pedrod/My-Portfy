@@ -37,9 +37,11 @@ type PostProps = {
   /** "detail" = dentro do modal: texto completo e comentários abertos. */
   variant?: "card" | "detail";
   highlightCommentId?: number;
+  /** Perfil público já tem Seguir no cabeçalho; não repetir no post. */
+  hideAuthorFollow?: boolean;
 };
 
-export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentId }: PostProps) => {
+export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentId, hideAuthorFollow = false }: PostProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const isDetail = variant === "detail";
@@ -349,7 +351,7 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
                 {props.updatedAt && " • Editado"}
               </Styled.Texts>
             </Styled.AuthorContentDiv>
-            {!isAuthor && props.author?.username && (
+            {!hideAuthorFollow && !isAuthor && props.author?.username && (
               <FollowButton
                 username={props.author.username}
                 followedByMe={props.author.followedByMe}
