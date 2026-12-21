@@ -5,7 +5,7 @@ import type { AppNotification } from "../types";
 export async function getNotifications(cursor?: string | null) {
   const response = await api.get<CursorPage<AppNotification>>(
     "/notifications",
-    { params: { limit: 20, ...(cursor ? { cursor } : {}) } },
+    { params: { limit: 5, ...(cursor ? { cursor } : {}) } },
   );
   return response.data;
 }

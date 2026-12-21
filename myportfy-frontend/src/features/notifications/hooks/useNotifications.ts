@@ -1,6 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 
 import { queryKeys } from "../../../shared/api/query-keys";
+import type { CursorPage } from "../../../shared/types/cursor-page";
 import {
   getNotifications,
   getUnreadCount,
@@ -10,6 +17,8 @@ import {
 import type { AppNotification } from "../types";
 
 const POLL_MS = 60_000;
+
+type ListData = InfiniteData<CursorPage<AppNotification>, string | undefined>;
 
 /**
  * Contador de não lidas com polling leve. O TanStack pausa o
@@ -26,17 +35,36 @@ export function useUnreadCount() {
   });
 }
 
-/** Lista do sino, buscada só quando o dropdown abre. */
+/**
+ * Lista do sino em páginas de 5 por cursor: a abertura busca só as
+ * 5 mais recentes e o scroll do dropdown pede as próximas. Fechar o
+ * dropdown descarta as páginas (ver NotificationBell), então reabrir
+ * volta às 5 mais recentes atualizadas.
+ */
 export function useNotificationList(enabled: boolean) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: queryKeys.notifications,
-    queryFn: () => getNotifications(),
+    queryFn: ({ pageParam }) => getNotifications(pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled,
     staleTime: 15_000,
   });
 }
 
-type ListData = { items: AppNotification[]; nextCursor: string | null };
+function mapItems(
+  data: ListData | undefined,
+  change: (item: AppNotification) => AppNotification,
+): ListData | undefined {
+  if (!data) return data;
+  return {
+    ...data,
+    pages: data.pages.map((page) => ({
+      ...page,
+      items: page.items.map(change),
+    })),
+  };
+}
 
 export function useMarkNotificationRead() {
   const queryClient = useQueryClient();
@@ -49,18 +77,13 @@ export function useMarkNotificationRead() {
       const previousCount = queryClient.getQueryData<number>(
         queryKeys.unreadCount,
       );
-      const wasUnread = previousList?.items.some(
-        (item) => item.id === id && !item.read,
+      const wasUnread = previousList?.pages.some((page) =>
+        page.items.some((item) => item.id === id && !item.read),
       );
       queryClient.setQueryData<ListData>(queryKeys.notifications, (data) =>
-        data
-          ? {
-              ...data,
-              items: data.items.map((item) =>
-                item.id === id ? { ...item, read: true } : item,
-              ),
-            }
-          : data,
+        mapItems(data, (item) =>
+          item.id === id ? { ...item, read: true } : item,
+        ),
       );
       if (wasUnread) {
         queryClient.setQueryData<number>(queryKeys.unreadCount, (count) =>
@@ -86,9 +109,7 @@ export function useMarkAllNotificationsRead() {
     mutationFn: () => markAllNotificationsRead(),
     onSuccess: () => {
       queryClient.setQueryData<ListData>(queryKeys.notifications, (data) =>
-        data
-          ? { ...data, items: data.items.map((item) => ({ ...item, read: true })) }
-          : data,
+        mapItems(data, (item) => ({ ...item, read: true })),
       );
       queryClient.setQueryData<number>(queryKeys.unreadCount, 0);
     },

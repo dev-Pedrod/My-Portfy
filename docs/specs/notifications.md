@@ -11,8 +11,13 @@
 - API: `GET /notifications` (cursor, recentes primeiro),
   `GET /notifications/unread-count`, `POST /notifications/{id}/read`,
   `POST /notifications/read-all`. Notificação de outro usuário é 404.
-- Front: sino com badge e dropdown na navbar, polling leve de 45s do
-  contador (pausado com aba oculta), clique em qualquer parte do item marca lida e leva a
+- Front: sino com badge e dropdown na navbar, polling leve de 60s do
+  contador (pausado com aba oculta). O dropdown abre com as 5
+  notificações mais recentes (`limit=5`, cursor opaco) e carrega as
+  próximas páginas ao rolar até perto do fim (sentinel com
+  IntersectionObserver, sem requisição concorrente nem item duplicado);
+  fechar descarta as páginas e reabrir volta às 5 mais recentes.
+  Clique em qualquer parte do item marca lida e leva a
   `/post/:id` (com `?comment=<id>` destacando e rolando até o
   comentário quando a notificação é de comentário/resposta/menção
   em comentário). Nome/avatar levam ao perfil.
