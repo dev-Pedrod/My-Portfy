@@ -176,11 +176,13 @@ a production deploy costs 15).
 Backend metrics (RED per route template, JVM, Hikari pool, Redis
 cache, external providers, business counters) are collected with
 Actuator + Micrometer and pushed over OTLP to Grafana Cloud every
-60s — only when `GRAFANA_CLOUD_OTLP_ENDPOINT`,
+60s, together with sampled traces (errors and slow requests always,
+10% baseline) and a structured JSON request log correlated by
+traceId — only when `GRAFANA_CLOUD_OTLP_ENDPOINT`,
 `GRAFANA_CLOUD_INSTANCE_ID` and `GRAFANA_CLOUD_API_TOKEN` are set.
-Without them the app runs exactly as before and nothing is exported;
-no metrics endpoint is exposed publicly. Dashboard JSON, alerts and
-the activation checklist live in
+Without them nothing is exported and tracing stays off; no metrics
+endpoint is exposed publicly. Dashboard JSON, alerts, the incident
+runbook and the activation checklist live in
 [docs/observability](docs/observability/README.md).
 
 ## Providers (plug-and-play)

@@ -1,14 +1,16 @@
-# Observabilidade do backend — Grafana Cloud (etapa 1)
+# Observabilidade do backend — Grafana Cloud (etapas 1 e 2)
 
-Métricas do Spring Boot no Grafana Cloud por **push OTLP** direto da
-aplicação (Actuator + Micrometer), sem hospedar Grafana/Prometheus/
-Loki próprios e sem coletor no Render. Logs/traces correlacionados
-são a etapa 2; métricas internas de Neon/Upstash/Render, a etapa 3.
+Métricas, traces e logs de request do Spring Boot no Grafana Cloud
+por **push OTLP** direto da aplicação (Actuator + Micrometer
+Tracing/OpenTelemetry), sem hospedar Grafana/Prometheus/Tempo/Loki
+próprios e sem coletor no Render. Métricas internas de
+Neon/Upstash/Render são a etapa 3.
 
 ```
-Spring Boot (Actuator + Micrometer) --OTLP push 60s--> Grafana Cloud (Prometheus gerenciado)
-                                                          |-> Dashboard My-Portfy — Backend
-                                                          |-> Alertas
+Spring Boot --OTLP métricas 60s--> Grafana Cloud (Prometheus) -> Dashboard + Alertas
+            --OTLP traces -------> Grafana Cloud (Tempo)
+            --OTLP logs request --> Grafana Cloud (Loki)
+Dashboard (pico de erro/latência) -> Tempo (trace) -> Loki (log pelo traceId)
 Render Metrics (CPU/memória do container) -. conferência manual .-> dashboard
 ```
 
@@ -28,8 +30,8 @@ funciona igual (plug-and-play, como e-mail/imagem). Para ligar:
 2. Na stack, abrir **Connections > OTLP** e copiar o endpoint de
    métricas (`https://otlp-gateway-<regiao>.grafana.net/otlp/v1/metrics`)
    e o **instance ID**.
-3. Criar um **access policy token** com escrita de métricas
-   (`metrics:write`).
+3. Criar um **access policy token** com escrita de métricas, traces
+   e logs (`metrics:write`, `traces:write`, `logs:write`).
 4. No Render (serviço `myportfy-api` > Environment), preencher —
    já declaradas no `render.yaml` com `sync: false`, sem valores:
    - `GRAFANA_CLOUD_OTLP_ENDPOINT`
@@ -37,7 +39,13 @@ funciona igual (plug-and-play, como e-mail/imagem). Para ligar:
    - `GRAFANA_CLOUD_API_TOKEN`
 5. Redeploy (ou aguardar o auto-deploy) e gerar tráfego real
    (feed, login, post, comentário, portfólio): requests, sucesso/
-   falha e latência aparecem em até ~2 min (push a cada 60s).
+   falha e latência aparecem em até ~2 min (push a cada 60s);
+   traces de erro/lentos e logs de request em segundos (batch de
+   5s). Os endpoints de traces/logs são derivados do de métricas
+   (`/v1/traces`, `/v1/logs` no mesmo gateway); só preencher
+   `GRAFANA_CLOUD_OTLP_TRACES_ENDPOINT` /
+   `GRAFANA_CLOUD_OTLP_LOGS_ENDPOINT` se a stack usar hosts
+   diferentes por sinal.
 6. Importar o dashboard: Grafana > Dashboards > New > Import >
    enviar [`dashboard-my-portfy-backend.json`](dashboard-my-portfy-backend.json)
    e escolher o Prometheus da stack.
@@ -50,9 +58,10 @@ funciona igual (plug-and-play, como e-mail/imagem). Para ligar:
 8. Após uma semana, conferir as séries ativas na stack e manter
    muito abaixo das 10 mil do free.
 
-Para desligar, basta remover as três envs e redeployar. Token nunca
-vai para o repositório nem para log; a aplicação só loga o endpoint
-quando a exportação liga.
+Para desligar, basta remover as três envs principais e redeployar:
+métricas, traces e logs param juntos e o sampler de tracing desliga.
+Token nunca vai para o repositório nem para log; a aplicação só loga
+os endpoints quando a exportação liga.
 
 ## O que é exportado
 
@@ -97,6 +106,81 @@ usam esse formato.
 | Heap | usado > 85% do máximo | 15 min |
 | Pool | threads esperando conexão > 0 | 5 min |
 | Ausência | sem métricas (cuidado com o sleep do Render free) | 30 min |
+
+## Traces e logs correlacionados (etapa 2)
+
+### Amostragem (tail sampling em processo)
+
+No início da request não se sabe se ela vai falhar ou demorar, então
+a decisão é tomada no fim do trace, sem coletor externo:
+
+- **Erro** (status ERROR, HTTP 5xx ou exceção): trace sempre
+  exportado, inteiro, com spans filhos.
+- **Lenta** (algum span com duração >= 1s, ajustável por
+  `GRAFANA_TRACING_SLOW_THRESHOLD_MS`): sempre exportada.
+- **Normal**: fração base de **10%** (ajustável por
+  `GRAFANA_TRACING_SAMPLING_RATIO`, entre 0 e 1), decidida pelo
+  traceId para o trace inteiro ficar ou cair junto. Nunca 100% de
+  tudo no free tier.
+
+Memória limitada por construção: no máximo 256 traces aguardando
+decisão e 64 spans por trace (descarte do mais antigo ao estourar),
+fila de exportação de 512 spans e batch assíncrono de 5s com gzip e
+timeout de 5s — observabilidade não segura thread de request. Sem as
+envs do Grafana o sampler é `alwaysOff`: nenhum span é gravado.
+
+Spans: request HTTP (template da rota), `cache get/put` (operação e
+hit/miss/error, nunca a chave) e `provider <operação>` de e-mail/
+imagem (provedor, operação, desfecho). Não há span de SQL: capturar
+query traria parâmetro junto e um span por query custaria mais do
+que diagnostica neste estágio; tempo de banco aparece como o resto
+da duração da request menos cache/provedor, com pool e latência de
+aquisição nas métricas da etapa 1.
+
+### Log estruturado de request
+
+Uma linha **JSON (ECS)** por request no console, com timestamp,
+nível, `traceId`/`spanId`, método, **template da rota** (nunca a URL
+crua), status e `duration_ms`. Health checks ficam fora. Nível:
+info no sucesso, warn em 4xx (sem stack trace de erro esperado) e
+error em 5xx. Com o Grafana configurado, o mesmo evento é exportado
+via OTLP para o **Loki** já com o traceId do span — é a ponte
+trace -> log. Volume: 1 evento enxuto por request, muito abaixo dos
+50 GB/mês do free; revisar a ingestão após uma semana de ativação.
+
+Os **logs legados da aplicação não são exportados**: vários ainda
+citam username/e-mail na mensagem e isso não pode ir para o Loki.
+Eles seguem só no console do Render (agora em JSON, com traceId).
+Exportar log de aplicação exige antes sanitizar essas mensagens.
+
+Sem as envs, o log JSON local continua existindo (com traceId para
+correlação no console), mas nada sai da aplicação.
+
+### Como investigar um incidente
+
+1. **Dashboard** (etapa 1): identifique o pico — 5xx, p95 ou pool —
+   e a janela de tempo; anote a rota do painel RED.
+2. **Tempo** (Explore > Tempo): busque traces da janela com
+   `http.route = <template>` e status de erro, ou duração acima do
+   limiar. Erro e lentidão são sempre amostrados, então o trace do
+   pico existe. Abra o trace: spans de cache/provedor mostram onde o
+   tempo foi; o que sobra é banco/serialização.
+3. **Loki** (a partir do trace, ou Explore > Loki): filtre pelo
+   `trace_id` do trace para ver o log da request (status, duração,
+   rota). Para varrer sem trace: `{service_name="my-portfy"}` com
+   `status >= 500` ou `duration_ms` alto.
+4. **Render**: se não há trace nem log da janela, o problema é
+   antes da aplicação — confira Metrics/Events do serviço (sleep do
+   free, deploy, OOM) e o log do container.
+5. **Neon/Upstash**: pool esperando conexão ou cache com erro no
+   dashboard apontam para o banco/Redis; confira o painel do Neon
+   (conexões, CPU) e do Upstash antes de mexer no código.
+
+Meta: do alerta ao trace+log da request em menos de 2 minutos. Um
+erro 500 proposital em ambiente de teste deve ser localizável só
+pelo Grafana depois da ativação — essa validação real faz parte da
+ativação (conta/envs), não deste código.
+
 
 ## Impacto medido
 

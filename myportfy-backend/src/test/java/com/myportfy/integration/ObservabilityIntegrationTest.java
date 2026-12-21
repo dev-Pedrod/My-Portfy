@@ -3,7 +3,10 @@ package com.myportfy.integration;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.registry.otlp.OtlpMeterRegistry;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -12,10 +15,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Etapa 1 da observabilidade sem envs do Grafana: aplicação sobe,
+ * Etapas 1+2 da observabilidade sem envs do Grafana: aplicação sobe,
  * Actuator web mínimo (health/info), nenhum endpoint de métricas
- * público e nenhum registry OTLP exportando.
+ * público, nenhum registry/exportador OTLP e log de request
+ * estruturado local com template da rota.
  */
+@ExtendWith(OutputCaptureExtension.class)
 class ObservabilityIntegrationTest extends IntegrationTestSupport {
 
     @Autowired
@@ -52,6 +57,46 @@ class ObservabilityIntegrationTest extends IntegrationTestSupport {
     @Test
     void semEnvsDoGrafanaNaoHaRegistryOtlp() {
         assertThat(context.getBeansOfType(OtlpMeterRegistry.class)).isEmpty();
+    }
+
+    @Test
+    void semEnvsDoGrafanaNaoHaExportadorDeTraceOuLog() {
+        // Nem o nosso tail sampling/Loki, nem o exportador automático
+        // do Boot (localhost:4318) podem existir sem as envs. O único
+        // SpanProcessor tolerado é o batch vazio que o Boot cria como
+        // bean, fora do provider (ver TracingConfig).
+        assertThat(context.getBeansOfType(
+                io.opentelemetry.sdk.trace.SpanProcessor.class).values())
+                .allMatch(p -> p instanceof
+                        io.opentelemetry.sdk.trace.export.BatchSpanProcessor);
+        assertThat(context.getBeansOfType(
+                io.opentelemetry.sdk.trace.export.SpanExporter.class)).isEmpty();
+        assertThat(context.getBeansOfType(
+                io.opentelemetry.sdk.logs.LogRecordProcessor.class).values())
+                .allMatch(p -> p instanceof
+                        io.opentelemetry.sdk.logs.export.BatchLogRecordProcessor);
+        assertThat(context.getBeansOfType(
+                io.opentelemetry.sdk.logs.export.LogRecordExporter.class)).isEmpty();
+    }
+
+    @Test
+    void logDeRequestEstruturadoComTemplateStatusETraceId(CapturedOutput output)
+            throws Exception {
+        mockMvc.perform(get("/posts/987654")).andExpect(status().isNotFound());
+
+        var requestLines = output.getOut().lines()
+                .filter(line -> line.contains("http_request"))
+                .toList();
+        assertThat(requestLines).isNotEmpty();
+        // JSON (ECS) com template da rota, status e traceId; a URL
+        // crua com o id nunca aparece na linha de request.
+        assertThat(requestLines).anySatisfy(line -> {
+            assertThat(line).startsWith("{");
+            assertThat(line.replace("\\/", "/")).contains("/posts/{id}");
+            assertThat(line).contains("404");
+            assertThat(line.toLowerCase()).contains("trace");
+        });
+        assertThat(requestLines).noneMatch(line -> line.contains("987654"));
     }
 
     @Test

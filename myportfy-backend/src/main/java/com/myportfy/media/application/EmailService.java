@@ -24,6 +24,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.Tracer;
 
 import java.util.Comparator;
 import java.util.List;
@@ -56,6 +58,7 @@ public class EmailService {
     private final List<EmailProvider> providers;
     private final MeterRegistry meters;
     private final EmailBudget budget;
+    private final Tracer tracer;
     private final String urlConfirmAccount;
     private final String urlReactivateAccount;
     private final String urlResetPassword;
@@ -65,10 +68,11 @@ public class EmailService {
                             ConfirmationTokenService tokenService,
                             List<EmailProvider> providers,
                             AppProperties appProperties,
-                            MeterRegistry meters) {
+                            MeterRegistry meters,
+                            Tracer tracer) {
         this(emailRepository, userService, tokenService, providers,
                 appProperties, meters, new EmailBudget(300,
-                        java.time.Clock.system(java.time.ZoneId.of("America/Sao_Paulo"))));
+                        java.time.Clock.system(java.time.ZoneId.of("America/Sao_Paulo"))), tracer);
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -78,9 +82,11 @@ public class EmailService {
                             List<EmailProvider> providers,
                             AppProperties appProperties,
                             MeterRegistry meters,
-                            EmailBudget budget) {
+                            EmailBudget budget,
+                            Tracer tracer) {
         this.budget = budget;
         this.meters = meters;
+        this.tracer = tracer;
         this.emailRepository = emailRepository;
         this.userService = userService;
         this.tokenService = tokenService;
@@ -233,9 +239,13 @@ public class EmailService {
         // Métrica do provedor: nome fechado (brevo/resend/smtp/none),
         // operação e desfecho — nunca destinatário nem conteúdo.
         Timer.Sample sample = Timer.start(meters);
+        // Span filho da request: provedor/operação/desfecho, nunca
+        // destinatário ou conteúdo da mensagem.
+        Span span = tracer.nextSpan().name("provider email_send")
+                .tag("provider.operation", "email_send").start();
         String providerName = "none";
         String outcome = "failure";
-        try {
+        try (var scope = tracer.withSpan(span)) {
             EmailProvider provider = activeProvider()
                     .orElseThrow(() -> new IllegalStateException(
                             "Nenhum provedor de e-mail configurado"));
@@ -243,6 +253,8 @@ public class EmailService {
             provider.send(new EmailMessage(from, to, subject, html));
             outcome = "success";
         } finally {
+            span.tag("provider.name", providerName)
+                    .tag("provider.outcome", outcome).end();
             sample.stop(Timer.builder("myportfy.provider.requests")
                     .description("Chamadas a provedores externos por desfecho")
                     .tag("provider", providerName)

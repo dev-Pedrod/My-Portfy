@@ -7,6 +7,8 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.Tracer;
 
 import java.io.InputStream;
 import java.net.URI;
@@ -33,9 +35,12 @@ public class ImageStorageService {
 
     private final List<ImageStorageProvider> providers;
     private final MeterRegistry meters;
+    private final Tracer tracer;
 
-    public ImageStorageService(List<ImageStorageProvider> providers, MeterRegistry meters) {
+    public ImageStorageService(List<ImageStorageProvider> providers, MeterRegistry meters,
+                               Tracer tracer) {
         this.meters = meters;
+        this.tracer = tracer;
         this.providers = providers.stream()
                 .sorted(Comparator.comparingInt(ImageStorageProvider::priority))
                 .toList();
@@ -47,9 +52,10 @@ public class ImageStorageService {
 
     public URI uploadFile(InputStream is, String fileName, String contentType) {
         Timer.Sample sample = Timer.start(meters);
+        Span span = startProviderSpan("image_upload");
         String providerName = "none";
         String outcome = "failure";
-        try {
+        try (var scope = tracer.withSpan(span)) {
             ImageStorageProvider provider = activeProvider()
                     .orElseThrow(() -> new FileException(
                             "Upload de imagens não está configurado no servidor "
@@ -62,6 +68,7 @@ public class ImageStorageService {
             outcome = "success";
             return uri;
         } finally {
+            endProviderSpan(span, providerName, outcome);
             recordProvider(sample, providerName, "image_upload", outcome);
         }
     }
@@ -88,9 +95,10 @@ public class ImageStorageService {
             return;
         }
         Timer.Sample sample = Timer.start(meters);
+        Span span = startProviderSpan("image_delete");
         String providerName = "none";
         String outcome = "failure";
-        try {
+        try (var scope = tracer.withSpan(span)) {
             Optional<ImageStorageProvider> owner = providers.stream()
                     .filter(provider -> provider.owns(urlOrKey))
                     .findFirst();
@@ -107,8 +115,22 @@ public class ImageStorageService {
         } catch (Exception e) {
             log.warn("Falha ao remover imagem {}: {}", urlOrKey, e.getMessage());
         } finally {
+            endProviderSpan(span, providerName, outcome);
             recordProvider(sample, providerName, "image_delete", outcome);
         }
+    }
+
+    /**
+     * Span filho da request para a chamada ao provedor: só nome
+     * fechado, operação e desfecho — nunca URL, arquivo ou usuário.
+     */
+    private Span startProviderSpan(String operation) {
+        return tracer.nextSpan().name("provider " + operation)
+                .tag("provider.operation", operation).start();
+    }
+
+    private void endProviderSpan(Span span, String provider, String outcome) {
+        span.tag("provider.name", provider).tag("provider.outcome", outcome).end();
     }
 
     private Optional<ImageStorageProvider> activeProvider() {

@@ -12,6 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.Tracer;
 
 import java.net.URI;
 import java.time.Duration;
@@ -44,10 +46,13 @@ public class DistributedCache {
     private final AtomicLong errors = new AtomicLong();
     private final Timer getTimer;
     private final Timer putTimer;
+    private final Tracer tracer;
 
     @Autowired
-    public DistributedCache(CacheProperties properties, ObjectMapper mapper, MeterRegistry meters) {
+    public DistributedCache(CacheProperties properties, ObjectMapper mapper, MeterRegistry meters,
+                            Tracer tracer) {
         this.mapper = mapper;
+        this.tracer = tracer;
         // Latência da operação no Redis (só operation=get|put, sem
         // chave: chave carrega id e explodiria a cardinalidade).
         this.getTimer = operationTimer(meters, "get");
@@ -62,6 +67,7 @@ public class DistributedCache {
     DistributedCache(StringRedisTemplate redis, ObjectMapper mapper) {
         this.redis = redis;
         this.mapper = mapper;
+        this.tracer = Tracer.NOOP;
         this.getTimer = null;
         this.putTimer = null;
     }
@@ -77,6 +83,16 @@ public class DistributedCache {
         if (timer != null) {
             timer.record(System.nanoTime() - startNanos, java.util.concurrent.TimeUnit.NANOSECONDS);
         }
+    }
+
+    /**
+     * Span filho da request para a operação no Redis: só operação e
+     * resultado (hit/miss/error) — nunca a chave, que carrega id.
+     * Sem tracing ligado o span não é gravado e o custo é mínimo.
+     */
+    private Span startSpan(String operation) {
+        return tracer.nextSpan().name("cache " + operation)
+                .tag("cache.operation", operation).start();
     }
 
     public boolean enabled() {
@@ -114,16 +130,21 @@ public class DistributedCache {
     public <T> T getOrLoad(String key, Duration ttl, TypeReference<T> type, Supplier<T> loader) {
         if (redis != null) {
             long start = System.nanoTime();
-            try {
+            Span span = startSpan("get");
+            String result = "miss";
+            try (var scope = tracer.withSpan(span)) {
                 String json = redis.opsForValue().get(key);
                 if (json != null) {
                     hits.incrementAndGet();
+                    result = "hit";
                     return mapper.readValue(json, type);
                 }
                 misses.incrementAndGet();
             } catch (Exception e) {
+                result = "error";
                 onError("leitura", key, e);
             } finally {
+                span.tag("cache.result", result).end();
                 record(getTimer, start);
             }
         }
@@ -139,18 +160,23 @@ public class DistributedCache {
             return Optional.empty();
         }
         long start = System.nanoTime();
-        try {
+        Span span = startSpan("get");
+        String result = "miss";
+        try (var scope = tracer.withSpan(span)) {
             String json = redis.opsForValue().get(key);
             if (json == null) {
                 misses.incrementAndGet();
                 return Optional.empty();
             }
             hits.incrementAndGet();
+            result = "hit";
             return Optional.ofNullable(mapper.readValue(json, type));
         } catch (Exception e) {
+            result = "error";
             onError("leitura", key, e);
             return Optional.empty();
         } finally {
+            span.tag("cache.result", result).end();
             record(getTimer, start);
         }
     }
@@ -160,14 +186,18 @@ public class DistributedCache {
             return;
         }
         long start = System.nanoTime();
-        try {
+        Span span = startSpan("put");
+        String result = "success";
+        try (var scope = tracer.withSpan(span)) {
             // Jitter de até 10% do TTL: chaves gravadas juntas não expiram juntas.
             long jitterMs = ThreadLocalRandom.current().nextLong(Math.max(1, ttl.toMillis() / 10));
             redis.opsForValue().set(key, mapper.writeValueAsString(value),
                     ttl.plusMillis(jitterMs));
         } catch (Exception e) {
+            result = "error";
             onError("escrita", key, e);
         } finally {
+            span.tag("cache.result", result).end();
             record(putTimer, start);
         }
     }
