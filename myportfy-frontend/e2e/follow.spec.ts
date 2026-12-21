@@ -54,11 +54,11 @@ test.describe("seguidores e feed Seguindo", () => {
     // Seguir não se repete nos posts do perfil.
     await expect(page.getByRole("button", { name: /^Seguir / })).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: /Ver seguidores, 1/ }),
+      page.getByRole("button", { name: /Ver seguidores de .*, 1/ }),
     ).toBeVisible();
 
     // Lista de seguidores mostra quem seguiu.
-    await page.getByRole("button", { name: /Ver seguidores, 1/ }).click();
+    await page.getByRole("button", { name: /Ver seguidores de .*, 1/ }).click();
     const dialog = page.getByRole("dialog", { name: /Seguidores de/ });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText(`@${visitor.username}`)).toBeVisible();
@@ -81,7 +81,7 @@ test.describe("seguidores e feed Seguindo", () => {
       headerAgain.getByRole("button", { name: /^Seguir / }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: /Ver seguidores, 0/ }),
+      page.getByRole("button", { name: /Ver seguidores de .*, 0/ }),
     ).toBeVisible();
 
     await page.goto("/feed?scope=following");
