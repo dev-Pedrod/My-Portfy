@@ -75,8 +75,14 @@ async function expectNoDarkButtons(page: import("@playwright/test").Page) {
 
 test.describe("identidade clara sem botão escuro", () => {
   test("feed e portfólio do dono @smoke", async ({ page }) => {
-    await page.goto("/feed");
-    await expect(page.getByRole("button", { name: /^geral$/i })).toBeVisible();
+    // Escopo explícito: a preferência lembrada (Seguindo) de outro
+    // teste não pode mudar o que esta jornada confere. O feed nasce
+    // em tela de carregamento até a query responder; sob carga
+    // paralela do CI isso passa do timeout padrão de 10s.
+    await page.goto("/feed?scope=general");
+    await expect(page.getByRole("button", { name: /^geral$/i })).toBeVisible({
+      timeout: 30_000,
+    });
     await expectNoDarkButtons(page);
 
     // Segmentado ativo em menta forte com texto navy.
