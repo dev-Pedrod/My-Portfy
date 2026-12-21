@@ -47,6 +47,11 @@ const PostDetailModal = lazy(() =>
     default: module.PostDetailModal,
   })),
 );
+const PublicProfilePage = lazy(() =>
+  import("../features/social/pages/PublicProfilePage").then((module) => ({
+    default: module.PublicProfilePage,
+  })),
+);
 const GenericTemplate = lazy(() =>
   import("../features/portfolio/templates/generic").then((module) => ({
     default: module.GenericTemplate,
@@ -163,6 +168,16 @@ const AppRoutes = () => {
                     <GenericTemplate editable />
                   </Suspense>
                 </Private>
+              }
+            />
+
+            {/* Perfil público social: /u/:username (posts e interações) */}
+            <Route
+              path="/u/:username"
+              element={
+                <Suspense fallback={<Loading />}>
+                  <PublicProfilePage />
+                </Suspense>
               }
             />
 

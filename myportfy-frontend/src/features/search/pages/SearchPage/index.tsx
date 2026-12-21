@@ -134,7 +134,7 @@ export const SearchPage = () => {
                     </ProfileLink>
                     <div>
                       <h3>
-                        <Link to={`/${user.username}`}>
+                        <Link to={`/u/${user.username}`}>
                           {user.fullName || user.username}
                         </Link>
                       </h3>
@@ -217,7 +217,7 @@ export const SearchPage = () => {
                         </h3>
                         <p>
                           por{" "}
-                          <Styled.AuthorLink to={`/${post.authorUsername}`}>
+                          <Styled.AuthorLink to={`/u/${post.authorUsername}`}>
                             {post.authorFullName || post.authorUsername}
                           </Styled.AuthorLink>
                         </p>

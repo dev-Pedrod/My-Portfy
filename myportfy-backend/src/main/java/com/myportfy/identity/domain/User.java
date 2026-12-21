@@ -37,6 +37,10 @@ public class User extends DomainEntity{
     @Column(name = "token_version", nullable = false)
     private long tokenVersion;
     private String profilePictureURL;
+    // Interações do perfil público visíveis por padrão; o dono pode
+    // desligar nas configurações (a API esconde de terceiros).
+    @Column(name = "show_interactions", nullable = false)
+    private boolean showInteractions = true;
 
     // LAZY: listagens com usuário (quem reagiu, notificações, comentários,
     // feed) não usam roles e não devem pagar um select por usuário listado.

@@ -1,6 +1,7 @@
 package com.myportfy.engagement.application;
 import com.myportfy.identity.application.ConfirmedUser;
 import com.myportfy.identity.application.BlockMuteService;
+import com.myportfy.identity.application.UserActivityService;
 import com.myportfy.content.domain.Post;
 import com.myportfy.engagement.domain.CommentReaction;
 import com.myportfy.engagement.domain.PostComment;
@@ -41,9 +42,9 @@ public class PostCommentService {
  private final CommentReactionRepository commentReactions;
  private final ConfirmedUser confirmedUser; private final CurrentUserProvider currentUser;
  private final ApplicationEventPublisher events; private final ImageStorageService imageStorage; private final ImageCleanupService imageCleanup;
- private final DistributedCache cache; private final EngagementQueryRepository queries; private final MentionResolver mentions; private final ContentQuotaProperties quotas; private final BlockMuteService blockMutes;
- public PostCommentService(PostRepository p,PostCommentRepository c,CommentReactionRepository cr,ConfirmedUser cu,CurrentUserProvider cur,ApplicationEventPublisher e,ImageStorageService img,ImageCleanupService cleanup,DistributedCache cache,EngagementQueryRepository queries,MentionResolver mentions,ContentQuotaProperties quotas,BlockMuteService blockMutes){
-  posts=p;comments=c;commentReactions=cr;confirmedUser=cu;currentUser=cur;events=e;imageStorage=img;imageCleanup=cleanup;this.cache=cache;this.queries=queries;this.mentions=mentions;this.quotas=quotas;this.blockMutes=blockMutes;}
+ private final DistributedCache cache; private final EngagementQueryRepository queries; private final MentionResolver mentions; private final ContentQuotaProperties quotas; private final BlockMuteService blockMutes; private final UserActivityService activities;
+ public PostCommentService(PostRepository p,PostCommentRepository c,CommentReactionRepository cr,ConfirmedUser cu,CurrentUserProvider cur,ApplicationEventPublisher e,ImageStorageService img,ImageCleanupService cleanup,DistributedCache cache,EngagementQueryRepository queries,MentionResolver mentions,ContentQuotaProperties quotas,BlockMuteService blockMutes,UserActivityService activities){
+  posts=p;comments=c;commentReactions=cr;confirmedUser=cu;currentUser=cur;events=e;imageStorage=img;imageCleanup=cleanup;this.cache=cache;this.queries=queries;this.mentions=mentions;this.quotas=quotas;this.blockMutes=blockMutes;this.activities=activities;}
  private Post post(Long id){return posts.findById(id).orElseThrow(()->InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada..."));}
  private PostComment comment(Long postId,Long id){return comments.findByIdAndPostId(id,postId).orElseThrow(()->InteractionException.notFound("COMMENT_NOT_FOUND","Comentário não encontrado."));}
  // Lock na linha do comentario durante reagir/desreagir (corrida do
@@ -164,6 +165,7 @@ public class PostCommentService {
   String segment=String.format("%012d",comment.getId());
   comment.setPath(parent==null?segment:parent.getPath()+"."+segment);
   comments.saveAndFlush(comment);
+  activities.commented(author.getId(),postId,comment.getId());
   posts.addCommentCount(postId,1);
   // Contador exibido no feed público mudou: invalida a página base.
   cache.evictByPrefix("content:feed:public:");
@@ -197,6 +199,7 @@ public class PostCommentService {
   String previousImage=comment.getImageUrl();
   comment.setDeletedAt(Instant.now()); comment.setContent(""); comment.setImageUrl(null);
   comments.saveAndFlush(comment);
+  activities.commentDeleted(commentId);
   imageCleanup.deleteIfUnreferenced(previousImage);
   posts.addCommentCount(postId,-1);
   cache.evictByPrefix("content:feed:public:");

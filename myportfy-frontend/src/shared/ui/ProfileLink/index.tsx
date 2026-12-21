@@ -22,7 +22,8 @@ type Props = {
 };
 
 /**
- * Nome/avatar de uma pessoa sempre levam ao portfólio dela (/:username).
+ * Nome/avatar de uma pessoa sempre levam ao perfil público dela
+ * (/u/:username); o portfólio (/:username) fica no botão do perfil.
  * stopPropagation evita abrir o card/modal pai ao clicar na pessoa.
  * Sem username, renderiza só o conteúdo (nada de link quebrado).
  */
@@ -34,7 +35,7 @@ export const ProfileLink = ({ username, children, ariaLabel, className, onNaviga
   };
   return (
     <StyledLink
-      to={`/${encodeURIComponent(username)}`}
+      to={`/u/${encodeURIComponent(username)}`}
       className={className}
       aria-label={ariaLabel ?? `Ver perfil de @${username}`}
       onClick={handleClick}

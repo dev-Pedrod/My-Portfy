@@ -1,0 +1,104 @@
+import { test, expect } from "@playwright/test";
+import {
+  applySession,
+  createConfirmedUser,
+  createPostViaApi,
+  ensurePortfolioViaApi,
+} from "./helpers";
+
+/**
+ * Jornada do perfil público (#265): clicar no autor no feed leva a
+ * /u/:username com cabeçalho, contadores e posts; Ver portfólio leva
+ * a /:username; aba Interações reflete seguir/reagir e o interruptor
+ * das configurações esconde a aba de terceiros.
+ */
+test.describe("perfil público", () => {
+  test("autor no feed abre perfil, interações e portfólio @smoke", async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser("autor");
+    const visitor = await createConfirmedUser("visitante");
+    await ensurePortfolioViaApi(author);
+    const title = `Post do perfil ${author.username}`;
+    await createPostViaApi(author, {
+      title,
+      content: "Conteúdo para o perfil público.",
+    });
+
+    await applySession(page, visitor);
+    await page.goto("/feed?scope=general");
+    const card = page.locator("article").filter({ hasText: title }).first();
+    await expect(card).toBeVisible({ timeout: 20_000 });
+
+    // Nome do autor leva ao perfil, não direto ao portfólio.
+    await card
+      .getByRole("link", { name: new RegExp(`Ver perfil de ${author.fullName}`) })
+      .first()
+      .click();
+    await expect(page).toHaveURL(new RegExp(`/u/${author.username}$`));
+    await expect(
+      page.getByRole("heading", { name: author.fullName }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(`@${author.username}`).first()).toBeVisible();
+    await expect(page.getByText(title)).toBeVisible({ timeout: 20_000 });
+
+    // Seguir pelo perfil e reagir ao post geram interações do visitante.
+    await page
+      .getByRole("button", { name: new RegExp(`^Seguir ${author.fullName}`) })
+      .first()
+      .click();
+    await expect(
+      page.getByRole("button", {
+        name: new RegExp(`Deixar de seguir ${author.fullName}`),
+      }).first(),
+    ).toBeVisible({ timeout: 20_000 });
+
+    await page.goto(`/u/${visitor.username}`);
+    await page.getByRole("tab", { name: "Interações" }).click();
+    await expect(page.getByText(/começou a seguir/i)).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(
+      page.getByRole("link", { name: author.fullName }),
+    ).toBeVisible();
+
+    // Ver portfólio leva a /:username (link antigo intacto).
+    await page.goto(`/u/${author.username}`);
+    await page.getByRole("link", { name: "Ver portfólio" }).click();
+    await expect(page).toHaveURL(new RegExp(`/${author.username}$`));
+    await expect(page.getByText(author.fullName).first()).toBeVisible({
+      timeout: 20_000,
+    });
+  });
+
+  test("interruptor esconde interações de terceiros @smoke", async ({
+    page,
+  }) => {
+    const owner = await createConfirmedUser("dono");
+    const visitor = await createConfirmedUser("visitante");
+    await ensurePortfolioViaApi(owner);
+    await createPostViaApi(owner, {
+      title: `Post privacidade ${owner.username}`,
+      content: "Conteúdo.",
+    });
+
+    // Dono desliga a exibição nas configurações.
+    await applySession(page, owner);
+    await page.goto("/settings");
+    const toggle = page.getByLabel(/mostrar minhas interações no perfil/i);
+    await expect(toggle).toBeChecked({ timeout: 20_000 });
+    await toggle.uncheck();
+    await expect(
+      page.getByText(/interações escondidas no seu perfil/i),
+    ).toBeVisible({ timeout: 20_000 });
+
+    // Visitante não vê a aba; o dono continua vendo.
+    await applySession(page, visitor);
+    await page.goto(`/u/${owner.username}`);
+    await expect(
+      page.getByRole("heading", { name: owner.fullName }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("tab", { name: "Posts" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Interações" })).toHaveCount(0);
+  });
+});

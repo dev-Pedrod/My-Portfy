@@ -1,6 +1,7 @@
 package com.myportfy.engagement.application;
 import com.myportfy.identity.application.ConfirmedUser;
 import com.myportfy.identity.application.BlockMuteService;
+import com.myportfy.identity.application.UserActivityService;
 import com.myportfy.identity.api.CurrentUserProvider;
 import com.myportfy.content.domain.Post;
 import com.myportfy.engagement.domain.PostReaction;
@@ -22,8 +23,8 @@ import java.time.Instant;
 public class PostReactionService {
  private final PostRepository posts; private final PostReactionRepository reactions;
  private final ConfirmedUser confirmedUser; private final ApplicationEventPublisher events;
- private final DistributedCache cache; private final EngagementQueryRepository queries; private final BlockMuteService blockMutes; private final CurrentUserProvider currentUser;
- public PostReactionService(PostRepository p,PostReactionRepository r,ConfirmedUser c,ApplicationEventPublisher e,DistributedCache cache,EngagementQueryRepository queries,BlockMuteService blockMutes,CurrentUserProvider currentUser){posts=p;reactions=r;confirmedUser=c;events=e;this.cache=cache;this.queries=queries;this.blockMutes=blockMutes;this.currentUser=currentUser;}
+ private final DistributedCache cache; private final EngagementQueryRepository queries; private final BlockMuteService blockMutes; private final CurrentUserProvider currentUser; private final UserActivityService activities;
+ public PostReactionService(PostRepository p,PostReactionRepository r,ConfirmedUser c,ApplicationEventPublisher e,DistributedCache cache,EngagementQueryRepository queries,BlockMuteService blockMutes,CurrentUserProvider currentUser,UserActivityService activities){posts=p;reactions=r;confirmedUser=c;events=e;this.cache=cache;this.queries=queries;this.blockMutes=blockMutes;this.currentUser=currentUser;this.activities=activities;}
  private ReactionType parse(String type){
   if(type==null||type.isBlank()) return ReactionType.LIGHTNING;
   try{return ReactionType.valueOf(type.trim().toUpperCase());}
@@ -45,6 +46,7 @@ public class PostReactionService {
   var existing=reactions.findByPostIdAndUserId(postId,user.getId());
   if(existing.isEmpty()){
    reactions.saveAndFlush(new PostReaction(post,user,type));
+   activities.reacted(user.getId(),postId);
    posts.addReactionCount(postId,1);
    // Contador exibido no feed público mudou: invalida a página base.
    cache.evictByPrefix("content:feed:public:");
@@ -63,6 +65,7 @@ public class PostReactionService {
   if(existing.isPresent()){
    type=existing.get().getType();
    reactions.delete(existing.get()); reactions.flush();
+   activities.unreacted(user.getId(),postId);
    posts.addReactionCount(postId,-1);
    cache.evictByPrefix("content:feed:public:");
   }

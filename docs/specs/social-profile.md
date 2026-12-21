@@ -1,0 +1,35 @@
+# Spec — perfil público social
+
+- Front: `/u/:username`. Clicar em nome/avatar de autor, menção ou
+  resultado de busca de usuário leva ao perfil, não direto ao
+  portfólio. O portfólio continua em `/:username`, acessível pelo
+  botão "Ver portfólio" do perfil; links antigos intactos.
+- `GET /users/{username}/profile` (público): cabeçalho (foto, nome,
+  @username, headline do portfólio, contadores de
+  seguidores/seguindo/posts, `followedByMe`/`mutedByMe`/`blockedByMe`
+  só da direção de quem olha, `postsVisible`, `showInteractions`,
+  `isMe`, `portfolioSlug`) + 5 posts recentes e `hasMorePosts`.
+  Orçamento: 2 queries de projeção (cabeçalho + recentes).
+- `GET /users/{username}/posts` (público): lista completa keyset
+  `(created_at, id)`, 1 query, mesma projeção do feed.
+- `GET /users/{username}/activity` (público): interações keyset
+  `(created_at, id)`, 1 query. Tipos: `REACTION` (reagiu a post),
+  `COMMENT` (comentou), `FOLLOW` (começou a seguir). Favorito,
+  denúncia e bloqueio nunca aparecem.
+- Atividade é gravada no momento da ação, na mesma transação, e
+  removida ao desfazer (desreagir, apagar comentário, deixar de
+  seguir; bloquear remove os follows e as atividades dos dois
+  lados; excluir post remove as atividades dele). Backfill da V32
+  com timestamps originais, idempotente. Sem UNION em leitura:
+  tabela `user_activity` com índice `(actor_id, created_at desc, id desc)`.
+- Privacidade: `show_interactions` nasce `true`; o dono desliga nas
+  configurações (`PUT /users/me` com `showInteractions`). Desligado,
+  a API retorna lista vazia para terceiros e o dono continua vendo;
+  a aba some para terceiros.
+- Bloqueio: bloqueado vê cabeçalho e botão do portfólio, sem posts
+  nem interações, e não consegue seguir nem interagir (a direção do
+  bloqueio não é exposta, só `postsVisible=false`). Silenciado vê o
+  perfil inteiro ao entrar direto.
+- No próprio perfil: atalhos para editar perfil e configurações.
+  Menu do autor com silenciar/bloquear (denunciar entra com a
+  moderação).

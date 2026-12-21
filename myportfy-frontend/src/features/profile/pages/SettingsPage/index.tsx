@@ -9,7 +9,11 @@ import { FaEye, FaEyeSlash } from "react-icons/fa";
 
 import { useAuth } from "../../../auth";
 import { useToast } from "../../../../shared/ui/toast";
-import { useChangePassword, useCurrentUser } from "../../hooks/useProfile";
+import {
+  useChangePassword,
+  useCurrentUser,
+  useUpdateCurrentUser,
+} from "../../hooks/useProfile";
 import type { User } from "../../../../shared/types/user";
 import { getApiErrorMessage } from "../../../../shared/api/api-error";
 import {
@@ -59,6 +63,34 @@ export const SettingsPage = () => {
 
   const { data: currentUser } = useCurrentUser();
   const changePasswordMutation = useChangePassword();
+  const updateUserMutation = useUpdateCurrentUser();
+  const showInteractions = account?.showInteractions !== false;
+
+  async function onToggleInteractions(event: ChangeEvent<HTMLInputElement>) {
+    const next = event.target.checked;
+    if (!account?.fullName) return;
+    try {
+      const updated = await updateUserMutation.mutateAsync({
+        fullName: account.fullName,
+        showInteractions: next,
+      });
+      setAccount(updated);
+      showToast(
+        next
+          ? "Interações visíveis no seu perfil."
+          : "Interações escondidas no seu perfil.",
+        true,
+      );
+    } catch (error) {
+      showToast(
+        getApiErrorMessage(
+          error,
+          "Não foi possível salvar a preferência de interações.",
+        ),
+        false,
+      );
+    }
+  }
   const saving = changePasswordMutation.isPending;
 
   useEffect(() => {
@@ -194,6 +226,24 @@ export const SettingsPage = () => {
             </Styled.ReadOnlyItem>
           )}
         </Styled.ReadOnlyGrid>
+      </Styled.Card>
+
+      <Styled.Card>
+        <Styled.CardTitle>Perfil público</Styled.CardTitle>
+        <Styled.CardText>
+          As interações (reagiu, comentou, começou a seguir) aparecem na
+          aba Interações do seu perfil público. Desligue para esconder de
+          outras pessoas; você continua vendo as suas.
+        </Styled.CardText>
+        <label>
+          <input
+            type="checkbox"
+            checked={showInteractions}
+            disabled={updateUserMutation.isPending || !account?.fullName}
+            onChange={(event) => void onToggleInteractions(event)}
+          />{" "}
+          Mostrar minhas interações no perfil
+        </label>
       </Styled.Card>
 
       <Styled.Card>

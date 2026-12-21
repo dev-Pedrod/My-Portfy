@@ -78,7 +78,7 @@ describe("SearchPage", () => {
       await screen.findByRole("link", { name: "Abrir publicação carro" }),
     ).toHaveAttribute("href", "/post/7");
     expect(screen.getByRole("link", { name: "Maria" })).toHaveAttribute(
-      "href", "/maria",
+      "href", "/u/maria",
     );
     // Sem foto da publicação: só o avatar do autor aparece como imagem.
     expect(document.querySelectorAll("img")).toHaveLength(1);

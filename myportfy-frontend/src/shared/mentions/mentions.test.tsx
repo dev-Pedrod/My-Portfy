@@ -37,11 +37,11 @@ describe("hashtags e menções", () => {
       ["Tecnologia"],
     );
     expect(html).toContain('href="/feed?category=Tecnologia"');
-    expect(html).toContain('href="/dev-pedrod"');
+    expect(html).toContain('href="/u/dev-pedrod"');
     expect(html).not.toContain("category=Inventada");
   });
 
-  it("menção em comentário vira link do portfólio", () => {
+  it("menção em comentário vira link do perfil", () => {
     render(
       <MemoryRouter>
         <LinkifiedText value="oi @dev-pedrod tudo bem" />
@@ -49,7 +49,7 @@ describe("hashtags e menções", () => {
     );
     expect(screen.getByRole("link", { name: "@dev-pedrod" })).toHaveAttribute(
       "href",
-      "/dev-pedrod",
+      "/u/dev-pedrod",
     );
   });
 });

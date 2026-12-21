@@ -20,6 +20,8 @@ export type User = {
   /** Nome legado do mesmo status no domínio do back-end. */
   isEmailEnabled?: boolean;
   emailVerified?: boolean;
+  /** Interações do perfil público visíveis (GET /users/me). */
+  showInteractions?: boolean;
 }
 
 export enum Gender {

@@ -14,7 +14,7 @@ describe("ProfileLink", () => {
     const parent = vi.fn();
     wrap(<div onClick={parent}><ProfileLink username="maria">Maria</ProfileLink></div>);
     const link = screen.getByRole("link", { name: /ver perfil de @maria/i });
-    expect(link).toHaveAttribute("href", "/maria");
+    expect(link).toHaveAttribute("href", "/u/maria");
     await userEvent.click(link);
     expect(parent).not.toHaveBeenCalled();
   });

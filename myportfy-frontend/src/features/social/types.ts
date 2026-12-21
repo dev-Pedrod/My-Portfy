@@ -1,3 +1,5 @@
+import type { Post } from "../feed/types/post";
+
 export type FollowState = {
   username: string;
   followedByMe: boolean;
@@ -52,3 +54,50 @@ export type BlockMutePage = {
 };
 
 export type BlockMuteKind = "muted" | "blocked";
+
+
+/** Cabeçalho do perfil público social (/u/:username). */
+export type UserProfile = {
+  id: number;
+  username: string;
+  fullName?: string | null;
+  profilePictureURL?: string | null;
+  gender?: string | null;
+  headline?: string | null;
+  followerCount: number;
+  followingCount: number;
+  postCount: number;
+  followedByMe: boolean;
+  mutedByMe: boolean;
+  blockedByMe: boolean;
+  /** Falso com bloqueio em qualquer direção: sem posts/interações. */
+  postsVisible: boolean;
+  showInteractions: boolean;
+  isMe: boolean;
+  portfolioSlug: string;
+  recentPosts: Post[];
+  hasMorePosts: boolean;
+};
+
+export type ProfilePostPage = {
+  items: Post[];
+  nextCursor: string | null;
+};
+
+export type UserActivity = {
+  id: number;
+  type: "REACTION" | "COMMENT" | "FOLLOW";
+  createdAt: string;
+  postId?: number | null;
+  postTitle?: string | null;
+  postAuthorUsername?: string | null;
+  targetUserId?: number | null;
+  targetUsername?: string | null;
+  targetFullName?: string | null;
+  targetProfilePictureURL?: string | null;
+};
+
+export type ActivityPage = {
+  items: UserActivity[];
+  nextCursor: string | null;
+};

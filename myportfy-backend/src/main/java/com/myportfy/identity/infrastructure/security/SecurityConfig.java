@@ -95,7 +95,10 @@ public class SecurityConfig {
             // Listas públicas de seguidores/seguindo (somente leitura;
             // seguir/deixar de seguir é escrita autenticada).
             "/users/{username}/followers",
-            "/users/{username}/following"
+            "/users/{username}/following",
+            "/users/{username}/profile",
+            "/users/{username}/posts",
+            "/users/{username}/activity"
     };
 
     private static final String[] PUBLIC_MATCHERS_POST = {

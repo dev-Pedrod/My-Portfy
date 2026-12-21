@@ -31,11 +31,13 @@ public class UserMeDto {
     private Date birthDate;
     private Gender gender;
     private Boolean emailConfirmed;
+    /** Interações do perfil público visíveis (preferência do dono). */
+    private Boolean showInteractions;
 
     /** Projecao JPQL de GET /users/me: so as colunas da tela. */
     public UserMeDto(Long id, String username, String fullName, String email,
                      String profilePictureURL, Date birthDate, Gender gender,
-                     Boolean isEmailEnabled) {
+                     Boolean isEmailEnabled, Boolean showInteractions) {
         this.id = id;
         this.username = username;
         this.fullName = fullName;
@@ -44,6 +46,7 @@ public class UserMeDto {
         this.birthDate = birthDate;
         this.gender = gender;
         this.emailConfirmed = Boolean.TRUE.equals(isEmailEnabled);
+        this.showInteractions = !Boolean.FALSE.equals(showInteractions);
     }
 
     public static UserMeDto from(User user) {
@@ -56,6 +59,7 @@ public class UserMeDto {
         dto.setBirthDate(user.getBirthDate());
         dto.setGender(user.getGender());
         dto.setEmailConfirmed(Boolean.TRUE.equals(user.getIsEmailEnabled()));
+        dto.setShowInteractions(user.isShowInteractions());
         return dto;
     }
 }

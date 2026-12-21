@@ -74,8 +74,9 @@ public class PostService {
     private final MentionResolver mentions;
     private final ContentQuotaProperties quotas;
     private final ApplicationEventPublisher events;
+    private final com.myportfy.identity.application.UserActivityService activities;
 
-    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository, UserService userService, CategoryService categoryService, ImageStorageService imageStorageService, ImageCleanupService imageCleanup, CurrentUserProvider currentUser, DistributedCache cache, FeedQueryRepository feedQuery, MentionResolver mentions, ApplicationEventPublisher events, ContentQuotaProperties quotas) {
+    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository, UserService userService, CategoryService categoryService, ImageStorageService imageStorageService, ImageCleanupService imageCleanup, CurrentUserProvider currentUser, DistributedCache cache, FeedQueryRepository feedQuery, MentionResolver mentions, ApplicationEventPublisher events, ContentQuotaProperties quotas, com.myportfy.identity.application.UserActivityService activities) {
         this.mentions = mentions;
         this.quotas = quotas;
         this.events = events;
@@ -88,6 +89,7 @@ public class PostService {
         this.categoryService = categoryService;
         this.imageStorageService = imageStorageService;
         this.imageCleanup = imageCleanup;
+        this.activities = activities;
     }
 
     /**
@@ -397,6 +399,7 @@ public class PostService {
         log.info("post {} deleted by {}", post.getId(), user.getUsername());
         postRepository.deleteById(id);
         postRepository.flush();
+        activities.postDeleted(id);
         imageCleanup.deleteIfUnreferenced(previousImage);
         cache.evictByPrefix("content:feed:public:");
         cache.evictByPrefix("portfolio:public:");
