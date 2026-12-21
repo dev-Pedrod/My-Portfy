@@ -30,8 +30,18 @@ cd myportfy-frontend && npm run build       # typecheck + build
 docker compose up --build
 ```
 
-CI (`.github/workflows/ci.yml`) roda back (`./mvnw verify`) e front
-(testes + build) em push/PR para `master` e `dev`. Não quebre o CI.
+CI (`.github/workflows/ci.yml`) roda back (`./mvnw verify`), front
+(testes + build) e o smoke E2E do Playwright em push/PR para
+`master` e `dev`; a suíte E2E completa roda no workflow noturno.
+Não quebre o CI.
+
+## E2E obrigatório em mudança de UI
+
+Toda feature ou mudança de UI cria ou edita a jornada E2E
+correspondente no mesmo PR — feature de UI sem teste E2E
+criado/editado não fecha. Stack descartável, seletor por papel/texto
+acessível, isolamento por usuário descartável e como adicionar
+jornada: `docs/e2e.md`.
 
 ## Arquitetura (resumo — detalhes em docs/architecture.md)
 

@@ -1,0 +1,244 @@
+import { expect, type Page } from "@playwright/test";
+
+/**
+ * Helpers da suíte E2E. Isolamento: cada teste que muta dados cria o
+ * próprio usuário descartável (username único) via API e confirma o
+ * e-mail pelo stub local (Mailpit). Nenhum teste depende de outro nem
+ * da ordem de execução; o usuário semente do setup só serve para
+ * leitura com o estado de autenticação salvo.
+ */
+
+export const API_URL = process.env.E2E_API_URL ?? "http://localhost:8080";
+export const MAILPIT_URL = process.env.E2E_MAILPIT_URL ?? "http://localhost:8025";
+export const PASSWORD = "E2ePass123";
+export const SEED_POST_TITLE = "Publicação semente E2E";
+
+export type E2eUser = {
+  username: string;
+  email: string;
+  fullName: string;
+  password: string;
+  /** Header Cookie com a sessão (access + refresh) após loginViaApi. */
+  cookieHeader: string;
+};
+
+function uniqueSuffix(): string {
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.slice(-8);
+}
+
+export function newUser(label = "user"): E2eUser {
+  const suffix = uniqueSuffix();
+  const username = `e2e${suffix}`.slice(0, 16);
+  // fullName aceita só letras e espaços (NameValidator do back):
+  // dígito no nome recusa o cadastro com 422. Sufixo vira letras
+  // para o nome continuar único e localizável na tela.
+  const letters = suffix.replace(/[0-9]/g, (digit) => "abcdefghij"[Number(digit)]);
+  const safeLabel = label.replace(/[^a-zA-ZÀ-ú ]/g, "") || "user";
+  return {
+    username,
+    email: `${username}@e2e.local`,
+    fullName: `Usuario ${safeLabel} ${letters}`,
+    password: PASSWORD,
+    cookieHeader: "",
+  };
+}
+
+async function api(
+  path: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  return fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(init.headers ?? {}) },
+  });
+}
+
+async function expectOk(response: Response, what: string): Promise<Response> {
+  if (!response.ok) {
+    throw new Error(`${what} falhou: ${response.status} ${await response.text()}`);
+  }
+  return response;
+}
+
+/** Cadastra via API (sem confirmar o e-mail ainda). */
+export async function registerViaApi(user: E2eUser): Promise<void> {
+  const response = await api("/users", {
+    method: "POST",
+    body: JSON.stringify({
+      email: user.email,
+      fullName: user.fullName,
+      username: user.username,
+      password: { password: user.password, confirmPassword: user.password },
+    }),
+  });
+  await expectOk(response, `cadastro de ${user.username}`);
+}
+
+/**
+ * Lê o e-mail de confirmação no Mailpit (stub SMTP local, nenhuma
+ * cota real) e devolve o link exatamente como o usuário receberia.
+ */
+export async function confirmationLinkFromMailpit(email: string): Promise<string> {
+  const deadline = Date.now() + 30_000;
+  let lastError = "";
+  while (Date.now() < deadline) {
+    try {
+      const search = await fetch(
+        `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
+      );
+      const data = (await search.json()) as {
+        messages?: Array<{ ID: string }>;
+      };
+      const id = data.messages?.[0]?.ID;
+      if (id) {
+        const message = await fetch(`${MAILPIT_URL}/api/v1/message/${id}`);
+        const body = (await message.json()) as { HTML?: string; Text?: string };
+        const content = `${body.HTML ?? ""}\n${body.Text ?? ""}`.replaceAll("&amp;", "&");
+        const match = content.match(/https?:\/\/[^\s"'<>]*confirm-account\?token=[^\s"'<>]+/);
+        if (match) return match[0];
+        lastError = "e-mail encontrado sem link de confirmação";
+      }
+    } catch (error) {
+      lastError = String(error);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`e-mail de confirmação para ${email} não chegou ao Mailpit: ${lastError}`);
+}
+
+/** Confirma a conta pelo token do e-mail (mesmo endpoint do link). */
+export async function confirmEmail(user: E2eUser): Promise<void> {
+  const link = await confirmationLinkFromMailpit(user.email);
+  const token = new URL(link).searchParams.get("token");
+  if (!token) throw new Error(`link de confirmação sem token: ${link}`);
+  const response = await api(`/users/confirm-account?token=${encodeURIComponent(token)}`);
+  await expectOk(response, `confirmação de ${user.username}`);
+}
+
+/** Login via API; guarda os cookies de sessão no usuário. */
+export async function loginViaApi(user: E2eUser): Promise<E2eUser> {
+  const response = await api("/login", {
+    method: "POST",
+    body: JSON.stringify({ username: user.username, password: user.password }),
+  });
+  await expectOk(response, `login de ${user.username}`);
+  const cookies = response.headers.getSetCookie();
+  user.cookieHeader = cookies.map((cookie) => cookie.split(";")[0]).join("; ");
+  if (!user.cookieHeader.includes("myportfy_token=")) {
+    throw new Error(`login de ${user.username} não definiu cookie de sessão`);
+  }
+  return user;
+}
+
+/** Usuário descartável pronto: cadastrado, confirmado e logado (API). */
+export async function createConfirmedUser(label = "user"): Promise<E2eUser> {
+  const user = newUser(label);
+  await registerViaApi(user);
+  await confirmEmail(user);
+  return loginViaApi(user);
+}
+
+/**
+ * Coloca a sessão do usuário no contexto do navegador sem passar pela
+ * tela de login (a jornada de login em si é testada em auth.spec.ts).
+ * O localStorage do usuário atual é preenchido pela própria tela ao
+ * restaurar: aqui só entram os cookies httpOnly.
+ */
+export async function applySession(page: Page, user: E2eUser): Promise<void> {
+  await loginViaApi(user);
+  const cookies = user.cookieHeader.split("; ").map((pair) => {
+    const [name, ...rest] = pair.split("=");
+    return {
+      name,
+      value: rest.join("="),
+      domain: "localhost",
+      path: name === "myportfy_refresh" ? "/api/auth" : "/",
+    };
+  });
+  await page.context().clearCookies();
+  await page.context().addCookies(cookies);
+  // O front restaura o usuário salvo do localStorage; sem ele a tela
+  // nasce deslogada mesmo com cookie válido. Busca o perfil pela API
+  // e grava o mesmo formato público que a store grava.
+  const me = await api("/users/me", { headers: { Cookie: user.cookieHeader } });
+  const profile = me.ok ? await me.json() : null;
+  await page.goto("/");
+  if (profile) {
+    await page.evaluate((value) => {
+      localStorage.setItem("my-portfy:_current", JSON.stringify(value));
+    }, profile);
+  }
+}
+
+/** Cria post via API como o usuário (setup de jornada, não o alvo). */
+export async function createPostViaApi(
+  user: E2eUser,
+  data: { title: string; content: string; description?: string },
+): Promise<number> {
+  const response = await api("/posts", {
+    method: "POST",
+    headers: { Cookie: user.cookieHeader },
+    body: JSON.stringify({
+      title: data.title,
+      description: data.description ?? "",
+      content: data.content,
+    }),
+  });
+  await expectOk(response, `criação de post de ${user.username}`);
+  const body = (await response.json()) as number | { id: number };
+  return typeof body === "number" ? body : body.id;
+}
+
+/**
+ * Garante o portfólio do usuário: GET /templates/me cria o padrão.
+ * Sem template salvo, a busca de portfólios não encontra o usuário.
+ */
+export async function ensurePortfolioViaApi(user: E2eUser): Promise<void> {
+  const response = await api("/templates/me", {
+    headers: { Cookie: user.cookieHeader },
+  });
+  await expectOk(response, `portfólio de ${user.username}`);
+}
+
+/** Login pela tela, como o usuário faz. */
+export async function loginViaUi(page: Page, user: E2eUser): Promise<void> {
+  await page.goto("/signin");
+  await page.getByLabel(/nome de usuário ou e-mail/i).fill(user.username);
+  await page.getByLabel(/^senha$/i).fill(user.password);
+  await page.getByRole("button", { name: /^entrar$/i }).click();
+  await expect(page).toHaveURL(/\/feed/);
+}
+
+/** Logout pela interface (menu do perfil no desktop, drawer no mobile). */
+export async function logoutViaUi(page: Page, username: string): Promise<void> {
+  const profileButton = page.getByRole("button", { name: new RegExp(username) });
+  if (await profileButton.isVisible().catch(() => false)) {
+    await profileButton.click();
+  } else {
+    await page.getByRole("button", { name: /abrir menu/i }).click();
+  }
+  await page.getByRole("button", { name: /^sair$/i }).click();
+  await expect(page).toHaveURL(/\/signin/);
+}
+
+/** Aguarda a stack descartável responder (front, back e Mailpit). */
+export async function waitForStack(): Promise<void> {
+  const targets = [
+    `${process.env.E2E_BASE_URL ?? "http://localhost:3000"}/`,
+    `${API_URL}/health`,
+    `${MAILPIT_URL}/api/v1/info`,
+  ];
+  for (const target of targets) {
+    const deadline = Date.now() + 120_000;
+    let ok = false;
+    while (Date.now() < deadline && !ok) {
+      try {
+        ok = (await fetch(target)).ok;
+      } catch {
+        ok = false;
+      }
+      if (!ok) await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    if (!ok) throw new Error(`stack E2E não respondeu em ${target} (suba o docker-compose.e2e.yml)`);
+  }
+}

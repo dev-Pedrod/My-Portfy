@@ -1,0 +1,68 @@
+name: E2E nightly
+
+# Suíte Playwright completa (desktop + mobile, regressão visual e
+# axe) toda noite contra a stack descartável. O smoke rápido roda em
+# todo PR no ci.yml. Ver docs/e2e.md.
+on:
+  schedule:
+    # 06:00 UTC = 03:00 America/Sao_Paulo.
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-full:
+    name: E2E full (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: myportfy-frontend/package-lock.json
+      - name: Install dependencies
+        working-directory: myportfy-frontend
+        run: npm ci
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('myportfy-frontend/package-lock.json') }}
+      - name: Install Chromium
+        working-directory: myportfy-frontend
+        run: npx playwright install --with-deps chromium
+      - name: Typecheck E2E specs
+        working-directory: myportfy-frontend
+        run: npm run e2e:typecheck
+      - name: Start disposable stack
+        run: docker compose -f docker-compose.e2e.yml up --build --wait
+      - name: Run full E2E suite
+        working-directory: myportfy-frontend
+        run: |
+          start=$(date +%s)
+          npm run e2e
+          echo "E2E full duration: $(( $(date +%s) - start ))s" >> "$GITHUB_STEP_SUMMARY"
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.e2e.yml logs --tail=200
+      # Relatório sempre; trace/screenshot/vídeo só existem em falha
+      # (retain-on-failure no playwright.config.ts).
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-nightly-report
+          path: |
+            myportfy-frontend/playwright-report
+            myportfy-frontend/test-results
+          retention-days: 14
+      - name: Stop disposable stack
+        if: always()
+        run: docker compose -f docker-compose.e2e.yml down -v

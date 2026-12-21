@@ -2390,12 +2390,13 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           </Styled.ToolbarButton>
           <Styled.ToolbarButton
             type="button"
+            aria-label={preview ? "Editar" : "Pré-visualizar"}
             aria-pressed={preview}
             onClick={() => setPreview((value) => !value)}
           >
             <FaEye aria-hidden="true" /> <span className="toolbar-label">{preview ? "Editar" : "Pré-visualizar"}</span>
           </Styled.ToolbarButton>
-          <Styled.ToolbarButton type="button" onClick={share}>
+          <Styled.ToolbarButton type="button" aria-label="Compartilhar" onClick={share}>
             <FaShareAlt aria-hidden="true" /> <span className="toolbar-label">Compartilhar</span>
           </Styled.ToolbarButton>
           <Styled.ToolbarButton
