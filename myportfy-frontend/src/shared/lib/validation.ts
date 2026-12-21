@@ -4,10 +4,10 @@
  */
 
 /** Letras/números com . _ - entre os blocos, sem espaços (2 a 16). */
-export const USERNAME_PATTERN = /^[a-zA-Z0-9]+([._-]?[a-zA-Z0-9]+)*$/;
+export const USERNAME_PATTERN = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/;
 
 /** Somente letras (com acentos), espaços e apóstrofo. */
-export const FULL_NAME_PATTERN = /^[a-zA-ZÀ-ú]+([ ']?[a-zA-ZÀ-ú])*$/;
+export const FULL_NAME_PATTERN = /^[a-zA-ZÀ-ú]+(?:[ '][a-zA-ZÀ-ú]+)*$/;
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
