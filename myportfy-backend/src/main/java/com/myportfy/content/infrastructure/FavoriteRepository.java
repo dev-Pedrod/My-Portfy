@@ -38,6 +38,8 @@ public class FavoriteRepository {
                         "insert into post_favorite (user_id, post_id, created_at)"
                                 + " select :user, p.id, :now from _post p"
                                 + " where p.id = :post"
+                                + " and (p.hidden_at is null"
+                                + " or p.user_id = :user)"
                                 + " and " + BlockMuteSql.noBlockEitherWay(
                                         "p.user_id", ":user")
                                 + " on conflict do nothing")
@@ -47,10 +49,18 @@ public class FavoriteRepository {
                 .executeUpdate();
     }
 
+    /**
+     * Favorito já existente só conta se o post continua visível para
+     * quem favoritou (oculto de terceiro é inexistente, #294).
+     */
     public boolean exists(long userId, long postId) {
         Number count = (Number) em.createNativeQuery(
-                        "select count(*) from post_favorite"
-                                + " where user_id = :user and post_id = :post")
+                        "select count(*) from post_favorite f"
+                                + " join _post p on p.id = f.post_id"
+                                + " where f.user_id = :user"
+                                + " and f.post_id = :post"
+                                + " and (p.hidden_at is null"
+                                + " or p.user_id = :user)")
                 .setParameter("user", userId)
                 .setParameter("post", postId)
                 .getSingleResult();

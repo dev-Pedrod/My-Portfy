@@ -22,6 +22,7 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -272,6 +273,158 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                         .cookie(reporter.cookie()))
                 .andExpect(content().string(containsString("comentario alvo")))
                 .andExpect(content().string(containsString("\"hidden\":true")));
+    }
+
+
+    private long commentOk(LoginResult who, String content, Long parentId)
+            throws Exception {
+        String body = parentId == null
+                ? "{\"content\":\"" + content + "\"}"
+                : "{\"content\":\"" + content + "\",\"parentId\":"
+                        + parentId + "}";
+        MvcResult created = mockMvc.perform(
+                        post("/posts/" + postId + "/comments")
+                                .cookie(who.cookie())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body))
+                .andExpect(status().isCreated()).andReturn();
+        return json.readTree(created.getResponse().getContentAsString())
+                .get("id").asLong();
+    }
+
+    private void hideOnlyCase() throws Exception {
+        mockMvc.perform(post("/moderation/cases/" + onlyCaseId() + "/hide")
+                        .cookie(admin.cookie()))
+                .andExpect(status().isOk());
+    }
+
+    /** #294: post oculto é inexistente para terceiro/anônimo por id. */
+    @Test
+    void postOcultoNaoVazaNemAceitaInteracaoPorId() throws Exception {
+        long commentId = commentOk(reporter, "comentario do post oculto",
+                null);
+        commentOk(reporter, "resposta do post oculto", commentId);
+        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
+                        .cookie(reporter.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"LIGHTNING\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(put("/posts/" + postId + "/favorite")
+                        .cookie(reporter.cookie()))
+                .andExpect(status().isOk());
+
+        reportOk(reporter, "POST", postId, "VIOLENCE");
+        hideOnlyCase();
+
+        // Leituras por id: 404 para anônimo e terceiro.
+        mockMvc.perform(get("/posts/" + postId + "/comments"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/posts/" + postId + "/comments")
+                        .cookie(reporter.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/posts/" + postId + "/comments/" + commentId
+                        + "/replies"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/posts/" + postId + "/reactions"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/posts/" + postId + "/reactions")
+                        .cookie(reporter.cookie()))
+                .andExpect(status().isNotFound());
+        // Interações do terceiro: 404 genérico em todas.
+        mockMvc.perform(post("/posts/" + postId + "/comments")
+                        .cookie(reporter.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"tarde demais\"}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/posts/" + postId + "/comments")
+                        .cookie(reporter.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"resposta tardia\","
+                                + "\"parentId\":" + commentId + "}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
+                        .cookie(reporter.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"HEART\"}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/posts/" + postId + "/reactions/me")
+                        .cookie(reporter.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(put("/posts/" + postId + "/comments/" + commentId
+                        + "/reactions/me").cookie(reporter.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"LIGHTNING\"}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(put("/posts/" + postId + "/favorite")
+                        .cookie(reporter.cookie()))
+                .andExpect(status().isNotFound());
+
+        // Autor continua vendo e interagindo no próprio post oculto.
+        mockMvc.perform(get("/posts/" + postId + "/comments")
+                        .cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(
+                        containsString("comentario do post oculto")));
+        mockMvc.perform(get("/posts/" + postId + "/reactions")
+                        .cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("modreporter")));
+        commentOk(author, "autor ainda comenta", null);
+        mockMvc.perform(put("/posts/" + postId + "/favorite")
+                        .cookie(author.cookie()))
+                .andExpect(status().isOk());
+    }
+
+    /** #294: comentário oculto não aceita resposta/reação de terceiro. */
+    @Test
+    void comentarioOcultoNaoAceitaRespostaNemReacaoDeTerceiro()
+            throws Exception {
+        long commentId = commentOk(reporter, "comentario que some", null);
+        commentOk(author, "resposta visivel", commentId);
+        LoginResult third = registerConfirmAndLogin(
+                "modthird", "modthird@example.com");
+
+        reportOk(author, "COMMENT", commentId, "HATE");
+        hideOnlyCase();
+
+        mockMvc.perform(get("/posts/" + postId + "/comments/" + commentId
+                        + "/replies").cookie(third.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/posts/" + postId + "/comments/" + commentId
+                        + "/replies"))
+                .andExpect(status().isNotFound());
+        // Nem o autor do post (terceiro quanto ao comentário) interage.
+        mockMvc.perform(get("/posts/" + postId + "/comments/" + commentId
+                        + "/replies").cookie(author.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/posts/" + postId + "/comments")
+                        .cookie(third.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"resposta tardia\","
+                                + "\"parentId\":" + commentId + "}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(put("/posts/" + postId + "/comments/" + commentId
+                        + "/reactions/me").cookie(third.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"LIGHTNING\"}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/posts/" + postId + "/comments/"
+                        + commentId + "/reactions/me")
+                        .cookie(third.cookie()))
+                .andExpect(status().isNotFound());
+
+        // Autor do comentário continua vendo e interagindo.
+        mockMvc.perform(get("/posts/" + postId + "/comments/" + commentId
+                        + "/replies").cookie(reporter.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(
+                        containsString("resposta visivel")));
+        commentOk(reporter, "autor responde no proprio", commentId);
+        mockMvc.perform(put("/posts/" + postId + "/comments/" + commentId
+                        + "/reactions/me").cookie(reporter.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"LIGHTNING\"}"))
+                .andExpect(status().isOk());
     }
 
     @Test

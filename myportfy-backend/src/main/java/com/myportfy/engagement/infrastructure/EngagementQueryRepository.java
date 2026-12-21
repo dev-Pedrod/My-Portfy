@@ -76,7 +76,8 @@ public class EngagementQueryRepository {
                 + " or (c.created_at = :cursorAt and c.id > :cursorId))"
                 + COMMENT_JOINS
                 // Bloqueio com o autor do post esconde a thread (404).
-                + " where p.id = :postId and "
+                + " where p.id = :postId"
+                + " and (p.hidden_at is null or p.user_id = :me) and "
                 + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by c.created_at asc, c.id asc limit :limit";
         return commentRows(em.createNativeQuery(sql)
@@ -103,7 +104,8 @@ public class EngagementQueryRepository {
                 + " and (" + score + " < :cursorScore"
                 + " or (" + score + " = :cursorScore and c.id > :cursorId))"
                 + COMMENT_JOINS
-                + " where p.id = :postId and "
+                + " where p.id = :postId"
+                + " and (p.hidden_at is null or p.user_id = :me) and "
                 + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by " + score + " desc, c.id asc limit :limit";
         return commentRows(em.createNativeQuery(sql)
@@ -128,6 +130,9 @@ public class EngagementQueryRepository {
                 + " or (c.created_at = :cursorAt and c.id > :cursorId))"
                 + COMMENT_JOINS
                 + " where parent.id = :parentId and parent.post_id = :postId"
+                + " and (p.hidden_at is null or p.user_id = :me)"
+                + " and (parent.hidden_at is null"
+                + " or parent.author_id = :me)"
                 + " and " + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by c.created_at asc, c.id asc limit :limit";
         return commentRows(em.createNativeQuery(sql)
@@ -179,7 +184,8 @@ public class EngagementQueryRepository {
                 + " and (r.created_at < :cursorAt"
                 + " or (r.created_at = :cursorAt and r.id < :cursorId))"
                 + " left join _user u on u.id = r.user_id and u.disabled_at is null"
-                + " where p.id = :postId and "
+                + " where p.id = :postId"
+                + " and (p.hidden_at is null or p.user_id = :me) and "
                 + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by r.created_at desc, r.id desc limit :limit";
         @SuppressWarnings("unchecked")

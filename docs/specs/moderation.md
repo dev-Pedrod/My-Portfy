@@ -23,7 +23,12 @@
   filtrada nas queries existentes (feed, detalhe, perfil, salvos,
   busca, portfólio público, comentários, atividade) sem join com
   denúncia: oculto some para terceiros (link direto é 404) e o autor
-  continua vendo com aviso (`hidden=true`).
+  continua vendo com aviso (`hidden=true`). Oculto é inexistente
+  para quem não é o autor também por id: comentários/respostas/quem
+  reagiu de post oculto e respostas de comentário oculto são 404
+  (inclusive anônimo), e comentar, responder, reagir (post e
+  comentário) e favoritar conteúdo oculto de terceiro são 404
+  genérico; o autor continua lendo e interagindo no próprio.
 - Score de risco determinístico e explicável, recalculado a cada
   denúncia a partir de 1 query de agregados indexada:
   `severidade × (0,5 + confiança média) × (1 + ln(1 + velocidade/hora))

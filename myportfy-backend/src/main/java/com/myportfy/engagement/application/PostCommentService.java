@@ -50,6 +50,17 @@ public class PostCommentService {
  // Lock na linha do comentario durante reagir/desreagir (corrida do
  // mesmo usuario vira sequencial, sem dobrar contador).
  private PostComment commentForUpdate(Long postId,Long id){return comments.findByIdAndPostIdForUpdate(id,postId).orElseThrow(()->InteractionException.notFound("COMMENT_NOT_FOUND","Comentário não encontrado."));}
+ // Oculto pela moderação é inexistente para quem não é o autor
+ // (404 genérico, mesmo padrão do bloqueio): terceiro não lê nem
+ // interage por id; o autor continua no próprio conteúdo.
+ private void requirePostVisible(Post post,Long userId){
+  if(post.getHiddenAt()!=null&&!post.getAuthor().getId().equals(userId))
+   throw InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada...");
+ }
+ private void requireCommentVisible(PostComment comment,Long userId){
+  if(comment.getHiddenAt()!=null&&!comment.getAuthor().getId().equals(userId))
+   throw InteractionException.notFound("COMMENT_NOT_FOUND","Comentário não encontrado.");
+ }
  private String clean(String content,boolean imageOnlyAllowed){
   String value=content==null?"":content.trim();
   if((value.isEmpty()&&!imageOnlyAllowed)||value.length()>2000) throw InteractionException.unprocessable("COMMENT_CONTENT_INVALID","Comentário deve ter entre 1 e 2000 caracteres.");
@@ -143,13 +154,14 @@ public class PostCommentService {
  @Transactional
  public CommentDto create(Long postId,CommentRequest request){
   // Lock na linha do autor antes de contar a cota (idem PostService).
-  User author=confirmedUser.requireForUpdate(); if(comments.countByAuthorIdAndCreatedAtAfter(author.getId(),Instant.now().minusSeconds(60))>=quotas.commentsPerMinute()) throw new ContentQuotaExceededException("Muitos comentários em pouco tempo. Aguarde um minuto."); Post post=post(postId);
+  User author=confirmedUser.requireForUpdate(); if(comments.countByAuthorIdAndCreatedAtAfter(author.getId(),Instant.now().minusSeconds(60))>=quotas.commentsPerMinute()) throw new ContentQuotaExceededException("Muitos comentários em pouco tempo. Aguarde um minuto."); Post post=post(postId); requirePostVisible(post,author.getId());
   String imageUrl=cleanImageUrl(request.imageUrl());
   String content=clean(request.content(),imageUrl!=null);
   PostComment parent=null; Long parentAuthorId=null;
   if(request.parentId()!=null){
    parent=comments.findById(request.parentId()).orElseThrow(()->InteractionException.unprocessable("COMMENT_PARENT_INVALID","Comentário pai inválido."));
    if(!parent.getPost().getId().equals(postId)) throw InteractionException.unprocessable("COMMENT_PARENT_INVALID","Comentário pai pertence a outra postagem.");
+   requireCommentVisible(parent,author.getId());
    parentAuthorId=parent.getAuthor().getId();
   }
   // Bloqueio com o autor do post (ou do comentario pai) corta a
@@ -213,7 +225,9 @@ public class PostCommentService {
  @Transactional
  public CommentReactionResponse react(Long postId,Long commentId,String typeRaw){
   ReactionType type=parseType(typeRaw); User user=confirmedUser.require(); Post post=post(postId);
+  requirePostVisible(post,user.getId());
   PostComment comment=commentForUpdate(postId,commentId);
+  requireCommentVisible(comment,user.getId());
   blockMutes.requireInteractionAllowed(user.getId(),post.getAuthor().getId());
   blockMutes.requireInteractionAllowed(user.getId(),comment.getAuthor().getId());
   if(comment.getDeletedAt()!=null) throw InteractionException.notFound("COMMENT_NOT_FOUND","Comentário não encontrado.");
@@ -229,7 +243,8 @@ public class PostCommentService {
  }
  @Transactional
  public CommentReactionResponse unreact(Long postId,Long commentId){
-  User user=confirmedUser.require(); post(postId); commentForUpdate(postId,commentId);
+  User user=confirmedUser.require(); requirePostVisible(post(postId),user.getId());
+  requireCommentVisible(commentForUpdate(postId,commentId),user.getId());
   var existing=commentReactions.findByCommentIdAndUserId(commentId,user.getId());
   ReactionType type=existing.map(CommentReaction::getType).orElse(ReactionType.LIGHTNING);
   if(existing.isPresent()){
@@ -240,10 +255,11 @@ public class PostCommentService {
   return new CommentReactionResponse(commentId,fresh.getReactionCount(),false,type);
  }
  public String uploadImage(Long postId,MultipartFile file){
-  confirmedUser.require();
-  // Post inexistente: 404 antes de ler/processar os bytes e de tocar
-  // no storage, para upload órfão não consumir banda nem cota.
-  if(!posts.existsById(postId)) throw InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada...");
+  User user=confirmedUser.require();
+  // Post inexistente (ou oculto para terceiro): 404 antes de ler/
+  // processar os bytes e de tocar no storage, para upload órfão não
+  // consumir banda nem cota.
+  requirePostVisible(post(postId),user.getId());
   if(file==null||file.isEmpty()) throw InteractionException.unprocessable("COMMENT_IMAGE_INVALID","Nenhuma imagem enviada.");
   if(file.getSize()>5L*1024*1024) throw InteractionException.unprocessable("COMMENT_IMAGE_INVALID","A imagem deve ter no máximo 5MB.");
   String contentType=file.getContentType()==null?"":file.getContentType().toLowerCase();
