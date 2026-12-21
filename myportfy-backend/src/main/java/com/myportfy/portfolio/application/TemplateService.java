@@ -308,6 +308,7 @@ public class TemplateService {
             section.setItemSpacing(blankToNull(sectionDto.getItemSpacing()));
             section.setSocialDisplay(blankToNull(sectionDto.getSocialDisplay()));
             section.setTextAlignment(blankToNull(sectionDto.getTextAlignment()));
+            section.setTitleAlignment(blankToNull(sectionDto.getTitleAlignment()));
             List<PortfolioItemDto> itemDtos =
                     sectionDto.getItems() != null ? sectionDto.getItems() : List.of();
             if (sectionDto.getType() == SectionType.POSTS) {
@@ -492,6 +493,7 @@ public class TemplateService {
                         section.getItemSpacing(),
                         section.getSocialDisplay(),
                         section.getTextAlignment(),
+                        section.getTitleAlignment(),
                         section.getItems().stream()
                                 .sorted(Comparator.comparing(
                                         PortfolioItem::getSortOrder,

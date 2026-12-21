@@ -1180,7 +1180,7 @@ describe("GenericTemplate (alinhamento e edição inline #112 #118)", () => {
       navAboutLabel: "Quem sou",
       sections: fullPortfolio.sections.map((section) =>
         section.type === "PROJECTS"
-          ? { ...section, textAlignment: "center" as const }
+          ? { ...section, textAlignment: "justify" as const, titleAlignment: "right" as const }
           : section,
       ),
     });
@@ -1194,11 +1194,18 @@ describe("GenericTemplate (alinhamento e edição inline #112 #118)", () => {
     );
     expect(container.querySelector("#pf-projects")).toHaveAttribute(
       "data-text-alignment",
-      "center",
+      "justify",
+    );
+    expect(container.querySelector("#pf-projects")).toHaveAttribute(
+      "data-title-alignment",
+      "right",
     );
     // Sem alinhamento salvo, nenhum atributo: visual padrão intacto.
     expect(container.querySelector("#pf-about")).not.toHaveAttribute(
       "data-text-alignment",
+    );
+    expect(container.querySelector("#pf-about")).not.toHaveAttribute(
+      "data-title-alignment",
     );
   });
 });
