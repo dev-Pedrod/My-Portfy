@@ -1,5 +1,6 @@
 package com.myportfy.portfolio.api;
 
+import com.myportfy.portfolio.domain.AllowedPortfolioFont;
 import com.myportfy.shared.api.HttpUrl;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -36,8 +37,10 @@ public class PortfolioDto {
     private String photoUrl;
     @Pattern(regexp = "^$|^#[0-9a-fA-F]{6}$", message = "A cor de destaque deve ser um hexadecimal como #5CEBAE.")
     private String accentColor;
+    @AllowedPortfolioFont(message = "A fonte dos títulos deve ser uma fonte do catálogo do editor.")
     @Size(max = 50, message = "A fonte dos títulos deve ter no máximo 50 caracteres.")
     private String headingFont;
+    @AllowedPortfolioFont(message = "A fonte do texto deve ser uma fonte do catálogo do editor.")
     @Size(max = 50, message = "A fonte do texto deve ter no máximo 50 caracteres.")
     private String bodyFont;
     @Pattern(regexp = "^$|^#[0-9a-fA-F]{6}$", message = "A cor de fundo deve ser um hexadecimal como #FCFCFC.")

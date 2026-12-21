@@ -30,12 +30,14 @@ public class NavbarDto{
     private String linkBorderColor;
     private Boolean linkBold;
     private Boolean linkItalic;
+    @AllowedPortfolioFont(message = "A fonte dos links deve ser uma fonte do catálogo do editor.")
     private String linkFont;
     private Integer linkSize;
     @Column(columnDefinition = "TEXT") //Base64
     private String logoImg;
     @Length(max = 16,message = "O tamanho máximo é de 16 caracteres.")
     private String logoText;
+    @AllowedPortfolioFont(message = "A fonte da logo deve ser uma fonte do catálogo do editor.")
     private String logoFont;
     private Boolean logoBold;
     private Boolean logoItalic;

@@ -14,7 +14,16 @@
   projeto/habilidade/experiência com link).
 - Bio e descrição dos itens são texto rico leve no mesmo formato
   versionado `rich:v1:` dos posts (headline segue texto curto);
-  limites contam texto puro e o back sanitiza antes de salvar.
+  limites contam texto puro e o back sanitiza antes de salvar. O
+  texto da seção (`section.text`) passa pela mesma sanitização na
+  escrita; os demais textos (nome, headline, títulos, rótulos) são
+  texto puro renderizado escapado pelo React.
+- Fontes (título/corpo do portfólio e logo/links da navbar legada,
+  `PUT /templates/navbar` com `@Valid`) só aceitam escrita do
+  catálogo que o editor oferece (20 fontes do portfólio + Source
+  Code Pro e Ubuntu da navbar); fonte inventada é rejeitada na
+  validação. Registro antigo com fonte fora do catálogo continua
+  abrindo: a leitura não quebra e o front cai na fonte padrão.
 - Editor (`/editor`, alias `/test`): carrega da API, salva de
   verdade com status "Salvo/Alterações pendentes", preview ao vivo.
 - "Usar este template" logado aplica preset de cor/fonte preservando

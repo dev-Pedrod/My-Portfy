@@ -297,7 +297,11 @@ public class TemplateService {
             PortfolioSection section = new PortfolioSection(
                     sectionDto.getType(),
                     sectionDto.getTitle(),
-                    sectionDto.getText(),
+                    // Mesmo tratamento da bio/descrição: texto rico
+                    // (rich:v1:) só entra sanitizado, nunca HTML cru
+                    // via API direta; texto puro legado passa intacto.
+                    sectionDto.getText() == null ? null
+                            : RichTextSanitizer.sanitize(sectionDto.getText()),
                     sectionDto.getVisible() == null || sectionDto.getVisible(),
                     sectionDto.getSortOrder() != null ? sectionDto.getSortOrder() : i);
             section.setTemplate(template);

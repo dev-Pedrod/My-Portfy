@@ -83,7 +83,7 @@ public class TemplateController {
     }
 
     @PutMapping("/navbar")
-    public ResponseEntity<Void> updateNavbar(@RequestBody NavbarDto object) {
+    public ResponseEntity<Void> updateNavbar(@Valid @RequestBody NavbarDto object) {
         templateService.saveNavbar(object);
         return ResponseEntity.ok().build();
     }
