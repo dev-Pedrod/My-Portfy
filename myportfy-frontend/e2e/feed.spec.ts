@@ -95,7 +95,10 @@ test.describe("feed e publicações", () => {
       );
     });
     expect(response.status()).toBe(200);
-    await expect(react).toHaveAttribute("aria-pressed", "true");
+    // Com a reacao aplicada o rotulo vira "Remover reacao".
+    await expect(
+      dialog.getByRole("button", { name: /remover reação/i }),
+    ).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText(/não foi possível registrar a reação/i)).toHaveCount(0);
 
     // Persiste apos recarregar: reacao vem do servidor, nao do
