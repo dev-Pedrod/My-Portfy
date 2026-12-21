@@ -114,13 +114,16 @@ test.describe("feed e publicações", () => {
     await dialog.getByLabel(/novo comentário/i).fill(commentText);
     const commentPosted = page.waitForResponse(
       (response) =>
-        response.url().includes(`/posts/${id}/comments`) &&
+        new URL(response.url()).pathname.endsWith(`/posts/${id}/comments`) &&
         response.request().method() === "POST",
       { timeout: 20_000 },
     );
     await dialog.getByRole("button", { name: /^comentar$/i }).click();
     expect((await commentPosted).status()).toBe(201);
-    await expect(dialog.getByText(commentText)).toBeVisible({ timeout: 20_000 });
+    // A menção vira link e parte o texto em nós; casa pelo trecho inicial.
+    await expect(
+      dialog.getByText(new RegExp(`Comentário de ${visitor.username}`)),
+    ).toBeVisible({ timeout: 20_000 });
 
     // Resposta em thread com imagem pelo mesmo anexo do comentário.
     await dialog.getByRole("button", { name: /^responder$/i }).first().click();
@@ -133,7 +136,7 @@ test.describe("feed e publicações", () => {
     await expect(dialog.getByAltText(/pré-visualização do anexo/i)).toBeVisible();
     const replyPosted = page.waitForResponse(
       (response) =>
-        response.url().includes(`/posts/${id}/comments`) &&
+        new URL(response.url()).pathname.endsWith(`/posts/${id}/comments`) &&
         response.request().method() === "POST",
       { timeout: 20_000 },
     );
