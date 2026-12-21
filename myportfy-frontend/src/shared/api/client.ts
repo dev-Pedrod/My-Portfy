@@ -14,9 +14,19 @@ import axios, { type InternalAxiosRequestConfig } from "axios";
  * feature de auth encerra a sessão local e volta para o login.
  * 403 é falta de permissão para a ação e nunca derruba a sessão.
  */
+/**
+ * Timeout padrão generoso para o cold start do servidor gratuito
+ * (~1 min no pior caso observado fica para o retry de leitura), mas
+ * finito: requisição pendurada não segura a tela para sempre.
+ * Upload de imagem tem teto próprio, maior.
+ */
+export const API_TIMEOUT_MS = 45_000;
+export const UPLOAD_TIMEOUT_MS = 180_000;
+
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080",
   withCredentials: true,
+  timeout: API_TIMEOUT_MS,
 });
 
 type UnauthorizedHandler = (url: string) => void;

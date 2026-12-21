@@ -1,4 +1,4 @@
-import { api } from "../../../shared/api/client";
+import { api, UPLOAD_TIMEOUT_MS } from "../../../shared/api/client";
 import {
   IMAGE_PRESETS,
   compressImage,
@@ -51,7 +51,7 @@ export async function uploadPortfolioPhoto(file: File): Promise<string> {
   const response = await api.post<{ photoUrl: string }>(
     "/templates/me/photo",
     formData,
-    { headers: { "Content-Type": "multipart/form-data" } },
+    { headers: { "Content-Type": "multipart/form-data" }, timeout: UPLOAD_TIMEOUT_MS },
   );
   return response.data.photoUrl;
 }
@@ -106,7 +106,7 @@ export async function uploadPortfolioLogo(file: File): Promise<string> {
   const response = await api.post<{ logoImageUrl: string }>(
     "/templates/me/logo",
     formData,
-    { headers: { "Content-Type": "multipart/form-data" } },
+    { headers: { "Content-Type": "multipart/form-data" }, timeout: UPLOAD_TIMEOUT_MS },
   );
   return response.data.logoImageUrl;
 }
@@ -127,7 +127,7 @@ export async function uploadPortfolioCardImage(
   const response = await api.post<{ photoUrl: string }>(
     "/templates/me/photo",
     formData,
-    { headers: { "Content-Type": "multipart/form-data" } },
+    { headers: { "Content-Type": "multipart/form-data" }, timeout: UPLOAD_TIMEOUT_MS },
   );
   return response.data.photoUrl;
 }

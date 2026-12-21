@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { api, setUnauthorizedHandler } from "./client";
+import { api, API_TIMEOUT_MS, UPLOAD_TIMEOUT_MS, setUnauthorizedHandler } from "./client";
 
 import type { InternalAxiosRequestConfig } from "axios";
 
@@ -109,5 +109,10 @@ describe("cliente HTTP", () => {
     await expect(api.post("/login", {})).rejects.toThrow();
     expect(urls).toEqual(["/login"]);
     expect(handler).not.toHaveBeenCalled();
+  });
+  it("timeout padrão finito e upload com teto maior", () => {
+    expect(api.defaults.timeout).toBe(API_TIMEOUT_MS);
+    expect(API_TIMEOUT_MS).toBeGreaterThan(0);
+    expect(UPLOAD_TIMEOUT_MS).toBeGreaterThan(API_TIMEOUT_MS);
   });
 });
