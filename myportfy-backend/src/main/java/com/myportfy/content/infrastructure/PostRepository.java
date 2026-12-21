@@ -17,6 +17,7 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
 
     @Query("SELECT obj FROM _post obj WHERE obj.author.id = ?1")
     List<Post> findByAuthor(Long authorId);
+    long countByAuthorIdAndCreatedAtAfter(Long authorId, java.time.LocalDateTime since);
 
     // Inicializa as categorias da página em 1 query. LEFT: post sem
     // categoria também volta e a coleção fica inicializada (com JOIN

@@ -26,6 +26,8 @@ import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.shared.richtext.RichTextSanitizer;
 import com.myportfy.shared.mentions.TextTags;
+import com.myportfy.shared.application.ContentQuotaProperties;
+import com.myportfy.shared.domain.ContentQuotaExceededException;
 import com.myportfy.identity.application.MentionResolver;
 import com.myportfy.engagement.domain.UserMentionedEvent;
 import org.springframework.context.ApplicationEventPublisher;
@@ -68,10 +70,12 @@ public class PostService {
     private final DistributedCache cache;
     private final FeedQueryRepository feedQuery;
     private final MentionResolver mentions;
+    private final ContentQuotaProperties quotas;
     private final ApplicationEventPublisher events;
 
-    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository, UserService userService, CategoryService categoryService, ImageStorageService imageStorageService, CurrentUserProvider currentUser, DistributedCache cache, FeedQueryRepository feedQuery, MentionResolver mentions, ApplicationEventPublisher events) {
+    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository, UserService userService, CategoryService categoryService, ImageStorageService imageStorageService, CurrentUserProvider currentUser, DistributedCache cache, FeedQueryRepository feedQuery, MentionResolver mentions, ApplicationEventPublisher events, ContentQuotaProperties quotas) {
         this.mentions = mentions;
+        this.quotas = quotas;
         this.events = events;
         this.feedQuery = feedQuery;
         this.cache = cache;
@@ -287,6 +291,7 @@ public class PostService {
             // oferece o reenvio, sem confundir com sessão inválida.
             throw new EmailNotConfirmedException(CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
+        if (postRepository.countByAuthorIdAndCreatedAtAfter(author.getId(), now().minusDays(1)) >= quotas.postsPerDay()) throw new ContentQuotaExceededException("Limite diário de publicações atingido. Tente novamente amanhã.");
         clearProps(object);
         addCategoriesToPost(object, categoriesId, true);
 

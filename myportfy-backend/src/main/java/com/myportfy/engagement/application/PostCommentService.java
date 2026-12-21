@@ -18,6 +18,8 @@ import com.myportfy.engagement.infrastructure.EngagementQueryRepository.CommentR
 import com.myportfy.identity.api.CurrentUserProvider;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.shared.domain.InteractionException;
+import com.myportfy.shared.application.ContentQuotaProperties;
+import com.myportfy.shared.domain.ContentQuotaExceededException;
 import com.myportfy.shared.api.Cursor;
 import com.myportfy.shared.infrastructure.cache.DistributedCache;
 import org.springframework.context.ApplicationEventPublisher;
@@ -36,9 +38,9 @@ public class PostCommentService {
  private final CommentReactionRepository commentReactions;
  private final ConfirmedUser confirmedUser; private final CurrentUserProvider currentUser;
  private final ApplicationEventPublisher events; private final ImageStorageService imageStorage;
- private final DistributedCache cache; private final EngagementQueryRepository queries; private final MentionResolver mentions;
- public PostCommentService(PostRepository p,PostCommentRepository c,CommentReactionRepository cr,ConfirmedUser cu,CurrentUserProvider cur,ApplicationEventPublisher e,ImageStorageService img,DistributedCache cache,EngagementQueryRepository queries,MentionResolver mentions){
-  posts=p;comments=c;commentReactions=cr;confirmedUser=cu;currentUser=cur;events=e;imageStorage=img;this.cache=cache;this.queries=queries;this.mentions=mentions;}
+ private final DistributedCache cache; private final EngagementQueryRepository queries; private final MentionResolver mentions; private final ContentQuotaProperties quotas;
+ public PostCommentService(PostRepository p,PostCommentRepository c,CommentReactionRepository cr,ConfirmedUser cu,CurrentUserProvider cur,ApplicationEventPublisher e,ImageStorageService img,DistributedCache cache,EngagementQueryRepository queries,MentionResolver mentions,ContentQuotaProperties quotas){
+  posts=p;comments=c;commentReactions=cr;confirmedUser=cu;currentUser=cur;events=e;imageStorage=img;this.cache=cache;this.queries=queries;this.mentions=mentions;this.quotas=quotas;}
  private Post post(Long id){return posts.findById(id).orElseThrow(()->InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada..."));}
  private PostComment comment(Long postId,Long id){return comments.findByIdAndPostId(id,postId).orElseThrow(()->InteractionException.notFound("COMMENT_NOT_FOUND","Comentário não encontrado."));}
  // Lock na linha do comentario durante reagir/desreagir (corrida do
@@ -135,7 +137,7 @@ public class PostCommentService {
  }
  @Transactional
  public CommentDto create(Long postId,CommentRequest request){
-  User author=confirmedUser.require(); Post post=post(postId);
+  User author=confirmedUser.require(); if(comments.countByAuthorIdAndCreatedAtAfter(author.getId(),Instant.now().minusSeconds(60))>=quotas.commentsPerMinute()) throw new ContentQuotaExceededException("Muitos comentários em pouco tempo. Aguarde um minuto."); Post post=post(postId);
   String imageUrl=cleanImageUrl(request.imageUrl());
   String content=clean(request.content(),imageUrl!=null);
   PostComment parent=null; Long parentAuthorId=null;

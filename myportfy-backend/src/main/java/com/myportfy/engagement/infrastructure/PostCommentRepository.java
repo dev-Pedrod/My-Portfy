@@ -13,6 +13,7 @@ public interface PostCommentRepository extends JpaRepository<PostComment,Long>{
  @Query("select c.parent.id,count(c) from PostComment c where c.parent.id in :ids group by c.parent.id")
  List<Object[]> countReplies(@Param("ids") Collection<Long> ids);
  Optional<PostComment> findByIdAndPostId(Long id,Long postId);
+ long countByAuthorIdAndCreatedAtAfter(Long authorId,Instant since);
  // Primeiras respostas de todas as raízes da página numa query só: a window
  // function corta por pai no banco (Postgres e H2 suportam row_number), sem
  // trazer todas as respostas para cortar em memória nem 1 query por raiz.

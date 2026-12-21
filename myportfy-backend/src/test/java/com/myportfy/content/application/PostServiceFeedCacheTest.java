@@ -68,7 +68,7 @@ class PostServiceFeedCacheTest {
                 mock(UserService.class), mock(CategoryService.class),
                 mock(ImageStorageService.class), currentUser, cache, feedQuery,
                 mock(com.myportfy.identity.application.MentionResolver.class),
-                mock(org.springframework.context.ApplicationEventPublisher.class));
+                mock(org.springframework.context.ApplicationEventPublisher.class), new com.myportfy.shared.application.ContentQuotaProperties(50,10,262144));
     }
 
     @Test

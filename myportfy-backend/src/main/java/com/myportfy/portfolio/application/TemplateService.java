@@ -29,6 +29,8 @@ import com.myportfy.shared.domain.ObjectNotFoundException;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.shared.domain.InteractionException;
+import com.myportfy.shared.application.ContentQuotaProperties;
+import com.myportfy.shared.domain.ContentQuotaExceededException;
 import com.myportfy.shared.richtext.RichTextSanitizer;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.Hibernate;
@@ -54,9 +56,11 @@ public class TemplateService {
     private final ImageStorageService imageStorageService;
     private final PostRepository postRepository;
     private final PortfolioQueryRepository queries;
+    private final ContentQuotaProperties quotas;
 
-    public TemplateService(TemplateRepository templateRepository, UserService userService, UserRepository userRepository, CurrentUserProvider currentUser, DistributedCache cache, ImageStorageService imageStorageService, PostRepository postRepository, PortfolioQueryRepository queries) {
+    public TemplateService(TemplateRepository templateRepository, UserService userService, UserRepository userRepository, CurrentUserProvider currentUser, DistributedCache cache, ImageStorageService imageStorageService, PostRepository postRepository, PortfolioQueryRepository queries, ContentQuotaProperties quotas) {
         this.queries = queries;
+        this.quotas = quotas;
         this.postRepository = postRepository;
         this.imageStorageService = imageStorageService;
         this.cache = cache;
@@ -66,6 +70,13 @@ public class TemplateService {
         this.userRepository = userRepository;
     }
 
+    private long portfolioChars(PortfolioDto dto){
+        if(dto==null) return 0;
+        long n=len(dto.getDisplayName())+len(dto.getHeadline())+len(dto.getBio());
+        if(dto.getSections()!=null) for(var s:dto.getSections()){ n+=len(s.getTitle())+len(s.getText()); if(s.getItems()!=null) for(var i:s.getItems()) n+=len(i.getTitle())+len(i.getSubtitle())+len(i.getDescription())+len(i.getImageUrl())+len(i.getLinkUrl()); }
+        return n;
+    }
+    private long len(String s){return s==null?0:s.length();}
     @Transactional
     public void saveNavbar(NavbarDto navbar) {
         Template template = getOrCreateTemplate(currentUser());
@@ -112,6 +123,8 @@ public class TemplateService {
     public PortfolioDto saveMine(PortfolioDto portfolio) {
         // O dono vem sempre da sessão: o corpo da requisição nunca escolhe
         // de quem é o portfólio, então um usuário não altera o de outro.
+        long chars = portfolioChars(portfolio);
+        if (chars > quotas.portfolioMaxChars()) throw new ContentQuotaExceededException("Portfólio excede o tamanho máximo permitido.");
         Template template = getOrCreateTemplate(currentUser());
         applyContent(template, portfolio);
         template.setUpdatedAt(now());
