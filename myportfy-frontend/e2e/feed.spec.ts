@@ -1,18 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { PNG } from "pngjs";
-import { applySession, createConfirmedUser, createPostViaApi, SEED_POST_TITLE } from "./helpers";
-
-/** PNG válido gerado na hora; o 1x1 em base64 é rejeitado pelo back. */
-function solidPng(): Buffer {
-  const png = new PNG({ width: 64, height: 64 });
-  for (let i = 0; i < png.data.length; i += 4) {
-    png.data[i] = 92;
-    png.data[i + 1] = 235;
-    png.data[i + 2] = 174;
-    png.data[i + 3] = 255;
-  }
-  return PNG.sync.write(png);
-}
+import { applySession, createConfirmedUser, createPostViaApi, SEED_POST_TITLE, solidPng } from "./helpers";
 
 async function openPost(page: Page, id: number) {
   await page.goto(`/post/${id}`);
