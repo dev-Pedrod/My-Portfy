@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+
+import { queryKeys } from "../../../../shared/api/query-keys";
 import { useNavigate } from "react-router-dom";
 import { FaBell } from "react-icons/fa";
 
@@ -38,45 +41,78 @@ export const NotificationBell = () => {
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const bellRef = useRef<HTMLButtonElement>(null);
+  const queryClient = useQueryClient();
   const { data: unread = 0 } = useUnreadCount();
   const list = useNotificationList(open);
-  const items = list.data?.items ?? [];
+  // Páginas anexadas pelo scroll, sem duplicar id (retry/resposta repetida).
+  const items = useMemo(() => {
+    const seen = new Set<number>();
+    return (list.data?.pages ?? []).flatMap((page) =>
+      page.items.filter((item) => !seen.has(item.id) && seen.add(item.id)),
+    );
+  }, [list.data]);
   const loading = open && list.isPending;
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
 
-  useEffect(() => {
-    if (open && list.isError) {
-      showToast(
-        getApiErrorMessage(list.error, "Não foi possível carregar as notificações."),
-        false,
-      );
-    }
-  }, [open, list.isError, list.error, showToast]);
+  // Fechar descarta as páginas carregadas: reabrir volta às 5 mais recentes.
+  const close = useCallback(() => {
+    setOpen(false);
+    queryClient.removeQueries({ queryKey: queryKeys.notifications });
+  }, [queryClient]);
 
   useEffect(() => {
     if (!open) return;
-    const close = (event: MouseEvent) => {
+    const onMouseUp = (event: MouseEvent) => {
       if (
         event.target instanceof Node &&
         wrapperRef.current &&
         !wrapperRef.current.contains(event.target)
       ) {
-        setOpen(false);
+        close();
       }
     };
-    document.addEventListener("mouseup", close);
-    return () => document.removeEventListener("mouseup", close);
-  }, [open]);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        close();
+        bellRef.current?.focus();
+      }
+    };
+    document.addEventListener("mouseup", onMouseUp);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mouseup", onMouseUp);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, close]);
 
-  const toggle = () => setOpen((value) => !value);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!open || !sentinel || !hasNextPage) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting) && !isFetchingNextPage) {
+          void fetchNextPage();
+        }
+      },
+      { root: dropdownRef.current, rootMargin: "192px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [open, hasNextPage, isFetchingNextPage, fetchNextPage, items.length]);
+
+  const toggle = () => (open ? close() : setOpen(true));
 
   const openNotification = async (notification: AppNotification) => {
     if (!notification.read) {
       // Otimista no cache; navegar mesmo se marcar como lida falhar.
       markRead.mutate(notification.id);
     }
-    setOpen(false);
+    close();
     navigate(`/post/${notification.postId}${notification.commentId ? `?comment=${notification.commentId}` : ""}`);
   };
 
@@ -91,6 +127,7 @@ export const NotificationBell = () => {
   return (
     <Styled.Wrapper ref={wrapperRef}>
       <Styled.BellButton
+        ref={bellRef}
         type="button"
         aria-label={unread > 0 ? `Notificações, ${unread} não lidas` : "Notificações"}
         aria-haspopup="menu"
@@ -101,7 +138,7 @@ export const NotificationBell = () => {
         {unread > 0 && <Styled.Badge>{unread > 99 ? "99+" : unread}</Styled.Badge>}
       </Styled.BellButton>
       {open && (
-        <Styled.Dropdown role="menu" aria-label="Notificações">
+        <Styled.Dropdown ref={dropdownRef} role="menu" aria-label="Notificações">
           <Styled.Header>
             <Styled.Title>Notificações</Styled.Title>
             {unread > 0 && (
@@ -111,7 +148,7 @@ export const NotificationBell = () => {
             )}
           </Styled.Header>
           {loading && <Styled.Message>Carregando...</Styled.Message>}
-          {!loading && items.length === 0 && (
+          {!loading && !list.isError && items.length === 0 && (
             <Styled.Message>Nenhuma notificação por aqui.</Styled.Message>
           )}
           {items.map((notification) => (
@@ -119,14 +156,14 @@ export const NotificationBell = () => {
               <ProfileLink
                 username={notification.actor?.username}
                 ariaLabel={notification.actor ? `Ver perfil de ${notification.actor.fullName}` : undefined}
-                onNavigate={() => setOpen(false)}
+                onNavigate={close}
               >
                 <img src={resolveAvatarUrl(notification.actor)} alt="" />
               </ProfileLink>
               <Styled.ItemText>
                 <ProfileLink
                   username={notification.actor?.username}
-                  onNavigate={() => setOpen(false)}
+                  onNavigate={close}
                 >
                   {notification.actor?.fullName ?? "Alguém"}
                 </ProfileLink>
@@ -140,6 +177,32 @@ export const NotificationBell = () => {
               </Styled.ItemText>
             </Styled.Item>
           ))}
+          {!loading && list.isError && items.length === 0 && (
+            <Styled.Message>
+              {getApiErrorMessage(list.error, "Não foi possível carregar as notificações.")}{" "}
+              <Styled.Ghost type="button" onClick={() => void list.refetch()}>
+                Tentar novamente
+              </Styled.Ghost>
+            </Styled.Message>
+          )}
+          {items.length > 0 && (
+            <div ref={sentinelRef} aria-live="polite">
+              {list.isFetchingNextPage && (
+                <Styled.Message>Carregando mais...</Styled.Message>
+              )}
+              {list.isFetchNextPageError && (
+                <Styled.Message>
+                  Não foi possível carregar mais.{" "}
+                  <Styled.Ghost type="button" onClick={() => void list.fetchNextPage()}>
+                    Tentar novamente
+                  </Styled.Ghost>
+                </Styled.Message>
+              )}
+              {!list.hasNextPage && !list.isFetchingNextPage && (
+                <Styled.Message>Você viu todas as notificações.</Styled.Message>
+              )}
+            </div>
+          )}
         </Styled.Dropdown>
       )}
     </Styled.Wrapper>
