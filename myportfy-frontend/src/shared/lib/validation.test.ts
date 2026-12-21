@@ -18,6 +18,11 @@ describe("validation", () => {
     expect(validateUsername("a")).not.toBeNull();
     expect(validateUsername("a".repeat(17))).not.toBeNull();
     expect(validateUsername("")).not.toBeNull();
+    // Separador obrigatório no grupo: sem backtracking exponencial
+    // em entrada longa inválida (espelho do NameValidator).
+    expect(validateUsername("a".repeat(10_000) + "!")).not.toBeNull();
+    expect(validateFullName("João  Pedro")).not.toBeNull();
+    expect(validateFullName("Maria D'Ávila")).toBeNull();
   });
 
   it("nome, e-mail e senha espelham o back-end", () => {

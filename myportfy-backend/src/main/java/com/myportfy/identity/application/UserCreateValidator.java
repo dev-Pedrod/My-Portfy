@@ -29,7 +29,12 @@ public class UserCreateValidator implements ConstraintValidator<UserCreate, User
     public boolean isValid(UserCreateDto object, ConstraintValidatorContext context) {
         List<FieldMessage> fieldMessages = new ArrayList<>();
 
-        User userAux = userRepository.findByEmailIgnoreCase(object.getEmail());
+        // Null e tamanho são rejeitados pelas constraints do DTO no
+        // mesmo passe; aqui só não pode quebrar (NPE) nem ir ao banco
+        // com entrada que já vai ser recusada.
+        User userAux = object.getEmail() == null
+                ? null
+                : userRepository.findByEmailIgnoreCase(object.getEmail());
         if (userAux != null) {
             fieldMessages.add(new FieldMessage("email", "Este e-mail já esta em uso."));
         }
@@ -37,7 +42,8 @@ public class UserCreateValidator implements ConstraintValidator<UserCreate, User
         if (!NameValidator.validateUsername(object.getUsername())) {
             fieldMessages.add(new FieldMessage("username", "Use somente letras, números e .-_ entre as letras."));
         }
-        if(userRepository.findByUsernameIgnoreCase(object.getUsername()) != null){
+        if(object.getUsername() != null
+                && userRepository.findByUsernameIgnoreCase(object.getUsername()) != null){
             fieldMessages.add(new FieldMessage("username", "Este nome de usuário já esta em uso."));
         }
 
