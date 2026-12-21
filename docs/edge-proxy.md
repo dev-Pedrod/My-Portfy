@@ -66,7 +66,9 @@ nunca entra em commit, issue ou chat.
    `# signed = "EDGE_PROXY_SECRET"` do redirect `/api/*` no
    `netlify.toml`, mergear na `dev` e esperar o deploy da Netlify.
    Conferir que o site e a API via `/api` continuam respondendo
-   (o backend ainda ignora a assinatura nesta etapa).
+   (o backend ainda ignora a assinatura nesta etapa). Deploy
+   previews do mesmo site também assinam (mesma env), então o
+   `/api` dos previews continua funcionando depois da ativação.
 3. **Render por último (liga a rejeição).** No serviço
    `myportfy-api`: Environment → adicionar `EDGE_PROXY_SECRET` com
    **o mesmo valor** do passo 1 e salvar (dispara redeploy). A env
