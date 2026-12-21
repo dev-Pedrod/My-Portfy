@@ -99,10 +99,14 @@ public class EmailService {
         this.providers = providers.stream()
                 .sorted(Comparator.comparingInt(EmailProvider::priority))
                 .toList();
-        this.urlConfirmAccount = appProperties.baseUrl() + "/users/confirm-account?token=";
-        this.urlReactivateAccount = appProperties.baseUrl() + "/users/reactivate-user?token=";
-        this.urlResetPassword = appProperties.frontBaseUrl() + "/reset-password/";
-        this.frontBaseUrl = appProperties.frontBaseUrl();
+        // Links de e-mail sempre pelo dominio publico do front
+        // (/api/... proxeia para o backend): expor a URL direta da
+        // origem convidaria acesso fora da borda, onde o
+        // X-Forwarded-For e forjavel (ver docs/edge-proxy.md).
+        this.frontBaseUrl = stripTrailingSlash(appProperties.frontBaseUrl());
+        this.urlConfirmAccount = frontBaseUrl + "/api/users/confirm-account?token=";
+        this.urlReactivateAccount = frontBaseUrl + "/api/users/reactivate-user?token=";
+        this.urlResetPassword = frontBaseUrl + "/reset-password/";
         this.notificationTemplateId = brevoProperties == null
                 ? null : brevoProperties.notificationTemplateId();
     }
@@ -262,6 +266,11 @@ public class EmailService {
             log.error("Failed to send notification digest to {}", user.getEmail(), e);
             throw new EmailException(EMAIL_EXCEPTION_MESSAGE);
         }
+    }
+
+    private static String stripTrailingSlash(String url) {
+        return url != null && url.endsWith("/")
+                ? url.substring(0, url.length() - 1) : url;
     }
 
     private String deepLink(NotificationDigestItem item) {

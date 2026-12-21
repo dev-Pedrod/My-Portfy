@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class RefreshRequestGuardTest {
 
     private final RefreshRequestGuard guard = new RefreshRequestGuard(
-            new AppProperties("http://localhost:8080", "https://front.example.com"));
+            new AppProperties("https://front.example.com"));
 
     @Test
     void aceita_header_customizado_e_origem_do_front() {

@@ -25,9 +25,13 @@ import java.util.List;
  *
  * <p>IPv6 é agrupado por /64 (a faixa típica de um cliente residencial
  * rotaciona os bits baixos). Acesso direto ao Render, pulando a
- * Netlify, encurta a cadeia e pode deslocar a resolução — limitação
- * conhecida e aceita enquanto o Render não restringe a origem; o
- * bulkhead de hash continua protegendo a CPU nesse caminho.</p>
+ * Netlify, encurtaria a cadeia e deslocaria a resolução: é o
+ * {@code EdgeProxyFilter} que fecha esse caminho, rejeitando
+ * tráfego sem a assinatura de borda da Netlify quando
+ * {@code EDGE_PROXY_SECRET} está configurado (ver
+ * {@code docs/edge-proxy.md}). Sem o segredo configurado, a
+ * limitação continua valendo e o bulkhead de hash é a proteção de
+ * CPU nesse caminho.</p>
  */
 @Component
 public class ClientIpResolver {

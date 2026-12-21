@@ -17,6 +17,12 @@ com SQL no log, rode o back com `SHOW_SQL=true`.
 Mergear `dev` → `master` não faz deploy: gera a tag de versão e a
 release (ver abaixo).
 
+A origem no Render pode ser fechada para acesso direto com o
+segredo de borda do signed proxy da Netlify (`EDGE_PROXY_SECRET`
+nos dois lados, nesta ordem: Netlify assina primeiro, Render exige
+depois). Código pronto e desligado por padrão; ativação, verificação
+e rollback em `docs/edge-proxy.md`.
+
 ## Preview com `#deploy` (testar sem mergear na dev)
 
 Inclua `#deploy` na mensagem de um commit em qualquer branch que não
