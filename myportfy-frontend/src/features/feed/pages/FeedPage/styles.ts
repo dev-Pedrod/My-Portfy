@@ -14,16 +14,7 @@ export const Main = styled.main`
   `}
 `;
 
-export const Chips = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin: 0 0 2.4rem;
-`;
 
-export const Chip = styled.button<{ $active?: boolean }>`
-  ${({ $active }) => chipButtonStyles(Boolean($active))}
-`;
 
 export const Grid = styled.div`
   display: grid;
@@ -260,13 +251,20 @@ export const CategoryList = styled.ul`
   }
 `;
 
-/** Segmentado Geral | Seguindo no topo do feed. */
+/** Filtros do feed: uma linha discreta, minimalista. */
+export const FilterBar = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin: 0 0 1.2rem;
+`;
+
 export const ScopeSwitch = styled.div`
   ${({ theme }) => css`
     display: inline-flex;
-    gap: 0.4rem;
-    padding: 0.4rem;
-    margin: 0 0 1.6rem;
+    gap: 0.2rem;
+    padding: 0.2rem;
+    margin: 0;
     border-radius: 999px;
     background: ${theme.colors.mintSoft};
     border: 0.1rem solid ${theme.colors.border};
@@ -275,13 +273,13 @@ export const ScopeSwitch = styled.div`
 
 export const ScopeOption = styled.button<{ $active?: boolean }>`
   ${({ theme, $active }) => css`
-    padding: 0.8rem 2rem;
+    padding: 0.4rem 1.2rem;
     border: none;
     border-radius: 999px;
     background: ${$active ? theme.colors.mintStrong : "transparent"};
     color: ${theme.colors.navy};
     font-family: ${theme.font.family.heading};
-    font-size: 1.5rem;
+    font-size: 1.3rem;
     font-weight: ${theme.font.weight.semibold};
     cursor: pointer;
 

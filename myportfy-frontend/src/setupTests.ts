@@ -4,10 +4,9 @@ import { toast } from "sonner";
 import { afterEach } from "vitest";
 
 import { useAuthStore } from "./features/auth/store";
-import { useFeedUiStore } from "./features/feed/store";
 import { usePortfolioDraftStore } from "./features/portfolio/store";
 
-// Stores globais (toast, sessão, UI do feed, rascunho do editor)
+// Stores globais (toast, sessão, rascunho do editor)
 // guardam estado entre testes: sem limpar, um teste contamina o
 // próximo.
 afterEach(() => {
@@ -15,6 +14,5 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   useAuthStore.setState({ user: null, authenticated: false, loading: false });
-  useFeedUiStore.setState({ filter: "all" });
   usePortfolioDraftStore.getState().clearDraft();
 });

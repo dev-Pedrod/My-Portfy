@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { applySession, createConfirmedUser, createPostViaApi, SEED_POST_TITLE, solidPng } from "./helpers";
+import { applySession, createConfirmedUser, createPostViaApi, solidPng } from "./helpers";
 
 async function openPost(page: Page, id: number) {
   await page.goto(`/post/${id}`);
@@ -10,10 +10,19 @@ async function openPost(page: Page, id: number) {
 
 test.describe("feed e publicações", () => {
   test("feed público lê sem login @smoke", async ({ browser }) => {
+    // Post próprio e recente: depender do semente quebra quando os
+    // testes paralelos empurram o post mais antigo para fora da
+    // primeira página do feed (mobile via isso primeiro).
+    const author = await createConfirmedUser("autor");
+    const title = `Feed público ${author.username}`;
+    await createPostViaApi(author, {
+      title,
+      content: "Conteúdo legível sem login.",
+    });
     const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const page = await context.newPage();
-    await page.goto("/feed");
-    await expect(page.getByText(SEED_POST_TITLE).first()).toBeVisible();
+    await page.goto("/feed?scope=general");
+    await expect(page.getByText(title).first()).toBeVisible({ timeout: 20_000 });
     await context.close();
   });
 
@@ -34,8 +43,12 @@ test.describe("feed e publicações", () => {
     await dialog.getByRole("button", { name: /^publicar$/i }).click();
 
     await expect(page.getByText(title)).toBeVisible();
-    // #Tecnologia vincula a categoria existente e vira filtro do feed.
-    await expect(page.getByText("Tecnologia").first()).toBeVisible();
+    // Categoria vinculada fica oculta no card (#301): sem badge
+    // nem filtro de tipos; a hashtag continua no texto do post.
+    await expect(page.getByText(/#Tecnologia/).first()).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /^todos$/i }),
+    ).toHaveCount(0);
   });
 
   test("editar e excluir a própria publicação", async ({ page }) => {

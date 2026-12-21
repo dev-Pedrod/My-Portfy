@@ -75,7 +75,7 @@ function renderFeed() {
   );
 }
 
-describe("FeedPage - filtro por tema", () => {
+describe("FeedPage - filtros", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
@@ -84,18 +84,26 @@ describe("FeedPage - filtro por tema", () => {
     } as never);
   });
 
-  it("chip de tema filtra a página carregada", async () => {
+  it("sem chips de tipo; só escopo e ordenação minimalistas", async () => {
     renderFeed();
 
     expect(await screen.findByText("Meu projeto em React")).toBeInTheDocument();
-
-    const projectsChip = screen.getByRole("button", { name: "Projetos" });
-    await userEvent.click(projectsChip);
-    expect(projectsChip).toHaveAttribute("aria-pressed", "true");
+    for (const label of [
+      "Todos",
+      "Portfólio",
+      "Feedback",
+      "Inspiração",
+      "Projetos",
+    ]) {
+      expect(
+        screen.queryByRole("button", { name: label }),
+      ).not.toBeInTheDocument();
+    }
+    expect(screen.getByRole("button", { name: "Geral" })).toBeInTheDocument();
     expect(
-      screen.queryByText("Feedback do meu React"),
-    ).not.toBeInTheDocument();
-    expect(screen.getByText("Projeto em Vue")).toBeInTheDocument();
+      screen.getByRole("button", { name: "Mais recentes" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Feedback do meu React")).toBeInTheDocument();
   });
 
   it("layout em 3 colunas: perfil, posts e criadores sugeridos", async () => {

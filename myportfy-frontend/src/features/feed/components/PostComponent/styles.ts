@@ -74,26 +74,6 @@ export const PostImage = styled.img<{ $detail?: boolean }>`
         `}
 `;
 
-export const CategoryChip = styled.span<{ $static?: boolean }>`
-  ${({ theme, $static }) => css`
-    ${$static
-      ? css`
-          position: static;
-        `
-      : css`
-          position: absolute;
-          left: 1.4rem;
-          bottom: 1.4rem;
-        `}
-    padding: 0.5rem 1.2rem;
-    border-radius: ${theme.radii.pill};
-    background: ${theme.colors.mint};
-    color: ${theme.colors.navy};
-    font-size: 1.25rem;
-    font-weight: ${theme.font.weight.bold};
-  `}
-`;
-
 export const PostOptionsDiv = styled.div<{ $static?: boolean }>`
   ${({ theme, $static }) => css`
     position: ${$static ? "relative" : "absolute"};

@@ -9,8 +9,8 @@ import {
 /**
  * Jornada do perfil público (#265): clicar no autor no feed leva a
  * /u/:username com cabeçalho, contadores e posts; Ver portfólio leva
- * a /:username; aba Interações reflete seguir/reagir e o interruptor
- * das configurações esconde a aba de terceiros.
+ * a /:username; seção Interações na mesma página reflete seguir/reagir e o
+ * interruptor das configurações esconde a seção de terceiros.
  */
 test.describe("perfil público", () => {
   test("autor no feed abre perfil, interações e portfólio @smoke", async ({
@@ -43,18 +43,25 @@ test.describe("perfil público", () => {
     await expect(page.getByText(title)).toBeVisible({ timeout: 20_000 });
 
     // Seguir pelo perfil e reagir ao post geram interações do visitante.
-    await page
+    const profileHeader = page.getByLabel(`Perfil de ${author.fullName}`);
+    await profileHeader
       .getByRole("button", { name: new RegExp(`^Seguir ${author.fullName}`) })
-      .first()
       .click();
     await expect(
-      page.getByRole("button", {
+      profileHeader.getByRole("button", {
         name: new RegExp(`Deixar de seguir ${author.fullName}`),
-      }).first(),
+      }),
     ).toBeVisible({ timeout: 20_000 });
 
     await page.goto(`/u/${visitor.username}`);
-    await page.getByRole("tab", { name: "Interações" }).click();
+    // Navbar e voltar presentes; Posts e Interações na mesma página.
+    await expect(page.getByRole("button", { name: /Voltar/ })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Posts" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Interações" }),
+    ).toBeVisible();
     await expect(page.getByText(/começou a seguir/i)).toBeVisible({
       timeout: 20_000,
     });
@@ -92,13 +99,17 @@ test.describe("perfil público", () => {
       page.getByText(/interações escondidas no seu perfil/i),
     ).toBeVisible({ timeout: 20_000 });
 
-    // Visitante não vê a aba; o dono continua vendo.
+    // Visitante não vê a seção; o dono continua vendo.
     await applySession(page, visitor);
     await page.goto(`/u/${owner.username}`);
     await expect(
       page.getByRole("heading", { name: owner.fullName }),
     ).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole("tab", { name: "Posts" })).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Interações" })).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Posts" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Interações" }),
+    ).toHaveCount(0);
   });
 });

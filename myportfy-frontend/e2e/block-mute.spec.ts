@@ -7,10 +7,11 @@ import {
 } from "./helpers";
 
 /**
- * Jornada de bloquear/silenciar (#264): silenciar pelo portfólio
- * esconde o post do feed e dessilenciar nas configurações traz de
- * volta; bloquear também esconde, mas o portfólio continua visível
- * e desbloquear nas configurações restaura o feed.
+ * Jornada de bloquear/silenciar (#264): silenciar pelo perfil
+ * público (/u) esconde o post do feed e dessilenciar nas
+ * configurações traz de volta; bloquear também esconde, mas o
+ * portfólio continua visível (sem controles sociais, #297) e
+ * desbloquear nas configurações restaura o feed.
  */
 test.describe("bloquear e silenciar", () => {
   test("silenciar, bloquear e desfazer nas configurações @smoke", async ({
@@ -31,8 +32,8 @@ test.describe("bloquear e silenciar", () => {
     await page.goto("/feed");
     await expect(page.getByText(authorTitle)).toBeVisible({ timeout: 20_000 });
 
-    // Silenciar por 7 dias pelo menu do portfólio público.
-    await page.goto(`/${author.username}`);
+    // Silenciar por 7 dias pelo menu do perfil público.
+    await page.goto(`/u/${author.username}`);
     await page.getByRole("button", { name: /Opções de Usuario autor/ }).click();
     await page
       .getByRole("menuitem", { name: /Silenciar Usuario autor/ })
@@ -66,8 +67,8 @@ test.describe("bloquear e silenciar", () => {
     await page.goto("/feed");
     await expect(page.getByText(authorTitle)).toBeVisible({ timeout: 20_000 });
 
-    // Bloquear pelo portfólio, confirmando as consequências.
-    await page.goto(`/${author.username}`);
+    // Bloquear pelo perfil, confirmando as consequências.
+    await page.goto(`/u/${author.username}`);
     await page.getByRole("button", { name: /Opções de Usuario autor/ }).click();
     await page
       .getByRole("menuitem", { name: /Bloquear Usuario autor/ })
@@ -83,7 +84,7 @@ test.describe("bloquear e silenciar", () => {
     await expect(blockDialog).toBeHidden();
 
     // Feed sem o autor bloqueado; portfólio continua visível e sem
-    // botão Seguir (só o menu com Desbloquear).
+    // controles sociais (#297). O menu com Desbloquear fica no perfil.
     await page.goto("/feed");
     await expect(
       page.getByRole("button", { name: /^geral$/i }),
@@ -94,6 +95,10 @@ test.describe("bloquear e silenciar", () => {
     await expect(
       page.getByRole("button", { name: /^Seguir / }),
     ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: /Opções de Usuario autor/ }),
+    ).toHaveCount(0);
+    await page.goto(`/u/${author.username}`);
     await page.getByRole("button", { name: /Opções de Usuario autor/ }).click();
     await expect(
       page.getByRole("menuitem", { name: /Desbloquear Usuario autor/ }),
