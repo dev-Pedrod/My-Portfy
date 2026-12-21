@@ -100,7 +100,9 @@
   para o tamanho de exibição) ou SVG (até 512KB) via
   `POST /templates/me/logo`; o back valida tipo/extensão/tamanho e
   sanitiza o SVG por whitelist (sem script, handler de evento,
-  referência externa ou DOCTYPE/XXE) antes de hospedar no provedor
+  referência externa, DOCTYPE/XXE, CSS embutido em `<style>`/atributo
+  `style` — cor/forma vêm de atributo de apresentação — e no máximo
+  32 elementos `<use>`) antes de hospedar no provedor
   plug-and-play. O upload só hospeda e retorna `{logoImageUrl}`;
   persistir é o `PUT /templates/me` (salvar invalida o cache do
   público). Campos: `logoImageUrl`, `logoImageAlt` (máx. 80, padrão

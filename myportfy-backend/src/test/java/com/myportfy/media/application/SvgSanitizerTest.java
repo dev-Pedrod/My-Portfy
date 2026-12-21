@@ -99,4 +99,52 @@ class SvgSanitizerTest {
                 + "x".repeat(600 * 1024) + "--></svg>";
         assertThatThrownBy(() -> sanitize(big)).isInstanceOf(FileException.class);
     }
+
+    @Test
+    void cssEmbutidoEhRemovidoMesmoBenigno() {
+        // Sem <style>/style na whitelist não há superfície para
+        // bypass por escape/comentário; cor vem de atributo de
+        // apresentação, que continua preservado.
+        String out = sanitize("""
+                <svg xmlns="http://www.w3.org/2000/svg">
+                  <style>.logo { fill: #5CEBAE; }</style>
+                  <rect class="logo" width="10" height="10" fill="#101522"
+                        style="fill:#5CEBAE"/>
+                </svg>""");
+        assertThat(out).doesNotContain("<style").doesNotContain("style=")
+                .doesNotContain(".logo");
+        assertThat(out).contains("fill=\"#101522\"");
+    }
+
+    @Test
+    void bypassCssPorEscapeEComentarioNaoSobrevive() {
+        String out = sanitize("""
+                <svg xmlns="http://www.w3.org/2000/svg">
+                  <style>@\\69mport 'https://evil.example/x.css';</style>
+                  <style>@/**/import url(https://evil.example/y.css);</style>
+                  <style>.a { fill: u\\72l(https://evil.example/z); }</style>
+                  <rect width="10" height="10"
+                        style="fill:u\\72l(https://evil.example/a)"/>
+                  <rect width="10" height="10"
+                        fill="u\\72l(https://evil.example/b)"/>
+                  <rect width="10" height="10"
+                        fill="url(/*x*/https://evil.example/c)"/>
+                  <rect width="10" height="10"
+                        style="width:expre/**/ssion(alert(1))"/>
+                </svg>""");
+        assertThat(out).doesNotContain("evil.example")
+                .doesNotContain("@import").doesNotContain("expression")
+                .doesNotContain("alert").doesNotContain("\\");
+        assertThat(out).contains("rect");
+    }
+
+    @Test
+    void maisDe32UseEhRecusadoE32EhAceito() {
+        String use = "<use href=\"#a\"/>";
+        String base = "<svg xmlns=\"http://www.w3.org/2000/svg\">"
+                + "<defs><rect id=\"a\" width=\"1\" height=\"1\"/></defs>%s</svg>";
+        assertThat(sanitize(base.formatted(use.repeat(32)))).contains("<use");
+        assertThatThrownBy(() -> sanitize(base.formatted(use.repeat(33))))
+                .isInstanceOf(FileException.class);
+    }
 }

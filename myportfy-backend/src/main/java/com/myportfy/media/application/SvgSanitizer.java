@@ -41,8 +41,12 @@ import java.util.regex.Pattern;
  *   são removidos;
  * - href/xlink:href só para fragmento interno (#id) ou imagem raster
  *   embutida (data:image/png|jpeg|webp); referência externa sai;
- * - url(...) em atributo/style só para fragmento interno;
- * - elemento style com @import/url externa/expression é removido.
+ * - url(...) em atributo só para fragmento interno;
+ * - CSS embutido não sobrevive: elemento <style> e atributo style
+ *   ficam fora da whitelist (logo legítima usa atributo de
+ *   apresentação), o que elimina a superfície de bypass por escape
+ *   CSS/comentário em @import, url() externa e expression;
+ * - no máximo 32 elementos <use> (teto contra amplificação vetorial).
  *
  * O resultado é serializado de volta; arquivo que não é SVG válido é
  * recusado com {@link FileException}.
@@ -52,13 +56,16 @@ public final class SvgSanitizer {
     /** Teto do SVG: logo vetorial legítima é pequena; acima disso é abuso. */
     public static final long MAX_SVG_SIZE_BYTES = 512L * 1024;
 
+    /** Teto de <use>: acima disso é amplificação, não logo. */
+    static final int MAX_USE_ELEMENTS = 32;
+
     private static final Set<String> ALLOWED_ELEMENTS = Set.of(
             "svg", "g", "defs", "title", "desc",
             "path", "rect", "circle", "ellipse", "line", "polyline",
             "polygon", "text", "tspan", "textpath",
             "lineargradient", "radialgradient", "stop",
             "clippath", "mask", "pattern", "use", "image", "symbol",
-            "marker", "style");
+            "marker");
 
     /** Atributos gráficos/geométricos seguros (comparados em minúsculas). */
     private static final Set<String> ALLOWED_ATTRIBUTES = Set.of(
@@ -81,12 +88,8 @@ public final class SvgSanitizer {
             "lengthadjust", "startoffset", "side", "method", "spacing",
             "marker-start", "marker-mid", "marker-end", "markerwidth",
             "markerheight", "markerunits", "refx", "refy", "orient",
-            "href", "xlink:href", "style", "aria-label", "role",
+            "href", "xlink:href", "aria-label", "role",
             "focusable", "tabindex");
-
-    private static final Pattern DANGEROUS_CSS = Pattern.compile(
-            "@import|expression\\s*\\(|javascript:|vbscript:|-moz-binding|behavior\\s*:",
-            Pattern.CASE_INSENSITIVE);
 
     private static final Pattern CSS_URL = Pattern.compile(
             "url\\(\\s*['\"]?([^'\")]+)['\"]?\\s*\\)", Pattern.CASE_INSENSITIVE);
@@ -107,7 +110,7 @@ public final class SvgSanitizer {
         if (root == null || !"svg".equalsIgnoreCase(localName(root))) {
             throw new FileException("O conteúdo do arquivo não é um SVG válido.");
         }
-        cleanElement(root);
+        cleanElement(root, new int[1]);
         return serialize(document);
     }
 
@@ -134,15 +137,14 @@ public final class SvgSanitizer {
         }
     }
 
-    private static void cleanElement(Element element) {
+    private static void cleanElement(Element element, int[] useCount) {
         cleanAttributes(element);
 
-        String name = localName(element).toLowerCase(Locale.ROOT);
-        if ("style".equals(name)) {
-            String css = element.getTextContent() == null ? "" : element.getTextContent();
-            if (DANGEROUS_CSS.matcher(css).find() || hasExternalCssUrl(css)) {
-                element.setTextContent("");
-            }
+        if ("use".equals(localName(element).toLowerCase(Locale.ROOT))
+                && ++useCount[0] > MAX_USE_ELEMENTS) {
+            throw new FileException(
+                    "O SVG da logo deve ter no máximo " + MAX_USE_ELEMENTS
+                            + " elementos <use>.");
         }
 
         List<Node> toRemove = new ArrayList<>();
@@ -155,7 +157,7 @@ public final class SvgSanitizer {
                         localName(childElement).toLowerCase(Locale.ROOT))) {
                     toRemove.add(child);
                 } else {
-                    cleanElement(childElement);
+                    cleanElement(childElement, useCount);
                 }
             } else if (child.getNodeType() != Node.TEXT_NODE
                     && child.getNodeType() != Node.CDATA_SECTION_NODE) {
@@ -184,6 +186,13 @@ public final class SvgSanitizer {
     }
 
     private static boolean isSafeAttributeValue(String name, String value) {
+        // Escape CSS (contrabarra) e comentário (/*) só servem para
+        // disfarçar palavra-chave/função dos filtros literais abaixo
+        // (ex.: fill="u\\72l(https://...)"): atributo legítimo de
+        // logo não usa nenhum dos dois.
+        if (value.contains("\\") || value.contains("/*")) {
+            return false;
+        }
         String lower = value.toLowerCase(Locale.ROOT).replaceAll("\\s+", "");
         if (lower.contains("javascript:") || lower.contains("vbscript:")
                 || lower.contains("data:text/html")) {
@@ -195,10 +204,6 @@ public final class SvgSanitizer {
                     || lower.startsWith("data:image/png")
                     || lower.startsWith("data:image/jpeg")
                     || lower.startsWith("data:image/webp");
-        }
-        if ("style".equals(name)) {
-            return !DANGEROUS_CSS.matcher(value).find()
-                    && !hasExternalCssUrl(value);
         }
         // fill/stroke/clip-path/mask/marker etc.: url(...) só interna.
         return !hasExternalCssUrl(value);
