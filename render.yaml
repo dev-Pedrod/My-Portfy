@@ -84,6 +84,10 @@ services:
       # onboarding@resend.dev sender only delivers to the account owner).
       - key: BREVO_API_KEY
         sync: false
+      # Optional: id of the editable notification email template in
+      # the Brevo panel. Empty/0 sends the code HTML instead.
+      - key: BREVO_NOTIFICATION_TEMPLATE_ID
+        sync: false
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM

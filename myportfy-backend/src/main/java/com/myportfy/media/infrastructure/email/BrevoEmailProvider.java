@@ -76,40 +76,66 @@ public class BrevoEmailProvider implements EmailProvider {
      */
     @Override
     public void send(EmailMessage message) {
-        String to = message.to();
-        String subject = message.subject();
-        String html = message.html();
-        String replyTo = message.replyTo();
         if (sender == null) {
             throw new IllegalStateException(
                     "EMAIL_FROM inválido para o Brevo: configure um sender verificado");
         }
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("sender", Map.of("name", sender.name(), "email", sender.email()));
-        payload.put("to", List.of(Map.of("email", to)));
-        payload.put("subject", subject);
-        payload.put("htmlContent", html);
-        if (StringUtils.hasText(replyTo)) {
-            payload.put("replyTo", Map.of("email", replyTo.trim()));
+        if (message.hasTemplate()) {
+            try {
+                post(payload(message, true));
+                log.info("Email sent via Brevo template {} to: {}",
+                        message.templateId(), message.to());
+                return;
+            } catch (RestClientResponseException e) {
+                // Template ausente/inválido/desativado no painel: a API
+                // rejeitou sem enviar, então o HTML do código entra como
+                // fallback. Erro de rede não cai aqui (envio ambíguo).
+                log.warn("Brevo template {} rejected (status {}), "
+                                + "falling back to code HTML for {}",
+                        message.templateId(), e.getStatusCode(), message.to());
+            }
         }
-
         try {
-            restClient.post()
-                    .uri("/v3/smtp/email")
-                    .header("api-key", apiKey)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(payload)
-                    .retrieve()
-                    .toBodilessEntity();
-            log.info("Email sent via Brevo to: {}", to);
+            post(payload(message, false));
+            log.info("Email sent via Brevo to: {}", message.to());
         } catch (RestClientResponseException e) {
             // Sem segredos no log: só status e corpo de erro da API.
             log.error("Brevo API rejected email to {}: status {} body {}",
-                    to, e.getStatusCode(), e.getResponseBodyAsString());
+                    message.to(), e.getStatusCode(), e.getResponseBodyAsString());
             throw e;
         } catch (Exception e) {
-            log.error("Failed to send email via Brevo to {}", to, e);
+            log.error("Failed to send email via Brevo to {}", message.to(), e);
             throw e;
         }
+    }
+
+    private Map<String, Object> payload(EmailMessage message, boolean template) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("sender", Map.of("name", sender.name(), "email", sender.email()));
+        payload.put("to", List.of(Map.of("email", message.to())));
+        payload.put("subject", message.subject());
+        if (template) {
+            // Template editável no painel do Brevo (sem deploy); as
+            // variáveis vão em params e o assunto acima sobrescreve o
+            // do template.
+            payload.put("templateId", message.templateId());
+            payload.put("params", message.params() == null ? Map.of() : message.params());
+        } else {
+            payload.put("htmlContent", message.html());
+        }
+        if (StringUtils.hasText(message.replyTo())) {
+            payload.put("replyTo", Map.of("email", message.replyTo().trim()));
+        }
+        return payload;
+    }
+
+    private void post(Map<String, Object> payload) {
+        restClient.post()
+                .uri("/v3/smtp/email")
+                .header("api-key", apiKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(payload)
+                .retrieve()
+                .toBodilessEntity();
     }
 }

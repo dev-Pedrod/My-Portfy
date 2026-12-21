@@ -29,9 +29,13 @@ public class NotificationEmailJob {
   due.forEach(n->byRecipient.computeIfAbsent(n.getRecipient().getId(),k->new ArrayList<>()).add(n));
   byRecipient.values().forEach(group->{
    User recipient=group.get(0).getRecipient();
-   List<String> lines=group.stream().map(this::line).toList();
+   List<EmailService.NotificationDigestItem> items=group.stream()
+     .map(n->new EmailService.NotificationDigestItem(line(n),
+       n.getPost()==null?null:n.getPost().getId(),
+       n.getComment()==null?null:n.getComment().getId()))
+     .toList();
    try{
-    if(emailService.sendNotificationDigest(recipient,lines)){
+    if(emailService.sendNotificationDigestItems(recipient,items)){
      notifications.markEmailSent(group.stream().map(Notification::getId).toList(),Instant.now());
     }
    }catch(Exception e){

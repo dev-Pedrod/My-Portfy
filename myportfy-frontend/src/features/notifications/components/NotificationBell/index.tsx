@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { queryKeys } from "../../../../shared/api/query-keys";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { FaBell } from "react-icons/fa";
 
 import { useToast } from "../../../../shared/ui/toast";
@@ -38,8 +38,10 @@ function notificationSuffix(notification: AppNotification) {
 /** Sino com badge; polling leve do contador, pausado com a aba oculta. */
 export const NotificationBell = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { showToast } = useToast();
-  const [open, setOpen] = useState(false);
+  // Deep link do e-mail de notificações: /feed?notifications=1 abre o sino.
+  const [open, setOpen] = useState(searchParams.get("notifications") === "1");
   const wrapperRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);

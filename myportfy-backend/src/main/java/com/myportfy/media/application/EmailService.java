@@ -10,6 +10,8 @@ import com.myportfy.media.api.EmailDto;
 import com.myportfy.media.infrastructure.EmailRepository;
 import com.myportfy.identity.application.ConfirmationTokenService;
 import com.myportfy.identity.application.UserService;
+import com.myportfy.media.infrastructure.BrevoProperties;
+import com.myportfy.media.infrastructure.email.EmailHtml;
 import com.myportfy.media.infrastructure.email.EmailMessage;
 import com.myportfy.media.infrastructure.email.EmailProvider;
 import com.myportfy.shared.domain.AuthorizationException;
@@ -62,6 +64,8 @@ public class EmailService {
     private final String urlConfirmAccount;
     private final String urlReactivateAccount;
     private final String urlResetPassword;
+    private final String frontBaseUrl;
+    private final Long notificationTemplateId;
 
     public EmailService(EmailRepository emailRepository,
                             UserService userService,
@@ -72,7 +76,8 @@ public class EmailService {
                             Tracer tracer) {
         this(emailRepository, userService, tokenService, providers,
                 appProperties, meters, new EmailBudget(300,
-                        java.time.Clock.system(java.time.ZoneId.of("America/Sao_Paulo"))), tracer);
+                        java.time.Clock.system(java.time.ZoneId.of("America/Sao_Paulo"))), tracer,
+                new BrevoProperties("", null, 0L));
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -83,7 +88,8 @@ public class EmailService {
                             AppProperties appProperties,
                             MeterRegistry meters,
                             EmailBudget budget,
-                            Tracer tracer) {
+                            Tracer tracer,
+                            BrevoProperties brevoProperties) {
         this.budget = budget;
         this.meters = meters;
         this.tracer = tracer;
@@ -96,6 +102,9 @@ public class EmailService {
         this.urlConfirmAccount = appProperties.baseUrl() + "/users/confirm-account?token=";
         this.urlReactivateAccount = appProperties.baseUrl() + "/users/reactivate-user?token=";
         this.urlResetPassword = appProperties.frontBaseUrl() + "/reset-password/";
+        this.frontBaseUrl = appProperties.frontBaseUrl();
+        this.notificationTemplateId = brevoProperties == null
+                ? null : brevoProperties.notificationTemplateId();
     }
 
 
@@ -196,15 +205,55 @@ public class EmailService {
                 buildEmailReactivateUser(urlReactivateAccount + token)));
     }
 
+    /** Linha do digest com o alvo do deep link (post e, se houver, comentário). */
+    public record NotificationDigestItem(String text, Long postId, Long commentId) {
+    }
+
     public boolean sendNotificationDigest(User user, java.util.List<String> lines) {
-        StringBuilder html = new StringBuilder("<p>Você tem notificações não vistas no My-Portfy:</p><ul>");
-        for (String line : lines) {
-            html.append("<li>").append(line.replace("<", "&lt;")).append("</li>");
-        }
-        html.append("</ul><p>Entre no site para ver tudo.</p>");
+        return sendNotificationDigestItems(user, lines.stream()
+                .map(line -> new NotificationDigestItem(line, null, null))
+                .toList());
+    }
+
+    /**
+     * Digest de notificações não vistas: e-mail menta/navy com deep
+     * link por item (post/comentário) e botão para as notificações.
+     * Com {@code BREVO_NOTIFICATION_TEMPLATE_ID} configurado, o Brevo
+     * usa o template editável no painel (variáveis abaixo) e o HTML
+     * do código vira fallback se o template for rejeitado; sem a env,
+     * o HTML do código é o envio.
+     *
+     * Variáveis do template: {@code recipientName},
+     * {@code notificationCount}, {@code notifications} (lista de
+     * {@code text}/{@code url}), {@code notificationsUrl} e
+     * {@code deepLink} (primeiro item, ou as notificações).
+     */
+    public boolean sendNotificationDigestItems(User user,
+                                               java.util.List<NotificationDigestItem> items) {
+        String notificationsUrl = frontBaseUrl + "/feed?notifications=1";
+        java.util.List<EmailHtml.DigestItem> digestItems = items.stream()
+                .map(item -> new EmailHtml.DigestItem(item.text(), deepLink(item)))
+                .toList();
+        String html = EmailHtml.buildNotificationDigest(
+                user.getFullName(), digestItems, notificationsUrl);
+        java.util.Map<String, Object> params = new java.util.LinkedHashMap<>();
+        params.put("recipientName",
+                user.getFullName() == null ? "" : user.getFullName());
+        params.put("notificationCount", digestItems.size());
+        params.put("notifications", digestItems.stream()
+                .map(item -> java.util.Map.of(
+                        "text", item.text(),
+                        "url", item.url() == null ? notificationsUrl : item.url()))
+                .toList());
+        params.put("notificationsUrl", notificationsUrl);
+        params.put("deepLink", digestItems.stream()
+                .map(EmailHtml.DigestItem::url)
+                .filter(java.util.Objects::nonNull)
+                .findFirst()
+                .orElse(notificationsUrl));
         try {
-            if (!deliver(null, user.getEmail(), "Suas notificações no My-Portfy", html.toString(),
-                    EmailBudget.Priority.NON_ESSENTIAL)) {
+            if (!deliver(null, user.getEmail(), "Suas notificações no My-Portfy", html,
+                    EmailBudget.Priority.NON_ESSENTIAL, notificationTemplateId, params)) {
                 log.warn("Notification digest adiado pelo orçamento diário de e-mail");
                 return false;
             }
@@ -213,6 +262,14 @@ public class EmailService {
             log.error("Failed to send notification digest to {}", user.getEmail(), e);
             throw new EmailException(EMAIL_EXCEPTION_MESSAGE);
         }
+    }
+
+    private String deepLink(NotificationDigestItem item) {
+        if (item.postId() == null) {
+            return null;
+        }
+        String url = frontBaseUrl + "/post/" + item.postId();
+        return item.commentId() == null ? url : url + "?comment=" + item.commentId();
     }
 
     public boolean canDeliverToAnyRecipient() {
@@ -230,6 +287,12 @@ public class EmailService {
      */
     private boolean deliver(String from, String to, String subject, String html,
                             EmailBudget.Priority priority) throws Exception {
+        return deliver(from, to, subject, html, priority, null, java.util.Map.of());
+    }
+
+    private boolean deliver(String from, String to, String subject, String html,
+                            EmailBudget.Priority priority, Long templateId,
+                            java.util.Map<String, Object> params) throws Exception {
         if (!budget.tryReserve(priority)) {
             if (priority == EmailBudget.Priority.ESSENTIAL) {
                 throw new EmailException("Limite diário de e-mails atingido. Tente novamente amanhã.");
@@ -250,7 +313,7 @@ public class EmailService {
                     .orElseThrow(() -> new IllegalStateException(
                             "Nenhum provedor de e-mail configurado"));
             providerName = provider.name() != null ? provider.name() : "unknown";
-            provider.send(new EmailMessage(from, to, subject, html));
+            provider.send(new EmailMessage(from, to, subject, html, templateId, params));
             outcome = "success";
         } finally {
             span.tag("provider.name", providerName)
