@@ -3,6 +3,8 @@ package com.myportfy.identity.infrastructure;
 import com.myportfy.identity.api.UserGetDto;
 import com.myportfy.identity.api.UserMeDto;
 import com.myportfy.identity.domain.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
@@ -20,14 +22,36 @@ import static org.springframework.transaction.annotation.Propagation.REQUIRED;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
-    List<User> findByFullNameStartsWithIgnoreCase(String fullName);
+    /**
+     * Busca pública por prefixo do nome: projeção DTO (sem entidade,
+     * e-mail ou roles), paginada pelo chamador com teto de 20.
+     */
+    @Query(value = "select new com.myportfy.identity.api.UserGetDto(u.id, u.createdAt, "
+            + "u.updatedAt, u.disabledAt, u.username, u.fullName, "
+            + "u.profilePictureURL, u.gender) from _user u "
+            + "where u.disabledAt is null "
+            + "and lower(u.fullName) like lower(concat(:name, '%')) "
+            + "order by u.username",
+            countQuery = "select count(u) from _user u where u.disabledAt is null "
+                    + "and lower(u.fullName) like lower(concat(:name, '%'))")
+    Page<UserGetDto> findPublicByFullNamePrefix(@Param("name") String name, Pageable pageable);
+
+    /** Idem findPublicByFullNamePrefix, por prefixo do username. */
+    @Query(value = "select new com.myportfy.identity.api.UserGetDto(u.id, u.createdAt, "
+            + "u.updatedAt, u.disabledAt, u.username, u.fullName, "
+            + "u.profilePictureURL, u.gender) from _user u "
+            + "where u.disabledAt is null "
+            + "and lower(u.username) like lower(concat(:username, '%')) "
+            + "order by u.username",
+            countQuery = "select count(u) from _user u where u.disabledAt is null "
+                    + "and lower(u.username) like lower(concat(:username, '%'))")
+    Page<UserGetDto> findPublicByUsernamePrefix(@Param("username") String username, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from _user u where u.id = :id")
     java.util.Optional<User> findByIdForUpdate(@Param("id") Long id);
     User findByEmailIgnoreCase(String email);
     User findByUsernameIgnoreCase(String username);
-    List<User> findByUsernameStartsWithIgnoreCase(String username);
 
     /** Sugestões de @menção: projeção enxuta, 1 query, sem entidade. */
     @Query("select new com.myportfy.identity.api.UserSuggestionDto(u.id, u.username, "
