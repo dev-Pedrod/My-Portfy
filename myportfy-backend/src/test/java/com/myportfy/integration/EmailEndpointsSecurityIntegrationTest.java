@@ -63,8 +63,8 @@ class EmailEndpointsSecurityIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void postPasswordChangeExigeEmailConfirmado() throws Exception {
-        registerUser("email-unconfirmed", "email-unconfirmed@example.com");
-        LoginResult login = login("email-unconfirmed");
+        registerUser("email-unconf", "email-unconf@example.com");
+        LoginResult login = login("email-unconf");
         clearInvocations(emailService);
 
         mockMvc.perform(post("/emails/send-password-change")
