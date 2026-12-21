@@ -329,6 +329,13 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void salvosUmaQuery() throws Exception {
+        budget("salvos", 1,
+                get("/posts/favorites").param("size", "20")
+                        .cookie(viewer.cookie()));
+    }
+
+    @Test
     void editorDuasQueries() throws Exception {
         budget("editor", 2, get("/templates/me").cookie(viewer.cookie()));
     }

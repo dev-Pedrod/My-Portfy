@@ -190,6 +190,7 @@ public class PostService {
         PostGetDto copy = copyOf(dto);
         copy.setReactedByMe(false);
         copy.setMyReactionType(null);
+        copy.setFavoritedByMe(false);
         if (copy.getAuthor() != null) {
             copy.getAuthor().setFollowedByMe(false);
             copy.getAuthor().setMutedByMe(false);
@@ -228,6 +229,7 @@ public class PostService {
         copy.setReactionCount(dto.getReactionCount());
         copy.setReactionTypes(dto.getReactionTypes());
         copy.setCommentCount(dto.getCommentCount());
+        copy.setFavoritedByMe(dto.isFavoritedByMe());
         return copy;
     }
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import {
+  FaBookmark,
   FaCog,
   FaHome,
   FaLayerGroup,
@@ -51,6 +52,7 @@ export const Sidebar = ({ isOpen, toggle }: SidebarProps) => {
       ? [
           { to: "/editor", label: "Meu portfólio", icon: <FaThLarge aria-hidden="true" /> },
           { to: "/profile", label: "Perfil", icon: <FaUser aria-hidden="true" /> },
+          { to: "/salvos", label: "Salvos", icon: <FaBookmark aria-hidden="true" /> },
           { to: "/settings", label: "Configurações", icon: <FaCog aria-hidden="true" /> },
         ]
       : []),

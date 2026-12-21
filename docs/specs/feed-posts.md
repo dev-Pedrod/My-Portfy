@@ -137,7 +137,7 @@
   perfil/configurações), centro com filtros, criar publicação e
   posts em coluna única, direita com categorias em alta (clique
   filtra) e criadores para conhecer (autores dos posts, link pro
-  portfólio). Responsivo: direita some abaixo de 1180px; abaixo de
+  perfil). Responsivo: direita some abaixo de 1180px; abaixo de
   820px vira 1 coluna com o perfil em cima.
 - Modais de post (criar/editar) e confirmação renderizam em portal
   no `body`: nunca dentro do card do post, cujo overflow/transform
@@ -150,8 +150,26 @@
   abertos e funcionais. Mobile em tela cheia. `GET /posts/{id}` traz
   `reactedByMe` e `myReactionType` como o feed.
 - Nome, @username e avatar de uma pessoa são sempre clicáveis para o
-  portfólio dela (`/:username`): autor do post, quem reagiu, autores
+  perfil público dela (`/u/:username`): autor do post, quem reagiu, autores
   de comentários/respostas, ator da notificação, resultados da busca,
   criadores para conhecer e card do próprio perfil. O clique na pessoa
   não dispara a abertura do card/modal pai e funciona por teclado com
   foco visível (componente compartilhado `ProfileLink`).
+
+## Favoritar e salvos
+
+- `PUT/DELETE /posts/{id}/favorite` idempotentes por IDs
+  (`ON CONFLICT DO NOTHING`/`DELETE`), login + e-mail confirmado,
+  rate limit de conteúdo. Privado: sem notificação ao autor e sem
+  contador público. Post inexistente ou autor com bloqueio retorna
+  404 genérico.
+- `favoritedByMe` no feed, detalhe e posts do perfil via LEFT JOIN
+  na projeção existente (zero query extra), mesmo padrão do
+  `reactedByMe`. Cache público do feed nunca carrega o estado.
+- `GET /posts/favorites`: 1 query de projeção keyset
+  `(created_at, post_id)` da data do favorito, size+1, sem COUNT e
+  sem OFFSET. Post excluído some por cascade; autor bloqueado some
+  da lista.
+- Front: marcador no card e no modal, otimista com rollback;
+  anônimo vai ao login. Tela `/salvos` paginada por scroll com
+  estado vazio.

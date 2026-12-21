@@ -29,4 +29,6 @@ public class PostGetDto extends DtoDomain {
     private boolean reactedByMe;
     private String myReactionType;
     private int commentCount;
+    /** Salvo por quem olha (privado, sem contador público). */
+    private boolean favoritedByMe;
 }

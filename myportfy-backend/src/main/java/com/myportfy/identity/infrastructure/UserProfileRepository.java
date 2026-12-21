@@ -3,9 +3,7 @@ package com.myportfy.identity.infrastructure;
 import com.myportfy.content.api.CategoryDto;
 import com.myportfy.content.api.PostGetDto;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
-import com.myportfy.identity.api.UserGetDto;
 import com.myportfy.identity.api.UserProfileDtos.ActivityDto;
-import com.myportfy.identity.domain.Gender;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
@@ -124,6 +122,7 @@ public class UserProfileRepository {
                 + ", case when mf.follower_id is null then false else true end"
                 + ", " + BlockMuteSql.mutedByMeExpr("p.user_id", ":viewer")
                 + ", " + BlockMuteSql.blockedByMeExpr("p.user_id", ":viewer")
+                + ", case when mfav.user_id is null then false else true end"
                 + " from _user owner"
                 + " left join (" + inner + ") page on true"
                 + " left join _post p on p.id = page.id"
@@ -133,6 +132,8 @@ public class UserProfileRepository {
                 + " and mr.user_id = :viewer"
                 + " left join user_follow mf on mf.follower_id = :viewer"
                 + " and mf.following_id = p.user_id"
+                + " left join post_favorite mfav on mfav.post_id = p.id"
+                + " and mfav.user_id = :viewer"
                 + " left join _post_categories pc on pc.posts_id = p.id"
                 + " left join _category c on c.id = pc.categories_id"
                 + " where lower(owner.username) = lower(:username)"
@@ -155,7 +156,8 @@ public class UserProfileRepository {
                 continue;
             }
             Long postId = ((Number) row[1]).longValue();
-            PostGetDto dto = byId.computeIfAbsent(postId, id -> toPostDto(row));
+            PostGetDto dto = byId.computeIfAbsent(postId,
+                    id -> FeedQueryRepository.toDto(row, 1));
             if (row[20] != null) {
                 CategoryDto category = new CategoryDto();
                 category.setId(((Number) row[20]).longValue());
@@ -170,38 +172,6 @@ public class UserProfileRepository {
             }
         }
         return new PostList(true, new ArrayList<>(byId.values()));
-    }
-
-    private PostGetDto toPostDto(Object[] row) {
-        PostGetDto dto = new PostGetDto();
-        dto.setId(((Number) row[1]).longValue());
-        dto.setCreatedAt(FeedQueryRepository.toLocalDateTime(row[2]));
-        dto.setUpdatedAt(FeedQueryRepository.toLocalDateTime(row[3]));
-        dto.setDisabledAt(FeedQueryRepository.toLocalDateTime(row[4]));
-        dto.setTitle((String) row[5]);
-        dto.setContent((String) row[6]);
-        dto.setDescription((String) row[7]);
-        dto.setImageURL((String) row[8]);
-        dto.setReactionCount(((Number) row[9]).intValue());
-        dto.setCommentCount(((Number) row[10]).intValue());
-        if (row[11] != null) {
-            dto.setAuthor(new UserGetDto(
-                    ((Number) row[11]).longValue(),
-                    FeedQueryRepository.toLocalDateTime(row[12]),
-                    FeedQueryRepository.toLocalDateTime(row[13]),
-                    FeedQueryRepository.toLocalDateTime(row[14]),
-                    (String) row[15], (String) row[16], (String) row[17],
-                    row[18] == null ? null : Gender.valueOf((String) row[18])));
-            dto.getAuthor().setFollowedByMe(Boolean.TRUE.equals(row[26]));
-            dto.getAuthor().setMutedByMe(Boolean.TRUE.equals(row[27]));
-            dto.getAuthor().setBlockedByMe(Boolean.TRUE.equals(row[28]));
-        }
-        String myReaction = (String) row[19];
-        dto.setReactedByMe(myReaction != null);
-        dto.setMyReactionType(myReaction);
-        dto.setReactionTypes(
-                FeedQueryRepository.parseReactionTypes((String) row[25]));
-        return dto;
     }
 
     /** Resultado distingue 404 (sem dono) de vazio/escondido. */

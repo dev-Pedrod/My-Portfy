@@ -47,6 +47,11 @@ const PostDetailModal = lazy(() =>
     default: module.PostDetailModal,
   })),
 );
+const SavedPage = lazy(() =>
+  import("../features/feed/pages/SavedPage").then((module) => ({
+    default: module.SavedPage,
+  })),
+);
 const PublicProfilePage = lazy(() =>
   import("../features/social/pages/PublicProfilePage").then((module) => ({
     default: module.PublicProfilePage,
@@ -166,6 +171,18 @@ const AppRoutes = () => {
                 <Private>
                   <Suspense fallback={<Loading />}>
                     <GenericTemplate editable />
+                  </Suspense>
+                </Private>
+              }
+            />
+
+            {/* Salvos: posts favoritados, só do dono */}
+            <Route
+              path="/salvos"
+              element={
+                <Private>
+                  <Suspense fallback={<Loading />}>
+                    <SavedPage />
                   </Suspense>
                 </Private>
               }
