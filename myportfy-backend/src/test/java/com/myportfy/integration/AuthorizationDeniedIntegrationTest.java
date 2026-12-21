@@ -34,7 +34,7 @@ class AuthorizationDeniedIntegrationTest extends IntegrationTestSupport {
                         .value("Você não tem permissão para realizar esta ação."))
                 .andExpect(jsonPath("$.path").value("/categories"));
 
-        assertThat(output).contains("Access denied on POST /categories");
+        assertThat(output).contains("Access denied on POST \\/categories");
         assertThat(output).doesNotContain("Unexpected error");
         assertThat(output).doesNotContain("AuthorizationDeniedException");
     }
