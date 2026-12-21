@@ -38,6 +38,9 @@ public class PostReactionService {
  @Transactional
  public ReactionResponse react(Long postId,String typeRaw){
   ReactionType type=parse(typeRaw); User user=confirmedUser.require(); Post post=postForUpdate(postId);
+  // Oculto pela moderação é inexistente para quem não é o autor.
+  if(post.getHiddenAt()!=null&&!post.getAuthor().getId().equals(user.getId()))
+   throw InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada...");
   // Captura antes do update em massa: addReactionCount limpa o
   // persistence context (clearAutomatically) e o autor lazy nao
   // deve ser acessado depois disso.
@@ -60,7 +63,9 @@ public class PostReactionService {
  }
  @Transactional
  public ReactionResponse unreact(Long postId,String typeRaw){
-  ReactionType type=parse(typeRaw); User user=confirmedUser.require(); postForUpdate(postId);
+  ReactionType type=parse(typeRaw); User user=confirmedUser.require(); Post post=postForUpdate(postId);
+  if(post.getHiddenAt()!=null&&!post.getAuthor().getId().equals(user.getId()))
+   throw InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada...");
   var existing=reactions.findByPostIdAndUserId(postId,user.getId());
   if(existing.isPresent()){
    type=existing.get().getType();

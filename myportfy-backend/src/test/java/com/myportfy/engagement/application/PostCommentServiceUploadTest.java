@@ -1,6 +1,8 @@
 package com.myportfy.engagement.application;
 
+import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
+import com.myportfy.identity.domain.User;
 import com.myportfy.engagement.infrastructure.CommentReactionRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
@@ -23,6 +25,8 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.URI;
+import java.time.Instant;
+import java.util.Optional;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -43,18 +47,23 @@ import static org.mockito.Mockito.when;
 class PostCommentServiceUploadTest {
 
     private PostRepository posts;
+    private ConfirmedUser confirmedUser;
     private ImageStorageService storage;
     private PostCommentService service;
 
     @BeforeEach
     void setUp() {
         posts = mock(PostRepository.class);
+        confirmedUser = mock(ConfirmedUser.class);
+        User me = new User();
+        me.setId(1L);
+        when(confirmedUser.require()).thenReturn(me);
         storage = mock(ImageStorageService.class);
         service = new PostCommentService(
                 posts,
                 mock(PostCommentRepository.class),
                 mock(CommentReactionRepository.class),
-                mock(ConfirmedUser.class),
+                confirmedUser,
                 mock(CurrentUserProvider.class),
                 mock(ApplicationEventPublisher.class),
                 storage,
@@ -69,7 +78,7 @@ class PostCommentServiceUploadTest {
 
     @Test
     void postInexistenteRetorna404SemTocarNoStorage() throws Exception {
-        when(posts.existsById(999L)).thenReturn(false);
+        when(posts.findById(999L)).thenReturn(Optional.empty());
         MockMultipartFile file = new MockMultipartFile(
                 "file", "foto.jpg", "image/jpeg", jpegWithExif());
 
@@ -82,7 +91,11 @@ class PostCommentServiceUploadTest {
 
     @Test
     void imagemSobeSemExifQuandoPostExiste() throws Exception {
-        when(posts.existsById(7L)).thenReturn(true);
+        Post post = new Post();
+        User author = new User();
+        author.setId(2L);
+        post.setAuthor(author);
+        when(posts.findById(7L)).thenReturn(Optional.of(post));
         when(storage.uploadFile(any(InputStream.class), anyString(), anyString()))
                 .thenReturn(URI.create("https://cdn.example/COMMENT-1.jpg"));
         MockMultipartFile file = new MockMultipartFile(
@@ -97,6 +110,25 @@ class PostCommentServiceUploadTest {
                 StandardCharsets.ISO_8859_1);
         assertThat(uploaded).doesNotContain("Exif").doesNotContain("GPSLatitude");
         verify(posts, never()).save(any());
+    }
+
+    @Test
+    void postOcultoDeTerceiroRetorna404SemTocarNoStorage()
+            throws Exception {
+        Post post = new Post();
+        User author = new User();
+        author.setId(2L);
+        post.setAuthor(author);
+        post.setHiddenAt(Instant.now());
+        when(posts.findById(7L)).thenReturn(Optional.of(post));
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "foto.jpg", "image/jpeg", jpegWithExif());
+
+        assertThatThrownBy(() -> service.uploadImage(7L, file))
+                .isInstanceOf(InteractionException.class)
+                .extracting("status", "code")
+                .containsExactly(HttpStatus.NOT_FOUND, "POST_NOT_FOUND");
+        verifyNoInteractions(storage);
     }
 
     private static byte[] jpegWithExif() throws Exception {
