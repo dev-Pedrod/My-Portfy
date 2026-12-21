@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { PNG } from "pngjs";
 
 /**
  * Helpers da suíte E2E. Isolamento: cada teste que muta dados cria o
@@ -241,4 +242,21 @@ export async function waitForStack(): Promise<void> {
     }
     if (!ok) throw new Error(`stack E2E não respondeu em ${target} (suba o docker-compose.e2e.yml)`);
   }
+}
+
+/**
+ * PNG válido gerado na hora (64x64, cor sólida) para upload real na
+ * stack E2E. O clássico 1x1 em base64 é tolerado pelo navegador, mas
+ * o ImageIO do back rejeita os dados — arquivo de teste precisa ser
+ * íntegro como o de um usuário.
+ */
+export function solidPng(red = 92, green = 235, blue = 174): Buffer {
+  const png = new PNG({ width: 64, height: 64 });
+  for (let i = 0; i < png.data.length; i += 4) {
+    png.data[i] = red;
+    png.data[i + 1] = green;
+    png.data[i + 2] = blue;
+    png.data[i + 3] = 255;
+  }
+  return PNG.sync.write(png);
 }

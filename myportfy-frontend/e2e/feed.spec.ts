@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { applySession, createConfirmedUser, createPostViaApi, SEED_POST_TITLE } from "./helpers";
+import { applySession, createConfirmedUser, createPostViaApi, SEED_POST_TITLE, solidPng } from "./helpers";
 
 async function openPost(page: Page, id: number) {
   await page.goto(`/post/${id}`);
@@ -112,13 +112,44 @@ test.describe("feed e publicações", () => {
 
     const commentText = `Comentário de ${visitor.username} para @${author.username}`;
     await dialog.getByLabel(/novo comentário/i).fill(commentText);
+    const commentPosted = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.endsWith(`/posts/${id}/comments`) &&
+        response.request().method() === "POST",
+      { timeout: 20_000 },
+    );
     await dialog.getByRole("button", { name: /^comentar$/i }).click();
-    await expect(dialog.getByText(commentText)).toBeVisible();
+    expect((await commentPosted).status()).toBe(201);
+    // A menção vira link e parte o texto em nós; casa pelo trecho inicial.
+    await expect(
+      dialog.getByText(new RegExp(`Comentário de ${visitor.username}`)),
+    ).toBeVisible({ timeout: 20_000 });
 
-    // Resposta em thread do próprio comentário.
+    // Resposta em thread com imagem pelo mesmo anexo do comentário.
     await dialog.getByRole("button", { name: /^responder$/i }).first().click();
     await dialog.getByLabel(/responder comentário/i).fill("Resposta na thread E2E");
+    await dialog.getByLabel(/anexar imagem ou gif à resposta/i).setInputFiles({
+      name: "resposta.png",
+      mimeType: "image/png",
+      buffer: solidPng(),
+    });
+    await expect(dialog.getByAltText(/pré-visualização do anexo/i)).toBeVisible();
+    const replyPosted = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.endsWith(`/posts/${id}/comments`) &&
+        response.request().method() === "POST",
+      { timeout: 20_000 },
+    );
     await dialog.getByRole("button", { name: /^responder$/i }).last().click();
-    await expect(dialog.getByText("Resposta na thread E2E")).toBeVisible();
+    expect((await replyPosted).status()).toBe(201);
+    await expect(dialog.getByText("Resposta na thread E2E")).toBeVisible({ timeout: 20_000 });
+    await expect(dialog.getByAltText("Imagem do comentário")).toBeVisible({ timeout: 20_000 });
+
+    // Persiste apos recarregar: imagem vem do servidor.
+    await page.reload();
+    const afterReload = page.getByRole("dialog", { name: /publicação/i });
+    await expect(afterReload).toBeVisible({ timeout: 20_000 });
+    await expect(afterReload.getByText("Resposta na thread E2E")).toBeVisible({ timeout: 20_000 });
+    await expect(afterReload.getByAltText("Imagem do comentário")).toBeVisible({ timeout: 20_000 });
   });
 });
