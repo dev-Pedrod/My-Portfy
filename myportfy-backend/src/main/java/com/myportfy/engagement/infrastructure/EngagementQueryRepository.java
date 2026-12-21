@@ -3,6 +3,7 @@ package com.myportfy.engagement.infrastructure;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.identity.api.UserGetDto;
 import com.myportfy.identity.domain.Gender;
+import com.myportfy.identity.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
@@ -49,7 +50,9 @@ public class EngagementQueryRepository {
                     + " (select count(*) from post_comments r where r.parent_id = c.id),"
                     + " mr.type,"
                     + FeedQueryRepository.reactionTypesExpr(
-                            "comment_reactions", "comment_id", "c.id");
+                            "comment_reactions", "comment_id", "c.id")
+                    + ", " + BlockMuteSql.mutedByMeExpr("c.author_id")
+                    + ", " + BlockMuteSql.blockedByMeExpr("c.author_id");
 
     private static final String COMMENT_JOINS =
             " left join _user a on a.id = c.author_id and a.disabled_at is null"
@@ -63,10 +66,14 @@ public class EngagementQueryRepository {
                 + " from _post p"
                 + " left join post_comments c on c.post_id = p.id"
                 + " and c.parent_id is null"
+                // Silenciado/bloqueado some da thread de quem olha.
+                + " and " + BlockMuteSql.authorVisible("c.author_id")
                 + " and (c.created_at > :cursorAt"
                 + " or (c.created_at = :cursorAt and c.id > :cursorId))"
                 + COMMENT_JOINS
-                + " where p.id = :postId"
+                // Bloqueio com o autor do post esconde a thread (404).
+                + " where p.id = :postId and "
+                + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by c.created_at asc, c.id asc limit :limit";
         return commentRows(em.createNativeQuery(sql)
                 .setParameter("me", me)
@@ -87,10 +94,12 @@ public class EngagementQueryRepository {
                 + " from _post p"
                 + " left join post_comments c on c.post_id = p.id"
                 + " and c.parent_id is null"
+                + " and " + BlockMuteSql.authorVisible("c.author_id")
                 + " and (" + score + " < :cursorScore"
                 + " or (" + score + " = :cursorScore and c.id > :cursorId))"
                 + COMMENT_JOINS
-                + " where p.id = :postId"
+                + " where p.id = :postId and "
+                + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by " + score + " desc, c.id asc limit :limit";
         return commentRows(em.createNativeQuery(sql)
                 .setParameter("me", me)
@@ -105,12 +114,15 @@ public class EngagementQueryRepository {
                                     Instant cursorAt, long cursorId, int limit) {
         String sql = "select " + COMMENT_COLUMNS + ", 0"
                 + " from post_comments parent"
+                + " join _post p on p.id = parent.post_id"
                 + " left join post_comments c on c.parent_id = parent.id"
                 + " and c.post_id = :postId"
+                + " and " + BlockMuteSql.authorVisible("c.author_id")
                 + " and (c.created_at > :cursorAt"
                 + " or (c.created_at = :cursorAt and c.id > :cursorId))"
                 + COMMENT_JOINS
                 + " where parent.id = :parentId and parent.post_id = :postId"
+                + " and " + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by c.created_at asc, c.id asc limit :limit";
         return commentRows(em.createNativeQuery(sql)
                 .setParameter("me", me)
@@ -131,7 +143,9 @@ public class EngagementQueryRepository {
         String sql = "select " + COMMENT_COLUMNS + ", 0"
                 + " from (select id, row_number() over ("
                 + " partition by parent_id order by created_at asc, id asc) as rn"
-                + " from post_comments where parent_id in (:rootIds)) ranked"
+                + " from post_comments where parent_id in (:rootIds)"
+                + " and " + BlockMuteSql.authorVisible("author_id")
+                + ") ranked"
                 + " join post_comments c on c.id = ranked.id"
                 + COMMENT_JOINS
                 + " where ranked.rn <= :perRoot"
@@ -145,20 +159,25 @@ public class EngagementQueryRepository {
     }
 
     /** Quem reagiu (keyset desc). Null = post inexistente. */
-    public List<ReactionRow> reactions(long postId, Instant cursorAt,
+    public List<ReactionRow> reactions(long me, long postId, Instant cursorAt,
                                        long cursorId, int limit) {
         String sql = "select r.id, r.type, r.created_at,"
                 + " u.id, u.created_at, u.updated_at, u.disabled_at,"
-                + " u.username, u.full_name, u.profile_pictureurl, u.gender"
+                + " u.username, u.full_name, u.profile_pictureurl, u.gender,"
+                + " " + BlockMuteSql.mutedByMeExpr("r.user_id") + ","
+                + " " + BlockMuteSql.blockedByMeExpr("r.user_id")
                 + " from _post p"
                 + " left join post_reactions r on r.post_id = p.id"
+                + " and " + BlockMuteSql.authorVisible("r.user_id")
                 + " and (r.created_at < :cursorAt"
                 + " or (r.created_at = :cursorAt and r.id < :cursorId))"
                 + " left join _user u on u.id = r.user_id and u.disabled_at is null"
-                + " where p.id = :postId"
+                + " where p.id = :postId and "
+                + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by r.created_at desc, r.id desc limit :limit";
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery(sql)
+                .setParameter("me", me)
                 .setParameter("postId", postId)
                 .setParameter("cursorAt", cursorAt)
                 .setParameter("cursorId", cursorId)
@@ -171,7 +190,7 @@ public class EngagementQueryRepository {
                 .filter(row -> row[0] != null)
                 .map(row -> new ReactionRow(
                         ((Number) row[0]).longValue(),
-                        author(row, 3),
+                        author(row, 3, 11, 12),
                         (String) row[1],
                         toInstant(row[2])))
                 .toList();
@@ -197,7 +216,7 @@ public class EngagementQueryRepository {
                 ((Number) row[3]).intValue(),
                 (String) row[4],
                 (String) row[5],
-                author(row, 10),
+                author(row, 10, 21, 22),
                 toInstant(row[6]),
                 toInstant(row[7]),
                 toInstant(row[8]),
@@ -205,14 +224,15 @@ public class EngagementQueryRepository {
                 ((Number) row[9]).intValue(),
                 (String) row[19],
                 FeedQueryRepository.parseReactionTypes((String) row[20]),
-                row[21] == null ? 0 : ((Number) row[21]).doubleValue());
+                row[23] == null ? 0 : ((Number) row[23]).doubleValue());
     }
 
-    private static UserGetDto author(Object[] row, int offset) {
+    private static UserGetDto author(Object[] row, int offset,
+                                     int mutedIndex, int blockedIndex) {
         if (row[offset] == null) {
             return null;
         }
-        return new UserGetDto(
+        UserGetDto dto = new UserGetDto(
                 ((Number) row[offset]).longValue(),
                 FeedQueryRepository.toLocalDateTime(row[offset + 1]),
                 FeedQueryRepository.toLocalDateTime(row[offset + 2]),
@@ -222,6 +242,9 @@ public class EngagementQueryRepository {
                 (String) row[offset + 6],
                 row[offset + 7] == null ? null
                         : Gender.valueOf((String) row[offset + 7]));
+        dto.setMutedByMe(Boolean.TRUE.equals(row[mutedIndex]));
+        dto.setBlockedByMe(Boolean.TRUE.equals(row[blockedIndex]));
+        return dto;
     }
 
     /**

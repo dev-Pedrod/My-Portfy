@@ -9,6 +9,7 @@ import com.myportfy.engagement.domain.UserMentionedEvent;
 import com.myportfy.identity.infrastructure.UserRepository;
 import com.myportfy.identity.domain.UserFollowedEvent;
 import com.myportfy.notification.infrastructure.NotificationRepository;
+import com.myportfy.identity.infrastructure.BlockMuteRepository;
 import com.myportfy.shared.infrastructure.cache.DistributedCache;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -21,12 +22,13 @@ import java.util.*;
 public class NotificationListener {
  private final NotificationRepository notifications; private final UserRepository users;
  private final PostRepository posts; private final PostCommentRepository comments;
- private final DistributedCache cache;
- public NotificationListener(NotificationRepository n,UserRepository u,PostRepository p,PostCommentRepository c,DistributedCache cache){notifications=n;users=u;posts=p;comments=c;this.cache=cache;}
+ private final DistributedCache cache; private final BlockMuteRepository blockMutes;
+ public NotificationListener(NotificationRepository n,UserRepository u,PostRepository p,PostCommentRepository c,DistributedCache cache,BlockMuteRepository blockMutes){notifications=n;users=u;posts=p;comments=c;this.cache=cache;this.blockMutes=blockMutes;}
  @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT)
  @Transactional(propagation=Propagation.REQUIRES_NEW)
  public void onReacted(PostReactedEvent e){
   if(e.actorId().equals(e.authorId())) return;
+  if(hidden(e.actorId(),List.of(e.authorId())).contains(e.authorId())) return;
   create(e.authorId(),e.actorId(),NotificationType.POST_REACTION,e.postId(),null,"POST_REACTION:"+e.postId());
  }
  @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT)
@@ -35,7 +37,9 @@ public class NotificationListener {
   Set<Long> recipients=new LinkedHashSet<>();
   if(e.parentAuthorId()!=null&&!e.parentAuthorId().equals(e.actorId())) recipients.add(e.parentAuthorId());
   if(!e.postAuthorId().equals(e.actorId())) recipients.add(e.postAuthorId());
+  Set<Long> hidden=hidden(e.actorId(),recipients);
   for(Long recipient:recipients){
+   if(hidden.contains(recipient)) continue;
    NotificationType type=recipient.equals(e.parentAuthorId())&&e.parentAuthorId()!=null?NotificationType.COMMENT_REPLY:NotificationType.POST_COMMENT;
    create(recipient,e.actorId(),type,e.postId(),e.commentId(),type+":"+e.postId()+":"+e.commentId());
   }
@@ -43,8 +47,11 @@ public class NotificationListener {
  @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT)
  @Transactional(propagation=Propagation.REQUIRES_NEW)
  public void onMentioned(UserMentionedEvent e){
+  // Mencao de bloqueado/silenciado nao gera notificacao: lote
+  // resolvido em 1 query no banco, sem query por destinatario.
+  Set<Long> hidden=hidden(e.actorId(),e.mentionedUserIds());
   for(Long recipient:e.mentionedUserIds()){
-   if(recipient.equals(e.actorId())) continue;
+   if(recipient.equals(e.actorId())||hidden.contains(recipient)) continue;
    create(recipient,e.actorId(),NotificationType.MENTION,e.postId(),e.commentId(),
     "MENTION:"+e.postId()+":"+(e.commentId()==null?"post":e.commentId())+":"+recipient);
   }
@@ -53,12 +60,16 @@ public class NotificationListener {
  @Transactional(propagation=Propagation.REQUIRES_NEW)
  public void onFollowed(UserFollowedEvent e){
   if(e.followerId().equals(e.followingId())) return;
+  if(hidden(e.followerId(),List.of(e.followingId())).contains(e.followingId())) return;
   // Refollow dentro de 24h nao renotifica: seguir/deixar de seguir
   // em rajada nao vira spam de notificacao nem de e-mail.
   if(notifications.existsByRecipientIdAndActorIdAndTypeAndCreatedAtAfter(
    e.followingId(),e.followerId(),NotificationType.FOLLOW,
    Instant.now().minusSeconds(24*3600))) return;
   create(e.followingId(),e.followerId(),NotificationType.FOLLOW,null,null,"FOLLOW");
+ }
+ private Set<Long> hidden(Long actorId,Collection<Long> recipients){
+  return blockMutes.hiddenRecipients(actorId,recipients);
  }
  private void create(Long recipientId,Long actorId,NotificationType type,Long postId,Long commentId,String groupKey){
   // Agrupamento: mesma notificação não lida do grupo soma atores

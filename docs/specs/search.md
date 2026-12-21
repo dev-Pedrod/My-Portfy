@@ -8,6 +8,9 @@
   postagens por
   título/conteúdo/descrição/categoria e portfólios por username, nome,
   headline, bio e conteúdo de seções visíveis (título, texto e itens).
+- Usuário silenciado/bloqueado por quem busca (#264) some dos três
+  tipos de resultado (anti-join NOT EXISTS na mesma query); o
+  portfólio dele continua acessível direto pelo link.
 - Ranking: correspondência exata, prefixo, parcial; postagens
   desempatam por recência. Somente dados públicos são projetados.
 - Índices trigram (pg_trgm) nas colunas consultadas: migration V8.

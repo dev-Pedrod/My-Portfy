@@ -36,5 +36,11 @@
   Com `BREVO_NOTIFICATION_TEMPLATE_ID`, o template editável do Brevo
   substitui o HTML do código (fallback automático se rejeitado);
   variáveis em `docs/specs/providers.md`.
+- Ator silenciado/bloqueado (#264) não gera notificação (menção
+  inclusive; destinatários resolvidos em 1 query no banco, sem
+  query por destinatário) e notificações existentes dele somem da
+  lista, do contador e do digest de e-mail enquanto durar o
+  silêncio/bloqueio; marcar todas lidas só marca as visíveis, então
+  ao desfazer elas voltam não lidas.
 - Apagar o post remove as notificações dele (cascade). Retenção
   automática fica para depois.

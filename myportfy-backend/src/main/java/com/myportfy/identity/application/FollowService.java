@@ -36,15 +36,18 @@ public class FollowService {
     private final ConfirmedUser confirmedUser;
     private final CurrentUserProvider currentUser;
     private final FollowRepository follows;
+    private final BlockMuteService blockMutes;
     private final ApplicationEventPublisher events;
 
     public FollowService(ConfirmedUser confirmedUser,
                          CurrentUserProvider currentUser,
                          FollowRepository follows,
+                         BlockMuteService blockMutes,
                          ApplicationEventPublisher events) {
         this.confirmedUser = confirmedUser;
         this.currentUser = currentUser;
         this.follows = follows;
+        this.blockMutes = blockMutes;
         this.events = events;
     }
 
@@ -57,6 +60,8 @@ public class FollowService {
             throw InteractionException.unprocessable(
                     "CANNOT_FOLLOW_SELF", "Você não pode seguir a si mesmo.");
         }
+        // Bloqueio em qualquer direção impede seguir (API, não só UI).
+        blockMutes.requireInteractionAllowed(me.getId(), targetId);
         int inserted = follows.insert(me.getId(), targetId, Instant.now());
         if (inserted > 0) {
             events.publishEvent(new UserFollowedEvent(me.getId(), targetId));

@@ -4,6 +4,7 @@ import com.myportfy.portfolio.api.PortfolioDto;
 import com.myportfy.portfolio.api.PortfolioItemDto;
 import com.myportfy.portfolio.api.PortfolioSectionDto;
 import com.myportfy.portfolio.domain.SectionType;
+import com.myportfy.identity.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
@@ -55,7 +56,9 @@ public class PortfolioQueryRepository {
                     + " case when exists (select 1 from user_follow f"
                     + " where f.follower_id = :viewer"
                     + " and f.following_id = u.id)"
-                    + " then true else false end";
+                    + " then true else false end,"
+                    + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + ","
+                    + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer");
 
     /** Editor do dono: todas as seções, inclusive ocultas. */
     public Result byOwnerId(long ownerId) {
@@ -140,6 +143,8 @@ public class PortfolioQueryRepository {
         dto.setFollowerCount(num(r[37]));
         dto.setFollowingCount(num(r[38]));
         dto.setFollowedByMe(bool(r[39]));
+        dto.setMutedByMe(bool(r[40]));
+        dto.setBlockedByMe(bool(r[41]));
         return dto;
     }
 

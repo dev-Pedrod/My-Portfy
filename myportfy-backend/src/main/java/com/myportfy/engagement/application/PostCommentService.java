@@ -1,5 +1,6 @@
 package com.myportfy.engagement.application;
 import com.myportfy.identity.application.ConfirmedUser;
+import com.myportfy.identity.application.BlockMuteService;
 import com.myportfy.content.domain.Post;
 import com.myportfy.engagement.domain.CommentReaction;
 import com.myportfy.engagement.domain.PostComment;
@@ -39,9 +40,9 @@ public class PostCommentService {
  private final CommentReactionRepository commentReactions;
  private final ConfirmedUser confirmedUser; private final CurrentUserProvider currentUser;
  private final ApplicationEventPublisher events; private final ImageStorageService imageStorage;
- private final DistributedCache cache; private final EngagementQueryRepository queries; private final MentionResolver mentions; private final ContentQuotaProperties quotas;
- public PostCommentService(PostRepository p,PostCommentRepository c,CommentReactionRepository cr,ConfirmedUser cu,CurrentUserProvider cur,ApplicationEventPublisher e,ImageStorageService img,DistributedCache cache,EngagementQueryRepository queries,MentionResolver mentions,ContentQuotaProperties quotas){
-  posts=p;comments=c;commentReactions=cr;confirmedUser=cu;currentUser=cur;events=e;imageStorage=img;this.cache=cache;this.queries=queries;this.mentions=mentions;this.quotas=quotas;}
+ private final DistributedCache cache; private final EngagementQueryRepository queries; private final MentionResolver mentions; private final ContentQuotaProperties quotas; private final BlockMuteService blockMutes;
+ public PostCommentService(PostRepository p,PostCommentRepository c,CommentReactionRepository cr,ConfirmedUser cu,CurrentUserProvider cur,ApplicationEventPublisher e,ImageStorageService img,DistributedCache cache,EngagementQueryRepository queries,MentionResolver mentions,ContentQuotaProperties quotas,BlockMuteService blockMutes){
+  posts=p;comments=c;commentReactions=cr;confirmedUser=cu;currentUser=cur;events=e;imageStorage=img;this.cache=cache;this.queries=queries;this.mentions=mentions;this.quotas=quotas;this.blockMutes=blockMutes;}
  private Post post(Long id){return posts.findById(id).orElseThrow(()->InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada..."));}
  private PostComment comment(Long postId,Long id){return comments.findByIdAndPostId(id,postId).orElseThrow(()->InteractionException.notFound("COMMENT_NOT_FOUND","Comentário não encontrado."));}
  // Lock na linha do comentario durante reagir/desreagir (corrida do
@@ -148,6 +149,10 @@ public class PostCommentService {
    if(!parent.getPost().getId().equals(postId)) throw InteractionException.unprocessable("COMMENT_PARENT_INVALID","Comentário pai pertence a outra postagem.");
    parentAuthorId=parent.getAuthor().getId();
   }
+  // Bloqueio com o autor do post (ou do comentario pai) corta a
+  // interacao pela API; silenciar nao corta, so esconde de quem silenciou.
+  blockMutes.requireInteractionAllowed(author.getId(),post.getAuthor().getId());
+  if(parentAuthorId!=null) blockMutes.requireInteractionAllowed(author.getId(),parentAuthorId);
   PostComment comment=new PostComment();
   comment.setPost(post); comment.setAuthor(author); comment.setParent(parent);
   // Profundidade infinita nos dados; a UI limita só a indentação visual.
@@ -200,8 +205,10 @@ public class PostCommentService {
  }
  @Transactional
  public CommentReactionResponse react(Long postId,Long commentId,String typeRaw){
-  ReactionType type=parseType(typeRaw); User user=confirmedUser.require(); post(postId);
+  ReactionType type=parseType(typeRaw); User user=confirmedUser.require(); Post post=post(postId);
   PostComment comment=commentForUpdate(postId,commentId);
+  blockMutes.requireInteractionAllowed(user.getId(),post.getAuthor().getId());
+  blockMutes.requireInteractionAllowed(user.getId(),comment.getAuthor().getId());
   if(comment.getDeletedAt()!=null) throw InteractionException.notFound("COMMENT_NOT_FOUND","Comentário não encontrado.");
   var existing=commentReactions.findByCommentIdAndUserId(commentId,user.getId());
   if(existing.isEmpty()){

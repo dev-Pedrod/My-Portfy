@@ -34,12 +34,13 @@ public class SearchService {
             return new SearchResponse(query, PageDto.empty(safePage, safeSize),
                     PageDto.empty(safePage, safeSize), PageDto.empty(safePage, safeSize));
         }
+        long viewerId = currentUser.id() == null ? -1L : currentUser.id();
         return new SearchResponse(query,
                 type == Type.ALL || type == Type.USERS
-                        ? repository.searchUsers(query, safePage, safeSize, currentUser.id() == null ? -1L : currentUser.id()) : PageDto.empty(safePage, safeSize),
+                        ? repository.searchUsers(query, safePage, safeSize, viewerId) : PageDto.empty(safePage, safeSize),
                 type == Type.ALL || type == Type.POSTS
-                        ? repository.searchPosts(query, safePage, safeSize) : PageDto.empty(safePage, safeSize),
+                        ? repository.searchPosts(query, safePage, safeSize, viewerId) : PageDto.empty(safePage, safeSize),
                 type == Type.ALL || type == Type.PORTFOLIOS
-                        ? repository.searchPortfolios(query, safePage, safeSize) : PageDto.empty(safePage, safeSize));
+                        ? repository.searchPortfolios(query, safePage, safeSize, viewerId) : PageDto.empty(safePage, safeSize));
     }
 }

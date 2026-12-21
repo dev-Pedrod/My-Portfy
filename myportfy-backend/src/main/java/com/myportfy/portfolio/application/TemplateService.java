@@ -210,13 +210,19 @@ public class TemplateService {
             Long followerCount = loaded.getFollowerCount();
             Long followingCount = loaded.getFollowingCount();
             Boolean followedByMe = loaded.getFollowedByMe();
+            Boolean mutedByMe = loaded.getMutedByMe();
+            Boolean blockedByMe = loaded.getBlockedByMe();
             loaded.setFollowerCount(null);
             loaded.setFollowingCount(null);
             loaded.setFollowedByMe(null);
+            loaded.setMutedByMe(null);
+            loaded.setBlockedByMe(null);
             cache.put(key, loaded, Duration.ofMinutes(10));
             loaded.setFollowerCount(followerCount);
             loaded.setFollowingCount(followingCount);
             loaded.setFollowedByMe(followedByMe);
+            loaded.setMutedByMe(mutedByMe);
+            loaded.setBlockedByMe(blockedByMe);
             return loaded;
         } catch (ObjectNotFoundException e) {
             cache.put(key + ":missing", new MissingPortfolio(true), Duration.ofSeconds(60));
@@ -247,6 +253,8 @@ public class TemplateService {
             dto.setFollowerCount(stats.followerCount());
             dto.setFollowingCount(stats.followingCount());
             dto.setFollowedByMe(stats.followedByMe());
+            dto.setMutedByMe(stats.mutedByMe());
+            dto.setBlockedByMe(stats.blockedByMe());
         });
     }
 

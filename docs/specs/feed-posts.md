@@ -4,11 +4,11 @@
   comentários, quem reagiu e categorias); interagir (reagir, comentar,
   publicar) exige login e o front redireciona para `/signin`. A primeira
   página é cacheada 60s no Redis como página base sem dado
-  personalizado, valendo para anônimo e logado; em cache quente,
-  `reactedByMe`/`myReactionType` do logado são mesclados por cima
-  com 1 query indexada. Em cache frio, a projeção única já traz a
-  reação de quem aqueceu (LEFT JOIN) e só a cópia sem dado pessoal
-  vai para o cache: anônimo 1 query, logado 1 query. Criar/editar/apagar post, reação ou comentário que muda
+  personalizado, valendo só para anônimo: o feed logado filtra
+  silenciados/bloqueados na própria projeção (#264), então pagina
+  compartilhada vazaria conteúdo escondido. Anônimo 1 query (0 em
+  cache quente), logado 1 query com `reactedByMe`/`myReactionType`
+  em LEFT JOIN e `Cache-Control: private`. Criar/editar/apagar post, reação ou comentário que muda
   contador exibido invalida a página base.
 - `GET /posts` por cursor keyset `(created_at, id)` sem COUNT
   (`cursor`/`size`, resposta `content` + `nextCursor`), filtros
@@ -34,6 +34,29 @@
   em diálogo). Segmentado Geral | Seguindo no topo do feed, estado
   na URL (`/feed?scope=following`) e preferência lembrada; anônimo
   em Seguindo vai ao login; Seguindo vazio sugere pessoas.
+- Bloquear e silenciar (#264): `PUT/DELETE
+  /users/{username}/mute` (corpo opcional
+  `{"duration":"SEVEN_DAYS"|"THIRTY_DAYS"|"PERMANENT"}`, padrão
+  permanente; expiração resolvida na query, sem job) e
+  `PUT/DELETE /users/{username}/block`, idempotentes, login +
+  rate limit por conta, auto-bloqueio/silêncio 422, inexistente
+  404. Silenciar é unilateral e invisível: posts/comentários do
+  silenciado somem do feed (geral e Seguindo), busca, threads e
+  notificações de quem silenciou, sem desfazer follow e sem avisar;
+  portfólio e post direto continuam acessíveis. Bloquear é
+  bilateral: remove os follows dos dois lados na mesma transação,
+  conteúdo some dos dois lados em feed/busca/threads/detalhe (404
+  direto), seguir/comentar/reagir é rejeitado pela API com 403
+  genérico `INTERACTION_NOT_ALLOWED`, menção não notifica e
+  contadores públicos não mudam; o portfólio público continua
+  visível, inclusive logado. Desbloquear não restaura follow.
+  Filtros são NOT EXISTS nas PKs dentro da mesma projeção (feed 1
+  query, comentários no máximo 2, notificações 1); proibido lista
+  de IDs + NOT IN. Autor traz `mutedByMe`/`blockedByMe` (só a
+  direção de quem olha). Menu do autor no card e barra social do
+  portfólio têm Silenciar/Bloquear com confirmação; Configurações
+  lista silenciados/bloqueados (`GET /users/me/muted|blocked`
+  keyset 1 query) com desfazer.
 - Conteúdo da publicação é texto rico leve (negrito, itálico,
   sublinhado, títulos, listas, links) em formato versionado
   `rich:v1:<html sanitizado>`; texto puro antigo sem prefixo

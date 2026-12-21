@@ -91,11 +91,11 @@ public class PostService {
      * Feed publico por cursor (keyset), projecao DTO unica sem COUNT:
      * anonimo 1 query (0 com cache quente), logado 1 query com a
      * minha reacao em LEFT JOIN na mesma projecao. A primeira pagina
-     * base (sem dado pessoal) fica 60s no cache distribuido; em cache
-     * quente o logado mescla reactedByMe com 1 query indexada, sem
-     * furar o cache nem vazar reacao entre usuarios. Em cache frio, a
-     * projecao ja traz a reacao de quem aqueceu e so a copia sem dado
-     * pessoal vai para o cache.
+     * base (sem dado pessoal) fica 60s no cache distribuido e so o
+     * anonimo a usa: o feed logado filtra silenciados/bloqueados na
+     * propria projecao (#264), entao pagina compartilhada vazaria
+     * conteudo escondido e quebraria o cursor. Logado sempre projeta
+     * (1 query, mesmo orcamento).
      */
     @Transactional(readOnly = true)
     public FeedPage feed(String cursorRaw, Integer sizeRaw, String search,
@@ -128,18 +128,20 @@ public class PostService {
             return loadFeed(cursor, size, term, categoryId, category,
                     cursor == null, true);
         }
-        if (cursor != null) {
-            return loadFeed(cursor, size, term, categoryId, category, false, false);
+        if (cursor != null || currentUser.id() != null) {
+            return loadFeed(cursor, size, term, categoryId, category,
+                    cursor == null, false);
         }
         String key = "content:feed:public:" + size + ":" + term + ":"
                 + categoryId + ":" + category;
         java.util.Optional<CachedFeedPage> cached =
                 cache.get(key, CachedFeedPage.class);
         if (cached.isPresent()) {
-            return FeedPage.of(withMyReactions(cached.get().content()),
+            return FeedPage.of(cached.get().content(),
                     cached.get().nextCursor(), size, true);
         }
         FeedPage page = loadFeed(null, size, term, categoryId, category, true, false);
+        // So o anonimo chega aqui: a copia em cache nao tem dado pessoal.
         cache.put(key, new CachedFeedPage(
                 page.content().stream().map(PostService::stripped).toList(),
                 page.nextCursor()), Duration.ofSeconds(60));
@@ -185,46 +187,10 @@ public class PostService {
         copy.setMyReactionType(null);
         if (copy.getAuthor() != null) {
             copy.getAuthor().setFollowedByMe(false);
+            copy.getAuthor().setMutedByMe(false);
+            copy.getAuthor().setBlockedByMe(false);
         }
         return copy;
-    }
-
-    /**
-     * Mescla reactedByMe/myReactionType sobre a pagina base do cache
-     * (1 query indexada para a pagina inteira). Anonimo recebe a
-     * pagina como esta; logado recebe copias, para nunca mutar os
-     * DTOs do cache compartilhado.
-     */
-    private List<PostGetDto> withMyReactions(List<PostGetDto> base) {
-        Long userId = currentUser.id();
-        if (userId == null || base.isEmpty()) {
-            return base;
-        }
-        List<Long> postIds = base.stream().map(PostGetDto::getId).toList();
-        List<Long> authorIds = base.stream()
-                .map(dto -> dto.getAuthor() == null ? null : dto.getAuthor().getId())
-                .filter(java.util.Objects::nonNull).distinct().toList();
-        java.util.Map<Long, String> mine = new java.util.HashMap<>();
-        java.util.Set<Long> followedAuthors = new java.util.HashSet<>();
-        for (Object[] row : feedQuery.myState(userId, postIds, authorIds)) {
-            long id = ((Number) row[1]).longValue();
-            if ("R".equals(row[0])) {
-                mine.put(id, (String) row[2]);
-            } else {
-                followedAuthors.add(id);
-            }
-        }
-        return base.stream().map(dto -> {
-            PostGetDto copy = copyOf(dto);
-            String type = mine.get(dto.getId());
-            copy.setReactedByMe(type != null);
-            copy.setMyReactionType(type);
-            if (copy.getAuthor() != null) {
-                copy.getAuthor().setFollowedByMe(
-                        followedAuthors.contains(copy.getAuthor().getId()));
-            }
-            return copy;
-        }).collect(Collectors.toList());
     }
 
     private static PostGetDto copyOf(PostGetDto dto) {
@@ -249,6 +215,8 @@ public class PostService {
                             dto.getAuthor().getProfilePictureURL(),
                             dto.getAuthor().getGender());
             author.setFollowedByMe(dto.getAuthor().isFollowedByMe());
+            author.setMutedByMe(dto.getAuthor().isMutedByMe());
+            author.setBlockedByMe(dto.getAuthor().isBlockedByMe());
             copy.setAuthor(author);
         }
         copy.setCategories(dto.getCategories());
