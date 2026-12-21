@@ -1,0 +1,89 @@
+package com.myportfy.moderation.application;
+
+import com.myportfy.content.infrastructure.PostRepository;
+import com.myportfy.engagement.infrastructure.PostCommentRepository;
+import com.myportfy.identity.infrastructure.UserRepository;
+import com.myportfy.moderation.api.ModerationDtos.ModerationCaseDto;
+import com.myportfy.notification.application.NotificationService;
+import com.myportfy.notification.domain.Notification;
+import com.myportfy.notification.domain.NotificationType;
+import com.myportfy.notification.infrastructure.NotificationRepository;
+import com.myportfy.shared.infrastructure.cache.DistributedCache;
+import org.springframework.stereotype.Component;
+
+import java.time.Instant;
+
+/**
+ * Efeitos da decisão de moderação: notifica o autor só da
+ * consequência (ocultado/restaurado/removido, com caminho de
+ * contestação na tela) e remove o conteúdo quando a ação é remover.
+ * O ator da notificação é o próprio autor: denunciante e moderador
+ * nunca são expostos.
+ */
+@Component
+public class ModerationNotifier {
+
+    private final NotificationRepository notifications;
+    private final UserRepository users;
+    private final PostRepository posts;
+    private final PostCommentRepository comments;
+    private final DistributedCache cache;
+
+    public ModerationNotifier(NotificationRepository notifications,
+                              UserRepository users,
+                              PostRepository posts,
+                              PostCommentRepository comments,
+                              DistributedCache cache) {
+        this.notifications = notifications;
+        this.users = users;
+        this.posts = posts;
+        this.comments = comments;
+        this.cache = cache;
+    }
+
+    public void notifyAuthor(ModerationCaseDto moderationCase, boolean hidden) {
+        Notification notification = new Notification();
+        notification.setRecipient(
+                users.getReferenceById(moderationCase.targetAuthorId()));
+        notification.setActor(
+                users.getReferenceById(moderationCase.targetAuthorId()));
+        notification.setType(NotificationType.MODERATION);
+        if ("POST".equals(moderationCase.targetType())
+                && posts.existsById(moderationCase.targetId())) {
+            notification.setPost(
+                    posts.getReferenceById(moderationCase.targetId()));
+        }
+        if ("COMMENT".equals(moderationCase.targetType())
+                && comments.existsById(moderationCase.targetId())) {
+            notification.setComment(
+                    comments.getReferenceById(moderationCase.targetId()));
+            comments.findById(moderationCase.targetId()).ifPresent(comment ->
+                    notification.setPost(comment.getPost()));
+        }
+        notification.setGroupKey("MODERATION:" + moderationCase.id()
+                + ":" + (hidden ? "HIDDEN" : "RESTORED"));
+        notification.setCreatedAt(Instant.now());
+        notification.setEmailDueAt(Instant.now().plusSeconds(3600));
+        notifications.saveAndFlush(notification);
+        cache.evict(NotificationService.unreadKey(
+                moderationCase.targetAuthorId()));
+    }
+
+    /** Remover: post sai de vez; comentário vira soft-delete. */
+    public void removeTarget(ModerationCaseDto moderationCase) {
+        if ("POST".equals(moderationCase.targetType())) {
+            posts.deleteById(moderationCase.targetId());
+            posts.flush();
+            return;
+        }
+        comments.findById(moderationCase.targetId()).ifPresent(comment -> {
+            if (comment.getDeletedAt() == null) {
+                comment.setDeletedAt(Instant.now());
+                comment.setContent("");
+                comment.setImageUrl(null);
+                comments.saveAndFlush(comment);
+                posts.addCommentCount(comment.getPost().getId(), -1);
+            }
+        });
+    }
+}

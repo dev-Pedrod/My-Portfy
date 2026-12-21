@@ -122,6 +122,7 @@ public class SearchRepository {
                 + " or lower(post.content) like :contains escape '\\'"
                 + " or lower(post.description) like :contains escape '\\'"
                 + " or exists (select c from post.categories c where lower(c.name) like :contains escape '\\'))"
+                + " and post.hiddenAt is null"
                 + visibleJpql("author.id");
         @SuppressWarnings("unchecked")
         List<Object[]> rows = bind(em.createQuery(

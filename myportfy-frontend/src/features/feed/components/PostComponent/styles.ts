@@ -375,3 +375,15 @@ export const TitleButton = styled.button`
   text-align: left;
   cursor: pointer;
 `;
+
+export const HiddenNotice = styled.p`
+  ${({ theme }) => css`
+    margin: 1.6rem 1.6rem 0;
+    padding: 1.2rem 1.6rem;
+    border-radius: 1.2rem;
+    background: ${theme.colors.mintSoft};
+    color: ${theme.colors.navy};
+    font-size: 1.4rem;
+    line-height: 1.5;
+  `}
+`;

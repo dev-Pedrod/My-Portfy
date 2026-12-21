@@ -51,6 +51,9 @@ services:
       # rollback em docs/edge-proxy.md.
       - key: EDGE_PROXY_SECRET
         sync: false
+      # Moderacao: ocultacao automatica em modo sombra ate calibrar.
+      - key: MODERATION_AUTO_HIDE_ENABLED
+        value: "false"
       - key: GRAFANA_CLOUD_OTLP_TRACES_ENDPOINT
         sync: false
       - key: GRAFANA_CLOUD_OTLP_LOGS_ENDPOINT

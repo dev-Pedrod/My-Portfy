@@ -31,4 +31,6 @@ public class PostGetDto extends DtoDomain {
     private int commentCount;
     /** Salvo por quem olha (privado, sem contador público). */
     private boolean favoritedByMe;
+    /** Ocultado pela moderação (só o autor recebe o post assim). */
+    private boolean hidden;
 }

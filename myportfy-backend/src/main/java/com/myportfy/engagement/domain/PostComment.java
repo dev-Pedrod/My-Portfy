@@ -19,4 +19,5 @@ public class PostComment {
  @Column(name="created_at",nullable=false,updatable=false) private Instant createdAt;
  @Column(name="edited_at") private Instant editedAt;
  @Column(name="deleted_at") private Instant deletedAt;
+ @Column(name="hidden_at") private Instant hiddenAt;
 }

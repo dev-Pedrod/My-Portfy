@@ -1,0 +1,390 @@
+package com.myportfy.integration;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.myportfy.identity.domain.Role;
+import com.myportfy.identity.domain.User;
+import com.myportfy.moderation.application.ModerationService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Denúncia e moderação (#262): denunciante anônimo, autor só é
+ * notificado da consequência, fila agrupada por risco só para admin,
+ * ocultação automática só em caso extremo e em modo sombra por
+ * padrão, restauração em 24h sem revisão.
+ */
+class ModerationIntegrationTest extends IntegrationTestSupport {
+
+    @Autowired
+    private ModerationService moderationService;
+
+    private final ObjectMapper json = new ObjectMapper();
+
+    private LoginResult author;
+    private LoginResult reporter;
+    private LoginResult admin;
+    private long postId;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        author = registerConfirmAndLogin("modauthor", "modauthor@example.com");
+        reporter = registerConfirmAndLogin("modreporter", "modreporter@example.com");
+        registerUser("modadmin", "modadmin@example.com");
+        confirmAccount("modadmin");
+        User adminUser = userRepository.findByUsernameIgnoreCase("modadmin");
+        adminUser.setRoles(new HashSet<>(Set.of(Role.USER, Role.ADMIN)));
+        userRepository.saveAndFlush(adminUser);
+        entityManager.flush();
+        entityManager.clear();
+        admin = login("modadmin");
+        postId = createPost(author, "Post denunciavel moderacao");
+    }
+
+    private long createPost(LoginResult who, String title) throws Exception {
+        MvcResult result = mockMvc.perform(post("/posts").cookie(who.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"" + title
+                                + "\",\"content\":\"Conteudo do post\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        return Long.parseLong(result.getResponse().getContentAsString());
+    }
+
+    private MvcResult report(LoginResult who, String type, long targetId,
+                             String reason) throws Exception {
+        return mockMvc.perform(post("/reports").cookie(who.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetType\":\"" + type
+                                + "\",\"targetId\":" + targetId
+                                + ",\"reason\":\"" + reason
+                                + "\",\"details\":\"<b>detalhe</b>\"}"))
+                .andReturn();
+    }
+
+    private long reportOk(LoginResult who, String type, long targetId,
+                          String reason) throws Exception {
+        MvcResult result = report(who, type, targetId, reason);
+        assertThat(result.getResponse().getStatus()).isEqualTo(201);
+        return json.readTree(result.getResponse().getContentAsString())
+                .get("id").asLong();
+    }
+
+    private JsonNode queue() throws Exception {
+        MvcResult result = mockMvc.perform(get("/moderation/cases")
+                        .cookie(admin.cookie()))
+                .andExpect(status().isOk()).andReturn();
+        return json.readTree(result.getResponse().getContentAsString());
+    }
+
+    private long onlyCaseId() throws Exception {
+        JsonNode items = queue().get("items");
+        assertThat(items.size()).isEqualTo(1);
+        return items.get(0).get("id").asLong();
+    }
+
+    @Test
+    void denunciarValidoDuplicadoProprioEInvalido() throws Exception {
+        reportOk(reporter, "POST", postId, "SPAM");
+        // Duplicada aberta: 409.
+        assertThat(report(reporter, "POST", postId, "SPAM")
+                .getResponse().getStatus()).isEqualTo(409);
+        // Próprio conteúdo: 422.
+        assertThat(report(author, "POST", postId, "SPAM")
+                .getResponse().getStatus()).isEqualTo(422);
+        // Motivo inválido: 422. Alvo inexistente: 404. Sem login: 401.
+        assertThat(report(reporter, "POST", postId, "NOPE")
+                .getResponse().getStatus()).isEqualTo(422);
+        assertThat(report(reporter, "POST", 999999L, "SPAM")
+                .getResponse().getStatus()).isEqualTo(404);
+        mockMvc.perform(post("/reports")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetType\":\"POST\",\"targetId\":"
+                                + postId + ",\"reason\":\"SPAM\"}"))
+                .andExpect(status().isUnauthorized());
+        // Autor não é notificado da denúncia e nada muda para ele.
+        mockMvc.perform(get("/notifications/unread-count")
+                        .cookie(author.cookie()))
+                .andExpect(jsonPath("$.unread").value(0));
+        mockMvc.perform(get("/posts/" + postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hidden").value(false));
+    }
+
+    @Test
+    void filaSoAdminAgrupadaComSnapshotEScore() throws Exception {
+        reportOk(reporter, "POST", postId, "HARASSMENT");
+        LoginResult second = registerConfirmAndLogin(
+                "modreporter2", "modreporter2@example.com");
+        reportOk(second, "POST", postId, "HARASSMENT");
+
+        mockMvc.perform(get("/moderation/cases").cookie(reporter.cookie()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/moderation/cases"))
+                .andExpect(status().isUnauthorized());
+
+        JsonNode items = queue().get("items");
+        assertThat(items.size()).isEqualTo(1);
+        JsonNode item = items.get(0);
+        assertThat(item.get("distinctReporters").asInt()).isEqualTo(2);
+        assertThat(item.get("mostCommonReason").asText())
+                .isEqualTo("HARASSMENT");
+        assertThat(item.get("snapshot").asText())
+                .contains("Post denunciavel moderacao");
+        assertThat(item.get("scoreComponents").asText())
+                .contains("\"severity\":4");
+        assertThat(item.get("riskScore").asDouble()).isPositive();
+        assertThat(item.get("shadowWouldHide").asBoolean()).isFalse();
+        assertThat(item.get("targetHidden").asBoolean()).isFalse();
+        // Denunciante nunca aparece na fila.
+        assertThat(item.toString()).doesNotContain("modreporter");
+    }
+
+    @Test
+    void ocultarSomeParaTerceirosAutorVeComAvisoENotificado()
+            throws Exception {
+        reportOk(reporter, "POST", postId, "VIOLENCE");
+        long caseId = onlyCaseId();
+        mockMvc.perform(post("/moderation/cases/" + caseId + "/hide")
+                        .cookie(admin.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"grave\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIONED"))
+                .andExpect(jsonPath("$.targetHidden").value(true));
+
+        // Link direto: 404 para terceiros/anônimo, autor vê hidden.
+        mockMvc.perform(get("/posts/" + postId).cookie(reporter.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/posts/" + postId))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hidden").value(true));
+        // Feed e busca não vazam o oculto.
+        mockMvc.perform(get("/posts").cookie(reporter.cookie()))
+                .andExpect(content().string(
+                        not(containsString("Post denunciavel moderacao"))));
+        mockMvc.perform(get("/search").param("q", "denunciavel")
+                        .cookie(reporter.cookie()))
+                .andExpect(content().string(
+                        not(containsString("Post denunciavel moderacao"))));
+        // Autor notificado só da consequência, sem denunciante.
+        mockMvc.perform(get("/notifications").cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("MODERATION")))
+                .andExpect(content().string(not(containsString("modreporter"))));
+        // Caso resolvido não aceita outra ação.
+        mockMvc.perform(post("/moderation/cases/" + caseId + "/dismiss")
+                        .cookie(admin.cookie()))
+                .andExpect(status().isConflict());
+        // Log registra ação e componentes.
+        mockMvc.perform(get("/moderation/cases/" + caseId + "/log")
+                        .cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("HIDE")))
+                .andExpect(content().string(containsString("severity")));
+    }
+
+    @Test
+    void descartarFechaSemOcultarEConfiancaCai() throws Exception {
+        reportOk(reporter, "POST", postId, "OTHER");
+        long caseId = onlyCaseId();
+        mockMvc.perform(post("/moderation/cases/" + caseId + "/dismiss")
+                        .cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DISMISSED"));
+        mockMvc.perform(get("/posts/" + postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hidden").value(false));
+        assertThat(queue().get("items").size()).isZero();
+        Number trust = (Number) entityManager.createNativeQuery(
+                        "select trust_score from reporter_reputation"
+                                + " where user_id = (select id from _user"
+                                + " where username = 'modreporter')")
+                .getSingleResult();
+        assertThat(trust.doubleValue()).isLessThan(0.5);
+    }
+
+    @Test
+    void removerApagaPostENotificaAutor() throws Exception {
+        reportOk(reporter, "POST", postId, "SEXUAL");
+        long caseId = onlyCaseId();
+        mockMvc.perform(post("/moderation/cases/" + caseId + "/remove")
+                        .cookie(admin.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIONED"));
+        mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/notifications").cookie(author.cookie()))
+                .andExpect(content().string(containsString("MODERATION")));
+    }
+
+    @Test
+    void retirarDenunciaFechaCaso() throws Exception {
+        long reportId = reportOk(reporter, "POST", postId, "SPAM");
+        mockMvc.perform(delete("/reports/" + reportId)
+                        .cookie(author.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/reports/" + reportId)
+                        .cookie(reporter.cookie()))
+                .andExpect(status().isNoContent());
+        assertThat(queue().get("items").size()).isZero();
+    }
+
+    @Test
+    void comentarioOcultoSomeParaTerceiros() throws Exception {
+        MvcResult created = mockMvc.perform(
+                        post("/posts/" + postId + "/comments")
+                                .cookie(reporter.cookie())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"content\":\"comentario alvo\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        long commentId = json.readTree(
+                created.getResponse().getContentAsString()).get("id").asLong();
+        reportOk(author, "COMMENT", commentId, "HATE");
+        long caseId = onlyCaseId();
+        mockMvc.perform(post("/moderation/cases/" + caseId + "/hide")
+                        .cookie(admin.cookie()))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/posts/" + postId + "/comments")
+                        .cookie(author.cookie()))
+                .andExpect(content().string(
+                        not(containsString("comentario alvo"))));
+        mockMvc.perform(get("/posts/" + postId + "/comments")
+                        .cookie(reporter.cookie()))
+                .andExpect(content().string(containsString("comentario alvo")))
+                .andExpect(content().string(containsString("\"hidden\":true")));
+    }
+
+    @Test
+    void brigadingDeContasNovasNaoOcultaNemEmSombra() throws Exception {
+        // Muitas contas novas denunciando grave: confiança teto 0.2 e
+        // zero denunciantes confiáveis, extremo nunca dispara.
+        for (int i = 0; i < 12; i++) {
+            LoginResult fresh = registerConfirmAndLogin(
+                    "modfresh" + i, "modfresh" + i + "@example.com");
+            reportOk(fresh, "POST", postId, "VIOLENCE");
+        }
+        JsonNode item = queue().get("items").get(0);
+        assertThat(item.get("shadowWouldHide").asBoolean()).isFalse();
+        assertThat(item.get("targetHidden").asBoolean()).isFalse();
+        mockMvc.perform(get("/posts/" + postId))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void sombraRegistraExtremoSemOcultarERestauracao24h() throws Exception {
+        // Denunciantes antigos e confiáveis em volume: extremo em
+        // modo sombra (padrão) registra, mas não oculta.
+        for (int i = 0; i < 12; i++) {
+            String username = "modold" + i;
+            LoginResult old = registerConfirmAndLogin(
+                    username, username + "@example.com");
+            entityManager.createNativeQuery(
+                            "update _user set created_at = :when"
+                                    + " where username = :username")
+                    .setParameter("when",
+                            LocalDateTime.now().minusDays(60))
+                    .setParameter("username", username)
+                    .executeUpdate();
+            entityManager.createNativeQuery(
+                            "insert into reporter_reputation (user_id,"
+                                    + " trust_score, actioned_count,"
+                                    + " dismissed_count, updated_at)"
+                                    + " select id, 0.900, 10, 0, :now"
+                                    + " from _user where username = :username")
+                    .setParameter("now", Instant.now())
+                    .setParameter("username", username)
+                    .executeUpdate();
+            entityManager.flush();
+            entityManager.clear();
+            reportOk(old, "POST", postId, "VIOLENCE");
+        }
+        JsonNode item = queue().get("items").get(0);
+        assertThat(item.get("shadowWouldHide").asBoolean()).isTrue();
+        assertThat(item.get("targetHidden").asBoolean()).isFalse();
+        mockMvc.perform(get("/posts/" + postId))
+                .andExpect(status().isOk());
+        long caseId = item.get("id").asLong();
+        mockMvc.perform(get("/moderation/cases/" + caseId + "/log")
+                        .cookie(admin.cookie()))
+                .andExpect(content().string(containsString("SHADOW_WOULD_HIDE")));
+
+        // Simula auto-ocultação antiga: manutenção restaura em 24h.
+        entityManager.createNativeQuery(
+                        "update _post set hidden_at = :when where id = :id")
+                .setParameter("when", Instant.now().minusSeconds(25 * 3600))
+                .setParameter("id", postId)
+                .executeUpdate();
+        entityManager.createNativeQuery(
+                        "update moderation_case set auto_hidden_at = :when"
+                                + " where id = :id")
+                .setParameter("when", Instant.now().minusSeconds(25 * 3600))
+                .setParameter("id", caseId)
+                .executeUpdate();
+        entityManager.flush();
+        entityManager.clear();
+        int restored = moderationService.runMaintenance(Instant.now());
+        assertThat(restored).isEqualTo(1);
+        mockMvc.perform(get("/posts/" + postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hidden").value(false));
+        mockMvc.perform(get("/moderation/cases/" + caseId + "/log")
+                        .cookie(admin.cookie()))
+                .andExpect(content().string(containsString("AUTO_RESTORE_24H")));
+    }
+
+    @Test
+    void filaUmaQueryDeProjecao() throws Exception {
+        reportOk(reporter, "POST", postId, "SPAM");
+        entityManager.flush();
+        entityManager.clear();
+        org.hibernate.stat.Statistics statistics = entityManager
+                .getEntityManagerFactory()
+                .unwrap(org.hibernate.SessionFactory.class)
+                .getStatistics();
+        statistics.setStatisticsEnabled(true);
+        long measured = Long.MAX_VALUE;
+        try {
+            for (int attempt = 0; attempt < 3 && measured > 2; attempt++) {
+                statistics.clear();
+                mockMvc.perform(get("/moderation/cases")
+                                .cookie(admin.cookie()))
+                        .andExpect(status().isOk());
+                measured = Math.min(measured,
+                        statistics.getPrepareStatementCount());
+            }
+        } finally {
+            statistics.setStatisticsEnabled(false);
+        }
+        // Autenticação + 1 query de projeção da fila, sem N+1.
+        assertThat(measured).isLessThanOrEqualTo(2);
+    }
+
+    @Test
+    void alvoExcluidoFechaCasoNaManutencao() throws Exception {
+        reportOk(reporter, "POST", postId, "SPAM");
+        mockMvc.perform(delete("/posts/" + postId).cookie(author.cookie()))
+                .andExpect(status().isNoContent());
+        moderationService.runMaintenance(Instant.now());
+        assertThat(queue().get("items").size()).isZero();
+    }
+}

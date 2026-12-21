@@ -23,7 +23,7 @@ public class NotificationService {
  public NotificationService(NotificationRepository n,NotificationQueryRepository q,CurrentUserProvider c,DistributedCache cache){
   notifications=n;queries=q;currentUser=c;this.cache=cache;}
  private Long me(){Long id=currentUser.id(); if(id==null) throw new InteractionException(HttpStatus.UNAUTHORIZED,"UNAUTHORIZED","Você precisa estar logado."); return id;}
- static String unreadKey(long userId){return "notification:unread:"+userId;}
+ public static String unreadKey(long userId){return "notification:unread:"+userId;}
  /** Lista em 1 query de projecao (ator e post em join). */
  @Transactional(readOnly=true)
  public CursorPage<NotificationDto> list(String cursorRaw,Integer limit){

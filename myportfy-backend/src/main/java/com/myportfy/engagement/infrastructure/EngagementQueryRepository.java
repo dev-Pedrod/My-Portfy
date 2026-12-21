@@ -35,7 +35,8 @@ public class EngagementQueryRepository {
                              Instant createdAt, Instant editedAt, Instant deletedAt,
                              long replyCount, int reactionCount,
                              String myReactionType,
-                             List<String> reactionTypes, double score) {
+                             List<String> reactionTypes, double score,
+                             Instant hiddenAt) {
     }
 
     public record ReactionRow(Long id, UserGetDto user, String type,
@@ -52,7 +53,8 @@ public class EngagementQueryRepository {
                     + FeedQueryRepository.reactionTypesExpr(
                             "comment_reactions", "comment_id", "c.id")
                     + ", " + BlockMuteSql.mutedByMeExpr("c.author_id")
-                    + ", " + BlockMuteSql.blockedByMeExpr("c.author_id");
+                    + ", " + BlockMuteSql.blockedByMeExpr("c.author_id")
+                    + ", c.hidden_at";
 
     private static final String COMMENT_JOINS =
             " left join _user a on a.id = c.author_id and a.disabled_at is null"
@@ -66,7 +68,9 @@ public class EngagementQueryRepository {
                 + " from _post p"
                 + " left join post_comments c on c.post_id = p.id"
                 + " and c.parent_id is null"
-                // Silenciado/bloqueado some da thread de quem olha.
+                // Silenciado/bloqueado some da thread de quem olha;
+                // ocultado pela moderação só o autor vê (com aviso).
+                + " and (c.hidden_at is null or c.author_id = :me)"
                 + " and " + BlockMuteSql.authorVisible("c.author_id")
                 + " and (c.created_at > :cursorAt"
                 + " or (c.created_at = :cursorAt and c.id > :cursorId))"
@@ -94,6 +98,7 @@ public class EngagementQueryRepository {
                 + " from _post p"
                 + " left join post_comments c on c.post_id = p.id"
                 + " and c.parent_id is null"
+                + " and (c.hidden_at is null or c.author_id = :me)"
                 + " and " + BlockMuteSql.authorVisible("c.author_id")
                 + " and (" + score + " < :cursorScore"
                 + " or (" + score + " = :cursorScore and c.id > :cursorId))"
@@ -117,6 +122,7 @@ public class EngagementQueryRepository {
                 + " join _post p on p.id = parent.post_id"
                 + " left join post_comments c on c.parent_id = parent.id"
                 + " and c.post_id = :postId"
+                + " and (c.hidden_at is null or c.author_id = :me)"
                 + " and " + BlockMuteSql.authorVisible("c.author_id")
                 + " and (c.created_at > :cursorAt"
                 + " or (c.created_at = :cursorAt and c.id > :cursorId))"
@@ -144,6 +150,7 @@ public class EngagementQueryRepository {
                 + " from (select id, row_number() over ("
                 + " partition by parent_id order by created_at asc, id asc) as rn"
                 + " from post_comments where parent_id in (:rootIds)"
+                + " and (hidden_at is null or author_id = :me)"
                 + " and " + BlockMuteSql.authorVisible("author_id")
                 + ") ranked"
                 + " join post_comments c on c.id = ranked.id"
@@ -224,7 +231,8 @@ public class EngagementQueryRepository {
                 ((Number) row[9]).intValue(),
                 (String) row[19],
                 FeedQueryRepository.parseReactionTypes((String) row[20]),
-                row[23] == null ? 0 : ((Number) row[23]).doubleValue());
+                row[24] == null ? 0 : ((Number) row[24]).doubleValue(),
+                toInstant(row[23]));
     }
 
     private static UserGetDto author(Object[] row, int offset,

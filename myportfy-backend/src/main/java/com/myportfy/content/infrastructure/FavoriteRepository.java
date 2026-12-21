@@ -84,6 +84,7 @@ public class FavoriteRepository {
                 + " and (f.created_at < :cursorAt"
                 + " or (f.created_at = :cursorAt"
                 + " and f.post_id < :cursorPostId))"
+                + " and p.hidden_at is null"
                 + " and " + BlockMuteSql.noBlockEitherWay("p.user_id", ":user")
                 + " order by f.created_at desc, f.post_id desc limit :limit";
         String sql = "select page.created_at,"
@@ -99,7 +100,7 @@ public class FavoriteRepository {
                 + ", case when mf.follower_id is null then false else true end"
                 + ", " + BlockMuteSql.mutedByMeExpr("p.user_id", ":user")
                 + ", " + BlockMuteSql.blockedByMeExpr("p.user_id", ":user")
-                + ", true"
+                + ", true, p.hidden_at"
                 + " from (" + inner + ") page"
                 + " join _post p on p.id = page.post_id"
                 + " left join _user a on a.id = p.user_id"
