@@ -1122,13 +1122,43 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         ))}
       </>
     );
+    const widthRow = (
+      field: "titleWidthPercent" | "textWidthPercent",
+      label: string,
+    ) => (
+      <span className="pf-width-row">
+        <span>Largura {label.toLowerCase()}</span>
+        <input
+          type="range"
+          min={40}
+          max={100}
+          step={1}
+          aria-label={`Largura ${label.toLowerCase()} da seção ${SECTION_LABELS[section.type]} em porcentagem`}
+          value={section[field] ?? 100}
+          onChange={(event) =>
+            patchSection(index, { [field]: Number(event.target.value) })
+          }
+        />
+        <output>{section[field] ? `${section[field]}%` : "Padrão"}</output>
+        <button
+          type="button"
+          aria-label={`Largura ${label.toLowerCase()} da seção ${SECTION_LABELS[section.type]}: padrão`}
+          aria-pressed={!section[field]}
+          onClick={() => patchSection(index, { [field]: null })}
+        >
+          Padrão
+        </button>
+      </span>
+    );
     return (
       <Styled.AlignmentBar
         role="group"
         aria-label={`Alinhamento da seção ${SECTION_LABELS[section.type]}`}
       >
         {row("titleAlignment", "Título")}
+        {widthRow("titleWidthPercent", "Título")}
         {row("textAlignment", "Texto")}
+        {widthRow("textWidthPercent", "Texto")}
       </Styled.AlignmentBar>
     );
   };
@@ -1153,6 +1183,14 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const sectionAlignmentProps = (section: PortfolioSection) => ({
     "data-text-alignment": section.textAlignment ?? undefined,
     "data-title-alignment": section.titleAlignment ?? undefined,
+    style: {
+      ...(section.titleWidthPercent
+        ? { "--pf-title-width": `${section.titleWidthPercent}%` }
+        : {}),
+      ...(section.textWidthPercent
+        ? { "--pf-text-width": `${section.textWidthPercent}%` }
+        : {}),
+    } as CSSProperties,
   });
 
   const itemKey = (sectionIndex: number, itemIndex: number) =>
@@ -1805,7 +1843,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                     portfolio.headline ?? portfolio.displayName
                   )}
                 </Styled.HeroTitle>
-                <Styled.HeroText as="div"><RichText value={portfolio.bio} /></Styled.HeroText>
+                <Styled.HeroText as="div" className="pf-text-box"><RichText value={portfolio.bio} /></Styled.HeroText>
                 {(hasVisibleSection("PROJECTS") ||
                   hasVisibleSection("CONTACT")) && (
                   <Styled.HeroActions className="pf-hero-actions">
@@ -1874,7 +1912,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 }
               />
             ) : (
-              <Styled.SectionLead>{section.text}</Styled.SectionLead>
+              <Styled.SectionLead className="pf-text-box">{section.text}</Styled.SectionLead>
             )}
             {renderBlocks(section, index)}
             {renderAlignmentToolbar(section, index)}
@@ -2002,7 +2040,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             </Styled.SectionHeading>
             {renderAlignmentToolbar(section, index)}
             {section.items.length === 0 && !editing && (
-              <Styled.SectionLead>
+              <Styled.SectionLead className="pf-text-box">
                 Nenhuma publicação destacada ainda.
               </Styled.SectionLead>
             )}
