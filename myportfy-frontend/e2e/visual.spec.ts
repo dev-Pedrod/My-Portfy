@@ -1,5 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { expectNoCriticalAxeViolations, expectVisualBaseline } from "./visual";
+import {
+  applySession,
+  createConfirmedUser,
+  ensurePortfolioViaApi,
+} from "./helpers";
 
 /**
  * Regressão visual (desktop e mobile, pelos projetos do Playwright)
@@ -75,6 +80,13 @@ async function expectNoDarkButtons(page: import("@playwright/test").Page) {
 
 test.describe("identidade clara sem botão escuro", () => {
   test("feed e portfólio do dono @smoke", async ({ page }) => {
+    // Usuário descartável próprio: a sessão do semente é compartilhada
+    // pelos projetos desktop/mobile e por outras jornadas em paralelo,
+    // e a rotação do refresh token derrubava esta tela no mobile.
+    const owner = await createConfirmedUser("visual");
+    await ensurePortfolioViaApi(owner);
+    await applySession(page, owner);
+
     // Escopo explícito: a preferência lembrada (Seguindo) de outro
     // teste não pode mudar o que esta jornada confere. O feed nasce
     // em tela de carregamento até a query responder; sob carga
@@ -90,12 +102,13 @@ test.describe("identidade clara sem botão escuro", () => {
     await expect(active).toHaveCSS("background-color", "rgb(92, 235, 174)");
     await expect(active).toHaveCSS("color", "rgb(16, 21, 34)");
 
-    await page.goto("/e2eseed");
-    await expect(page.getByRole("heading").first()).toBeVisible();
+    await page.goto(`/${owner.username}`);
+    await expect(page.getByRole("heading").first()).toBeVisible({
+      timeout: 30_000,
+    });
     await expectNoDarkButtons(page);
     const edit = page.getByRole("link", { name: /editar portfólio/i });
-    if ((await edit.count()) > 0) {
-      await expect(edit.first()).toHaveCSS("background-color", "rgb(92, 235, 174)");
-    }
+    await expect(edit.first()).toBeVisible({ timeout: 30_000 });
+    await expect(edit.first()).toHaveCSS("background-color", "rgb(92, 235, 174)");
   });
 });
