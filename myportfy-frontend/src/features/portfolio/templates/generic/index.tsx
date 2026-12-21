@@ -1659,7 +1659,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 <a
                   href={href}
                   {...(href.startsWith("http")
-                    ? { target: "_blank", rel: "noreferrer" }
+                    ? { target: "_blank", rel: "noopener noreferrer" }
                     : {})}
                   aria-label={`${label} (abre em nova aba)`}
                   title={label}
@@ -1752,7 +1752,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               return (
                 <Styled.BlockCta key={itemIndex} {...drop}>
                   {linkUrl && !editing ? (
-                    <a href={linkUrl} target="_blank" rel="noreferrer">{item.title || "Saiba mais"}</a>
+                    <a href={linkUrl} target="_blank" rel="noopener noreferrer">{item.title || "Saiba mais"}</a>
                   ) : (
                     <span>{item.title || "Saiba mais"}</span>
                   )}
@@ -1794,7 +1794,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                     {item.title && <h3>{item.title}</h3>}
                     {item.description && <RichText value={item.description} />}
                     {linkUrl && !editing && (
-                      <a href={linkUrl} target="_blank" rel="noreferrer">Ver mais</a>
+                      <a href={linkUrl} target="_blank" rel="noopener noreferrer">Ver mais</a>
                     )}
                   </div>
                   {actions}
@@ -1993,7 +1993,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                     key={itemIndex}
                     href={linkUrl}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     aria-label={`Ver projeto ${item.title ?? ""} (abre em nova aba)`}
                   >
                     {cardContent}

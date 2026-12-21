@@ -116,7 +116,11 @@ export function normalizeSocialUrl(
     if (/^https?:\/\//i.test(value)) {
       try {
         const url = new URL(value);
-        return url.hostname.endsWith("wa.me") || url.hostname.endsWith("whatsapp.com")
+        const host = url.hostname.toLowerCase();
+        // Allowlist exata: endsWith aceitaria evilwa.me/evilwhatsapp.com.
+        return host === "wa.me" ||
+          host === "whatsapp.com" ||
+          host.endsWith(".whatsapp.com")
           ? value
           : null;
       } catch {

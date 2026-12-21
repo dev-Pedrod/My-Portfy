@@ -94,7 +94,10 @@ export const Option = styled.button`
     &:focus-visible {
       background: ${theme.colors.mintSoft};
       transform: translateY(-0.3rem) scale(1.18);
-      outline: none;
+    }
+    &:focus-visible {
+      outline: 0.25rem solid ${theme.colors.focusRing};
+      outline-offset: 0.2rem;
     }
     &[aria-pressed="true"] {
       background: ${theme.colors.mintSoft};

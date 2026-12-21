@@ -44,6 +44,9 @@ describe("social links", () => {
     expect(normalizeSocialUrl("github", "javascript:alert(1)")).toBeNull();
     expect(normalizeSocialUrl("email", "não é email")).toBeNull();
     expect(normalizeSocialUrl("whatsapp", "123")).toBeNull();
+    expect(normalizeSocialUrl("whatsapp", "https://evilwa.me/5511999999999")).toBeNull();
+    expect(normalizeSocialUrl("whatsapp", "https://evilwhatsapp.com/5511999999999")).toBeNull();
+    expect(normalizeSocialUrl("whatsapp", "https://api.whatsapp.com/send?phone=5511999999999")).not.toBeNull();
     expect(normalizeSocialUrl("link", "")).toBeNull();
   });
 });

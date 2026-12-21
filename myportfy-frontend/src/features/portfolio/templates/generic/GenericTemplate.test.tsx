@@ -634,7 +634,7 @@ describe("GenericTemplate (publico) - ancoras e cards (#58)", () => {
       "https://exemplo.com/projeto-x",
     );
     expect(cardLink).toHaveAttribute("target", "_blank");
-    expect(cardLink).toHaveAttribute("rel", "noreferrer");
+    expect(cardLink).toHaveAttribute("rel", "noopener noreferrer");
 
     expect(screen.getByText("Projeto sem link")).toBeInTheDocument();
     expect(
