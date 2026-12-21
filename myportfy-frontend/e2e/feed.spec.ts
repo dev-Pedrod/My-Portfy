@@ -76,13 +76,25 @@ test.describe("feed e publicações", () => {
     const react = dialog.getByRole("button", { name: /reagir à publicação/i });
     // Espera a resposta da API: aria-pressed sozinho e otimista e
     // nao prova que a reacao registrou no servidor.
+    const seen: string[] = [];
+    page.on("response", (response) => {
+      seen.push(`${response.request().method()} ${response.url()} ${response.status()}`);
+    });
     const registered = page.waitForResponse(
       (response) =>
         response.url().includes(`/posts/${id}/reactions/me`) &&
         response.request().method() === "PUT",
+      { timeout: 20_000 },
     );
     await react.click();
-    expect((await registered).status()).toBe(200);
+    const response = await registered.catch(async () => {
+      throw new Error(
+        `PUT de reacao nao aconteceu; url=${page.url()} ` +
+          `aria-pressed=${await react.getAttribute("aria-pressed").catch(() => "?")} ` +
+          `respostas=${seen.slice(-15).join(" | ")}`,
+      );
+    });
+    expect(response.status()).toBe(200);
     await expect(react).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText(/não foi possível registrar a reação/i)).toHaveCount(0);
 
