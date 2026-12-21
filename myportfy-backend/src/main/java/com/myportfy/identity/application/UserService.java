@@ -115,6 +115,18 @@ public class UserService implements org.springframework.security.core.userdetail
                 .orElseThrow(() -> new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE));
     }
 
+    /**
+     * Autor com lock pessimista na linha: serializa contar+inserir
+     * das cotas de conteúdo por conta (criações concorrentes não
+     * furam o teto lendo a mesma contagem). Chamar dentro da
+     * transação da escrita; o lock cai no commit.
+     */
+    @Transactional
+    public User findByIdForUpdate(Long id) {
+        return userRepository.findByIdForUpdate(id).orElseThrow(() ->
+                new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE));
+    }
+
     @Transactional(readOnly = true)
     public User findById(Long id) {
         Optional<User> object = userRepository.findById(id);
