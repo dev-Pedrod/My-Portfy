@@ -53,9 +53,18 @@ public class PostController {
                                           @RequestParam(required = false) String search,
                                           @RequestParam(required = false) String q,
                                           @RequestParam(required = false) Long categoryId,
-                                          @RequestParam(required = false) String category){
+                                          @RequestParam(required = false) String category,
+                                          @RequestParam(required = false) String scope){
        String term = (search != null && !search.isBlank()) ? search : q;
-       return ResponseEntity.ok(postService.feed(cursor, size, term, categoryId, category));
+       FeedPage page = postService.feed(cursor, size, term, categoryId, category, scope);
+       // Seguindo é pessoal: cache privado curto, nunca compartilhado.
+       if (scope != null && scope.equalsIgnoreCase("following")) {
+           return ResponseEntity.ok()
+                   .cacheControl(org.springframework.http.CacheControl
+                           .maxAge(java.time.Duration.ofSeconds(30)).cachePrivate())
+                   .body(page);
+       }
+       return ResponseEntity.ok(page);
     }
     /** Posts do usuário logado, com busca opcional (seletor de destaques). */
     @GetMapping("/mine")

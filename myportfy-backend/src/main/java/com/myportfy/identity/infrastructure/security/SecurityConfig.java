@@ -91,7 +91,11 @@ public class SecurityConfig {
             "/posts/{id}/reactions",
             "/categories",
             "/categories/{id}",
-            "/categories/by-name/{name}"
+            "/categories/by-name/{name}",
+            // Listas públicas de seguidores/seguindo (somente leitura;
+            // seguir/deixar de seguir é escrita autenticada).
+            "/users/{username}/followers",
+            "/users/{username}/following"
     };
 
     private static final String[] PUBLIC_MATCHERS_POST = {

@@ -7,7 +7,10 @@ import { Post as PostComponent } from "../../components/PostComponent";
 import { PostInputComponent } from "../../components/PostInput";
 import { Sidebar } from "../../../../routes/layout/Sidebar";
 import { useAuth } from "../../../auth";
-import { useFeed, useInvalidateFeed } from "../../hooks/useFeed";
+import { useFeed, useInvalidateFeed, type FeedScope } from "../../hooks/useFeed";
+import { getAllPosts } from "../../api/posts";
+import { FollowButton } from "../../../social";
+import { useQuery } from "@tanstack/react-query";
 import { useFeedUiStore } from "../../store";
 import type { Post } from "../../types/post";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
@@ -57,6 +60,33 @@ export const FeedPage = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryFilter = searchParams.get("category") ?? undefined;
+  // Escopo na URL (/feed?scope=following); sem parâmetro, vale a
+  // preferência lembrada de quem está logado. Anônimo em Seguindo
+  // vai ao login.
+  const scopeParam = searchParams.get("scope");
+  const scope: FeedScope =
+    scopeParam === "following" ||
+    (scopeParam === null &&
+      user !== null &&
+      window.localStorage.getItem("my-portfy:feed-scope") === "following")
+      ? "following"
+      : "general";
+  const selectScope = (next: FeedScope) => {
+    if (next === "following" && !user) {
+      navigate("/signin");
+      return;
+    }
+    window.localStorage.setItem("my-portfy:feed-scope", next);
+    const params = new URLSearchParams(searchParams);
+    if (next === "following") params.set("scope", "following");
+    else params.delete("scope");
+    setSearchParams(params);
+  };
+  useEffect(() => {
+    if (scope === "following" && !user) {
+      navigate("/signin", { replace: true });
+    }
+  }, [scope, user, navigate]);
 
   const toggleUpdated = useInvalidateFeed();
   const {
@@ -66,7 +96,18 @@ export const FeedPage = () => {
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
-  } = useFeed("", categoryFilter);
+  } = useFeed("", categoryFilter, scope, scope === "general" || Boolean(user));
+  // Sugestões só para o feed Seguindo vazio: autores recentes do Geral.
+  const followingEmpty =
+    scope === "following" &&
+    data !== undefined &&
+    data.pages.every((item) => item.content.length === 0);
+  const suggestionsQuery = useQuery({
+    queryKey: ["feed", "suggestions"],
+    queryFn: () => getAllPosts({ scope: "general", size: 20 }),
+    enabled: followingEmpty && Boolean(user),
+    staleTime: 60_000,
+  });
   const page = useMemo(() => {
     const seen = new Set<number | undefined>();
     const content = (data?.pages ?? []).flatMap((item) => item.content).filter((post) => {
@@ -95,14 +136,18 @@ export const FeedPage = () => {
 
   const suggestedAuthors = useMemo(() => {
     const seen = new Map<string, NonNullable<Post["author"]>>();
-    for (const post of page?.content ?? []) {
+    const source =
+      scope === "following"
+        ? (suggestionsQuery.data?.content ?? [])
+        : (page?.content ?? []);
+    for (const post of source) {
       const author = post.author;
       if (author?.username && author.username !== user?.username) {
         seen.set(author.username, author);
       }
     }
     return [...seen.values()].slice(0, 5);
-  }, [page, user?.username]);
+  }, [page, scope, suggestionsQuery.data, user?.username]);
 
   const topCategories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -167,6 +212,24 @@ export const FeedPage = () => {
           </Styled.ProfileCard>
 
           <Styled.CenterColumn>
+          <Styled.ScopeSwitch role="group" aria-label="Escopo do feed">
+            <Styled.ScopeOption
+              type="button"
+              $active={scope === "general"}
+              aria-pressed={scope === "general"}
+              onClick={() => selectScope("general")}
+            >
+              Geral
+            </Styled.ScopeOption>
+            <Styled.ScopeOption
+              type="button"
+              $active={scope === "following"}
+              aria-pressed={scope === "following"}
+              onClick={() => selectScope("following")}
+            >
+              Seguindo
+            </Styled.ScopeOption>
+          </Styled.ScopeSwitch>
           <Styled.Chips role="group" aria-label="Filtrar publicações">
             {FILTERS.map((item) => (
               <Styled.Chip
@@ -200,10 +263,46 @@ export const FeedPage = () => {
           {loadError && (
             <Styled.FeedMessage role="alert">{loadError}</Styled.FeedMessage>
           )}
-          {!loadError && page?.content.length === 0 && (
+          {!loadError && page?.content.length === 0 && scope === "general" && (
             <Styled.FeedMessage>
               Nenhum post por aqui ainda. Que tal publicar o primeiro?
             </Styled.FeedMessage>
+          )}
+          {!loadError && page?.content.length === 0 && scope === "following" && (
+            <Styled.EmptyFollowing>
+              <h2>Seu feed Seguindo está vazio</h2>
+              <p>
+                Siga criadores para ver as publicações deles aqui, junto
+                com as suas. Comece por estas sugestões:
+              </p>
+              {suggestedAuthors.length > 0 ? (
+                <Styled.SuggestionList>
+                  {suggestedAuthors.map((author) => (
+                    <Styled.SuggestionItem key={author.username}>
+                      <ProfileLink username={author.username} ariaLabel={`Ver perfil de ${author.fullName}`}>
+                        <img src={resolveAvatarUrl(author)} alt="" />
+                      </ProfileLink>
+                      <span className="who">
+                        <span className="name">
+                          <ProfileLink username={author.username}>{author.fullName}</ProfileLink>
+                        </span>
+                        <span className="username">
+                          <ProfileLink username={author.username}>@{author.username}</ProfileLink>
+                        </span>
+                      </span>
+                      <FollowButton
+                        username={author.username}
+                        followedByMe={author.followedByMe}
+                        displayName={author.fullName}
+                        compact
+                      />
+                    </Styled.SuggestionItem>
+                  ))}
+                </Styled.SuggestionList>
+              ) : (
+                <p>Explore o feed Geral para conhecer criadores.</p>
+              )}
+            </Styled.EmptyFollowing>
           )}
           {!loadError &&
             page !== undefined &&
@@ -270,7 +369,12 @@ export const FeedPage = () => {
                         <ProfileLink username={author.username}>@{author.username}</ProfileLink>
                       </span>
                     </span>
-                    <Link to={`/${author.username}`}>Ver portfólio</Link>
+                    <FollowButton
+                      username={author.username}
+                      followedByMe={author.followedByMe}
+                      displayName={author.fullName}
+                      compact
+                    />
                   </Styled.SuggestionItem>
                 ))}
               </Styled.SuggestionList>

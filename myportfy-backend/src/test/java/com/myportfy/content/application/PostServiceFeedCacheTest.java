@@ -51,7 +51,13 @@ class PostServiceFeedCacheTest {
         projected.setReactionCount(1);
         projected.setReactedByMe(true);
         projected.setMyReactionType("LIKE");
-        when(feedQuery.feed(eq(1L), any(), anyLong(), anyInt(), isNull(), isNull(), isNull()))
+        com.myportfy.identity.api.UserGetDto author =
+                new com.myportfy.identity.api.UserGetDto();
+        author.setId(9L);
+        author.setUsername("autor");
+        author.setFollowedByMe(true);
+        projected.setAuthor(author);
+        when(feedQuery.feed(eq(1L), any(), anyLong(), anyInt(), isNull(), isNull(), isNull(), eq(false)))
                 .thenReturn(List.of(projected));
 
         // Cache em memoria com a mesma semantica do distribuido.
@@ -79,24 +85,28 @@ class PostServiceFeedCacheTest {
         PostGetDto mine = service.feed(null, 20, null, null, null).content().get(0);
         assertTrue(mine.isReactedByMe());
         assertEquals("LIKE", mine.getMyReactionType());
-        verify(reactionRepository, never()).findMyReactions(anyLong(), anyCollection());
+        assertTrue(mine.getAuthor().isFollowedByMe());
+        verify(feedQuery, never()).myState(anyLong(), anyList(), anyList());
 
         // Anonimo le do cache: sem reacao herdada e sem nova projecao.
         when(currentUser.id()).thenReturn(null);
         PostGetDto anonymous = service.feed(null, 20, null, null, null).content().get(0);
         assertFalse(anonymous.isReactedByMe());
         assertNull(anonymous.getMyReactionType());
+        assertFalse(anonymous.getAuthor().isFollowedByMe());
 
         // Outro logado, sem reacao, tambem nao herda; merge e 1 query.
         when(currentUser.id()).thenReturn(2L);
-        when(reactionRepository.findMyReactions(eq(2L), anyCollection()))
+        when(feedQuery.myState(eq(2L), anyList(), anyList()))
                 .thenReturn(List.of());
         PostGetDto other = service.feed(null, 20, null, null, null).content().get(0);
         assertFalse(other.isReactedByMe());
+        assertFalse(other.getAuthor().isFollowedByMe());
 
-        // Projecao foi ao banco uma unica vez (cache frio).
+        // Projecao foi ao banco uma unica vez (cache frio); merge de
+        // reacao + follow em 1 query.
         verify(feedQuery, times(1))
-                .feed(anyLong(), any(), anyLong(), anyInt(), any(), any(), any());
-        verify(reactionRepository, times(1)).findMyReactions(anyLong(), anyCollection());
+                .feed(anyLong(), any(), anyLong(), anyInt(), any(), any(), any(), anyBoolean());
+        verify(feedQuery, times(1)).myState(anyLong(), anyList(), anyList());
     }
 }

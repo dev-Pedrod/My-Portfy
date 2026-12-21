@@ -131,6 +131,20 @@ class RateLimitFilterTest {
     }
 
     @Test
+    void seguirTemTetoDeConteudoPorConta() throws Exception {
+        // Follow gera notificação: 20/min por conta (bucket de
+        // conteúdo), alternando PUT/DELETE e username não multiplica.
+        RateLimitFilter filter = newFilter();
+        MockHttpServletResponse[] last = new MockHttpServletResponse[1];
+        int passed = fire(filter, "PUT", "/users/alguem/follow",
+                "203.0.113.11", Auth.AUTHENTICATED, 11, last);
+        passed += fire(filter, "DELETE", "/users/outro/follow",
+                "203.0.113.11", Auth.AUTHENTICATED, 11, last);
+        assertThat(passed).isEqualTo(20);
+        assertThat(last[0].getStatus()).isEqualTo(429);
+    }
+
+    @Test
     void chaveEhPorIpMisturandoComESemJwt() throws Exception {
         // Mesmo IP: requisições anônimas e autenticadas consomem o
         // mesmo bucket de cadastro, não buckets separados.

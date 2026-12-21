@@ -61,21 +61,37 @@ public class SearchRepository {
                 hasNext ? content.subList(0, size) : content, page, size, hasNext);
     }
 
-    public PageDto<UserResult> searchUsers(String query, int page, int size) {
+    /**
+     * Usuários em SQL nativo para o LEFT JOIN de user_follow trazer
+     * followedByMe na mesma query (botão Seguir na busca, sem N+1).
+     * Só colunas públicas; usuário desativado não aparece.
+     */
+    public PageDto<UserResult> searchUsers(String query, int page, int size,
+                                           long viewerId) {
         Map<String, Object> p = params(query);
-        String where = " from _user u left join _template t on t.owner = u"
-                + " where lower(u.username) like :contains escape '\\'"
-                + " or lower(u.fullName) like :contains escape '\\'";
+        p.put("viewer", viewerId);
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = bind(em.createQuery(
-                "select u.id, u.username, u.fullName, u.profilePictureURL, u.gender, t.headline" + where
+        List<Object[]> rows = bind(em.createNativeQuery(
+                "select u.id, u.username, u.full_name, u.profile_pictureurl,"
+                + " u.gender, t.headline,"
+                + " case when mf.follower_id is null then false else true end"
+                + " from _user u"
+                + " left join _template t on t.owner_id = u.id"
+                + " and t.disabled_at is null"
+                + " left join user_follow mf on mf.follower_id = :viewer"
+                + " and mf.following_id = u.id"
+                + " where u.disabled_at is null"
+                + " and (lower(u.username) like :contains escape '\\'"
+                + " or lower(u.full_name) like :contains escape '\\')"
                 + " order by case when lower(u.username) = :exact then 0"
                 + " when lower(u.username) like :prefix escape '\\' then 1"
-                + " when lower(u.fullName) like :prefix escape '\\' then 2 else 3 end, u.username"),
+                + " when lower(u.full_name) like :prefix escape '\\' then 2"
+                + " else 3 end, u.username"),
                 p, page, size).getResultList();
         List<UserResult> content = rows.stream().map(r -> new UserResult(
-                (Long) r[0], (String) r[1], (String) r[2], (String) r[3],
-                r[4] == null ? null : r[4].toString(), (String) r[5])).toList();
+                ((Number) r[0]).longValue(), (String) r[1], (String) r[2],
+                (String) r[3], (String) r[4], (String) r[5],
+                Boolean.TRUE.equals(r[6]))).toList();
         return page(content, page, size);
     }
 

@@ -1,8 +1,13 @@
 # Spec — notificações
 
 - Geradas por listener de Domain Events após commit
-  (`PostReactedEvent`, `PostCommentedEvent`); outbox só se virar crítico.
-- Tipos: `POST_REACTION`, `POST_COMMENT`, `COMMENT_REPLY`, `MENTION`
+  (`PostReactedEvent`, `PostCommentedEvent`, `UserFollowedEvent`);
+  outbox só se virar crítico.
+- Tipos: `POST_REACTION`, `POST_COMMENT`, `COMMENT_REPLY`, `MENTION`,
+  `FOLLOW` (novo seguidor, sem post: `post_id` opcional; agrupada
+  como reação — "fulano e mais 3 começaram a seguir você" —, entra
+  no digest de e-mail de 1h, unfollow não notifica e refollow em
+  24h não renotifica; clique leva ao portfólio de quem seguiu)
   (menção em publicação/comentário, criação e edição; sem duplicar
   na mesma publicação/comentário, nunca a si mesmo). Nunca
   notifica a si mesmo; resposta notifica autor do comentário pai e

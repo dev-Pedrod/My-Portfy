@@ -17,9 +17,12 @@ public class SearchService {
     public enum Type { ALL, USERS, POSTS, PORTFOLIOS }
 
     private final SearchRepository repository;
+    private final com.myportfy.identity.api.CurrentUserProvider currentUser;
 
-    public SearchService(SearchRepository repository) {
+    public SearchService(SearchRepository repository,
+                         com.myportfy.identity.api.CurrentUserProvider currentUser) {
         this.repository = repository;
+        this.currentUser = currentUser;
     }
 
     @Transactional(readOnly = true)
@@ -33,7 +36,7 @@ public class SearchService {
         }
         return new SearchResponse(query,
                 type == Type.ALL || type == Type.USERS
-                        ? repository.searchUsers(query, safePage, safeSize) : PageDto.empty(safePage, safeSize),
+                        ? repository.searchUsers(query, safePage, safeSize, currentUser.id() == null ? -1L : currentUser.id()) : PageDto.empty(safePage, safeSize),
                 type == Type.ALL || type == Type.POSTS
                         ? repository.searchPosts(query, safePage, safeSize) : PageDto.empty(safePage, safeSize),
                 type == Type.ALL || type == Type.PORTFOLIOS

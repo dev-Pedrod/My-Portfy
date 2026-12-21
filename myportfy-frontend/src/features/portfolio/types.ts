@@ -127,5 +127,9 @@ export type Portfolio = {
   // Forma da máscara da foto e rotação em graus (null = blob, 0).
   photoShape?: "blob" | "circle" | "rounded" | "arch" | "rectangle" | "none" | null;
   photoRotation?: number | null;
+  /** Contadores sociais (somente leitura). */
+  followerCount?: number | null;
+  followingCount?: number | null;
+  followedByMe?: boolean | null;
   sections: PortfolioSection[];
 };

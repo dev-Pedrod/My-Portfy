@@ -57,8 +57,10 @@ public class TemplateService {
     private final PostRepository postRepository;
     private final PortfolioQueryRepository queries;
     private final ContentQuotaProperties quotas;
+    private final com.myportfy.identity.infrastructure.FollowRepository follows;
 
-    public TemplateService(TemplateRepository templateRepository, UserService userService, UserRepository userRepository, CurrentUserProvider currentUser, DistributedCache cache, ImageStorageService imageStorageService, PostRepository postRepository, PortfolioQueryRepository queries, ContentQuotaProperties quotas) {
+    public TemplateService(TemplateRepository templateRepository, UserService userService, UserRepository userRepository, CurrentUserProvider currentUser, DistributedCache cache, ImageStorageService imageStorageService, PostRepository postRepository, PortfolioQueryRepository queries, ContentQuotaProperties quotas, com.myportfy.identity.infrastructure.FollowRepository follows) {
+        this.follows = follows;
         this.queries = queries;
         this.quotas = quotas;
         this.postRepository = postRepository;
@@ -189,6 +191,9 @@ public class TemplateService {
         String key = publicKey(canonical);
         PortfolioDto cached = cache.get(key, PortfolioDto.class).orElse(null);
         if (cached != null) {
+            // Contadores/followedByMe nunca vêm do cache compartilhado:
+            // 1 query indexada mescla o estado atual de quem olha.
+            mergeFollowStats(cached, canonical);
             return cached;
         }
         if (cache.get(key + ":missing", MissingPortfolio.class).isPresent()) {
@@ -196,7 +201,22 @@ public class TemplateService {
         }
         try {
             PortfolioDto loaded = loadByUsername(canonical);
+            if (loaded.getFollowerCount() == null) {
+                // Caminho de entidade (template recém-criado): a
+                // projeção não rodou, então mescla as estatísticas.
+                mergeFollowStats(loaded, canonical);
+            }
+            // Só a cópia sem dado social/pessoal vai ao cache.
+            Long followerCount = loaded.getFollowerCount();
+            Long followingCount = loaded.getFollowingCount();
+            Boolean followedByMe = loaded.getFollowedByMe();
+            loaded.setFollowerCount(null);
+            loaded.setFollowingCount(null);
+            loaded.setFollowedByMe(null);
             cache.put(key, loaded, Duration.ofMinutes(10));
+            loaded.setFollowerCount(followerCount);
+            loaded.setFollowingCount(followingCount);
+            loaded.setFollowedByMe(followedByMe);
             return loaded;
         } catch (ObjectNotFoundException e) {
             cache.put(key + ":missing", new MissingPortfolio(true), Duration.ofSeconds(60));
@@ -209,7 +229,8 @@ public class TemplateService {
         // tem portfolio publico: quem nunca abriu o editor recebe o
         // padrao (criado nesta primeira leitura, caminho de entidade).
         // 404 apenas para username inexistente.
-        PortfolioQueryRepository.Result result = queries.byUsername(username);
+        long viewerId = currentUser.id() == null ? -1L : currentUser.id();
+        PortfolioQueryRepository.Result result = queries.byUsername(username, viewerId);
         if (!result.userExists()) {
             throw new ObjectNotFoundException("Portfólio não encontrado.");
         }
@@ -218,6 +239,15 @@ public class TemplateService {
         }
         User owner = userRepository.findByUsernameIgnoreCase(username);
         return toDto(loadForRead(owner));
+    }
+
+    private void mergeFollowStats(PortfolioDto dto, String username) {
+        long viewerId = currentUser.id() == null ? -1L : currentUser.id();
+        follows.stats(username, viewerId).ifPresent(stats -> {
+            dto.setFollowerCount(stats.followerCount());
+            dto.setFollowingCount(stats.followingCount());
+            dto.setFollowedByMe(stats.followedByMe());
+        });
     }
 
     private User currentUser() {
@@ -546,6 +576,7 @@ public class TemplateService {
                 template.getPhotoSize(),
                 template.getPhotoShape(),
                 template.getPhotoRotation(),
+                null, null, null,
                 sections);
     }
 }

@@ -7,6 +7,11 @@
 - `GET /templates/by-username/{username}` (público): somente
   leitura; 404 só se o username não existir (usuário novo recebe o
   padrão). Front: `/:username` com loading e 404 amigável.
+  Traz `followerCount`/`followingCount`/`followedByMe` agregados na
+  projeção existente (orçamento de 2 queries mantido); contadores e
+  estado pessoal nunca vêm do cache compartilhado — em cache quente
+  são mesclados com 1 query. Barra social flutuante com contadores
+  clicáveis (listas em diálogo) e botão Seguir para quem visita.
 - Conteúdo: displayName (obrigatório), headline (máx. 120), bio,
   photoUrl (http/https), accentColor (hex), fontes e seções
   ordenáveis (HERO/ABOUT/PROJECTS/SKILLS/EXPERIENCE/CONTACT/CUSTOM,

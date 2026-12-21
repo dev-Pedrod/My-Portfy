@@ -9,6 +9,7 @@ import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import { useSearch } from "../../hooks/useSearch";
 import type { SearchType } from "../../types/search";
 import { richTextPlainText } from "../../../../shared/rich-text/rich-text";
+import { FollowButton } from "../../../social";
 import * as Styled from "./styles";
 
 const TABS: Array<{ id: SearchType; label: string }> = [
@@ -140,6 +141,12 @@ export const SearchPage = () => {
                       <p><ProfileLink username={user.username}>@{user.username}</ProfileLink></p>
                       {user.headline && <Styled.Meta>{user.headline}</Styled.Meta>}
                     </div>
+                    <FollowButton
+                      username={user.username}
+                      followedByMe={user.followedByMe}
+                      displayName={user.fullName ?? undefined}
+                      compact
+                    />
                   </Styled.Card>
                 ))}
               </Styled.Section>

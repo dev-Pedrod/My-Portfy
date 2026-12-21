@@ -218,6 +218,27 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void feedSeguindoUmaQuery() throws Exception {
+        budget("feed-seguindo", 1,
+                get("/posts").param("scope", "following").param("size", "20")
+                        .cookie(viewer.cookie()));
+    }
+
+    @Test
+    void listaSeguidoresUmaQuery() throws Exception {
+        budget("seguidores", 1,
+                get("/users/budgetauthor9/followers").param("size", "20")
+                        .cookie(viewer.cookie()));
+    }
+
+    @Test
+    void listaSeguindoUmaQuery() throws Exception {
+        budget("seguindo", 1,
+                get("/users/budgetviewer/following").param("size", "20")
+                        .cookie(viewer.cookie()));
+    }
+
+    @Test
     void comentariosDuasQueries() throws Exception {
         budget("comentarios", 2,
                 get("/posts/" + mainPost.getId() + "/comments")

@@ -15,6 +15,7 @@ export type UserResult = {
   profilePictureURL?: string | null;
   gender?: string | null;
   headline?: string | null;
+  followedByMe?: boolean;
 };
 
 export type PostResult = {

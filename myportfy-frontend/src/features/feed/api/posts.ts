@@ -16,6 +16,8 @@ export type GetPostsParams = {
   /** Cursor da próxima página (nextCursor da resposta anterior). */
   cursor?: string;
   size?: number;
+  /** Escopo do feed: geral (padrão) ou seguindo (exige login). */
+  scope?: "general" | "following";
 };
 
 /**
@@ -34,6 +36,7 @@ export async function getAllPosts(params: GetPostsParams = {}) {
       ...(params.category ? { category: params.category } : {}),
       ...(params.cursor ? { cursor: params.cursor } : {}),
       ...(params.size !== undefined ? { size: params.size } : {}),
+      ...(params.scope ? { scope: params.scope } : {}),
     },
   });
   return response.data;

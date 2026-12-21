@@ -105,6 +105,11 @@ public class PortfolioDto {
     @DecimalMin(value = "-180.0", message = "A rotação da foto deve ser no mínimo -180.")
     @DecimalMax(value = "180.0", message = "A rotação da foto deve ser no máximo 180.")
     private Double photoRotation;
+    /** Contadores sociais (somente leitura; ignorados ao salvar). */
+    private Long followerCount;
+    private Long followingCount;
+    /** Quem olha segue o dono (somente leitura; nunca vai ao cache). */
+    private Boolean followedByMe;
     @Valid
     @Size(max = 20, message = "Um portfólio pode ter no máximo 20 seções.")
     private List<PortfolioSectionDto> sections = new ArrayList<>();

@@ -37,7 +37,7 @@ public class NotificationQueryRepository {
                 + " a.username, a.full_name, a.profile_pictureurl, a.gender"
                 + " from notifications n"
                 + " join _user a on a.id = n.actor_id and a.disabled_at is null"
-                + " join _post p on p.id = n.post_id"
+                + " left join _post p on p.id = n.post_id"
                 + " where n.recipient_id = :recipientId"
                 + " and (n.created_at < :cursorAt"
                 + " or (n.created_at = :cursorAt and n.id < :cursorId))"
@@ -60,7 +60,7 @@ public class NotificationQueryRepository {
                         (String) row[12], (String) row[13], (String) row[14],
                         row[15] == null ? null : Gender.valueOf((String) row[15])),
                 ((Number) row[2]).intValue(),
-                ((Number) row[3]).longValue(),
+                row[3] == null ? null : ((Number) row[3]).longValue(),
                 (String) row[4],
                 row[5] == null ? null : ((Number) row[5]).longValue(),
                 row[6] != null,

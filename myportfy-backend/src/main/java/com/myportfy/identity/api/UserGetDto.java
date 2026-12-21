@@ -18,6 +18,8 @@ public class UserGetDto extends DtoDomain {
     private String profilePictureURL;
     /** Para o front escolher o avatar padrão quando não há foto. */
     private Gender gender;
+    /** Quem olha segue este usuário (botão Seguir/Seguindo). */
+    private boolean followedByMe;
 
     /** Projeção JPQL (listagens): só os campos públicos do autor. */
     public UserGetDto(Long id, java.time.LocalDateTime createdAt,

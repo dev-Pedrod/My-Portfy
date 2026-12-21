@@ -15,14 +15,22 @@ import { getAllPosts } from "../api/posts";
  * última página; buscar mantém a lista anterior enquanto a API
  * confirma (o filtro client-side responde na hora).
  */
-export function useFeed(search: string, category?: string) {
+export type FeedScope = "general" | "following";
+
+export function useFeed(
+  search: string,
+  category?: string,
+  scope: FeedScope = "general",
+  enabled = true,
+) {
   return useInfiniteQuery({
-    queryKey: [...queryKeys.feed(search), category ?? ""],
+    queryKey: [...queryKeys.feed(search), category ?? "", scope],
     queryFn: ({ pageParam }) =>
-      getAllPosts({ search, category, cursor: pageParam }),
+      getAllPosts({ search, category, scope, cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 30_000,
+    enabled,
     placeholderData: keepPreviousData,
   });
 }
