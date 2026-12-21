@@ -21,4 +21,6 @@ export type Post = {
   commentCount?: number;
   /** Salvo por quem olha (privado). */
   favoritedByMe?: boolean;
+  /** Ocultada pela moderação; só o autor recebe assim. */
+  hidden?: boolean;
 }

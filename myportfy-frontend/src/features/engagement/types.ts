@@ -42,6 +42,8 @@ export type PostComment = {
   myReactionType: ReactionType | null;
   reactionTypes: ReactionType[];
   replies: PostComment[];
+  /** Ocultado pela moderação; só o autor recebe assim. */
+  hidden?: boolean;
   repliesNextCursor?: string | null;
 };
 

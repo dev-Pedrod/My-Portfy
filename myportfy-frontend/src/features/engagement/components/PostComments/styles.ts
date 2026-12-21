@@ -234,3 +234,15 @@ export const FileLabel = styled.label`
     input { display: none; }
   `}
 `;
+
+export const HiddenNotice = styled.p`
+  ${({ theme }) => css`
+    margin: 0.8rem 0 0;
+    padding: 0.8rem 1.2rem;
+    border-radius: 1rem;
+    background: ${theme.colors.mintSoft};
+    color: ${theme.colors.navy};
+    font-size: 1.35rem;
+    line-height: 1.5;
+  `}
+`;

@@ -32,6 +32,10 @@ function notificationSuffix(notification: AppNotification) {
         : " começou a seguir você.";
     case "MENTION":
       return ` mencionou você${post ? ` em${post}` : " numa publicação"}.`;
+    case "MODERATION":
+      return post
+        ? `: aviso de moderação sobre sua publicação${post}. Toque para ver e contestar.`
+        : ": aviso de moderação sobre seu conteúdo. Toque para ver e contestar.";
     case "COMMENT_REPLY":
       return ` respondeu seu comentário${post ? ` em${post}` : ""}.`;
     default:
@@ -119,6 +123,14 @@ export const NotificationBell = () => {
       markRead.mutate(notification.id);
     }
     close();
+    if (notification.type === "MODERATION" && !notification.postId) {
+      navigate(
+        notification.actor?.username
+          ? `/u/${notification.actor.username}`
+          : "/feed",
+      );
+      return;
+    }
     if (notification.type === "FOLLOW" && notification.actor?.username) {
       navigate(`/u/${notification.actor.username}`);
       return;

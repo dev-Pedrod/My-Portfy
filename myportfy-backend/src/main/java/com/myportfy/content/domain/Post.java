@@ -34,6 +34,9 @@ public class Post extends DomainEntity{
     private String ImageURL;
     @Column(nullable=false) private int reactionCount;
     @Column(nullable=false) private int commentCount;
+    // Ocultado pela moderação: some das listagens e do link direto
+    // para terceiros; o autor continua vendo com aviso.
+    @Column(name = "hidden_at") private java.time.Instant hiddenAt;
 
     @JsonIgnore
     @ManyToMany(fetch = FetchType.LAZY, cascade = CascadeType.REFRESH)

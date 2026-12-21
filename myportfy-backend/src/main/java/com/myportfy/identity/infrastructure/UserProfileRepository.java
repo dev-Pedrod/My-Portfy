@@ -107,6 +107,7 @@ public class UserProfileRepository {
                 + " and owner.disabled_at is null"
                 + " and (p.created_at < :cursorAt"
                 + " or (p.created_at = :cursorAt and p.id < :cursorId))"
+                + " and p.hidden_at is null"
                 + " and " + BlockMuteSql.noBlockEitherWay("p.user_id", ":viewer")
                 + " order by p.created_at desc, p.id desc limit :limit";
         String sql = "select owner.id,"
@@ -123,6 +124,7 @@ public class UserProfileRepository {
                 + ", " + BlockMuteSql.mutedByMeExpr("p.user_id", ":viewer")
                 + ", " + BlockMuteSql.blockedByMeExpr("p.user_id", ":viewer")
                 + ", case when mfav.user_id is null then false else true end"
+                + ", p.hidden_at"
                 + " from _user owner"
                 + " left join (" + inner + ") page on true"
                 + " left join _post p on p.id = page.id"
@@ -198,7 +200,8 @@ public class UserProfileRepository {
                 + " or owner.id = :viewer)"
                 + " and " + BlockMuteSql.noBlockEitherWay("owner.id", ":viewer")
                 + " and (a.target_post_id is null or exists ("
-                + " select 1 from _post p where p.id = a.target_post_id))"
+                + " select 1 from _post p where p.id = a.target_post_id"
+                + " and p.hidden_at is null))"
                 + " and (a.target_user_id is null or exists ("
                 + " select 1 from _user tu where tu.id = a.target_user_id"
                 + " and tu.disabled_at is null))"

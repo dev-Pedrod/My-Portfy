@@ -57,6 +57,11 @@ const PublicProfilePage = lazy(() =>
     default: module.PublicProfilePage,
   })),
 );
+const ModerationPage = lazy(() =>
+  import("../features/moderation/pages/ModerationPage").then((module) => ({
+    default: module.ModerationPage,
+  })),
+);
 const GenericTemplate = lazy(() =>
   import("../features/portfolio/templates/generic").then((module) => ({
     default: module.GenericTemplate,
@@ -183,6 +188,18 @@ const AppRoutes = () => {
                 <Private>
                   <Suspense fallback={<Loading />}>
                     <SavedPage />
+                  </Suspense>
+                </Private>
+              }
+            />
+
+            {/* Moderação: fila de denúncias, só admin (back rejeita os demais) */}
+            <Route
+              path="/moderacao"
+              element={
+                <Private>
+                  <Suspense fallback={<Loading />}>
+                    <ModerationPage />
                   </Suspense>
                 </Private>
               }

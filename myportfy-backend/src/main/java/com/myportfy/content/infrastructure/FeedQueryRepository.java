@@ -64,6 +64,8 @@ public class FeedQueryRepository {
                         // Silenciado/bloqueado some do feed de quem
                         // olha, na mesma query (NOT EXISTS nas PKs).
                         // Anonimo (:me = -1) nao casa e ve tudo.
+                        // Ocultado pela moderação some do feed.
+                        + " and p.hidden_at is null"
                         + " and " + BlockMuteSql.authorVisible("p.user_id"));
         appendFilters(inner, searchPattern, categoryId, categoryName,
                 followingOnly);
@@ -109,6 +111,8 @@ public class FeedQueryRepository {
                         + " and (" + score + " < :cursorScore"
                         + " or (" + score + " = :cursorScore"
                         + " and p.id < :cursorId))"
+                        // Ocultado pela moderação some do feed.
+                        + " and p.hidden_at is null"
                         + " and " + BlockMuteSql.authorVisible("p.user_id"));
         appendFilters(inner, searchPattern, categoryId, categoryName,
                 followingOnly);
@@ -195,7 +199,8 @@ public class FeedQueryRepository {
                 + ", case when mf.follower_id is null then false else true end"
                 + ", " + BlockMuteSql.mutedByMeExpr("p.user_id")
                 + ", " + BlockMuteSql.blockedByMeExpr("p.user_id")
-                + ", case when mfav.user_id is null then false else true end";
+                + ", case when mfav.user_id is null then false else true end"
+                + ", p.hidden_at";
     }
 
     private String projectionJoins() {
@@ -258,6 +263,7 @@ public class FeedQueryRepository {
                 + ", " + BlockMuteSql.mutedByMeExpr("p.user_id")
                 + ", " + BlockMuteSql.blockedByMeExpr("p.user_id")
                 + ", case when mfav.user_id is null then false else true end"
+                + ", p.hidden_at"
                 + " from _post p"
                 + " left join _user a on a.id = p.user_id and a.disabled_at is null"
                 + " left join post_reactions mr on mr.post_id = p.id and mr.user_id = :me"
@@ -269,7 +275,10 @@ public class FeedQueryRepository {
                 + " left join _category c on c.id = pc.categories_id"
                 // Bloqueio em qualquer direcao esconde o post direto
                 // (404, sem anunciar); silenciado continua acessivel.
-                + " where p.id = :postId and "
+                + " where p.id = :postId"
+                // Ocultado pela moderação: 404 para terceiros, autor
+                // continua vendo com aviso (hidden=true no DTO).
+                + " and (p.hidden_at is null or p.user_id = :me) and "
                 + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by c.name asc";
         List<Object[]> rows = em.createNativeQuery(sql)
@@ -335,6 +344,7 @@ public class FeedQueryRepository {
         dto.setMyReactionType(myReaction);
         dto.setReactionTypes(parseReactionTypes((String) row[offset + 24]));
         dto.setFavoritedByMe(Boolean.TRUE.equals(row[offset + 28]));
+        dto.setHidden(row[offset + 29] != null);
         return dto;
     }
 

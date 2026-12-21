@@ -160,6 +160,7 @@ public class PortfolioQueryRepository {
                 + " from _portfolio_section s"
                 + " left join _portfolio_section_items i on i.section_id = s.id"
                 + " left join _post p on p.id = i.post_id"
+                + (publicView ? " and p.hidden_at is null" : "")
                 + " where s.template_id = :templateId and s.disabled_at is null"
                 + (publicView
                         ? " and (s.visible is null or s.visible = true)" : "")

@@ -109,7 +109,8 @@ public class PostCommentService {
   return new CommentDto(r.id(),r.postId(),r.parentId(),r.depth(),
    deleted?null:r.content(),deleted?null:r.imageUrl(),r.author(),
    r.createdAt(),r.editedAt(),deleted,r.replyCount(),r.reactionCount(),
-   r.myReactionType()!=null,r.myReactionType(),r.reactionTypes(),replies);
+   r.myReactionType()!=null,r.myReactionType(),r.reactionTypes(),replies,
+   r.hiddenAt()!=null);
  }
  private Map<Long,ReactionType> myReactions(Collection<Long> ids){
   if(ids.isEmpty()||currentUser.id()==null) return Map.of();
@@ -275,6 +276,7 @@ public class PostCommentService {
   return new CommentDto(c.getId(),c.getPost().getId(),c.getParent()==null?null:c.getParent().getId(),c.getDepth(),
    deleted?null:c.getContent(),deleted?null:c.getImageUrl(),UserMapper.toDto(c.getAuthor()),
    c.getCreatedAt(),c.getEditedAt(),deleted,replyCount,c.getReactionCount(),mine!=null,
-   mine==null?null:mine.name(),reactionTypes,replies);
+   mine==null?null:mine.name(),reactionTypes,replies,
+   c.getHiddenAt()!=null);
  }
 }

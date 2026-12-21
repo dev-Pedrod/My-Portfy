@@ -15,6 +15,7 @@ import { timeDifference } from "../../../../shared/lib/time-difference";
 import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import { MentionTextarea } from "../../../../shared/mentions";
 import { LinkifiedText } from "../../../../shared/mentions/LinkifiedText";
+import { ReportDialog } from "../../../moderation";
 import * as Styled from "./styles";
 
 type Props = {
@@ -38,6 +39,7 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
   const [replyImageFile, setReplyImageFile] = useState<File | null>(null);
   const [replyImagePreview, setReplyImagePreview] = useState<string | null>(null);
   const [expandedThreads, setExpandedThreads] = useState<Set<number>>(new Set());
+  const [reportCommentId, setReportCommentId] = useState<number | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
 
   const {
@@ -304,6 +306,13 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
                 )}
               </Styled.Body>
             )}
+            {comment.hidden && (
+              <Styled.HiddenNotice role="status">
+                Este comentário foi ocultado pela moderação e só você o
+                vê. Se achar que foi engano, responda ao e-mail de aviso
+                para contestar.
+              </Styled.HiddenNotice>
+            )}
             {!comment.deleted && comment.imageUrl && (
               <Styled.CommentImage
                 src={comment.imageUrl}
@@ -337,6 +346,15 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
                   }}
                 >
                   Responder
+                </Styled.Ghost>
+              )}
+              {user && !mine && (
+                <Styled.Ghost
+                  type="button"
+                  aria-label="Denunciar comentário"
+                  onClick={() => setReportCommentId(comment.id)}
+                >
+                  Denunciar
                 </Styled.Ghost>
               )}
               {mine && (
@@ -436,6 +454,13 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
 
   return (
     <Styled.Section aria-label="Comentários" ref={sectionRef}>
+      {reportCommentId !== null && (
+        <ReportDialog
+          targetType="COMMENT"
+          targetId={reportCommentId}
+          onClose={() => setReportCommentId(null)}
+        />
+      )}
       <Styled.Actions role="group" aria-label="Ordenar comentários">
         <Styled.Ghost
           type="button"

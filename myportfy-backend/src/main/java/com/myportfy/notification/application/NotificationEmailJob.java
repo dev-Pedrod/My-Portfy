@@ -52,6 +52,7 @@ public class NotificationEmailJob {
    case COMMENT_REPLY -> actor+" respondeu seu comentário.";
    case POST_COMMENT -> actor+" comentou na sua publicação.";
    case MENTION -> actor+" mencionou você numa publicação.";
+   case MODERATION -> "Aviso de moderação sobre seu conteúdo: ele foi ocultado ou restaurado após revisão. Se achar que foi engano, responda a este e-mail para contestar.";
    case FOLLOW -> n.getActorCount()>1
      ? actor+" e mais "+(n.getActorCount()-1)+" começaram a seguir você."
      : actor+" começou a seguir você.";

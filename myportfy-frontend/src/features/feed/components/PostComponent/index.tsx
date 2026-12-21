@@ -26,6 +26,7 @@ import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import { PostModal } from "../PostModal";
 import { FavoriteButton } from "../FavoriteButton";
 import { BlockMuteMenuItems, FollowButton } from "../../../social";
+import { ReportDialog } from "../../../moderation";
 import { RichText } from "../../../../shared/rich-text/RichText";
 import { richTextPlainText } from "../../../../shared/rich-text/rich-text";
 import * as Styled from "./styles";
@@ -60,6 +61,7 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
   const [showComments, setShowComments] = useState(isDetail);
   const [isDeleted, setDeleted] = useState(false);
   const [showReactors, setShowReactors] = useState(false);
+  const [showReport, setShowReport] = useState(false);
   const {
     myReaction,
     reactionCount,
@@ -123,10 +125,24 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
         <BsThreeDotsVertical aria-hidden="true" />
       </Styled.PostOptionsButton>
       <Styled.PostOptionsWrapper $isOpen={showOptions} role="menu" aria-label="Opções da publicação">
-        <Styled.DivOptions type="button" role="menuitem">
-          <Styled.DivIcon><MdReport aria-hidden="true" /></Styled.DivIcon>
-          <Styled.DivText>Denunciar</Styled.DivText>
-        </Styled.DivOptions>
+        {!isAuthor && (
+          <Styled.DivOptions
+            type="button"
+            role="menuitem"
+            aria-label="Denunciar publicação"
+            onClick={() => {
+              setShowOptions(false);
+              if (!user) {
+                navigate("/signin");
+                return;
+              }
+              setShowReport(true);
+            }}
+          >
+            <Styled.DivIcon><MdReport aria-hidden="true" /></Styled.DivIcon>
+            <Styled.DivText>Denunciar</Styled.DivText>
+          </Styled.DivOptions>
+        )}
         {!isAuthor && user && props.author?.username && (
           <BlockMuteMenuItems
             username={props.author.username}
@@ -212,7 +228,21 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
           errors={error}
         />
       )}
+      {showReport && props.id !== undefined && (
+        <ReportDialog
+          targetType="POST"
+          targetId={props.id}
+          onClose={() => setShowReport(false)}
+        />
+      )}
       <Styled.Container id={props.id ? `post-${props.id}` : undefined}>
+        {props.hidden && (
+          <Styled.HiddenNotice role="status">
+            Esta publicação foi ocultada pela moderação e só você a vê.
+            Se achar que foi engano, responda ao e-mail de aviso para
+            contestar.
+          </Styled.HiddenNotice>
+        )}
         {showUpdate && (
           <PostModal
             toggle={() => setShowUpdate(false)}
