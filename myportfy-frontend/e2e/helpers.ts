@@ -29,10 +29,15 @@ function uniqueSuffix(): string {
 export function newUser(label = "user"): E2eUser {
   const suffix = uniqueSuffix();
   const username = `e2e${suffix}`.slice(0, 16);
+  // fullName aceita só letras e espaços (NameValidator do back):
+  // dígito no nome recusa o cadastro com 422. Sufixo vira letras
+  // para o nome continuar único e localizável na tela.
+  const letters = suffix.replace(/[0-9]/g, (digit) => "abcdefghij"[Number(digit)]);
+  const safeLabel = label.replace(/[^a-zA-ZÀ-ú ]/g, "") || "user";
   return {
     username,
     email: `${username}@e2e.local`,
-    fullName: `E2E ${label} ${suffix}`,
+    fullName: `Usuario ${safeLabel} ${letters}`,
     password: PASSWORD,
     cookieHeader: "",
   };

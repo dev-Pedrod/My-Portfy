@@ -21,7 +21,8 @@ import {
 export const SEED_USER: E2eUser = {
   username: "e2eseed",
   email: "e2eseed@e2e.local",
-  fullName: "E2E Seed",
+  // Só letras e espaços: o NameValidator do back recusa dígito no nome.
+  fullName: "Usuario Semente",
   password: PASSWORD,
   cookieHeader: "",
 };
@@ -30,14 +31,19 @@ export const SEED_USER: E2eUser = {
 setup("seed e autenticação salva", async ({ page }) => {
   await waitForStack();
 
-  try {
+  // Rerun local contra banco não resetado: se o semente já existe,
+  // o login passa e o cadastro é pulado. Se não existe, cadastra e
+  // confirma sem engolir erro — cadastro recusado tem que aparecer
+  // aqui, não virar 401 de login sem causa.
+  const alreadySeeded = await loginViaApi(SEED_USER).then(
+    () => true,
+    () => false,
+  );
+  if (!alreadySeeded) {
     await registerViaApi(SEED_USER);
     await confirmEmail(SEED_USER);
-  } catch {
-    // Rerun local contra banco não resetado: o semente já existe e já
-    // está confirmado; o login abaixo prova isso.
+    await loginViaApi(SEED_USER);
   }
-  await loginViaApi(SEED_USER);
 
   const search = await fetch(
     `${process.env.E2E_API_URL ?? "http://localhost:8080"}/posts?search=${encodeURIComponent(SEED_POST_TITLE)}`,
