@@ -13,6 +13,7 @@ import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.identity.infrastructure.UserRepository;
 import com.myportfy.identity.domain.UserRegisteredEvent;
 import org.springframework.context.ApplicationEventPublisher;
+import com.myportfy.media.application.ImageCleanupService;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.InvalidCredentialsException;
@@ -61,6 +62,7 @@ public class UserService implements org.springframework.security.core.userdetail
     private final PostRepository postRepository;
     private final BCryptPasswordEncoder bCryptPasswordEncoder;
     private final ImageStorageService imageStorageService;
+    private final ImageCleanupService imageCleanup;
     private final ApplicationEventPublisher eventPublisher;
 
     private final CurrentUserProvider currentUser;
@@ -68,7 +70,7 @@ public class UserService implements org.springframework.security.core.userdetail
     private final RefreshTokenService refreshTokens;
     private final TokenVersionRegistry tokenVersions;
 
-    public UserService(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, ImageStorageService imageStorageService, ApplicationEventPublisher eventPublisher, CurrentUserProvider currentUser, DistributedCache cache, RefreshTokenService refreshTokens, TokenVersionRegistry tokenVersions) {
+    public UserService(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, ImageStorageService imageStorageService, ImageCleanupService imageCleanup, ApplicationEventPublisher eventPublisher, CurrentUserProvider currentUser, DistributedCache cache, RefreshTokenService refreshTokens, TokenVersionRegistry tokenVersions) {
         this.tokenVersions = tokenVersions;
         this.refreshTokens = refreshTokens;
         this.cache = cache;
@@ -77,6 +79,7 @@ public class UserService implements org.springframework.security.core.userdetail
         this.postRepository = postRepository;
         this.bCryptPasswordEncoder = bCryptPasswordEncoder;
         this.imageStorageService = imageStorageService;
+        this.imageCleanup = imageCleanup;
         this.eventPublisher = eventPublisher;
     }
 
@@ -354,12 +357,15 @@ public class UserService implements org.springframework.security.core.userdetail
                 ImageUtils.getInputStream(jpgImage, "JPG"),
                 fileName,
                 "image");
-        if (user.getProfilePictureURL() != null && !Objects.equals(user.getProfilePictureURL(), LEGACY_DEFAULT_PICTURE)) {
-            deleteProfilePicture(user);
-        }
+        String previous = user.getProfilePictureURL();
         user.setProfilePictureURL(uri.toString());
         log.info("Profile picture added to user: {}", user.getUsername());
         userRepository.saveAndFlush(user);
+        // Anterior só sai do provedor depois da nova salva (afterCommit)
+        // e se ninguém mais referenciar a mesma URL.
+        if (!Objects.equals(previous, LEGACY_DEFAULT_PICTURE)) {
+            imageCleanup.deleteIfUnreferenced(previous);
+        }
         evictAuthor(user);
         return uri;
     }
@@ -373,12 +379,12 @@ public class UserService implements org.springframework.security.core.userdetail
         }
         // URL inteira: cada provedor extrai sua chave/public_id dela.
         // O avatar legado compartilhado não é apagado do storage.
-        if (!Objects.equals(urlPicture, LEGACY_DEFAULT_PICTURE)) {
-            imageStorageService.deletePicture(urlPicture);
-        }
         user.setProfilePictureURL(null);
         log.info("Removing the user's profile picture: {}", user.getUsername());
         userRepository.saveAndFlush(user);
+        if (!Objects.equals(urlPicture, LEGACY_DEFAULT_PICTURE)) {
+            imageCleanup.deleteIfUnreferenced(urlPicture);
+        }
         evictAuthor(user);
     }
 
