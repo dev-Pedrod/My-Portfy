@@ -113,6 +113,30 @@ class CloudinaryImageStorageProviderTest {
     }
 
     @Test
+    void ownsExigeHostECloudExatos() {
+        CloudinaryImageStorageProvider service = service(RestClient.builder());
+        assertThat(service.owns(
+                "https://res.cloudinary.com/demo-cloud/image/upload/v1/myportfy/POST-x.jpg")).isTrue();
+        assertThat(service.owns(
+                "https://evil.example/res.cloudinary.com/demo-cloud/image/upload/v1/myportfy/POST-x.jpg")).isFalse();
+        assertThat(service.owns(
+                "https://res.cloudinary.com/outra-cloud/image/upload/v1/myportfy/POST-x.jpg")).isFalse();
+        assertThat(service.owns(null)).isFalse();
+    }
+
+    @Test
+    void deleteForaDaPastaDoAppNaoChamaApi() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        // Nenhuma expectativa registrada: qualquer chamada falharia.
+
+        assertThatCode(() -> service(builder).deletePicture(
+                "https://res.cloudinary.com/demo-cloud/image/upload/v1/outra-pasta/POST-x.jpg"))
+                .doesNotThrowAnyException();
+        server.verify();
+    }
+
+    @Test
     void deleteEhToleranteAFalhaDaApi() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();

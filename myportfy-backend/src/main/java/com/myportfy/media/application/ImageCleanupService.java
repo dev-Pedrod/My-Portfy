@@ -23,14 +23,22 @@ import java.util.Set;
 @Slf4j
 public class ImageCleanupService {
 
+    // Referência por chave do asset (nome do arquivo sem extensão),
+    // não só pela URL exata: URL mutada (outra transformação, versão,
+    // query ou extensão) aponta para o mesmo asset no provedor, então
+    // apagar pela variante destruiria a imagem ainda referenciada pela
+    // URL canônica de outro usuário. LIKE com escape cobre as duas.
     private static final String REFERENCE_SQL = """
-            select exists(select 1 from _user where profile_pictureurl = ?)
-                or exists(select 1 from _post where imageurl = ?)
-                or exists(select 1 from post_comments where image_url = ?)
+            select exists(select 1 from _user where profile_pictureurl like ? escape '\\')
+                or exists(select 1 from _post where imageurl like ? escape '\\')
+                or exists(select 1 from post_comments where image_url like ? escape '\\')
                 or exists(select 1 from _template
-                          where photo_url = ? or pf_logo_image_url = ?)
-                or exists(select 1 from _portfolio_section_items where image_url = ?)
-                or exists(select 1 from _portfolio_preset where payload like '%' || ? || '%')
+                          where photo_url like ? escape '\\'
+                             or pf_logo_image_url like ? escape '\\')
+                or exists(select 1 from _portfolio_section_items
+                          where image_url like ? escape '\\')
+                or exists(select 1 from _portfolio_preset
+                          where payload like ? escape '\\')
             """;
 
     private final JdbcTemplate jdbc;
@@ -71,10 +79,33 @@ public class ImageCleanupService {
         deleteIfUnreferenced(url == null ? null : java.util.List.of(url));
     }
 
+    /** Chave do asset: último segmento do caminho, sem extensão/query. */
+    static String assetKey(String url) {
+        String value = url == null ? "" : url.trim();
+        int query = value.indexOf('?');
+        if (query >= 0) {
+            value = value.substring(0, query);
+        }
+        int fragment = value.indexOf('#');
+        if (fragment >= 0) {
+            value = value.substring(0, fragment);
+        }
+        value = java.net.URLDecoder.decode(value, java.nio.charset.StandardCharsets.UTF_8);
+        int slash = value.lastIndexOf('/');
+        String last = slash >= 0 ? value.substring(slash + 1) : value;
+        int dot = last.lastIndexOf('.');
+        return dot > 0 ? last.substring(0, dot) : last;
+    }
+
+    private static String escapeLike(String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
     private void deleteNow(String url) {
         try {
+            String pattern = "%" + escapeLike(assetKey(url)) + "%";
             Boolean referenced = jdbc.queryForObject(REFERENCE_SQL, Boolean.class,
-                    url, url, url, url, url, url, url);
+                    pattern, pattern, pattern, pattern, pattern, pattern, pattern);
             if (Boolean.TRUE.equals(referenced)) {
                 log.debug("Imagem ainda referenciada, mantida no provedor: {}", url);
                 return;
