@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "node ../scripts/check-netlify-headers.mjs && vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

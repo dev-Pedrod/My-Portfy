@@ -31,6 +31,22 @@
   to = "/index.html"
   status = 200
 
+# Security headers on every response. The CSP matches the origins the
+# frontend actually uses: the API is same-origin through the /api proxy
+# (connect-src 'self'), images come from Cloudinary/user URLs plus
+# data:/blob: previews, styles need 'unsafe-inline' for
+# styled-components and Google Fonts CSS, and font files come from
+# fonts.gstatic.com. Guarded by scripts/check-netlify-headers.mjs,
+# which runs before the frontend tests in CI.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
 # Vite emits content-hashed files under /assets: a new deploy gets new
 # names, so browsers/CDN can keep them for a year without revalidation.
 [[headers]]
