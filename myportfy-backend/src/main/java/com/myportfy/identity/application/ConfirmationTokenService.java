@@ -2,8 +2,9 @@ package com.myportfy.identity.application;
 
 import com.myportfy.identity.domain.ConfirmationToken;
 import com.myportfy.identity.domain.TokenPurpose;
-import com.myportfy.shared.api.DtoDomain;
+import com.myportfy.identity.api.CurrentUserProvider;
 import com.myportfy.identity.api.PasswordDto;
+import com.myportfy.shared.api.DtoDomain;
 import com.myportfy.identity.infrastructure.ConfirmationTokenRepository;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.shared.domain.ConfirmationTokenException;
@@ -14,6 +15,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import static java.time.LocalDateTime.now;
@@ -26,10 +28,13 @@ public class ConfirmationTokenService {
 
     private final ConfirmationTokenRepository confirmationTokenRepository;
     private final UserService userService;
+    private final CurrentUserProvider currentUser;
 
-    public ConfirmationTokenService(ConfirmationTokenRepository confirmationTokenRepository, UserService userService) {
+    public ConfirmationTokenService(ConfirmationTokenRepository confirmationTokenRepository, UserService userService,
+                                    CurrentUserProvider currentUser) {
         this.confirmationTokenRepository = confirmationTokenRepository;
         this.userService = userService;
+        this.currentUser = currentUser;
     }
 
 
@@ -62,6 +67,7 @@ public class ConfirmationTokenService {
         });
     }
 
+    @Transactional
     public void validateAndConfirmAccount(String token) {
         ConfirmationToken cToken = findByToken(token);
         if (isValidToken(cToken, TokenPurpose.ACCOUNT_CONFIRMATION)) {
@@ -76,6 +82,15 @@ public class ConfirmationTokenService {
     public void validateAndConfirmUpdatePassword(String token, PasswordDto password) {
         ConfirmationToken cToken = findByToken(token);
         if (isValidToken(cToken, TokenPurpose.PASSWORD_UPDATE)) {
+            // Titularidade: o token precisa ser do usuário autenticado.
+            // Divergência recebe o mesmo erro genérico de token inválido,
+            // sem consumir o token nem revelar de quem ele é.
+            if (cToken.getUser() == null
+                    || !Objects.equals(cToken.getUser().getId(), currentUser.id())) {
+                log.error("Confirmation token id: {} does not belong to the authenticated user",
+                        cToken.getId());
+                throw new ConfirmationTokenException(TOKEN_EXCEPTION_MESSAGE);
+            }
             // Captura antes de invalidar: a invalidação limpa o contexto
             // de persistência e o proxy do usuário fica destacado.
             String username = cToken.getUser().getUsername();
@@ -101,6 +116,7 @@ public class ConfirmationTokenService {
         }
     }
 
+    @Transactional
     public void validateAndReactivateUser(String token) {
         ConfirmationToken cToken = findByToken(token);
         if (isValidToken(cToken, TokenPurpose.ACCOUNT_REACTIVATION)) {

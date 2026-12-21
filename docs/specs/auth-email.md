@@ -34,7 +34,12 @@
   e-mail nunca derruba o cadastro nem é prometida na UI.
 - Confirmação/reset/reativação por token com expiração; reenvio em
   `POST /auth/resend-confirmation` (204; 409 `EMAIL_ALREADY_CONFIRMED`
-  se já confirmado) e visível no `/profile`.
+  se já confirmado) e visível no `/profile`. Token de troca de senha
+  (`PASSWORD_UPDATE`) só é aceito para o próprio usuário autenticado:
+  token de outra conta recebe o mesmo erro genérico de token inválido
+  e não é consumido. Confirmação de conta e reativação consomem o
+  token e ativam o usuário na mesma transação: falha ao ativar faz
+  rollback do consumo e o token continua utilizável.
 - Troca de senha confere a atual (401 se errada, 422 se inválida).
 - Endpoints públicos que disparam e-mail (`POST
   /auth/forgot-password`, `POST /emails/send-reactivate-user`) têm
