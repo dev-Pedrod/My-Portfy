@@ -69,6 +69,8 @@ export const SettingsPage = () => {
   async function onToggleInteractions(event: ChangeEvent<HTMLInputElement>) {
     const next = event.target.checked;
     if (!account?.fullName) return;
+    // Otimista: o interruptor responde na hora; erro desfaz.
+    setAccount({ ...account, showInteractions: next });
     try {
       const updated = await updateUserMutation.mutateAsync({
         fullName: account.fullName,
@@ -82,6 +84,7 @@ export const SettingsPage = () => {
         true,
       );
     } catch (error) {
+      setAccount({ ...account, showInteractions: !next });
       showToast(
         getApiErrorMessage(
           error,
