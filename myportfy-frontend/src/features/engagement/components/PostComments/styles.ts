@@ -208,15 +208,15 @@ export const RemoveAttachment = styled.button`
     height: 3.2rem;
     border: none;
     border-radius: 50%;
-    background: ${theme.colors.navy};
-    color: #ffffff;
+    background: ${theme.colors.mintStrong};
+    color: ${theme.colors.navy};
     font-size: 1.6rem;
     line-height: 1;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    &:hover { background: ${theme.colors.mintDark}; }
+    &:hover { background: ${theme.colors.mint}; }
   `}
 `;
 

@@ -478,9 +478,9 @@ const Actions = styled.div`
 `;
 
 const Primary = styled.button`
-  background: #101522 !important;
-  color: #a0f3d0 !important;
-  border-color: #101522 !important;
+  background: #5cebae !important;
+  color: #101522 !important;
+  border-color: #5cebae !important;
 `;
 
 const ErrorText = styled.p`

@@ -278,8 +278,8 @@ export const ScopeOption = styled.button<{ $active?: boolean }>`
     padding: 0.8rem 2rem;
     border: none;
     border-radius: 999px;
-    background: ${$active ? theme.colors.navy : "transparent"};
-    color: ${$active ? theme.colors.mint : theme.colors.navy};
+    background: ${$active ? theme.colors.mintStrong : "transparent"};
+    color: ${theme.colors.navy};
     font-family: ${theme.font.family.heading};
     font-size: 1.5rem;
     font-weight: ${theme.font.weight.semibold};
@@ -287,8 +287,8 @@ export const ScopeOption = styled.button<{ $active?: boolean }>`
 
     &:hover:not(:disabled),
     &:focus-visible:not(:disabled) {
-      background: ${$active ? theme.colors.navy : theme.colors.mint};
-      color: ${$active ? theme.colors.mint : theme.colors.navy};
+      background: ${$active ? theme.colors.mintStrong : theme.colors.mint};
+      color: ${theme.colors.navy};
     }
   `}
 `;

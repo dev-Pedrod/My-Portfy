@@ -1267,8 +1267,8 @@ export const EditPortfolioButton = styled(Link)`
     gap: 0.8rem;
     padding: 1.2rem 2rem;
     border-radius: 999px;
-    background: ${theme.colors.navy};
-    color: ${theme.colors.mint};
+    background: ${theme.colors.mintStrong};
+    color: ${theme.colors.navy};
     font-family: ${theme.font.family.heading};
     font-size: 1.5rem;
     font-weight: ${theme.font.weight.semibold};
@@ -1277,8 +1277,8 @@ export const EditPortfolioButton = styled(Link)`
 
     &:hover,
     &:focus-visible {
-      background: ${theme.colors.mintStrong};
-      color: #ffffff;
+      background: ${theme.colors.mint};
+      color: ${theme.colors.navy};
     }
 
     @media ${theme.media.lteMedium} {

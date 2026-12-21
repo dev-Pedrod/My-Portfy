@@ -37,3 +37,59 @@ test.describe("regressão visual e acessibilidade", () => {
     await expectNoCriticalAxeViolations(page);
   });
 });
+
+/**
+ * Botão escuro é regressão de identidade (#281): navy é cor de texto,
+ * nunca fundo de botão. A varredura lê o fundo computado de todo
+ * botão visível das telas principais e reprova luminância de fundo
+ * navy/preta; o segmentado do feed e o botão flutuante do portfólio
+ * (ofensores originais) são conferidos pelo nome.
+ */
+async function expectNoDarkButtons(page: import("@playwright/test").Page) {
+  const dark = await page.evaluate(() => {
+    const luminance = (rgb: string) => {
+      const parts = rgb.match(/[\d.]+/g)?.map(Number) ?? [];
+      const [r, g, b, a = 1] = parts;
+      if (a === 0) return 1;
+      const channel = (value: number) => {
+        const c = value / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+    };
+    return Array.from(document.querySelectorAll("button, a"))
+      .filter((element) => {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return (
+          rect.width > 0 &&
+          rect.height > 0 &&
+          style.visibility !== "hidden" &&
+          luminance(style.backgroundColor) < 0.03
+        );
+      })
+      .map((element) => `${element.tagName}: ${element.textContent?.trim().slice(0, 40)}`);
+  });
+  expect(dark, "botões com fundo escuro fora da identidade").toEqual([]);
+}
+
+test.describe("identidade clara sem botão escuro", () => {
+  test("feed e portfólio do dono @smoke", async ({ page }) => {
+    await page.goto("/feed");
+    await expect(page.getByRole("button", { name: /^geral$/i })).toBeVisible();
+    await expectNoDarkButtons(page);
+
+    // Segmentado ativo em menta forte com texto navy.
+    const active = page.getByRole("button", { name: /^geral$/i });
+    await expect(active).toHaveCSS("background-color", "rgb(92, 235, 174)");
+    await expect(active).toHaveCSS("color", "rgb(16, 21, 34)");
+
+    await page.goto("/e2eseed");
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    await expectNoDarkButtons(page);
+    const edit = page.getByRole("link", { name: /editar portfólio/i });
+    if ((await edit.count()) > 0) {
+      await expect(edit.first()).toHaveCSS("background-color", "rgb(92, 235, 174)");
+    }
+  });
+});
