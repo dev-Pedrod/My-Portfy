@@ -26,9 +26,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class RateLimitFilterTest {
 
-    // Mesmos padrões de produção: signup 5/h, reset 20/h, escrita 60/min.
+    // Mesmos padrões de produção: signup 5/h, reset 20/h, escrita
+    // 60/min, conteúdo 20/min, upload de imagem 10/min.
     private static final RateLimitProperties PROPERTIES =
-            new RateLimitProperties(0, 10_000, 5, 20, 5, 20, 120, 30, 60, 20, 4);
+            new RateLimitProperties(0, 10_000, 5, 20, 5, 20, 120, 30, 60, 20, 10, 4);
 
     private enum Auth { NONE, AUTHENTICATED, INVALID_TOKEN }
 
@@ -100,6 +101,33 @@ class RateLimitFilterTest {
     @Test
     void resetRespeitaVintePorHoraComESemJwt() throws Exception {
         assertStrictLimit("PUT", "/users/reset-password", 20);
+    }
+
+    @Test
+    void uploadDeImagemTemTetoDedicadoMaisRestritoQueEscrita() throws Exception {
+        // 10/min por conta em todas as rotas de upload, bucket único:
+        // trocar de rota não multiplica a cota.
+        RateLimitFilter filter = newFilter();
+        MockHttpServletResponse[] last = new MockHttpServletResponse[1];
+        String[] routes = {
+                "/posts/7/comments/upload-image",
+                "/posts/upload-image/7",
+                "/templates/me/photo",
+                "/templates/me/logo",
+                "/users/picture"};
+        int passed = 0;
+        for (String route : routes) {
+            passed += fire(filter, "POST", route, "203.0.113.10",
+                    Auth.AUTHENTICATED, 3, last);
+        }
+        assertThat(passed).isEqualTo(10);
+        assertThat(last[0].getStatus()).isEqualTo(429);
+        assertThat(last[0].getHeader("Retry-After")).isNotNull();
+        // Escrita genérica da mesma conta continua passando: o teto
+        // que estourou é o de upload, não o de escrita (60/min).
+        int write = fire(filter, "POST", "/templates/me/presets",
+                "203.0.113.10", Auth.AUTHENTICATED, 1, last);
+        assertThat(write).isEqualTo(1);
     }
 
     @Test

@@ -35,8 +35,10 @@ import java.util.regex.Pattern;
  *       limites genéricos, com ou sem autenticação), leitura anônima
  *       e escrita anônima (que tomaria 401, mas não precisa
  *       martelar);</li>
- *   <li>pós-auth por conta: escrita em geral e, mais apertado,
- *       criação de conteúdo (post, comentário, reação).</li>
+ *   <li>pós-auth por conta: escrita em geral e, mais apertados,
+ *       criação de conteúdo (post, comentário, reação) e upload de
+ *       imagem (comentário, post, foto do portfólio/perfil e logo),
+ *       que consome banda e storage a cada requisição.</li>
  * </ul>
  *
  * Login tem limite próprio no {@link JWTAuthenticationFilter} (chave
@@ -53,6 +55,13 @@ public class RateLimitFilter extends OncePerRequestFilter {
             "/emails/send-reactivate-user");
     private static final Pattern CONTENT_CREATE = Pattern.compile(
             "^/posts(/\\d+/(comments(/\\d+/reactions/me)?|reactions/me))?$");
+    // Todas as rotas que sobem bytes de imagem para o storage, num
+    // bucket só por conta: trocar de rota não multiplica a cota.
+    private static final Pattern IMAGE_UPLOAD = Pattern.compile(
+            "^(/posts/\\d+/comments/upload-image"
+                    + "|/posts/upload-image/\\d+"
+                    + "|/templates/me/(photo|logo)"
+                    + "|/users/picture)$");
 
     private final RateLimiter rateLimiter;
     private final ClientIpResolver clientIp;
@@ -106,7 +115,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
             scope = "write";
             decision = rateLimiter.tryAcquire("write:account:" + accountId,
                     properties.writePerAccountPerMinute(), Duration.ofMinutes(1));
-            if (decision.allowed() && isContentCreate(method, path)) {
+            if (decision.allowed() && isImageUpload(method, path)) {
+                scope = "upload";
+                decision = rateLimiter.tryAcquire("upload:account:" + accountId,
+                        properties.uploadPerAccountPerMinute(), Duration.ofMinutes(1));
+            } else if (decision.allowed() && isContentCreate(method, path)) {
                 scope = "content";
                 decision = rateLimiter.tryAcquire("content:account:" + accountId,
                         properties.contentPerAccountPerMinute(), Duration.ofMinutes(1));
@@ -136,6 +149,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return;
         }
         chain.doFilter(request, response);
+    }
+
+    private static boolean isImageUpload(String method, String path) {
+        return "POST".equals(method) && IMAGE_UPLOAD.matcher(path).matches();
     }
 
     private static boolean isContentCreate(String method, String path) {

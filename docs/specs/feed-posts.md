@@ -90,7 +90,11 @@
   Comentário aceita imagem/GIF: upload em
   `POST /posts/{id}/comments/upload-image` (JPG/PNG/WebP/GIF até 5MB,
   magic bytes validados, GIF animado sem conversão) e `imageUrl` na
-  criação; texto pode ser vazio quando há imagem.
+  criação; texto pode ser vazio quando há imagem. O post precisa
+  existir (404 antes de processar bytes/storage, sem upload órfão) e
+  EXIF/XMP/texto embutido são removidos dos bytes antes do storage
+  (segmentos APP1/COM no JPEG, chunks de metadado no PNG/WebP, sem
+  reencodificar).
 - Layout do feed em 3 colunas estilo LinkedIn: esquerda com perfil
   do usuário (avatar, nome, username, links pro portfólio/editor/
   perfil/configurações), centro com filtros, criar publicação e

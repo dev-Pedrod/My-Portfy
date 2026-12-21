@@ -53,6 +53,36 @@ class ImageUtilsTest {
         assertThat(ImageUtils.getJpgImageFromFile(file).getWidth()).isEqualTo(4);
     }
 
+    @Test
+    void validacaoRemoveExifAntesDoStorage() throws Exception {
+        // Foto do portfólio, logo raster e entradas de post/perfil
+        // passam por validateImageUpload/validateLogoUpload.
+        BufferedImage image = new BufferedImage(4, 3, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
+        ImageIO.write(image, "jpg", jpeg);
+        byte[] payload = "Exif\0\0GPSLatitude:-19.9167"
+                .getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        ByteArrayOutputStream dirty = new ByteArrayOutputStream();
+        dirty.write(jpeg.toByteArray(), 0, 2);
+        dirty.write(0xFF);
+        dirty.write(0xE1);
+        dirty.write((payload.length + 2) >> 8);
+        dirty.write(payload.length + 2);
+        dirty.write(payload, 0, payload.length);
+        dirty.write(jpeg.toByteArray(), 2, jpeg.size() - 2);
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "foto.jpg", "image/jpeg", dirty.toByteArray());
+
+        String validated = new String(ImageUtils.validateImageUpload(file),
+                java.nio.charset.StandardCharsets.ISO_8859_1);
+        String logo = new String(ImageUtils.validateLogoUpload(file).bytes(),
+                java.nio.charset.StandardCharsets.ISO_8859_1);
+
+        assertThat(validated).doesNotContain("Exif").doesNotContain("GPSLatitude");
+        assertThat(logo).doesNotContain("Exif").doesNotContain("GPSLatitude");
+        assertThat(ImageUtils.getJpgImageFromFile(file).getWidth()).isEqualTo(4);
+    }
+
     private static byte[] pngHeader(int width, int height) {
         ByteBuffer buffer = ByteBuffer.allocate(33);
         buffer.put(new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A});

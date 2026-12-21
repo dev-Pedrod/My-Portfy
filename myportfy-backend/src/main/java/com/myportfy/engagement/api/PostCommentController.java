@@ -23,5 +23,5 @@ public class PostCommentController {
  @DeleteMapping("/{commentId}/reactions/me") public ResponseEntity<CommentReactionResponse> unreact(@PathVariable Long postId,@PathVariable Long commentId){
   return ResponseEntity.ok(service.unreact(postId,commentId));}
  @PostMapping("/upload-image") public ResponseEntity<java.util.Map<String,String>> uploadImage(@PathVariable Long postId,@RequestParam("file") org.springframework.web.multipart.MultipartFile file){
-  return ResponseEntity.ok(java.util.Map.of("url",service.uploadImage(file)));}
+  return ResponseEntity.ok(java.util.Map.of("url",service.uploadImage(postId,file)));}
 }

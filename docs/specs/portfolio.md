@@ -21,7 +21,8 @@
   o conteúdo; deslogado vai para o cadastro.
 - Foto do portfólio: por URL ou upload no editor
   (`POST /templates/me/photo`, multipart autenticado, PNG/JPG/WebP
-  até 5MB com a mesma validação dos posts, bytes crus para preservar
+  até 5MB com a mesma validação dos posts e remoção de EXIF/XMP/texto
+  embutido antes do storage, sem reencodificar para preservar
   transparência de PNG recortado, provedor plug-and-play). O upload
   só hospeda e retorna `{photoUrl}`; persistir é o `PUT
   /templates/me`, então abandonar o editor não troca a foto pública.
@@ -103,7 +104,8 @@
   referência externa, DOCTYPE/XXE, CSS embutido em `<style>`/atributo
   `style` — cor/forma vêm de atributo de apresentação — e no máximo
   32 elementos `<use>`) antes de hospedar no provedor
-  plug-and-play. O upload só hospeda e retorna `{logoImageUrl}`;
+  plug-and-play; logo raster também sobe sem EXIF/XMP/texto embutido.
+  O upload só hospeda e retorna `{logoImageUrl}`;
   persistir é o `PUT /templates/me` (salvar invalida o cache do
   público). Campos: `logoImageUrl`, `logoImageAlt` (máx. 80, padrão
   derivado do nome), `logoImageHeight` (24–96px, proporção

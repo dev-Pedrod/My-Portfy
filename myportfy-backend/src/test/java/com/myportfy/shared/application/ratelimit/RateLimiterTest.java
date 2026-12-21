@@ -10,7 +10,7 @@ class RateLimiterTest {
 
     private static RateLimitProperties properties(int maxKeys) {
         return new RateLimitProperties(2, maxKeys, 5, 20, 5, 20,
-                120, 30, 60, 20, 4);
+                120, 30, 60, 20, 10, 4);
     }
 
     @Test

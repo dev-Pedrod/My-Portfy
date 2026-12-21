@@ -28,5 +28,6 @@ public record RateLimitProperties(
         @DefaultValue("30") int anonWritePerIpPerMinute,
         @DefaultValue("60") int writePerAccountPerMinute,
         @DefaultValue("20") int contentPerAccountPerMinute,
+        @DefaultValue("10") int uploadPerAccountPerMinute,
         @DefaultValue("4") int hashPermits) {
 }
