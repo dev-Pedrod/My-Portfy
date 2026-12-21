@@ -16,6 +16,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * Como o rate limiter, vale por instancia (deploy atual: uma); com
  * varias instancias, outra instancia so enxerga o bump apos reiniciar
  * ou expirar o access curto (15 min).
+ *
+ * <p>O banco e a fonte da verdade: se a claim nao bate com o cache,
+ * a versao e relida do banco antes de recusar. Sem isso, um cache
+ * adiantado em relacao ao banco (bump de outra instancia/deploy, ID
+ * reusado apos restore ou entre contextos de teste que compartilham
+ * o processo) recusava com 401 ate token recem-emitido no login, e
+ * a acao do usuario (ex.: registrar reacao) quebrava sem a sessao
+ * ter expirado. A releitura so acontece no desencontro, fora do
+ * caminho quente.
  */
 @Component
 public class TokenVersionRegistry {
@@ -31,8 +40,14 @@ public class TokenVersionRegistry {
         if (userId == null) {
             return false;
         }
-        Long current = versions.computeIfAbsent(userId,
-                id -> users.findTokenVersionById(id).orElse(-1L));
+        Long cached = versions.get(userId);
+        if (cached != null && cached == tokenVersion) {
+            return true;
+        }
+        // Desencontro (ou primeira vez): o banco decide e o cache
+        // volta a refletir a versao persistida.
+        long current = users.findTokenVersionById(userId).orElse(-1L);
+        versions.put(userId, current);
         return current == tokenVersion;
     }
 

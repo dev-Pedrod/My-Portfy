@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { queryKeys } from "../../../shared/api/query-keys";
@@ -11,20 +16,34 @@ import {
 } from "../api/interactions";
 import { nextReactionTypes, type ReactionType } from "../types";
 
+/**
+ * Atualiza o post em todas as páginas do feed em cache. O feed é
+ * uma infinite query: o cache guarda `{ pages, pageParams }`, não
+ * uma página solta. Tratar como página fazia `page.content.map`
+ * estourar no onMutate e a mutation nunca chegava a chamar a API —
+ * a reação acendia na tela, mas não registrava no servidor.
+ * Queries vizinhas sob o prefixo "feed" (ex.: sugestões) não têm
+ * `pages` e ficam intactas.
+ */
 function patchFeedPost(
   queryClient: ReturnType<typeof useQueryClient>,
   postId: number,
   patch: Partial<Post>,
 ) {
-  queryClient.setQueriesData<FeedPage<Post>>({ queryKey: ["feed"] }, (page) =>
-    page
-      ? {
-          ...page,
-          content: page.content.map((item) =>
-            item.id === postId ? { ...item, ...patch } : item,
-          ),
-        }
-      : page,
+  queryClient.setQueriesData<InfiniteData<FeedPage<Post>>>(
+    { queryKey: ["feed"] },
+    (data) =>
+      data && Array.isArray(data.pages)
+        ? {
+            ...data,
+            pages: data.pages.map((page) => ({
+              ...page,
+              content: page.content.map((item) =>
+                item.id === postId ? { ...item, ...patch } : item,
+              ),
+            })),
+          }
+        : data,
   );
 }
 
@@ -84,10 +103,14 @@ export function useToggleReaction(post: Post) {
       setMyReaction(next.myReactionType);
       setReactionCount(next.reactionCount);
       setReactionTypes(nextTypes);
-      let previousFeed: Array<[readonly unknown[], FeedPage<Post> | undefined]> = [];
+      let previousFeed: Array<
+        [readonly unknown[], InfiniteData<FeedPage<Post>> | undefined]
+      > = [];
       if (post.id !== undefined) {
         await queryClient.cancelQueries({ queryKey: ["feed"] });
-        previousFeed = queryClient.getQueriesData<FeedPage<Post>>({
+        previousFeed = queryClient.getQueriesData<
+          InfiniteData<FeedPage<Post>>
+        >({
           queryKey: ["feed"],
         });
         patchFeedPost(queryClient, post.id, { ...next, reactionTypes: nextTypes });
