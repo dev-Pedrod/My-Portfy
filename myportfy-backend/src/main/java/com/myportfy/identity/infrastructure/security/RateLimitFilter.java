@@ -54,7 +54,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             "/auth/forgot-password", "/auth/logout",
             "/emails/send-reactivate-user");
     private static final Pattern CONTENT_CREATE = Pattern.compile(
-            "^/posts(/\\d+/(comments(/\\d+/reactions/me)?|reactions/me))?$");
+            "^/posts(/\\d+/(comments(/\\d+/reactions/me)?|reactions/me|favorite))?$");
     // Seguir gera notificação; bloquear/silenciar é escrita social
     // sensível: mesmo bucket apertado por conta da criação de
     // conteúdo, não só o genérico de escrita.

@@ -24,6 +24,7 @@ import { timeDifference } from "../../../../shared/lib/time-difference";
 import { ConfirmAction } from "../../../../shared/ui/ConfirmAction";
 import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import { PostModal } from "../PostModal";
+import { FavoriteButton } from "../FavoriteButton";
 import { BlockMuteMenuItems, FollowButton } from "../../../social";
 import { RichText } from "../../../../shared/rich-text/RichText";
 import { richTextPlainText } from "../../../../shared/rich-text/rich-text";
@@ -379,6 +380,12 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
             >
               <FaRegComment aria-hidden="true" size={18} />{commentCount > 0 && <Styled.Count>{commentCount}</Styled.Count>}
             </Styled.CommentButton>
+            {props.id !== undefined && (
+              <FavoriteButton
+                postId={props.id}
+                favoritedByMe={props.favoritedByMe}
+              />
+            )}
             <Styled.Texts $fontSmall>
               {props.createdAt ? timeDifference(props.createdAt) : ""}
             </Styled.Texts>

@@ -100,6 +100,7 @@ public class FeedQueryRepository {
                 + ", case when mf.follower_id is null then false else true end"
                 + ", " + BlockMuteSql.mutedByMeExpr("p.user_id")
                 + ", " + BlockMuteSql.blockedByMeExpr("p.user_id")
+                + ", case when mfav.user_id is null then false else true end"
                 + " from (" + inner + ") page"
                 + " join _post p on p.id = page.id"
                 // Autor desativado some do DTO, como na projecao JPQL
@@ -108,6 +109,8 @@ public class FeedQueryRepository {
                 + " left join post_reactions mr on mr.post_id = p.id and mr.user_id = :me"
                 + " left join user_follow mf on mf.follower_id = :me"
                 + " and mf.following_id = p.user_id"
+                + " left join post_favorite mfav on mfav.post_id = p.id"
+                + " and mfav.user_id = :me"
                 + " left join _post_categories pc on pc.posts_id = p.id"
                 + " left join _category c on c.id = pc.categories_id"
                 + " order by p.created_at desc, p.id desc, c.name asc";
@@ -158,11 +161,14 @@ public class FeedQueryRepository {
                 + ", case when mf.follower_id is null then false else true end"
                 + ", " + BlockMuteSql.mutedByMeExpr("p.user_id")
                 + ", " + BlockMuteSql.blockedByMeExpr("p.user_id")
+                + ", case when mfav.user_id is null then false else true end"
                 + " from _post p"
                 + " left join _user a on a.id = p.user_id and a.disabled_at is null"
                 + " left join post_reactions mr on mr.post_id = p.id and mr.user_id = :me"
                 + " left join user_follow mf on mf.follower_id = :me"
                 + " and mf.following_id = p.user_id"
+                + " left join post_favorite mfav on mfav.post_id = p.id"
+                + " and mfav.user_id = :me"
                 + " left join _post_categories pc on pc.posts_id = p.id"
                 + " left join _category c on c.id = pc.categories_id"
                 // Bloqueio em qualquer direcao esconde o post direto
@@ -189,32 +195,50 @@ public class FeedQueryRepository {
     }
 
     private PostGetDto toDto(Object[] row) {
+        return toDto(row, 0);
+    }
+
+    /**
+     * Linha da projeção de post (feed/detalhe/perfil/salvos) para DTO.
+     * {@code offset} desloca as colunas quando a query traz uma coluna
+     * extra antes do post (dono do perfil, data do favorito). Colunas:
+     * post(10) autor(8) minhaReação categorias(5) tipos seguido
+     * silenciado bloqueado favoritado.
+     */
+    public static PostGetDto toDto(Object[] row, int offset) {
         PostGetDto dto = new PostGetDto();
-        dto.setId(((Number) row[0]).longValue());
-        dto.setCreatedAt(toLocalDateTime(row[1]));
-        dto.setUpdatedAt(toLocalDateTime(row[2]));
-        dto.setDisabledAt(toLocalDateTime(row[3]));
-        dto.setTitle((String) row[4]);
-        dto.setContent((String) row[5]);
-        dto.setDescription((String) row[6]);
-        dto.setImageURL((String) row[7]);
-        dto.setReactionCount(((Number) row[8]).intValue());
-        dto.setCommentCount(((Number) row[9]).intValue());
-        if (row[10] != null) {
+        dto.setId(((Number) row[offset]).longValue());
+        dto.setCreatedAt(toLocalDateTime(row[offset + 1]));
+        dto.setUpdatedAt(toLocalDateTime(row[offset + 2]));
+        dto.setDisabledAt(toLocalDateTime(row[offset + 3]));
+        dto.setTitle((String) row[offset + 4]);
+        dto.setContent((String) row[offset + 5]);
+        dto.setDescription((String) row[offset + 6]);
+        dto.setImageURL((String) row[offset + 7]);
+        dto.setReactionCount(((Number) row[offset + 8]).intValue());
+        dto.setCommentCount(((Number) row[offset + 9]).intValue());
+        if (row[offset + 10] != null) {
             dto.setAuthor(new UserGetDto(
-                    ((Number) row[10]).longValue(),
-                    toLocalDateTime(row[11]), toLocalDateTime(row[12]),
-                    toLocalDateTime(row[13]), (String) row[14],
-                    (String) row[15], (String) row[16],
-                    row[17] == null ? null : Gender.valueOf((String) row[17])));
-            dto.getAuthor().setFollowedByMe(Boolean.TRUE.equals(row[25]));
-            dto.getAuthor().setMutedByMe(Boolean.TRUE.equals(row[26]));
-            dto.getAuthor().setBlockedByMe(Boolean.TRUE.equals(row[27]));
+                    ((Number) row[offset + 10]).longValue(),
+                    toLocalDateTime(row[offset + 11]),
+                    toLocalDateTime(row[offset + 12]),
+                    toLocalDateTime(row[offset + 13]),
+                    (String) row[offset + 14],
+                    (String) row[offset + 15], (String) row[offset + 16],
+                    row[offset + 17] == null ? null
+                            : Gender.valueOf((String) row[offset + 17])));
+            dto.getAuthor().setFollowedByMe(
+                    Boolean.TRUE.equals(row[offset + 25]));
+            dto.getAuthor().setMutedByMe(
+                    Boolean.TRUE.equals(row[offset + 26]));
+            dto.getAuthor().setBlockedByMe(
+                    Boolean.TRUE.equals(row[offset + 27]));
         }
-        String myReaction = (String) row[18];
+        String myReaction = (String) row[offset + 18];
         dto.setReactedByMe(myReaction != null);
         dto.setMyReactionType(myReaction);
-        dto.setReactionTypes(parseReactionTypes((String) row[24]));
+        dto.setReactionTypes(parseReactionTypes((String) row[offset + 24]));
+        dto.setFavoritedByMe(Boolean.TRUE.equals(row[offset + 28]));
         return dto;
     }
 

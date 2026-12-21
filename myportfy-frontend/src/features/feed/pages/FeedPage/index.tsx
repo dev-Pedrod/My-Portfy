@@ -200,6 +200,7 @@ export const FeedPage = () => {
                   <Link to={`/${user.username}`}>Meu portfólio</Link>
                 )}
                 <Link to="/editor">Editar portfólio</Link>
+                <Link to="/salvos">Salvos</Link>
                 <Link to="/profile">Perfil</Link>
                 <Link to="/settings">Configurações</Link>
               </Styled.ProfileLinks>

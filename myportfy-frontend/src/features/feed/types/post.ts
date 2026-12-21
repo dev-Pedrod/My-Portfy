@@ -19,4 +19,6 @@ export type Post = {
   myReactionType?: ReactionType | null;
   reactionTypes?: ReactionType[];
   commentCount?: number;
+  /** Salvo por quem olha (privado). */
+  favoritedByMe?: boolean;
 }

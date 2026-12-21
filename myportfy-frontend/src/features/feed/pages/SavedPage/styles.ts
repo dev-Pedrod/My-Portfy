@@ -1,0 +1,66 @@
+import styled, { css } from "styled-components";
+
+export const Page = styled.main`
+  ${({ theme }) => css`
+    max-width: 76rem;
+    margin: 0 auto;
+    padding: 2.4rem 1.6rem 6.4rem;
+    color: ${theme.colors.text};
+    font-family: ${theme.font.family.body};
+
+    h1 {
+      font-family: ${theme.font.family.heading};
+      font-size: 2.8rem;
+      color: ${theme.colors.navy};
+      margin: 0 0 0.8rem;
+    }
+  `}
+`;
+
+export const Subtitle = styled.p`
+  ${({ theme }) => css`
+    color: ${theme.colors.textMuted};
+    font-size: 1.5rem;
+    margin: 0 0 2.4rem;
+  `}
+`;
+
+export const List = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+`;
+
+export const Message = styled.p`
+  ${({ theme }) => css`
+    color: ${theme.colors.textMuted};
+    font-size: 1.5rem;
+    text-align: center;
+    padding: 3.2rem 1.6rem;
+  `}
+`;
+
+export const LoadMore = styled.button`
+  ${({ theme }) => css`
+    align-self: center;
+    min-height: 4rem;
+    padding: 0.8rem 2rem;
+    border-radius: 999px;
+    border: 0.1rem solid ${theme.colors.border};
+    background: ${theme.colors.surface};
+    color: ${theme.colors.navy};
+    font-weight: 700;
+    font-size: 1.4rem;
+    cursor: pointer;
+
+    &:hover:not(:disabled),
+    &:focus-visible:not(:disabled) {
+      background: ${theme.colors.mintSoft};
+    }
+
+    &:disabled {
+      color: ${theme.colors.disabledText};
+      cursor: wait;
+    }
+  `}
+`;

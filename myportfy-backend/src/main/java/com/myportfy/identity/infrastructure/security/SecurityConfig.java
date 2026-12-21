@@ -152,6 +152,7 @@ public class SecurityConfig {
                     // Antes dos públicos: "/posts/{id}" também casaria
                     // "/posts/mine", que é do usuário logado.
                     auth.requestMatchers(HttpMethod.GET, "/posts/mine").authenticated()
+                            .requestMatchers(HttpMethod.GET, "/posts/favorites").authenticated()
                             .requestMatchers(HttpMethod.POST, PUBLIC_MATCHERS_POST).permitAll()
                             .requestMatchers(HttpMethod.PUT, PUBLIC_MATCHERS_PUT).permitAll()
                             .requestMatchers(HttpMethod.GET, PUBLIC_MATCHERS_GET).permitAll();
