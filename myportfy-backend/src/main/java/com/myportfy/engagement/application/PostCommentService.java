@@ -137,7 +137,8 @@ public class PostCommentService {
  }
  @Transactional
  public CommentDto create(Long postId,CommentRequest request){
-  User author=confirmedUser.require(); if(comments.countByAuthorIdAndCreatedAtAfter(author.getId(),Instant.now().minusSeconds(60))>=quotas.commentsPerMinute()) throw new ContentQuotaExceededException("Muitos comentários em pouco tempo. Aguarde um minuto."); Post post=post(postId);
+  // Lock na linha do autor antes de contar a cota (idem PostService).
+  User author=confirmedUser.requireForUpdate(); if(comments.countByAuthorIdAndCreatedAtAfter(author.getId(),Instant.now().minusSeconds(60))>=quotas.commentsPerMinute()) throw new ContentQuotaExceededException("Muitos comentários em pouco tempo. Aguarde um minuto."); Post post=post(postId);
   String imageUrl=cleanImageUrl(request.imageUrl());
   String content=clean(request.content(),imageUrl!=null);
   PostComment parent=null; Long parentAuthorId=null;

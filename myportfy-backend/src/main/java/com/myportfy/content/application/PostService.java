@@ -285,7 +285,9 @@ public class PostService {
     @Transactional
     public void create(Post object, Set<Long> categoriesId) {
 
-        User author = userService.findById(currentUser.id());
+        // Lock na linha do autor antes de contar a cota: criações
+        // concorrentes da mesma conta serializam e não furam o teto.
+        User author = userService.findByIdForUpdate(currentUser.id());
         if (!Boolean.TRUE.equals(author.getIsEmailEnabled())) {
             log.error("Email not confirmed for user {} on create post", author.getUsername());
             // 403 com code EMAIL_NOT_CONFIRMED: o front mantém a sessão e
