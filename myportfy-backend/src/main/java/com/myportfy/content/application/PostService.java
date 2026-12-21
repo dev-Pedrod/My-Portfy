@@ -1,0 +1,501 @@
+package com.myportfy.content.application;
+import com.myportfy.media.domain.Email;
+
+import com.myportfy.content.api.PostMapper;
+
+import com.myportfy.identity.api.CurrentUserProvider;
+
+import com.myportfy.content.domain.Category;
+import com.myportfy.content.domain.Post;
+import com.myportfy.content.domain.PostCreatedEvent;
+import com.myportfy.identity.domain.User;
+import com.myportfy.identity.api.UserPrincipal;
+import com.myportfy.content.api.PostGetDto;
+import com.myportfy.content.api.CachedFeedPage;
+import com.myportfy.content.api.FeedPage;
+import com.myportfy.content.infrastructure.FeedQueryRepository;
+import com.myportfy.shared.infrastructure.cache.DistributedCache;
+import java.time.Duration;
+import com.myportfy.engagement.domain.ReactionType;
+import com.myportfy.engagement.infrastructure.PostReactionRepository;
+import com.myportfy.content.infrastructure.PostRepository;
+import com.myportfy.content.application.CategoryService;
+import com.myportfy.media.application.ImageStorageService;
+import com.myportfy.identity.application.UserService;
+import com.myportfy.shared.domain.AuthorizationException;
+import com.myportfy.shared.domain.InteractionException;
+import com.myportfy.shared.richtext.RichTextSanitizer;
+import com.myportfy.shared.mentions.TextTags;
+import com.myportfy.shared.application.ContentQuotaProperties;
+import com.myportfy.shared.domain.ContentQuotaExceededException;
+import com.myportfy.identity.application.MentionResolver;
+import com.myportfy.engagement.domain.UserMentionedEvent;
+import org.springframework.context.ApplicationEventPublisher;
+import com.myportfy.shared.domain.EmailNotConfirmedException;
+import com.myportfy.shared.domain.ObjectNotFoundException;
+import com.myportfy.shared.application.FillNullProperty;
+import com.myportfy.media.application.ImageUtils;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.awt.image.BufferedImage;
+import java.net.URI;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static com.myportfy.identity.domain.Role.ADMIN;
+import static java.time.LocalDateTime.now;
+
+@Service
+@Slf4j
+public class PostService {
+
+    private final String POST_NOT_FOUND_MESSAGE = "Nenhuma postagem encontrada...";
+    private final String CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você precisa confirmar seu e-mail para fazer postagens.";
+    private final String DELETE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você não pode deletar a postagem de outras pessoas...";
+    private final String UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você não pode alterar a postagem de outras pessoas...";
+
+    private final PostRepository postRepository;
+    private final PostReactionRepository postReactionRepository;
+    private final UserService userService;
+    private final CategoryService categoryService;
+    private final ImageStorageService imageStorageService;
+
+    private final CurrentUserProvider currentUser;
+    private final DistributedCache cache;
+    private final FeedQueryRepository feedQuery;
+    private final MentionResolver mentions;
+    private final ContentQuotaProperties quotas;
+    private final ApplicationEventPublisher events;
+
+    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository, UserService userService, CategoryService categoryService, ImageStorageService imageStorageService, CurrentUserProvider currentUser, DistributedCache cache, FeedQueryRepository feedQuery, MentionResolver mentions, ApplicationEventPublisher events, ContentQuotaProperties quotas) {
+        this.mentions = mentions;
+        this.quotas = quotas;
+        this.events = events;
+        this.feedQuery = feedQuery;
+        this.cache = cache;
+        this.currentUser = currentUser;
+        this.postRepository = postRepository;
+        this.postReactionRepository = postReactionRepository;
+        this.userService = userService;
+        this.categoryService = categoryService;
+        this.imageStorageService = imageStorageService;
+    }
+
+    /**
+     * Feed publico por cursor (keyset), projecao DTO unica sem COUNT:
+     * anonimo 1 query (0 com cache quente), logado 1 query com a
+     * minha reacao em LEFT JOIN na mesma projecao. A primeira pagina
+     * base (sem dado pessoal) fica 60s no cache distribuido; em cache
+     * quente o logado mescla reactedByMe com 1 query indexada, sem
+     * furar o cache nem vazar reacao entre usuarios. Em cache frio, a
+     * projecao ja traz a reacao de quem aqueceu e so a copia sem dado
+     * pessoal vai para o cache.
+     */
+    @Transactional(readOnly = true)
+    public FeedPage feed(String cursorRaw, Integer sizeRaw, String search,
+                         Long categoryId, String categoryName) {
+        int size = sizeRaw == null ? 20 : Math.max(1, Math.min(sizeRaw, 50));
+        String term = normalizeSearch(search);
+        String category = normalizeCategoryName(categoryName);
+        FeedCursor cursor = FeedCursor.decode(cursorRaw);
+        if (cursor != null) {
+            return loadFeed(cursor, size, term, categoryId, category, false);
+        }
+        String key = "content:feed:public:" + size + ":" + term + ":"
+                + categoryId + ":" + category;
+        java.util.Optional<CachedFeedPage> cached =
+                cache.get(key, CachedFeedPage.class);
+        if (cached.isPresent()) {
+            return FeedPage.of(withMyReactions(cached.get().content()),
+                    cached.get().nextCursor(), size, true);
+        }
+        FeedPage page = loadFeed(null, size, term, categoryId, category, true);
+        cache.put(key, new CachedFeedPage(
+                page.content().stream().map(PostService::stripped).toList(),
+                page.nextCursor()), Duration.ofSeconds(60));
+        return page;
+    }
+
+    private FeedPage loadFeed(FeedCursor cursor, int size, String term,
+                              Long categoryId, String category, boolean first) {
+        log.info("Fetching posts (search={}, categoryId={}, category={})",
+                term, categoryId, category);
+        Long me = currentUser.id();
+        List<PostGetDto> rows = feedQuery.feed(
+                me == null ? -1L : me,
+                cursor == null ? FeedCursor.FIRST_AT : cursor.createdAt(),
+                cursor == null ? Long.MAX_VALUE : cursor.id(),
+                size + 1,
+                term == null ? null : "%" + term + "%",
+                categoryId, category);
+        boolean hasNext = rows.size() > size;
+        List<PostGetDto> content = hasNext
+                ? new ArrayList<>(rows.subList(0, size)) : rows;
+        String nextCursor = hasNext && !content.isEmpty()
+                ? FeedCursor.encode(content.get(content.size() - 1)) : null;
+        return FeedPage.of(content, nextCursor, size, first);
+    }
+
+    /** Copia sem dado pessoal, para a pagina base do cache. */
+    private static PostGetDto stripped(PostGetDto dto) {
+        PostGetDto copy = copyOf(dto);
+        copy.setReactedByMe(false);
+        copy.setMyReactionType(null);
+        return copy;
+    }
+
+    /**
+     * Mescla reactedByMe/myReactionType sobre a pagina base do cache
+     * (1 query indexada para a pagina inteira). Anonimo recebe a
+     * pagina como esta; logado recebe copias, para nunca mutar os
+     * DTOs do cache compartilhado.
+     */
+    private List<PostGetDto> withMyReactions(List<PostGetDto> base) {
+        Long userId = currentUser.id();
+        if (userId == null || base.isEmpty()) {
+            return base;
+        }
+        java.util.Map<Long, ReactionType> mine = postReactionRepository.findMyReactions(
+                userId,
+                base.stream().map(PostGetDto::getId).collect(Collectors.toList()))
+                .stream().collect(Collectors.toMap(
+                        row -> (Long) row[0], row -> (ReactionType) row[1]));
+        return base.stream().map(dto -> {
+            PostGetDto copy = copyOf(dto);
+            ReactionType type = mine.get(dto.getId());
+            copy.setReactedByMe(type != null);
+            copy.setMyReactionType(type == null ? null : type.name());
+            return copy;
+        }).collect(Collectors.toList());
+    }
+
+    private static PostGetDto copyOf(PostGetDto dto) {
+        PostGetDto copy = new PostGetDto();
+        copy.setId(dto.getId());
+        copy.setCreatedAt(dto.getCreatedAt());
+        copy.setUpdatedAt(dto.getUpdatedAt());
+        copy.setDisabledAt(dto.getDisabledAt());
+        copy.setTitle(dto.getTitle());
+        copy.setContent(dto.getContent());
+        copy.setDescription(dto.getDescription());
+        copy.setImageURL(dto.getImageURL());
+        copy.setAuthor(dto.getAuthor());
+        copy.setCategories(dto.getCategories());
+        copy.setReactionCount(dto.getReactionCount());
+        copy.setCommentCount(dto.getCommentCount());
+        return copy;
+    }
+
+    /**
+     * Cursor opaco do feed: (createdAt com precisao total, id). O
+     * Cursor generico usa epochMilli e truncaria os microssegundos de
+     * _post.created_at, pulando posts do mesmo milissegundo.
+     */
+    private record FeedCursor(LocalDateTime createdAt, long id) {
+        static final LocalDateTime FIRST_AT =
+                LocalDateTime.of(9999, 12, 31, 23, 59, 59);
+
+        static String encode(PostGetDto last) {
+            String raw = last.getCreatedAt() + "|" + last.getId();
+            return java.util.Base64.getUrlEncoder().withoutPadding()
+                    .encodeToString(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+
+        static FeedCursor decode(String raw) {
+            if (raw == null || raw.isBlank()) {
+                return null;
+            }
+            try {
+                String decoded = new String(
+                        java.util.Base64.getUrlDecoder().decode(raw),
+                        java.nio.charset.StandardCharsets.UTF_8);
+                int separator = decoded.lastIndexOf('|');
+                return new FeedCursor(
+                        LocalDateTime.parse(decoded.substring(0, separator)),
+                        Long.parseLong(decoded.substring(separator + 1)));
+            } catch (Exception e) {
+                throw InteractionException.unprocessable(
+                        "INVALID_CURSOR", "Cursor de paginação inválido.");
+            }
+        }
+    }
+
+    private static Long authorId(Post post) {
+        return post.getAuthor() == null ? null : post.getAuthor().getId();
+    }
+
+    /** Termo em minúsculas e com curingas do LIKE escapados; vazio vira nulo. */
+    private String normalizeSearch(String search) {
+        if (search == null || search.isBlank()) {
+            return null;
+        }
+        return search.trim().toLowerCase()
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+    }
+
+    private String normalizeCategoryName(String categoryName) {
+        if (categoryName == null || categoryName.isBlank()) {
+            return null;
+        }
+        return categoryName.trim().toLowerCase();
+    }
+
+
+    @Transactional(readOnly = true)
+    public PostGetDto detail(Long id) {
+        long me = currentUser.id() == null ? -1L : currentUser.id();
+        return feedQuery.detail(id, me)
+                .orElseThrow(() -> new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE));
+    }
+
+    @Transactional(readOnly = true)
+    public Post findById(Long id) {
+        log.info("Fetching post by id {}", id);
+        Optional<Post> object = postRepository.findById(id);
+        return object.orElseThrow(() -> {
+            log.error("Post with id: {} not found", id);
+            return new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE);
+        });
+    }
+
+
+    @Transactional(readOnly = true)
+    public boolean reactedByMe(Long postId) {
+        return myReactionType(postId) != null;
+    }
+
+    /** Tipo da reação do usuário logado no post, ou null (detalhe/modal). */
+    @Transactional(readOnly = true)
+    public String myReactionType(Long postId) {
+        if (currentUser.id() == null) return null;
+        return postReactionRepository.findByPostIdAndUserId(postId, currentUser.id())
+                .map(reaction -> reaction.getType().name())
+                .orElse(null);
+    }
+
+    @Transactional
+    public void create(Post object, Set<Long> categoriesId) {
+
+        User author = userService.findById(currentUser.id());
+        if (!Boolean.TRUE.equals(author.getIsEmailEnabled())) {
+            log.error("Email not confirmed for user {} on create post", author.getUsername());
+            // 403 com code EMAIL_NOT_CONFIRMED: o front mantém a sessão e
+            // oferece o reenvio, sem confundir com sessão inválida.
+            throw new EmailNotConfirmedException(CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
+        }
+        if (postRepository.countByAuthorIdAndCreatedAtAfter(author.getId(), now().minusDays(1)) >= quotas.postsPerDay()) throw new ContentQuotaExceededException("Limite diário de publicações atingido. Tente novamente amanhã.");
+        clearProps(object);
+        addCategoriesToPost(object, categoriesId, true);
+
+        object.setCreatedAt(now());
+        object.setAuthor(author);
+        object.setId(null);
+        postRepository.saveAndFlush(object);
+        events.publishEvent(new PostCreatedEvent(object.getId(), author.getId()));
+        notifyMentions(object, null, author.getId());
+        cache.evictByPrefix("content:feed:public:");
+        cache.evictByPrefix("portfolio:public:");
+        log.info("New post by {} created. id: {}", author.getUsername(), object.getId());
+    }
+
+
+    @Transactional
+    public PostGetDto update(Post object, Set<Long> categoriesId) {
+        Post updateObject = findById(object.getId());
+        LocalDateTime createAt = updateObject.getCreatedAt();
+
+        // Checagem de autoria antes de qualquer mutacao da entidade.
+        UserPrincipal user = currentUser.principal();
+        if (!user.hasRole(ADMIN) && !updateObject.getAuthor().getId().equals(user.getId())) {
+            log.error("Authorization exception for user {} on update post", user.getUsername());
+            throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
+        }
+
+        clearProps(object);
+        addCategoriesToPost(object, categoriesId, false);
+
+        if (object.getCategories().isEmpty()) {
+            object.setCategories(updateObject.getCategories());
+        }
+
+        int reactionCount = updateObject.getReactionCount();
+        int commentCount = updateObject.getCommentCount();
+        FillNullProperty.copyNonNullProperties(object, updateObject);
+        updateObject.setReactionCount(reactionCount);
+        updateObject.setCommentCount(commentCount);
+
+        updateObject.setCreatedAt(createAt);
+        // Contadores são mantidos pelas features de interação, nunca pelo update do post.
+        // (FillNullProperty copia primitivos do DTO; restaurar os valores reais.)
+        updateObject.setUpdatedAt(now());
+        log.info("Post {} updated by {}", updateObject.getId(), user.getUsername());
+        Post saved = postRepository.save(updateObject);
+        notifyMentions(saved, null, user.getId());
+        cache.evictByPrefix("content:feed:public:");
+        cache.evictByPrefix("portfolio:public:");
+        // DTO montado na transacao: devolver a entidade serializava
+        // author/categories LAZY sem sessao (open-in-view desligado).
+        return toDtos(List.of(saved)).get(0);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        Post post = findById(id);
+        UserPrincipal user = currentUser.principal();
+        if (!user.hasRole(ADMIN) && !post.getAuthor().getId().equals(user.getId())) {
+            log.error("Authorization exception for user {} on delete post", user.getUsername());
+            throw new AuthorizationException(DELETE_AUTHORIZARTION_EXCEPTION_MESSAGE);
+        }
+        if (post.getImageURL() != null) {
+            deleteImage(post, user.getId());
+        }
+        log.info("post {} deleted by {}", post.getId(), user.getUsername());
+        postRepository.deleteById(id);
+        cache.evictByPrefix("content:feed:public:");
+        cache.evictByPrefix("portfolio:public:");
+    }
+
+    /** Posts do usuário logado (seletor de destaques do portfólio), recentes primeiro. */
+    @Transactional(readOnly = true)
+    public List<PostGetDto> findMine(String search) {
+        String term = search == null ? "" : search.trim().toLowerCase();
+        List<Post> mine = postRepository.findByAuthor(currentUser.id()).stream()
+                .filter(post -> term.isEmpty()
+                        || (post.getTitle() != null && post.getTitle().toLowerCase().contains(term))
+                        || (post.getContent() != null && post.getContent().toLowerCase().contains(term))
+                        || (post.getDescription() != null && post.getDescription().toLowerCase().contains(term)))
+                .sorted(java.util.Comparator.comparing(
+                        com.myportfy.shared.domain.DomainEntity::getCreatedAt,
+                        java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())).reversed())
+                .limit(50)
+                .toList();
+        return toDtos(mine);
+    }
+
+    /**
+     * Lista de posts -> DTOs sem N+1: categorias inicializadas em lote e
+     * autores buscados numa projeção só, igual ao feed.
+     */
+    private List<PostGetDto> toDtos(List<Post> posts) {
+        if (posts.isEmpty()) {
+            return List.of();
+        }
+        postRepository.findAllPosts(posts);
+        java.util.Map<Long, com.myportfy.identity.api.UserGetDto> authors =
+                userService.authorProjections(posts.stream()
+                        .map(PostService::authorId)
+                        .filter(java.util.Objects::nonNull)
+                        .collect(Collectors.toSet()));
+        return posts.stream()
+                .map(post -> PostMapper.toDto(post, authors.get(authorId(post))))
+                .toList();
+    }
+
+    @Transactional
+    public URI uploadImage(BufferedImage image, Post post, String fileName, Long userLoggedInId) {
+        if (!post.getAuthor().getId().equals(userLoggedInId)) {
+            log.error("Authorization exception for user {} on delete post", userLoggedInId);
+            throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
+        }
+        URI uri = imageStorageService.uploadFile(
+                ImageUtils.getInputStream(image, "jpg"),
+                fileName,
+                "image");
+
+        if (post.getImageURL() != null) {
+            deleteImage(post, userLoggedInId);
+        }
+        post.setImageURL(uri.toString());
+        postRepository.saveAndFlush(post);
+        cache.evictByPrefix("content:feed:public:");
+        cache.evictByPrefix("portfolio:public:");
+        log.info("Image added to post: {}", post.getId());
+        return uri;
+    }
+
+    @Transactional
+    public void deleteImage(Post post, Long userLoggedInId) {
+        if (!currentUser.hasRole(ADMIN) && !post.getAuthor().getId().equals(userLoggedInId)) {
+            log.error("Authorization exception for user {} on delete image from post", userLoggedInId);
+            throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
+        }
+
+        // URL inteira: cada provedor extrai sua chave/public_id dela
+        // (o antigo substring dos últimos 41 chars só servia pro S3).
+        imageStorageService.deletePicture(post.getImageURL());
+        post.setImageURL(null);
+        postRepository.saveAndFlush(post);
+        cache.evictByPrefix("content:feed:public:");
+        cache.evictByPrefix("portfolio:public:");
+        log.info("Image deleted from post: {}", post.getId());
+    }
+
+    private void clearProps(Post object) {
+        String cleanDescription = "";
+        String cleanTitle = "";
+        // Texto rico: sanitiza no servidor e o limite de 1500 é de
+        // texto puro, sem contar a marcação de formatação.
+        String sanitized = RichTextSanitizer.sanitize(object.getContent().trim());
+        if (RichTextSanitizer.plainLength(sanitized) > 1500
+                || RichTextSanitizer.plainLength(sanitized) == 0) {
+            throw InteractionException.unprocessable("POST_CONTENT_LENGTH",
+                    "O conteúdo deve ter entre 1 e 1500 caracteres.");
+        }
+        object.setContent(sanitized);
+
+        if (object.getDescription() != null) {
+            cleanDescription = object.getDescription().replaceAll("\\s+", " ").trim();
+        }
+        if (object.getTitle() != null) {
+            cleanTitle = object.getTitle().replaceAll("\\s+", " ").trim();
+        }
+
+        object.setDescription(cleanDescription);
+        object.setTitle(cleanTitle);
+    }
+
+    /**
+     * Resolve as categorias do post. Ids inexistentes sao ignorados
+     * (findAllById so retorna os que existem). Sem nenhuma categoria valida:
+     * na criacao usa a categoria base ("Geral", criada se nao existir) para
+     * nunca bloquear o post; na edicao deixa vazio para manter as atuais.
+     */
+    private void notifyMentions(Post post, Long commentId, Long actorId) {
+        List<Long> mentioned = mentions.mentionedIds(
+                RichTextSanitizer.plainText(post.getContent()), actorId);
+        if (!mentioned.isEmpty()) {
+            events.publishEvent(new UserMentionedEvent(
+                    post.getId(), commentId, actorId, mentioned));
+        }
+    }
+
+    private void addCategoriesToPost(Post object, Set<Long> categoriesId, boolean fallbackToBase) {
+        // Hashtags existentes mandam: #Tecnologia vincula a categoria e
+        // dispensa seleção manual. Sem hashtag válida, vale o fluxo antigo.
+        List<Category> fromHashtags = categoryService.resolveHashtags(
+                TextTags.hashtags(RichTextSanitizer.plainText(object.getContent())));
+        if (!fromHashtags.isEmpty()) {
+            object.getCategories().clear();
+            object.getCategories().addAll(fromHashtags);
+            return;
+        }
+        Set<Long> ids = categoriesId == null ? Set.of() : categoriesId;
+        List<Category> categories = ids.isEmpty()
+                ? List.of()
+                : categoryService.findAllById(new ArrayList<>(ids));
+        if (!categories.isEmpty()) {
+            object.getCategories().addAll(categories);
+        } else if (fallbackToBase) {
+            log.info("No valid category, adding base category to post");
+            object.getCategories().add(categoryService.findOrCreateBaseCategory());
+        }
+    }
+}
