@@ -16,6 +16,7 @@ import {
   validatePassword,
   validatePasswordConfirmation,
 } from "../../../../shared/lib/validation";
+import { BlockMuteSettings } from "../../../social";
 import { AccountShell } from "../../components/account/AccountShell";
 import * as Styled from "../../components/account/styles";
 
@@ -193,6 +194,15 @@ export const SettingsPage = () => {
             </Styled.ReadOnlyItem>
           )}
         </Styled.ReadOnlyGrid>
+      </Styled.Card>
+
+      <Styled.Card>
+        <Styled.CardTitle>Silenciados e bloqueados</Styled.CardTitle>
+        <Styled.CardText>
+          Gerencie quem você silenciou ou bloqueou. Desfazer vale na
+          hora; desbloquear não restaura quem seguia quem.
+        </Styled.CardText>
+        <BlockMuteSettings />
       </Styled.Card>
 
       <Styled.Card>

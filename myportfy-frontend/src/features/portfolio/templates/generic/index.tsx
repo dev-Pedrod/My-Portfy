@@ -2271,6 +2271,8 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             followerCount={portfolio.followerCount}
             followingCount={portfolio.followingCount}
             followedByMe={portfolio.followedByMe}
+            mutedByMe={portfolio.mutedByMe}
+            blockedByMe={portfolio.blockedByMe}
             isOwner={isOwner}
           />
         )}

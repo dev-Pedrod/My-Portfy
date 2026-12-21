@@ -16,6 +16,8 @@ export type UserResult = {
   gender?: string | null;
   headline?: string | null;
   followedByMe?: boolean;
+  mutedByMe?: boolean;
+  blockedByMe?: boolean;
 };
 
 export type PostResult = {
