@@ -78,6 +78,7 @@ export type PortfolioSection = {
   socialDisplay?: "icon" | "icon-text" | null;
   // Alinhamento do texto da seção (null/ausente = padrão atual).
   textAlignment?: "left" | "center" | "right" | "justify" | null;
+  titleAlignment?: "left" | "center" | "right" | "justify" | null;
   items: PortfolioItem[];
 };
 

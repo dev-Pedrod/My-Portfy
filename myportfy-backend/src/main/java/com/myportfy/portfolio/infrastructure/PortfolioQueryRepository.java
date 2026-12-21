@@ -131,7 +131,7 @@ public class PortfolioQueryRepository {
                 + " i.title, i.subtitle, i.description, i.image_url, i.link_url,"
                 + " i.sort_order, i.post_id, i.icon,"
                 + " p.title, p.description, p.content, p.imageurl,"
-                + " p.reaction_count, p.comment_count, i.kind"
+                + " p.reaction_count, p.comment_count, i.kind, s.title_alignment"
                 + " from _portfolio_section s"
                 + " left join _portfolio_section_items i on i.section_id = s.id"
                 + " left join _post p on p.id = i.post_id"
@@ -162,6 +162,7 @@ public class PortfolioQueryRepository {
                 dto.setItemSpacing(str(r[11]));
                 dto.setSocialDisplay(str(r[12]));
                 dto.setTextAlignment(str(r[13]));
+                dto.setTitleAlignment(str(r[29]));
                 dto.setItems(new ArrayList<>());
                 return dto;
             });

@@ -44,7 +44,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                      "itemLayout": "cards", "itemBackgroundColor": "#101522",
                      "itemTextColor": "#FCFCFC", "itemBorderColor": "#5CEBAE",
                      "itemSize": "large", "itemSpacing": "spacious",
-                     "textAlignment": "justify",
+                     "textAlignment": "justify", "titleAlignment": "right",
                      "items": [{"title": "Projeto X", "description": "Descricao X", "imageUrl": "https://cdn.example.com/card.webp", "sortOrder": 0}]},
                     {"type": "CONTACT", "title": "Contato", "visible": true, "sortOrder": 2,
                      "socialDisplay": "icon-text",
@@ -86,6 +86,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.sections[1].itemBackgroundColor").value("#101522"))
                 .andExpect(jsonPath("$.sections[1].itemSize").value("large"))
                 .andExpect(jsonPath("$.sections[1].textAlignment").value("justify"))
+                .andExpect(jsonPath("$.sections[1].titleAlignment").value("right"))
                 .andExpect(jsonPath("$.navProjectsLabel").value("Trabalhos"))
                 .andExpect(jsonPath("$.navAboutLabel").value("Quem sou"))
                 .andExpect(jsonPath("$.photoShape").value("arch"))

@@ -117,12 +117,13 @@
   demais personalizações. Na seção Publicações o editor envia só
   `postId` + ordem; título/descrição/imagem são derivados do post
   atual na leitura, então post com texto longo não quebra o salvar.
-- Alinhamento por seção (migration V18, `textAlignment`
-  left/center/right/justify, null = padrão atual de cada seção):
-  barra compacta no preview do editor com opção "Padrão" para
-  voltar ao visual antigo; título, texto, itens e ações da seção
-  acompanham o alinhamento no editor e no público, inclusive no
-  mobile.
+- Alinhamento por seção (migrations V18/V29, `textAlignment` e
+  `titleAlignment` left/center/right/justify, null = padrão atual):
+  título e texto têm controles independentes na barra compacta do
+  preview (ex.: título à direita com texto justificado), cada um com
+  opção "Padrão" para voltar à herança; vale no editor e no público,
+  inclusive no mobile. Seções antigas sem os campos renderizam como
+  antes.
 - Edição inline no preview: clicar/tocar (ou focar e pressionar
   Enter/Espaço) no título de qualquer seção, no título principal,
   no nome/texto da logo, nos itens da barra de navegação

@@ -1084,42 +1084,53 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const headingFont = theme.headingFont;
   const bodyFont = theme.bodyFont;
 
-  const renderAlignmentToolbar = (section: PortfolioSection, index: number) =>
-    editing ? (
-      <Styled.AlignmentBar
-        role="group"
-        aria-label={`Alinhamento do texto da seção ${SECTION_LABELS[section.type]}`}
-      >
-        <span>Alinhamento</span>
+  const renderAlignmentToolbar = (section: PortfolioSection, index: number) => {
+    if (!editing) return null;
+    const options = [
+      ["left", "À esquerda", FaAlignLeft],
+      ["center", "Centralizado", FaAlignCenter],
+      ["right", "À direita", FaAlignRight],
+      ["justify", "Justificado", FaAlignJustify],
+    ] as const;
+    const row = (
+      field: "titleAlignment" | "textAlignment",
+      label: string,
+    ) => (
+      <>
+        <span>{label}</span>
         <button
           type="button"
-          aria-pressed={!section.textAlignment}
-          onClick={() => patchSection(index, { textAlignment: null })}
+          aria-label={`Alinhar ${label.toLowerCase()} da seção ${SECTION_LABELS[section.type]}: padrão`}
+          aria-pressed={!section[field]}
+          onClick={() => patchSection(index, { [field]: null })}
         >
           Padrão
         </button>
-        {(
-          [
-            ["left", "À esquerda", FaAlignLeft],
-            ["center", "Centralizado", FaAlignCenter],
-            ["right", "À direita", FaAlignRight],
-            ["justify", "Justificado", FaAlignJustify],
-          ] as const
-        ).map(([value, label, Icon]) => (
+        {options.map(([value, optionLabel, Icon]) => (
           <button
             key={value}
             type="button"
-            aria-label={`Alinhar texto da seção ${SECTION_LABELS[section.type]}: ${label.toLowerCase()}`}
-            aria-pressed={section.textAlignment === value}
-            title={label}
-            onClick={() => patchSection(index, { textAlignment: value })}
+            aria-label={`Alinhar ${label.toLowerCase()} da seção ${SECTION_LABELS[section.type]}: ${optionLabel.toLowerCase()}`}
+            aria-pressed={section[field] === value}
+            title={optionLabel}
+            onClick={() => patchSection(index, { [field]: value })}
           >
             <Icon aria-hidden="true" />
-            <span>{label}</span>
+            <span>{optionLabel}</span>
           </button>
         ))}
+      </>
+    );
+    return (
+      <Styled.AlignmentBar
+        role="group"
+        aria-label={`Alinhamento da seção ${SECTION_LABELS[section.type]}`}
+      >
+        {row("titleAlignment", "Título")}
+        {row("textAlignment", "Texto")}
       </Styled.AlignmentBar>
-    ) : null;
+    );
+  };
 
   const renderSectionTitle = (
     section: PortfolioSection,
@@ -1140,6 +1151,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
 
   const sectionAlignmentProps = (section: PortfolioSection) => ({
     "data-text-alignment": section.textAlignment ?? undefined,
+    "data-title-alignment": section.titleAlignment ?? undefined,
   });
 
   const itemKey = (sectionIndex: number, itemIndex: number) =>

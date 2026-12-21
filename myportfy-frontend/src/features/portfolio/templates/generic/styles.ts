@@ -794,6 +794,26 @@ export const PortfolioSection = styled.section`
       text-align: inherit;
     }
 
+    &[data-title-alignment="left"] h1,
+    &[data-title-alignment="left"] h2 {
+      text-align: left;
+    }
+
+    &[data-title-alignment="center"] h1,
+    &[data-title-alignment="center"] h2 {
+      text-align: center;
+    }
+
+    &[data-title-alignment="right"] h1,
+    &[data-title-alignment="right"] h2 {
+      text-align: right;
+    }
+
+    &[data-title-alignment="justify"] h1,
+    &[data-title-alignment="justify"] h2 {
+      text-align: justify;
+    }
+
     padding-block: var(--pf-spacing, 4.8rem);
     padding-inline: max(3.2rem, calc((100% - var(--pf-container, 112rem)) / 2));
     scroll-margin-top: 8rem;
