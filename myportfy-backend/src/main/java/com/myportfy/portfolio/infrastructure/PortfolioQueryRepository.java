@@ -45,19 +45,35 @@ public class PortfolioQueryRepository {
                     + " t.show_navbar, t.hero_alignment, t.container_width,"
                     + " t.section_spacing, t.border_radius, t.button_style,"
                     + " t.photo_zoom, t.photo_position_x, t.photo_position_y,"
-                    + " t.photo_size, t.photo_shape, t.photo_rotation";
+                    + " t.photo_size, t.photo_shape, t.photo_rotation,"
+                    // Contadores sociais agregados na mesma query do
+                    // cabecalho (sem N+1, orcamento de 2 mantido).
+                    + " (select count(*) from user_follow f"
+                    + " where f.following_id = u.id),"
+                    + " (select count(*) from user_follow f"
+                    + " where f.follower_id = u.id),"
+                    + " case when exists (select 1 from user_follow f"
+                    + " where f.follower_id = :viewer"
+                    + " and f.following_id = u.id)"
+                    + " then true else false end";
 
     /** Editor do dono: todas as seções, inclusive ocultas. */
     public Result byOwnerId(long ownerId) {
-        return load("where u.id = :key", ownerId, false);
+        return load("where u.id = :key", ownerId, false, ownerId);
     }
 
-    /** Público: seção oculta não sai nem no JSON. */
-    public Result byUsername(String username) {
-        return load("where lower(u.username) = lower(:key)", username, true);
+    /**
+     * Público: seção oculta não sai nem no JSON.
+     *
+     * @param viewerId id de quem olha, ou -1 para anônimo
+     */
+    public Result byUsername(String username, long viewerId) {
+        return load("where lower(u.username) = lower(:key)", username, true,
+                viewerId);
     }
 
-    private Result load(String where, Object key, boolean publicView) {
+    private Result load(String where, Object key, boolean publicView,
+                        long viewerId) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery(
                         "select " + HEADER_COLUMNS
@@ -66,6 +82,7 @@ public class PortfolioQueryRepository {
                                 + " and t.disabled_at is null"
                                 + " " + where + " and u.disabled_at is null")
                 .setParameter("key", key)
+                .setParameter("viewer", viewerId)
                 .getResultList();
         if (rows.isEmpty()) {
             return new Result(false, null);
@@ -120,6 +137,9 @@ public class PortfolioQueryRepository {
         dto.setPhotoSize(integer(r[34]));
         dto.setPhotoShape(str(r[35]));
         dto.setPhotoRotation(dbl(r[36]));
+        dto.setFollowerCount(num(r[37]));
+        dto.setFollowingCount(num(r[38]));
+        dto.setFollowedByMe(bool(r[39]));
         return dto;
     }
 

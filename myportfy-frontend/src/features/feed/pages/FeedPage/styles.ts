@@ -259,3 +259,60 @@ export const CategoryList = styled.ul`
     }
   }
 `;
+
+/** Segmentado Geral | Seguindo no topo do feed. */
+export const ScopeSwitch = styled.div`
+  ${({ theme }) => css`
+    display: inline-flex;
+    gap: 0.4rem;
+    padding: 0.4rem;
+    margin: 0 0 1.6rem;
+    border-radius: 999px;
+    background: ${theme.colors.mintSoft};
+    border: 0.1rem solid ${theme.colors.border};
+  `}
+`;
+
+export const ScopeOption = styled.button<{ $active?: boolean }>`
+  ${({ theme, $active }) => css`
+    padding: 0.8rem 2rem;
+    border: none;
+    border-radius: 999px;
+    background: ${$active ? theme.colors.navy : "transparent"};
+    color: ${$active ? theme.colors.mint : theme.colors.navy};
+    font-family: ${theme.font.family.heading};
+    font-size: 1.5rem;
+    font-weight: ${theme.font.weight.semibold};
+    cursor: pointer;
+
+    &:hover:not(:disabled),
+    &:focus-visible:not(:disabled) {
+      background: ${$active ? theme.colors.navy : theme.colors.mint};
+      color: ${$active ? theme.colors.mint : theme.colors.navy};
+    }
+  `}
+`;
+
+export const EmptyFollowing = styled.div`
+  ${({ theme }) => css`
+    margin-top: 2.4rem;
+    padding: 2.4rem;
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 2rem;
+    background: ${theme.colors.surface};
+    text-align: center;
+
+    h2 {
+      margin: 0 0 0.8rem;
+      font-family: ${theme.font.family.heading};
+      font-size: 1.9rem;
+      color: ${theme.colors.navy};
+    }
+
+    p {
+      margin: 0 0 1.6rem;
+      color: ${theme.colors.textMuted};
+      font-size: 1.5rem;
+    }
+  `}
+`;

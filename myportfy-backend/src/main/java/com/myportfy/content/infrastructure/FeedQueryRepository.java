@@ -42,10 +42,29 @@ public class FeedQueryRepository {
     public List<PostGetDto> feed(long me, LocalDateTime cursorAt, long cursorId,
                                  int limit, String searchPattern,
                                  Long categoryId, String categoryName) {
+        return feed(me, cursorAt, cursorId, limit, searchPattern,
+                categoryId, categoryName, false);
+    }
+
+    /**
+     * @param followingOnly escopo Seguindo: só posts de quem {@code me}
+     *                      segue e os do próprio {@code me}
+     *                      (fanout-on-read com EXISTS na PK de
+     *                      user_follow, mesma query de projeção)
+     */
+    public List<PostGetDto> feed(long me, LocalDateTime cursorAt, long cursorId,
+                                 int limit, String searchPattern,
+                                 Long categoryId, String categoryName,
+                                 boolean followingOnly) {
         StringBuilder inner = new StringBuilder(
                 "select p.id from _post p where "
                         + "(p.created_at < :cursorAt "
                         + "or (p.created_at = :cursorAt and p.id < :cursorId))");
+        if (followingOnly) {
+            inner.append(" and (p.user_id = :me or exists (select 1"
+                    + " from user_follow uf where uf.follower_id = :me"
+                    + " and uf.following_id = p.user_id))");
+        }
         if (searchPattern != null) {
             inner.append(" and (lower(p.title) like :pattern escape '\\'"
                     + " or lower(p.content) like :pattern escape '\\'"
@@ -73,12 +92,15 @@ public class FeedQueryRepository {
                 + " mr.type,"
                 + " c.id, c.created_at, c.updated_at, c.disabled_at, c.name,"
                 + reactionTypesExpr("post_reactions", "post_id", "p.id")
+                + ", case when mf.follower_id is null then false else true end"
                 + " from (" + inner + ") page"
                 + " join _post p on p.id = page.id"
                 // Autor desativado some do DTO, como na projecao JPQL
                 // anterior (SQLRestriction de _user).
                 + " left join _user a on a.id = p.user_id and a.disabled_at is null"
                 + " left join post_reactions mr on mr.post_id = p.id and mr.user_id = :me"
+                + " left join user_follow mf on mf.follower_id = :me"
+                + " and mf.following_id = p.user_id"
                 + " left join _post_categories pc on pc.posts_id = p.id"
                 + " left join _category c on c.id = pc.categories_id"
                 + " order by p.created_at desc, p.id desc, c.name asc";
@@ -126,9 +148,12 @@ public class FeedQueryRepository {
                 + " mr.type,"
                 + " c.id, c.created_at, c.updated_at, c.disabled_at, c.name,"
                 + reactionTypesExpr("post_reactions", "post_id", "p.id")
+                + ", case when mf.follower_id is null then false else true end"
                 + " from _post p"
                 + " left join _user a on a.id = p.user_id and a.disabled_at is null"
                 + " left join post_reactions mr on mr.post_id = p.id and mr.user_id = :me"
+                + " left join user_follow mf on mf.follower_id = :me"
+                + " and mf.following_id = p.user_id"
                 + " left join _post_categories pc on pc.posts_id = p.id"
                 + " left join _category c on c.id = pc.categories_id"
                 + " where p.id = :postId order by c.name asc";
@@ -150,6 +175,29 @@ public class FeedQueryRepository {
         return Optional.of(dto);
     }
 
+    /**
+     * Estado pessoal de uma página vinda do cache compartilhado em 1
+     * query: minha reação por post e autores que sigo (UNION ALL
+     * indexado dos dois lados, sem N+1 de HTTP nem de SQL).
+     *
+     * @return linhas (kind, id, type): kind "R" reação, "F" follow
+     */
+    @SuppressWarnings("unchecked")
+    public List<Object[]> myState(long me, List<Long> postIds,
+                                  List<Long> authorIds) {
+        return em.createNativeQuery(
+                        "select 'R', post_id, type from post_reactions"
+                                + " where user_id = :me and post_id in (:postIds)"
+                                + " union all"
+                                + " select 'F', following_id, null from user_follow"
+                                + " where follower_id = :me"
+                                + " and following_id in (:authorIds)")
+                .setParameter("me", me)
+                .setParameter("postIds", postIds)
+                .setParameter("authorIds", authorIds.isEmpty() ? List.of(-1L) : authorIds)
+                .getResultList();
+    }
+
     private PostGetDto toDto(Object[] row) {
         PostGetDto dto = new PostGetDto();
         dto.setId(((Number) row[0]).longValue());
@@ -169,6 +217,7 @@ public class FeedQueryRepository {
                     toLocalDateTime(row[13]), (String) row[14],
                     (String) row[15], (String) row[16],
                     row[17] == null ? null : Gender.valueOf((String) row[17])));
+            dto.getAuthor().setFollowedByMe(Boolean.TRUE.equals(row[25]));
         }
         String myReaction = (String) row[18];
         dto.setReactedByMe(myReaction != null);

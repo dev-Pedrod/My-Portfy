@@ -78,6 +78,7 @@ function renderFeed() {
 describe("FeedPage - filtro por tema", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
     vi.mocked(getAllPosts).mockResolvedValue({
       content: posts,
     } as never);
@@ -115,7 +116,9 @@ describe("FeedPage - filtro por tema", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/Compartilhe seu trabalho/)).not.toBeInTheDocument();
     expect(screen.getAllByText("@joao").length).toBeGreaterThan(1);
-    expect(screen.getAllByText("Ver portfólio").length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("button", { name: /^Seguir / }).length,
+    ).toBeGreaterThan(0);
   });
 
   it("visitante sem login lê o feed e é convidado a entrar", async () => {
@@ -136,6 +139,51 @@ describe("FeedPage - filtro por tema", () => {
     expect(
       screen.queryByRole("link", { name: "Editar portfólio" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("segmentado Geral | Seguindo troca o escopo e lembra a preferência", async () => {
+    renderFeed();
+    expect(await screen.findByText("Meu projeto em React")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Geral" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Seguindo" }));
+
+    expect(screen.getByRole("button", { name: "Seguindo" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(window.localStorage.getItem("my-portfy:feed-scope")).toBe(
+      "following",
+    );
+    expect(vi.mocked(getAllPosts)).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: "following" }),
+    );
+  });
+
+  it("feed Seguindo vazio sugere pessoas para seguir", async () => {
+    vi.mocked(getAllPosts).mockImplementation(async (params) =>
+      params?.scope === "following"
+        ? ({ content: [] } as never)
+        : ({ content: posts } as never),
+    );
+    renderWithProviders(
+      <>{seedAuth(authValue)}
+        <ToastProvider>
+          <FeedPage />
+        </ToastProvider>
+      </>,
+      "/feed?scope=following",
+    );
+
+    expect(
+      await screen.findByText("Seu feed Seguindo está vazio"),
+    ).toBeInTheDocument();
+    expect(
+      (await screen.findAllByRole("button", { name: /^Seguir / })).length,
+    ).toBeGreaterThan(0);
   });
 
   it("403 ao carregar o feed nao desloga (#50)", async () => {

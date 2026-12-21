@@ -101,6 +101,10 @@ export const Card = styled.article`
     background: ${theme.colors.surface};
     box-shadow: ${theme.shadows.card};
 
+    > div {
+      flex: 1;
+      min-width: 0;
+    }
     img {
       width: 5.6rem;
       height: 5.6rem;

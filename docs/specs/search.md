@@ -3,7 +3,9 @@
 - Endpoint autenticado `GET /search?q=&type=all|users|posts|portfolios&page=&size=`
   (módulo `search` do monolito modular), paginado por tipo, tamanho
   máximo 50 e termo mínimo de 2 letras (abaixo disso, resultado vazio).
-- Usuários por username/nome (com headline do portfólio), postagens por
+- Usuários por username/nome (com headline do portfólio e
+  `followedByMe` na mesma query, botão Seguir/Seguindo no card),
+  postagens por
   título/conteúdo/descrição/categoria e portfólios por username, nome,
   headline, bio e conteúdo de seções visíveis (título, texto e itens).
 - Ranking: correspondência exata, prefixo, parcial; postagens

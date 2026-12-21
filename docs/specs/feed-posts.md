@@ -20,6 +20,20 @@
   índices GIN trigram (`pg_trgm`) sobre `lower(title/content/description)`
   — criados na V8 (busca global) e garantidos de forma idempotente
   para o feed na V16.
+- Seguidores e feed Seguindo (#260): `PUT/DELETE
+  /users/{username}/follow` idempotentes (login + e-mail confirmado,
+  rate limit por conta, auto-seguir é 422, inexistente é 404);
+  `GET /users/{username}/followers|following` públicos, projeção
+  DTO keyset em 1 query. `GET /posts?scope=general|following`
+  (padrão general): Seguindo exige login (401 anônimo), traz posts
+  de quem sigo e os meus (fanout-on-read com EXISTS, 1 query,
+  `Cache-Control: private`, sem cache compartilhado), ordenação
+  sempre mais recentes. Autor do card traz `followedByMe`; botão
+  Seguir/Seguindo otimista com rollback no card, na busca, nas
+  sugestões e no portfólio público (contadores clicáveis com listas
+  em diálogo). Segmentado Geral | Seguindo no topo do feed, estado
+  na URL (`/feed?scope=following`) e preferência lembrada; anônimo
+  em Seguindo vai ao login; Seguindo vazio sugere pessoas.
 - Conteúdo da publicação é texto rico leve (negrito, itálico,
   sublinhado, títulos, listas, links) em formato versionado
   `rich:v1:<html sanitizado>`; texto puro antigo sem prefixo

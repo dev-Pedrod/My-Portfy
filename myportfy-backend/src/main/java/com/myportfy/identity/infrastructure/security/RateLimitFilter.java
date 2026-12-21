@@ -55,6 +55,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
             "/emails/send-reactivate-user");
     private static final Pattern CONTENT_CREATE = Pattern.compile(
             "^/posts(/\\d+/(comments(/\\d+/reactions/me)?|reactions/me))?$");
+    // Seguir/deixar de seguir gera notificação: mesmo bucket apertado
+    // por conta da criação de conteúdo, não só o genérico de escrita.
+    private static final Pattern FOLLOW = Pattern.compile(
+            "^/users/[^/]+/follow$");
     // Todas as rotas que sobem bytes de imagem para o storage, num
     // bucket só por conta: trocar de rota não multiplica a cota.
     private static final Pattern IMAGE_UPLOAD = Pattern.compile(
@@ -158,7 +162,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static boolean isContentCreate(String method, String path) {
         return ("POST".equals(method) || "PUT".equals(method)
                 || "DELETE".equals(method))
-                && CONTENT_CREATE.matcher(path).matches();
+                && (CONTENT_CREATE.matcher(path).matches()
+                    || FOLLOW.matcher(path).matches());
     }
 
     private static Long authenticatedAccountId() {

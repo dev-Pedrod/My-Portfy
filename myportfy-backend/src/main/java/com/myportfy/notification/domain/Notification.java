@@ -13,7 +13,7 @@ public class Notification {
  @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="recipient_id",nullable=false) private User recipient;
  @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="actor_id",nullable=false) private User actor;
  @Enumerated(EnumType.STRING) @Column(nullable=false,length=32) private NotificationType type;
- @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="post_id",nullable=false) private Post post;
+ @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="post_id") private Post post;
  @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="comment_id") private PostComment comment;
  @Column(name="group_key",length=128) private String groupKey;
  @Column(name="read_at") private Instant readAt;

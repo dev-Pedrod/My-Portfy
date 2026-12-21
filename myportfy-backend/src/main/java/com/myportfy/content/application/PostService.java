@@ -100,12 +100,36 @@ public class PostService {
     @Transactional(readOnly = true)
     public FeedPage feed(String cursorRaw, Integer sizeRaw, String search,
                          Long categoryId, String categoryName) {
+        return feed(cursorRaw, sizeRaw, search, categoryId, categoryName, null);
+    }
+
+    /**
+     * Escopo do feed: {@code general} (padrão, público e cacheado) ou
+     * {@code following} (exige login; posts de quem sigo e os meus,
+     * fanout-on-read em 1 query de projeção, sem cache compartilhado
+     * porque o resultado é pessoal). Ordenação é sempre mais
+     * recentes (keyset created_at/id).
+     */
+    @Transactional(readOnly = true)
+    public FeedPage feed(String cursorRaw, Integer sizeRaw, String search,
+                         Long categoryId, String categoryName, String scope) {
+        boolean following = parseScope(scope);
         int size = sizeRaw == null ? 20 : Math.max(1, Math.min(sizeRaw, 50));
         String term = normalizeSearch(search);
         String category = normalizeCategoryName(categoryName);
         FeedCursor cursor = FeedCursor.decode(cursorRaw);
+        if (following) {
+            if (currentUser.id() == null) {
+                throw new InteractionException(
+                        org.springframework.http.HttpStatus.UNAUTHORIZED,
+                        "UNAUTHORIZED",
+                        "Você precisa estar logado para ver o feed Seguindo.");
+            }
+            return loadFeed(cursor, size, term, categoryId, category,
+                    cursor == null, true);
+        }
         if (cursor != null) {
-            return loadFeed(cursor, size, term, categoryId, category, false);
+            return loadFeed(cursor, size, term, categoryId, category, false, false);
         }
         String key = "content:feed:public:" + size + ":" + term + ":"
                 + categoryId + ":" + category;
@@ -115,15 +139,27 @@ public class PostService {
             return FeedPage.of(withMyReactions(cached.get().content()),
                     cached.get().nextCursor(), size, true);
         }
-        FeedPage page = loadFeed(null, size, term, categoryId, category, true);
+        FeedPage page = loadFeed(null, size, term, categoryId, category, true, false);
         cache.put(key, new CachedFeedPage(
                 page.content().stream().map(PostService::stripped).toList(),
                 page.nextCursor()), Duration.ofSeconds(60));
         return page;
     }
 
+    private static boolean parseScope(String scope) {
+        if (scope == null || scope.isBlank() || scope.equalsIgnoreCase("general")) {
+            return false;
+        }
+        if (scope.equalsIgnoreCase("following")) {
+            return true;
+        }
+        throw InteractionException.unprocessable(
+                "INVALID_FEED_SCOPE", "Escopo de feed inválido.");
+    }
+
     private FeedPage loadFeed(FeedCursor cursor, int size, String term,
-                              Long categoryId, String category, boolean first) {
+                              Long categoryId, String category, boolean first,
+                              boolean followingOnly) {
         log.info("Fetching posts (search={}, categoryId={}, category={})",
                 term, categoryId, category);
         Long me = currentUser.id();
@@ -133,7 +169,7 @@ public class PostService {
                 cursor == null ? Long.MAX_VALUE : cursor.id(),
                 size + 1,
                 term == null ? null : "%" + term + "%",
-                categoryId, category);
+                categoryId, category, followingOnly);
         boolean hasNext = rows.size() > size;
         List<PostGetDto> content = hasNext
                 ? new ArrayList<>(rows.subList(0, size)) : rows;
@@ -147,6 +183,9 @@ public class PostService {
         PostGetDto copy = copyOf(dto);
         copy.setReactedByMe(false);
         copy.setMyReactionType(null);
+        if (copy.getAuthor() != null) {
+            copy.getAuthor().setFollowedByMe(false);
+        }
         return copy;
     }
 
@@ -161,16 +200,29 @@ public class PostService {
         if (userId == null || base.isEmpty()) {
             return base;
         }
-        java.util.Map<Long, ReactionType> mine = postReactionRepository.findMyReactions(
-                userId,
-                base.stream().map(PostGetDto::getId).collect(Collectors.toList()))
-                .stream().collect(Collectors.toMap(
-                        row -> (Long) row[0], row -> (ReactionType) row[1]));
+        List<Long> postIds = base.stream().map(PostGetDto::getId).toList();
+        List<Long> authorIds = base.stream()
+                .map(dto -> dto.getAuthor() == null ? null : dto.getAuthor().getId())
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        java.util.Map<Long, String> mine = new java.util.HashMap<>();
+        java.util.Set<Long> followedAuthors = new java.util.HashSet<>();
+        for (Object[] row : feedQuery.myState(userId, postIds, authorIds)) {
+            long id = ((Number) row[1]).longValue();
+            if ("R".equals(row[0])) {
+                mine.put(id, (String) row[2]);
+            } else {
+                followedAuthors.add(id);
+            }
+        }
         return base.stream().map(dto -> {
             PostGetDto copy = copyOf(dto);
-            ReactionType type = mine.get(dto.getId());
+            String type = mine.get(dto.getId());
             copy.setReactedByMe(type != null);
-            copy.setMyReactionType(type == null ? null : type.name());
+            copy.setMyReactionType(type);
+            if (copy.getAuthor() != null) {
+                copy.getAuthor().setFollowedByMe(
+                        followedAuthors.contains(copy.getAuthor().getId()));
+            }
             return copy;
         }).collect(Collectors.toList());
     }
@@ -185,7 +237,20 @@ public class PostService {
         copy.setContent(dto.getContent());
         copy.setDescription(dto.getDescription());
         copy.setImageURL(dto.getImageURL());
-        copy.setAuthor(dto.getAuthor());
+        if (dto.getAuthor() != null) {
+            com.myportfy.identity.api.UserGetDto author =
+                    new com.myportfy.identity.api.UserGetDto(
+                            dto.getAuthor().getId(),
+                            dto.getAuthor().getCreatedAt(),
+                            dto.getAuthor().getUpdatedAt(),
+                            dto.getAuthor().getDisabledAt(),
+                            dto.getAuthor().getUsername(),
+                            dto.getAuthor().getFullName(),
+                            dto.getAuthor().getProfilePictureURL(),
+                            dto.getAuthor().getGender());
+            author.setFollowedByMe(dto.getAuthor().isFollowedByMe());
+            copy.setAuthor(author);
+        }
         copy.setCategories(dto.getCategories());
         copy.setReactionCount(dto.getReactionCount());
         copy.setReactionTypes(dto.getReactionTypes());

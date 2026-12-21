@@ -7,6 +7,7 @@ import com.myportfy.engagement.domain.PostCommentedEvent;
 import com.myportfy.engagement.domain.PostReactedEvent;
 import com.myportfy.engagement.domain.UserMentionedEvent;
 import com.myportfy.identity.infrastructure.UserRepository;
+import com.myportfy.identity.domain.UserFollowedEvent;
 import com.myportfy.notification.infrastructure.NotificationRepository;
 import com.myportfy.shared.infrastructure.cache.DistributedCache;
 import org.springframework.stereotype.Component;
@@ -48,10 +49,21 @@ public class NotificationListener {
     "MENTION:"+e.postId()+":"+(e.commentId()==null?"post":e.commentId())+":"+recipient);
   }
  }
+ @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT)
+ @Transactional(propagation=Propagation.REQUIRES_NEW)
+ public void onFollowed(UserFollowedEvent e){
+  if(e.followerId().equals(e.followingId())) return;
+  // Refollow dentro de 24h nao renotifica: seguir/deixar de seguir
+  // em rajada nao vira spam de notificacao nem de e-mail.
+  if(notifications.existsByRecipientIdAndActorIdAndTypeAndCreatedAtAfter(
+   e.followingId(),e.followerId(),NotificationType.FOLLOW,
+   Instant.now().minusSeconds(24*3600))) return;
+  create(e.followingId(),e.followerId(),NotificationType.FOLLOW,null,null,"FOLLOW");
+ }
  private void create(Long recipientId,Long actorId,NotificationType type,Long postId,Long commentId,String groupKey){
-  // Agrupamento de reações: mesma notificação não lida do post soma atores
-  // ("fulano e mais 3 reagiram"); mesmo ator repetindo não soma.
-  if(type==NotificationType.POST_REACTION){
+  // Agrupamento: mesma notificação não lida do grupo soma atores
+  // ("fulano e mais 3 reagiram/seguiram"); mesmo ator repetindo não soma.
+  if(type==NotificationType.POST_REACTION||type==NotificationType.FOLLOW){
    var grouped=notifications.findFirstByRecipientIdAndGroupKeyAndReadAtIsNullOrderByCreatedAtDesc(recipientId,groupKey);
    if(grouped.isPresent()){
     Notification existing=grouped.get();
@@ -68,7 +80,7 @@ public class NotificationListener {
   if(type==NotificationType.MENTION&&notifications.existsByRecipientIdAndGroupKey(recipientId,groupKey)) return;
   Notification n=new Notification();
   n.setRecipient(users.getReferenceById(recipientId)); n.setActor(users.getReferenceById(actorId));
-  n.setType(type); n.setPost(posts.getReferenceById(postId));
+  n.setType(type); if(postId!=null) n.setPost(posts.getReferenceById(postId));
   if(commentId!=null) n.setComment(comments.getReferenceById(commentId));
   n.setGroupKey(groupKey); n.setCreatedAt(Instant.now());
   // E-mail só 1h depois, e apenas se ainda não tiver sido vista no site.

@@ -18,7 +18,8 @@ public final class SearchDtos {
     }
 
     public record UserResult(Long id, String username, String fullName,
-                             String profilePictureURL, String gender, String headline) {}
+                             String profilePictureURL, String gender, String headline,
+                             boolean followedByMe) {}
 
     public record PostResult(Long id, String title, String description, String content,
                              String imageURL, String authorUsername, String authorFullName,

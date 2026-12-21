@@ -10,6 +10,8 @@ export type User = {
   gender?: Gender;
   email: string;
   profilePictureURL?: string;
+  /** Quem olha segue este usuário (botão Seguir/Seguindo). */
+  followedByMe?: boolean;
   /** Confirmação de e-mail, conforme exposto por GET /users/me. */
   emailConfirmed?: boolean;
   /** Nome legado do mesmo status no domínio do back-end. */

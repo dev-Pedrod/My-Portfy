@@ -24,6 +24,7 @@ import { timeDifference } from "../../../../shared/lib/time-difference";
 import { ConfirmAction } from "../../../../shared/ui/ConfirmAction";
 import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import { PostModal } from "../PostModal";
+import { FollowButton } from "../../../social";
 import { RichText } from "../../../../shared/rich-text/RichText";
 import { richTextPlainText } from "../../../../shared/rich-text/rich-text";
 import * as Styled from "./styles";
@@ -315,6 +316,14 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
                 {props.updatedAt && " • Editado"}
               </Styled.Texts>
             </Styled.AuthorContentDiv>
+            {!isAuthor && props.author?.username && (
+              <FollowButton
+                username={props.author.username}
+                followedByMe={props.author.followedByMe}
+                displayName={props.author.fullName}
+                compact
+              />
+            )}
           </Styled.AuthorRow>
 
           <Styled.MetaRow>

@@ -52,6 +52,7 @@ import {
   useSavePortfolio,
 } from "../../hooks/usePortfolio";
 import { useAuthStore } from "../../../auth";
+import { PortfolioSocialBar } from "../../../social";
 import { usePortfolioDraftStore } from "../../store";
 import {
   createMyPreset,
@@ -2263,6 +2264,16 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     return (
       <Styled.PublicWrap>
         <Styled.Canvas $public>{portfolioView}</Styled.Canvas>
+        {username && (
+          <PortfolioSocialBar
+            username={username}
+            displayName={portfolio.displayName}
+            followerCount={portfolio.followerCount}
+            followingCount={portfolio.followingCount}
+            followedByMe={portfolio.followedByMe}
+            isOwner={isOwner}
+          />
+        )}
         {isOwner && (
           <Styled.EditPortfolioButton to="/editor">
             <FaPencilAlt aria-hidden="true" /> Editar portfólio

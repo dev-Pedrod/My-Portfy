@@ -26,6 +26,10 @@ function notificationSuffix(notification: AppNotification) {
       return notification.actorCount > 1
         ? ` e mais ${notification.actorCount - 1} reagiram à sua publicação${post}.`
         : ` reagiu à sua publicação${post}.`;
+    case "FOLLOW":
+      return notification.actorCount > 1
+        ? ` e mais ${notification.actorCount - 1} começaram a seguir você.`
+        : " começou a seguir você.";
     case "MENTION":
       return ` mencionou você${post ? ` em${post}` : " numa publicação"}.`;
     case "COMMENT_REPLY":
@@ -115,6 +119,10 @@ export const NotificationBell = () => {
       markRead.mutate(notification.id);
     }
     close();
+    if (notification.type === "FOLLOW" && notification.actor?.username) {
+      navigate(`/${notification.actor.username}`);
+      return;
+    }
     navigate(`/post/${notification.postId}${notification.commentId ? `?comment=${notification.commentId}` : ""}`);
   };
 
