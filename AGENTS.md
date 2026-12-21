@@ -76,6 +76,11 @@ não mostre na tela.
   Abra PR pela interface web logada como ele quando possível.
 - Nunca commite segredo: credenciais só em env vars (Render/Netlify);
   `render.yaml` declara as chaves com `sync: false`.
+- Branch mergeada não fica no repositório: a opção **Automatically
+  delete head branches** está ativa nas Settings do GitHub e apaga a
+  branch de origem após o merge do PR. Confira a exclusão ao fechar
+  a entrega, não recrie nem mantenha branch já mergeada e preserve
+  sempre `dev`, `master` e branches de PRs abertas.
 
 ## Code review obrigatório pós-feature
 
