@@ -5,7 +5,6 @@ import com.myportfy.identity.api.UserMapper;
 import com.myportfy.identity.api.CurrentUserProvider;
 
 import com.myportfy.identity.domain.User;
-import com.myportfy.shared.api.DtoDomain;
 import com.myportfy.identity.api.PasswordDto;
 import com.myportfy.identity.api.ChangePasswordDto;
 import com.myportfy.identity.api.UserCreateDto;
@@ -27,7 +26,6 @@ import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/users")
@@ -43,11 +41,6 @@ public class UserController {
         this.userService = userService;
         this.tokenService = tokenService;
     }
-    @GetMapping("")
-    public ResponseEntity<Page<? extends DtoDomain>> getAll(Pageable pageable) {
-        return ResponseEntity.ok(userService.findAll(pageable));
-    }
-
     /** Dados da conta do usuário logado (Perfil/Configurações). */
     @GetMapping("/me")
     public ResponseEntity<UserMeDto> getMe() {
@@ -111,19 +104,18 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
+    /** Busca por prefixo do nome: página com teto de 20, só DTO público. */
     @GetMapping("/by-name/{name}")
-    public ResponseEntity<List<UserGetDto>> getByName(@PathVariable String name) {
-        return ResponseEntity.ok(userService.findDtoByName(name));
+    public ResponseEntity<Page<UserGetDto>> getByName(@PathVariable String name,
+                                                      Pageable pageable) {
+        return ResponseEntity.ok(userService.findDtoByName(name, pageable));
     }
 
-    @GetMapping("/by-email/{email}")
-    public ResponseEntity<UserGetDto> getByEmail(@PathVariable String email) {
-        return ResponseEntity.ok(userService.findDtoByEmailIgnoreCase(email));
-    }
-
+    /** Busca por prefixo do username: página com teto de 20, só DTO público. */
     @GetMapping("/by-username/{username}")
-    public ResponseEntity<List<UserGetDto>> getByUsername(@PathVariable String username) {
-        return ResponseEntity.ok(userService.findDtoByUsername(username));
+    public ResponseEntity<Page<UserGetDto>> getByUsername(@PathVariable String username,
+                                                          Pageable pageable) {
+        return ResponseEntity.ok(userService.findDtoByUsername(username, pageable));
     }
 
     @GetMapping("/confirm-account")

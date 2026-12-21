@@ -79,7 +79,7 @@ class AuthFlowIntegrationTest extends IntegrationTestSupport {
     void acessoComCookieHttpOnlyEhAceito() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
 
-        mockMvc.perform(get("/users").cookie(login.cookie()))
+        mockMvc.perform(get("/users/me").cookie(login.cookie()))
                 .andExpect(status().isOk());
     }
 
@@ -87,7 +87,7 @@ class AuthFlowIntegrationTest extends IntegrationTestSupport {
     void acessoComBearerTokenContinuaAceito() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
 
-        mockMvc.perform(get("/users")
+        mockMvc.perform(get("/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + login.token()))
                 .andExpect(status().isOk());
     }

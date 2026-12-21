@@ -1,8 +1,6 @@
 package com.myportfy.identity.application;
 import com.myportfy.identity.api.Password;
 
-import com.myportfy.identity.api.UserMapper;
-
 import com.myportfy.identity.domain.User;
 import com.myportfy.identity.domain.Role;
 import com.myportfy.identity.api.PasswordDto;
@@ -24,6 +22,7 @@ import com.myportfy.identity.application.PasswordValidator;
 import com.myportfy.media.application.ImageUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import com.myportfy.identity.api.CurrentUserProvider;
 import com.myportfy.shared.infrastructure.cache.DistributedCache;
@@ -50,6 +49,8 @@ import static org.springframework.transaction.annotation.Propagation.REQUIRED;
 public class UserService implements org.springframework.security.core.userdetails.UserDetailsService {
 
     private final String USER_NOT_FOUND_MESSAGE = "Não encontrei nenhum usuário..";
+    /** Teto de página das buscas por prefixo: nunca mais de 20 por vez. */
+    private static final int MAX_SEARCH_PAGE_SIZE = 20;
     private final String AUTHORIZARTION_EXCEPTION_MESSAGE = "Acesso não autorizado.";
     /** Avatar fixo gravado em cadastros antigos; não é mais aplicado
      *  a novos usuários (foto fica null e o front escolhe pelo gênero).
@@ -78,13 +79,6 @@ public class UserService implements org.springframework.security.core.userdetail
         this.imageStorageService = imageStorageService;
         this.eventPublisher = eventPublisher;
     }
-
-    @Transactional(readOnly = true)
-    public Page<UserGetDto> findAll(Pageable pageable) {
-        log.info("Fetching all users");
-        return userRepository.findAll(pageable).map(UserMapper::toDto);
-    }
-
 
     /** GET /users/me: 1 projecao (a autenticacao nao le mais o banco). */
     @Transactional(readOnly = true)
@@ -217,22 +211,29 @@ public class UserService implements org.springframework.security.core.userdetail
         evictAuthor(user);
     }
 
-    @Transactional(readOnly = true)
-    public List<UserGetDto> findDtoByName(String name) { return findByName(name).stream().map(UserMapper::toDto).toList(); }
-
-    @Transactional(readOnly = true)
-    public List<User> findByName(String name) {
-        log.info("Fetching users by name: {}", name);
-        List<User> users = userRepository.findByFullNameStartsWithIgnoreCase(name);
-        if(users.isEmpty()){
-            log.error("User with name: {} not found", name);
-            throw new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE);
-        }
-        return users;
+    private static Pageable cappedSearchPage(Pageable pageable) {
+        int size = Math.min(Math.max(pageable.getPageSize(), 1), MAX_SEARCH_PAGE_SIZE);
+        return PageRequest.of(Math.max(pageable.getPageNumber(), 0), size);
     }
 
+    /**
+     * Busca pública por prefixo do nome em projeção DTO (sem entidade,
+     * e-mail ou roles), paginada com teto de 20. Curingas de LIKE são
+     * removidos para o termo não virar listagem geral.
+     */
     @Transactional(readOnly = true)
-    public UserGetDto findDtoByEmailIgnoreCase(String email) { return UserMapper.toDto(findByEmailIgnoreCase(email)); }
+    public Page<UserGetDto> findDtoByName(String name, Pageable pageable) {
+        String term = name == null ? "" : name.trim().replace("%", "").replace("_", "");
+        if (term.isEmpty()) {
+            throw new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE);
+        }
+        Page<UserGetDto> page = userRepository.findPublicByFullNamePrefix(
+                term, cappedSearchPage(pageable));
+        if (page.getTotalElements() == 0) {
+            throw new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE);
+        }
+        return page;
+    }
 
     @Transactional(readOnly = true)
     public User findByEmailIgnoreCase(String email) {
@@ -245,18 +246,19 @@ public class UserService implements org.springframework.security.core.userdetail
         return user;
     }
 
+    /** Idem {@link #findDtoByName}, por prefixo do username. */
     @Transactional(readOnly = true)
-    public List<UserGetDto> findDtoByUsername(String username) { return findByUsername(username).stream().map(UserMapper::toDto).toList(); }
-
-    @Transactional(readOnly = true)
-    public List<User> findByUsername(String username) {
-        log.info("Fetching users by username: {}", username);
-        List<User> users = userRepository.findByUsernameStartsWithIgnoreCase(username);
-        if(users.isEmpty()){
-            log.error("User with username: {} not found", username);
+    public Page<UserGetDto> findDtoByUsername(String username, Pageable pageable) {
+        String term = username == null ? "" : username.trim().replace("%", "").replace("_", "");
+        if (term.isEmpty()) {
             throw new ObjectNotFoundException("Não encontrei nenhum usuário com este nome de usuário");
         }
-        return users;
+        Page<UserGetDto> page = userRepository.findPublicByUsernamePrefix(
+                term, cappedSearchPage(pageable));
+        if (page.getTotalElements() == 0) {
+            throw new ObjectNotFoundException("Não encontrei nenhum usuário com este nome de usuário");
+        }
+        return page;
     }
 
 
