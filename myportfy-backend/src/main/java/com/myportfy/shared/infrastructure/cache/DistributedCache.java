@@ -99,6 +99,31 @@ public class DistributedCache {
         return redis != null;
     }
 
+    /** Campo numerico do INFO do Redis para gauge; -1 sem Redis/erro. */
+    public double redisInfo(String field) {
+        if (redis == null) return -1;
+        try {
+            var info = redis.execute((org.springframework.data.redis.core.RedisCallback<java.util.Properties>)
+                    connection -> connection.serverCommands().info());
+            String value = info == null ? null : info.getProperty(field);
+            return value == null ? -1 : Double.parseDouble(value.trim());
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    /** Chaves no banco atual para gauge; -1 sem Redis/erro. */
+    public double redisKeys() {
+        if (redis == null) return -1;
+        try {
+            Long size = redis.execute((org.springframework.data.redis.core.RedisCallback<Long>)
+                    connection -> connection.serverCommands().dbSize());
+            return size == null ? -1 : size.doubleValue();
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
     public long hits() {
         return hits.get();
     }

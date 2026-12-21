@@ -199,3 +199,15 @@ perfil test); heap sobe ~7 MB pelo Actuator/Micrometer residentes.
 Com a exportação ligada, o custo adicional esperado é um push HTTP
 a cada 60s fora do caminho das requests; re-medir após a ativação
 comparando o painel de latência com o período anterior.
+
+## Etapa 3 — banco, Redis e infraestrutura
+
+Painel único com: Hikari (pool, espera, timeouts), Spring Data
+(invocações/latência por repositório), Hibernate
+(`hibernate_*`: queries, sessões, entidades, cache de segundo
+nível — estatísticas ligadas em `application.properties`), Redis
+(`myportfy_redis_*`: memória, clientes, comandos, chaves,
+evictions via INFO consultado só na exportação; -1 sem Redis),
+cache customizado (`myportfy_cache_*`) e disco do container
+(`disk_*`). Cardinalidade fixa: nenhuma label por chave, query
+ou usuário.
