@@ -48,7 +48,9 @@
   aplicado antes do hash de senha, com 429 `TOO_MANY_REQUESTS` +
   `Retry-After` no excedente. Limites calibráveis por env
   (`RATE_LIMIT_*`): login 5/min por identificador+IP e 20/min por
-  IP; cadastro 5/h por IP; reset de senha 20/h por IP; leitura
+  IP; cadastro 5/h por IP e reset de senha 20/h por IP,
+  valendo também com JWT válido na requisição (token não
+  afrouxa o teto para o genérico de escrita autenticada); leitura
   anônima 120/min por IP; escrita anônima 30/min por IP; escrita
   autenticada 60/min por conta e criação de conteúdo
   (post/comentário/reação) 20/min por conta. Refresh segue com
