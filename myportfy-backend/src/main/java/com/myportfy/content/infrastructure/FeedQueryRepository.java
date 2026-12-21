@@ -71,7 +71,8 @@ public class FeedQueryRepository {
                 + " a.id, a.created_at, a.updated_at, a.disabled_at,"
                 + " a.username, a.full_name, a.profile_pictureurl, a.gender,"
                 + " mr.type,"
-                + " c.id, c.created_at, c.updated_at, c.disabled_at, c.name"
+                + " c.id, c.created_at, c.updated_at, c.disabled_at, c.name,"
+                + reactionTypesExpr("post_reactions", "post_id", "p.id")
                 + " from (" + inner + ") page"
                 + " join _post p on p.id = page.id"
                 // Autor desativado some do DTO, como na projecao JPQL
@@ -123,7 +124,8 @@ public class FeedQueryRepository {
                 + " a.id, a.created_at, a.updated_at, a.disabled_at,"
                 + " a.username, a.full_name, a.profile_pictureurl, a.gender,"
                 + " mr.type,"
-                + " c.id, c.created_at, c.updated_at, c.disabled_at, c.name"
+                + " c.id, c.created_at, c.updated_at, c.disabled_at, c.name,"
+                + reactionTypesExpr("post_reactions", "post_id", "p.id")
                 + " from _post p"
                 + " left join _user a on a.id = p.user_id and a.disabled_at is null"
                 + " left join post_reactions mr on mr.post_id = p.id and mr.user_id = :me"
@@ -171,7 +173,34 @@ public class FeedQueryRepository {
         String myReaction = (String) row[18];
         dto.setReactedByMe(myReaction != null);
         dto.setMyReactionType(myReaction);
+        dto.setReactionTypes(parseReactionTypes((String) row[24]));
         return dto;
+    }
+
+    /**
+     * Tipos de reação presentes como CSV ("LIKE,IDEA"), agregados na
+     * mesma query da página (sem N+1 e sem multiplicar linhas do join
+     * de categorias). CASE+SUM é portável Postgres/H2; ordem fixa é a
+     * da bandeja de reações. A subquery usa o índice (fk, user_id).
+     */
+    public static String reactionTypesExpr(String table, String fk, String outerId) {
+        StringBuilder expr = new StringBuilder("(select ");
+        String[] types = {"LIKE", "LIGHTNING", "CLAP", "IDEA"};
+        for (int i = 0; i < types.length; i++) {
+            if (i > 0) expr.append(" || ");
+            expr.append("case when sum(case when type = '").append(types[i])
+                    .append("' then 1 else 0 end) > 0 then '")
+                    .append(types[i]).append(",' else '' end");
+        }
+        return expr.append(" from ").append(table)
+                .append(" where ").append(fk).append(" = ").append(outerId)
+                .append(")").toString();
+    }
+
+    public static List<String> parseReactionTypes(String csv) {
+        if (csv == null || csv.isBlank()) return List.of();
+        return java.util.Arrays.stream(csv.split(","))
+                .filter(t -> !t.isBlank()).toList();
     }
 
     /** Timestamp nativo varia por banco (H2 x Postgres); normaliza aqui. */

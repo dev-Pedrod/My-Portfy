@@ -105,7 +105,7 @@ public class PostCommentService {
   return new CommentDto(r.id(),r.postId(),r.parentId(),r.depth(),
    deleted?null:r.content(),deleted?null:r.imageUrl(),r.author(),
    r.createdAt(),r.editedAt(),deleted,r.replyCount(),r.reactionCount(),
-   r.myReactionType()!=null,r.myReactionType(),replies);
+   r.myReactionType()!=null,r.myReactionType(),r.reactionTypes(),replies);
  }
  private Map<Long,ReactionType> myReactions(Collection<Long> ids){
   if(ids.isEmpty()||currentUser.id()==null) return Map.of();
@@ -162,7 +162,7 @@ public class PostCommentService {
   events.publishEvent(new PostCommentedEvent(postId,comment.getId(),author.getId(),post.getAuthor().getId(),parentAuthorId));
   List<Long> mentioned=mentions.mentionedIds(content,author.getId());
   if(!mentioned.isEmpty()) events.publishEvent(new UserMentionedEvent(postId,comment.getId(),author.getId(),mentioned));
-  return toDto(comment,0,null,List.of());
+  return toDto(comment,0,null,List.of(),List.of());
  }
  @Transactional
  public CommentDto update(Long postId,Long commentId,CommentUpdateRequest request){
@@ -174,7 +174,9 @@ public class PostCommentService {
   List<Long> mentioned=mentions.mentionedIds(comment.getContent(),author.getId());
   if(!mentioned.isEmpty()) events.publishEvent(new UserMentionedEvent(postId,commentId,author.getId(),mentioned));
   return toDto(comment,replyCounts(List.of(commentId)).getOrDefault(commentId,0L),
-   myReactions(List.of(commentId)).get(commentId),List.of());
+   myReactions(List.of(commentId)).get(commentId),
+   commentReactions.findTypesByCommentId(commentId).stream().map(Enum::name).toList(),
+   List.of());
  }
  @Transactional
  public void delete(Long postId,Long commentId){
@@ -248,11 +250,11 @@ public class PostCommentService {
    default -> false;
   };
  }
- private CommentDto toDto(PostComment c,long replyCount,ReactionType mine,List<CommentDto> replies){
+ private CommentDto toDto(PostComment c,long replyCount,ReactionType mine,List<String> reactionTypes,List<CommentDto> replies){
   boolean deleted=c.getDeletedAt()!=null;
   return new CommentDto(c.getId(),c.getPost().getId(),c.getParent()==null?null:c.getParent().getId(),c.getDepth(),
    deleted?null:c.getContent(),deleted?null:c.getImageUrl(),UserMapper.toDto(c.getAuthor()),
    c.getCreatedAt(),c.getEditedAt(),deleted,replyCount,c.getReactionCount(),mine!=null,
-   mine==null?null:mine.name(),replies);
+   mine==null?null:mine.name(),reactionTypes,replies);
  }
 }

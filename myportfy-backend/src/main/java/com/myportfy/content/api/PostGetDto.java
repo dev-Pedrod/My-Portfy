@@ -24,6 +24,8 @@ public class PostGetDto extends DtoDomain {
     private UserGetDto author;
     private List<CategoryDto> categories = new ArrayList<>();
     private int reactionCount;
+    /** Tipos de reação presentes (ícones ao lado do contador). */
+    private List<String> reactionTypes = new ArrayList<>();
     private boolean reactedByMe;
     private String myReactionType;
     private int commentCount;

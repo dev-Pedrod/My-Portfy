@@ -13,7 +13,12 @@ import {
   updateComment,
   uploadCommentImage,
 } from "../api/interactions";
-import type { CursorPage, PostComment, ReactionType } from "../types";
+import {
+  nextReactionTypes,
+  type CursorPage,
+  type PostComment,
+  type ReactionType,
+} from "../types";
 
 export type CommentSort = "recent" | "relevant";
 
@@ -127,6 +132,7 @@ export function useComments(postId: number, sort: CommentSort) {
         reactionCount: 0,
         reactedByMe: false,
         myReactionType: null,
+        reactionTypes: [],
         replies: [],
       };
       setData((data) => ({
@@ -194,6 +200,14 @@ export function useComments(postId: number, sort: CommentSort) {
             0,
             comment.reactionCount + (removing ? -1 : comment.myReactionType ? 0 : 1),
           ),
+          reactionTypes: nextReactionTypes(
+            comment.reactionTypes,
+            removing ? null : type,
+            Math.max(
+              0,
+              comment.reactionCount + (removing ? -1 : comment.myReactionType ? 0 : 1),
+            ),
+          ),
         }),
       }));
       return { previous: comment };
@@ -207,6 +221,7 @@ export function useComments(postId: number, sort: CommentSort) {
           reactedByMe: previous.reactedByMe,
           myReactionType: previous.myReactionType,
           reactionCount: previous.reactionCount,
+          reactionTypes: previous.reactionTypes,
         }),
       }));
     },

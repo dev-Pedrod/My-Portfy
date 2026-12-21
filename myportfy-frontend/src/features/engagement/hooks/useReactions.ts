@@ -9,7 +9,7 @@ import {
   reactToPost,
   unreactToPost,
 } from "../api/interactions";
-import type { ReactionType } from "../types";
+import { nextReactionTypes, type ReactionType } from "../types";
 
 function patchFeedPost(
   queryClient: ReturnType<typeof useQueryClient>,
@@ -40,6 +40,9 @@ export function useToggleReaction(post: Post) {
     post.myReactionType ?? (post.reactedByMe ? "LIKE" : null),
   );
   const [reactionCount, setReactionCount] = useState(post.reactionCount ?? 0);
+  const [reactionTypes, setReactionTypes] = useState<ReactionType[]>(
+    post.reactionTypes ?? [],
+  );
 
   useEffect(() => {
     setLike(Boolean(post.reactedByMe));
@@ -47,7 +50,10 @@ export function useToggleReaction(post: Post) {
       post.myReactionType ?? (post.reactedByMe ? "LIKE" : null),
     );
     setReactionCount(post.reactionCount ?? 0);
-  }, [post.reactedByMe, post.myReactionType, post.reactionCount]);
+    setReactionTypes(post.reactionTypes ?? []);
+    // reactionTypes é array novo a cada render do pai; comparar conteúdo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [post.reactedByMe, post.myReactionType, post.reactionCount, (post.reactionTypes ?? []).join(",")]);
 
   const mutation = useMutation({
     // A intenção (remover ou reagir) é capturada no clique: o
@@ -59,7 +65,7 @@ export function useToggleReaction(post: Post) {
         : reactToPost(post.id, input.type);
     },
     onMutate: async ({ type }) => {
-      const previous = { liked: isLiked, count: reactionCount, mine: myReaction };
+      const previous = { liked: isLiked, count: reactionCount, mine: myReaction, types: reactionTypes };
       const removing = previous.mine === type;
       const next = {
         reactedByMe: !removing,
@@ -69,16 +75,22 @@ export function useToggleReaction(post: Post) {
           previous.count + (removing ? -1 : previous.mine ? 0 : 1),
         ),
       };
+      const nextTypes = nextReactionTypes(
+        previous.types,
+        next.myReactionType,
+        next.reactionCount,
+      );
       setLike(next.reactedByMe);
       setMyReaction(next.myReactionType);
       setReactionCount(next.reactionCount);
+      setReactionTypes(nextTypes);
       let previousFeed: Array<[readonly unknown[], FeedPage<Post> | undefined]> = [];
       if (post.id !== undefined) {
         await queryClient.cancelQueries({ queryKey: ["feed"] });
         previousFeed = queryClient.getQueriesData<FeedPage<Post>>({
           queryKey: ["feed"],
         });
-        patchFeedPost(queryClient, post.id, next);
+        patchFeedPost(queryClient, post.id, { ...next, reactionTypes: nextTypes });
       }
       return { previous, previousFeed };
     },
@@ -87,6 +99,7 @@ export function useToggleReaction(post: Post) {
       setLike(context.previous.liked);
       setMyReaction(context.previous.mine);
       setReactionCount(context.previous.count);
+      setReactionTypes(context.previous.types);
       context.previousFeed.forEach(([key, data]) =>
         queryClient.setQueryData(key, data),
       );
@@ -95,11 +108,23 @@ export function useToggleReaction(post: Post) {
       setLike(result.reactedByMe);
       setMyReaction(result.reactedByMe ? result.type : null);
       setReactionCount(result.reactionCount);
+      setReactionTypes((types) =>
+        nextReactionTypes(
+          types,
+          result.reactedByMe ? result.type : null,
+          result.reactionCount,
+        ),
+      );
       if (post.id !== undefined) {
         patchFeedPost(queryClient, post.id, {
           reactedByMe: result.reactedByMe,
           myReactionType: result.reactedByMe ? result.type : null,
           reactionCount: result.reactionCount,
+          reactionTypes: nextReactionTypes(
+            reactionTypes,
+            result.reactedByMe ? result.type : null,
+            result.reactionCount,
+          ),
         });
         void queryClient.invalidateQueries({
           queryKey: queryKeys.reactors(post.id),
@@ -112,6 +137,7 @@ export function useToggleReaction(post: Post) {
     isLiked,
     myReaction,
     reactionCount,
+    reactionTypes,
     isPending: mutation.isPending,
     toggle: (type: ReactionType = "LIKE") =>
       mutation.mutateAsync({ type, removing: myReaction === type }),

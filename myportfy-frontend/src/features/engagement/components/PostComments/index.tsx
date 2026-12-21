@@ -11,6 +11,7 @@ import { getApiErrorMessage } from "../../../../shared/api/api-error";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
 import { imageSrcSet } from "../../../../shared/lib/image-variants";
 import { ReactionButton } from "../ReactionButton";
+import { timeDifference } from "../../../../shared/lib/time-difference";
 import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import { MentionTextarea } from "../../../../shared/mentions";
 import { LinkifiedText } from "../../../../shared/mentions/LinkifiedText";
@@ -231,6 +232,16 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
                   </ProfileLink>
                 </span>
               )}
+              {" • "}
+              <time
+                dateTime={comment.createdAt}
+                title={new Intl.DateTimeFormat("pt-BR", {
+                  dateStyle: "short",
+                  timeStyle: "short",
+                }).format(new Date(comment.createdAt))}
+              >
+                {timeDifference(comment.createdAt)}
+              </time>
               {comment.editedAt && !comment.deleted && <span> • editado</span>}
             </Styled.Author>
             {comment.content && (
@@ -260,6 +271,7 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
                 showCount
                 myReaction={comment.myReactionType}
                 reactionCount={comment.reactionCount}
+                reactionTypes={comment.reactionTypes}
                 ariaLabel="Reagir ao comentário"
                 onToggle={(type) =>
                   void toggleCommentReaction(comment, type)

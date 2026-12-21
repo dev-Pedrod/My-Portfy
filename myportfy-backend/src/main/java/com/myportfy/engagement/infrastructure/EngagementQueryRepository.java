@@ -33,7 +33,8 @@ public class EngagementQueryRepository {
                              String content, String imageUrl, UserGetDto author,
                              Instant createdAt, Instant editedAt, Instant deletedAt,
                              long replyCount, int reactionCount,
-                             String myReactionType, double score) {
+                             String myReactionType,
+                             List<String> reactionTypes, double score) {
     }
 
     public record ReactionRow(Long id, UserGetDto user, String type,
@@ -46,7 +47,9 @@ public class EngagementQueryRepository {
                     + " a.id, a.created_at, a.updated_at, a.disabled_at,"
                     + " a.username, a.full_name, a.profile_pictureurl, a.gender,"
                     + " (select count(*) from post_comments r where r.parent_id = c.id),"
-                    + " mr.type";
+                    + " mr.type,"
+                    + FeedQueryRepository.reactionTypesExpr(
+                            "comment_reactions", "comment_id", "c.id");
 
     private static final String COMMENT_JOINS =
             " left join _user a on a.id = c.author_id and a.disabled_at is null"
@@ -201,7 +204,8 @@ public class EngagementQueryRepository {
                 ((Number) row[18]).longValue(),
                 ((Number) row[9]).intValue(),
                 (String) row[19],
-                row[20] == null ? 0 : ((Number) row[20]).doubleValue());
+                FeedQueryRepository.parseReactionTypes((String) row[20]),
+                row[21] == null ? 0 : ((Number) row[21]).doubleValue());
     }
 
     private static UserGetDto author(Object[] row, int offset) {

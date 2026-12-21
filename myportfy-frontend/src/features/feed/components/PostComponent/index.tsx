@@ -11,6 +11,7 @@ import {
   PostComments,
   ReactionButton,
   ReactionIcon,
+  ReactionTypeIcons,
   useReactors,
   useToggleReaction,
   type ReactionType,
@@ -60,6 +61,7 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
   const {
     myReaction,
     reactionCount,
+    reactionTypes,
     isPending: reacting,
     toggle: toggleReactionMutation,
   } = useToggleReaction(props);
@@ -312,7 +314,7 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
                   aria-expanded={showReactors}
                   onClick={toggleReactors}
                 >
-                  {reactionCount}
+                  <ReactionTypeIcons types={reactionTypes} /> {reactionCount}
                 </Styled.CountButton>
               )}
               {showReactors && (

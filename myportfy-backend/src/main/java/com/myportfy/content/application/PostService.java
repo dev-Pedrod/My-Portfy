@@ -188,6 +188,7 @@ public class PostService {
         copy.setAuthor(dto.getAuthor());
         copy.setCategories(dto.getCategories());
         copy.setReactionCount(dto.getReactionCount());
+        copy.setReactionTypes(dto.getReactionTypes());
         copy.setCommentCount(dto.getCommentCount());
         return copy;
     }

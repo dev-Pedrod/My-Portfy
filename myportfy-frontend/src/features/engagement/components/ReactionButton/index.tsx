@@ -9,7 +9,7 @@ import {
 import { FaRegHeart } from "react-icons/fa";
 
 import { REACTION_OPTIONS, type ReactionType } from "../../types";
-import { ReactionIcon } from "../ReactionIcon";
+import { ReactionIcon, ReactionTypeIcons } from "../ReactionIcon";
 import * as Styled from "./styles";
 
 /** Reação do clique/toque direto: curtir (coração) é o padrão. */
@@ -23,6 +23,8 @@ type Props = {
   /** Ex.: "Reagir à publicação" ou "Reagir ao comentário". */
   ariaLabel: string;
   reactionCount?: number;
+  /** Tipos presentes, exibidos como ícones ao lado do contador. */
+  reactionTypes?: ReactionType[];
   /** Mostra o contador dentro do botão (comentários). No post o
    * contador é botão separado de "quem reagiu". */
   showCount?: boolean;
@@ -41,6 +43,7 @@ export const ReactionButton = ({
   myReaction,
   ariaLabel,
   reactionCount = 0,
+  reactionTypes,
   showCount = false,
   compact = false,
   disabled = false,
@@ -156,7 +159,12 @@ export const ReactionButton = ({
         ) : (
           <FaRegHeart aria-hidden="true" size={compact ? 15 : 19} />
         )}
-        {showCount && reactionCount > 0 ? ` ${reactionCount}` : ""}
+        {showCount && reactionCount > 0 && (
+          <>
+            {" "}
+            <ReactionTypeIcons types={reactionTypes} size={13} /> {reactionCount}
+          </>
+        )}
       </Styled.MainButton>
       {open && (
         <Styled.Tray role="menu" aria-label="Tipos de reação">
