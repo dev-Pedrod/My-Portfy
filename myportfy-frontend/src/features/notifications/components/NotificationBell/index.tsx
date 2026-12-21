@@ -120,7 +120,7 @@ export const NotificationBell = () => {
     }
     close();
     if (notification.type === "FOLLOW" && notification.actor?.username) {
-      navigate(`/${notification.actor.username}`);
+      navigate(`/u/${notification.actor.username}`);
       return;
     }
     navigate(`/post/${notification.postId}${notification.commentId ? `?comment=${notification.commentId}` : ""}`);

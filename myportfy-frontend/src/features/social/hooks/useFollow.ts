@@ -42,6 +42,9 @@ export function useToggleFollow(username: string, followedByMe: boolean) {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.publicPortfolio(username),
       });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.publicProfile(username),
+      });
     },
     onError: (_error, _next, context) => {
       if (context) setOverride(username, context.previous);

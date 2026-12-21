@@ -48,15 +48,18 @@ public class BlockMuteService {
     private final CurrentUserProvider currentUser;
     private final FollowRepository follows;
     private final BlockMuteRepository blockMutes;
+    private final UserActivityService activities;
     private final DistributedCache cache;
 
     public BlockMuteService(CurrentUserProvider currentUser,
                             FollowRepository follows,
                             BlockMuteRepository blockMutes,
+                            UserActivityService activities,
                             DistributedCache cache) {
         this.currentUser = currentUser;
         this.follows = follows;
         this.blockMutes = blockMutes;
+        this.activities = activities;
         this.cache = cache;
     }
 
@@ -98,6 +101,7 @@ public class BlockMuteService {
                     "CANNOT_BLOCK_SELF", "Você não pode bloquear a si mesmo.");
         }
         blockMutes.insertBlock(me, targetId, Instant.now());
+        activities.followsRemovedBothWays(me, targetId);
         evictUnread(me);
         evictUnread(targetId);
         return new BlockState(username, true);

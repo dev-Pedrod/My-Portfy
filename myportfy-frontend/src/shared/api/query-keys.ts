@@ -11,6 +11,8 @@ export const queryKeys = {
   myPortfolio: ["portfolio", "me"] as const,
   publicPortfolio: (username: string) =>
     ["portfolio", "public", username] as const,
+  publicProfile: (username: string) =>
+    ["public-profile", username.toLowerCase()] as const,
   currentUser: ["profile", "me"] as const,
   search: (q: string, type: string, page: number) =>
     ["search", q, type, page] as const,

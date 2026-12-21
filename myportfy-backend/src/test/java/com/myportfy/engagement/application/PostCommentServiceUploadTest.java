@@ -63,7 +63,8 @@ class PostCommentServiceUploadTest {
                 mock(EngagementQueryRepository.class),
                 mock(MentionResolver.class),
                 mock(ContentQuotaProperties.class),
-                mock(com.myportfy.identity.application.BlockMuteService.class));
+                mock(com.myportfy.identity.application.BlockMuteService.class),
+                mock(com.myportfy.identity.application.UserActivityService.class));
     }
 
     @Test

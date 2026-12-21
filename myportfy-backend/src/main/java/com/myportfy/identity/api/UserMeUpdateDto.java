@@ -33,4 +33,7 @@ public class UserMeUpdateDto {
     private Date birthDate;
 
     private Gender gender;
+
+    /** Preferência de exibição das interações; null = não altera. */
+    private Boolean showInteractions;
 }

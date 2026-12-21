@@ -309,6 +309,26 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void perfilPublicoDuasQueries() throws Exception {
+        budget("perfil-publico", 2,
+                get("/users/budgetauthor9/profile").cookie(viewer.cookie()));
+    }
+
+    @Test
+    void postsDoPerfilUmaQuery() throws Exception {
+        budget("perfil-posts", 1,
+                get("/users/budgetauthor9/posts").param("size", "20")
+                        .cookie(viewer.cookie()));
+    }
+
+    @Test
+    void interacoesDoPerfilUmaQuery() throws Exception {
+        budget("perfil-interacoes", 1,
+                get("/users/budgetauthor9/activity").param("size", "20")
+                        .cookie(viewer.cookie()));
+    }
+
+    @Test
     void editorDuasQueries() throws Exception {
         budget("editor", 2, get("/templates/me").cookie(viewer.cookie()));
     }

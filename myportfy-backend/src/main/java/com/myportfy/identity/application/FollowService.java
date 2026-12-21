@@ -37,17 +37,20 @@ public class FollowService {
     private final CurrentUserProvider currentUser;
     private final FollowRepository follows;
     private final BlockMuteService blockMutes;
+    private final UserActivityService activities;
     private final ApplicationEventPublisher events;
 
     public FollowService(ConfirmedUser confirmedUser,
                          CurrentUserProvider currentUser,
                          FollowRepository follows,
                          BlockMuteService blockMutes,
+                         UserActivityService activities,
                          ApplicationEventPublisher events) {
         this.confirmedUser = confirmedUser;
         this.currentUser = currentUser;
         this.follows = follows;
         this.blockMutes = blockMutes;
+        this.activities = activities;
         this.events = events;
     }
 
@@ -64,6 +67,7 @@ public class FollowService {
         blockMutes.requireInteractionAllowed(me.getId(), targetId);
         int inserted = follows.insert(me.getId(), targetId, Instant.now());
         if (inserted > 0) {
+            activities.followed(me.getId(), targetId);
             events.publishEvent(new UserFollowedEvent(me.getId(), targetId));
         }
         return new FollowState(username, true, follows.followerCount(targetId));
@@ -74,7 +78,9 @@ public class FollowService {
     public FollowState unfollow(String username) {
         User me = confirmedUser.require();
         long targetId = targetId(username);
-        follows.delete(me.getId(), targetId);
+        if (follows.delete(me.getId(), targetId) > 0) {
+            activities.unfollowed(me.getId(), targetId);
+        }
         return new FollowState(username, false, follows.followerCount(targetId));
     }
 

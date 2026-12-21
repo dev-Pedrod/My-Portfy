@@ -1,0 +1,270 @@
+import styled, { css } from "styled-components";
+import { Link } from "react-router-dom";
+
+/** Perfil público social: identidade clara menta/navy. */
+export const Page = styled.main`
+  ${({ theme }) => css`
+    max-width: 76rem;
+    margin: 0 auto;
+    padding: 2.4rem 1.6rem 6.4rem;
+    color: ${theme.colors.text};
+    font-family: ${theme.font.family.body};
+  `}
+`;
+
+export const Header = styled.section`
+  ${({ theme }) => css`
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    align-items: center;
+    padding: 2.4rem;
+    background: ${theme.colors.surface};
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 1.6rem;
+  `}
+`;
+
+export const Avatar = styled.img`
+  width: 10rem;
+  height: 10rem;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+`;
+
+export const Identity = styled.div`
+  ${({ theme }) => css`
+    flex: 1 1 24rem;
+    min-width: 0;
+
+    h1 {
+      font-family: ${theme.font.family.heading};
+      font-size: 2.6rem;
+      color: ${theme.colors.navy};
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+  `}
+`;
+
+export const Username = styled.p`
+  ${({ theme }) => css`
+    margin: 0.2rem 0 0;
+    color: ${theme.colors.mintDark};
+    font-weight: 700;
+  `}
+`;
+
+export const Headline = styled.p`
+  ${({ theme }) => css`
+    margin: 0.8rem 0 0;
+    color: ${theme.colors.textMuted};
+    overflow-wrap: anywhere;
+  `}
+`;
+
+export const Counters = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.6rem;
+  margin-top: 1.2rem;
+`;
+
+export const Counter = styled.button`
+  ${({ theme }) => css`
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.4rem 0.2rem;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-family: ${theme.font.family.body};
+    font-size: 1.4rem;
+    color: ${theme.colors.textMuted};
+
+    strong {
+      font-family: ${theme.font.family.heading};
+      font-size: 1.6rem;
+      color: ${theme.colors.navy};
+    }
+
+    &:hover,
+    &:focus-visible {
+      color: ${theme.colors.mintDark};
+      text-decoration: underline;
+    }
+  `}
+`;
+
+export const Actions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+`;
+
+export const PortfolioLink = styled(Link)`
+  ${({ theme }) => css`
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 4rem;
+    padding: 0.8rem 1.8rem;
+    border-radius: 999px;
+    background: ${theme.colors.mintStrong};
+    color: ${theme.colors.navy};
+    font-family: ${theme.font.family.heading};
+    font-weight: 700;
+    font-size: 1.5rem;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      background: ${theme.colors.mint};
+      text-decoration: underline;
+    }
+  `}
+`;
+
+export const GhostLink = styled(Link)`
+  ${({ theme }) => css`
+    display: inline-flex;
+    align-items: center;
+    min-height: 4rem;
+    padding: 0.8rem 1.6rem;
+    border-radius: 999px;
+    border: 0.1rem solid ${theme.colors.border};
+    background: ${theme.colors.surface};
+    color: ${theme.colors.navy};
+    font-weight: 700;
+    font-size: 1.4rem;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      background: ${theme.colors.mintSoft};
+    }
+  `}
+`;
+
+export const Tabs = styled.div`
+  ${({ theme }) => css`
+    display: flex;
+    gap: 0.8rem;
+    margin: 2.4rem 0 1.6rem;
+    border-bottom: 0.1rem solid ${theme.colors.border};
+  `}
+`;
+
+export const Tab = styled.button<{ $active: boolean }>`
+  ${({ theme, $active }) => css`
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: 1rem 1.6rem;
+    font-family: ${theme.font.family.heading};
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: ${$active ? theme.colors.mintDark : theme.colors.textMuted};
+    border-bottom: 0.3rem solid
+      ${$active ? theme.colors.mintStrong : "transparent"};
+    margin-bottom: -0.1rem;
+
+    &:hover,
+    &:focus-visible {
+      color: ${theme.colors.mintDark};
+    }
+  `}
+`;
+
+export const PostList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+`;
+
+export const Message = styled.p`
+  ${({ theme }) => css`
+    color: ${theme.colors.textMuted};
+    font-size: 1.5rem;
+    text-align: center;
+    padding: 3.2rem 1.6rem;
+  `}
+`;
+
+export const LoadMore = styled.button`
+  ${({ theme }) => css`
+    align-self: center;
+    min-height: 4rem;
+    padding: 0.8rem 2rem;
+    border-radius: 999px;
+    border: 0.1rem solid ${theme.colors.border};
+    background: ${theme.colors.surface};
+    color: ${theme.colors.navy};
+    font-weight: 700;
+    font-size: 1.4rem;
+    cursor: pointer;
+
+    &:hover:not(:disabled),
+    &:focus-visible:not(:disabled) {
+      background: ${theme.colors.mintSoft};
+    }
+
+    &:disabled {
+      color: ${theme.colors.disabledText};
+      cursor: wait;
+    }
+  `}
+`;
+
+export const ActivityList = styled.ul`
+  ${({ theme }) => css`
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: ${theme.colors.surface};
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 1.6rem;
+    overflow: hidden;
+  `}
+`;
+
+export const ActivityItem = styled.li`
+  ${({ theme }) => css`
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    padding: 1.4rem 1.8rem;
+    font-size: 1.5rem;
+
+    & + & {
+      border-top: 0.1rem solid ${theme.colors.border};
+    }
+
+    svg {
+      flex: none;
+      color: ${theme.colors.mintDark};
+      font-size: 1.8rem;
+    }
+
+    a {
+      color: ${theme.colors.mintDark};
+      font-weight: 700;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+
+    a:hover,
+    a:focus-visible {
+      text-decoration: underline;
+    }
+
+    small {
+      display: block;
+      color: ${theme.colors.textMuted};
+      font-size: 1.3rem;
+    }
+  `}
+`;

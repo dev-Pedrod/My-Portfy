@@ -181,7 +181,7 @@ export const FeedPage = () => {
       <Styled.Main>
         <Styled.Layout>
           <Styled.ProfileCard aria-label={user ? "Seu perfil" : "Visitante"}>
-            <ProfileLink username={user?.username} ariaLabel={user ? "Ver meu portfólio" : undefined}>
+            <ProfileLink username={user?.username} ariaLabel={user ? "Ver meu perfil" : undefined}>
               <Styled.ProfileAvatar src={resolveAvatarUrl(user)} alt="" />
             </ProfileLink>
             <Styled.ProfileName>

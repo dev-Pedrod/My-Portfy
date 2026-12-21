@@ -296,6 +296,9 @@ public class UserService implements org.springframework.security.core.userdetail
         if (object.getGender() != null) {
             user.setGender(object.getGender());
         }
+        if (object.getShowInteractions() != null) {
+            user.setShowInteractions(object.getShowInteractions());
+        }
         user.setUpdatedAt(now());
         log.info("Updating own profile, id: {}", user.getId());
         User saved = userRepository.saveAndFlush(user);

@@ -13,7 +13,7 @@ const normalize = (value: string) =>
 
 /**
  * #Categoria conhecida vira link de filtro do feed; @usuario vira
- * link do portfólio. Hashtag desconhecida continua texto puro.
+ * link do perfil público. Hashtag desconhecida continua texto puro.
  */
 export function linkifyHtml(
   html: string,
@@ -41,7 +41,7 @@ export function linkifyHtml(
       if (hashtag && known.has(normalize(hashtag))) {
         href = `/feed?category=${encodeURIComponent(known.get(normalize(hashtag))!)}`;
       } else if (mention && !mention.endsWith(".") && !mention.endsWith("-")) {
-        href = `/${mention}`;
+        href = `/u/${mention}`;
       }
       if (!href) continue;
       fragment.append(text.slice(last, match.index));
@@ -70,7 +70,7 @@ export function LinkifiedText({ value }: { value: string }) {
         part.startsWith("@") &&
         !part.endsWith(".") &&
         !part.endsWith("-") ? (
-          <TagLink key={index} to={`/${part.slice(1)}`}>
+          <TagLink key={index} to={`/u/${part.slice(1)}`}>
             {part}
           </TagLink>
         ) : (

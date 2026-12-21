@@ -1,0 +1,158 @@
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { renderWithProviders, seedAuth } from "../../../../test/render";
+import type { AuthState } from "../../../auth/store";
+import {
+  getProfileActivity,
+  getProfilePosts,
+  getUserProfile,
+} from "../../api/profile";
+import type { UserProfile } from "../../types";
+import { PublicProfilePage } from ".";
+
+vi.mock("../../api/profile", () => ({
+  getUserProfile: vi.fn(),
+  getProfilePosts: vi.fn(),
+  getProfileActivity: vi.fn(),
+}));
+
+const authValue: AuthState = {
+  user: { id: 1, username: "visitante" } as AuthState["user"],
+  authenticated: true,
+  loading: false,
+  login: vi.fn(async () => undefined),
+  logout: vi.fn(async () => undefined),
+  setUser: vi.fn(),
+  restore: vi.fn(),
+};
+
+const profile: UserProfile = {
+  id: 2,
+  username: "ana",
+  fullName: "Ana Souza",
+  headline: "Desenvolvedora front-end",
+  followerCount: 3,
+  followingCount: 2,
+  postCount: 1,
+  followedByMe: false,
+  mutedByMe: false,
+  blockedByMe: false,
+  postsVisible: true,
+  showInteractions: true,
+  isMe: false,
+  portfolioSlug: "ana",
+  recentPosts: [
+    {
+      id: 10,
+      title: "Post da Ana",
+      content: "Conteúdo",
+      description: "",
+      author: { id: 2, username: "ana", fullName: "Ana Souza", email: "" },
+      reactionCount: 0,
+      commentCount: 0,
+      categories: [],
+    },
+  ],
+  hasMorePosts: false,
+};
+
+function renderPage() {
+  return renderWithProviders(
+    <>
+      {seedAuth(authValue)}
+      <Routes>
+        <Route path="/u/:username" element={<PublicProfilePage />} />
+      </Routes>
+    </>,
+    "/u/ana",
+  );
+}
+
+describe("PublicProfilePage", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("mostra cabeçalho, contadores, Ver portfólio e posts recentes", async () => {
+    vi.mocked(getUserProfile).mockResolvedValue(profile);
+    renderPage();
+
+    expect(
+      await screen.findByRole("heading", { name: "Ana Souza" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("@ana").length).toBeGreaterThan(0);
+    expect(screen.getByText("Desenvolvedora front-end")).toBeInTheDocument();
+    expect(screen.getByText("seguidores")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver portfólio" })).toHaveAttribute(
+      "href",
+      "/ana",
+    );
+    expect(screen.getByText("Post da Ana")).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: /seguir ana souza/i }).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("aba Interações lista atividade pública", async () => {
+    vi.mocked(getUserProfile).mockResolvedValue(profile);
+    vi.mocked(getProfileActivity).mockResolvedValue({
+      items: [
+        {
+          id: 1,
+          type: "FOLLOW",
+          createdAt: new Date().toISOString(),
+          targetUsername: "bruno",
+          targetFullName: "Bruno Lima",
+        },
+        {
+          id: 2,
+          type: "REACTION",
+          createdAt: new Date().toISOString(),
+          postId: 10,
+          postTitle: "Post da Ana",
+        },
+      ],
+      nextCursor: null,
+    });
+    renderPage();
+
+    await screen.findByRole("heading", { name: "Ana Souza" });
+    await userEvent.click(screen.getByRole("tab", { name: "Interações" }));
+
+    expect(await screen.findByText(/começou a seguir/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Bruno Lima" })).toHaveAttribute(
+      "href",
+      "/u/bruno",
+    );
+    expect(screen.getByText(/reagiu a/i)).toBeInTheDocument();
+  });
+
+  it("interações desligadas escondem a aba de terceiros", async () => {
+    vi.mocked(getUserProfile).mockResolvedValue({
+      ...profile,
+      showInteractions: false,
+    });
+    renderPage();
+
+    await screen.findByRole("heading", { name: "Ana Souza" });
+    expect(
+      screen.queryByRole("tab", { name: "Interações" }),
+    ).not.toBeInTheDocument();
+    expect(getProfilePosts).not.toHaveBeenCalled();
+  });
+
+  it("bloqueado vê cabeçalho e portfólio, sem posts", async () => {
+    vi.mocked(getUserProfile).mockResolvedValue({
+      ...profile,
+      postsVisible: false,
+      recentPosts: [],
+    });
+    renderPage();
+
+    await screen.findByRole("heading", { name: "Ana Souza" });
+    expect(screen.getByRole("link", { name: "Ver portfólio" })).toBeInTheDocument();
+    expect(screen.queryByText("Post da Ana")).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Posts" })).not.toBeInTheDocument();
+  });
+});
