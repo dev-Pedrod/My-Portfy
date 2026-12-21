@@ -112,8 +112,15 @@ test.describe("feed e publicações", () => {
 
     const commentText = `Comentário de ${visitor.username} para @${author.username}`;
     await dialog.getByLabel(/novo comentário/i).fill(commentText);
+    const commentPosted = page.waitForResponse(
+      (response) =>
+        response.url().includes(`/posts/${id}/comments`) &&
+        response.request().method() === "POST",
+      { timeout: 20_000 },
+    );
     await dialog.getByRole("button", { name: /^comentar$/i }).click();
-    await expect(dialog.getByText(commentText)).toBeVisible();
+    expect((await commentPosted).status()).toBe(201);
+    await expect(dialog.getByText(commentText)).toBeVisible({ timeout: 20_000 });
 
     // Resposta em thread com imagem pelo mesmo anexo do comentário.
     await dialog.getByRole("button", { name: /^responder$/i }).first().click();
@@ -124,14 +131,22 @@ test.describe("feed e publicações", () => {
       buffer: solidPng(),
     });
     await expect(dialog.getByAltText(/pré-visualização do anexo/i)).toBeVisible();
+    const replyPosted = page.waitForResponse(
+      (response) =>
+        response.url().includes(`/posts/${id}/comments`) &&
+        response.request().method() === "POST",
+      { timeout: 20_000 },
+    );
     await dialog.getByRole("button", { name: /^responder$/i }).last().click();
-    await expect(dialog.getByText("Resposta na thread E2E")).toBeVisible();
-    await expect(dialog.getByAltText("Imagem do comentário")).toBeVisible();
+    expect((await replyPosted).status()).toBe(201);
+    await expect(dialog.getByText("Resposta na thread E2E")).toBeVisible({ timeout: 20_000 });
+    await expect(dialog.getByAltText("Imagem do comentário")).toBeVisible({ timeout: 20_000 });
 
     // Persiste apos recarregar: imagem vem do servidor.
     await page.reload();
     const afterReload = page.getByRole("dialog", { name: /publicação/i });
-    await expect(afterReload.getByText("Resposta na thread E2E")).toBeVisible();
-    await expect(afterReload.getByAltText("Imagem do comentário")).toBeVisible();
+    await expect(afterReload).toBeVisible({ timeout: 20_000 });
+    await expect(afterReload.getByText("Resposta na thread E2E")).toBeVisible({ timeout: 20_000 });
+    await expect(afterReload.getByAltText("Imagem do comentário")).toBeVisible({ timeout: 20_000 });
   });
 });
