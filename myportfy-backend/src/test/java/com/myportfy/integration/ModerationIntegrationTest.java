@@ -345,7 +345,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(put("/posts/" + postId + "/reactions/me")
                         .cookie(reporter.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"HEART\"}"))
+                        .content("{\"type\":\"LIKE\"}"))
                 .andExpect(status().isNotFound());
         mockMvc.perform(delete("/posts/" + postId + "/reactions/me")
                         .cookie(reporter.cookie()))
