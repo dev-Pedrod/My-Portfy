@@ -170,7 +170,11 @@ public class PostService {
 
     private static boolean parseSort(String sort) {
         if (sort == null || sort.isBlank()
-                || sort.equalsIgnoreCase("recent")) {
+                || sort.equalsIgnoreCase("recent")
+                // Legado do Pageable do Spring que clientes antigos
+                // ainda mandam: equivale a mais recentes.
+                || sort.equalsIgnoreCase("createdAt,desc")
+                || sort.equalsIgnoreCase("createdAt")) {
             return false;
         }
         if (sort.equalsIgnoreCase("relevant")) {
