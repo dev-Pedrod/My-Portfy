@@ -38,7 +38,11 @@ public class ModerationRepository {
                                 + " || case when imageurl is null then ''"
                                 + " else E'\\n' || imageurl end,"
                                 + " reaction_count + comment_count"
-                                + " from _post where id = :id")
+                                // Oculto = inexistente para denúncia
+                                // (404 igual ao id que não existe):
+                                // sem oráculo de existência/moderação.
+                                + " from _post where id = :id"
+                                + " and hidden_at is null")
                 .setParameter("id", postId)
                 .getResultList();
         return rows.isEmpty() ? Optional.empty() : Optional.of(new Target(
@@ -50,13 +54,16 @@ public class ModerationRepository {
     public Optional<Target> commentTarget(long commentId) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery(
-                        "select author_id,"
-                                + " coalesce(content, '')"
-                                + " || case when image_url is null then ''"
-                                + " else E'\\n' || image_url end,"
-                                + " reaction_count"
-                                + " from post_comments"
-                                + " where id = :id and deleted_at is null")
+                        "select c.author_id,"
+                                + " coalesce(c.content, '')"
+                                + " || case when c.image_url is null then ''"
+                                + " else E'\\n' || c.image_url end,"
+                                + " c.reaction_count"
+                                + " from post_comments c"
+                                + " join _post p on p.id = c.post_id"
+                                + " where c.id = :id and c.deleted_at is null"
+                                + " and c.hidden_at is null"
+                                + " and p.hidden_at is null")
                 .setParameter("id", commentId)
                 .getResultList();
         return rows.isEmpty() ? Optional.empty() : Optional.of(new Target(
@@ -94,6 +101,24 @@ public class ModerationRepository {
                 .setParameter("target", targetId)
                 .getSingleResult();
         return count.intValue() > 0;
+    }
+
+    /** Id da denúncia aberta deste denunciante para o alvo, se houver. */
+    public Optional<Long> openReportId(long reporterId, String targetType,
+                                       long targetId) {
+        @SuppressWarnings("unchecked")
+        List<Object> rows = em.createNativeQuery(
+                        "select id from content_report"
+                                + " where reporter_id = :reporter"
+                                + " and target_type = :type"
+                                + " and target_id = :target"
+                                + " and status = 'OPEN'")
+                .setParameter("reporter", reporterId)
+                .setParameter("type", targetType)
+                .setParameter("target", targetId)
+                .getResultList();
+        return rows.isEmpty() ? Optional.empty()
+                : Optional.of(((Number) rows.get(0)).longValue());
     }
 
     public long insertCase(String targetType, long targetId, long authorId,

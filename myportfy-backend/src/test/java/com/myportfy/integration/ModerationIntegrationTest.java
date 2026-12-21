@@ -103,10 +103,13 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void denunciarValidoDuplicadoProprioEInvalido() throws Exception {
-        reportOk(reporter, "POST", postId, "SPAM");
-        // Duplicada aberta: 409.
-        assertThat(report(reporter, "POST", postId, "SPAM")
-                .getResponse().getStatus()).isEqualTo(409);
+        long firstReport = reportOk(reporter, "POST", postId, "SPAM");
+        // Duplicada aberta: idempotente, mesmo recibo (sem oráculo).
+        MvcResult duplicate = report(reporter, "POST", postId, "SPAM");
+        assertThat(duplicate.getResponse().getStatus()).isEqualTo(201);
+        assertThat(json.readTree(duplicate.getResponse()
+                .getContentAsString()).get("id").asLong())
+                .isEqualTo(firstReport);
         // Próprio conteúdo: 422.
         assertThat(report(author, "POST", postId, "SPAM")
                 .getResponse().getStatus()).isEqualTo(422);
@@ -654,5 +657,34 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isNoContent());
         moderationService.runMaintenance(Instant.now());
         assertThat(queue().get("items").size()).isZero();
+    }
+
+    /** #305: autor não edita oculto; denunciar oculto é 404 genérico. */
+    @Test
+    void autorNaoEditaPostOcultoEDenunciaNaoVazaExistencia()
+            throws Exception {
+        reportOk(reporter, "POST", postId, "VIOLENCE");
+        hideOnlyCase();
+        entityManager.flush();
+        entityManager.clear();
+
+        // Edição do autor bloqueada enquanto oculto (409).
+        mockMvc.perform(put("/posts/" + postId).cookie(author.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Editado oculto\","
+                                + "\"content\":\"novo conteudo\"}"))
+                .andExpect(status().isConflict());
+        // Conteúdo original intacto para o autor.
+        mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title")
+                        .value("Post denunciavel moderacao"));
+        // Denunciar post oculto: mesmo 404 de id inexistente.
+        LoginResult third = registerConfirmAndLogin(
+                "modthird", "modthird@example.com");
+        assertThat(report(third, "POST", postId, "SPAM")
+                .getResponse().getStatus()).isEqualTo(404);
+        assertThat(report(third, "POST", 999999L, "SPAM")
+                .getResponse().getStatus()).isEqualTo(404);
     }
 }
