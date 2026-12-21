@@ -30,15 +30,33 @@ public class BlockMuteRepository {
     /** Silencia (ou renova a duração); idempotente por PK. */
     public void upsertMute(long muterId, long mutedId, Instant now,
                            Instant expiresAt) {
-        em.createNativeQuery(
+        // UPDATE-then-INSERT em vez de ON CONFLICT DO UPDATE: mesmo
+        // comportamento no Postgres e no H2 dos testes. O segundo
+        // UPDATE cobre a corrida de dois PUTs simultâneos.
+        if (updateMute(muterId, mutedId, expiresAt) > 0) {
+            return;
+        }
+        int inserted = em.createNativeQuery(
                         "insert into user_mute"
                                 + " (muter_id, muted_id, created_at, expires_at)"
                                 + " values (:muter, :muted, :now, :expiresAt)"
-                                + " on conflict (muter_id, muted_id) do update"
-                                + " set expires_at = excluded.expires_at")
+                                + " on conflict do nothing")
                 .setParameter("muter", muterId)
                 .setParameter("muted", mutedId)
                 .setParameter("now", now)
+                .setParameter("expiresAt", expiresAt)
+                .executeUpdate();
+        if (inserted == 0) {
+            updateMute(muterId, mutedId, expiresAt);
+        }
+    }
+
+    private int updateMute(long muterId, long mutedId, Instant expiresAt) {
+        return em.createNativeQuery(
+                        "update user_mute set expires_at = :expiresAt"
+                                + " where muter_id = :muter and muted_id = :muted")
+                .setParameter("muter", muterId)
+                .setParameter("muted", mutedId)
                 .setParameter("expiresAt", expiresAt)
                 .executeUpdate();
     }

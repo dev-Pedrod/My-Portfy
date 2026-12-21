@@ -102,8 +102,12 @@ public class ImageStorageService {
             Optional<ImageStorageProvider> owner = providers.stream()
                     .filter(provider -> provider.owns(urlOrKey))
                     .findFirst();
+            // URL externa/preset que nenhum provedor reconhece nunca é
+            // apagada; só chave legada sem URL cai no provedor ativo.
+            boolean externalUrl = urlOrKey.startsWith("http://")
+                    || urlOrKey.startsWith("https://");
             Optional<ImageStorageProvider> target = owner.isPresent()
-                    ? owner : activeProvider();
+                    ? owner : (externalUrl ? Optional.empty() : activeProvider());
             if (target.isEmpty()) {
                 log.warn("Nenhum provedor de imagens configurado; "
                         + "imagem não removida: {}", urlOrKey);

@@ -114,7 +114,7 @@ pós-feature, antes de commit/push):
 | Endpoint novo, integração externa, polling/tempo real | `network-performance` + `information-security` |
 | Auth, upload, dado de outro usuário, operação cara | `information-security` |
 | Coletar, exibir, compartilhar ou reter dado pessoal | `privacy-lgpd` |
-| Feature/mudança de UI ou jornada, bug de tela/fluxo | `playwright-e2e` |
+| Feature/mudança de UI ou jornada, bug de tela/fluxo | `visual-identity` + `playwright-e2e` |
 | Revisão adversarial somente leitura de diff/PR | `adversarial-review` |
 | Provedor externo novo, rodar testes, screenshots, deploy | `add-provider`, `run-tests`, `screenshots`, `deploy` |
 

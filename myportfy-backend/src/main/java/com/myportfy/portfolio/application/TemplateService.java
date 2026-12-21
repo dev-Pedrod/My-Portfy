@@ -1,6 +1,7 @@
 package com.myportfy.portfolio.application;
 
 import com.myportfy.identity.api.CurrentUserProvider;
+import com.myportfy.media.application.ImageCleanupService;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.media.application.ImageUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -54,17 +55,19 @@ public class TemplateService {
     private final CurrentUserProvider currentUser;
     private final DistributedCache cache;
     private final ImageStorageService imageStorageService;
+    private final ImageCleanupService imageCleanup;
     private final PostRepository postRepository;
     private final PortfolioQueryRepository queries;
     private final ContentQuotaProperties quotas;
     private final com.myportfy.identity.infrastructure.FollowRepository follows;
 
-    public TemplateService(TemplateRepository templateRepository, UserService userService, UserRepository userRepository, CurrentUserProvider currentUser, DistributedCache cache, ImageStorageService imageStorageService, PostRepository postRepository, PortfolioQueryRepository queries, ContentQuotaProperties quotas, com.myportfy.identity.infrastructure.FollowRepository follows) {
+    public TemplateService(TemplateRepository templateRepository, UserService userService, UserRepository userRepository, CurrentUserProvider currentUser, DistributedCache cache, ImageStorageService imageStorageService, ImageCleanupService imageCleanup, PostRepository postRepository, PortfolioQueryRepository queries, ContentQuotaProperties quotas, com.myportfy.identity.infrastructure.FollowRepository follows) {
         this.follows = follows;
         this.queries = queries;
         this.quotas = quotas;
         this.postRepository = postRepository;
         this.imageStorageService = imageStorageService;
+        this.imageCleanup = imageCleanup;
         this.cache = cache;
         this.currentUser = currentUser;
         this.templateRepository = templateRepository;
@@ -128,9 +131,14 @@ public class TemplateService {
         long chars = portfolioChars(portfolio);
         if (chars > quotas.portfolioMaxChars()) throw new ContentQuotaExceededException("Portfólio excede o tamanho máximo permitido.");
         Template template = getOrCreateTemplate(currentUser());
+        java.util.Set<String> previousImages = portfolioImageUrls(template);
         applyContent(template, portfolio);
         template.setUpdatedAt(now());
-        PortfolioDto saved = toDto(templateRepository.save(template));
+        PortfolioDto saved = toDto(templateRepository.saveAndFlush(template));
+        // Foto/logo/imagem de item que saiu do portfólio sai do
+        // provedor depois do commit, se ninguém mais referenciar.
+        previousImages.removeAll(portfolioImageUrls(template));
+        imageCleanup.deleteIfUnreferenced(previousImages);
         cache.evict(publicKey(saved.getUsername()), publicKey(saved.getUsername()) + ":missing");
         return saved;
     }
@@ -288,6 +296,18 @@ public class TemplateService {
                     log.info("Creating default portfolio for user {}", owner.getUsername());
                     return templateRepository.save(template);
                 });
+    }
+
+    private java.util.Set<String> portfolioImageUrls(Template template) {
+        java.util.Set<String> urls = new java.util.HashSet<>();
+        if (template.getPhotoUrl() != null) urls.add(template.getPhotoUrl());
+        if (template.getLogoImageUrl() != null) urls.add(template.getLogoImageUrl());
+        for (PortfolioSection section : template.getSections()) {
+            for (PortfolioItem item : section.getItems()) {
+                if (item.getImageUrl() != null) urls.add(item.getImageUrl());
+            }
+        }
+        return urls;
     }
 
     private void applyContent(Template template, PortfolioDto dto) {
@@ -584,7 +604,7 @@ public class TemplateService {
                 template.getPhotoSize(),
                 template.getPhotoShape(),
                 template.getPhotoRotation(),
-                null, null, null,
+                null, null, null, null, null,
                 sections);
     }
 }

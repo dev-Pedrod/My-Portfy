@@ -48,14 +48,14 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
         ana = registerConfirmAndLogin("muteana", "muteana@example.com");
         bruno = registerConfirmAndLogin("mutebruno", "mutebruno@example.com");
         carla = registerConfirmAndLogin("mutecarla", "mutecarla@example.com");
-        anaPost = post("muteana", "Post da Ana mute");
-        brunoPost = post("mutebruno", "Post do Bruno mute");
-        post("mutecarla", "Post da Carla mute");
+        anaPost = createPost("muteana", "Post da Ana mute");
+        brunoPost = createPost("mutebruno", "Post do Bruno mute");
+        createPost("mutecarla", "Post da Carla mute");
         comment(brunoPost, "mutebruno", "Comentário do Bruno");
         comment(anaPost, "mutebruno", "Bruno na thread da Ana");
     }
 
-    private Post post(String username, String title) {
+    private Post createPost(String username, String title) {
         User author = userRepository.findByUsernameIgnoreCase(username);
         Post post = new Post();
         post.setTitle(title);

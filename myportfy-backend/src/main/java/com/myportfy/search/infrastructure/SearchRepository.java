@@ -171,7 +171,8 @@ public class SearchRepository {
                 + "        or exists (select i from s.items i"
                 + "                   where lower(i.title) like :contains escape '\\'"
                 + "                      or lower(i.subtitle) like :contains escape '\\'"
-                + "                      or lower(i.description) like :contains escape '\\')))";
+                + "                      or lower(i.description) like :contains escape '\\'))))"
+                + visibleJpql("owner.id");
         @SuppressWarnings("unchecked")
         List<Object[]> rows = bind(em.createQuery(
                 "select t.id, owner.username, t.displayName, t.headline, t.bio, t.photoUrl" + where

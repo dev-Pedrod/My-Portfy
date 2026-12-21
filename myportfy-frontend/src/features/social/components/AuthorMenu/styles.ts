@@ -195,9 +195,9 @@ export const ConfirmButton = styled.button`
     min-height: 4.4rem;
     padding: 0 1.8rem;
     border-radius: 999px;
-    border: 0.15rem solid ${theme.colors.navy};
-    background: ${theme.colors.navy};
-    color: ${theme.colors.mint};
+    border: 0.15rem solid ${theme.colors.mintStrong};
+    background: ${theme.colors.mintStrong};
+    color: ${theme.colors.navy};
     font-family: ${theme.font.family.heading};
     font-size: 1.4rem;
     font-weight: ${theme.font.weight.semibold};
@@ -205,9 +205,9 @@ export const ConfirmButton = styled.button`
 
     &:hover:not(:disabled),
     &:focus-visible:not(:disabled) {
-      background: ${theme.colors.mintStrong};
-      border-color: ${theme.colors.mintStrong};
-      color: #ffffff;
+      background: ${theme.colors.mint};
+      border-color: ${theme.colors.mint};
+      color: ${theme.colors.navy};
     }
 
     &:disabled {
