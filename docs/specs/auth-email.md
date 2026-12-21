@@ -25,7 +25,10 @@
   todas as sessões do usuário e incrementa `token_version`: access
   JWT já emitido (claim `tv` antiga) deixa de autenticar na hora,
   sem esperar os 15 min. Refresh tem teto absoluto da família
-  (90 dias).
+  (90 dias). Excluir a conta (`DELETE /users/{id}`) faz o mesmo na
+  mesma transação (incrementa `token_version`, revoga os refresh —
+  que não voltam nem após reativação — e invalida o cache público
+  do autor/portfólio).
 - Cadastro retorna `emailConfirmationSent`: `true` só se o envio não
   falhou **e** o provedor entrega a qualquer destinatário. Falha de
   e-mail nunca derruba o cadastro nem é prometida na UI.

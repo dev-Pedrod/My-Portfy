@@ -204,8 +204,17 @@ public class UserService implements org.springframework.security.core.userdetail
         postRepository.deleteAll(user.getPosts());
         user.getPosts().clear();
         user.setDisabledAt(now());
+        user.setTokenVersion(user.getTokenVersion() + 1);
         log.info("Deactivating user, id: {}", id);
         userRepository.saveAndFlush(user);
+        // Exclusao derruba as sessoes: refresh revogado nao volta nem
+        // apos reativacao, e o access JWT anterior (claim tv antiga)
+        // deixa de autenticar na hora, sem esperar a expiracao.
+        refreshTokens.revokeAllForUser(user.getId());
+        tokenVersions.bump(user.getId(), user.getTokenVersion());
+        // Sem invalidar, o portfolio publico e o feed continuariam
+        // servindo o autor do cache ate o TTL expirar.
+        evictAuthor(user);
     }
 
     @Transactional(readOnly = true)
