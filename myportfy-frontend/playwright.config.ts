@@ -24,7 +24,14 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   reporter: process.env.CI
-    ? [["list"], ["html", { open: "never" }], ["junit", { outputFile: "test-results/junit.xml" }]]
+    ? [
+        ["list"],
+        // Annotations no check do GitHub: a falha aparece na página
+        // do job sem precisar baixar artefato nem abrir o log inteiro.
+        ["github"],
+        ["html", { open: "never" }],
+        ["junit", { outputFile: "test-results/junit.xml" }],
+      ]
     : [["list"], ["html", { open: "never" }]],
   use: {
     baseURL,
