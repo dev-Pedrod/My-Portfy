@@ -2,6 +2,8 @@ package com.myportfy.shared.infrastructure.cache;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 
@@ -15,6 +17,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 class DistributedCacheTest {
@@ -69,5 +73,28 @@ class DistributedCacheTest {
         assertEquals("loaded", cache.getOrLoad("k", Duration.ofMinutes(1), String.class,
                 () -> "loaded"));
         assertEquals(1, cache.errors());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void invalidacao_por_prefixo_usa_scan_em_lotes_sem_keys() {
+        StringRedisTemplate redis = mock(StringRedisTemplate.class);
+        Cursor<String> cursor = mock(Cursor.class);
+        var keys = java.util.stream.IntStream.range(0, 250)
+                .mapToObj(i -> "content:feed:public:" + i)
+                .toList();
+        var iterator = keys.iterator();
+        when(cursor.hasNext()).thenAnswer(invocation -> iterator.hasNext());
+        when(cursor.next()).thenAnswer(invocation -> iterator.next());
+        when(redis.scan(any(ScanOptions.class))).thenReturn(cursor);
+
+        new DistributedCache(redis, mapper).evictByPrefix("content:feed:public:");
+
+        verify(redis, never()).keys(anyString());
+        var captor = org.mockito.ArgumentCaptor.forClass(java.util.Collection.class);
+        verify(redis, times(3)).delete(captor.capture());
+        assertEquals(java.util.List.of(100, 100, 50),
+                captor.getAllValues().stream().map(java.util.Collection::size).toList());
+        verify(cursor).close();
     }
 }

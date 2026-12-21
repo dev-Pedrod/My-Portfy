@@ -7,6 +7,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceClientConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -240,15 +242,30 @@ public class DistributedCache {
         }
     }
 
-    /** Invalida por prefixo (ex.: todas as páginas do feed público). */
+    /**
+     * Invalida por prefixo (ex.: todas as páginas do feed público) com
+     * SCAN incremental: KEYS bloqueia o Redis e materializa todas as
+     * chaves de uma vez; aqui o cursor anda em lotes e apaga em lotes,
+     * memória O(lote) mesmo com muitas páginas em cache.
+     */
     public void evictByPrefix(String prefix) {
         if (redis == null) {
             return;
         }
-        try {
-            var keys = redis.keys(prefix + "*");
-            if (keys != null && !keys.isEmpty()) {
-                redis.delete(keys);
+        try (Cursor<String> cursor = redis.scan(ScanOptions.scanOptions()
+                .match(prefix + "*")
+                .count(100)
+                .build())) {
+            var batch = new java.util.ArrayList<String>(100);
+            while (cursor.hasNext()) {
+                batch.add(cursor.next());
+                if (batch.size() == 100) {
+                    redis.delete(java.util.List.copyOf(batch));
+                    batch.clear();
+                }
+            }
+            if (!batch.isEmpty()) {
+                redis.delete(java.util.List.copyOf(batch));
             }
         } catch (Exception e) {
             onError("invalidação por prefixo", prefix, e);
