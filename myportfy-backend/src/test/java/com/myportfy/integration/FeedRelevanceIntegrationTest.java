@@ -75,6 +75,13 @@ class FeedRelevanceIntegrationTest extends IntegrationTestSupport {
                         .value("Novo sem engajamento"))
                 .andExpect(content().string(containsString("Fora da janela")));
 
+        // Legado createdAt,desc continua valendo como recentes.
+        mockMvc.perform(get("/posts").param("sort", "createdAt,desc")
+                        .cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].title")
+                        .value("Novo sem engajamento"));
+
         mockMvc.perform(get("/posts").param("sort", "banana")
                         .cookie(author.cookie()))
                 .andExpect(status().isUnprocessableEntity())
