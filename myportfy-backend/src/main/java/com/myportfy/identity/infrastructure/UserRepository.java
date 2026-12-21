@@ -54,13 +54,21 @@ public interface UserRepository extends JpaRepository<User, Long> {
     User findByUsernameIgnoreCase(String username);
 
     /** Sugestões de @menção: projeção enxuta, 1 query, sem entidade. */
+    // Sugestao de mencao nao oferece silenciado/bloqueado de quem digita.
     @Query("select new com.myportfy.identity.api.UserSuggestionDto(u.id, u.username, "
             + "u.fullName, u.profilePictureURL) from _user u "
             + "where u.disabledAt is null and (lower(u.username) like lower(concat(:q, '%')) "
             + "or lower(u.fullName) like lower(concat('%', :q, '%'))) "
+            + "and not exists (select 1 from UserMute um where um.muterId = :viewer "
+            + "and um.mutedId = u.id and (um.expiresAt is null or um.expiresAt > :now)) "
+            + "and not exists (select 1 from UserBlock ub where "
+            + "(ub.blockerId = :viewer and ub.blockedId = u.id) "
+            + "or (ub.blockerId = u.id and ub.blockedId = :viewer)) "
             + "order by u.username")
     List<com.myportfy.identity.api.UserSuggestionDto> findSuggestions(
-            @Param("q") String q, org.springframework.data.domain.Pageable pageable);
+            @Param("q") String q, @Param("viewer") long viewerId,
+            @Param("now") java.time.Instant now,
+            org.springframework.data.domain.Pageable pageable);
 
     /** Ids dos @usernames mencionados, 1 query para todos. */
     @Query("select u.id from _user u where u.disabledAt is null "

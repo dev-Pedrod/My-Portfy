@@ -14,4 +14,5 @@ export const queryKeys = {
   currentUser: ["profile", "me"] as const,
   search: (q: string, type: string, page: number) =>
     ["search", q, type, page] as const,
+  blockMuteList: (kind: string) => ["block-mute", kind] as const,
 };

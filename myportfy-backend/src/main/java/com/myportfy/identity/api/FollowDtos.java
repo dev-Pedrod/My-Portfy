@@ -16,7 +16,8 @@ public final class FollowDtos {
     /** Pessoa da lista, com o estado de quem está olhando. */
     public record FollowUserDto(Long id, String username, String fullName,
                                 String profilePictureURL, String gender,
-                                boolean followedByMe, Instant followedAt) {
+                                boolean followedByMe, Instant followedAt,
+                                boolean mutedByMe, boolean blockedByMe) {
     }
 
     /** Página keyset sem COUNT: nextCursor null = acabou. */

@@ -1,5 +1,7 @@
 package com.myportfy.engagement.application;
 import com.myportfy.identity.application.ConfirmedUser;
+import com.myportfy.identity.application.BlockMuteService;
+import com.myportfy.identity.api.CurrentUserProvider;
 import com.myportfy.content.domain.Post;
 import com.myportfy.engagement.domain.PostReaction;
 import com.myportfy.identity.domain.User;
@@ -20,8 +22,8 @@ import java.time.Instant;
 public class PostReactionService {
  private final PostRepository posts; private final PostReactionRepository reactions;
  private final ConfirmedUser confirmedUser; private final ApplicationEventPublisher events;
- private final DistributedCache cache; private final EngagementQueryRepository queries;
- public PostReactionService(PostRepository p,PostReactionRepository r,ConfirmedUser c,ApplicationEventPublisher e,DistributedCache cache,EngagementQueryRepository queries){posts=p;reactions=r;confirmedUser=c;events=e;this.cache=cache;this.queries=queries;}
+ private final DistributedCache cache; private final EngagementQueryRepository queries; private final BlockMuteService blockMutes; private final CurrentUserProvider currentUser;
+ public PostReactionService(PostRepository p,PostReactionRepository r,ConfirmedUser c,ApplicationEventPublisher e,DistributedCache cache,EngagementQueryRepository queries,BlockMuteService blockMutes,CurrentUserProvider currentUser){posts=p;reactions=r;confirmedUser=c;events=e;this.cache=cache;this.queries=queries;this.blockMutes=blockMutes;this.currentUser=currentUser;}
  private ReactionType parse(String type){
   if(type==null||type.isBlank()) return ReactionType.LIGHTNING;
   try{return ReactionType.valueOf(type.trim().toUpperCase());}
@@ -39,6 +41,7 @@ public class PostReactionService {
   // persistence context (clearAutomatically) e o autor lazy nao
   // deve ser acessado depois disso.
   Long authorId=post.getAuthor().getId();
+  blockMutes.requireInteractionAllowed(user.getId(),authorId);
   var existing=reactions.findByPostIdAndUserId(postId,user.getId());
   if(existing.isEmpty()){
    reactions.saveAndFlush(new PostReaction(post,user,type));
@@ -70,7 +73,7 @@ public class PostReactionService {
  @Transactional(readOnly=true)
  public CursorPage<ReactionUserDto> list(Long postId,String cursorRaw,Integer limit){
   Cursor cursor=Cursor.decodeDesc(cursorRaw); int size=Cursor.clampLimit(limit);
-  var rows=queries.reactions(postId,cursor.createdAt(),cursor.id(),size+1);
+  var rows=queries.reactions(currentUser.id()==null?-1L:currentUser.id(),postId,cursor.createdAt(),cursor.id(),size+1);
   if(rows==null) throw InteractionException.notFound("POST_NOT_FOUND","Nenhuma postagem encontrada...");
   // Usuario desativado nao aparece na lista (como no join fetch anterior).
   rows=rows.stream().filter(r->r.user()!=null).toList();

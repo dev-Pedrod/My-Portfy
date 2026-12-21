@@ -239,6 +239,20 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void listaSilenciadosUmaQuery() throws Exception {
+        budget("silenciados", 1,
+                get("/users/me/muted").param("size", "20")
+                        .cookie(viewer.cookie()));
+    }
+
+    @Test
+    void listaBloqueadosUmaQuery() throws Exception {
+        budget("bloqueados", 1,
+                get("/users/me/blocked").param("size", "20")
+                        .cookie(viewer.cookie()));
+    }
+
+    @Test
     void comentariosDuasQueries() throws Exception {
         budget("comentarios", 2,
                 get("/posts/" + mainPost.getId() + "/comments")

@@ -24,10 +24,11 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * Pagina base do feed e cacheada uma vez, sem dado pessoal, e
- * reaproveitada por anonimo e logado. Quem aquece o cache ja recebe
- * reactedByMe da projecao (LEFT JOIN); em cache quente, o merge e
- * 1 query indexada e nunca contamina a pagina base.
+ * Pagina base do feed e cacheada uma vez, sem dado pessoal, e so o
+ * anonimo a reaproveita: o feed logado filtra silenciados/bloqueados
+ * na projecao (#264), entao pagina compartilhada vazaria conteudo
+ * escondido. Logado sempre projeta (1 query, reactedByMe em LEFT
+ * JOIN) e nunca contamina a pagina base do anonimo.
  */
 class PostServiceFeedCacheTest {
 
@@ -59,6 +60,32 @@ class PostServiceFeedCacheTest {
         projected.setAuthor(author);
         when(feedQuery.feed(eq(1L), any(), anyLong(), anyInt(), isNull(), isNull(), isNull(), eq(false)))
                 .thenReturn(List.of(projected));
+        PostGetDto anonymousProjected = new PostGetDto();
+        anonymousProjected.setId(7L);
+        anonymousProjected.setTitle("Post");
+        anonymousProjected.setContent("Conteudo");
+        anonymousProjected.setCreatedAt(LocalDateTime.of(2026, 12, 20, 10, 0));
+        anonymousProjected.setReactionCount(1);
+        com.myportfy.identity.api.UserGetDto anonymousAuthor =
+                new com.myportfy.identity.api.UserGetDto();
+        anonymousAuthor.setId(9L);
+        anonymousAuthor.setUsername("autor");
+        anonymousProjected.setAuthor(anonymousAuthor);
+        when(feedQuery.feed(eq(-1L), any(), anyLong(), anyInt(), isNull(), isNull(), isNull(), eq(false)))
+                .thenReturn(List.of(anonymousProjected));
+        PostGetDto otherProjected = new PostGetDto();
+        otherProjected.setId(7L);
+        otherProjected.setTitle("Post");
+        otherProjected.setContent("Conteudo");
+        otherProjected.setCreatedAt(LocalDateTime.of(2026, 12, 20, 10, 0));
+        otherProjected.setReactionCount(1);
+        com.myportfy.identity.api.UserGetDto otherAuthor =
+                new com.myportfy.identity.api.UserGetDto();
+        otherAuthor.setId(9L);
+        otherAuthor.setUsername("autor");
+        otherProjected.setAuthor(otherAuthor);
+        when(feedQuery.feed(eq(2L), any(), anyLong(), anyInt(), isNull(), isNull(), isNull(), eq(false)))
+                .thenReturn(List.of(otherProjected));
 
         // Cache em memoria com a mesma semantica do distribuido.
         AtomicReference<CachedFeedPage> stored = new AtomicReference<>();
@@ -78,35 +105,32 @@ class PostServiceFeedCacheTest {
     }
 
     @Test
-    void logadoReaproveitaPaginaBaseSemVazarReacao() {
-        // Usuario 1 reagiu; ele aquece o cache (miss) e ja ve a reacao
-        // vinda da projecao, sem query extra de merge.
+    void logadoProjetaSemUsarCacheCompartilhado() {
+        // Usuario 1 reagiu e ve a reacao vinda da projecao.
         when(currentUser.id()).thenReturn(1L);
         PostGetDto mine = service.feed(null, 20, null, null, null).content().get(0);
         assertTrue(mine.isReactedByMe());
         assertEquals("LIKE", mine.getMyReactionType());
         assertTrue(mine.getAuthor().isFollowedByMe());
-        verify(feedQuery, never()).myState(anyLong(), anyList(), anyList());
 
-        // Anonimo le do cache: sem reacao herdada e sem nova projecao.
+        // Anonimo aquece e depois le do cache, sem dado pessoal.
         when(currentUser.id()).thenReturn(null);
         PostGetDto anonymous = service.feed(null, 20, null, null, null).content().get(0);
         assertFalse(anonymous.isReactedByMe());
         assertNull(anonymous.getMyReactionType());
         assertFalse(anonymous.getAuthor().isFollowedByMe());
+        service.feed(null, 20, null, null, null);
 
-        // Outro logado, sem reacao, tambem nao herda; merge e 1 query.
+        // Outro logado projeta de novo (filtro de silencio/bloqueio e
+        // pessoal) e nao herda reacao de ninguem.
         when(currentUser.id()).thenReturn(2L);
-        when(feedQuery.myState(eq(2L), anyList(), anyList()))
-                .thenReturn(List.of());
         PostGetDto other = service.feed(null, 20, null, null, null).content().get(0);
         assertFalse(other.isReactedByMe());
         assertFalse(other.getAuthor().isFollowedByMe());
 
-        // Projecao foi ao banco uma unica vez (cache frio); merge de
-        // reacao + follow em 1 query.
-        verify(feedQuery, times(1))
+        // 1 projecao por logado + 1 do anonimo em cache frio; a
+        // segunda leitura anonima veio do cache.
+        verify(feedQuery, times(3))
                 .feed(anyLong(), any(), anyLong(), anyInt(), any(), any(), any(), anyBoolean());
-        verify(feedQuery, times(1)).myState(anyLong(), anyList(), anyList());
     }
 }

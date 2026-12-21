@@ -131,5 +131,7 @@ export type Portfolio = {
   followerCount?: number | null;
   followingCount?: number | null;
   followedByMe?: boolean | null;
+  mutedByMe?: boolean | null;
+  blockedByMe?: boolean | null;
   sections: PortfolioSection[];
 };

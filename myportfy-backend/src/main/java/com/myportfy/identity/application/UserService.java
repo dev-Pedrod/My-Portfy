@@ -166,7 +166,9 @@ public class UserService implements org.springframework.security.core.userdetail
     public java.util.List<com.myportfy.identity.api.UserSuggestionDto> suggestions(String q) {
         String term = q == null ? "" : q.trim().replace("%", "").replace("_", "");
         // Termo vazio (só "@") sugere as primeiras pessoas, limite 8.
-        return userRepository.findSuggestions(term,
+        long viewerId = currentUser.id() == null ? -1L : currentUser.id();
+        return userRepository.findSuggestions(term, viewerId,
+                java.time.Instant.now(),
                 org.springframework.data.domain.PageRequest.of(0, 8));
     }
 

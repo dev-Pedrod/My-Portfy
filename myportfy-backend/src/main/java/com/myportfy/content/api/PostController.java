@@ -57,8 +57,10 @@ public class PostController {
                                           @RequestParam(required = false) String scope){
        String term = (search != null && !search.isBlank()) ? search : q;
        FeedPage page = postService.feed(cursor, size, term, categoryId, category, scope);
-       // Seguindo é pessoal: cache privado curto, nunca compartilhado.
-       if (scope != null && scope.equalsIgnoreCase("following")) {
+       // Feed logado é pessoal (Seguindo, reações, silenciados e
+       // bloqueados): cache privado, nunca compartilhado.
+       if (currentUser.id() != null
+               || (scope != null && scope.equalsIgnoreCase("following"))) {
            return ResponseEntity.ok()
                    .cacheControl(org.springframework.http.CacheControl
                            .noCache().cachePrivate())
