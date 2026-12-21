@@ -8,7 +8,8 @@ import {
 /**
  * Jornada de denúncia (#262): denunciar publicação pelo menu com
  * motivo da lista fechada; segunda denúncia do mesmo usuário é
- * recusada; fila de moderação não abre para usuário comum.
+ * idempotente (mesma confirmação, sem oráculo); fila de moderação
+ * não abre para usuário comum.
  */
 test.describe("denúncia e moderação", () => {
   test("denunciar publicação pelo menu @smoke", async ({ page }) => {
@@ -39,15 +40,15 @@ test.describe("denúncia e moderação", () => {
     });
     await expect(dialog).toHaveCount(0);
 
-    // Denunciar de novo: o servidor recusa duplicada aberta.
+    // Denunciar de novo: idempotente, mesma confirmação da primeira.
     await card.getByRole("button", { name: "Opções da publicação" }).click();
     await card.getByRole("menuitem", { name: "Denunciar publicação" }).click();
     await expect(dialog).toBeVisible({ timeout: 20_000 });
     await dialog.getByRole("button", { name: "Enviar denúncia" }).click();
-    await expect(page.getByText(/já denunciou/i).last()).toBeVisible({
+    await expect(page.getByText(/denúncia enviada/i).last()).toBeVisible({
       timeout: 20_000,
     });
-    await dialog.getByRole("button", { name: "Cancelar" }).click();
+    await expect(dialog).toHaveCount(0);
 
     // Fila é só de admin: usuário comum vê a recusa, sem casos.
     await page.goto("/moderacao");
