@@ -89,11 +89,12 @@ public class ModerationService {
                     "CANNOT_REPORT_OWN_CONTENT",
                     "Você não pode denunciar o próprio conteúdo.");
         }
-        if (moderation.hasOpenReport(reporter.getId(), targetType, targetId)) {
-            throw new InteractionException(HttpStatus.CONFLICT,
-                    "REPORT_ALREADY_OPEN",
-                    "Você já denunciou este conteúdo e a denúncia "
-                            + "está em análise.");
+        // Denúncia repetida é idempotente: mesma resposta da primeira,
+        // sem revelar estado interno nem distinguir nova de repetida.
+        var existing = moderation.openReportId(
+                reporter.getId(), targetType, targetId);
+        if (existing.isPresent()) {
+            return new ReportReceipt(existing.get(), "OPEN");
         }
         Instant now = Instant.now();
         long caseId = moderation.openCaseId(targetType, targetId)
@@ -106,10 +107,11 @@ public class ModerationService {
                     target.authorId(), reason, details,
                     truncate(target.snapshot(), 4000), now);
         } catch (DataIntegrityViolationException e) {
-            throw new InteractionException(HttpStatus.CONFLICT,
-                    "REPORT_ALREADY_OPEN",
-                    "Você já denunciou este conteúdo e a denúncia "
-                            + "está em análise.");
+            // Corrida com a mesma denúncia: devolve a existente.
+            return moderation.openReportId(
+                            reporter.getId(), targetType, targetId)
+                    .map(id -> new ReportReceipt(id, "OPEN"))
+                    .orElseThrow(() -> e);
         }
         recalculate(caseId, targetType, targetId, target.authorId(), now);
         return new ReportReceipt(reportId, "OPEN");

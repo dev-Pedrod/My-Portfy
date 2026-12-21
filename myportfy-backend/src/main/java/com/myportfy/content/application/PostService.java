@@ -455,6 +455,7 @@ public class PostService {
             log.error("Authorization exception for user {} on update post", user.getUsername());
             throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
+        requireNotHidden(updateObject, user.hasRole(ADMIN));
 
         clearProps(object);
         addCategoriesToPost(object, categoriesId, false);
@@ -539,6 +540,7 @@ public class PostService {
 
     @Transactional
     public URI uploadImage(BufferedImage image, Post post, String fileName, Long userLoggedInId) {
+        requireNotHidden(post, currentUser.hasRole(ADMIN));
         if (!post.getAuthor().getId().equals(userLoggedInId)) {
             log.error("Authorization exception for user {} on delete post", userLoggedInId);
             throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
@@ -560,6 +562,7 @@ public class PostService {
 
     @Transactional
     public void deleteImage(Post post, Long userLoggedInId) {
+        requireNotHidden(post, currentUser.hasRole(ADMIN));
         if (!currentUser.hasRole(ADMIN) && !post.getAuthor().getId().equals(userLoggedInId)) {
             log.error("Authorization exception for user {} on delete image from post", userLoggedInId);
             throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
@@ -574,6 +577,18 @@ public class PostService {
         cache.evictByPrefix("content:feed:public:");
         cache.evictByPrefix("portfolio:public:");
         log.info("Image deleted from post: {}", post.getId());
+    }
+
+    // Post ocultado pela moderação não é editável pelo autor: editar
+    // mudaria o conteúdo sob análise e ele voltaria sem nova revisão
+    // ao ser restaurado. Admin mantém acesso para moderar.
+    private void requireNotHidden(Post post, boolean admin) {
+        if (!admin && post.getHiddenAt() != null) {
+            throw new com.myportfy.shared.domain.InteractionException(
+                    org.springframework.http.HttpStatus.CONFLICT,
+                    "POST_HIDDEN_BY_MODERATION",
+                    "Esta publicação está oculta pela moderação e não pode ser editada.");
+        }
     }
 
     private void clearProps(Post object) {

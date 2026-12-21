@@ -27,7 +27,12 @@
   para quem não é o autor também por id: comentários/respostas/quem
   reagiu de post oculto e respostas de comentário oculto são 404
   (inclusive anônimo), e comentar, responder, reagir (post e
-  comentário) e favoritar conteúdo oculto de terceiro são 404
+  comentário) e favoritar conteúdo oculto de terceiro são 404.
+  Autor não edita post/comentário oculto (409, admin mantém acesso),
+  para o conteúdo sob análise não mudar nem voltar sem nova revisão.
+  Denunciar conteúdo oculto responde o mesmo 404 de id inexistente e
+  denúncia repetida é idempotente (mesmo recibo), sem oráculo de
+  existência/estado de moderação
   genérico; o autor continua lendo e interagindo no próprio.
 - Score de risco determinístico e explicável, recalculado a cada
   denúncia a partir de 1 query de agregados indexada:

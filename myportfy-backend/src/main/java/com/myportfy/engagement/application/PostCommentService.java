@@ -192,6 +192,7 @@ public class PostCommentService {
   User author=confirmedUser.require(); post(postId); PostComment comment=comment(postId,commentId);
   if(comment.getDeletedAt()!=null) throw InteractionException.notFound("COMMENT_NOT_FOUND","Comentário não encontrado.");
   if(!comment.getAuthor().getId().equals(author.getId())) throw InteractionException.forbidden("COMMENT_FORBIDDEN","Você só pode editar seus comentários.");
+  if(comment.getHiddenAt()!=null) throw new InteractionException(org.springframework.http.HttpStatus.CONFLICT,"COMMENT_HIDDEN_BY_MODERATION","Este comentário está oculto pela moderação e não pode ser editado.");
   comment.setContent(clean(request.content(),comment.getImageUrl()!=null)); comment.setEditedAt(Instant.now());
   comments.saveAndFlush(comment);
   List<Long> mentioned=mentions.mentionedIds(comment.getContent(),author.getId());
