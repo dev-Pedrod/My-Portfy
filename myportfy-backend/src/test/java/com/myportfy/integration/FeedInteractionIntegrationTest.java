@@ -42,12 +42,14 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/posts").cookie(other.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].reactionCount").value(1))
-                .andExpect(jsonPath("$.content[0].reactedByMe").value(true));
+                .andExpect(jsonPath("$.content[0].reactedByMe").value(true))
+                .andExpect(jsonPath("$.content[0].reactionTypes[0]").value("LIGHTNING"));
         // Detalhe do post (modal) traz minha reação igual ao feed.
         mockMvc.perform(get("/posts/" + postId).cookie(other.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reactedByMe").value(true))
-                .andExpect(jsonPath("$.myReactionType").value("LIGHTNING"));
+                .andExpect(jsonPath("$.myReactionType").value("LIGHTNING"))
+                .andExpect(jsonPath("$.reactionTypes[0]").value("LIGHTNING"));
         mockMvc.perform(get("/posts/" + postId + "/reactions").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].user.username").value("outro2"));
@@ -212,7 +214,9 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                         .cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].reactionCount").value(1))
-                .andExpect(jsonPath("$.items[0].myReactionType").value("CLAP"));
+                .andExpect(jsonPath("$.items[0].myReactionType").value("CLAP"))
+                .andExpect(jsonPath("$.items[0].reactionTypes[0]").value("CLAP"))
+                .andExpect(jsonPath("$.items[0].createdAt").exists());
         // Autor do post apaga comentário de outro no próprio post.
         mockMvc.perform(delete("/posts/" + postId + "/comments/" + commentId).cookie(author.cookie()))
                 .andExpect(status().isNoContent());

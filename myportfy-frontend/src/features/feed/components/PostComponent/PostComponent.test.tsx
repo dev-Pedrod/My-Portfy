@@ -121,6 +121,17 @@ describe("Post reactions", () => {
 });
 
 describe("Post (reação padrão)", () => {
+  it("mostra ícones dos tipos de reação presentes ao lado do contador", () => {
+    renderPost(null, {
+      reactionCount: 3,
+      reactionTypes: ["LIKE", "IDEA", "LIGHTNING"],
+    });
+    expect(
+      screen.getByRole("img", { name: "Reações: Curtir, Impulsionar, Ideia" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Ver quem reagiu, 3 reações/)).toBeInTheDocument();
+  });
+
   it("clique direto curte com coração (LIKE)", async () => {
     renderPost({ id: 1, username: "eu" } as AuthState["user"]);
     await userEvent.click(screen.getByLabelText(/Reagir à publicação/));

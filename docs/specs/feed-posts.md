@@ -63,6 +63,11 @@
   `reactionCount`, `reactedByMe` e `myReactionType` (1 query por página).
   Contador desnormalizado em `_post.reaction_count`, incremento atômico.
   Contador zero é escondido na UI; visitante clicando vai para o login.
+  Ao lado do contador (post e comentário) aparecem os ícones dos
+  tipos de reação presentes (`reactionTypes`, agregados na mesma
+  query de projeção do feed/comentários, sem N+1), estilo LinkedIn.
+  Comentário exibe o tempo relativo (`createdAt`, mesmo
+  `timeDifference` do post) ao lado do autor.
   Escolher outro tipo é por hover estilo LinkedIn (bandeja sobre o
   botão, com tolerância de mouse), foco de teclado ou toque longo
   no mobile — sem setinha de expandir; vale para post e comentário.

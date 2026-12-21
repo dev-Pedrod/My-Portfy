@@ -17,5 +17,6 @@ export type Post = {
   reactionCount?: number;
   reactedByMe?: boolean;
   myReactionType?: ReactionType | null;
+  reactionTypes?: ReactionType[];
   commentCount?: number;
 }

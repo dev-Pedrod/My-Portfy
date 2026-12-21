@@ -40,7 +40,7 @@ function comment(partial: Partial<PostComment>): PostComment {
     author: { id: 1, username: "joao", fullName: "João", email: "" },
     createdAt: "2026-12-18T20:00:00Z", editedAt: null, deleted: false,
     replyCount: 0, reactionCount: 0, reactedByMe: false,
-    myReactionType: null, replies: [], ...partial,
+    myReactionType: null, reactionTypes: [], replies: [], ...partial,
   };
 }
 function renderComments() {
@@ -163,4 +163,24 @@ describe("PostComments thread e envio imediato", () => {
     );
     expect(screen.getByLabelText("Novo comentário")).toHaveValue("vai falhar");
   });
+
+  it("exibe tempo do comentário e ícones dos tipos de reação presentes", async () => {
+    vi.mocked(getComments).mockResolvedValue({
+      items: [
+        comment({
+          createdAt: new Date(Date.now() - 4.5 * 60_000).toISOString(),
+          reactionCount: 3,
+          reactionTypes: ["LIKE", "IDEA", "LIGHTNING"],
+        }),
+      ],
+      nextCursor: null,
+    });
+    renderComments();
+    expect(await screen.findByText(/Há 5 minutos/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Reações: Curtir, Impulsionar, Ideia" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/3/)).toBeInTheDocument();
+  });
 });
+

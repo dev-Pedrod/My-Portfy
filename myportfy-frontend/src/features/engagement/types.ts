@@ -40,7 +40,26 @@ export type PostComment = {
   reactionCount: number;
   reactedByMe: boolean;
   myReactionType: ReactionType | null;
+  reactionTypes: ReactionType[];
   replies: PostComment[];
   repliesNextCursor?: string | null;
 };
 
+
+/**
+ * Tipos presentes após reagir/remover (otimista): garante o meu tipo
+ * na lista e limpa quando o contador zera. Se eu era o único do meu
+ * tipo antigo, o ícone dele some no próximo refetch.
+ */
+export function nextReactionTypes(
+  current: ReactionType[] | undefined,
+  mine: ReactionType | null,
+  count: number,
+): ReactionType[] {
+  if (count <= 0) return [];
+  const present = new Set(current ?? []);
+  if (mine) present.add(mine);
+  return REACTION_OPTIONS.map((option) => option.type).filter((type) =>
+    present.has(type),
+  );
+}
