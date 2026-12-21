@@ -73,7 +73,8 @@ public class FollowRepository {
 
     /** Contadores + seguido-por-mim do portfólio, em 1 query. */
     public record FollowStats(long followerCount, long followingCount,
-                              boolean followedByMe) {
+                              boolean followedByMe, boolean mutedByMe,
+                              boolean blockedByMe) {
     }
 
     public Optional<FollowStats> stats(String username, long viewerId) {
@@ -86,7 +87,9 @@ public class FollowRepository {
                                 + " case when exists (select 1 from user_follow f"
                                 + " where f.follower_id = :viewer"
                                 + " and f.following_id = u.id)"
-                                + " then true else false end"
+                                + " then true else false end,"
+                                + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + ","
+                                + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer")
                                 + " from _user u"
                                 + " where lower(u.username) = lower(:username)"
                                 + " and u.disabled_at is null")
@@ -100,7 +103,9 @@ public class FollowRepository {
         return Optional.of(new FollowStats(
                 ((Number) row[0]).longValue(),
                 ((Number) row[1]).longValue(),
-                Boolean.TRUE.equals(row[2])));
+                Boolean.TRUE.equals(row[2]),
+                Boolean.TRUE.equals(row[3]),
+                Boolean.TRUE.equals(row[4])));
     }
 
     /** Resultado da lista: distingue usuário inexistente (404) de lista vazia. */
@@ -139,7 +144,9 @@ public class FollowRepository {
         // lista inteira. Keyset em tupla usa o indice composto.
         String sql = "select u.id, u.username, u.full_name,"
                 + " u.profile_pictureurl, u.gender, page.created_at,"
-                + " case when mf.follower_id is null then false else true end"
+                + " case when mf.follower_id is null then false else true end,"
+                + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + ","
+                + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer")
                 + " from _user owner"
                 + " left join (select " + otherId + " as other_id,"
                 + " f.created_at from user_follow f"
@@ -147,6 +154,9 @@ public class FollowRepository {
                 + " and lower(o2.username) = lower(:username)"
                 + " and o2.disabled_at is null"
                 + " where (f.created_at, " + otherId + ") < (:cursorAt, :cursorId)"
+                // Silenciado/bloqueado por quem olha some da lista;
+                // filtro antes do limit para a pagina nao encolher.
+                + " and " + BlockMuteSql.authorVisible(otherId, ":viewer")
                 + " order by f.created_at desc, " + otherId + " desc"
                 + " limit :limit) page on true"
                 + " left join _user u on u.id = page.other_id"
@@ -173,7 +183,9 @@ public class FollowRepository {
                         (String) row[3],
                         (String) row[4],
                         Boolean.TRUE.equals(row[6]),
-                        EngagementQueryRepository.toInstant(row[5])))
+                        EngagementQueryRepository.toInstant(row[5]),
+                        Boolean.TRUE.equals(row[7]),
+                        Boolean.TRUE.equals(row[8])))
                 .toList();
         return new FollowList(!rows.isEmpty(), items);
     }

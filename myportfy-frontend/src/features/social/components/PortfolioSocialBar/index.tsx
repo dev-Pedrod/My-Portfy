@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import type { FollowListKind } from "../../types";
+import { AuthorMenu } from "../AuthorMenu";
 import { FollowButton } from "../FollowButton";
 import { FollowListDialog } from "../FollowListDialog";
 import * as Styled from "./styles";
@@ -11,6 +12,8 @@ type PortfolioSocialBarProps = {
   followerCount?: number | null;
   followingCount?: number | null;
   followedByMe?: boolean | null;
+  mutedByMe?: boolean | null;
+  blockedByMe?: boolean | null;
   isOwner: boolean;
 };
 
@@ -26,6 +29,8 @@ export const PortfolioSocialBar = ({
   followerCount,
   followingCount,
   followedByMe,
+  mutedByMe,
+  blockedByMe,
   isOwner,
 }: PortfolioSocialBarProps) => {
   const [listKind, setListKind] = useState<FollowListKind | null>(null);
@@ -57,7 +62,7 @@ export const PortfolioSocialBar = ({
           <strong>{following}</strong>
           seguindo
         </Styled.Counter>
-        {!isOwner && (
+        {!isOwner && !blockedByMe && (
           <FollowButton
             username={username}
             followedByMe={Boolean(followedByMe)}
@@ -65,6 +70,14 @@ export const PortfolioSocialBar = ({
             onToggled={(followed) =>
               setDelta((value) => value + (followed ? 1 : -1))
             }
+          />
+        )}
+        {!isOwner && (
+          <AuthorMenu
+            username={username}
+            displayName={displayName}
+            mutedByMe={mutedByMe}
+            blockedByMe={blockedByMe}
           />
         )}
       </Styled.Bar>

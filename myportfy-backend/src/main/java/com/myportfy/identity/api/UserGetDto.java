@@ -20,6 +20,10 @@ public class UserGetDto extends DtoDomain {
     private Gender gender;
     /** Quem olha segue este usuário (botão Seguir/Seguindo). */
     private boolean followedByMe;
+    /** Quem olha silenciou este usuário (só a direção de quem olha). */
+    private boolean mutedByMe;
+    /** Quem olha bloqueou este usuário (só a direção de quem olha). */
+    private boolean blockedByMe;
 
     /** Projeção JPQL (listagens): só os campos públicos do autor. */
     public UserGetDto(Long id, java.time.LocalDateTime createdAt,

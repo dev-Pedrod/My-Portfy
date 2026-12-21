@@ -55,10 +55,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
             "/emails/send-reactivate-user");
     private static final Pattern CONTENT_CREATE = Pattern.compile(
             "^/posts(/\\d+/(comments(/\\d+/reactions/me)?|reactions/me))?$");
-    // Seguir/deixar de seguir gera notificação: mesmo bucket apertado
-    // por conta da criação de conteúdo, não só o genérico de escrita.
+    // Seguir gera notificação; bloquear/silenciar é escrita social
+    // sensível: mesmo bucket apertado por conta da criação de
+    // conteúdo, não só o genérico de escrita.
     private static final Pattern FOLLOW = Pattern.compile(
-            "^/users/[^/]+/follow$");
+            "^/users/[^/]+/(follow|mute|block)$");
     // Todas as rotas que sobem bytes de imagem para o storage, num
     // bucket só por conta: trocar de rota não multiplica a cota.
     private static final Pattern IMAGE_UPLOAD = Pattern.compile(

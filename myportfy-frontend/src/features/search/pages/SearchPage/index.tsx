@@ -9,7 +9,7 @@ import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import { useSearch } from "../../hooks/useSearch";
 import type { SearchType } from "../../types/search";
 import { richTextPlainText } from "../../../../shared/rich-text/rich-text";
-import { FollowButton } from "../../../social";
+import { AuthorMenu, FollowButton } from "../../../social";
 import * as Styled from "./styles";
 
 const TABS: Array<{ id: SearchType; label: string }> = [
@@ -146,6 +146,12 @@ export const SearchPage = () => {
                       followedByMe={user.followedByMe}
                       displayName={user.fullName ?? undefined}
                       compact
+                    />
+                    <AuthorMenu
+                      username={user.username}
+                      displayName={user.fullName}
+                      mutedByMe={user.mutedByMe}
+                      blockedByMe={user.blockedByMe}
                     />
                   </Styled.Card>
                 ))}

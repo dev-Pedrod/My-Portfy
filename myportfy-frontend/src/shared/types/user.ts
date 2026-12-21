@@ -12,6 +12,9 @@ export type User = {
   profilePictureURL?: string;
   /** Quem olha segue este usuário (botão Seguir/Seguindo). */
   followedByMe?: boolean;
+  /** Quem olha silenciou/bloqueou este usuário (só a própria direção). */
+  mutedByMe?: boolean;
+  blockedByMe?: boolean;
   /** Confirmação de e-mail, conforme exposto por GET /users/me. */
   emailConfirmed?: boolean;
   /** Nome legado do mesmo status no domínio do back-end. */

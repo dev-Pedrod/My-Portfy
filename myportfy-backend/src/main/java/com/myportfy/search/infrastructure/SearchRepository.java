@@ -4,6 +4,7 @@ import com.myportfy.search.api.SearchDtos.PageDto;
 import com.myportfy.search.api.SearchDtos.PortfolioResult;
 import com.myportfy.search.api.SearchDtos.PostResult;
 import com.myportfy.search.api.SearchDtos.UserResult;
+import com.myportfy.identity.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
@@ -74,13 +75,17 @@ public class SearchRepository {
         List<Object[]> rows = bind(em.createNativeQuery(
                 "select u.id, u.username, u.full_name, u.profile_pictureurl,"
                 + " u.gender, t.headline,"
-                + " case when mf.follower_id is null then false else true end"
+                + " case when mf.follower_id is null then false else true end,"
+                + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + ","
+                + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer")
                 + " from _user u"
                 + " left join _template t on t.owner_id = u.id"
                 + " and t.disabled_at is null"
                 + " left join user_follow mf on mf.follower_id = :viewer"
                 + " and mf.following_id = u.id"
                 + " where u.disabled_at is null"
+                // Silenciado/bloqueado some da busca de quem olha.
+                + " and " + BlockMuteSql.authorVisible("u.id", ":viewer")
                 + " and (lower(u.username) like :contains escape '\\'"
                 + " or lower(u.full_name) like :contains escape '\\')"
                 + " order by case when lower(u.username) = :exact then 0"
@@ -91,17 +96,33 @@ public class SearchRepository {
         List<UserResult> content = rows.stream().map(r -> new UserResult(
                 ((Number) r[0]).longValue(), (String) r[1], (String) r[2],
                 (String) r[3], (String) r[4], (String) r[5],
-                Boolean.TRUE.equals(r[6]))).toList();
+                Boolean.TRUE.equals(r[6]), Boolean.TRUE.equals(r[7]),
+                Boolean.TRUE.equals(r[8]))).toList();
         return page(content, page, size);
     }
 
-    public PageDto<PostResult> searchPosts(String query, int page, int size) {
+    /** Anti-join JPQL de silencio/bloqueio (mesma regra do SQL nativo). */
+    private static String visibleJpql(String authorId) {
+        return " and not exists (select 1 from UserMute um"
+                + " where um.muterId = :viewer and um.mutedId = " + authorId
+                + " and (um.expiresAt is null or um.expiresAt > :now))"
+                + " and not exists (select 1 from UserBlock ub"
+                + " where (ub.blockerId = :viewer and ub.blockedId = "
+                + authorId + ") or (ub.blockerId = " + authorId
+                + " and ub.blockedId = :viewer))";
+    }
+
+    public PageDto<PostResult> searchPosts(String query, int page, int size,
+                                           long viewerId) {
         Map<String, Object> p = params(query);
+        p.put("viewer", viewerId);
+        p.put("now", java.time.Instant.now());
         String where = " from _post post join post.author author"
-                + " where lower(post.title) like :contains escape '\\'"
+                + " where (lower(post.title) like :contains escape '\\'"
                 + " or lower(post.content) like :contains escape '\\'"
                 + " or lower(post.description) like :contains escape '\\'"
-                + " or exists (select c from post.categories c where lower(c.name) like :contains escape '\\')";
+                + " or exists (select c from post.categories c where lower(c.name) like :contains escape '\\'))"
+                + visibleJpql("author.id");
         @SuppressWarnings("unchecked")
         List<Object[]> rows = bind(em.createQuery(
                 "select post.id, post.title, post.description, post.content, post.ImageURL,"
@@ -133,10 +154,13 @@ public class SearchRepository {
         return map;
     }
 
-    public PageDto<PortfolioResult> searchPortfolios(String query, int page, int size) {
+    public PageDto<PortfolioResult> searchPortfolios(String query, int page,
+                                                     int size, long viewerId) {
         Map<String, Object> p = params(query);
+        p.put("viewer", viewerId);
+        p.put("now", java.time.Instant.now());
         String where = " from _template t join t.owner owner"
-                + " where lower(owner.username) like :contains escape '\\'"
+                + " where (lower(owner.username) like :contains escape '\\'"
                 + " or lower(t.displayName) like :contains escape '\\'"
                 + " or lower(t.headline) like :contains escape '\\'"
                 + " or lower(t.bio) like :contains escape '\\'"
@@ -147,7 +171,8 @@ public class SearchRepository {
                 + "        or exists (select i from s.items i"
                 + "                   where lower(i.title) like :contains escape '\\'"
                 + "                      or lower(i.subtitle) like :contains escape '\\'"
-                + "                      or lower(i.description) like :contains escape '\\')))";
+                + "                      or lower(i.description) like :contains escape '\\'))))"
+                + visibleJpql("owner.id");
         @SuppressWarnings("unchecked")
         List<Object[]> rows = bind(em.createQuery(
                 "select t.id, owner.username, t.displayName, t.headline, t.bio, t.photoUrl" + where

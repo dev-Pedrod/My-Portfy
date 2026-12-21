@@ -24,7 +24,7 @@ import { timeDifference } from "../../../../shared/lib/time-difference";
 import { ConfirmAction } from "../../../../shared/ui/ConfirmAction";
 import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import { PostModal } from "../PostModal";
-import { FollowButton } from "../../../social";
+import { BlockMuteMenuItems, FollowButton } from "../../../social";
 import { RichText } from "../../../../shared/rich-text/RichText";
 import { richTextPlainText } from "../../../../shared/rich-text/rich-text";
 import * as Styled from "./styles";
@@ -126,6 +126,15 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
           <Styled.DivIcon><MdReport aria-hidden="true" /></Styled.DivIcon>
           <Styled.DivText>Denunciar</Styled.DivText>
         </Styled.DivOptions>
+        {!isAuthor && user && props.author?.username && (
+          <BlockMuteMenuItems
+            username={props.author.username}
+            displayName={props.author.fullName}
+            mutedByMe={props.author.mutedByMe}
+            blockedByMe={props.author.blockedByMe}
+            onCloseMenu={() => setShowOptions(false)}
+          />
+        )}
         {isAuthor && (
           <>
             <Styled.DivOptions

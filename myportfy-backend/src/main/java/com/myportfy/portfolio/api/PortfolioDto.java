@@ -110,6 +110,9 @@ public class PortfolioDto {
     private Long followingCount;
     /** Quem olha segue o dono (somente leitura; nunca vai ao cache). */
     private Boolean followedByMe;
+    /** Quem olha silenciou/bloqueou o dono (só a direção de quem olha). */
+    private Boolean mutedByMe;
+    private Boolean blockedByMe;
     @Valid
     @Size(max = 20, message = "Um portfólio pode ter no máximo 20 seções.")
     private List<PortfolioSectionDto> sections = new ArrayList<>();

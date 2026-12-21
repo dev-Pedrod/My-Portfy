@@ -45,15 +45,17 @@ public class NotificationService {
  public UnreadCount unreadCount(){
   long me=me();
   Long unread=cache.getOrLoad(unreadKey(me),Duration.ofSeconds(45),Long.class,
-   ()->notifications.countByRecipientIdAndReadAtIsNull(me));
+   ()->queries.countUnreadVisible(me));
   return new UnreadCount(unread==null?0:unread);
  }
  @Transactional public void markRead(Long id){
+  // Escondida por silencio/bloqueio responde como inexistente.
+  if(!queries.isVisible(me(),id)) throw InteractionException.notFound("NOTIFICATION_NOT_FOUND","Notificação não encontrada.");
   Notification n=notifications.findByIdAndRecipientId(id,me()).orElseThrow(()->InteractionException.notFound("NOTIFICATION_NOT_FOUND","Notificação não encontrada."));
   if(n.getReadAt()==null){n.setReadAt(Instant.now()); notifications.saveAndFlush(n); cache.evict(unreadKey(me()));}
  }
  @Transactional public void markAllRead(){
-  notifications.markAllRead(me(),Instant.now());
+  queries.markAllVisibleRead(me(),Instant.now());
   cache.evict(unreadKey(me()));
  }
 }

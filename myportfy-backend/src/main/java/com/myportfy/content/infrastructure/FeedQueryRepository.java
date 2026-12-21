@@ -4,6 +4,7 @@ import com.myportfy.content.api.CategoryDto;
 import com.myportfy.content.api.PostGetDto;
 import com.myportfy.identity.api.UserGetDto;
 import com.myportfy.identity.domain.Gender;
+import com.myportfy.identity.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
@@ -59,7 +60,11 @@ public class FeedQueryRepository {
         StringBuilder inner = new StringBuilder(
                 "select p.id from _post p where "
                         + "(p.created_at < :cursorAt "
-                        + "or (p.created_at = :cursorAt and p.id < :cursorId))");
+                        + "or (p.created_at = :cursorAt and p.id < :cursorId))"
+                        // Silenciado/bloqueado some do feed de quem
+                        // olha, na mesma query (NOT EXISTS nas PKs).
+                        // Anonimo (:me = -1) nao casa e ve tudo.
+                        + " and " + BlockMuteSql.authorVisible("p.user_id"));
         if (followingOnly) {
             inner.append(" and (p.user_id = :me or exists (select 1"
                     + " from user_follow uf where uf.follower_id = :me"
@@ -93,6 +98,8 @@ public class FeedQueryRepository {
                 + " c.id, c.created_at, c.updated_at, c.disabled_at, c.name,"
                 + reactionTypesExpr("post_reactions", "post_id", "p.id")
                 + ", case when mf.follower_id is null then false else true end"
+                + ", " + BlockMuteSql.mutedByMeExpr("p.user_id")
+                + ", " + BlockMuteSql.blockedByMeExpr("p.user_id")
                 + " from (" + inner + ") page"
                 + " join _post p on p.id = page.id"
                 // Autor desativado some do DTO, como na projecao JPQL
@@ -149,6 +156,8 @@ public class FeedQueryRepository {
                 + " c.id, c.created_at, c.updated_at, c.disabled_at, c.name,"
                 + reactionTypesExpr("post_reactions", "post_id", "p.id")
                 + ", case when mf.follower_id is null then false else true end"
+                + ", " + BlockMuteSql.mutedByMeExpr("p.user_id")
+                + ", " + BlockMuteSql.blockedByMeExpr("p.user_id")
                 + " from _post p"
                 + " left join _user a on a.id = p.user_id and a.disabled_at is null"
                 + " left join post_reactions mr on mr.post_id = p.id and mr.user_id = :me"
@@ -156,7 +165,11 @@ public class FeedQueryRepository {
                 + " and mf.following_id = p.user_id"
                 + " left join _post_categories pc on pc.posts_id = p.id"
                 + " left join _category c on c.id = pc.categories_id"
-                + " where p.id = :postId order by c.name asc";
+                // Bloqueio em qualquer direcao esconde o post direto
+                // (404, sem anunciar); silenciado continua acessivel.
+                + " where p.id = :postId and "
+                + BlockMuteSql.noBlockEitherWay("p.user_id")
+                + " order by c.name asc";
         List<Object[]> rows = em.createNativeQuery(sql)
                 .setParameter("postId", postId).setParameter("me", me).getResultList();
         if (rows.isEmpty()) return Optional.empty();
@@ -173,29 +186,6 @@ public class FeedQueryRepository {
             }
         }
         return Optional.of(dto);
-    }
-
-    /**
-     * Estado pessoal de uma página vinda do cache compartilhado em 1
-     * query: minha reação por post e autores que sigo (UNION ALL
-     * indexado dos dois lados, sem N+1 de HTTP nem de SQL).
-     *
-     * @return linhas (kind, id, type): kind "R" reação, "F" follow
-     */
-    @SuppressWarnings("unchecked")
-    public List<Object[]> myState(long me, List<Long> postIds,
-                                  List<Long> authorIds) {
-        return em.createNativeQuery(
-                        "select 'R', post_id, type from post_reactions"
-                                + " where user_id = :me and post_id in (:postIds)"
-                                + " union all"
-                                + " select 'F', following_id, null from user_follow"
-                                + " where follower_id = :me"
-                                + " and following_id in (:authorIds)")
-                .setParameter("me", me)
-                .setParameter("postIds", postIds)
-                .setParameter("authorIds", authorIds.isEmpty() ? List.of(-1L) : authorIds)
-                .getResultList();
     }
 
     private PostGetDto toDto(Object[] row) {
@@ -218,6 +208,8 @@ public class FeedQueryRepository {
                     (String) row[15], (String) row[16],
                     row[17] == null ? null : Gender.valueOf((String) row[17])));
             dto.getAuthor().setFollowedByMe(Boolean.TRUE.equals(row[25]));
+            dto.getAuthor().setMutedByMe(Boolean.TRUE.equals(row[26]));
+            dto.getAuthor().setBlockedByMe(Boolean.TRUE.equals(row[27]));
         }
         String myReaction = (String) row[18];
         dto.setReactedByMe(myReaction != null);

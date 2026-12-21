@@ -4,6 +4,7 @@ import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.identity.api.UserGetDto;
 import com.myportfy.identity.domain.Gender;
+import com.myportfy.identity.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
@@ -39,6 +40,9 @@ public class NotificationQueryRepository {
                 + " join _user a on a.id = n.actor_id and a.disabled_at is null"
                 + " left join _post p on p.id = n.post_id"
                 + " where n.recipient_id = :recipientId"
+                // Ator silenciado/bloqueado some das notificacoes.
+                + " and " + BlockMuteSql.authorVisible(
+                        "n.actor_id", ":recipientId")
                 + " and (n.created_at < :cursorAt"
                 + " or (n.created_at = :cursorAt and n.id < :cursorId))"
                 + " order by n.created_at desc, n.id desc limit :limit";
@@ -65,5 +69,45 @@ public class NotificationQueryRepository {
                 row[5] == null ? null : ((Number) row[5]).longValue(),
                 row[6] != null,
                 EngagementQueryRepository.toInstant(row[7]))).toList();
+    }
+
+    /** Nao lidas visiveis (sem ator silenciado/bloqueado), 1 query. */
+    public long countUnreadVisible(long recipientId) {
+        Number count = (Number) em.createNativeQuery(
+                        "select count(*) from notifications n"
+                                + " where n.recipient_id = :recipientId"
+                                + " and n.read_at is null and "
+                                + BlockMuteSql.authorVisible(
+                                        "n.actor_id", ":recipientId"))
+                .setParameter("recipientId", recipientId)
+                .getSingleResult();
+        return count.longValue();
+    }
+
+    /** Notificacao existe e o ator esta visivel para o destinatario. */
+    public boolean isVisible(long recipientId, long notificationId) {
+        Number count = (Number) em.createNativeQuery(
+                        "select count(*) from notifications n"
+                                + " where n.id = :notificationId"
+                                + " and n.recipient_id = :recipientId and "
+                                + BlockMuteSql.authorVisible(
+                                        "n.actor_id", ":recipientId"))
+                .setParameter("recipientId", recipientId)
+                .setParameter("notificationId", notificationId)
+                .getSingleResult();
+        return count.longValue() > 0;
+    }
+
+    /** Marca lidas so as visiveis: escondida volta nao lida ao desfazer. */
+    public int markAllVisibleRead(long recipientId, Instant now) {
+        return em.createNativeQuery(
+                        "update notifications set read_at = :now"
+                                + " where recipient_id = :recipientId"
+                                + " and read_at is null and "
+                                + BlockMuteSql.authorVisible(
+                                        "actor_id", ":recipientId"))
+                .setParameter("recipientId", recipientId)
+                .setParameter("now", now)
+                .executeUpdate();
     }
 }
