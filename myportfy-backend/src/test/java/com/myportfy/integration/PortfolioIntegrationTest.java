@@ -422,4 +422,69 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(delete("/templates/me/presets/" + presetId).cookie(owner.cookie()))
                 .andExpect(status().isNoContent());
     }
+
+    @Test
+    void navbarInvalidaEFonteInventadaSaoRejeitadas() throws Exception {
+        // @Valid no PUT /templates/navbar: logoText acima do limite.
+        mockMvc.perform(put("/templates/navbar").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"logoText\": \"12345678901234567\"}"))
+                .andExpect(status().isUnprocessableEntity());
+        // Fonte fora do catalogo do editor, na navbar e no portfolio.
+        mockMvc.perform(put("/templates/navbar").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"linkFont\": \"Fonte Inventada\"}"))
+                .andExpect(status().isUnprocessableEntity());
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\": \"Maria\", \"headingFont\": \"Fonte Inventada\", \"sections\": []}"))
+                .andExpect(status().isUnprocessableEntity());
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\": \"Maria\", \"bodyFont\": \"x; } body { display:none\", \"sections\": []}"))
+                .andExpect(status().isUnprocessableEntity());
+        // Fontes que so o editor da navbar oferece continuam aceitas.
+        mockMvc.perform(put("/templates/navbar").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"logoText\": \"MD\", \"logoFont\": \"Ubuntu\", \"linkFont\": \"Source Code Pro\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void textoDeSecaoComHtmlPerigosoEhSanitizado() throws Exception {
+        String json = """
+                {"displayName": "Maria Dev", "sections": [
+                  {"type": "ABOUT", "title": "Sobre", "visible": true, "sortOrder": 0,
+                   "text": "rich:v1:<p>Oi</p><script>alert(1)</script><a href='javascript:alert(1)' onclick='alert(2)'>clique</a>",
+                   "items": []}]}
+                """;
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections[0].text").value("rich:v1:<p>Oi</p>clique"));
+        mockMvc.perform(get("/templates/by-username/maria"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections[0].text").value("rich:v1:<p>Oi</p>clique"));
+    }
+
+    @Test
+    void portfolioAntigoComFonteForaDoCatalogoContinuaAbrindo() throws Exception {
+        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(portfolioJson("Maria Dev")))
+                .andExpect(status().isOk());
+        // Simula registro antigo, salvo antes da allowlist.
+        entityManager.flush();
+        entityManager.createNativeQuery(
+                        "update _template set heading_font = 'Fonte Antiga', body_font = 'Outra Antiga'")
+                .executeUpdate();
+        entityManager.clear();
+        // Leitura nao quebra: o front cai no padrao (safeFont no theme).
+        mockMvc.perform(get("/templates/me").cookie(owner.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.headingFont").value("Fonte Antiga"));
+        mockMvc.perform(get("/templates/by-username/maria"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bodyFont").value("Outra Antiga"));
+    }
 }
