@@ -1,0 +1,40 @@
+# Retenção de dados (LGPD)
+
+Guia de engenharia, não parecer jurídico. Matriz revisável: mudar
+prazo aqui exige mudar a rotina correspondente no mesmo PR.
+
+| Categoria | Finalidade | Base legal | Prazo | Destino |
+|---|---|---|---|---|
+| Conta ativa (nome, e-mail, foto, portfólio, posts, comentários, reações) | Prestar o serviço e exibir o que o dono tornou público | Execução do serviço | Enquanto a conta existir | Exclusão pelo titular desativa na hora |
+| Conta excluída | Janela de reativação e integridade referencial | Execução do serviço / legítimo interesse | 30 dias após `disabled_at` | Anonimização (nome/e-mail/foto/nascimento/gênero/senha), remoção de portfólio, sessões, relações e imagens; id preservado sem dado pessoal |
+| Sessões (refresh token, só hash) | Autenticação | Execução do serviço | Expiração + 7 dias | Exclusão (`RefreshTokenCleanupJob`) |
+| Token de confirmação/recuperação | Confirmar e-mail e recuperar acesso | Execução do serviço | 30 dias após expirar ou confirmar | Exclusão (`DataRetentionService`) |
+| Notificações e atividades | Avisar interações e perfil público | Execução do serviço | 180 dias | Exclusão |
+| Comentário apagado sem respostas | Manter fio de respostas íntegro | Legítimo interesse | 30 dias após apagar | Exclusão definitiva; com respostas, fica lápide sem conteúdo |
+| Denúncias resolvidas (snapshot/detalhe) | Moderação e defesa de direitos | Legítimo interesse | 180 dias após revisão | Snapshot/detalhe anonimizados; caso/log sem conteúdo pessoal |
+| Imagens (Cloudinary) | Foto, portfólio, posts e comentários | Execução do serviço | Enquanto referenciadas | Troca/exclusão remove do provedor se ninguém mais referenciar o asset |
+| Cache (Upstash) | Performance de leitura pública | Legítimo interesse | TTL curto (minutos) | Expira sozinho; exclusão de conta invalida feed/portfólio |
+| Logs da aplicação | Diagnóstico e segurança | Legítimo interesse | Retenção do provedor de hospedagem/observabilidade | Sem senha, token ou e-mail completo no log |
+| Backups do banco (Neon) | Recuperação de desastre | Legítimo interesse | Janela de restauração do plano contratado | Expiram na janela do provedor; dado anonimizado some ao fim dela |
+
+## Operadores
+
+Brevo (e-mail), Cloudinary (imagens), Neon (banco), Upstash
+(cache), Render e Netlify (hospedagem) recebem só o dado
+necessário à função deles. Provedor novo entra nesta matriz antes
+de entrar no código.
+
+## Direitos do titular
+
+Acesso e correção pelo próprio perfil/configurações; exclusão
+pela conta (desativa na hora, anonimiza em 30 dias). Exportação e
+demais direitos: canal do titular a publicar com os termos de uso
+antes da produção pública — pendência registrada, não fingir que
+existe no produto hoje.
+
+## Rotina
+
+`DataRetentionJob` roda o expurgo diariamente
+(`retention.purge-delay-ms`), registrando só contagens, nunca o
+dado eliminado. Refresh tokens e denúncias têm rotinas próprias
+citadas na matriz.
