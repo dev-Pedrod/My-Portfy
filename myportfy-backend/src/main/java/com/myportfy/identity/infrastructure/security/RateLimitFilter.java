@@ -31,8 +31,9 @@ import java.util.regex.Pattern;
  * e antes dos controllers:
  *
  * <ul>
- *   <li>pré-auth por IP: cadastro, reset de senha, leitura anônima e
- *       escrita anônima (que tomaria 401, mas não precisa martelar);</li>
+ *   <li>por IP, antes de qualquer ramo autenticado: cadastro e
+ *       reset de senha (incluir JWT válido não afrouxa o teto);
+ *       leitura e escrita anônimas também são por IP;</li>
  *   <li>pós-auth por conta: escrita em geral e, mais apertado,
  *       criação de conteúdo (post, comentário, reação).</li>
  * </ul>
@@ -86,7 +87,20 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         RateLimiter.Decision decision;
         String scope;
-        if (accountId != null && write) {
+        // Rotas sensíveis primeiro, com ou sem JWT: incluir um token
+        // válido qualquer não pode trocar o teto apertado por IP
+        // (cadastro/reset) pelo genérico de escrita autenticada.
+        if ("POST".equals(method) && "/users".equals(path)) {
+            scope = "signup";
+            decision = rateLimiter.tryAcquire("signup:ip:" + clientIp.resolve(request),
+                    properties.signupPerIpPerHour(), Duration.ofHours(1));
+        } else if ("PUT".equals(method)
+                && "/users/reset-password".equals(path)) {
+            scope = "password-reset";
+            decision = rateLimiter.tryAcquire(
+                    "password-reset:ip:" + clientIp.resolve(request),
+                    properties.passwordResetPerIpPerHour(), Duration.ofHours(1));
+        } else if (accountId != null && write) {
             scope = "write";
             decision = rateLimiter.tryAcquire("write:account:" + accountId,
                     properties.writePerAccountPerMinute(), Duration.ofMinutes(1));
@@ -95,16 +109,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 decision = rateLimiter.tryAcquire("content:account:" + accountId,
                         properties.contentPerAccountPerMinute(), Duration.ofMinutes(1));
             }
-        } else if (accountId == null && "POST".equals(method) && "/users".equals(path)) {
-            scope = "signup";
-            decision = rateLimiter.tryAcquire("signup:ip:" + clientIp.resolve(request),
-                    properties.signupPerIpPerHour(), Duration.ofHours(1));
-        } else if (accountId == null && "PUT".equals(method)
-                && "/users/reset-password".equals(path)) {
-            scope = "password-reset";
-            decision = rateLimiter.tryAcquire(
-                    "password-reset:ip:" + clientIp.resolve(request),
-                    properties.passwordResetPerIpPerHour(), Duration.ofHours(1));
         } else if (accountId == null && write) {
             scope = "anon-write";
             decision = rateLimiter.tryAcquire("anon-write:ip:" + clientIp.resolve(request),

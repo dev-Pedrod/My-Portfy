@@ -26,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @TestPropertySource(properties = {
         "spring.datasource.url=jdbc:h2:mem:ratelimitdb;DB_CLOSE_DELAY=-1",
         "rate-limit.signup-per-ip-per-hour=3",
+        "rate-limit.password-reset-per-ip-per-hour=3",
         "rate-limit.anon-read-per-ip-per-minute=5",
         "rate-limit.write-per-account-per-minute=3",
         "rate-limit.content-per-account-per-minute=2",
@@ -83,6 +84,85 @@ class RateLimitIntegrationTest extends IntegrationTestSupport {
                                 "9.9.9.9, " + ip + ", 198.51.100.2")
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void cadastroAutenticadoRespeitaTetoPorIp() throws Exception {
+        String ip = "203.0.113.50";
+        registerFromIp("rl-asignup-0", "rl-asignup-0@example.com", ip);
+        confirmAccount("rl-asignup-0");
+        Cookie cookie = login("rl-asignup-0").cookie();
+
+        // JWT válido não troca o teto de cadastro (3/h por IP neste
+        // contexto) pelo genérico de escrita autenticada.
+        for (int i = 1; i < 3; i++) {
+            String body = """
+                    {
+                      "email": "rl-asignup-%d@example.com",
+                      "fullName": "Maria Silva",
+                      "username": "rl-asignup-%d",
+                      "password": {"password": "%s", "confirmPassword": "%s"},
+                      "gender": "FEMALE"
+                    }
+                    """.formatted(i, i, PASSWORD, PASSWORD);
+            mockMvc.perform(fromIp(post("/users"), ip).cookie(cookie)
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isCreated());
+        }
+        String body = """
+                {
+                  "email": "rl-asignup-3@example.com",
+                  "fullName": "Maria Silva",
+                  "username": "rl-asignup-3",
+                  "password": {"password": "%s", "confirmPassword": "%s"},
+                  "gender": "FEMALE"
+                }
+                """.formatted(PASSWORD, PASSWORD);
+        mockMvc.perform(fromIp(post("/users"), ip).cookie(cookie)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"))
+                .andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"));
+    }
+
+    @Test
+    void resetSenhaRespeitaTetoPorIpComESemAutenticacao() throws Exception {
+        registerFromIp("rl-reset", "rl-reset@example.com", "203.0.113.59");
+        confirmAccount("rl-reset");
+        Cookie cookie = login("rl-reset").cookie();
+        String body = "{\"password\":\"NovaSenha123\","
+                + "\"confirmPassword\":\"NovaSenha123\"}";
+
+        // Token inválido toma 4xx do controller, mas o bucket de
+        // reset é consumido no filtro, antes dele — com JWT também.
+        for (int i = 0; i < 3; i++) {
+            mockMvc.perform(fromIp(put("/users/reset-password"),
+                            "203.0.113.60").cookie(cookie)
+                            .param("token", "invalido-" + i)
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().is4xxClientError());
+        }
+        mockMvc.perform(fromIp(put("/users/reset-password"),
+                        "203.0.113.60").cookie(cookie)
+                        .param("token", "invalido-3")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"));
+
+        // Sem autenticação, mesmo teto por IP.
+        for (int i = 0; i < 3; i++) {
+            mockMvc.perform(fromIp(put("/users/reset-password"),
+                            "203.0.113.61")
+                            .param("token", "invalido-" + i)
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().is4xxClientError());
+        }
+        mockMvc.perform(fromIp(put("/users/reset-password"),
+                        "203.0.113.61")
+                        .param("token", "invalido-3")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"));
     }
 
     @Test
