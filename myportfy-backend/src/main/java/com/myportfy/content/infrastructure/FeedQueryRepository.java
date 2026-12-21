@@ -101,7 +101,6 @@ public class FeedQueryRepository {
                 + ", " + BlockMuteSql.mutedByMeExpr("p.user_id")
                 + ", " + BlockMuteSql.blockedByMeExpr("p.user_id")
                 + ", case when mfav.user_id is null then false else true end"
-                + ", case when mfav.user_id is null then false else true end"
                 + " from (" + inner + ") page"
                 + " join _post p on p.id = page.id"
                 // Autor desativado some do DTO, como na projecao JPQL
@@ -110,8 +109,6 @@ public class FeedQueryRepository {
                 + " left join post_reactions mr on mr.post_id = p.id and mr.user_id = :me"
                 + " left join user_follow mf on mf.follower_id = :me"
                 + " and mf.following_id = p.user_id"
-                + " left join post_favorite mfav on mfav.post_id = p.id"
-                + " and mfav.user_id = :me"
                 + " left join post_favorite mfav on mfav.post_id = p.id"
                 + " and mfav.user_id = :me"
                 + " left join _post_categories pc on pc.posts_id = p.id"
@@ -165,14 +162,11 @@ public class FeedQueryRepository {
                 + ", " + BlockMuteSql.mutedByMeExpr("p.user_id")
                 + ", " + BlockMuteSql.blockedByMeExpr("p.user_id")
                 + ", case when mfav.user_id is null then false else true end"
-                + ", case when mfav.user_id is null then false else true end"
                 + " from _post p"
                 + " left join _user a on a.id = p.user_id and a.disabled_at is null"
                 + " left join post_reactions mr on mr.post_id = p.id and mr.user_id = :me"
                 + " left join user_follow mf on mf.follower_id = :me"
                 + " and mf.following_id = p.user_id"
-                + " left join post_favorite mfav on mfav.post_id = p.id"
-                + " and mfav.user_id = :me"
                 + " left join post_favorite mfav on mfav.post_id = p.id"
                 + " and mfav.user_id = :me"
                 + " left join _post_categories pc on pc.posts_id = p.id"
