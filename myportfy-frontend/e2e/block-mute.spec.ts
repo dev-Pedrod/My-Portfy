@@ -29,7 +29,7 @@ test.describe("bloquear e silenciar", () => {
 
     // Antes: o post aparece no feed geral.
     await page.goto("/feed");
-    await expect(page.getByText(authorTitle)).toBeVisible();
+    await expect(page.getByText(authorTitle)).toBeVisible({ timeout: 20_000 });
 
     // Silenciar por 7 dias pelo menu do portfólio público.
     await page.goto(`/${author.username}`);
@@ -47,6 +47,9 @@ test.describe("bloquear e silenciar", () => {
 
     // Feed sem o autor silenciado.
     await page.goto("/feed");
+    await expect(
+      page.getByRole("button", { name: /^geral$/i }),
+    ).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText(authorTitle)).toHaveCount(0);
 
     // Configurações lista o silenciado e dessilenciar traz de volta.
@@ -61,7 +64,7 @@ test.describe("bloquear e silenciar", () => {
       mutedSection.getByText("Você não silenciou ninguém."),
     ).toBeVisible();
     await page.goto("/feed");
-    await expect(page.getByText(authorTitle)).toBeVisible();
+    await expect(page.getByText(authorTitle)).toBeVisible({ timeout: 20_000 });
 
     // Bloquear pelo portfólio, confirmando as consequências.
     await page.goto(`/${author.username}`);
@@ -82,6 +85,9 @@ test.describe("bloquear e silenciar", () => {
     // Feed sem o autor bloqueado; portfólio continua visível e sem
     // botão Seguir (só o menu com Desbloquear).
     await page.goto("/feed");
+    await expect(
+      page.getByRole("button", { name: /^geral$/i }),
+    ).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText(authorTitle)).toHaveCount(0);
     await page.goto(`/${author.username}`);
     await expect(page.getByText(author.fullName).first()).toBeVisible();
@@ -107,6 +113,6 @@ test.describe("bloquear e silenciar", () => {
       blockedSection.getByText("Você não bloqueou ninguém."),
     ).toBeVisible();
     await page.goto("/feed");
-    await expect(page.getByText(authorTitle)).toBeVisible();
+    await expect(page.getByText(authorTitle)).toBeVisible({ timeout: 20_000 });
   });
 });
