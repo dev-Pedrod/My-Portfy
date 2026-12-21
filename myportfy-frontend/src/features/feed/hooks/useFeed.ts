@@ -16,17 +16,19 @@ import { getAllPosts } from "../api/posts";
  * confirma (o filtro client-side responde na hora).
  */
 export type FeedScope = "general" | "following";
+export type FeedSort = "recent" | "relevant";
 
 export function useFeed(
   search: string,
   category?: string,
   scope: FeedScope = "general",
   enabled = true,
+  sort: FeedSort = "recent",
 ) {
   return useInfiniteQuery({
-    queryKey: [...queryKeys.feed(search), category ?? "", scope],
+    queryKey: [...queryKeys.feed(search), category ?? "", scope, sort],
     queryFn: ({ pageParam }) =>
-      getAllPosts({ search, category, scope, cursor: pageParam }),
+      getAllPosts({ search, category, scope, sort, cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 30_000,

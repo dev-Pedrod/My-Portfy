@@ -108,49 +108,108 @@ public class PostService {
         return feed(cursorRaw, sizeRaw, search, categoryId, categoryName, null);
     }
 
+    @Transactional(readOnly = true)
+    public FeedPage feed(String cursorRaw, Integer sizeRaw, String search,
+                         Long categoryId, String categoryName, String scope) {
+        return feed(cursorRaw, sizeRaw, search, categoryId, categoryName,
+                scope, null);
+    }
+
     /**
      * Escopo do feed: {@code general} (padrão, público e cacheado) ou
      * {@code following} (exige login; posts de quem sigo e os meus,
      * fanout-on-read em 1 query de projeção, sem cache compartilhado
-     * porque o resultado é pessoal). Ordenação é sempre mais
-     * recentes (keyset created_at/id).
+     * porque o resultado é pessoal). Ordenação: {@code recent}
+     * (padrão, keyset created_at/id) ou {@code relevant} (score sobre
+     * contadores desnormalizados, janela de 30 dias, cursor com asOf
+     * fixo + score + id; global no escopo geral, portanto cacheável
+     * para o anônimo como o feed atual).
      */
     @Transactional(readOnly = true)
     public FeedPage feed(String cursorRaw, Integer sizeRaw, String search,
-                         Long categoryId, String categoryName, String scope) {
+                         Long categoryId, String categoryName, String scope,
+                         String sort) {
         boolean following = parseScope(scope);
+        boolean relevant = parseSort(sort);
         int size = sizeRaw == null ? 20 : Math.max(1, Math.min(sizeRaw, 50));
         String term = normalizeSearch(search);
         String category = normalizeCategoryName(categoryName);
-        FeedCursor cursor = FeedCursor.decode(cursorRaw);
-        if (following) {
-            if (currentUser.id() == null) {
-                throw new InteractionException(
-                        org.springframework.http.HttpStatus.UNAUTHORIZED,
-                        "UNAUTHORIZED",
-                        "Você precisa estar logado para ver o feed Seguindo.");
-            }
-            return loadFeed(cursor, size, term, categoryId, category,
-                    cursor == null, true);
+        boolean hasCursor = cursorRaw != null && !cursorRaw.isBlank();
+        if (following && currentUser.id() == null) {
+            throw new InteractionException(
+                    org.springframework.http.HttpStatus.UNAUTHORIZED,
+                    "UNAUTHORIZED",
+                    "Você precisa estar logado para ver o feed Seguindo.");
         }
-        if (cursor != null || currentUser.id() != null) {
-            return loadFeed(cursor, size, term, categoryId, category,
-                    cursor == null, false);
+        if (following || hasCursor || currentUser.id() != null) {
+            return relevant
+                    ? loadRelevantFeed(cursorRaw, size, term, categoryId,
+                            category, following)
+                    : loadFeed(FeedCursor.decode(cursorRaw), size, term,
+                            categoryId, category, !hasCursor, following);
         }
-        String key = "content:feed:public:" + size + ":" + term + ":"
-                + categoryId + ":" + category;
+        String key = "content:feed:public:" + (relevant ? "relevant:" : "")
+                + size + ":" + term + ":" + categoryId + ":" + category;
         java.util.Optional<CachedFeedPage> cached =
                 cache.get(key, CachedFeedPage.class);
         if (cached.isPresent()) {
             return FeedPage.of(cached.get().content(),
                     cached.get().nextCursor(), size, true);
         }
-        FeedPage page = loadFeed(null, size, term, categoryId, category, true, false);
+        FeedPage page = relevant
+                ? loadRelevantFeed(null, size, term, categoryId, category,
+                        false)
+                : loadFeed(null, size, term, categoryId, category, true,
+                        false);
         // So o anonimo chega aqui: a copia em cache nao tem dado pessoal.
         cache.put(key, new CachedFeedPage(
                 page.content().stream().map(PostService::stripped).toList(),
                 page.nextCursor()), Duration.ofSeconds(60));
         return page;
+    }
+
+    private static boolean parseSort(String sort) {
+        if (sort == null || sort.isBlank()
+                || sort.equalsIgnoreCase("recent")
+                // Legado do Pageable do Spring que clientes antigos
+                // ainda mandam: equivale a mais recentes.
+                || sort.equalsIgnoreCase("createdAt,desc")
+                || sort.equalsIgnoreCase("createdAt")) {
+            return false;
+        }
+        if (sort.equalsIgnoreCase("relevant")) {
+            return true;
+        }
+        throw InteractionException.unprocessable(
+                "INVALID_FEED_SORT", "Ordenação do feed inválida.");
+    }
+
+    private FeedPage loadRelevantFeed(String cursorRaw, int size, String term,
+                                      Long categoryId, String category,
+                                      boolean followingOnly) {
+        log.info("Fetching relevant posts (search={}, categoryId={}, category={})",
+                term, categoryId, category);
+        RelevantCursor cursor = RelevantCursor.decode(cursorRaw);
+        java.time.LocalDateTime asOf = cursor == null
+                ? java.time.LocalDateTime.now(java.time.ZoneOffset.UTC)
+                : cursor.asOf();
+        Long me = currentUser.id();
+        var rows = feedQuery.feedRelevant(
+                me == null ? -1L : me, asOf,
+                cursor == null ? Double.MAX_VALUE : cursor.score(),
+                cursor == null ? Long.MAX_VALUE : cursor.id(),
+                size + 1,
+                term == null ? null : "%" + term + "%",
+                categoryId, category, followingOnly);
+        boolean hasNext = rows.size() > size;
+        var page = hasNext ? rows.subList(0, size) : rows;
+        List<PostGetDto> content = page.stream()
+                .map(com.myportfy.content.infrastructure.FeedQueryRepository.ScoredPost::post)
+                .toList();
+        String nextCursor = hasNext && !page.isEmpty()
+                ? RelevantCursor.encode(asOf, page.get(page.size() - 1))
+                : null;
+        return FeedPage.of(content, nextCursor, size, cursor == null);
     }
 
     private static boolean parseScope(String scope) {
@@ -260,6 +319,41 @@ public class PostService {
                 return new FeedCursor(
                         LocalDateTime.parse(decoded.substring(0, separator)),
                         Long.parseLong(decoded.substring(separator + 1)));
+            } catch (Exception e) {
+                throw InteractionException.unprocessable(
+                        "INVALID_CURSOR", "Cursor de paginação inválido.");
+            }
+        }
+    }
+
+    /**
+     * Cursor de relevância: asOf fixo da primeira página (a idade não
+     * muda entre páginas), score e id do último post. Contador
+     * mudando durante a paginação pode repetir/omitir raramente.
+     */
+    private record RelevantCursor(java.time.LocalDateTime asOf, double score,
+                                  long id) {
+        static String encode(java.time.LocalDateTime asOf,
+                             com.myportfy.content.infrastructure.FeedQueryRepository.ScoredPost last) {
+            String raw = asOf + "|" + last.score() + "|" + last.post().getId();
+            return java.util.Base64.getUrlEncoder().withoutPadding()
+                    .encodeToString(raw.getBytes(
+                            java.nio.charset.StandardCharsets.UTF_8));
+        }
+
+        static RelevantCursor decode(String raw) {
+            if (raw == null || raw.isBlank()) {
+                return null;
+            }
+            try {
+                String decoded = new String(
+                        java.util.Base64.getUrlDecoder().decode(raw),
+                        java.nio.charset.StandardCharsets.UTF_8);
+                String[] parts = decoded.split("\\|");
+                return new RelevantCursor(
+                        java.time.LocalDateTime.parse(parts[0]),
+                        Double.parseDouble(parts[1]),
+                        Long.parseLong(parts[2]));
             } catch (Exception e) {
                 throw InteractionException.unprocessable(
                         "INVALID_CURSOR", "Cursor de paginação inválido.");

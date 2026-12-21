@@ -48,15 +48,16 @@ public class PostController {
      * {@code size} padrao 20, maximo 50.
      */
     @GetMapping("")
-    public ResponseEntity<FeedPage> getAll(@RequestParam(required = false) String cursor,
-                                          @RequestParam(required = false) Integer size,
-                                          @RequestParam(required = false) String search,
-                                          @RequestParam(required = false) String q,
-                                          @RequestParam(required = false) Long categoryId,
-                                          @RequestParam(required = false) String category,
-                                          @RequestParam(required = false) String scope){
+    public ResponseEntity<FeedPage> getAll(@RequestParam(name = "cursor", required = false) String cursor,
+                                          @RequestParam(name = "size", required = false) Integer size,
+                                          @RequestParam(name = "search", required = false) String search,
+                                          @RequestParam(name = "q", required = false) String q,
+                                          @RequestParam(name = "categoryId", required = false) Long categoryId,
+                                          @RequestParam(name = "category", required = false) String category,
+                                          @RequestParam(name = "scope", required = false) String scope,
+                                          @RequestParam(name = "sort", required = false) String sort){
        String term = (search != null && !search.isBlank()) ? search : q;
-       FeedPage page = postService.feed(cursor, size, term, categoryId, category, scope);
+       FeedPage page = postService.feed(cursor, size, term, categoryId, category, scope, sort);
        // Feed logado é pessoal (Seguindo, reações, silenciados e
        // bloqueados): cache privado, nunca compartilhado.
        if (currentUser.id() != null
@@ -71,7 +72,7 @@ public class PostController {
     /** Posts do usuário logado, com busca opcional (seletor de destaques). */
     @GetMapping("/mine")
     public ResponseEntity<List<PostGetDto>> getMine(
-            @RequestParam(required = false) String search) {
+            @RequestParam(name = "search", required = false) String search) {
         return ResponseEntity.ok(postService.findMine(search));
     }
 

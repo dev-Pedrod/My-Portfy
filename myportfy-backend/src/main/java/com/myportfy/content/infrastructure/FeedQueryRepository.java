@@ -65,6 +65,86 @@ public class FeedQueryRepository {
                         // olha, na mesma query (NOT EXISTS nas PKs).
                         // Anonimo (:me = -1) nao casa e ve tudo.
                         + " and " + BlockMuteSql.authorVisible("p.user_id"));
+        appendFilters(inner, searchPattern, categoryId, categoryName,
+                followingOnly);
+        inner.append(" order by p.created_at desc, p.id desc limit :limit");
+
+        Query query = em.createNativeQuery(
+                        projectionSql(inner.toString(),
+                                "p.created_at desc, p.id desc, c.name asc"))
+                .setParameter("cursorAt", cursorAt)
+                .setParameter("cursorId", cursorId)
+                .setParameter("limit", limit)
+                .setParameter("me", me);
+        bindFilters(query, searchPattern, categoryId, categoryName);
+        return collect(query);
+    }
+
+    /** Post com o score de relevância, para montar o cursor. */
+    public record ScoredPost(PostGetDto post, double score) {
+    }
+
+    /**
+     * Feed por relevância em 1 query de projeção: score determinístico
+     * sobre os contadores desnormalizados, sem join de agregação:
+     * {@code (1 + ln(1 + 3*reacoes + 5*comentarios)) / (idade_horas + 2)^1.2}.
+     * Janela de candidatos de 30 dias; {@code asOf} fixo da primeira
+     * página congela a idade entre páginas (cursor carrega asOf,
+     * score e id). Contador mudando durante a paginação pode repetir
+     * ou omitir raramente — aceito nesta etapa, documentado na spec.
+     */
+    public List<ScoredPost> feedRelevant(long me, LocalDateTime asOf,
+                                         double cursorScore, long cursorId,
+                                         int limit, String searchPattern,
+                                         Long categoryId, String categoryName,
+                                         boolean followingOnly) {
+        String score = "(1 + ln(1 + 3 * p.reaction_count"
+                + " + 5 * p.comment_count))"
+                + " / power((extract(epoch from cast(:asOf as timestamp))"
+                + " - extract(epoch from p.created_at)) / 3600.0 + 2, 1.2)";
+        StringBuilder inner = new StringBuilder(
+                "select p.id, " + score + " as score from _post p where "
+                        + "p.created_at >= :windowStart"
+                        + " and p.created_at <= :asOf"
+                        + " and (" + score + " < :cursorScore"
+                        + " or (" + score + " = :cursorScore"
+                        + " and p.id < :cursorId))"
+                        + " and " + BlockMuteSql.authorVisible("p.user_id"));
+        appendFilters(inner, searchPattern, categoryId, categoryName,
+                followingOnly);
+        inner.append(" order by score desc, p.id desc limit :limit");
+
+        Query query = em.createNativeQuery(
+                        "select page.score, "
+                                + projectionColumns()
+                                + " from (" + inner + ") page"
+                                + projectionJoins()
+                                + " order by page.score desc, p.id desc,"
+                                + " c.name asc")
+                .setParameter("asOf", asOf)
+                .setParameter("windowStart", asOf.minusDays(30))
+                .setParameter("cursorScore", cursorScore)
+                .setParameter("cursorId", cursorId)
+                .setParameter("limit", limit)
+                .setParameter("me", me);
+        bindFilters(query, searchPattern, categoryId, categoryName);
+
+        Map<Long, ScoredPost> byId = new LinkedHashMap<>();
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = query.getResultList();
+        for (Object[] row : rows) {
+            Long postId = ((Number) row[1]).longValue();
+            ScoredPost scored = byId.computeIfAbsent(postId, id ->
+                    new ScoredPost(toDto(row, 1),
+                            ((Number) row[0]).doubleValue()));
+            addCategory(scored.post(), row, 1);
+        }
+        return new ArrayList<>(byId.values());
+    }
+
+    private void appendFilters(StringBuilder inner, String searchPattern,
+                               Long categoryId, String categoryName,
+                               boolean followingOnly) {
         if (followingOnly) {
             inner.append(" and (p.user_id = :me or exists (select 1"
                     + " from user_follow uf where uf.follower_id = :me"
@@ -87,9 +167,24 @@ public class FeedQueryRepository {
             }
             inner.append(")");
         }
-        inner.append(" order by p.created_at desc, p.id desc limit :limit");
+    }
 
-        String sql = "select p.id, p.created_at, p.updated_at, p.disabled_at,"
+    private void bindFilters(Query query, String searchPattern,
+                             Long categoryId, String categoryName) {
+        if (searchPattern != null) {
+            query.setParameter("pattern", searchPattern);
+        }
+        if (categoryId != null) {
+            query.setParameter("categoryId", categoryId);
+        }
+        if (categoryName != null) {
+            query.setParameter("categoryName", categoryName);
+        }
+    }
+
+    /** Colunas da projeção do post (ver {@link #toDto(Object[], int)}). */
+    private String projectionColumns() {
+        return "p.id, p.created_at, p.updated_at, p.disabled_at,"
                 + " p.title, p.content, p.description, p.imageurl,"
                 + " p.reaction_count, p.comment_count,"
                 + " a.id, a.created_at, a.updated_at, a.disabled_at,"
@@ -100,9 +195,11 @@ public class FeedQueryRepository {
                 + ", case when mf.follower_id is null then false else true end"
                 + ", " + BlockMuteSql.mutedByMeExpr("p.user_id")
                 + ", " + BlockMuteSql.blockedByMeExpr("p.user_id")
-                + ", case when mfav.user_id is null then false else true end"
-                + " from (" + inner + ") page"
-                + " join _post p on p.id = page.id"
+                + ", case when mfav.user_id is null then false else true end";
+    }
+
+    private String projectionJoins() {
+        return " join _post p on p.id = page.id"
                 // Autor desativado some do DTO, como na projecao JPQL
                 // anterior (SQLRestriction de _user).
                 + " left join _user a on a.id = p.user_id and a.disabled_at is null"
@@ -112,39 +209,38 @@ public class FeedQueryRepository {
                 + " left join post_favorite mfav on mfav.post_id = p.id"
                 + " and mfav.user_id = :me"
                 + " left join _post_categories pc on pc.posts_id = p.id"
-                + " left join _category c on c.id = pc.categories_id"
-                + " order by p.created_at desc, p.id desc, c.name asc";
+                + " left join _category c on c.id = pc.categories_id";
+    }
 
-        Query query = em.createNativeQuery(sql)
-                .setParameter("cursorAt", cursorAt)
-                .setParameter("cursorId", cursorId)
-                .setParameter("limit", limit)
-                .setParameter("me", me);
-        if (searchPattern != null) {
-            query.setParameter("pattern", searchPattern);
-        }
-        if (categoryId != null) {
-            query.setParameter("categoryId", categoryId);
-        }
-        if (categoryName != null) {
-            query.setParameter("categoryName", categoryName);
-        }
+    private String projectionSql(String inner, String orderBy) {
+        return "select " + projectionColumns()
+                + " from (" + inner + ") page"
+                + projectionJoins()
+                + " order by " + orderBy;
+    }
 
+    private List<PostGetDto> collect(Query query) {
         Map<Long, PostGetDto> byId = new LinkedHashMap<>();
-        for (Object[] row : (List<Object[]>) query.getResultList()) {
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = query.getResultList();
+        for (Object[] row : rows) {
             Long postId = ((Number) row[0]).longValue();
             PostGetDto dto = byId.computeIfAbsent(postId, id -> toDto(row));
-            if (row[19] != null) {
-                CategoryDto category = new CategoryDto();
-                category.setId(((Number) row[19]).longValue());
-                category.setCreatedAt(toLocalDateTime(row[20]));
-                category.setUpdatedAt(toLocalDateTime(row[21]));
-                category.setDisabledAt(toLocalDateTime(row[22]));
-                category.setName((String) row[23]);
-                dto.getCategories().add(category);
-            }
+            addCategory(dto, row, 0);
         }
         return new ArrayList<>(byId.values());
+    }
+
+    private void addCategory(PostGetDto dto, Object[] row, int offset) {
+        if (row[offset + 19] != null) {
+            CategoryDto category = new CategoryDto();
+            category.setId(((Number) row[offset + 19]).longValue());
+            category.setCreatedAt(toLocalDateTime(row[offset + 20]));
+            category.setUpdatedAt(toLocalDateTime(row[offset + 21]));
+            category.setDisabledAt(toLocalDateTime(row[offset + 22]));
+            category.setName((String) row[offset + 23]);
+            dto.getCategories().add(category);
+        }
     }
 
     /** Detalhe em 1 query de projecao, sem entidade/proxy fora da transacao. */
