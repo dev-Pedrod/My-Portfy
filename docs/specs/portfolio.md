@@ -143,6 +143,13 @@
   opção "Padrão" para voltar à herança; vale no editor e no público,
   inclusive no mobile. Seções antigas sem os campos renderizam como
   antes.
+- Largura das caixas de título/texto por seção (migration V35,
+  `titleWidthPercent`/`textWidthPercent` de 40 a 100, null = padrão
+  atual): sliders percentuais livres na mesma barra do alinhamento,
+  com preview imediato e botão "Padrão" para voltar; a caixa é
+  posicionada pelo alinhamento (centro/direita) e vale no hero e em
+  todas as seções, sem overflow no mobile. Fora de 40–100 a API
+  recusa com 422; portfólios existentes não mudam.
 - Edição inline no preview: clicar/tocar (ou focar e pressionar
   Enter/Espaço) no título de qualquer seção, no título principal,
   no nome/texto da logo, nos itens da barra de navegação

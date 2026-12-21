@@ -372,6 +372,8 @@ public class TemplateService {
             section.setSocialDisplay(blankToNull(sectionDto.getSocialDisplay()));
             section.setTextAlignment(blankToNull(sectionDto.getTextAlignment()));
             section.setTitleAlignment(blankToNull(sectionDto.getTitleAlignment()));
+            section.setTitleWidthPercent(sectionDto.getTitleWidthPercent());
+            section.setTextWidthPercent(sectionDto.getTextWidthPercent());
             List<PortfolioItemDto> itemDtos =
                     sectionDto.getItems() != null ? sectionDto.getItems() : List.of();
             if (sectionDto.getType() == SectionType.POSTS) {
@@ -557,6 +559,8 @@ public class TemplateService {
                         section.getSocialDisplay(),
                         section.getTextAlignment(),
                         section.getTitleAlignment(),
+                        section.getTitleWidthPercent(),
+                        section.getTextWidthPercent(),
                         section.getItems().stream()
                                 .sorted(Comparator.comparing(
                                         PortfolioItem::getSortOrder,

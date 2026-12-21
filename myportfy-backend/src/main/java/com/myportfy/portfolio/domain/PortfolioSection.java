@@ -54,6 +54,9 @@ public class PortfolioSection extends DomainEntity {
     private String textAlignment;
     // Alinhamento do titulo da secao, independente do texto; null = herda o padrao.
     private String titleAlignment;
+    // Largura da caixa de titulo/texto em % da secao (40-100); null = padrao.
+    private Integer titleWidthPercent;
+    private Integer textWidthPercent;
 
     // BatchSize é a rede de segurança para qualquer caminho que toque
     // nos itens sem a query em lote do TemplateRepository (ex.: leitura

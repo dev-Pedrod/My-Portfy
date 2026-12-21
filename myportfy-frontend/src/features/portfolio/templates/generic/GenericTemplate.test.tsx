@@ -1119,6 +1119,13 @@ describe("GenericTemplate (alinhamento e edição inline #112 #118)", () => {
       }),
     ).toHaveAttribute("aria-pressed", "true");
 
+    // Slider de largura da caixa de texto (40–100%) com preview.
+    const widthSlider = screen.getByLabelText(
+      /largura texto da seção projetos em porcentagem/i,
+    );
+    fireEvent.change(widthSlider, { target: { value: "60" } });
+    expect(widthSlider).toHaveValue("60");
+
     fireEvent.click(screen.getAllByRole("button", { name: /^salvar$/i })[0]);
     await waitFor(() => expect(mockedSave).toHaveBeenCalledTimes(1));
     const saved = mockedSave.mock.calls[0][0];
@@ -1127,6 +1134,7 @@ describe("GenericTemplate (alinhamento e edição inline #112 #118)", () => {
     );
     expect(projects?.title).toBe("Trabalhos selecionados");
     expect(projects?.textAlignment).toBe("center");
+    expect(projects?.textWidthPercent).toBe(60);
     expect(saved.navProjectsLabel).toBe("Trabalhos");
     // Seções não tocadas mantêm o padrão antigo (sem alinhamento).
     expect(
@@ -1180,7 +1188,7 @@ describe("GenericTemplate (alinhamento e edição inline #112 #118)", () => {
       navAboutLabel: "Quem sou",
       sections: fullPortfolio.sections.map((section) =>
         section.type === "PROJECTS"
-          ? { ...section, textAlignment: "justify" as const, titleAlignment: "right" as const }
+          ? { ...section, textAlignment: "justify" as const, titleAlignment: "right" as const, titleWidthPercent: 55, textWidthPercent: 70 }
           : section,
       ),
     });
@@ -1199,6 +1207,15 @@ describe("GenericTemplate (alinhamento e edição inline #112 #118)", () => {
     expect(container.querySelector("#pf-projects")).toHaveAttribute(
       "data-title-alignment",
       "right",
+    );
+    const projectsSection = container.querySelector(
+      "#pf-projects",
+    ) as HTMLElement;
+    expect(projectsSection.style.getPropertyValue("--pf-title-width")).toBe(
+      "55%",
+    );
+    expect(projectsSection.style.getPropertyValue("--pf-text-width")).toBe(
+      "70%",
     );
     // Sem alinhamento salvo, nenhum atributo: visual padrão intacto.
     expect(container.querySelector("#pf-about")).not.toHaveAttribute(

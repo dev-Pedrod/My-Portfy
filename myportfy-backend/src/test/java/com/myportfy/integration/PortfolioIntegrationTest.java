@@ -45,6 +45,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                      "itemTextColor": "#FCFCFC", "itemBorderColor": "#5CEBAE",
                      "itemSize": "large", "itemSpacing": "spacious",
                      "textAlignment": "justify", "titleAlignment": "right",
+                     "titleWidthPercent": 55, "textWidthPercent": 70,
                      "items": [{"title": "Projeto X", "description": "Descricao X", "imageUrl": "https://cdn.example.com/card.webp", "sortOrder": 0}]},
                     {"type": "CONTACT", "title": "Contato", "visible": true, "sortOrder": 2,
                      "socialDisplay": "icon-text",
@@ -87,6 +88,8 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.sections[1].itemSize").value("large"))
                 .andExpect(jsonPath("$.sections[1].textAlignment").value("justify"))
                 .andExpect(jsonPath("$.sections[1].titleAlignment").value("right"))
+                .andExpect(jsonPath("$.sections[1].titleWidthPercent").value(55))
+                .andExpect(jsonPath("$.sections[1].textWidthPercent").value(70))
                 .andExpect(jsonPath("$.navProjectsLabel").value("Trabalhos"))
                 .andExpect(jsonPath("$.navAboutLabel").value("Quem sou"))
                 .andExpect(jsonPath("$.photoShape").value("arch"))
@@ -106,6 +109,8 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/templates/by-username/maria"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sections", hasSize(3)))
+                .andExpect(jsonPath("$.sections[1].titleWidthPercent").value(55))
+                .andExpect(jsonPath("$.sections[1].textWidthPercent").value(70))
                 .andExpect(jsonPath("$.sections[*].title",
                         org.hamcrest.Matchers.not(
                                 org.hamcrest.Matchers.hasItem("Oculta"))));
@@ -204,7 +209,8 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                  "heroAlignment": "right", "photoShape": "triangulo",
                  "photoRotation": 270,
                  "sections": [{"type": "ABOUT", "title": "Sobre",
-                               "textAlignment": "diagonal", "items": []}]}
+                               "textAlignment": "diagonal",
+                               "titleWidthPercent": 30, "items": []}]}
                 """;
         mockMvc.perform(put("/templates/me").cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON).content(json))

@@ -39,3 +39,44 @@ test.describe("editor de portfólio", () => {
     ).toHaveCount(0);
   });
 });
+
+test.describe("largura das caixas de título e texto", () => {
+  test("slider de largura salva e o público respeita @smoke", async ({
+    page,
+  }) => {
+    const owner = await createConfirmedUser("largura");
+    await applySession(page, owner);
+
+    await page.goto("/editor");
+    const slider = page.getByLabel(
+      /largura texto da seção sobre em porcentagem/i,
+    );
+    await slider.scrollIntoViewIfNeeded();
+    await slider.fill("50");
+    await expect(page.getByText("50%").first()).toBeVisible();
+
+    await page
+      .getByRole("banner")
+      .getByRole("button", { name: /^salvar$/i })
+      .click();
+    await expect(page.getByText(/^salvo$/i)).toBeVisible();
+
+    await page.goto(`/${owner.username}`);
+    const about = page.locator("#pf-about");
+    await expect(about).toBeVisible({ timeout: 20_000 });
+    const ratio = await about.evaluate((section) => {
+      const lead = section.querySelector(".pf-text-box");
+      if (!lead) return 1;
+      const sectionBox = section.getBoundingClientRect();
+      const leadBox = lead.getBoundingClientRect();
+      const style = getComputedStyle(section);
+      const contentWidth =
+        sectionBox.width -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight);
+      return leadBox.width / contentWidth;
+    });
+    expect(ratio).toBeGreaterThan(0.4);
+    expect(ratio).toBeLessThan(0.6);
+  });
+});

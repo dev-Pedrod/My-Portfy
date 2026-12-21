@@ -79,6 +79,9 @@ export type PortfolioSection = {
   // Alinhamento do texto da seção (null/ausente = padrão atual).
   textAlignment?: "left" | "center" | "right" | "justify" | null;
   titleAlignment?: "left" | "center" | "right" | "justify" | null;
+  // Largura da caixa de título/texto em % da seção (40–100; null = padrão).
+  titleWidthPercent?: number | null;
+  textWidthPercent?: number | null;
   items: PortfolioItem[];
 };
 

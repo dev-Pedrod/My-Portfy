@@ -756,7 +756,8 @@ export const PortfolioSection = styled.section`
     &[data-text-alignment="center"] {
       text-align: center;
 
-      p {
+      p,
+      .pf-text-box {
         margin-inline: auto;
       }
 
@@ -772,7 +773,8 @@ export const PortfolioSection = styled.section`
     &[data-text-alignment="right"] {
       text-align: right;
 
-      p {
+      p,
+      .pf-text-box {
         margin-left: auto;
       }
 
@@ -812,6 +814,24 @@ export const PortfolioSection = styled.section`
     &[data-title-alignment="justify"] h1,
     &[data-title-alignment="justify"] h2 {
       text-align: justify;
+    }
+
+    /* Largura da caixa de título (% da seção, slider 40–100 no
+       editor); sem a variável, 100% = visual atual. A caixa é
+       posicionada pelo alinhamento do título. */
+    h1,
+    h2 {
+      max-width: var(--pf-title-width, 100%);
+    }
+
+    &[data-title-alignment="center"] h1,
+    &[data-title-alignment="center"] h2 {
+      margin-inline: auto;
+    }
+
+    &[data-title-alignment="right"] h1,
+    &[data-title-alignment="right"] h2 {
+      margin-left: auto;
     }
 
     padding-block: var(--pf-spacing, 4.8rem);
@@ -860,7 +880,7 @@ export const HeroTitle = styled.h1`
 export const HeroText = styled.p`
   ${({ theme }) => css`
     margin-top: 1.8rem;
-    max-width: 48rem;
+    max-width: var(--pf-text-width, 48rem);
     font-size: 1.65rem;
     line-height: 1.65;
     color: var(--pf-text, ${theme.colors.textMuted});
@@ -1015,7 +1035,7 @@ export const SectionHeading = styled.h2`
 export const SectionLead = styled.p`
   ${({ theme }) => css`
     margin-top: 1.2rem;
-    max-width: 62rem;
+    max-width: var(--pf-text-width, 62rem);
     font-size: 1.6rem;
     line-height: 1.65;
     color: var(--pf-text, ${theme.colors.textMuted});
@@ -1666,6 +1686,24 @@ export const AlignmentBar = styled.div`
 
     > span {
       padding-inline: 0.4rem;
+    }
+
+    .pf-width-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-height: 4.4rem;
+      padding-inline: 0.4rem;
+    }
+
+    input[type="range"] {
+      width: 12rem;
+      accent-color: ${theme.colors.mintDark};
+    }
+
+    output {
+      min-width: 5.2rem;
+      font-variant-numeric: tabular-nums;
     }
 
     button {

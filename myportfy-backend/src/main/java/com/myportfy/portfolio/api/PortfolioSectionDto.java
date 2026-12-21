@@ -2,6 +2,8 @@ package com.myportfy.portfolio.api;
 
 import com.myportfy.portfolio.domain.SectionType;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -44,6 +46,12 @@ public class PortfolioSectionDto {
     private String textAlignment;
     @Pattern(regexp = "left|center|right|justify", message = "Alinhamento do título inválido.")
     private String titleAlignment;
+    @Min(value = 40, message = "A largura do título deve ser de 40% a 100%.")
+    @Max(value = 100, message = "A largura do título deve ser de 40% a 100%.")
+    private Integer titleWidthPercent;
+    @Min(value = 40, message = "A largura do texto deve ser de 40% a 100%.")
+    @Max(value = 100, message = "A largura do texto deve ser de 40% a 100%.")
+    private Integer textWidthPercent;
     @Valid
     @Size(max = 30, message = "Uma seção pode ter no máximo 30 itens.")
     private List<PortfolioItemDto> items = new ArrayList<>();
