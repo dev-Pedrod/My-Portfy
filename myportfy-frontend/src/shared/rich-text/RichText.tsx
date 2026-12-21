@@ -1,3 +1,4 @@
+import { memo, useMemo } from "react";
 import styled from "styled-components";
 
 import { richTextToHtml } from "./rich-text";
@@ -21,7 +22,7 @@ const Container = styled.div`
 `;
 
 /** Renderiza texto rico salvo (ou texto puro legado) já sanitizado. */
-export function RichText({
+export const RichText = memo(function RichText({
   value,
   className,
   categories,
@@ -31,14 +32,16 @@ export function RichText({
   /** Categorias do post: #hashtag conhecida vira link de filtro. */
   categories?: string[];
 }) {
+  const html = useMemo(
+    () => (value ? linkifyHtml(richTextToHtml(value), categories ?? []) : ""),
+    [value, categories],
+  );
   if (!value) return null;
   return (
     <Container
       className={className}
       // HTML passa pela whitelist de sanitizeRichHtml antes de chegar aqui.
-      dangerouslySetInnerHTML={{
-        __html: linkifyHtml(richTextToHtml(value), categories ?? []),
-      }}
+      dangerouslySetInnerHTML={{ __html: html }}
     />
   );
-}
+});
