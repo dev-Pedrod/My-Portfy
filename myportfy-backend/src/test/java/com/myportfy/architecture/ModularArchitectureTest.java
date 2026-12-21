@@ -1,10 +1,20 @@
 package com.myportfy.architecture;
 
+import com.myportfy.media.application.EmailService;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.Test;
 
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+import org.springframework.web.bind.annotation.GetMapping;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
@@ -49,6 +59,34 @@ class ModularArchitectureTest {
     @Test
     void sem_service_impl() {
         noClasses().should().haveSimpleNameEndingWith("ServiceImpl").check(CLASSES);
+    }
+
+    /**
+     * GET não dispara e-mail: mutação em GET é acionável por
+     * navegação cross-site (SameSite=Lax) e esgota a cota diária
+     * global do provedor. Envio é sempre POST com teto próprio.
+     */
+    @Test
+    void get_nao_chama_email_service() {
+        classes().should(new ArchCondition<JavaClass>(
+                "não chamar EmailService a partir de método @GetMapping") {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                for (JavaMethod method : item.getMethods()) {
+                    if (!method.isAnnotatedWith(GetMapping.class)) {
+                        continue;
+                    }
+                    for (JavaMethodCall call : method.getMethodCallsFromSelf()) {
+                        if (EmailService.class.getName()
+                                .equals(call.getTargetOwner().getFullName())) {
+                            events.add(SimpleConditionEvent.violated(item,
+                                    method.getFullName()
+                                            + " chama EmailService em GET"));
+                        }
+                    }
+                }
+            }
+        }).check(CLASSES);
     }
 
     @Test
