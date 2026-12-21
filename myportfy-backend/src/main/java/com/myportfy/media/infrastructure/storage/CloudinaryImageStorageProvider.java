@@ -136,7 +136,20 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
 
     @Override
     public boolean owns(String urlOrKey) {
-        return urlOrKey != null && urlOrKey.contains("res.cloudinary.com");
+        // Host e cloud exatos: "res.cloudinary.com" como substring de
+        // outra URL (ex.: evil.example/res.cloudinary.com/...) não é
+        // imagem nossa e nunca pode disparar exclusão.
+        if (urlOrKey == null || !StringUtils.hasText(cloudName)) {
+            return false;
+        }
+        try {
+            URI uri = URI.create(urlOrKey.trim());
+            return "res.cloudinary.com".equalsIgnoreCase(uri.getHost())
+                    && uri.getPath() != null
+                    && uri.getPath().startsWith("/" + cloudName + "/image/upload/");
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     /**
@@ -151,7 +164,10 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
                 return;
             }
             String publicId = extractPublicId(urlOrKey);
-            if (!StringUtils.hasText(publicId)) {
+            // Só apaga asset da pasta do app: public_id fora dela
+            // (outro produto/pasta da mesma conta) nunca é nosso.
+            if (!StringUtils.hasText(publicId)
+                    || !publicId.startsWith(FOLDER + "/")) {
                 log.warn("Não foi possível extrair public_id de: {}", urlOrKey);
                 return;
             }
@@ -221,6 +237,15 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
             return null;
         }
         String value = urlOrKey.trim();
+        int query = value.indexOf('?');
+        if (query >= 0) {
+            value = value.substring(0, query);
+        }
+        int fragment = value.indexOf('#');
+        if (fragment >= 0) {
+            value = value.substring(0, fragment);
+        }
+        value = java.net.URLDecoder.decode(value, StandardCharsets.UTF_8);
         if (!value.startsWith("http://") && !value.startsWith("https://")) {
             String key = stripExtension(value);
             return key.contains("/") ? key : FOLDER + "/" + key;
