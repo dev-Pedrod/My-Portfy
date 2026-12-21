@@ -9,6 +9,15 @@ Detalhe de implementação em `docs/architecture.md`.
 - **E-mail**: Brevo (10, free 300/dia, sender individual verificado,
   API HTTPS) → Resend (20, exige domínio próprio em produção) →
   SMTP (30, fallback; Render free bloqueia SMTP).
+- **Template Brevo do digest de notificações**: com
+  `BREVO_NOTIFICATION_TEMPLATE_ID` (id do template editável no painel
+  do Brevo), o envio usa `templateId` + `params`
+  (`recipientName`, `notificationCount`, `notifications[]` com
+  `text`/`url`, `notificationsUrl`, `deepLink`) e editar o template
+  no painel reflete no próximo e-mail, sem deploy. Sem a env, ou se
+  a API rejeitar o template (ausente/inválido), o envio cai para o
+  HTML menta/navy do código (`EmailHtml.buildNotificationDigest`),
+  com o mesmo conteúdo e deep links.
 - Provedor novo = uma classe `@Component` implementando a interface
   + envs declaradas (`application.properties`, `render.yaml`,
   README) + teste. Nenhum `if` novo em service/controller.

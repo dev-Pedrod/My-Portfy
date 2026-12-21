@@ -24,6 +24,12 @@
   Sem tempo real na v1 (Render free). E-mail: só 1h depois
   (`email_due_at`) e apenas se ainda não vista no site; job leve a cada
   5 min agrupa por usuário num e-mail só via provedor plug-and-play e
-  marca `email_sent_at` após o envio.
+  marca `email_sent_at` após o envio. O e-mail usa a identidade
+  menta/navy, cada item leva ao post/comentário
+  (`/post/:id?comment=<id>`) e o botão principal abre
+  `/feed?notifications=1` já com o dropdown de notificações aberto.
+  Com `BREVO_NOTIFICATION_TEMPLATE_ID`, o template editável do Brevo
+  substitui o HTML do código (fallback automático se rejeitado);
+  variáveis em `docs/specs/providers.md`.
 - Apagar o post remove as notificações dele (cascade). Retenção
   automática fica para depois.

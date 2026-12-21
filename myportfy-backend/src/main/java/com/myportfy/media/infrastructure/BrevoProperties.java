@@ -5,5 +5,10 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 
 @ConfigurationProperties("brevo")
 public record BrevoProperties(String apiKey,
-                              @DefaultValue("https://api.brevo.com") String baseUrl) {
+                              @DefaultValue("https://api.brevo.com") String baseUrl,
+                              @DefaultValue("0") Long notificationTemplateId) {
+
+    public BrevoProperties(String apiKey, String baseUrl) {
+        this(apiKey, baseUrl, 0L);
+    }
 }

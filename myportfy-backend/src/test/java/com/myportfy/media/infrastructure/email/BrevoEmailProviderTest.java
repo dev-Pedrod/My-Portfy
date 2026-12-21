@@ -74,6 +74,57 @@ class BrevoEmailProviderTest {
     }
 
     @Test
+    void sendsTemplateIdAndParamsWhenConfigured() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        BrevoEmailProvider client = new BrevoEmailProvider(builder.build(),
+                new BrevoProperties("xkeysib-test", "https://api.brevo.com", 42L),
+                new EmailProperties("sender@example.com", 300));
+
+        server.expect(requestTo("https://api.brevo.com/v3/smtp/email"))
+                .andExpect(content().json("""
+                        {"sender":{"name":"My-Portfy","email":"sender@example.com"},
+                         "to":[{"email":"user@example.com"}],
+                         "subject":"Suas notificações no My-Portfy",
+                         "templateId":42,
+                         "params":{"recipientName":"João","notificationCount":1,
+                                   "notificationsUrl":"https://example.com/feed?notifications=1"}}""", true))
+                .andRespond(withSuccess("{\"messageId\":\"<id>\"}", MediaType.APPLICATION_JSON));
+
+        client.send(new EmailMessage(null, "user@example.com",
+                "Suas notificações no My-Portfy", "<p>fallback</p>", 42L,
+                java.util.Map.of("recipientName", "João", "notificationCount", 1,
+                        "notificationsUrl", "https://example.com/feed?notifications=1")));
+        server.verify();
+    }
+
+    @Test
+    void rejectedTemplateFallsBackToCodeHtml() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        BrevoEmailProvider client = new BrevoEmailProvider(builder.build(),
+                new BrevoProperties("xkeysib-test", "https://api.brevo.com", 999L),
+                new EmailProperties("sender@example.com", 300));
+
+        server.expect(requestTo("https://api.brevo.com/v3/smtp/email"))
+                .andExpect(content().json("{\"templateId\":999}", false))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"code\":\"invalid_parameter\",\"message\":\"Template not found\"}"));
+        server.expect(requestTo("https://api.brevo.com/v3/smtp/email"))
+                .andExpect(content().json("""
+                        {"to":[{"email":"user@example.com"}],
+                         "subject":"Suas notificações no My-Portfy",
+                         "htmlContent":"<p>fallback</p>"}""", false))
+                .andRespond(withSuccess("{\"messageId\":\"<id>\"}", MediaType.APPLICATION_JSON));
+
+        client.send(new EmailMessage(null, "user@example.com",
+                "Suas notificações no My-Portfy", "<p>fallback</p>", 999L,
+                java.util.Map.of("recipientName", "João")));
+        server.verify();
+    }
+
+    @Test
     void apiErrorPropagates() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();

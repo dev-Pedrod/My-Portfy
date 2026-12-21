@@ -63,6 +63,13 @@ describe("NotificationBell", () => {
     expect(markRead).toHaveBeenCalled();
   });
 
+  it("deep link do e-mail (?notifications=1) abre o dropdown direto", async () => {
+    renderWithProviders(<NotificationBell />, "/feed?notifications=1");
+
+    expect(await screen.findByText("Cecilia Xavier")).toBeInTheDocument();
+    expect(getNotifications).toHaveBeenCalledWith(undefined);
+  });
+
   it("abre com a primeira página e carrega a próxima ao rolar, sem duplicar", async () => {
     let onIntersect: IntersectionObserverCallback = () => undefined;
     vi.stubGlobal(
