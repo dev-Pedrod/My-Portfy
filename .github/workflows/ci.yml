@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master, dev, 'feature/**', 'fix/**']
+    branches: [master, dev, 'feature/**', 'fix/**', 'test/**']
   pull_request:
     branches: [master, dev]
 
@@ -59,3 +59,55 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+
+  e2e-smoke:
+    name: E2E smoke (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: myportfy-frontend/package-lock.json
+      - name: Install dependencies
+        working-directory: myportfy-frontend
+        run: npm ci
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('myportfy-frontend/package-lock.json') }}
+      - name: Install Chromium
+        working-directory: myportfy-frontend
+        run: npx playwright install --with-deps chromium
+      - name: Typecheck E2E specs
+        working-directory: myportfy-frontend
+        run: npm run e2e:typecheck
+      - name: Start disposable stack
+        run: docker compose -f docker-compose.e2e.yml up --build --wait
+      # Orçamento do smoke: 5 min de testes (medido no log). A suíte
+      # completa roda no workflow noturno (e2e-nightly.yml).
+      - name: Run E2E smoke (budget 5 min)
+        working-directory: myportfy-frontend
+        run: |
+          start=$(date +%s)
+          timeout 300 npm run e2e:smoke
+          echo "E2E smoke duration: $(( $(date +%s) - start ))s (budget 300s)"
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.e2e.yml logs --tail=200
+      - name: Upload Playwright report and traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-smoke-report
+          path: |
+            myportfy-frontend/playwright-report
+            myportfy-frontend/test-results
+          retention-days: 7
+      - name: Stop disposable stack
+        if: always()
+        run: docker compose -f docker-compose.e2e.yml down -v
