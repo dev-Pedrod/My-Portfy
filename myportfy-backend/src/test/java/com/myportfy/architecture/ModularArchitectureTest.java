@@ -77,8 +77,11 @@ class ModularArchitectureTest {
                         continue;
                     }
                     for (JavaMethodCall call : method.getMethodCallsFromSelf()) {
+                        // Leitura admin (findAll/findDtoById) é GET
+                        // legítimo; o proibido é disparar envio.
                         if (EmailService.class.getName()
-                                .equals(call.getTargetOwner().getFullName())) {
+                                        .equals(call.getTargetOwner().getFullName())
+                                && call.getName().startsWith("send")) {
                             events.add(SimpleConditionEvent.violated(item,
                                     method.getFullName()
                                             + " chama EmailService em GET"));
