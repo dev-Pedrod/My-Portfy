@@ -16,52 +16,18 @@ import {
 import { getAllPosts } from "../../api/posts";
 import { FollowButton } from "../../../social";
 import { useQuery } from "@tanstack/react-query";
-import { useFeedUiStore } from "../../store";
 import type { Post } from "../../types/post";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
 import { ProfileLink } from "../../../../shared/ui/ProfileLink";
-import { richTextPlainText } from "../../../../shared/rich-text/rich-text";
 import * as Styled from "./styles";
 
-/**
- * Chips de filtro da comunidade. São temas, não categorias do back
- * (não têm categoryId), então o filtro do chip é textual sobre a
- * página carregada. Busca de verdade é na tela /busca, no servidor.
- */
-const FILTERS = [
-  { id: "all", label: "Todos", terms: [] as string[] },
-  { id: "portfolio", label: "Portfólio", terms: ["portfólio", "portfolio"] },
-  { id: "feedback", label: "Feedback", terms: ["feedback", "opinião", "review"] },
-  {
-    id: "inspiration",
-    label: "Inspiração",
-    terms: ["inspiração", "inspiration", "design", "tendência", "trend"],
-  },
-  { id: "projects", label: "Projetos", terms: ["projeto", "project", "launch", "lançamento"] },
-];
 
-function postMatches(post: Post, terms: string[]) {
-  const haystack = [
-    post.title,
-    richTextPlainText(post.content),
-    post.description,
-    post.author?.fullName ?? "",
-    post.author?.username ?? "",
-    ...(post.categories?.map((category) => category.name) ?? []),
-  ]
-    .join(" ")
-    .toLowerCase();
-
-  return terms.length === 0 || terms.some((term) => haystack.includes(term));
-}
 
 export const FeedPage = () => {
   const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [dropdown, setDropdown] = useState(false);
   const [sidebar, setSidebar] = useState(false);
-  const filter = useFeedUiStore((state) => state.filter);
-  const setFilter = useFeedUiStore((state) => state.setFilter);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryFilter = searchParams.get("category") ?? undefined;
@@ -148,12 +114,7 @@ export const FeedPage = () => {
     document.title = "Comunidade | MyPortfy";
   }, []);
 
-  const visiblePosts = useMemo(() => {
-    const active = FILTERS.find((item) => item.id === filter) ?? FILTERS[0];
-    return (page?.content ?? []).filter((post) =>
-      postMatches(post, active.terms),
-    );
-  }, [page, filter]);
+  const visiblePosts = page?.content ?? [];
 
   const suggestedAuthors = useMemo(() => {
     const seen = new Map<string, NonNullable<Post["author"]>>();
@@ -234,6 +195,7 @@ export const FeedPage = () => {
           </Styled.ProfileCard>
 
           <Styled.CenterColumn>
+          <Styled.FilterBar>
           <Styled.ScopeSwitch role="group" aria-label="Escopo do feed">
             <Styled.ScopeOption
               type="button"
@@ -270,19 +232,7 @@ export const FeedPage = () => {
               Relevância
             </Styled.ScopeOption>
           </Styled.ScopeSwitch>
-          <Styled.Chips role="group" aria-label="Filtrar publicações">
-            {FILTERS.map((item) => (
-              <Styled.Chip
-                key={item.id}
-                type="button"
-                $active={filter === item.id}
-                aria-pressed={filter === item.id}
-                onClick={() => setFilter(item.id)}
-              >
-                {item.label}
-              </Styled.Chip>
-            ))}
-          </Styled.Chips>
+          </Styled.FilterBar>
 
           {categoryFilter && (
             <Styled.FeedMessage>

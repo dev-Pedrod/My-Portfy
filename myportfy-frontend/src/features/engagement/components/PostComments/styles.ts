@@ -134,6 +134,7 @@ export const Author = styled.p`
     font-weight: ${theme.font.weight.bold};
     color: ${theme.colors.navy};
     span { color: ${theme.colors.textMuted}; font-weight: 400; font-size: 1.25rem; }
+    time { color: ${theme.colors.textMuted}; font-weight: 400; font-size: 1.3rem; font-family: ${theme.font.family.body}; }
   `}
 `;
 export const Body = styled.p`

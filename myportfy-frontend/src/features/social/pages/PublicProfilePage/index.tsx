@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { FaBolt, FaCommentAlt, FaUserPlus } from "react-icons/fa";
+import {
+  FaArrowLeft,
+  FaBolt,
+  FaCommentAlt,
+  FaUserPlus,
+} from "react-icons/fa";
 
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
 import { timeDifference } from "../../../../shared/lib/time-difference";
 import { queryKeys } from "../../../../shared/api/query-keys";
 import { Post as PostComponent } from "../../../feed/components/PostComponent";
+import { Navbar } from "../../../../routes/layout/Navbar";
+import { Sidebar } from "../../../../routes/layout/Sidebar";
 import { AuthorMenu } from "../../components/AuthorMenu";
 import { FollowButton } from "../../components/FollowButton";
 import { FollowListDialog } from "../../components/FollowListDialog";
@@ -17,8 +24,6 @@ import {
 } from "../../hooks/usePublicProfile";
 import type { FollowListKind, UserActivity } from "../../types";
 import * as Styled from "./styles";
-
-type Tab = "posts" | "activity";
 
 function activityText(activity: UserActivity) {
   if (activity.type === "FOLLOW") {
@@ -57,34 +62,33 @@ const activityIcon = (type: UserActivity["type"]) => {
 };
 
 /**
- * Perfil público social em /u/:username: cabeçalho com contadores,
- * Seguir e Ver portfólio, abas Posts (5 recentes + Ver todos) e
- * Interações. O portfólio continua em /:username.
+ * Perfil público social em /u/:username: navbar do app com voltar,
+ * cabeçalho com contadores, Seguir e Ver portfólio, e Posts e
+ * Interações na mesma página, em prévia com carregar mais.
+ * O portfólio continua em /:username.
  */
 export const PublicProfilePage = () => {
   const { username = "" } = useParams();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const profile = usePublicProfile(username);
-  const [tab, setTab] = useState<Tab>("posts");
+  const [dropdown, setDropdown] = useState(false);
+  const [sidebar, setSidebar] = useState(false);
   const [showAllPosts, setShowAllPosts] = useState(false);
   const [listKind, setListKind] = useState<FollowListKind | null>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const data = profile.data;
-  const showActivityTab = Boolean(
+  const showActivity = Boolean(
     data && data.postsVisible && (data.showInteractions || data.isMe),
   );
   const postsQuery = useProfilePosts(
     username,
     showAllPosts && Boolean(data?.postsVisible),
   );
-  const activityQuery = useProfileActivity(
-    username,
-    tab === "activity" && showActivityTab,
-  );
+  const activityQuery = useProfileActivity(username, showActivity);
 
   useEffect(() => {
-    setTab("posts");
     setShowAllPosts(false);
   }, [username]);
 
@@ -94,8 +98,7 @@ export const PublicProfilePage = () => {
     }
   }, [data]);
 
-  const activeQuery = tab === "posts" ? postsQuery : activityQuery;
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = activeQuery;
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = postsQuery;
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!sentinel || !hasNextPage) return;
@@ -109,23 +112,39 @@ export const PublicProfilePage = () => {
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, tab, showAllPosts]);
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, showAllPosts]);
+
+  const shell = (content: React.ReactNode) => (
+    <>
+      <Navbar
+        toggle={() => setDropdown((value) => !value)}
+        isOpen={dropdown}
+        showSidebar={() => setSidebar((value) => !value)}
+      />
+      <Sidebar isOpen={sidebar} toggle={() => setSidebar((value) => !value)} />
+      <Styled.Page>
+        <Styled.BackButton
+          type="button"
+          onClick={() =>
+            window.history.length > 1 ? navigate(-1) : navigate("/feed")
+          }
+        >
+          <FaArrowLeft aria-hidden="true" /> Voltar
+        </Styled.BackButton>
+        {content}
+      </Styled.Page>
+    </>
+  );
 
   if (profile.isLoading) {
-    return (
-      <Styled.Page>
-        <Styled.Message>Carregando perfil...</Styled.Message>
-      </Styled.Page>
-    );
+    return shell(<Styled.Message>Carregando perfil...</Styled.Message>);
   }
   if (profile.isError || !data) {
-    return (
-      <Styled.Page>
-        <Styled.Message>
-          Não existe um perfil público para “{username}”. Confira o nome de
-          usuário.
-        </Styled.Message>
-      </Styled.Page>
+    return shell(
+      <Styled.Message>
+        Não existe um perfil público para “{username}”. Confira o nome de
+        usuário.
+      </Styled.Message>,
     );
   }
 
@@ -140,8 +159,8 @@ export const PublicProfilePage = () => {
     });
   };
 
-  return (
-    <Styled.Page>
+  return shell(
+    <>
       <Styled.Header aria-label={`Perfil de ${displayName}`}>
         <Styled.Avatar src={resolveAvatarUrl(data)} alt="" />
         <Styled.Identity>
@@ -165,7 +184,7 @@ export const PublicProfilePage = () => {
             </Styled.Counter>
             <Styled.Counter
               type="button"
-              onClick={() => setTab("posts")}
+              onClick={() => setShowAllPosts(true)}
               aria-label={`Ver publicações de ${displayName}`}
             >
               <strong>{data.postCount}</strong> publicações
@@ -209,30 +228,7 @@ export const PublicProfilePage = () => {
         </Styled.Message>
       ) : (
         <>
-          <Styled.Tabs role="tablist" aria-label="Conteúdo do perfil">
-            <Styled.Tab
-              type="button"
-              role="tab"
-              aria-selected={tab === "posts"}
-              $active={tab === "posts"}
-              onClick={() => setTab("posts")}
-            >
-              Posts
-            </Styled.Tab>
-            {showActivityTab && (
-              <Styled.Tab
-                type="button"
-                role="tab"
-                aria-selected={tab === "activity"}
-                $active={tab === "activity"}
-                onClick={() => setTab("activity")}
-              >
-                Interações
-              </Styled.Tab>
-            )}
-          </Styled.Tabs>
-
-          {tab === "posts" ? (
+          <Styled.SectionTitle>Posts</Styled.SectionTitle>
             <Styled.PostList aria-label={`Publicações de ${displayName}`}>
               {visiblePosts.length === 0 && !postsQuery.isLoading && (
                 <Styled.Message>
@@ -251,7 +247,7 @@ export const PublicProfilePage = () => {
                   type="button"
                   onClick={() => setShowAllPosts(true)}
                 >
-                  Ver todos os posts
+                  Carregar mais posts
                 </Styled.LoadMore>
               )}
               {showAllPosts && postsQuery.hasNextPage && (
@@ -266,8 +262,9 @@ export const PublicProfilePage = () => {
                 </Styled.LoadMore>
               )}
             </Styled.PostList>
-          ) : (
+          {showActivity && (
             <>
+              <Styled.SectionTitle>Interações</Styled.SectionTitle>
               {activities.length === 0 && !activityQuery.isLoading && (
                 <Styled.Message>
                   Nenhuma interação pública por aqui ainda.
@@ -312,6 +309,6 @@ export const PublicProfilePage = () => {
           onClose={() => setListKind(null)}
         />
       )}
-    </Styled.Page>
+    </>,
   );
 };

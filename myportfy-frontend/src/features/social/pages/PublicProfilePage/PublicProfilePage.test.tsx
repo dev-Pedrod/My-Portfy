@@ -1,5 +1,4 @@
 import { screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -72,7 +71,17 @@ function renderPage() {
 }
 
 describe("PublicProfilePage", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getProfileActivity).mockResolvedValue({
+      items: [],
+      nextCursor: null,
+    });
+    vi.mocked(getProfilePosts).mockResolvedValue({
+      items: [],
+      nextCursor: null,
+    });
+  });
 
   it("mostra cabeçalho, contadores, Ver portfólio e posts recentes", async () => {
     vi.mocked(getUserProfile).mockResolvedValue(profile);
@@ -94,7 +103,7 @@ describe("PublicProfilePage", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("aba Interações lista atividade pública", async () => {
+  it("seção Interações na mesma página lista atividade pública", async () => {
     vi.mocked(getUserProfile).mockResolvedValue(profile);
     vi.mocked(getProfileActivity).mockResolvedValue({
       items: [
@@ -118,7 +127,13 @@ describe("PublicProfilePage", () => {
     renderPage();
 
     await screen.findByRole("heading", { name: "Ana Souza" });
-    await userEvent.click(screen.getByRole("tab", { name: "Interações" }));
+    expect(
+      screen.getByRole("heading", { name: "Posts" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Interações" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Voltar/ })).toBeInTheDocument();
 
     expect(await screen.findByText(/começou a seguir/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Bruno Lima" })).toHaveAttribute(
@@ -128,7 +143,7 @@ describe("PublicProfilePage", () => {
     expect(screen.getByText(/reagiu a/i)).toBeInTheDocument();
   });
 
-  it("interações desligadas escondem a aba de terceiros", async () => {
+  it("interações desligadas escondem a seção de terceiros", async () => {
     vi.mocked(getUserProfile).mockResolvedValue({
       ...profile,
       showInteractions: false,
@@ -137,7 +152,7 @@ describe("PublicProfilePage", () => {
 
     await screen.findByRole("heading", { name: "Ana Souza" });
     expect(
-      screen.queryByRole("tab", { name: "Interações" }),
+      screen.queryByRole("heading", { name: "Interações" }),
     ).not.toBeInTheDocument();
     expect(getProfilePosts).not.toHaveBeenCalled();
   });
@@ -153,6 +168,6 @@ describe("PublicProfilePage", () => {
     await screen.findByRole("heading", { name: "Ana Souza" });
     expect(screen.getByRole("link", { name: "Ver portfólio" })).toBeInTheDocument();
     expect(screen.queryByText("Post da Ana")).not.toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: "Posts" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Posts" })).not.toBeInTheDocument();
   });
 });

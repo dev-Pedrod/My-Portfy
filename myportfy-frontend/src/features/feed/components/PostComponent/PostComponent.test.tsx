@@ -160,7 +160,8 @@ describe("Post sem foto (#137)", () => {
     const { container } = renderPost(null, {
       categories: [{ id: 1, name: "Geral" }] as PostType["categories"],
     });
-    expect(screen.getByText("Geral")).toBeInTheDocument();
+    // Categoria oculta na exibição (#300): sem badge.
+    expect(screen.queryByText("Geral")).not.toBeInTheDocument();
     expect(screen.getByText("Conteúdo do post")).toBeInTheDocument();
     // Só o avatar do autor é imagem; nenhuma capa/fallback é renderizada.
     expect(container.querySelectorAll("img")).toHaveLength(1);

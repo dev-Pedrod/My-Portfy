@@ -7,7 +7,7 @@ import {
 } from "./helpers";
 
 /**
- * Jornada de seguidores (#260): seguir pelo portfólio público,
+ * Jornada de seguidores (#260): seguir pelo perfil público,
  * ver o post de quem sigo (e o meu) no feed Seguindo, conferir a
  * lista de seguidores e deixar de seguir.
  */
@@ -34,9 +34,18 @@ test.describe("seguidores e feed Seguindo", () => {
     await expect(page.getByText(ownTitle)).toBeVisible();
     await expect(page.getByText(authorTitle)).toHaveCount(0);
 
-    // Seguir pelo portfólio público: botão vira Seguindo e o
-    // contador de seguidores sobe.
+    // Portfólio público não exibe controles sociais (#297).
     await page.goto(`/${author.username}`);
+    await expect(
+      page.getByRole("button", { name: /^Seguir / }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: /Ver seguidores/ }),
+    ).toHaveCount(0);
+
+    // Seguir pelo perfil público: botão vira Seguindo e o
+    // contador de seguidores sobe.
+    await page.goto(`/u/${author.username}`);
     await page.getByRole("button", { name: /^Seguir / }).click();
     await expect(
       page.getByRole("button", { name: /^Deixar de seguir / }),
@@ -61,8 +70,8 @@ test.describe("seguidores e feed Seguindo", () => {
     await expect(page.getByText(authorTitle)).toBeVisible();
     await expect(page.getByText(ownTitle)).toBeVisible();
 
-    // Deixar de seguir pelo portfólio remove do feed Seguindo.
-    await page.goto(`/${author.username}`);
+    // Deixar de seguir pelo perfil remove do feed Seguindo.
+    await page.goto(`/u/${author.username}`);
     await page.getByRole("button", { name: /^Deixar de seguir / }).click();
     await expect(
       page.getByRole("button", { name: /^Seguir / }),

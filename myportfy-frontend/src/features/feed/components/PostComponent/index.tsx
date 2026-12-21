@@ -279,18 +279,11 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
               decoding="async"
               alt=""
             />
-            {props.categories && props.categories.length > 0 && (
-              <Styled.CategoryChip>{props.categories[0].name}</Styled.CategoryChip>
-            )}
             {postOptions}
           </Styled.Cover>
         ) : (
           <Styled.TextOnlyHeader>
-            {props.categories && props.categories.length > 0 ? (
-              <Styled.CategoryChip $static>{props.categories[0].name}</Styled.CategoryChip>
-            ) : (
-              <span />
-            )}
+            <span />
             {postOptions}
           </Styled.TextOnlyHeader>
         )}

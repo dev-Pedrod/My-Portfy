@@ -149,33 +149,35 @@ export const GhostLink = styled(Link)`
   `}
 `;
 
-export const Tabs = styled.div`
+export const BackButton = styled.button`
   ${({ theme }) => css`
-    display: flex;
-    gap: 0.8rem;
-    margin: 2.4rem 0 1.6rem;
-    border-bottom: 0.1rem solid ${theme.colors.border};
-  `}
-`;
-
-export const Tab = styled.button<{ $active: boolean }>`
-  ${({ theme, $active }) => css`
-    border: none;
-    background: none;
-    cursor: pointer;
-    padding: 1rem 1.6rem;
-    font-family: ${theme.font.family.heading};
-    font-size: 1.6rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1.6rem;
+    padding: 0.6rem 1.2rem;
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 999px;
+    background: ${theme.colors.surface};
+    color: ${theme.colors.navy};
+    font-family: ${theme.font.family.body};
+    font-size: 1.4rem;
     font-weight: 700;
-    color: ${$active ? theme.colors.mintDark : theme.colors.textMuted};
-    border-bottom: 0.3rem solid
-      ${$active ? theme.colors.mintStrong : "transparent"};
-    margin-bottom: -0.1rem;
+    cursor: pointer;
 
     &:hover,
     &:focus-visible {
-      color: ${theme.colors.mintDark};
+      background: ${theme.colors.mintSoft};
     }
+  `}
+`;
+
+export const SectionTitle = styled.h2`
+  ${({ theme }) => css`
+    font-family: ${theme.font.family.heading};
+    font-size: 2rem;
+    color: ${theme.colors.navy};
+    margin: 2.8rem 0 1.6rem;
   `}
 `;
 

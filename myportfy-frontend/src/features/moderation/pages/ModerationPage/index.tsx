@@ -199,7 +199,7 @@ export const ModerationPage = () => {
         <Styled.Message>Nenhum caso aguardando revisão.</Styled.Message>
       ) : (
         <Styled.List aria-label="Fila de moderação">
-          {cases.map(renderCase)}
+          {cases.map((item) => renderCase(item))}
           {queue.hasNextPage && (
             <Styled.ActionButton
               type="button"
