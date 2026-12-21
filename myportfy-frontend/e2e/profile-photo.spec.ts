@@ -52,7 +52,10 @@ test.describe("foto de perfil", () => {
       );
       await page.getByRole("button", { name: /usar esta foto/i }).click();
       expect((await uploaded).status()).toBe(201);
-      await expect(page.getByText(/foto de perfil atualizada/i)).toBeVisible();
+      // O toast da primeira troca pode ainda estar na tela na segunda.
+      await expect(
+        page.getByText(/foto de perfil atualizada/i).last(),
+      ).toBeVisible();
     }
 
     await page.reload();
