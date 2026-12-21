@@ -110,8 +110,9 @@ export const Option = styled.button`
       transform: translateX(-50%);
       padding: 0.3rem 0.8rem;
       border-radius: ${theme.radii.pill};
-      background: ${theme.colors.navy};
-      color: #ffffff;
+      background: ${theme.colors.mintSoft};
+      color: ${theme.colors.mintDark};
+      border: 0.1rem solid ${theme.colors.border};
       font-size: 1.2rem;
       font-weight: ${theme.font.weight.bold};
       white-space: nowrap;
