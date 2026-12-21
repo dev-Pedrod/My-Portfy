@@ -107,28 +107,47 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
 
   const isAuthor = user?.id !== undefined && user.id === props.author?.id;
   const postOptions = (
-    <Styled.PostOptionsDiv
-      $static={!props.imageURL}
-      onClick={(event) => {
-        event.stopPropagation();
-        setShowOptions((value) => !value);
-      }}
-    >
-      <BsThreeDotsVertical aria-hidden="true" />
-      <Styled.PostOptionsWrapper $isOpen={showOptions} id="options">
-        <Styled.DivOptions>
+    <Styled.PostOptionsDiv $static={!props.imageURL}>
+      <Styled.PostOptionsButton
+        type="button"
+        aria-label="Opções da publicação"
+        aria-haspopup="menu"
+        aria-expanded={showOptions}
+        onClick={(event) => {
+          event.stopPropagation();
+          setShowOptions((value) => !value);
+        }}
+      >
+        <BsThreeDotsVertical aria-hidden="true" />
+      </Styled.PostOptionsButton>
+      <Styled.PostOptionsWrapper $isOpen={showOptions} role="menu" aria-label="Opções da publicação">
+        <Styled.DivOptions type="button" role="menuitem">
           <Styled.DivIcon><MdReport aria-hidden="true" /></Styled.DivIcon>
           <Styled.DivText>Denunciar</Styled.DivText>
         </Styled.DivOptions>
         {isAuthor && (
           <>
-            <Styled.DivOptions>
+            <Styled.DivOptions
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setShowOptions(false);
+                setShowUpdate(true);
+              }}
+            >
               <Styled.DivIcon><MdEdit aria-hidden="true" /></Styled.DivIcon>
-              <Styled.DivText onClick={() => setShowUpdate(true)}>Editar</Styled.DivText>
+              <Styled.DivText>Editar</Styled.DivText>
             </Styled.DivOptions>
-            <Styled.DivOptions>
+            <Styled.DivOptions
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setShowOptions(false);
+                setShowDelete(true);
+              }}
+            >
               <Styled.DivIcon><BsTrashFill aria-hidden="true" /></Styled.DivIcon>
-              <Styled.DivText onClick={() => setShowDelete(true)}>Excluir</Styled.DivText>
+              <Styled.DivText>Excluir</Styled.DivText>
             </Styled.DivOptions>
           </>
         )}

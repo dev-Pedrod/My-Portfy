@@ -1,0 +1,99 @@
+# Stack descartável da suíte E2E (issue #271): front, back, Postgres
+# e stub de e-mail (Mailpit). Nenhum provedor externo real é chamado:
+# e-mail vai para o Mailpit e imagem usa o provedor stub do perfil
+# `e2e` do back. Subir: docker compose -f docker-compose.e2e.yml up
+# --build --wait. Derrubar limpando tudo: ... down -v.
+# Ver docs/e2e.md.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: myportfy_e2e
+      POSTGRES_USER: myportfy_e2e
+      POSTGRES_PASSWORD: myportfy_e2e
+    # Banco em memória: descartável de verdade, sem volume.
+    tmpfs:
+      - /var/lib/postgresql/data
+    ports:
+      - "15432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U myportfy_e2e -d myportfy_e2e"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  backend:
+    build:
+      context: ./myportfy-backend
+    environment:
+      # dev = config local; e2e = provedores stub (imagem local).
+      APP_PROFILE: dev,e2e
+      DATABASE_URL: jdbc:postgresql://db:5432/myportfy_e2e
+      SPRING_DATASOURCE_USERNAME: myportfy_e2e
+      SPRING_DATASOURCE_PASSWORD: myportfy_e2e
+      JWT_SECRET: e2e-only-secret-not-used-anywhere-else-0123456789abcdef
+      FRONT_BASE_URL: http://localhost:3000
+      COOKIE_SECURE: "false"
+      COOKIE_REFRESH_PATH: /api/auth
+      SHOW_SQL: "false"
+      # E-mail: stub SMTP local (Mailpit), sem cota real. O usuário
+      # fictício faz o provedor SMTP se declarar entregável, como em
+      # produção com sender verificado.
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: "1025"
+      EMAIL: e2e@myportfy.local
+      GMAIL_TOKEN: e2e-stub
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "false"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "false"
+      EMAIL_FROM: e2e@myportfy.local
+      # A suíte cria dezenas de contas do mesmo IP: limites de abuso
+      # sobem só neste ambiente descartável (produção não muda).
+      RATE_LIMIT_LOGIN_PER_EMAIL_IP: "100000"
+      RATE_LIMIT_LOGIN_PER_IP: "100000"
+      RATE_LIMIT_SIGNUP_PER_IP: "100000"
+      RATE_LIMIT_PASSWORD_RESET_PER_IP: "100000"
+      RATE_LIMIT_ANON_READ_PER_IP: "100000"
+      RATE_LIMIT_ANON_WRITE_PER_IP: "100000"
+      RATE_LIMIT_WRITE_PER_ACCOUNT: "100000"
+      RATE_LIMIT_CONTENT_PER_ACCOUNT: "100000"
+      RATE_LIMIT_UPLOAD_PER_ACCOUNT: "100000"
+      CONTENT_QUOTA_POSTS_PER_DAY: "100000"
+      CONTENT_QUOTA_COMMENTS_PER_MINUTE: "100000"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  frontend:
+    build:
+      context: ./myportfy-frontend
+      args:
+        # Mesmo origem via proxy /api (como na Netlify): cookie de
+        # sessão e link de confirmação funcionam sem CORS.
+        VITE_API_BASE_URL: /api
+    environment:
+      VITE_PROXY_TARGET: http://backend:8080
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/ || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
