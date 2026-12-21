@@ -19,6 +19,11 @@ export default defineConfig({
     proxy: apiProxy,
   },
   preview: {
+    // 0.0.0.0: dentro do container da stack E2E o preview precisa
+    // aceitar a porta publicada e o healthcheck (127.0.0.1); o
+    // default localhost pode prender no IPv6 e o container nunca
+    // fica healthy.
+    host: "0.0.0.0",
     port: 3000,
     proxy: apiProxy,
   },
