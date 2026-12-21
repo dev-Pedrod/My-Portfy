@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Duration;
 
 /**
  * Seguidores: seguir/deixar de seguir (autenticado, e-mail
@@ -47,7 +46,7 @@ public class FollowController {
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer size) {
         return ResponseEntity.ok()
-                .cacheControl(CacheControl.maxAge(Duration.ofSeconds(30)).cachePrivate())
+                .cacheControl(CacheControl.noCache().cachePrivate())
                 .body(followService.followers(username, cursor, size));
     }
 
@@ -57,7 +56,7 @@ public class FollowController {
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer size) {
         return ResponseEntity.ok()
-                .cacheControl(CacheControl.maxAge(Duration.ofSeconds(30)).cachePrivate())
+                .cacheControl(CacheControl.noCache().cachePrivate())
                 .body(followService.following(username, cursor, size));
     }
 }

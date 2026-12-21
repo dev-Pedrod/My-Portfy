@@ -120,6 +120,8 @@ class FollowFeedIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control",
                         containsString("private")))
+                .andExpect(header().string("Cache-Control",
+                        containsString("no-cache")))
                 .andExpect(content().string(containsString("Post do Bruno")))
                 .andExpect(content().string(containsString("Post da Ana")))
                 .andExpect(content().string(not(containsString("Post da Carla"))))

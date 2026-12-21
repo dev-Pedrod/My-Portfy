@@ -61,7 +61,7 @@ public class PostController {
        if (scope != null && scope.equalsIgnoreCase("following")) {
            return ResponseEntity.ok()
                    .cacheControl(org.springframework.http.CacheControl
-                           .maxAge(java.time.Duration.ofSeconds(30)).cachePrivate())
+                           .noCache().cachePrivate())
                    .body(page);
        }
        return ResponseEntity.ok(page);
