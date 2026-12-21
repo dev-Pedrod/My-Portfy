@@ -7,7 +7,12 @@ import { Post as PostComponent } from "../../components/PostComponent";
 import { PostInputComponent } from "../../components/PostInput";
 import { Sidebar } from "../../../../routes/layout/Sidebar";
 import { useAuth } from "../../../auth";
-import { useFeed, useInvalidateFeed, type FeedScope } from "../../hooks/useFeed";
+import {
+  useFeed,
+  useInvalidateFeed,
+  type FeedScope,
+  type FeedSort,
+} from "../../hooks/useFeed";
 import { getAllPosts } from "../../api/posts";
 import { FollowButton } from "../../../social";
 import { useQuery } from "@tanstack/react-query";
@@ -82,6 +87,22 @@ export const FeedPage = () => {
     else params.delete("scope");
     setSearchParams(params);
   };
+  // Ordenação na URL (/feed?sort=relevant); sem parâmetro, vale a
+  // preferência lembrada. Padrão ao entrar é mais recentes.
+  const sortParam = searchParams.get("sort");
+  const sort: FeedSort =
+    sortParam === "relevant" ||
+    (sortParam === null &&
+      window.localStorage.getItem("my-portfy:feed-sort") === "relevant")
+      ? "relevant"
+      : "recent";
+  const selectSort = (next: FeedSort) => {
+    window.localStorage.setItem("my-portfy:feed-sort", next);
+    const params = new URLSearchParams(searchParams);
+    if (next === "relevant") params.set("sort", "relevant");
+    else params.delete("sort");
+    setSearchParams(params);
+  };
   useEffect(() => {
     if (scope === "following" && !user) {
       navigate("/signin", { replace: true });
@@ -96,7 +117,7 @@ export const FeedPage = () => {
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
-  } = useFeed("", categoryFilter, scope, scope === "general" || Boolean(user));
+  } = useFeed("", categoryFilter, scope, scope === "general" || Boolean(user), sort);
   // Sugestões só para o feed Seguindo vazio: autores recentes do Geral.
   const followingEmpty =
     scope === "following" &&
@@ -229,6 +250,24 @@ export const FeedPage = () => {
               onClick={() => selectScope("following")}
             >
               Seguindo
+            </Styled.ScopeOption>
+          </Styled.ScopeSwitch>
+          <Styled.ScopeSwitch role="group" aria-label="Ordenação do feed">
+            <Styled.ScopeOption
+              type="button"
+              $active={sort === "recent"}
+              aria-pressed={sort === "recent"}
+              onClick={() => selectSort("recent")}
+            >
+              Mais recentes
+            </Styled.ScopeOption>
+            <Styled.ScopeOption
+              type="button"
+              $active={sort === "relevant"}
+              aria-pressed={sort === "relevant"}
+              onClick={() => selectSort("relevant")}
+            >
+              Relevância
             </Styled.ScopeOption>
           </Styled.ScopeSwitch>
           <Styled.Chips role="group" aria-label="Filtrar publicações">

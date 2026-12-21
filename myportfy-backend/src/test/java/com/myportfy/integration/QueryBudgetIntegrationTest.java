@@ -336,6 +336,13 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void feedRelevanciaUmaQuery() throws Exception {
+        budget("feed-relevancia", 1,
+                get("/posts").param("sort", "relevant").param("size", "20")
+                        .cookie(viewer.cookie()));
+    }
+
+    @Test
     void editorDuasQueries() throws Exception {
         budget("editor", 2, get("/templates/me").cookie(viewer.cookie()));
     }

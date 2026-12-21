@@ -54,9 +54,10 @@ public class PostController {
                                           @RequestParam(required = false) String q,
                                           @RequestParam(required = false) Long categoryId,
                                           @RequestParam(required = false) String category,
-                                          @RequestParam(required = false) String scope){
+                                          @RequestParam(required = false) String scope,
+                                          @RequestParam(required = false) String sort){
        String term = (search != null && !search.isBlank()) ? search : q;
-       FeedPage page = postService.feed(cursor, size, term, categoryId, category, scope);
+       FeedPage page = postService.feed(cursor, size, term, categoryId, category, scope, sort);
        // Feed logado é pessoal (Seguindo, reações, silenciados e
        // bloqueados): cache privado, nunca compartilhado.
        if (currentUser.id() != null

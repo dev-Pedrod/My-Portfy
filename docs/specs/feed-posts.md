@@ -173,3 +173,21 @@
 - Front: marcador no card e no modal, otimista com rollback;
   anônimo vai ao login. Tela `/salvos` paginada por scroll com
   estado vazio.
+
+## Ordenação por relevância
+
+- `GET /posts?sort=recent|relevant`, padrão `recent`, combinável com
+  escopo Geral/Seguindo, categoria e busca. Preferência lembrada no
+  front e refletida na URL; trocar a ordenação reinicia a paginação.
+- Score determinístico sobre os contadores desnormalizados, sem join
+  de agregação: `(1 + ln(1 + 3*reaction_count + 5*comment_count)) /
+  (idade_horas + 2)^1.2`. A base 1 dá chance a post novo, o log evita
+  domínio permanente de viral e comentário pesa mais que reação.
+- Janela de candidatos de 30 dias no modo relevância; post mais
+  antigo só aparece em recentes. Cursor carrega `asOf` fixo da
+  primeira página + score + id, para a idade não mudar entre
+  páginas. Repetição/omissão rara por contador mudando durante a
+  paginação é aceita nesta etapa.
+- Relevância é global no escopo geral (igual para todos), portanto a
+  primeira página anônima usa o mesmo cache público do feed recente.
+  Orçamento: 1 query de projeção nos dois modos, provado em teste.

@@ -18,6 +18,8 @@ export type GetPostsParams = {
   size?: number;
   /** Escopo do feed: geral (padrão) ou seguindo (exige login). */
   scope?: "general" | "following";
+  /** Ordenação: mais recentes (padrão) ou relevância. */
+  sort?: "recent" | "relevant";
 };
 
 /**
@@ -37,6 +39,7 @@ export async function getAllPosts(params: GetPostsParams = {}) {
       ...(params.cursor ? { cursor: params.cursor } : {}),
       ...(params.size !== undefined ? { size: params.size } : {}),
       ...(params.scope ? { scope: params.scope } : {}),
+      ...(params.sort ? { sort: params.sort } : {}),
     },
   });
   return response.data;
