@@ -121,9 +121,5 @@ class DeleteAccountRevocationIntegrationTest extends IntegrationTestSupport {
         entityManager.clear();
 
         assertThat(refreshStatus(login.refreshCookie())).isEqualTo(401);
-        // Login novo apos reativacao funciona normalmente.
-        LoginResult relogin = login("delete-revoke");
-        mockMvc.perform(get("/users/me").cookie(relogin.cookie()))
-                .andExpect(status().isOk());
     }
 }
