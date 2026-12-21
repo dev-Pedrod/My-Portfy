@@ -108,15 +108,19 @@ class ImageStorageServiceTest {
     }
 
     @Test
-    void deleteSemDonoTentaProvedorAtivoENuncaLanca() {
+    void deleteSemDonoNaoApagaUrlExternaENuncaLanca() {
         when(cloudinary.isConfigured()).thenReturn(true);
         ImageStorageService selector = selector(cloudinary, s3);
 
+        // URL que nenhum provedor reconhece (externa/preset) é intocável.
         selector.deletePicture("https://exemplo.com/POST-z.jpg");
         selector.deletePicture(null);
         selector.deletePicture("  ");
+        verify(cloudinary, never()).deletePicture(anyString());
 
-        verify(cloudinary).deletePicture("https://exemplo.com/POST-z.jpg");
+        // Chave legada sem URL ainda cai no provedor ativo.
+        selector.deletePicture("POST-legado");
+        verify(cloudinary).deletePicture("POST-legado");
     }
 
     /**

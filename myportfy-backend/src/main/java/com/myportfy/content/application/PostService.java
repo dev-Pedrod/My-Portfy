@@ -20,6 +20,7 @@ import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.content.application.CategoryService;
+import com.myportfy.media.application.ImageCleanupService;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.shared.domain.AuthorizationException;
@@ -65,6 +66,7 @@ public class PostService {
     private final UserService userService;
     private final CategoryService categoryService;
     private final ImageStorageService imageStorageService;
+    private final ImageCleanupService imageCleanup;
 
     private final CurrentUserProvider currentUser;
     private final DistributedCache cache;
@@ -73,7 +75,7 @@ public class PostService {
     private final ContentQuotaProperties quotas;
     private final ApplicationEventPublisher events;
 
-    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository, UserService userService, CategoryService categoryService, ImageStorageService imageStorageService, CurrentUserProvider currentUser, DistributedCache cache, FeedQueryRepository feedQuery, MentionResolver mentions, ApplicationEventPublisher events, ContentQuotaProperties quotas) {
+    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository, UserService userService, CategoryService categoryService, ImageStorageService imageStorageService, ImageCleanupService imageCleanup, CurrentUserProvider currentUser, DistributedCache cache, FeedQueryRepository feedQuery, MentionResolver mentions, ApplicationEventPublisher events, ContentQuotaProperties quotas) {
         this.mentions = mentions;
         this.quotas = quotas;
         this.events = events;
@@ -85,6 +87,7 @@ public class PostService {
         this.userService = userService;
         this.categoryService = categoryService;
         this.imageStorageService = imageStorageService;
+        this.imageCleanup = imageCleanup;
     }
 
     /**
@@ -422,11 +425,11 @@ public class PostService {
             log.error("Authorization exception for user {} on delete post", user.getUsername());
             throw new AuthorizationException(DELETE_AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
-        if (post.getImageURL() != null) {
-            deleteImage(post, user.getId());
-        }
+        String previousImage = post.getImageURL();
         log.info("post {} deleted by {}", post.getId(), user.getUsername());
         postRepository.deleteById(id);
+        postRepository.flush();
+        imageCleanup.deleteIfUnreferenced(previousImage);
         cache.evictByPrefix("content:feed:public:");
         cache.evictByPrefix("portfolio:public:");
     }
@@ -478,11 +481,10 @@ public class PostService {
                 fileName,
                 "image");
 
-        if (post.getImageURL() != null) {
-            deleteImage(post, userLoggedInId);
-        }
+        String previous = post.getImageURL();
         post.setImageURL(uri.toString());
         postRepository.saveAndFlush(post);
+        imageCleanup.deleteIfUnreferenced(previous);
         cache.evictByPrefix("content:feed:public:");
         cache.evictByPrefix("portfolio:public:");
         log.info("Image added to post: {}", post.getId());
@@ -498,9 +500,10 @@ public class PostService {
 
         // URL inteira: cada provedor extrai sua chave/public_id dela
         // (o antigo substring dos últimos 41 chars só servia pro S3).
-        imageStorageService.deletePicture(post.getImageURL());
+        String previous = post.getImageURL();
         post.setImageURL(null);
         postRepository.saveAndFlush(post);
+        imageCleanup.deleteIfUnreferenced(previous);
         cache.evictByPrefix("content:feed:public:");
         cache.evictByPrefix("portfolio:public:");
         log.info("Image deleted from post: {}", post.getId());

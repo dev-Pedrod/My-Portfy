@@ -41,7 +41,7 @@ class UserServiceCreateTest {
             }
         };
         service = new UserService(userRepository, mock(PostRepository.class),
-                new BCryptPasswordEncoder(), mock(ImageStorageService.class),
+                new BCryptPasswordEncoder(), mock(ImageStorageService.class), mock(com.myportfy.media.application.ImageCleanupService.class),
                 publisher,
                 new com.myportfy.identity.api.CurrentUserProvider(),
                 new com.myportfy.shared.infrastructure.cache.DistributedCache(

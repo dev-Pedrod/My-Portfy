@@ -58,6 +58,7 @@ class PostCommentServiceUploadTest {
                 mock(CurrentUserProvider.class),
                 mock(ApplicationEventPublisher.class),
                 storage,
+                mock(com.myportfy.media.application.ImageCleanupService.class),
                 mock(DistributedCache.class),
                 mock(EngagementQueryRepository.class),
                 mock(MentionResolver.class),
