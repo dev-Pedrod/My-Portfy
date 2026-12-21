@@ -53,6 +53,9 @@ achados, rode testes/build e reporte o resultado no resumo final.
 - [ ] Commits conventional em inglês, um assunto por commit?
 - [ ] Sem co-author/atribuição de IA em commit, PR ou código?
 - [ ] Branch `dev`; nada mergeado na `master` sem o João?
+- [ ] Após o merge, branch de origem excluída (auto-delete ativo
+      nas Settings) e não recriada? `dev`/`master`/PRs abertas
+      preservadas?
 
 ## Saída
 
