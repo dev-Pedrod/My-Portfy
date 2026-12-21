@@ -102,10 +102,21 @@ dois lados afetados e reportar o resultado. Sem exceção para
 
 ## Skills do projeto
 
-Em `.agents/skills/<nome>/SKILL.md`, uma por fluxo:
-`code-review` (obrigatória pós-feature), `add-provider`,
-`run-tests`, `screenshots`, `deploy`. Siga a skill do fluxo antes de
-improvisar.
+Em `.agents/skills/<nome>/SKILL.md`, uma por fluxo. Leia a skill da
+situação antes de improvisar — ninguém lê todas sempre, só as da
+linha que a mudança toca (`code-review` é a exceção: obrigatória
+pós-feature, antes de commit/push):
+
+| Situação | Skill |
+|---|---|
+| Query, repository, entidade, endpoint de leitura | `high-performance-persistence` |
+| Loop, busca, ordenação, agrupamento, regex, lista longa | `algorithmic-performance` |
+| Endpoint novo, integração externa, polling/tempo real | `network-performance` + `information-security` |
+| Auth, upload, dado de outro usuário, operação cara | `information-security` |
+| Coletar, exibir, compartilhar ou reter dado pessoal | `privacy-lgpd` |
+| Feature/mudança de UI ou jornada, bug de tela/fluxo | `playwright-e2e` |
+| Revisão adversarial somente leitura de diff/PR | `adversarial-review` |
+| Provedor externo novo, rodar testes, screenshots, deploy | `add-provider`, `run-tests`, `screenshots`, `deploy` |
 
 ## Performance de persistência (obrigatório)
 
