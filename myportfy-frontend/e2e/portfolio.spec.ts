@@ -17,7 +17,8 @@ test.describe("editor de portfólio", () => {
     await page.keyboard.press("Enter");
 
     await expect(page.getByText("Alterações pendentes")).toBeVisible();
-    await page.getByRole("button", { name: /^salvar$/i }).click();
+    // Há dois "Salvar" (banner e painel de personalização).
+    await page.getByRole("banner").getByRole("button", { name: /^salvar$/i }).click();
     await expect(page.getByText(/^salvo$/i)).toBeVisible();
 
     // Persistência: recarregar o editor mantém o título salvo.

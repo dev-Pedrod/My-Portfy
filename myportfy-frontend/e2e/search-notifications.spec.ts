@@ -1,5 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { applySession, createConfirmedUser, createPostViaApi } from "./helpers";
+import {
+  applySession,
+  createConfirmedUser,
+  createPostViaApi,
+  ensurePortfolioViaApi,
+} from "./helpers";
 
 test.describe("busca e notificações", () => {
   test("busca encontra usuário, publicação e portfólio @smoke", async ({ page }) => {
@@ -9,6 +14,7 @@ test.describe("busca e notificações", () => {
       title: `Achado ${term}`,
       content: `Conteúdo pesquisável ${term}`,
     });
+    await ensurePortfolioViaApi(author);
     await applySession(page, author);
 
     await page.goto(`/busca?q=${encodeURIComponent(term)}`);
@@ -18,7 +24,9 @@ test.describe("busca e notificações", () => {
     await expect(page.getByText(`@${author.username}`).first()).toBeVisible();
 
     await page.goto(`/busca?q=${encodeURIComponent(author.username)}&type=portfolios`);
-    await expect(page.getByText(author.fullName).first()).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: /portfólios/i }).getByText(`@${author.username}`),
+    ).toBeVisible();
   });
 
   test("notificação de comentário abre o post pelo deep link", async ({ page }) => {

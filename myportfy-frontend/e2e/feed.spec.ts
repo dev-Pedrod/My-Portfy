@@ -28,6 +28,9 @@ test.describe("feed e publicações", () => {
     await dialog
       .getByRole("textbox", { name: /conteúdo da publicação/i })
       .fill("Conteúdo da jornada E2E #Tecnologia");
+    // O autocomplete da hashtag abre sobre o rodapé do diálogo:
+    // escolher a categoria fecha a lista e vincula o chip.
+    await dialog.getByRole("option", { name: /tecnologia/i }).click();
     await dialog.getByRole("button", { name: /^publicar$/i }).click();
 
     await expect(page.getByText(title)).toBeVisible();

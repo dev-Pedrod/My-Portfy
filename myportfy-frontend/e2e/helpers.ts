@@ -189,6 +189,17 @@ export async function createPostViaApi(
   return typeof body === "number" ? body : body.id;
 }
 
+/**
+ * Garante o portfólio do usuário: GET /templates/me cria o padrão.
+ * Sem template salvo, a busca de portfólios não encontra o usuário.
+ */
+export async function ensurePortfolioViaApi(user: E2eUser): Promise<void> {
+  const response = await api("/templates/me", {
+    headers: { Cookie: user.cookieHeader },
+  });
+  await expectOk(response, `portfólio de ${user.username}`);
+}
+
 /** Login pela tela, como o usuário faz. */
 export async function loginViaUi(page: Page, user: E2eUser): Promise<void> {
   await page.goto("/signin");
