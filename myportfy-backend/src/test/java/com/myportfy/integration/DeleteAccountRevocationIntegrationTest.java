@@ -51,13 +51,21 @@ class DeleteAccountRevocationIntegrationTest extends IntegrationTestSupport {
                     return null;
                 })
                 .when(cache).put(anyString(), any(), any(Duration.class));
+        // Varargs no Mockito: o matcher casa por elemento, nao pelo array.
         lenient().doAnswer(invocation -> {
-                    for (String key : invocation.<String[]>getArgument(0)) {
+                    for (Object key : invocation.getArguments()) {
                         store.remove(key);
                     }
                     return null;
                 })
-                .when(cache).evict(any(String[].class));
+                .when(cache).evict(anyString());
+        lenient().doAnswer(invocation -> {
+                    for (Object key : invocation.getArguments()) {
+                        store.remove(key);
+                    }
+                    return null;
+                })
+                .when(cache).evict(anyString(), anyString());
         lenient().doAnswer(invocation -> {
                     String prefix = invocation.getArgument(0);
                     store.keySet().removeIf(key -> key.startsWith(prefix));
