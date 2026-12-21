@@ -36,7 +36,8 @@
 # (connect-src 'self'), images come from Cloudinary/user URLs plus
 # data:/blob: previews, styles need 'unsafe-inline' for
 # styled-components and Google Fonts CSS, and font files come from
-# fonts.gstatic.com. Guarded by scripts/check-netlify-headers.py in CI.
+# fonts.gstatic.com. Guarded by scripts/check-netlify-headers.mjs,
+# which runs before the frontend tests in CI.
 [[headers]]
   for = "/*"
   [headers.values]
