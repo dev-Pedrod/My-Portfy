@@ -4,7 +4,7 @@ import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.myportfy.account.domain.Gender;
-import com.myportfy.shared.api.DtoDomain;
+import com.myportfy.shared.api.response.ResponseBase;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -13,7 +13,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @JsonInclude(NON_NULL)
-public class UserResponse extends DtoDomain {
+public class UserResponse extends ResponseBase {
     private String username;
     private String fullName;
     private String profilePictureURL;

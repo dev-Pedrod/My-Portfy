@@ -1,6 +1,6 @@
 package com.myportfy.content.api.request;
 
-import com.myportfy.shared.api.DtoDomain;
+import com.myportfy.shared.api.response.ResponseBase;
 import jakarta.validation.constraints.NotBlank;
 import java.util.HashSet;
 import java.util.Set;
@@ -12,7 +12,7 @@ import org.hibernate.validator.constraints.Length;
 @Getter
 @Setter
 @NoArgsConstructor
-public class PostUpdateRequest extends DtoDomain {
+public class PostUpdateRequest extends ResponseBase {
 
     @Length(max = 50, message = "O tamanho máximo é de 50 caracteres.")
     private String title;

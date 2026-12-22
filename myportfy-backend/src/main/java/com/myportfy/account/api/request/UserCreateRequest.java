@@ -1,7 +1,7 @@
 package com.myportfy.account.api.request;
 
 import com.myportfy.account.domain.Gender;
-import com.myportfy.shared.api.DtoDomain;
+import com.myportfy.shared.api.response.ResponseBase;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -16,7 +16,7 @@ import org.hibernate.validator.constraints.Length;
 @Setter
 @UserCreate
 @NoArgsConstructor
-public class UserCreateRequest extends DtoDomain {
+public class UserCreateRequest extends ResponseBase {
 
     @NotNull(message = "O e-mail não pode ser vazio.")
     @NotBlank(message = "O e-mail não pode ser em branco.")

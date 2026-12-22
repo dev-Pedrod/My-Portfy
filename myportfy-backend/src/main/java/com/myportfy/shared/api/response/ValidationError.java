@@ -1,4 +1,4 @@
-package com.myportfy.shared.api;
+package com.myportfy.shared.api.response;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -7,7 +7,7 @@ import lombok.experimental.SuperBuilder;
 
 @Getter
 @SuperBuilder
-public class ValidationError extends Response {
+public class ValidationError extends ErrorResponse {
 
     private final List<FieldMessage> errors = new ArrayList<>();
 

@@ -4,7 +4,7 @@ import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.myportfy.account.api.response.UserResponse;
-import com.myportfy.shared.api.DtoDomain;
+import com.myportfy.shared.api.response.ResponseBase;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
@@ -15,7 +15,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @JsonInclude(NON_NULL)
-public class PostResponse extends DtoDomain {
+public class PostResponse extends ResponseBase {
     private String title;
     private String content;
     private String ImageURL;

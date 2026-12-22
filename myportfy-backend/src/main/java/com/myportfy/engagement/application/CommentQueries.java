@@ -9,7 +9,7 @@ import com.myportfy.engagement.infrastructure.CommentReactionRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository.CommentRow;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
-import com.myportfy.shared.api.Cursor;
+import com.myportfy.shared.api.response.Cursor;
 import com.myportfy.shared.domain.InteractionException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;

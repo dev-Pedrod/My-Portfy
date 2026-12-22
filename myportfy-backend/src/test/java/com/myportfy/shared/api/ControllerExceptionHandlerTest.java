@@ -2,6 +2,7 @@ package com.myportfy.shared.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.myportfy.shared.api.controller.ControllerExceptionHandler;
 import com.myportfy.shared.domain.EmailNotConfirmedException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import org.junit.jupiter.api.Test;

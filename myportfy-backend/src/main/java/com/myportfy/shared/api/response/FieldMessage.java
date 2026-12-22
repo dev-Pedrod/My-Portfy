@@ -1,4 +1,4 @@
-package com.myportfy.shared.api;
+package com.myportfy.shared.api.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

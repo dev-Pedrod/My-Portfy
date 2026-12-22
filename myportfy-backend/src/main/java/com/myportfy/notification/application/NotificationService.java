@@ -9,7 +9,7 @@ import com.myportfy.notification.domain.NotificationType;
 import com.myportfy.notification.infrastructure.NotificationQueryRepository;
 import com.myportfy.notification.infrastructure.NotificationRepository;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
-import com.myportfy.shared.api.Cursor;
+import com.myportfy.shared.api.response.Cursor;
 import com.myportfy.shared.domain.InteractionException;
 import java.time.Duration;
 import java.time.Instant;

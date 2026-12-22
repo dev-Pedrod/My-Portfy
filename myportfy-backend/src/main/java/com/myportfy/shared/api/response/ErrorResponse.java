@@ -1,4 +1,4 @@
-package com.myportfy.shared.api;
+package com.myportfy.shared.api.response;
 
 import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 
@@ -13,7 +13,7 @@ import org.springframework.http.HttpStatus;
 @SuperBuilder
 @AllArgsConstructor
 @JsonInclude(NON_NULL)
-public class Response {
+public class ErrorResponse {
 
     private LocalDateTime timeStamp;
     private HttpStatus status;

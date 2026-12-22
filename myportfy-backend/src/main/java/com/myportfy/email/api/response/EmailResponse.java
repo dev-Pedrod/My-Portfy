@@ -1,6 +1,6 @@
 package com.myportfy.email.api.response;
 
-import com.myportfy.shared.api.DtoDomain;
+import com.myportfy.shared.api.response.ResponseBase;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -11,7 +11,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-public class EmailResponse extends DtoDomain {
+public class EmailResponse extends ResponseBase {
 
     @Email(message = "deve ser um endereço de e-mail bem formado.")
     private String emailTo;

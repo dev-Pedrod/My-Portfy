@@ -1,4 +1,4 @@
-package com.myportfy.shared.api;
+package com.myportfy.shared.api.response;
 
 import com.myportfy.shared.domain.InteractionException;
 import java.nio.charset.StandardCharsets;

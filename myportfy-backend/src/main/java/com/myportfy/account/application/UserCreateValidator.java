@@ -5,7 +5,7 @@ import com.myportfy.account.api.request.UserCreateRequest;
 import com.myportfy.account.domain.User;
 import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.platform.api.validation.NameValidator;
-import com.myportfy.shared.api.FieldMessage;
+import com.myportfy.shared.api.response.FieldMessage;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import java.util.ArrayList;

@@ -14,7 +14,7 @@ import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
-import com.myportfy.shared.api.Cursor;
+import com.myportfy.shared.api.response.Cursor;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.social.application.BlockMuteService;
 import com.myportfy.social.application.UserActivityService;

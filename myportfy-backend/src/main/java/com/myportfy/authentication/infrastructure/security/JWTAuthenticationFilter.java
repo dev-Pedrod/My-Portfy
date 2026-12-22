@@ -183,7 +183,7 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         boolean busy = failed instanceof BulkheadFullException;
         (throttled || busy ? loginThrottled : loginFailure).increment();
         // Mesmo formato do ControllerExceptionHandler (timeStamp/status/
-        // statusCode/code/message/path). Mapa em vez do DTO Response para
+        // statusCode/code/message/path). Mapa em vez do DTO ErrorResponse para
         // não depender de módulos Jackson fora do contexto Spring aqui.
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timeStamp", LocalDateTime.now().toString());
