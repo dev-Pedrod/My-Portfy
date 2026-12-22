@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '../../../../shared/api/query-keys';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { FaBell } from 'react-icons/fa';
+import { FiBell } from 'react-icons/fi';
 
 import { useToast } from '../../../../shared/ui/toast';
 import {
@@ -166,7 +166,7 @@ export const NotificationBell = () => {
         aria-expanded={open}
         onClick={toggle}
       >
-        <FaBell aria-hidden="true" />
+        <FiBell aria-hidden="true" />
         {unread > 0 && (
           <Styled.Badge>{unread > 99 ? '99+' : unread}</Styled.Badge>
         )}

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 
-import logo from '../../../../assets/images/logo.svg';
+import { Navbar } from '../../../../routes/layout/Navbar';
 import * as Styled from './styles';
 
 type AuthLayoutProps = {
@@ -24,11 +23,7 @@ export const AuthLayout = ({
   children,
 }: AuthLayoutProps) => (
   <Styled.Page>
-    <Styled.TopBar>
-      <Link to="/" aria-label="MyPortfy — início">
-        <img src={logo} alt="MyPortfy" />
-      </Link>
-    </Styled.TopBar>
+    <Navbar />
     <Styled.Split>
       <Styled.Welcome>
         <Styled.WelcomeArt>

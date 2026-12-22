@@ -3,6 +3,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 
 import { getFavorites } from '../../api/favorites';
 import { Post as PostComponent } from '../../components/PostComponent';
+import { Navbar } from '../../../../routes/layout/Navbar';
 import * as Styled from './styles';
 
 /** Salvos: posts favoritados, privados, paginados por scroll. */
@@ -43,6 +44,7 @@ export const SavedPage = () => {
 
   return (
     <Styled.Page>
+      <Navbar />
       <h1>Salvos</h1>
       <Styled.Subtitle>
         Posts que você salvou para ler depois. Só você vê esta lista.

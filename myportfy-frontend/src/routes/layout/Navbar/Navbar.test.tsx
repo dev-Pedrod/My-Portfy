@@ -51,4 +51,16 @@ describe('Navbar', () => {
       screen.getByRole('button', { name: /nova publicação/i }),
     ).toBeInTheDocument();
   });
+
+  it('logo leva à Comunidade e a busca aparece também deslogado (#367)', () => {
+    renderNavbar('/');
+    expect(
+      screen.getByRole('link', { name: /myportfy — comunidade/i }),
+    ).toHaveAttribute('href', '/feed');
+    expect(
+      screen.getByRole('searchbox', {
+        name: /buscar usuários, postagens e portfólios/i,
+      }),
+    ).toBeInTheDocument();
+  });
 });

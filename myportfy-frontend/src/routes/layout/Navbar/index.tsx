@@ -11,16 +11,16 @@ import { resolveAvatarUrl } from '../../../shared/lib/avatar';
 import * as Styled from './styles';
 
 type NavbarProps = {
-  toggle: () => void;
-  isOpen: boolean;
-  showSidebar: () => void;
+  toggle?: () => void;
+  isOpen?: boolean;
+  showSidebar?: () => void;
   onNewPost?: () => void;
 };
 
 export const Navbar = ({
-  toggle,
-  isOpen,
-  showSidebar,
+  toggle = () => {},
+  isOpen = false,
+  showSidebar = () => {},
   onNewPost,
 }: NavbarProps) => {
   const { logout, user } = useAuth();
@@ -39,22 +39,20 @@ export const Navbar = ({
   return (
     <Styled.Nav>
       <Styled.NavbarContainer>
-        <Styled.Brand to="/" aria-label="MyPortfy — início">
+        <Styled.Brand to="/feed" aria-label="MyPortfy — Comunidade">
           <img src={LogoMP} alt="" />
         </Styled.Brand>
 
-        {user && (
-          <Styled.SearchBox as="form" onSubmit={submitSearch} role="search">
-            <FaSearch aria-hidden="true" />
-            <input
-              type="search"
-              placeholder="Buscar usuários, postagens..."
-              aria-label="Buscar usuários, postagens e portfólios"
-              value={searchDraft}
-              onChange={(event) => setSearchDraft(event.target.value)}
-            />
-          </Styled.SearchBox>
-        )}
+        <Styled.SearchBox as="form" onSubmit={submitSearch} role="search">
+          <FaSearch aria-hidden="true" />
+          <input
+            type="search"
+            placeholder="Buscar usuários, postagens..."
+            aria-label="Buscar usuários, postagens e portfólios"
+            value={searchDraft}
+            onChange={(event) => setSearchDraft(event.target.value)}
+          />
+        </Styled.SearchBox>
 
         <Styled.NavMenu aria-label="Principal">
           <Styled.NavLinkItem

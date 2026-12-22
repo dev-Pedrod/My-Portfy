@@ -11,14 +11,13 @@ export const BellButton = styled.button`
     height: 4.4rem;
     align-items: center;
     justify-content: center;
-    border: 0.1rem solid ${theme.colors.border};
-    border-radius: 50%;
-    background: ${theme.colors.surface};
-    color: ${theme.colors.navy};
+    border: none;
+    background: none;
+    color: ${theme.colors.textMuted};
     font-size: 2rem;
     cursor: pointer;
     &:hover {
-      background: ${theme.colors.mintSoft};
+      color: ${theme.colors.navy};
     }
   `}
 `;
@@ -95,7 +94,7 @@ export const Ghost = styled.button`
     font-weight: ${theme.font.weight.bold};
     cursor: pointer;
     &:hover {
-      background: ${theme.colors.mintSoft};
+      color: ${theme.colors.navy};
     }
   `}
 `;
@@ -111,7 +110,7 @@ export const Item = styled.div<{ $read: boolean }>`
     text-align: left;
     cursor: pointer;
     &:hover {
-      background: ${theme.colors.mintSoft};
+      color: ${theme.colors.navy};
     }
     img {
       width: 4rem;
