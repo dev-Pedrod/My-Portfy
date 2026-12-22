@@ -118,4 +118,63 @@ class DataRetentionIntegrationTest extends IntegrationTestSupport {
         // Reexecução após o purge não quebra nem reanonimiza.
         assertThat(retention.purge(now).anonymizedUsers()).isZero();
     }
+
+    @Test
+    void anonimizaçãoRemovePresetsComentariosReacoesEImagens()
+            throws Exception {
+        registerUser("artifactgone", "artifactgone@example.com");
+        confirmAccount("artifactgone");
+        registerUser("artifactstay", "artifactstay@example.com");
+        confirmAccount("artifactstay");
+        long goneId = userId("artifactgone");
+        long stayId = userId("artifactstay");
+        Instant now = Instant.now();
+        nativeUpdate("update _user set disabled_at = ?1 where id = ?2",
+                java.sql.Timestamp.from(now.minus(31, ChronoUnit.DAYS)),
+                goneId);
+        nativeUpdate("insert into _portfolio_preset"
+                + " (owner_id, name, payload) values (?1, 'p', '{}')",
+                goneId);
+        nativeUpdate("insert into _post (title, content, user_id,"
+                + " imageurl, comment_count, reaction_count)"
+                + " values ('meu post', 'texto', ?1,"
+                + " 'https://res.cloudinary.com/x/image/upload/a.jpg',"
+                + " 0, 0)", goneId);
+        nativeUpdate("insert into _post (title, content, user_id,"
+                + " comment_count, reaction_count)"
+                + " values ('post alheio', 'texto', ?1, 1, 1)", stayId);
+        nativeUpdate("insert into post_comments (post_id, author_id,"
+                + " path, depth, content, image_url, reaction_count, created_at)"
+                + " values ((select max(id) from _post), ?1, '1', 0,"
+                + " 'comentario pessoal',"
+                + " 'https://res.cloudinary.com/x/image/upload/b.jpg', 1," + " current_timestamp)",
+                goneId);
+        nativeUpdate("insert into post_reactions (post_id, user_id, type, created_at)"
+                + " values ((select max(id) from _post), ?1, 'LIKE'," + " current_timestamp)",
+                goneId);
+        nativeUpdate("insert into comment_reactions"
+                + " (comment_id, user_id, type, created_at) values"
+                + " ((select max(id) from post_comments), ?1, 'LIKE'," + " current_timestamp)",
+                stayId);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(retention.purge(now).anonymizedUsers()).isEqualTo(1);
+        entityManager.clear();
+        assertThat(count("select count(*) from _portfolio_preset"
+                + " where owner_id = ?1", goneId)).isZero();
+        assertThat(count("select count(*) from _post"
+                + " where user_id = ?1 and imageurl is not null",
+                goneId)).isZero();
+        assertThat(count("select count(*) from post_comments"
+                + " where author_id = ?1 and (content <> ''"
+                + " or image_url is not null or deleted_at is null)",
+                goneId)).isZero();
+        assertThat(count("select count(*) from post_reactions"
+                + " where user_id = ?1", goneId)).isZero();
+        // Contador do post de terceiro recalculado sem a reação.
+        assertThat(count("select count(*) from _post"
+                + " where user_id = ?1 and reaction_count = 0",
+                stayId)).isEqualTo(1);
+    }
 }

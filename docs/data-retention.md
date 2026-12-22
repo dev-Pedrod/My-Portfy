@@ -6,7 +6,7 @@ prazo aqui exige mudar a rotina correspondente no mesmo PR.
 | Categoria | Finalidade | Base legal | Prazo | Destino |
 |---|---|---|---|---|
 | Conta ativa (nome, e-mail, foto, portfólio, posts, comentários, reações) | Prestar o serviço e exibir o que o dono tornou público | Execução do serviço | Enquanto a conta existir | Exclusão pelo titular desativa na hora |
-| Conta excluída | Janela de reativação e integridade referencial | Execução do serviço / legítimo interesse | 30 dias após `disabled_at` | Anonimização (nome/e-mail/foto/nascimento/gênero/senha), remoção de portfólio, sessões, relações e imagens; id preservado sem dado pessoal |
+| Conta excluída | Janela de reativação e integridade referencial | Execução do serviço / legítimo interesse | 30 dias após `disabled_at` | Anonimização (nome/e-mail/foto/nascimento/gênero/senha), remoção de portfólio, presets, sessões, relações, imagens (perfil, portfólio, posts e comentários) e reações (contadores recalculados); comentários viram lápide sem conteúdo e posts ficam com autoria anonimizada sem imagem; id preservado sem dado pessoal |
 | Sessões (refresh token, só hash) | Autenticação | Execução do serviço | Expiração + 7 dias | Exclusão (`RefreshTokenCleanupJob`) |
 | Token de confirmação/recuperação | Confirmar e-mail e recuperar acesso | Execução do serviço | 30 dias após expirar ou confirmar | Exclusão (`DataRetentionService`) |
 | Notificações e atividades | Avisar interações e perfil público | Execução do serviço | 180 dias | Exclusão |
