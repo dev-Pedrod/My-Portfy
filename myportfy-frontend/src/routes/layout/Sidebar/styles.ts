@@ -27,7 +27,7 @@ export const Drawer = styled.aside<{ $isOpen: boolean; $dragX: number }>`
     padding: 2rem;
     box-sizing: border-box;
     background: ${theme.colors.surface};
-    border-left: 0.4rem solid ${theme.colors.mintStrong};
+    border-left: 0.1rem solid ${theme.colors.border};
     box-shadow: -1.6rem 0 4rem rgba(16, 21, 34, 0.22);
     transform: translateX(${$isOpen ? `${$dragX}px` : "105%"});
     transition: ${$dragX ? "none" : "transform 0.28s ease"};
@@ -80,8 +80,9 @@ export const CloseButton = styled.button`
     justify-content: center;
     border: 0;
     border-radius: 1.4rem;
-    background: ${theme.colors.mint};
-    color: ${theme.colors.navy};
+    background: transparent;
+    color: ${theme.colors.textMuted};
+    &:hover { background: ${theme.colors.mintSoft}; color: ${theme.colors.navy}; }
     font-size: 2rem;
     cursor: pointer;
     &:focus-visible { outline: 0.3rem solid ${theme.colors.mintDark}; }
@@ -108,10 +109,10 @@ export const MenuLink = styled(Link)<{ $active?: boolean }>`
     font-family: ${theme.font.family.heading};
     font-size: 1.65rem;
     font-weight: ${theme.font.weight.semibold};
-    color: ${theme.colors.navy};
-    background: ${$active ? theme.colors.mint : "transparent"};
-    svg { font-size: 2rem; color: ${theme.colors.mintDark}; flex-shrink: 0; }
-    &:active { background: ${theme.colors.mint}; }
+    color: ${$active ? theme.colors.navy : theme.colors.textMuted};
+    background: ${$active ? theme.colors.mintSoft : "transparent"};
+    svg { font-size: 2rem; color: ${$active ? theme.colors.navy : theme.colors.textMuted}; flex-shrink: 0; }
+    &:active { background: ${theme.colors.mintSoft}; }
   `}
 `;
 

@@ -66,7 +66,6 @@ export const NavMenu = styled.nav`
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    margin-right: auto;
 
     @media ${theme.media.lteMedium} {
       display: none;
@@ -78,15 +77,23 @@ const navItemStyles = css<{ $active?: boolean }>`
   ${({ theme, $active }) => css`
     position: relative;
     display: inline-flex;
+    flex-direction: column;
     align-items: center;
-    min-height: 4.4rem;
-    padding: 0 1.2rem;
+    justify-content: center;
+    gap: 0.2rem;
+    min-height: 5.6rem;
+    min-width: 6.4rem;
+    padding: 0.4rem 0.8rem;
     border-radius: 1rem;
     text-decoration: none;
     font-family: ${theme.font.family.heading};
-    font-size: 1.5rem;
+    font-size: 1.2rem;
     font-weight: ${theme.font.weight.semibold};
-    color: ${theme.colors.navy};
+    color: ${$active ? theme.colors.navy : theme.colors.textMuted};
+
+    svg {
+      font-size: 2.1rem;
+    }
     transition: ${theme.transitions.fast};
 
     &::after {
@@ -94,7 +101,7 @@ const navItemStyles = css<{ $active?: boolean }>`
       position: absolute;
       left: 1.2rem;
       right: 1.2rem;
-      bottom: 0.4rem;
+      bottom: 0.2rem;
       height: 0.3rem;
       border-radius: ${theme.radii.pill};
       background: ${theme.colors.mintStrong};
@@ -104,7 +111,7 @@ const navItemStyles = css<{ $active?: boolean }>`
     }
 
     &:hover {
-      color: ${theme.colors.mintDark};
+      color: ${theme.colors.navy};
       &::after {
         transform: scaleX(1);
       }
@@ -125,7 +132,8 @@ export const SearchBox = styled.label`
     display: flex;
     align-items: center;
     gap: 0.8rem;
-    min-width: 24rem;
+    flex: 1;
+    min-width: 16rem;
     height: 4.4rem;
     padding: 0 1.4rem;
     border: 0.2rem solid ${theme.colors.border};
@@ -172,9 +180,8 @@ export const Actions = styled.div`
     display: flex;
     align-items: center;
     gap: 1.2rem;
-    margin-left: auto;
-
     @media ${theme.media.lteMedium} {
+      margin-left: auto;
       gap: 0.8rem;
     }
   `}
