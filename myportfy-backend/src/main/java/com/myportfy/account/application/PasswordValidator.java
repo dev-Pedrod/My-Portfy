@@ -2,7 +2,7 @@ package com.myportfy.account.application;
 
 import com.myportfy.account.api.request.Password;
 import com.myportfy.account.api.request.PasswordRequest;
-import com.myportfy.shared.api.FieldMessage;
+import com.myportfy.shared.api.response.FieldMessage;
 import com.myportfy.shared.domain.InvalidPasswordException;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;

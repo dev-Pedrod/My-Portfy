@@ -1,18 +1,12 @@
 package com.myportfy.media.infrastructure.storage;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.myportfy.media.infrastructure.CloudinaryProperties;
 import com.myportfy.shared.domain.FileException;
 import java.io.InputStream;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Map;
-import java.util.TreeMap;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
@@ -83,7 +77,7 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
         }
         byte[] bytes = ImageBytes.readValidated(is);
 
-        String publicId = stripExtension(fileName);
+        String publicId = CloudinaryUrls.stripExtension(fileName);
         String timestamp = String.valueOf(Instant.now().getEpochSecond());
         Map<String, String> signedParams = Map.of(
                 "folder", FOLDER,
@@ -101,7 +95,7 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
         form.add("public_id", publicId);
         form.add("timestamp", timestamp);
         form.add("api_key", apiKey);
-        form.add("signature", signature(signedParams, apiSecret));
+        form.add("signature", CloudinaryUrls.signature(signedParams, apiSecret));
 
         try {
             log.info("Upload started for file: {} (Cloudinary)", fileName);
@@ -116,7 +110,7 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
                 throw new FileException("Erro ao enviar arquivo para o Cloudinary.");
             }
             log.info("Upload completed for object: {} (Cloudinary)", fileName);
-            return URI.create(withDeliveryTransformation(response.secureUrl()));
+            return URI.create(CloudinaryUrls.withDeliveryTransformation(response.secureUrl()));
         } catch (FileException e) {
             throw e;
         } catch (RestClientResponseException e) {
@@ -162,7 +156,7 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
                 log.warn("Cloudinary não configurado; imagem não removida: {}", urlOrKey);
                 return;
             }
-            String publicId = extractPublicId(urlOrKey);
+            String publicId = CloudinaryUrls.extractPublicId(urlOrKey);
             // Só apaga asset da pasta do app: public_id fora dela
             // (outro produto/pasta da mesma conta) nunca é nosso.
             if (!StringUtils.hasText(publicId) || !publicId.startsWith(FOLDER + "/")) {
@@ -177,7 +171,7 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
             form.add("public_id", publicId);
             form.add("timestamp", timestamp);
             form.add("api_key", apiKey);
-            form.add("signature", signature(signedParams, apiSecret));
+            form.add("signature", CloudinaryUrls.signature(signedParams, apiSecret));
 
             restClient
                     .post()
@@ -194,92 +188,16 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
 
     /** SHA-1 hex de {@code k1=v1&k2=v2...} (chaves ordenadas) + api_secret. */
     public static String signature(Map<String, String> params, String apiSecret) {
-        StringBuilder toSign = new StringBuilder();
-        new TreeMap<>(params).forEach((key, value) -> {
-            if (!toSign.isEmpty()) {
-                toSign.append('&');
-            }
-            toSign.append(key).append('=').append(value);
-        });
-        toSign.append(apiSecret);
-        try {
-            byte[] digest =
-                    MessageDigest.getInstance("SHA-1").digest(toSign.toString().getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-1 indisponível", e);
-        }
+        return CloudinaryUrls.signature(params, apiSecret);
     }
 
-    /** Insere a transformação de entrega logo após {@code /upload/}. */
     public static String withDeliveryTransformation(String secureUrl) {
-        String marker = "/upload/";
-        int index = secureUrl.indexOf(marker);
-        if (index < 0 || secureUrl.contains(marker + DELIVERY_TRANSFORMATION + "/")) {
-            return secureUrl;
-        }
-        int insertAt = index + marker.length();
-        return secureUrl.substring(0, insertAt) + DELIVERY_TRANSFORMATION + "/" + secureUrl.substring(insertAt);
+        return CloudinaryUrls.withDeliveryTransformation(secureUrl);
     }
 
-    /**
-     * Extrai o public_id completo (com pasta) da URL de entrega, pulando
-     * transformação e versão:
-     * {@code .../image/upload/f_auto,.../v123/myportfy/POST-x.jpg}
-     * vira {@code myportfy/POST-x}. Chave legada sem URL ganha a pasta.
-     */
     public static String extractPublicId(String urlOrKey) {
-        if (!StringUtils.hasText(urlOrKey)) {
-            return null;
-        }
-        String value = urlOrKey.trim();
-        int query = value.indexOf('?');
-        if (query >= 0) {
-            value = value.substring(0, query);
-        }
-        int fragment = value.indexOf('#');
-        if (fragment >= 0) {
-            value = value.substring(0, fragment);
-        }
-        value = java.net.URLDecoder.decode(value, StandardCharsets.UTF_8);
-        if (!value.startsWith("http://") && !value.startsWith("https://")) {
-            String key = stripExtension(value);
-            return key.contains("/") ? key : FOLDER + "/" + key;
-        }
-        String marker = "/upload/";
-        int index = value.indexOf(marker);
-        if (index < 0) {
-            return null;
-        }
-        String path = value.substring(index + marker.length());
-        String[] segments = path.split("/");
-        int start = 0;
-        // Segmento de transformação (ex.: f_auto,q_auto,w_1600,c_limit).
-        if (segments.length > 1 && segments[0].contains(",")) {
-            start++;
-        }
-        // Segmento de versão (ex.: v1700000000).
-        if (segments.length > start + 1 && segments[start].matches("v\\d+")) {
-            start++;
-        }
-        StringBuilder publicId = new StringBuilder();
-        for (int i = start; i < segments.length; i++) {
-            if (!publicId.isEmpty()) {
-                publicId.append('/');
-            }
-            publicId.append(segments[i]);
-        }
-        return stripExtension(publicId.toString());
+        return CloudinaryUrls.extractPublicId(urlOrKey);
     }
 
-    private static String stripExtension(String fileName) {
-        if (fileName == null) {
-            return null;
-        }
-        int slash = fileName.lastIndexOf('/');
-        int dot = fileName.lastIndexOf('.');
-        return dot > slash ? fileName.substring(0, dot) : fileName;
-    }
-
-    private record UploadResponse(@JsonProperty("secure_url") String secureUrl) {}
+    private record UploadResponse(@com.fasterxml.jackson.annotation.JsonProperty("secure_url") String secureUrl) {}
 }

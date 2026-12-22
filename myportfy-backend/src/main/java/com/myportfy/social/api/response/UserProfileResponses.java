@@ -1,6 +1,6 @@
 package com.myportfy.social.api.response;
 
-import com.myportfy.content.api.PostGetDto;
+import com.myportfy.content.api.response.PostResponse;
 import java.time.Instant;
 import java.util.List;
 
@@ -33,11 +33,11 @@ public final class UserProfileResponses {
             boolean showInteractions,
             boolean isMe,
             String portfolioSlug,
-            List<PostGetDto> recentPosts,
+            List<PostResponse> recentPosts,
             boolean hasMorePosts) {}
 
     /** Página keyset de posts do perfil (sem COUNT, size+1). */
-    public record ProfilePostPage(List<PostGetDto> items, String nextCursor) {}
+    public record ProfilePostPage(List<PostResponse> items, String nextCursor) {}
 
     /** Uma interação pública: reagiu/comentou em post ou seguiu alguém. */
     public record ActivityResponse(

@@ -2,9 +2,9 @@ package com.myportfy.content.application;
 
 import static java.time.LocalDateTime.now;
 
-import com.myportfy.content.api.CachedCategoryPage;
-import com.myportfy.content.api.CategoryDto;
-import com.myportfy.content.api.CategoryMapper;
+import com.myportfy.content.api.response.CachedCategoryPage;
+import com.myportfy.content.api.response.CategoryMapper;
+import com.myportfy.content.api.response.CategoryResponse;
 import com.myportfy.content.domain.Category;
 import com.myportfy.content.infrastructure.CategoryRepository;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
@@ -36,12 +36,12 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
-    public Page<CategoryDto> findAll(Pageable pageable) {
+    public Page<CategoryResponse> findAll(Pageable pageable) {
         log.info("Returning all categories");
         String key = "content:categories:" + pageable.getPageNumber() + ":" + pageable.getPageSize() + ":"
                 + pageable.getSort();
         CachedCategoryPage cached = cache.getOrLoad(key, Duration.ofHours(1), CachedCategoryPage.class, () -> {
-            Page<CategoryDto> page = categoryRepository.findAll(pageable).map(CategoryMapper::toDto);
+            Page<CategoryResponse> page = categoryRepository.findAll(pageable).map(CategoryMapper::toResponse);
             return new CachedCategoryPage(page.getContent(), page.getTotalElements());
         });
         return new PageImpl<>(cached.content(), pageable, cached.totalElements());
@@ -52,8 +52,8 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
-    public CategoryDto findDtoById(Long id) {
-        return CategoryMapper.toDto(findById(id));
+    public CategoryResponse findResponseById(Long id) {
+        return CategoryMapper.toResponse(findById(id));
     }
 
     @Transactional(readOnly = true)

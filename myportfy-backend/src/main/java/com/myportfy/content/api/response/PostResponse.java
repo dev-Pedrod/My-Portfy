@@ -1,0 +1,35 @@
+package com.myportfy.content.api.response;
+
+import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.shared.api.response.ResponseBase;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@JsonInclude(NON_NULL)
+public class PostResponse extends ResponseBase {
+    private String title;
+    private String content;
+    private String ImageURL;
+    private UserResponse author;
+    private List<CategoryResponse> categories = new ArrayList<>();
+    private int reactionCount;
+    /** Tipos de reação presentes (ícones ao lado do contador). */
+    private List<String> reactionTypes = new ArrayList<>();
+
+    private boolean reactedByMe;
+    private String myReactionType;
+    private int commentCount;
+    /** Salvo por quem olha (privado, sem contador público). */
+    private boolean favoritedByMe;
+    /** Ocultado pela moderação (só o autor recebe o post assim). */
+    private boolean hidden;
+}

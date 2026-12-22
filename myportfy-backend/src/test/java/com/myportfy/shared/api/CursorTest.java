@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
 import com.myportfy.notification.infrastructure.NotificationRepository;
+import com.myportfy.shared.api.response.Cursor;
 import java.lang.reflect.Method;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;

@@ -9,7 +9,7 @@ import com.myportfy.authentication.application.RefreshTokenService;
 import com.myportfy.email.application.EmailService;
 import com.myportfy.platform.application.ratelimit.ClientIpResolver;
 import com.myportfy.platform.application.ratelimit.RateLimiter;
-import com.myportfy.shared.api.Response;
+import com.myportfy.shared.api.response.ErrorResponse;
 import com.myportfy.shared.domain.SessionExpiredException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -129,7 +129,7 @@ public class AuthController {
         User user = userService.findById(currentUser.id());
         if (Boolean.TRUE.equals(user.getIsEmailEnabled())) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Response.builder()
+                    .body(ErrorResponse.builder()
                             .timeStamp(LocalDateTime.now())
                             .status(HttpStatus.CONFLICT)
                             .statusCode(HttpStatus.CONFLICT.value())

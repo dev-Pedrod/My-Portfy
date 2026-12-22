@@ -1,7 +1,7 @@
 package com.myportfy.content.infrastructure;
 
-import com.myportfy.content.api.CategoryDto;
-import com.myportfy.content.api.PostGetDto;
+import com.myportfy.content.api.response.CategoryResponse;
+import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -72,7 +72,7 @@ public class FavoriteRepository {
     }
 
     /** Linha da lista com a data do favorito para o cursor. */
-    public record FavoriteRow(PostGetDto post, Instant favoritedAt) {}
+    public record FavoriteRow(PostResponse post, Instant favoritedAt) {}
 
     /**
      * Salvos do usuário, favoritados recentemente primeiro, na mesma
@@ -124,9 +124,9 @@ public class FavoriteRepository {
         for (Object[] row : rows) {
             Long postId = ((Number) row[1]).longValue();
             FavoriteRow favorite = byId.computeIfAbsent(
-                    postId, id -> new FavoriteRow(FeedQueryRepository.toDto(row, 1), toInstant(row[0])));
+                    postId, id -> new FavoriteRow(FeedQueryRepository.toResponse(row, 1), toInstant(row[0])));
             if (row[19] != null) {
-                CategoryDto category = new CategoryDto();
+                CategoryResponse category = new CategoryResponse();
                 category.setId(((Number) row[19]).longValue());
                 category.setCreatedAt(FeedQueryRepository.toLocalDateTime(row[20]));
                 category.setUpdatedAt(FeedQueryRepository.toLocalDateTime(row[21]));

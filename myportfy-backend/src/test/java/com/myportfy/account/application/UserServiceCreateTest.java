@@ -13,7 +13,6 @@ import com.myportfy.account.domain.User;
 import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.email.application.EmailService;
-import com.myportfy.media.application.ImageStorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -39,15 +38,14 @@ class UserServiceCreateTest {
                 userRepository,
                 mock(PostRepository.class),
                 new BCryptPasswordEncoder(),
-                mock(ImageStorageService.class),
-                mock(com.myportfy.media.application.ImageCleanupService.class),
                 publisher,
                 new com.myportfy.authentication.application.CurrentUserProvider(),
-                new com.myportfy.platform.infrastructure.cache.DistributedCache(
+                mock(SearchUsers.class),
+                new AuthorCacheEviction(new com.myportfy.platform.infrastructure.cache.DistributedCache(
                         new com.myportfy.platform.infrastructure.cache.CacheProperties(null),
                         new com.fasterxml.jackson.databind.ObjectMapper(),
                         new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
-                        io.micrometer.tracing.Tracer.NOOP),
+                        io.micrometer.tracing.Tracer.NOOP)),
                 mock(com.myportfy.authentication.application.RefreshTokenService.class),
                 mock(com.myportfy.authentication.application.TokenVersionRegistry.class));
     }
@@ -103,7 +101,7 @@ class UserServiceCreateTest {
         User user = femaleUser();
         user.setId(7L);
 
-        UserResponse dto = com.myportfy.account.api.response.UserMapper.toDto(user);
+        UserResponse dto = com.myportfy.account.api.response.UserMapper.toResponse(user);
 
         assertThat(dto.getGender()).isEqualTo(Gender.FEMALE);
         assertThat(dto.getProfilePictureURL()).isNull();

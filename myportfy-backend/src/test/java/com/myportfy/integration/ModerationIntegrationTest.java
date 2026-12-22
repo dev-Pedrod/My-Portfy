@@ -15,6 +15,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.myportfy.account.domain.Role;
 import com.myportfy.account.domain.User;
+import com.myportfy.moderation.application.ModerationMaintenance;
 import com.myportfy.moderation.application.ModerationService;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -36,6 +37,9 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
 
     @Autowired
     private ModerationService moderationService;
+
+    @Autowired
+    private ModerationMaintenance moderationMaintenance;
 
     private final ObjectMapper json = new ObjectMapper();
 
@@ -428,7 +432,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                 .andExpect(content().string(containsString("MODERATION")))
                 .andExpect(content().string(not(containsString("modreporter"))));
         // Manutenção depois não restaura de novo nem quebra.
-        assertThat(moderationService.runMaintenance(Instant.now().plusSeconds(25 * 3600)))
+        assertThat(moderationMaintenance.runMaintenance(Instant.now().plusSeconds(25 * 3600)))
                 .isZero();
     }
 
@@ -546,7 +550,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                 .executeUpdate();
         entityManager.flush();
         entityManager.clear();
-        int restored = moderationService.runMaintenance(Instant.now());
+        int restored = moderationMaintenance.runMaintenance(Instant.now());
         assertThat(restored).isEqualTo(1);
         mockMvc.perform(get("/posts/" + postId))
                 .andExpect(status().isOk())
@@ -583,7 +587,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     void alvoExcluidoFechaCasoNaManutencao() throws Exception {
         reportOk(reporter, "POST", postId, "SPAM");
         mockMvc.perform(delete("/posts/" + postId).cookie(author.cookie())).andExpect(status().isNoContent());
-        moderationService.runMaintenance(Instant.now());
+        moderationMaintenance.runMaintenance(Instant.now());
         assertThat(queue().get("items").size()).isZero();
     }
 

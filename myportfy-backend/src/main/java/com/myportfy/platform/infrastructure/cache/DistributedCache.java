@@ -18,12 +18,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceClientConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
-import org.springframework.data.redis.core.Cursor;
-import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Cache-aside distribuído sobre Redis, opcional e tolerante a falha:
@@ -50,6 +46,7 @@ public class DistributedCache {
     private final Timer getTimer;
     private final Timer putTimer;
     private final Tracer tracer;
+    private final CacheEviction eviction;
 
     @Autowired
     public DistributedCache(CacheProperties properties, ObjectMapper mapper, MeterRegistry meters, Tracer tracer) {
@@ -57,9 +54,10 @@ public class DistributedCache {
         this.tracer = tracer;
         // Latência da operação no Redis (só operation=get|put, sem
         // chave: chave carrega id e explodiria a cardinalidade).
-        this.getTimer = operationTimer(meters, "get");
-        this.putTimer = operationTimer(meters, "put");
+        this.getTimer = CacheTracing.operationTimer(meters, "get");
+        this.putTimer = CacheTracing.operationTimer(meters, "put");
         this.redis = properties.enabled() ? connect(properties.redisUrl()) : null;
+        this.eviction = new CacheEviction(() -> this.redis, (op, e) -> onError(op, "", e));
         if (this.redis == null) {
             log.info("Cache distribuído desativado (REDIS_URL vazia); leituras vão direto ao banco.");
         }
@@ -68,17 +66,11 @@ public class DistributedCache {
     /** Construtor para teste, com template já montado (ou null = desativado). */
     DistributedCache(StringRedisTemplate redis, ObjectMapper mapper) {
         this.redis = redis;
+        this.eviction = new CacheEviction(() -> this.redis, (op, e) -> onError(op, "", e));
         this.mapper = mapper;
         this.tracer = Tracer.NOOP;
         this.getTimer = null;
         this.putTimer = null;
-    }
-
-    private static Timer operationTimer(MeterRegistry meters, String operation) {
-        return Timer.builder("myportfy.cache.operation")
-                .description("Latência das operações no cache distribuído")
-                .tag("operation", operation)
-                .register(meters);
     }
 
     private void record(Timer timer, long startNanos) {
@@ -93,10 +85,7 @@ public class DistributedCache {
      * Sem tracing ligado o span não é gravado e o custo é mínimo.
      */
     private Span startSpan(String operation) {
-        return tracer.nextSpan()
-                .name("cache " + operation)
-                .tag("cache.operation", operation)
-                .start();
+        return CacheTracing.startSpan(tracer, operation);
     }
 
     public boolean enabled() {
@@ -105,27 +94,11 @@ public class DistributedCache {
 
     /** Campo numerico do INFO do Redis para gauge; -1 sem Redis/erro. */
     public double redisInfo(String field) {
-        if (redis == null) return -1;
-        try {
-            var info = redis.execute((org.springframework.data.redis.core.RedisCallback<java.util.Properties>)
-                    connection -> connection.serverCommands().info());
-            String value = info == null ? null : info.getProperty(field);
-            return value == null ? -1 : Double.parseDouble(value.trim());
-        } catch (Exception e) {
-            return -1;
-        }
+        return new CacheDiagnostics(redis).redisInfo(field);
     }
 
-    /** Chaves no banco atual para gauge; -1 sem Redis/erro. */
     public double redisKeys() {
-        if (redis == null) return -1;
-        try {
-            Long size = redis.execute((org.springframework.data.redis.core.RedisCallback<Long>)
-                    connection -> connection.serverCommands().dbSize());
-            return size == null ? -1 : size.doubleValue();
-        } catch (Exception e) {
-            return -1;
-        }
+        return new CacheDiagnostics(redis).redisKeys();
     }
 
     public long hits() {
@@ -230,90 +203,6 @@ public class DistributedCache {
         }
     }
 
-    public void evict(String... keys) {
-        if (redis == null) {
-            return;
-        }
-        // Dentro de transação, invalidar já permitiria leitura
-        // concorrente repovoar com dado pré-commit; adia para o
-        // afterCommit (rollback não invalida nada).
-        if (deferToAfterCommit(() -> evictNow(keys))) {
-            return;
-        }
-        evictNow(keys);
-    }
-
-    private void evictNow(String... keys) {
-        try {
-            for (String key : keys) {
-                redis.delete(key);
-            }
-        } catch (Exception e) {
-            onError("invalidação", String.join(",", keys), e);
-        }
-    }
-
-    private boolean deferToAfterCommit(Runnable action) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            return false;
-        }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                action.run();
-            }
-        });
-        return true;
-    }
-
-    /**
-     * Invalida por prefixo (ex.: todas as páginas do feed público) com
-     * SCAN incremental: KEYS bloqueia o Redis e materializa todas as
-     * chaves de uma vez; aqui o cursor anda em lotes e apaga em lotes,
-     * memória O(lote) mesmo com muitas páginas em cache.
-     */
-    public void evictByPrefix(String prefix) {
-        if (redis == null) {
-            return;
-        }
-        if (deferToAfterCommit(() -> evictByPrefixNow(prefix))) {
-            return;
-        }
-        evictByPrefixNow(prefix);
-    }
-
-    // Padrão restrito ao prefixo e teto de lotes: SCAN nunca varre
-    // o Redis inteiro nem roda sem limite em caminho quente; o que
-    // passar do teto expira pelo TTL curto das páginas.
-    private static final int MAX_SCAN_BATCHES = 20;
-
-    private void evictByPrefixNow(String prefix) {
-        try (Cursor<String> cursor = redis.scan(
-                ScanOptions.scanOptions().match(prefix + "*").count(100).build())) {
-            var batch = new java.util.ArrayList<String>(100);
-            int batches = 0;
-            while (cursor.hasNext() && batches < MAX_SCAN_BATCHES) {
-                batch.add(cursor.next());
-                if (batch.size() == 100) {
-                    redis.delete(java.util.List.copyOf(batch));
-                    batch.clear();
-                    batches++;
-                }
-            }
-            if (!batch.isEmpty()) {
-                redis.delete(java.util.List.copyOf(batch));
-            }
-        } catch (Exception e) {
-            onError("invalidação por prefixo", prefix, e);
-        }
-    }
-
-    private void onError(String operation, String key, Exception e) {
-        errors.incrementAndGet();
-        log.warn(
-                "Cache distribuído falhou na {} da chave {} ({}); seguindo sem cache.", operation, key, e.getMessage());
-    }
-
     private StringRedisTemplate connect(String redisUrl) {
         try {
             URI uri = URI.create(redisUrl.trim());
@@ -350,5 +239,19 @@ public class DistributedCache {
                     e.getMessage());
             return null;
         }
+    }
+
+    public void evict(String... keys) {
+        eviction.evict(keys);
+    }
+
+    public void evictByPrefix(String prefix) {
+        eviction.evictByPrefix(prefix);
+    }
+
+    private void onError(String operation, String key, Exception e) {
+        errors.incrementAndGet();
+        log.warn(
+                "Cache distribuído falhou na {} da chave {} ({}); seguindo sem cache.", operation, key, e.getMessage());
     }
 }

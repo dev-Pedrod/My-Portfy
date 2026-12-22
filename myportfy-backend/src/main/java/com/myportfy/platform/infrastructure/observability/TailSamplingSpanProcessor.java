@@ -1,7 +1,6 @@
 package com.myportfy.platform.infrastructure.observability;
 
 import io.opentelemetry.api.common.AttributeKey;
-import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.sdk.common.CompletableResultCode;
 import io.opentelemetry.sdk.trace.ReadWriteSpan;
@@ -203,99 +202,4 @@ class TailSamplingSpanProcessor implements SpanProcessor {
     }
 
     /** Adapta o {@link SpanData} já copiado para o batch delegado. */
-    private record SpanDataReadableSpan(SpanData data) implements ReadableSpan {
-
-        @Override
-        public io.opentelemetry.api.trace.SpanContext getSpanContext() {
-            return data.getSpanContext();
-        }
-
-        @Override
-        public io.opentelemetry.api.trace.SpanContext getParentSpanContext() {
-            return data.getParentSpanContext();
-        }
-
-        @Override
-        public String getName() {
-            return data.getName();
-        }
-
-        @Override
-        public SpanData toSpanData() {
-            return data;
-        }
-
-        @Override
-        public io.opentelemetry.sdk.common.InstrumentationLibraryInfo getInstrumentationLibraryInfo() {
-            return data.getInstrumentationLibraryInfo();
-        }
-
-        @Override
-        public io.opentelemetry.sdk.common.InstrumentationScopeInfo getInstrumentationScopeInfo() {
-            return data.getInstrumentationScopeInfo();
-        }
-
-        @Override
-        public boolean hasEnded() {
-            return data.hasEnded();
-        }
-
-        @Override
-        public long getLatencyNanos() {
-            return data.getEndEpochNanos() - data.getStartEpochNanos();
-        }
-
-        @Override
-        public io.opentelemetry.api.trace.SpanKind getKind() {
-            return data.getKind();
-        }
-
-        @Override
-        public <T> T getAttribute(AttributeKey<T> key) {
-            return data.getAttributes().get(key);
-        }
-
-        @Override
-        public io.opentelemetry.api.common.Attributes getAttributes() {
-            return data.getAttributes();
-        }
-    }
-
-    private static final class BufferedTrace {
-        private final long firstSeenNanos;
-        private final List<SpanData> spans = new ArrayList<>();
-        private boolean hasError;
-        private boolean hasSlow;
-
-        private BufferedTrace(long firstSeenNanos) {
-            this.firstSeenNanos = firstSeenNanos;
-        }
-
-        private void absorb(SpanData data, long slowThresholdNanos) {
-            if (data.getStatus().getStatusCode() == StatusCode.ERROR
-                    || httpStatus(data) >= 500
-                    || data.getEvents().stream().anyMatch(event -> "exception".equals(event.getName()))) {
-                hasError = true;
-            }
-            if (data.getEndEpochNanos() - data.getStartEpochNanos() >= slowThresholdNanos) {
-                hasSlow = true;
-            }
-        }
-
-        private static long httpStatus(SpanData data) {
-            Long numeric = data.getAttributes().get(HTTP_STATUS_CODE);
-            if (numeric != null) {
-                return numeric;
-            }
-            String text = data.getAttributes().get(HTTP_STATUS_CODE_TEXT);
-            if (text == null) {
-                return 0;
-            }
-            try {
-                return Long.parseLong(text);
-            } catch (NumberFormatException e) {
-                return 0;
-            }
-        }
-    }
 }

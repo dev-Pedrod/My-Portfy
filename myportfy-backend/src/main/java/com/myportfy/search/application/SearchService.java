@@ -1,7 +1,7 @@
 package com.myportfy.search.application;
 
-import com.myportfy.search.api.SearchDtos.PageDto;
-import com.myportfy.search.api.SearchDtos.SearchResponse;
+import com.myportfy.search.api.response.SearchPage;
+import com.myportfy.search.api.response.SearchResponse;
 import com.myportfy.search.infrastructure.SearchRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,21 +38,21 @@ public class SearchService {
         if (query.length() < 2) {
             return new SearchResponse(
                     query,
-                    PageDto.empty(safePage, safeSize),
-                    PageDto.empty(safePage, safeSize),
-                    PageDto.empty(safePage, safeSize));
+                    SearchPage.empty(safePage, safeSize),
+                    SearchPage.empty(safePage, safeSize),
+                    SearchPage.empty(safePage, safeSize));
         }
         long viewerId = currentUser.id() == null ? -1L : currentUser.id();
         return new SearchResponse(
                 query,
                 type == Type.ALL || type == Type.USERS
                         ? repository.searchUsers(query, safePage, safeSize, viewerId)
-                        : PageDto.empty(safePage, safeSize),
+                        : SearchPage.empty(safePage, safeSize),
                 type == Type.ALL || type == Type.POSTS
                         ? repository.searchPosts(query, safePage, safeSize, viewerId)
-                        : PageDto.empty(safePage, safeSize),
+                        : SearchPage.empty(safePage, safeSize),
                 type == Type.ALL || type == Type.PORTFOLIOS
                         ? repository.searchPortfolios(query, safePage, safeSize, viewerId)
-                        : PageDto.empty(safePage, safeSize));
+                        : SearchPage.empty(safePage, safeSize));
     }
 }

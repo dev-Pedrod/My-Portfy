@@ -37,7 +37,6 @@ class ArchitectureBoundaryTest {
             "authentication|email",
             "content|engagement",
             "content|social",
-            "engagement|notification",
             "engagement|social");
 
     /**
@@ -51,7 +50,12 @@ class ArchitectureBoundaryTest {
             "content.application.PostService -> engagement.infrastructure.PostReactionRepository",
             "content.infrastructure.FavoriteRepository -> social.infrastructure.BlockMuteSql",
             "content.infrastructure.FeedQueryRepository -> social.infrastructure.BlockMuteSql",
+            "content.infrastructure.PostProjection -> social.infrastructure.BlockMuteSql",
             "engagement.application.PostCommentService -> content.infrastructure.PostRepository",
+            "engagement.application.CommentImageUpload -> content.infrastructure.PostRepository",
+            "engagement.application.CommentQueries -> content.infrastructure.PostRepository",
+            "engagement.application.CommentReactions -> content.infrastructure.PostRepository",
+            "engagement.infrastructure.CommentRowMapping -> content.infrastructure.FeedQueryRepository",
             "engagement.application.PostReactionService -> content.infrastructure.PostRepository",
             "engagement.infrastructure.EngagementQueryRepository -> content.infrastructure.FeedQueryRepository",
             "engagement.infrastructure.EngagementQueryRepository -> social.infrastructure.BlockMuteSql",
@@ -67,6 +71,9 @@ class ArchitectureBoundaryTest {
             "notification.infrastructure.NotificationQueryRepository -> engagement.infrastructure.EngagementQueryRepository",
             "notification.infrastructure.NotificationQueryRepository -> social.infrastructure.BlockMuteSql",
             "portfolio.application.TemplateService -> account.infrastructure.UserRepository",
+            "portfolio.application.PortfolioContentApplier -> content.infrastructure.PostRepository",
+            "portfolio.application.PortfolioTemplateMapper -> content.infrastructure.PostRepository",
+            "portfolio.application.PortfolioTemplates -> account.infrastructure.UserRepository",
             "portfolio.application.TemplateService -> content.infrastructure.PostRepository",
             "portfolio.application.TemplateService -> social.infrastructure.FollowRepository",
             "portfolio.infrastructure.PortfolioQueryRepository -> social.infrastructure.BlockMuteSql",

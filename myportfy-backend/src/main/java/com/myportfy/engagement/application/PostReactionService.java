@@ -5,14 +5,16 @@ import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
-import com.myportfy.engagement.api.InteractionDtos.*;
+import com.myportfy.engagement.api.response.CursorPage;
+import com.myportfy.engagement.api.response.ReactionResponse;
+import com.myportfy.engagement.api.response.ReactionUserResponse;
 import com.myportfy.engagement.domain.PostReactedEvent;
 import com.myportfy.engagement.domain.PostReaction;
 import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
-import com.myportfy.shared.api.Cursor;
+import com.myportfy.shared.api.response.Cursor;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.social.application.BlockMuteService;
 import com.myportfy.social.application.UserActivityService;
@@ -129,7 +131,7 @@ public class PostReactionService {
     }
     /** Quem reagiu em 1 query de projecao (reacao + usuario em join). */
     @Transactional(readOnly = true)
-    public CursorPage<ReactionUserDto> list(Long postId, String cursorRaw, Integer limit) {
+    public CursorPage<ReactionUserResponse> list(Long postId, String cursorRaw, Integer limit) {
         Cursor cursor = Cursor.decodeDesc(cursorRaw);
         int size = Cursor.clampLimit(limit);
         var rows = queries.reactions(
@@ -146,7 +148,7 @@ public class PostReactionService {
                 : null;
         return new CursorPage<>(
                 rows.stream()
-                        .map(r -> new ReactionUserDto(r.user(), ReactionType.valueOf(r.type()), r.createdAt()))
+                        .map(r -> new ReactionUserResponse(r.user(), ReactionType.valueOf(r.type()), r.createdAt()))
                         .toList(),
                 next);
     }

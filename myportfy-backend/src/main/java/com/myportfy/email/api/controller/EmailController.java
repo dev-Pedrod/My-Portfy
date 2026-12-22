@@ -3,7 +3,7 @@ package com.myportfy.email.api.controller;
 import com.myportfy.account.application.UserService;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
-import com.myportfy.email.api.response.EmailDto;
+import com.myportfy.email.api.response.EmailResponse;
 import com.myportfy.email.application.EmailService;
 import com.myportfy.platform.application.ratelimit.ClientIpResolver;
 import com.myportfy.platform.application.ratelimit.RateLimiter;
@@ -48,7 +48,7 @@ public class EmailController {
 
     @PreAuthorize("hasAnyRole('ADMIN')")
     @GetMapping
-    public ResponseEntity<Page<EmailDto>> getAll(Pageable pageable) {
+    public ResponseEntity<Page<EmailResponse>> getAll(Pageable pageable) {
         return ResponseEntity.ok(emailService.findAll(pageable));
     }
 
@@ -56,8 +56,8 @@ public class EmailController {
     // Id numérico: sem a restrição, POST /emails/send (legado removido)
     // casava este path e retornava 405 em vez de 404.
     @GetMapping("/{id:\\d+}")
-    public ResponseEntity<EmailDto> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(emailService.findDtoById(id));
+    public ResponseEntity<EmailResponse> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(emailService.findResponseById(id));
     }
 
     @PostMapping("/send-password-change")

@@ -1,16 +1,11 @@
 package com.myportfy.engagement.infrastructure;
 
 import com.myportfy.account.api.response.UserResponse;
-import com.myportfy.account.domain.Gender;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import jakarta.persistence.Query;
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.stereotype.Repository;
@@ -82,7 +77,7 @@ public class EngagementQueryRepository {
                 + " and (p.hidden_at is null or p.user_id = :me) and "
                 + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by c.created_at asc, c.id asc limit :limit";
-        return commentRows(em.createNativeQuery(sql)
+        return CommentRowMapping.commentRows(em.createNativeQuery(sql)
                 .setParameter("me", me)
                 .setParameter("postId", postId)
                 .setParameter("cursorAt", cursorAt)
@@ -108,7 +103,7 @@ public class EngagementQueryRepository {
                 + " and (p.hidden_at is null or p.user_id = :me) and "
                 + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by " + score + " desc, c.id asc limit :limit";
-        return commentRows(em.createNativeQuery(sql)
+        return CommentRowMapping.commentRows(em.createNativeQuery(sql)
                 .setParameter("me", me)
                 .setParameter("postId", postId)
                 .setParameter("cursorScore", cursorScore)
@@ -134,7 +129,7 @@ public class EngagementQueryRepository {
                 + " or parent.author_id = :me)"
                 + " and " + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by c.created_at asc, c.id asc limit :limit";
-        return commentRows(em.createNativeQuery(sql)
+        return CommentRowMapping.commentRows(em.createNativeQuery(sql)
                 .setParameter("me", me)
                 .setParameter("postId", postId)
                 .setParameter("parentId", parentId)
@@ -160,7 +155,7 @@ public class EngagementQueryRepository {
                 + COMMENT_JOINS
                 + " where ranked.rn <= :perRoot"
                 + " order by c.parent_id asc, c.created_at asc, c.id asc";
-        List<CommentRow> rows = commentRows(em.createNativeQuery(sql)
+        List<CommentRow> rows = CommentRowMapping.commentRows(em.createNativeQuery(sql)
                 .setParameter("me", me)
                 .setParameter("rootIds", rootIds)
                 .setParameter("perRoot", perRoot));
@@ -195,8 +190,8 @@ public class EngagementQueryRepository {
                 + " join post_comments c on c.id = ranked.id"
                 + COMMENT_JOINS
                 + " where ranked.rn = 1";
-        List<CommentRow> rows =
-                commentRows(em.createNativeQuery(sql).setParameter("me", me).setParameter("postIds", postIds));
+        List<CommentRow> rows = CommentRowMapping.commentRows(
+                em.createNativeQuery(sql).setParameter("me", me).setParameter("postIds", postIds));
         return rows == null ? List.of() : rows;
     }
 
@@ -231,75 +226,14 @@ public class EngagementQueryRepository {
         return rows.stream()
                 .filter(row -> row[0] != null)
                 .map(row -> new ReactionRow(
-                        ((Number) row[0]).longValue(), author(row, 3, 11, 12), (String) row[1], toInstant(row[2])))
+                        ((Number) row[0]).longValue(),
+                        CommentRowMapping.author(row, 3, 11, 12),
+                        (String) row[1],
+                        CommentRowMapping.toInstant(row[2])))
                 .toList();
     }
 
-    @SuppressWarnings("unchecked")
-    private List<CommentRow> commentRows(Query query) {
-        List<Object[]> rows = query.getResultList();
-        if (rows.isEmpty()) {
-            return null;
-        }
-        return rows.stream()
-                .filter(row -> row[0] != null)
-                .map(EngagementQueryRepository::commentRow)
-                .toList();
-    }
-
-    private static CommentRow commentRow(Object[] row) {
-        return new CommentRow(
-                ((Number) row[0]).longValue(),
-                ((Number) row[1]).longValue(),
-                row[2] == null ? null : ((Number) row[2]).longValue(),
-                ((Number) row[3]).intValue(),
-                (String) row[4],
-                (String) row[5],
-                author(row, 10, 21, 22),
-                toInstant(row[6]),
-                toInstant(row[7]),
-                toInstant(row[8]),
-                ((Number) row[18]).longValue(),
-                ((Number) row[9]).intValue(),
-                (String) row[19],
-                FeedQueryRepository.parseReactionTypes((String) row[20]),
-                row[24] == null ? 0 : ((Number) row[24]).doubleValue(),
-                toInstant(row[23]));
-    }
-
-    private static UserResponse author(Object[] row, int offset, int mutedIndex, int blockedIndex) {
-        if (row[offset] == null) {
-            return null;
-        }
-        UserResponse dto = new UserResponse(
-                ((Number) row[offset]).longValue(),
-                FeedQueryRepository.toLocalDateTime(row[offset + 1]),
-                FeedQueryRepository.toLocalDateTime(row[offset + 2]),
-                FeedQueryRepository.toLocalDateTime(row[offset + 3]),
-                (String) row[offset + 4],
-                (String) row[offset + 5],
-                (String) row[offset + 6],
-                row[offset + 7] == null ? null : Gender.valueOf((String) row[offset + 7]));
-        dto.setMutedByMe(Boolean.TRUE.equals(row[mutedIndex]));
-        dto.setBlockedByMe(Boolean.TRUE.equals(row[blockedIndex]));
-        return dto;
-    }
-
-    /**
-     * Colunas Instant gravadas pelo Hibernate como timestamp UTC;
-     * normaliza o retorno nativo (H2 x Postgres) de volta para Instant.
-     */
     public static Instant toInstant(Object value) {
-        if (value == null) {
-            return null;
-        }
-        if (value instanceof Instant instant) {
-            return instant;
-        }
-        if (value instanceof OffsetDateTime offset) {
-            return offset.toInstant();
-        }
-        LocalDateTime local = FeedQueryRepository.toLocalDateTime(value);
-        return local.toInstant(ZoneOffset.UTC);
+        return CommentRowMapping.toInstant(value);
     }
 }

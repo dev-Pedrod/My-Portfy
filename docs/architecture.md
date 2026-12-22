@@ -41,6 +41,11 @@ Dependência sempre para dentro: `domain` não depende das outras
 camadas nem de Spring, `api` não depende de `infrastructure` nem de
 repository.
 
+Exceção declarada ao teto de 250 linhas: `platform/infrastructure/cache/DistributedCache.java`
+(257 linhas) é a fachada coesa do cache (leitura/escrita com tracing e
+métricas); evicção, diagnóstico e tracing vivem em classes próprias do
+pacote.
+
 Entre módulos, a conversa é por API pública (caso de uso/projeção),
 por ID ou por evento de domínio — nunca importando `infrastructure`
 alheia nem apagando dado de outro módulo direto. `shared` não importa

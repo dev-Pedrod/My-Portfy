@@ -1,9 +1,9 @@
 package com.myportfy.search.infrastructure;
 
-import com.myportfy.search.api.SearchDtos.PageDto;
-import com.myportfy.search.api.SearchDtos.PortfolioResult;
-import com.myportfy.search.api.SearchDtos.PostResult;
-import com.myportfy.search.api.SearchDtos.UserResult;
+import com.myportfy.search.api.response.PortfolioResult;
+import com.myportfy.search.api.response.PostResult;
+import com.myportfy.search.api.response.SearchPage;
+import com.myportfy.search.api.response.UserResult;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -55,9 +55,9 @@ public class SearchRepository {
         });
     }
 
-    private static <T> PageDto<T> page(List<T> content, int page, int size) {
+    private static <T> SearchPage<T> page(List<T> content, int page, int size) {
         boolean hasNext = content.size() > size;
-        return new PageDto<>(hasNext ? content.subList(0, size) : content, page, size, hasNext);
+        return new SearchPage<>(hasNext ? content.subList(0, size) : content, page, size, hasNext);
     }
 
     /**
@@ -65,7 +65,7 @@ public class SearchRepository {
      * followedByMe na mesma query (botão Seguir na busca, sem N+1).
      * Só colunas públicas; usuário desativado não aparece.
      */
-    public PageDto<UserResult> searchUsers(String query, int page, int size, long viewerId) {
+    public SearchPage<UserResult> searchUsers(String query, int page, int size, long viewerId) {
         Map<String, Object> p = params(query);
         p.put("viewer", viewerId);
         @SuppressWarnings("unchecked")
@@ -119,7 +119,7 @@ public class SearchRepository {
                 + " and ub.blockedId = :viewer))";
     }
 
-    public PageDto<PostResult> searchPosts(String query, int page, int size, long viewerId) {
+    public SearchPage<PostResult> searchPosts(String query, int page, int size, long viewerId) {
         Map<String, Object> p = params(query);
         p.put("viewer", viewerId);
         p.put("now", java.time.Instant.now());
@@ -174,7 +174,7 @@ public class SearchRepository {
         return map;
     }
 
-    public PageDto<PortfolioResult> searchPortfolios(String query, int page, int size, long viewerId) {
+    public SearchPage<PortfolioResult> searchPortfolios(String query, int page, int size, long viewerId) {
         Map<String, Object> p = params(query);
         p.put("viewer", viewerId);
         p.put("now", java.time.Instant.now());

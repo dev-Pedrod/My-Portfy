@@ -12,9 +12,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class ModerationMaintenanceJob {
 
-    private final ModerationService moderation;
+    private final ModerationMaintenance moderation;
 
-    public ModerationMaintenanceJob(ModerationService moderation) {
+    public ModerationMaintenanceJob(ModerationMaintenance moderation) {
         this.moderation = moderation;
     }
 

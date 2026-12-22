@@ -5,10 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.myportfy.account.domain.Role;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.UserPrincipal;
-import com.myportfy.content.application.PostService;
+import com.myportfy.content.application.PublishPost;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
-import com.myportfy.engagement.api.InteractionDtos.CommentRequest;
+import com.myportfy.engagement.api.request.CommentRequest;
 import com.myportfy.engagement.application.PostCommentService;
 import com.myportfy.engagement.domain.PostComment;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
@@ -47,7 +47,7 @@ class ContentQuotaConcurrencyIntegrationTest extends IntegrationTestSupport {
     private static final int THREADS = 8;
 
     @Autowired
-    private PostService postService;
+    private PublishPost postService;
 
     @Autowired
     private PostCommentService commentService;
