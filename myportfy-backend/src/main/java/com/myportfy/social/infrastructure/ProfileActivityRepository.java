@@ -1,5 +1,8 @@
 package com.myportfy.social.infrastructure;
 
+import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.domain.Gender;
+import com.myportfy.engagement.api.response.CommentResponse;
 import com.myportfy.social.api.response.UserProfileResponses.ActivityResponse;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -93,18 +96,18 @@ public class ProfileActivityRepository {
                 continue;
             }
             Long postId = row.get("target_post_id") == null ? null : ((Number) row.get("target_post_id")).longValue();
-            com.myportfy.engagement.api.response.CommentResponse comment = null;
+            CommentResponse comment = null;
             if (row.get("comment_id") != null) {
-                var author = new com.myportfy.account.api.response.UserResponse();
+                var author = new UserResponse();
                 author.setId(((Number) row.get("owner_id")).longValue());
                 author.setUsername((String) row.get("owner_username"));
                 author.setFullName((String) row.get("owner_full_name"));
                 author.setProfilePictureURL((String) row.get("owner_profile_pictureurl"));
                 if (row.get("owner_gender") != null) {
-                    author.setGender(com.myportfy.account.domain.Gender.valueOf((String) row.get("owner_gender")));
+                    author.setGender(Gender.valueOf((String) row.get("owner_gender")));
                 }
                 String myReaction = (String) row.get("my_reaction_type");
-                comment = new com.myportfy.engagement.api.response.CommentResponse(
+                comment = new CommentResponse(
                         ((Number) row.get("comment_id")).longValue(),
                         postId,
                         row.get("comment_parent_id") == null

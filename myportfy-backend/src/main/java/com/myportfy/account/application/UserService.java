@@ -17,6 +17,7 @@ import com.myportfy.authentication.application.UserPrincipal;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
+import com.myportfy.shared.domain.ProfileUpdateException;
 import java.util.List;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -197,7 +198,7 @@ public class UserService implements org.springframework.security.core.userdetail
             User taken =
                     userRepository.findByUsernameIgnoreCase(object.getUsername().trim());
             if (taken != null && !taken.getId().equals(user.getId())) {
-                throw new com.myportfy.shared.domain.ProfileUpdateException(
+                throw new ProfileUpdateException(
                         org.springframework.http.HttpStatus.CONFLICT,
                         "USERNAME_TAKEN",
                         "Este nome de usuário já está em uso.");
@@ -206,14 +207,14 @@ public class UserService implements org.springframework.security.core.userdetail
         }
         if (object.getEmail() != null && !object.getEmail().equalsIgnoreCase(user.getEmail())) {
             if (Boolean.TRUE.equals(user.getIsEmailEnabled())) {
-                throw new com.myportfy.shared.domain.ProfileUpdateException(
+                throw new ProfileUpdateException(
                         org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
                         "EMAIL_CONFIRMED_IMMUTABLE",
                         "O e-mail confirmado não pode ser alterado.");
             }
             User taken = userRepository.findByEmailIgnoreCase(object.getEmail().trim());
             if (taken != null && !taken.getId().equals(user.getId())) {
-                throw new com.myportfy.shared.domain.ProfileUpdateException(
+                throw new ProfileUpdateException(
                         org.springframework.http.HttpStatus.CONFLICT, "EMAIL_TAKEN", "Este e-mail já está em uso.");
             }
             user.setEmail(object.getEmail().trim());

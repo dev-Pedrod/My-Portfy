@@ -1,5 +1,6 @@
 package com.myportfy.content.application;
 
+import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.api.response.CachedFeedPage;
 import com.myportfy.content.api.response.FeedPage;
@@ -146,9 +147,8 @@ public class LoadFeed {
                 followingOnly);
         boolean hasNext = rows.size() > size;
         var page = hasNext ? rows.subList(0, size) : rows;
-        List<PostResponse> content = page.stream()
-                .map(com.myportfy.content.infrastructure.FeedQueryRepository.ScoredPost::post)
-                .toList();
+        List<PostResponse> content =
+                page.stream().map(FeedQueryRepository.ScoredPost::post).toList();
         String nextCursor =
                 hasNext && !page.isEmpty() ? FeedCursors.RelevantCursor.encode(asOf, page.get(page.size() - 1)) : null;
         return FeedPage.of(content, nextCursor, size, cursor == null);
@@ -214,7 +214,7 @@ public class LoadFeed {
         copy.setContent(dto.getContent());
         copy.setImageURL(dto.getImageURL());
         if (dto.getAuthor() != null) {
-            com.myportfy.account.api.response.UserResponse author = new com.myportfy.account.api.response.UserResponse(
+            UserResponse author = new UserResponse(
                     dto.getAuthor().getId(),
                     dto.getAuthor().getCreatedAt(),
                     dto.getAuthor().getUpdatedAt(),

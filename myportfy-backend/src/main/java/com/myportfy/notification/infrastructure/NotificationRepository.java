@@ -1,6 +1,7 @@
 package com.myportfy.notification.infrastructure;
 
 import com.myportfy.notification.domain.Notification;
+import com.myportfy.notification.domain.NotificationType;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.data.domain.Pageable;
@@ -25,7 +26,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     boolean existsByRecipientIdAndGroupKey(Long recipientId, String groupKey);
 
     boolean existsByRecipientIdAndActorIdAndTypeAndCreatedAtAfter(
-            Long recipientId, Long actorId, com.myportfy.notification.domain.NotificationType type, Instant after);
+            Long recipientId, Long actorId, NotificationType type, Instant after);
 
     java.util.Optional<Notification> findFirstByRecipientIdAndGroupKeyAndReadAtIsNullOrderByCreatedAtDesc(
             Long recipientId, String groupKey);

@@ -1,6 +1,7 @@
 package com.myportfy.content.application;
 
 import com.myportfy.content.domain.Post;
+import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 
 /** Regras de visibilidade de post ocultado pela moderação. */
@@ -21,7 +22,7 @@ final class PostVisibility {
 
     static void requireNotHidden(Post post, boolean admin) {
         if (!admin && post.getHiddenAt() != null) {
-            throw new com.myportfy.shared.domain.InteractionException(
+            throw new InteractionException(
                     org.springframework.http.HttpStatus.CONFLICT,
                     "POST_HIDDEN_BY_MODERATION",
                     "Esta publicação está oculta pela moderação e não pode ser editada.");

@@ -12,6 +12,7 @@ import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import com.myportfy.platform.infrastructure.config.ContentQuotaProperties;
 import com.myportfy.portfolio.api.request.NavbarRequest;
+import com.myportfy.portfolio.api.response.PortfolioPayloadMapper;
 import com.myportfy.portfolio.api.response.PortfolioResponse;
 import com.myportfy.portfolio.domain.PortfolioItem;
 import com.myportfy.portfolio.domain.PortfolioSection;
@@ -21,6 +22,7 @@ import com.myportfy.portfolio.infrastructure.TemplateRepository;
 import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.ContentQuotaExceededException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
+import com.myportfy.social.infrastructure.FollowRepository;
 import java.time.Duration;
 import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
@@ -42,7 +44,7 @@ public class TemplateService {
     private final PostRepository postRepository;
     private final PortfolioQueryRepository queries;
     private final ContentQuotaProperties quotas;
-    private final com.myportfy.social.infrastructure.FollowRepository follows;
+    private final FollowRepository follows;
     private final PortfolioContentApplier contentApplier;
     private final PortfolioTemplateMapper templateMapper;
     private final PortfolioTemplates templates;
@@ -58,7 +60,7 @@ public class TemplateService {
             PostRepository postRepository,
             PortfolioQueryRepository queries,
             ContentQuotaProperties quotas,
-            com.myportfy.social.infrastructure.FollowRepository follows,
+            FollowRepository follows,
             PortfolioContentApplier contentApplier,
             PortfolioTemplateMapper templateMapper,
             PortfolioTemplates templates) {
@@ -81,7 +83,7 @@ public class TemplateService {
     @Transactional
     public void saveNavbar(NavbarRequest navbar) {
         Template template = templates.getOrCreateTemplate(currentUser());
-        template.setNavbar(com.myportfy.portfolio.api.response.PortfolioPayloadMapper.toNavbar(navbar));
+        template.setNavbar(PortfolioPayloadMapper.toNavbar(navbar));
         template.setUpdatedAt(now());
         templateRepository.save(template);
     }

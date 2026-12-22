@@ -1,7 +1,9 @@
 package com.myportfy.email.application;
 
 import com.myportfy.account.domain.User;
+import com.myportfy.email.infrastructure.BrevoProperties;
 import com.myportfy.email.infrastructure.NotificationDigestHtml;
+import com.myportfy.platform.infrastructure.config.AppProperties;
 import com.myportfy.shared.domain.EmailException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -18,9 +20,7 @@ public class NotificationDigestSender {
     private final Long notificationTemplateId;
 
     public NotificationDigestSender(
-            EmailDelivery delivery,
-            com.myportfy.platform.infrastructure.config.AppProperties appProperties,
-            com.myportfy.email.infrastructure.BrevoProperties brevoProperties) {
+            EmailDelivery delivery, AppProperties appProperties, BrevoProperties brevoProperties) {
         this.delivery = delivery;
         this.frontBaseUrl = appProperties.frontBaseUrl() == null
                 ? ""

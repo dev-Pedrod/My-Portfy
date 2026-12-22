@@ -1,5 +1,6 @@
 package com.myportfy.authentication.application;
 
+import com.myportfy.account.domain.Role;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -28,7 +29,7 @@ public class CurrentUserProvider {
         return principal == null ? null : principal.getId();
     }
 
-    public boolean hasRole(com.myportfy.account.domain.Role role) {
+    public boolean hasRole(Role role) {
         UserPrincipal principal = principal();
         return principal != null && principal.hasRole(role);
     }
