@@ -266,40 +266,44 @@ export const CategoryList = styled.ul`
 
 /** Filtros do feed: uma linha discreta, minimalista. */
 export const FilterBar = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.8rem;
-  margin: 0 0 1.2rem;
+  ${({ theme }) => css`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.8rem 2.4rem;
+    margin: 0;
+    padding: 0 2rem;
+    border-bottom: 0.1rem solid ${theme.colors.border};
+  `}
 `;
 
 export const ScopeSwitch = styled.div`
-  ${({ theme }) => css`
-    display: inline-flex;
-    gap: 0.2rem;
-    padding: 0.2rem;
-    margin: 0;
-    border-radius: 999px;
-    background: ${theme.colors.mintSoft};
-    border: 0.1rem solid ${theme.colors.border};
-  `}
+  display: inline-flex;
+  gap: 1.6rem;
+  margin: 0;
 `;
 
 export const ScopeOption = styled.button<{ $active?: boolean }>`
   ${({ theme, $active }) => css`
-    padding: 0.4rem 1.2rem;
+    min-height: 4.4rem;
+    padding: 0.4rem 0.2rem;
     border: none;
-    border-radius: 999px;
-    background: ${$active ? theme.colors.mintStrong : "transparent"};
-    color: ${theme.colors.navy};
+    border-bottom: 0.25rem solid
+      ${$active ? theme.colors.mintStrong : "transparent"};
+    background: none;
+    color: ${$active ? theme.colors.navy : theme.colors.textMuted};
     font-family: ${theme.font.family.heading};
-    font-size: 1.3rem;
-    font-weight: ${theme.font.weight.semibold};
+    font-size: 1.45rem;
+    font-weight: ${$active ? 800 : 600};
     cursor: pointer;
 
-    &:hover:not(:disabled),
-    &:focus-visible:not(:disabled) {
-      background: ${$active ? theme.colors.mintStrong : theme.colors.mint};
+    &:hover:not(:disabled) {
       color: ${theme.colors.navy};
+    }
+
+    &:focus-visible:not(:disabled) {
+      outline: 0.2rem solid ${theme.colors.mintDark};
+      outline-offset: 0.2rem;
     }
   `}
 `;

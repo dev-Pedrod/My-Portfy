@@ -97,10 +97,16 @@ test.describe("identidade clara sem botão escuro", () => {
     });
     await expectNoDarkButtons(page);
 
-    // Segmentado ativo em menta forte com texto navy.
+    // Aba de texto ativa: fundo transparente, texto navy em negrito
+    // e risquinho menta embaixo (sem pílula preenchida).
     const active = page.getByRole("button", { name: /^geral$/i });
-    await expect(active).toHaveCSS("background-color", "rgb(92, 235, 174)");
+    await expect(active).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(active).toHaveCSS("color", "rgb(16, 21, 34)");
+    await expect(active).toHaveCSS("font-weight", "800");
+    await expect(active).toHaveCSS(
+      "border-bottom-color",
+      "rgb(92, 235, 174)",
+    );
 
     await page.goto(`/${owner.username}`);
     await expect(page.getByRole("heading").first()).toBeVisible({
