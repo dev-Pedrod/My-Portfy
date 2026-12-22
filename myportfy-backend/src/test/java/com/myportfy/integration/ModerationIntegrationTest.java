@@ -687,4 +687,52 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         assertThat(report(third, "POST", 999999L, "SPAM")
                 .getResponse().getStatus()).isEqualTo(404);
     }
+
+    /** #318: oculto de terceiro é 404 também em escrita/upload e
+     *  não entra no contador público do perfil. */
+    @Test
+    void ocultoNaoVazaPorEscritaUploadNemContadorDoPerfil()
+            throws Exception {
+        reportOk(reporter, "POST", postId, "VIOLENCE");
+        hideOnlyCase();
+        entityManager.flush();
+        entityManager.clear();
+        // Escrita de terceiro: mesmo 404 do id inexistente.
+        MvcResult putResult = mockMvc.perform(put("/posts/" + postId)
+                        .cookie(reporter.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"x\",\"content\":\"y\"}"))
+                .andReturn();
+        assertThat(putResult.getResponse().getStatus())
+                .as(putResult.getResponse().getContentAsString())
+                .isEqualTo(404);
+        mockMvc.perform(delete("/posts/" + postId)
+                        .cookie(reporter.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/posts/delete-image/" + postId)
+                        .cookie(reporter.cookie()))
+                .andExpect(status().isNotFound());
+        // Upload de comentário vinculado: 404 antes do storage.
+        mockMvc.perform(org.springframework.test.web.servlet
+                        .request.MockMvcRequestBuilders.multipart(
+                                "/posts/" + postId
+                                        + "/comments/upload-image")
+                        .file(new org.springframework.mock.web
+                                .MockMultipartFile("file", "a.jpg",
+                                        "image/jpeg",
+                                        new byte[]{(byte) 0xFF,
+                                                (byte) 0xD8, 0, 0, 0, 0,
+                                                0, 0, 0, 0, 0, 0}))
+                        .cookie(reporter.cookie()))
+                .andExpect(status().isNotFound());
+        // Contador do perfil: terceiro não conta o oculto; autor conta.
+        mockMvc.perform(get("/users/modauthor/profile")
+                        .cookie(reporter.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.postCount").value(0));
+        mockMvc.perform(get("/users/modauthor/profile")
+                        .cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.postCount").value(1));
+    }
 }
