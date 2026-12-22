@@ -3,9 +3,9 @@ package com.myportfy.identity.infrastructure.security;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.myportfy.identity.api.UserPrincipal;
-import com.myportfy.shared.application.ratelimit.ClientIpResolver;
-import com.myportfy.shared.application.ratelimit.RateLimitProperties;
-import com.myportfy.shared.application.ratelimit.RateLimiter;
+import com.myportfy.platform.application.ratelimit.ClientIpResolver;
+import com.myportfy.platform.application.ratelimit.RateLimitProperties;
+import com.myportfy.platform.application.ratelimit.RateLimiter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.servlet.FilterChain;
 import java.util.Set;

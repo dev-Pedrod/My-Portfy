@@ -1,6 +1,6 @@
 package com.myportfy.portfolio.api;
 
-import com.myportfy.shared.api.HttpUrl;
+import com.myportfy.platform.api.validation.HttpUrl;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;

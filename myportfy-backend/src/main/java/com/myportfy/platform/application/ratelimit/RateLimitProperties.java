@@ -1,0 +1,32 @@
+package com.myportfy.platform.application.ratelimit;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+
+/**
+ * Limites calibráveis do rate limit/bulkhead (envs {@code RATE_LIMIT_*}).
+ * Os padrões foram dimensionados para a instância free atual (uma só):
+ * login e cadastro apertados porque disparam BCrypt/e-mail, leitura
+ * anônima folgada por causa de CGNAT, escrita por conta para um usuário
+ * abusivo não derrubar os demais.
+ *
+ * <p>{@code trustedProxyCount} é quantos proxies confiáveis existem
+ * entre o cliente e a aplicação (hoje 2: o proxy {@code /api} da
+ * Netlify e o balanceador do Render). É o que permite resolver o IP
+ * real no {@code X-Forwarded-For} sem aceitar o valor que o cliente
+ * inventar — ver {@link ClientIpResolver}.</p>
+ */
+@ConfigurationProperties("rate-limit")
+public record RateLimitProperties(
+        @DefaultValue("2") int trustedProxyCount,
+        @DefaultValue("10000") int maxKeys,
+        @DefaultValue("5") int loginPerEmailIpPerMinute,
+        @DefaultValue("20") int loginPerIpPerMinute,
+        @DefaultValue("5") int signupPerIpPerHour,
+        @DefaultValue("20") int passwordResetPerIpPerHour,
+        @DefaultValue("120") int anonReadPerIpPerMinute,
+        @DefaultValue("30") int anonWritePerIpPerMinute,
+        @DefaultValue("60") int writePerAccountPerMinute,
+        @DefaultValue("20") int contentPerAccountPerMinute,
+        @DefaultValue("10") int uploadPerAccountPerMinute,
+        @DefaultValue("4") int hashPermits) {}

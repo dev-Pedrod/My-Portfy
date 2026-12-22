@@ -3,7 +3,7 @@ package com.myportfy.identity.infrastructure.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.myportfy.shared.application.ratelimit.RateLimitProperties;
+import com.myportfy.platform.application.ratelimit.RateLimitProperties;
 import com.myportfy.shared.domain.ServiceBusyException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;

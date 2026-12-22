@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.myportfy.identity.domain.ConfirmationToken;
 import com.myportfy.identity.domain.TokenPurpose;
-import com.myportfy.shared.infrastructure.cache.DistributedCache;
+import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;
 import java.time.LocalDateTime;

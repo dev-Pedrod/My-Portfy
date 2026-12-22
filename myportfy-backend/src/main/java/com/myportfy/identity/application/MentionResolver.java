@@ -1,7 +1,7 @@
 package com.myportfy.identity.application;
 
+import com.myportfy.content.domain.TextTags;
 import com.myportfy.identity.infrastructure.UserRepository;
-import com.myportfy.shared.mentions.TextTags;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;

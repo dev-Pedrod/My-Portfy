@@ -12,7 +12,7 @@ import com.myportfy.engagement.infrastructure.PostReactionRepository;
 import com.myportfy.identity.api.CurrentUserProvider;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.media.application.ImageStorageService;
-import com.myportfy.shared.infrastructure.cache.DistributedCache;
+import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -106,7 +106,7 @@ class PostServiceFeedCacheTest {
                 feedQuery,
                 mock(com.myportfy.identity.application.MentionResolver.class),
                 mock(org.springframework.context.ApplicationEventPublisher.class),
-                new com.myportfy.shared.application.ContentQuotaProperties(50, 10, 262144),
+                new com.myportfy.platform.infrastructure.config.ContentQuotaProperties(50, 10, 262144),
                 mock(com.myportfy.identity.application.UserActivityService.class));
     }
 

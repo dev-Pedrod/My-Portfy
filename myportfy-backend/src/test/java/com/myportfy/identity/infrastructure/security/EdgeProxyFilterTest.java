@@ -2,9 +2,9 @@ package com.myportfy.identity.infrastructure.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.myportfy.shared.application.ratelimit.ClientIpResolver;
-import com.myportfy.shared.application.ratelimit.RateLimitProperties;
-import com.myportfy.shared.infrastructure.config.EdgeProxyProperties;
+import com.myportfy.platform.application.ratelimit.ClientIpResolver;
+import com.myportfy.platform.application.ratelimit.RateLimitProperties;
+import com.myportfy.platform.infrastructure.config.EdgeProxyProperties;
 import jakarta.servlet.FilterChain;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;

@@ -9,7 +9,7 @@ import com.myportfy.email.infrastructure.EmailRepository;
 import com.myportfy.identity.application.ConfirmationTokenService;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.identity.domain.User;
-import com.myportfy.shared.infrastructure.config.AppProperties;
+import com.myportfy.platform.infrastructure.config.AppProperties;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
