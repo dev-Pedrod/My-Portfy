@@ -130,8 +130,10 @@ export const PrimaryAction = styled(Link)`
     align-items: center;
     justify-content: center;
     border-radius: ${theme.radii.pill};
-    background: ${theme.colors.mintStrong};
+    border: 0.15rem solid ${theme.colors.border};
+    background: ${theme.colors.surface};
     color: ${theme.colors.navy};
+    &:hover { background: ${theme.colors.mintSoft}; border-color: ${theme.colors.mintStrong}; }
     font-family: ${theme.font.family.heading};
     font-size: 1.55rem;
     font-weight: ${theme.font.weight.bold};

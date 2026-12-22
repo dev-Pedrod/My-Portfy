@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import {
   ghostButtonStyles,
   iconButtonStyles,
-  primaryButtonStyles,
+  secondaryButtonStyles,
 } from "../../../shared/ui/styles/button-styles";
 
 export const Nav = styled.header`
@@ -181,7 +181,7 @@ export const Actions = styled.div`
 `;
 
 const primaryStyles = css`
-  ${primaryButtonStyles("medium")}
+  ${secondaryButtonStyles("medium")}
 
   ${({ theme }) => css`
     @media ${theme.media.lteMedium} {
