@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Post } from '../../feed/types/post';
-import { reactToPost } from '../api/interactions';
+import { reactToPost, unreactToPost } from '../api/interactions';
 import { useToggleReaction } from './useReactions';
 
 vi.mock('../api/interactions', () => ({
@@ -84,6 +84,7 @@ describe('useToggleReaction', () => {
       reactionCount: 5,
       reactedByMe: true,
       type: 'CLAP',
+      reactionTypes: ['CLAP'],
     });
     const { result } = renderHook(() => useToggleReaction(post), { wrapper });
 
@@ -102,6 +103,7 @@ describe('useToggleReaction', () => {
       reactionCount: 3,
       reactedByMe: true,
       type: 'LIKE',
+      reactionTypes: ['LIKE'],
     });
     const { client, wrapper: feedWrapper } = wrapperWithFeedCache();
     const { result } = renderHook(() => useToggleReaction(post), {
@@ -121,5 +123,84 @@ describe('useToggleReaction', () => {
     expect(client.getQueryData(['feed', 'suggestions'])).toEqual([
       { username: 'alguem' },
     ]);
+  });
+
+  it('remover sendo o único do tipo esvazia o resumo', async () => {
+    vi.mocked(unreactToPost).mockResolvedValue({
+      postId: 7,
+      reactionCount: 0,
+      reactedByMe: false,
+      type: 'CLAP',
+      reactionTypes: [],
+    });
+    const mine: Post = {
+      ...post,
+      reactionCount: 1,
+      reactedByMe: true,
+      myReactionType: 'CLAP',
+      reactionTypes: ['CLAP'],
+    };
+    const { result } = renderHook(() => useToggleReaction(mine), { wrapper });
+
+    await act(async () => {
+      await result.current.toggle('CLAP');
+    });
+
+    expect(result.current.myReaction).toBeNull();
+    expect(result.current.reactionCount).toBe(0);
+    expect(result.current.reactionTypes).toEqual([]);
+  });
+
+  it('trocar de tipo tira o antigo do resumo e entra o novo', async () => {
+    vi.mocked(reactToPost).mockResolvedValue({
+      postId: 7,
+      reactionCount: 3,
+      reactedByMe: true,
+      type: 'IDEA',
+      reactionTypes: ['LIKE', 'IDEA'],
+    });
+    const mine: Post = {
+      ...post,
+      reactionCount: 3,
+      reactedByMe: true,
+      myReactionType: 'CLAP',
+      reactionTypes: ['LIKE', 'CLAP'],
+    };
+    const { result } = renderHook(() => useToggleReaction(mine), { wrapper });
+
+    await act(async () => {
+      await result.current.toggle('IDEA');
+    });
+
+    expect(result.current.myReaction).toBe('IDEA');
+    expect(result.current.reactionTypes).toEqual(['LIKE', 'IDEA']);
+  });
+
+  it('resumo da resposta prevalece sobre o otimista ao remover', async () => {
+    // Outra pessoa também aplaudiu: o otimista tira o meu CLAP, mas a
+    // resposta do servidor o mantém no resumo.
+    vi.mocked(unreactToPost).mockResolvedValue({
+      postId: 7,
+      reactionCount: 1,
+      reactedByMe: false,
+      type: 'CLAP',
+      reactionTypes: ['CLAP'],
+    });
+    const mine: Post = {
+      ...post,
+      reactionCount: 2,
+      reactedByMe: true,
+      myReactionType: 'CLAP',
+      reactionTypes: ['CLAP'],
+    };
+    const { result } = renderHook(() => useToggleReaction(mine), { wrapper });
+
+    await act(async () => {
+      await result.current.toggle('CLAP');
+    });
+
+    expect(result.current.myReaction).toBeNull();
+    expect(result.current.reactionCount).toBe(1);
+    expect(result.current.reactionTypes).toEqual(['CLAP']);
   });
 });
