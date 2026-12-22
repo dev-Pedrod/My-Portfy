@@ -64,7 +64,15 @@ class ModularArchitectureTest {
                         "com.myportfy.engagement..",
                         "com.myportfy.notification..",
                         "com.myportfy.media..",
-                        "com.myportfy.search..")
+                        "com.myportfy.email..",
+                        "com.myportfy.moderation..",
+                        "com.myportfy.search..",
+                        "com.myportfy.account..",
+                        "com.myportfy.authentication..",
+                        "com.myportfy.social..",
+                        "com.myportfy.privacy..",
+                        "com.myportfy.platform..",
+                        "com.myportfy.observability..")
                 .check(CLASSES);
     }
 
