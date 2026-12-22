@@ -19,13 +19,11 @@ import {
   FaAlignLeft,
   FaAlignRight,
   FaArrowUp,
-  FaBolt,
   FaBookmark,
   FaCamera,
   FaCopy,
   FaCropAlt,
   FaCheck,
-  FaComment,
   FaEye,
   FaEyeSlash,
   FaGripVertical,
@@ -40,10 +38,7 @@ import {
   FaUpload,
 } from 'react-icons/fa';
 
-import customization from '../../../../assets/images/customization.svg';
 import logo from '../../../../assets/images/logo.svg';
-import personalData from '../../../../assets/images/personal-data.svg';
-import portfolioImg from '../../../../assets/images/portfolio.svg';
 import { Loading } from '../../../../shared/ui/Loading';
 import { useToast } from '../../../../shared/ui/toast';
 import {
@@ -75,7 +70,6 @@ import {
   resolvePhotoRotation,
   resolvePhotoShape,
 } from '../../photo';
-import { imageSrcSet } from '../../../../shared/lib/image-variants';
 
 // Editor de foto (recorte/formas/remover fundo) só entra no bundle
 // quando aberto: quem só visita o portfólio não baixa esse código.
@@ -130,6 +124,12 @@ import {
 } from '../../library';
 import { RichText } from '../../../../shared/rich-text/RichText';
 import { richTextPlainText } from '../../../../shared/rich-text/rich-text';
+import {
+  SectionRenderer,
+  sectionAnchorId,
+  sectionKey,
+  type SectionRenderContext,
+} from './SectionRenderer';
 import * as Styled from './styles';
 
 const RichTextEditor = lazy(
@@ -166,26 +166,6 @@ const ACCENTS = [
 ];
 
 const FONTS = PORTFOLIO_FONTS;
-const PROJECT_ART = [portfolioImg, personalData, customization];
-
-const sectionKey = (section: PortfolioSection, index: number) =>
-  `${section.type.toLowerCase()}-${section.id ?? index}`;
-
-/**
- * Id de âncora da seção no portfólio público/editor: a primeira seção
- * de cada tipo ganha o id semântico (`pf-projects`, `pf-contact`...)
- * para os links do topo e os botões do hero rolarem até ela; seções
- * repetidas usam a chave única.
- */
-const sectionAnchorId = (
-  sections: PortfolioSection[],
-  section: PortfolioSection,
-  index: number,
-) =>
-  sections.slice(0, index).some((other) => other.type === section.type)
-    ? `pf-${sectionKey(section, index)}`
-    : `pf-${section.type.toLowerCase()}`;
-
 const initials = (name: string | null) =>
   (name ?? '?')
     .split(' ')
@@ -1884,536 +1864,34 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       </>
     ) : null;
 
-  /** Blocos internos (biblioteca etapa 2) de uma seção de texto. */
-  const renderBlocks = (section: PortfolioSection, sectionIndex: number) => {
-    const blocks = section.items
-      .map((item, itemIndex) => ({ item, itemIndex }))
-      .filter(({ item }) => item.kind);
-    if (blocks.length === 0 && !editing) return null;
-    return (
-      <Styled.BlockList>
-        {blocks.map(({ item, itemIndex }) => {
-          const actions = renderItemActions(
-            section,
-            sectionIndex,
-            item,
-            itemIndex,
-          );
-          const drop = itemDropProps(section, sectionIndex, itemIndex);
-          const imageUrl = safeHttpUrl(item.imageUrl);
-          const linkUrl = safeHttpUrl(item.linkUrl);
-          switch (item.kind) {
-            case 'DIVIDER':
-              return (
-                <Styled.BlockDivider key={itemIndex} {...drop}>
-                  <hr />
-                  {actions}
-                </Styled.BlockDivider>
-              );
-            case 'CTA':
-              return (
-                <Styled.BlockCta key={itemIndex} {...drop}>
-                  {linkUrl && !editing ? (
-                    <a href={linkUrl} target="_blank" rel="noopener noreferrer">
-                      {item.title || 'Saiba mais'}
-                    </a>
-                  ) : (
-                    <span>{item.title || 'Saiba mais'}</span>
-                  )}
-                  {actions}
-                </Styled.BlockCta>
-              );
-            case 'IMAGE':
-              return (
-                <Styled.BlockImage key={itemIndex} {...drop}>
-                  {imageUrl ? (
-                    <img
-                      src={imageUrl}
-                      srcSet={imageSrcSet(imageUrl, [480, 800, 1200, 1600])}
-                      sizes="(max-width: 768px) 90vw, 720px"
-                      alt={item.title ?? ''}
-                      loading="lazy"
-                    />
-                  ) : editing ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        openCardImagePicker(sectionIndex, itemIndex)
-                      }
-                    >
-                      <FaCamera aria-hidden="true" /> Adicionar imagem
-                    </button>
-                  ) : null}
-                  {item.title && <figcaption>{item.title}</figcaption>}
-                  {actions}
-                </Styled.BlockImage>
-              );
-            case 'LIST':
-              return (
-                <Styled.BlockText key={itemIndex} {...drop}>
-                  {item.title && <h3>{item.title}</h3>}
-                  <ul>
-                    {(item.description ?? '')
-                      .split('\n')
-                      .filter(Boolean)
-                      .map((line, i) => (
-                        <li key={i}>{line}</li>
-                      ))}
-                  </ul>
-                  {actions}
-                </Styled.BlockText>
-              );
-            case 'CARD':
-              return (
-                <Styled.BlockCard key={itemIndex} {...drop}>
-                  {imageUrl && <img src={imageUrl} alt="" loading="lazy" />}
-                  <div>
-                    {item.title && <h3>{item.title}</h3>}
-                    {item.description && <RichText value={item.description} />}
-                    {linkUrl && !editing && (
-                      <a
-                        href={linkUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Ver mais
-                      </a>
-                    )}
-                  </div>
-                  {actions}
-                </Styled.BlockCard>
-              );
-            default:
-              return (
-                <Styled.BlockText key={itemIndex} {...drop}>
-                  {item.title && <h3>{item.title}</h3>}
-                  {item.description && <RichText value={item.description} />}
-                  {actions}
-                </Styled.BlockText>
-              );
-          }
-        })}
-        {editing && renderItemEditor(section, sectionIndex)}
-      </Styled.BlockList>
-    );
-  };
-
-  const renderSection = (section: PortfolioSection, index: number) => {
-    if (!section.visible) return null;
-    const key = sectionKey(section, index);
-    const anchorId = sectionAnchorId(portfolio.sections, section, index);
-
-    switch (section.type) {
-      case 'HERO': {
-        // Foto legada com esquema inválido (ex.: javascript:) nunca
-        // vai para o <img>: cai na ilustração padrão (#53).
-        const photoUrl = safeHttpUrl(portfolio.photoUrl);
-        return (
-          <Styled.PortfolioSection
-            key={key}
-            id={anchorId}
-            className="pf-hero"
-            {...sectionAlignmentProps(section)}
-          >
-            <Styled.HeroGrid className="pf-hero-grid">
-              <div>
-                <Styled.HeroTitle>
-                  {editing ? (
-                    <InlineEditableText
-                      value={portfolio.headline}
-                      fallback={portfolio.displayName ?? 'Meu portfólio'}
-                      label="Título principal"
-                      maxLength={PORTFOLIO_LIMITS.headline}
-                      onCommit={(headline) => update({ headline })}
-                    />
-                  ) : (
-                    (portfolio.headline ?? portfolio.displayName)
-                  )}
-                </Styled.HeroTitle>
-                <Styled.HeroText as="div" className="pf-text-box">
-                  <RichText value={portfolio.bio} />
-                </Styled.HeroText>
-                {(hasVisibleSection('PROJECTS') ||
-                  hasVisibleSection('CONTACT')) && (
-                  <Styled.HeroActions className="pf-hero-actions">
-                    {hasVisibleSection('PROJECTS') && (
-                      <Styled.AccentLink
-                        className="pf-cta"
-                        href="#pf-projects"
-                        onClick={handleAnchorClick('PROJECTS')}
-                      >
-                        Ver meu trabalho
-                      </Styled.AccentLink>
-                    )}
-                    {hasVisibleSection('CONTACT') && (
-                      <Styled.GhostLink
-                        href="#pf-contact"
-                        onClick={handleAnchorClick('CONTACT')}
-                      >
-                        Falar comigo
-                      </Styled.GhostLink>
-                    )}
-                  </Styled.HeroActions>
-                )}
-                {renderAlignmentToolbar(section, index)}
-              </div>
-              <Styled.HeroArt
-                className="pf-hero-art"
-                data-shape={resolvePhotoShape(portfolio)}
-              >
-                <img
-                  style={photoUrl ? photoAdjustmentStyle(portfolio) : undefined}
-                  src={photoUrl ?? customization}
-                  srcSet={
-                    photoUrl
-                      ? imageSrcSet(photoUrl, [480, 800, 1200, 1600, 2048])
-                      : undefined
-                  }
-                  sizes="(max-width: 768px) 90vw, 560px"
-                  alt={
-                    photoUrl
-                      ? `Foto de ${portfolio.displayName ?? 'portfólio'}`
-                      : 'Ilustração do portfólio'
-                  }
-                />
-              </Styled.HeroArt>
-            </Styled.HeroGrid>
-          </Styled.PortfolioSection>
-        );
-      }
-      case 'ABOUT':
-      case 'CUSTOM':
-        return (
-          <Styled.PortfolioSection
-            key={key}
-            id={anchorId}
-            data-section-index={index}
-            {...sectionAlignmentProps(section)}
-          >
-            <Styled.SectionHeading>
-              {renderSectionTitle(
-                section,
-                index,
-                section.type === 'ABOUT' ? 'Sobre mim' : 'Nova seção',
-              )}
-            </Styled.SectionHeading>
-            {editing ? (
-              <Styled.CustomSectionText
-                aria-label="Texto da seção"
-                rows={3}
-                value={section.text ?? ''}
-                onChange={(event) =>
-                  patchSection(index, { text: event.target.value })
-                }
-              />
-            ) : (
-              <Styled.SectionLead className="pf-text-box">
-                {section.text}
-              </Styled.SectionLead>
-            )}
-            {renderBlocks(section, index)}
-            {renderAlignmentToolbar(section, index)}
-          </Styled.PortfolioSection>
-        );
-      case 'PROJECTS':
-        return (
-          <Styled.PortfolioSection
-            key={key}
-            id={anchorId}
-            {...sectionAlignmentProps(section)}
-          >
-            <Styled.SectionHeading>
-              {renderSectionTitle(section, index, 'Projetos em destaque')}
-            </Styled.SectionHeading>
-            {renderAlignmentToolbar(section, index)}
-            {defaultLayout(section) !== 'cards' ? (
-              renderItems(section, index)
-            ) : (
-              <Styled.ProjectsGrid style={itemStyleVars(section)}>
-                {section.items.map((item, itemIndex) => {
-                  const linkUrl = safeHttpUrl(item.linkUrl);
-                  const imageUrl =
-                    safeHttpUrl(item.imageUrl) ??
-                    PROJECT_ART[itemIndex % PROJECT_ART.length];
-                  const cardImage = editing ? (
-                    <Styled.CardImageButton
-                      type="button"
-                      disabled={uploadingCardImage === `${index}-${itemIndex}`}
-                      aria-label={`Trocar foto do card ${item.title ?? itemIndex + 1}`}
-                      onClick={() => openCardImagePicker(index, itemIndex)}
-                    >
-                      <img
-                        src={imageUrl}
-                        srcSet={imageSrcSet(
-                          safeHttpUrl(item.imageUrl),
-                          [480, 800, 1200, 1600],
-                        )}
-                        sizes="(max-width: 768px) 90vw, 400px"
-                        alt=""
-                      />
-                      <span>
-                        <FaCamera aria-hidden="true" />
-                        {uploadingCardImage === `${index}-${itemIndex}`
-                          ? 'Enviando...'
-                          : 'Trocar foto'}
-                      </span>
-                    </Styled.CardImageButton>
-                  ) : (
-                    <img
-                      src={imageUrl}
-                      srcSet={imageSrcSet(
-                        safeHttpUrl(item.imageUrl),
-                        [480, 800, 1200, 1600],
-                      )}
-                      sizes="(max-width: 768px) 90vw, 400px"
-                      alt=""
-                    />
-                  );
-                  const cardContent = (
-                    <>
-                      {cardImage}
-                      <div>
-                        <h3>{item.title}</h3>
-                        <RichText value={item.description} />
-                        {linkUrl && (
-                          <Styled.ProjectCardCta>
-                            Ver projeto
-                          </Styled.ProjectCardCta>
-                        )}
-                      </div>
-                    </>
-                  );
-                  // Com link http/https válido o card inteiro é clicável;
-                  // sem link é só um card, sem parecer botão morto (#58).
-                  if (editing) {
-                    return (
-                      <Styled.ProjectCard
-                        key={itemIndex}
-                        {...itemDropProps(section, index, itemIndex)}
-                      >
-                        {cardContent}
-                        {renderItemActions(section, index, item, itemIndex)}
-                      </Styled.ProjectCard>
-                    );
-                  }
-                  return linkUrl ? (
-                    <Styled.ProjectCardLink
-                      key={itemIndex}
-                      href={linkUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Ver projeto ${item.title ?? ''} (abre em nova aba)`}
-                    >
-                      {cardContent}
-                    </Styled.ProjectCardLink>
-                  ) : (
-                    <Styled.ProjectCard key={itemIndex}>
-                      {cardContent}
-                    </Styled.ProjectCard>
-                  );
-                })}
-              </Styled.ProjectsGrid>
-            )}
-            {renderItemsToolbar(section, index)}
-          </Styled.PortfolioSection>
-        );
-      case 'SKILLS':
-        return (
-          <Styled.PortfolioSection
-            key={key}
-            id={anchorId}
-            {...sectionAlignmentProps(section)}
-          >
-            <Styled.SectionHeading>
-              {renderSectionTitle(section, index, 'Habilidades')}
-            </Styled.SectionHeading>
-            {renderAlignmentToolbar(section, index)}
-            {renderItems(section, index)}
-            {renderItemsToolbar(section, index)}
-          </Styled.PortfolioSection>
-        );
-      case 'EXPERIENCE':
-        return (
-          <Styled.PortfolioSection
-            key={key}
-            id={anchorId}
-            {...sectionAlignmentProps(section)}
-          >
-            <Styled.SectionHeading>
-              {renderSectionTitle(section, index, 'Experiência')}
-            </Styled.SectionHeading>
-            {renderAlignmentToolbar(section, index)}
-            {renderItems(section, index)}
-            {renderItemsToolbar(section, index)}
-          </Styled.PortfolioSection>
-        );
-      case 'POSTS':
-        return (
-          <Styled.PortfolioSection
-            key={key}
-            id={anchorId}
-            {...sectionAlignmentProps(section)}
-          >
-            <Styled.SectionHeading>
-              {renderSectionTitle(section, index, 'Publicações')}
-            </Styled.SectionHeading>
-            {renderAlignmentToolbar(section, index)}
-            {section.items.length === 0 && !editing && (
-              <Styled.SectionLead className="pf-text-box">
-                Nenhuma publicação destacada ainda.
-              </Styled.SectionLead>
-            )}
-            <Styled.ProjectsGrid style={itemStyleVars(section)}>
-              {section.items.map((item, itemIndex) => {
-                const imageUrl = safeHttpUrl(item.imageUrl);
-                // Publicação sem título ainda precisa de texto visível
-                // e rótulo acessível no card clicável.
-                const heading =
-                  item.title?.trim() ||
-                  richTextPlainText(item.description) ||
-                  'Publicação sem título';
-                const card = (
-                  <>
-                    {imageUrl && (
-                      <img
-                        src={imageUrl}
-                        srcSet={imageSrcSet(imageUrl, [480, 800, 1200, 1600])}
-                        sizes="(max-width: 768px) 90vw, 400px"
-                        alt=""
-                      />
-                    )}
-                    <div>
-                      <h3>{heading}</h3>
-                      {item.description &&
-                        richTextPlainText(item.description) !== heading && (
-                          <RichText value={item.description} />
-                        )}
-                      <Styled.PostCardMeta>
-                        <span>
-                          <FaBolt aria-hidden="true" />{' '}
-                          {item.reactionCount ?? 0}
-                        </span>
-                        <span>
-                          <FaComment aria-hidden="true" />{' '}
-                          {item.commentCount ?? 0}
-                        </span>
-                      </Styled.PostCardMeta>
-                    </div>
-                  </>
-                );
-                if (editing) {
-                  return (
-                    <Styled.ProjectCard
-                      key={item.postId ?? itemIndex}
-                      {...itemDropProps(section, index, itemIndex)}
-                    >
-                      {card}
-                      {renderItemActions(section, index, item, itemIndex)}
-                    </Styled.ProjectCard>
-                  );
-                }
-                return (
-                  <Styled.FeaturedPostCard
-                    key={item.postId ?? itemIndex}
-                    to={`/post/${item.postId}`}
-                    state={{ background: location }}
-                    aria-label={`Abrir publicação ${heading}`}
-                  >
-                    {card}
-                  </Styled.FeaturedPostCard>
-                );
-              })}
-            </Styled.ProjectsGrid>
-            {editing && (
-              <Styled.PostPicker aria-label="Escolher publicações destacadas">
-                <input
-                  aria-label="Buscar nas minhas publicações"
-                  placeholder="Buscar nas minhas publicações..."
-                  value={postSearch}
-                  onChange={(event) => setPostSearch(event.target.value)}
-                />
-                {postsLoading ? (
-                  <p>Carregando suas publicações...</p>
-                ) : myPosts.length === 0 ? (
-                  <p>
-                    Nenhuma publicação encontrada. Publique no feed para
-                    destacar aqui.
-                  </p>
-                ) : (
-                  <ul>
-                    {myPosts.map((post) => {
-                      const selected = section.items.some(
-                        (item) => item.postId === post.id,
-                      );
-                      return (
-                        <li key={post.id}>
-                          <button
-                            type="button"
-                            aria-pressed={selected}
-                            disabled={!selected && section.items.length >= 6}
-                            onClick={() =>
-                              toggleFeaturedPost(section, index, post)
-                            }
-                          >
-                            {selected ? (
-                              <FaCheck aria-hidden="true" />
-                            ) : (
-                              <FaPlus aria-hidden="true" />
-                            )}
-                            {post.title}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                <p>
-                  {section.items.length}/6 publicações escolhidas. Arraste os
-                  cards para reordenar.
-                </p>
-              </Styled.PostPicker>
-            )}
-          </Styled.PortfolioSection>
-        );
-      case 'CONTACT':
-        return (
-          <Styled.PortfolioSection
-            key={key}
-            id={anchorId}
-            {...sectionAlignmentProps(section)}
-          >
-            <Styled.ContactBox>
-              <h2>
-                {renderSectionTitle(section, index, 'Vamos trabalhar juntos?')}
-              </h2>
-              {editing ? (
-                <Styled.CustomSectionText
-                  aria-label="Texto da seção de contato"
-                  rows={2}
-                  value={section.text ?? ''}
-                  onChange={(event) =>
-                    patchSection(index, { text: event.target.value })
-                  }
-                />
-              ) : (
-                <p>{section.text}</p>
-              )}
-              {renderAlignmentToolbar(section, index)}
-              {renderSocialLinks(section, index)}
-              {renderSocialToolbar(section, index)}
-              <Styled.AccentButton
-                className="pf-cta"
-                type="button"
-                onClick={share}
-              >
-                Compartilhar este portfólio
-              </Styled.AccentButton>
-            </Styled.ContactBox>
-          </Styled.PortfolioSection>
-        );
-      default:
-        return null;
-    }
+  const sectionContext: SectionRenderContext = {
+    portfolio,
+    editing,
+    location,
+    uploadingCardImage,
+    postSearch,
+    myPosts,
+    postsLoading,
+    update,
+    patchSection,
+    setPostSearch,
+    toggleFeaturedPost,
+    openCardImagePicker,
+    share,
+    hasVisibleSection,
+    handleAnchorClick,
+    sectionAlignmentProps,
+    renderAlignmentToolbar,
+    renderSectionTitle,
+    renderItems,
+    renderItemsToolbar,
+    renderItemActions,
+    renderItemEditor,
+    itemDropProps,
+    defaultLayout,
+    itemStyleVars,
+    renderSocialLinks,
+    renderSocialToolbar,
   };
 
   const portfolioView = (
@@ -2520,7 +1998,14 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             ))}
         </Styled.PortfolioNav>
       )}
-      {portfolio.sections.map(renderSection)}
+      {portfolio.sections.map((section, index) => (
+        <SectionRenderer
+          key={sectionKey(section, index)}
+          section={section}
+          index={index}
+          context={sectionContext}
+        />
+      ))}
     </Styled.Portfolio>
   );
 
