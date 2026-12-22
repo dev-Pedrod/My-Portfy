@@ -56,6 +56,8 @@ import static java.time.LocalDateTime.now;
 @Slf4j
 public class PostService {
 
+    static final int MAX_CATEGORIES = 10;
+
     private final String POST_NOT_FOUND_MESSAGE = "Nenhuma postagem encontrada...";
     private final String CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você precisa confirmar seu e-mail para fazer postagens.";
     private final String DELETE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você não pode deletar a postagem de outras pessoas...";
@@ -655,10 +657,20 @@ public class PostService {
                 TextTags.hashtags(RichTextSanitizer.plainText(object.getContent())));
         if (!fromHashtags.isEmpty()) {
             object.getCategories().clear();
-            object.getCategories().addAll(fromHashtags);
+            // Teto de categorias vinculadas; hashtag excedente
+            // continua texto comum na publicação.
+            object.getCategories().addAll(fromHashtags.stream()
+                    .limit(MAX_CATEGORIES).toList());
             return;
         }
         Set<Long> ids = categoriesId == null ? Set.of() : categoriesId;
+        if (ids.size() > MAX_CATEGORIES) {
+            throw new com.myportfy.shared.domain.InteractionException(
+                    org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
+                    "TOO_MANY_CATEGORIES",
+                    "A publicação aceita no máximo " + MAX_CATEGORIES
+                            + " categorias.");
+        }
         List<Category> categories = ids.isEmpty()
                 ? List.of()
                 : categoryService.findAllById(new ArrayList<>(ids));
