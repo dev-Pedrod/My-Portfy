@@ -197,56 +197,58 @@ export const ModerationPage = () => {
   );
 
   return (
-    <Styled.Page>
+    <>
       <Navbar />
-      <h1>Moderação</h1>
-      <Styled.Subtitle>
-        Fila agrupada por conteúdo e ordenada por risco. Denunciante nunca é
-        exposto; o autor só é notificado da consequência.
-      </Styled.Subtitle>
-      {queue.isLoading ? (
-        <Styled.Message>Carregando fila...</Styled.Message>
-      ) : queue.isError ? (
-        <Styled.Message>
-          {getApiErrorMessage(
-            queue.error,
-            'Não foi possível carregar a fila de moderação.',
-          )}
-        </Styled.Message>
-      ) : cases.length === 0 ? (
-        <Styled.Message>Nenhum caso aguardando revisão.</Styled.Message>
-      ) : (
-        <Styled.List aria-label="Fila de moderação">
-          {cases.map((item) => renderCase(item))}
-          {queue.hasNextPage && (
-            <Styled.ActionButton
-              type="button"
-              disabled={queue.isFetchingNextPage}
-              onClick={() => void queue.fetchNextPage()}
-            >
-              {queue.isFetchingNextPage
-                ? 'Carregando...'
-                : 'Carregar mais casos'}
-            </Styled.ActionButton>
-          )}
-        </Styled.List>
-      )}
-      {!queue.isError &&
-        hiddenCases.data &&
-        hiddenCases.data.items.length > 0 && (
-          <>
-            <Styled.SectionTitle>
-              Ocultos aguardando restauração
-            </Styled.SectionTitle>
-            <Styled.Subtitle>
-              Casos já resolvidos cujo conteúdo continua oculto. Restaurar
-              devolve o conteúdo e notifica o autor.
-            </Styled.Subtitle>
-            <Styled.List aria-label="Casos ocultos restauráveis">
-              {hiddenCases.data.items.map((item) => renderCase(item, true))}
-            </Styled.List>
-          </>
+      <Styled.Page>
+        <h1>Moderação</h1>
+        <Styled.Subtitle>
+          Fila agrupada por conteúdo e ordenada por risco. Denunciante nunca é
+          exposto; o autor só é notificado da consequência.
+        </Styled.Subtitle>
+        {queue.isLoading ? (
+          <Styled.Message>Carregando fila...</Styled.Message>
+        ) : queue.isError ? (
+          <Styled.Message>
+            {getApiErrorMessage(
+              queue.error,
+              'Não foi possível carregar a fila de moderação.',
+            )}
+          </Styled.Message>
+        ) : cases.length === 0 ? (
+          <Styled.Message>Nenhum caso aguardando revisão.</Styled.Message>
+        ) : (
+          <Styled.List aria-label="Fila de moderação">
+            {cases.map((item) => renderCase(item))}
+            {queue.hasNextPage && (
+              <Styled.ActionButton
+                type="button"
+                disabled={queue.isFetchingNextPage}
+                onClick={() => void queue.fetchNextPage()}
+              >
+                {queue.isFetchingNextPage
+                  ? 'Carregando...'
+                  : 'Carregar mais casos'}
+              </Styled.ActionButton>
+            )}
+          </Styled.List>
         )}
-    </Styled.Page>
+        {!queue.isError &&
+          hiddenCases.data &&
+          hiddenCases.data.items.length > 0 && (
+            <>
+              <Styled.SectionTitle>
+                Ocultos aguardando restauração
+              </Styled.SectionTitle>
+              <Styled.Subtitle>
+                Casos já resolvidos cujo conteúdo continua oculto. Restaurar
+                devolve o conteúdo e notifica o autor.
+              </Styled.Subtitle>
+              <Styled.List aria-label="Casos ocultos restauráveis">
+                {hiddenCases.data.items.map((item) => renderCase(item, true))}
+              </Styled.List>
+            </>
+          )}
+      </Styled.Page>
+    </>
   );
 };
