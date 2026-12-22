@@ -170,6 +170,40 @@ public class EngagementQueryRepository {
         return rows == null ? List.of() : rows;
     }
 
+    /**
+     * Comentario mais relevante de cada post da pagina, numa query so
+     * (window function por post): o feed pre-carrega a previa sem N+1
+     * e sem inchar a projecao do feed. Mesmo score da ordenacao
+     * "relevant" (reacoes decaindo com a idade); oculto/silenciado/
+     * bloqueado e post oculto de terceiro ficam fora.
+     */
+    public List<CommentRow> topComments(long me, Collection<Long> postIds) {
+        String score = "(reaction_count * 1.0 / power("
+                + "(extract(epoch from now()) - extract(epoch from created_at))"
+                + " / 3600.0 + 2, 1.5))";
+        String sql = "select " + COMMENT_COLUMNS + ", 0"
+                + " from (select c2.id, row_number() over ("
+                + " partition by c2.post_id order by "
+                + score.replace("reaction_count", "c2.reaction_count")
+                        .replace("created_at", "c2.created_at")
+                + " desc, c2.id asc) as rn"
+                + " from post_comments c2 join _post p on p.id = c2.post_id"
+                + " where c2.post_id in (:postIds) and c2.parent_id is null"
+                + " and c2.deleted_at is null"
+                + " and (c2.hidden_at is null or c2.author_id = :me)"
+                + " and (p.hidden_at is null or p.user_id = :me)"
+                + " and " + BlockMuteSql.authorVisible("c2.author_id")
+                + " and " + BlockMuteSql.noBlockEitherWay("p.user_id")
+                + ") ranked"
+                + " join post_comments c on c.id = ranked.id"
+                + COMMENT_JOINS
+                + " where ranked.rn = 1";
+        List<CommentRow> rows = commentRows(em.createNativeQuery(sql)
+                .setParameter("me", me)
+                .setParameter("postIds", postIds));
+        return rows == null ? List.of() : rows;
+    }
+
     /** Quem reagiu (keyset desc). Null = post inexistente. */
     public List<ReactionRow> reactions(long me, long postId, Instant cursorAt,
                                        long cursorId, int limit) {

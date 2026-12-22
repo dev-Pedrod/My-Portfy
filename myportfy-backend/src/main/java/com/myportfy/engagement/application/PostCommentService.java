@@ -115,6 +115,18 @@ public class PostCommentService {
   return new CursorPage<>(rows.stream()
    .map(r->toDto(r,first.getOrDefault(r.id(),List.of()))).toList(),next);
  }
+ /** Previa do feed: comentario mais relevante por post, em lote. */
+ @Transactional(readOnly=true)
+ public java.util.Map<Long,CommentDto> topComments(java.util.List<Long> postIds){
+  if(postIds==null||postIds.isEmpty()) return java.util.Map.of();
+  java.util.List<Long> ids=postIds.stream().filter(java.util.Objects::nonNull)
+   .distinct().limit(50).toList();
+  if(ids.isEmpty()) return java.util.Map.of();
+  long me=currentUser.id()==null?-1L:currentUser.id();
+  java.util.Map<Long,CommentDto> out=new java.util.LinkedHashMap<>();
+  for(CommentRow r:queries.topComments(me,ids)) out.put(r.postId(),toDto(r,List.of()));
+  return out;
+ }
  private CommentDto toDto(CommentRow r,List<CommentDto> replies){
   boolean deleted=r.deletedAt()!=null;
   return new CommentDto(r.id(),r.postId(),r.parentId(),r.depth(),

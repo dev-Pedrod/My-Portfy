@@ -134,4 +134,25 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.items[0].content").value(
                         org.hamcrest.Matchers.not("raiz-0")));
     }
+    @Test
+    void topCommentsEmLoteTrazOMaisRelevantePorPost() throws Exception {
+        author = registerConfirmAndLogin("topautor", "topautor@example.com");
+        long postA = createPost();
+        long postB = createPost();
+        comment(postA, "sem reacao", null);
+        long relevante = comment(postA, "mais relevante", null);
+        comment(postB, "unico do B", null);
+        mockMvc.perform(put("/posts/" + postA + "/comments/" + relevante + "/reactions/me")
+                        .cookie(author.cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"LIKE\"}"))
+                .andExpect(status().isOk());
+        entityManager.flush();
+        entityManager.clear();
+        mockMvc.perform(get("/posts/top-comments")
+                        .param("ids", postA + "," + postB).cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$['" + postA + "'].content").value("mais relevante"))
+                .andExpect(jsonPath("$['" + postA + "'].myReactionType").value("LIKE"))
+                .andExpect(jsonPath("$['" + postB + "'].content").value("unico do B"));
+    }
 }
