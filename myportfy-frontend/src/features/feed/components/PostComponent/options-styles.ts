@@ -73,3 +73,35 @@ export const PostOptionsItem = styled.li`
     background: ${({ theme }) => theme.colors.lightGray};
   }
 `;
+
+export const DivOptions = styled.button`
+  ${({ theme }) => css`
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 4.4rem;
+    padding: 0 1.2rem;
+    border-radius: 1rem;
+    color: ${theme.colors.navy};
+    cursor: pointer;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+
+    &:hover {
+      background: ${theme.colors.mintSoft};
+    }
+  `}
+`;
+
+export const DivIcon = styled.span`
+  display: inline-flex;
+  font-size: 1.9rem;
+`;
+
+export const DivText = styled.span`
+  font-size: 1.45rem;
+  font-weight: 500;
+`;
