@@ -18,9 +18,6 @@ export const Header = styled.section`
     flex-wrap: wrap;
     gap: 2rem;
     align-items: center;
-    position: sticky;
-    top: 8rem;
-    z-index: 5;
     padding: 2.4rem;
     background: ${theme.colors.surface};
     border: 0.1rem solid ${theme.colors.border};
