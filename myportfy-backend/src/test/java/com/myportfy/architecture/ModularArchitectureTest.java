@@ -1,5 +1,8 @@
 package com.myportfy.architecture;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+
 import com.myportfy.media.application.EmailService;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -7,15 +10,11 @@ import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
-import org.junit.jupiter.api.Test;
-
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import org.junit.jupiter.api.Test;
 import org.springframework.web.bind.annotation.GetMapping;
-
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 /**
  * Fronteiras do monolito modular: cada bounded context
@@ -31,27 +30,40 @@ class ModularArchitectureTest {
 
     @Test
     void domain_nao_depende_de_outras_camadas() {
-        noClasses().that().resideInAPackage("..domain..")
-                .should().dependOnClassesThat()
+        noClasses()
+                .that()
+                .resideInAPackage("..domain..")
+                .should()
+                .dependOnClassesThat()
                 .resideInAnyPackage("..api..", "..application..", "..infrastructure..")
                 .check(CLASSES);
     }
 
     @Test
     void api_nao_depende_de_infrastructure() {
-        noClasses().that().resideInAPackage("..api..")
-                .should().dependOnClassesThat()
+        noClasses()
+                .that()
+                .resideInAPackage("..api..")
+                .should()
+                .dependOnClassesThat()
                 .resideInAPackage("..infrastructure..")
                 .check(CLASSES);
     }
 
     @Test
     void shared_nao_depende_de_modulos() {
-        noClasses().that().resideInAPackage("com.myportfy.shared..")
-                .should().dependOnClassesThat()
-                .resideInAnyPackage("com.myportfy.identity..", "com.myportfy.portfolio..",
-                        "com.myportfy.content..", "com.myportfy.engagement..",
-                        "com.myportfy.notification..", "com.myportfy.media..",
+        noClasses()
+                .that()
+                .resideInAPackage("com.myportfy.shared..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage(
+                        "com.myportfy.identity..",
+                        "com.myportfy.portfolio..",
+                        "com.myportfy.content..",
+                        "com.myportfy.engagement..",
+                        "com.myportfy.notification..",
+                        "com.myportfy.media..",
                         "com.myportfy.search..")
                 .check(CLASSES);
     }
@@ -69,35 +81,43 @@ class ModularArchitectureTest {
      */
     @Test
     void get_nao_chama_email_service() {
-        classes().should(new ArchCondition<JavaClass>(
-                "não chamar EmailService.send* a partir de método @GetMapping") {
-            @Override
-            public void check(JavaClass item, ConditionEvents events) {
-                for (JavaMethod method : item.getMethods()) {
-                    if (!method.isAnnotatedWith(GetMapping.class)) {
-                        continue;
-                    }
-                    for (JavaMethodCall call : method.getMethodCallsFromSelf()) {
-                        if (EmailService.class.getName()
-                                        .equals(call.getTargetOwner().getFullName())
-                                && call.getTarget().getName().startsWith("send")) {
-                            events.add(SimpleConditionEvent.violated(item,
-                                    method.getFullName()
-                                            + " chama EmailService em GET"));
+        classes()
+                .should(new ArchCondition<JavaClass>("não chamar EmailService.send* a partir de método @GetMapping") {
+                    @Override
+                    public void check(JavaClass item, ConditionEvents events) {
+                        for (JavaMethod method : item.getMethods()) {
+                            if (!method.isAnnotatedWith(GetMapping.class)) {
+                                continue;
+                            }
+                            for (JavaMethodCall call : method.getMethodCallsFromSelf()) {
+                                if (EmailService.class
+                                                .getName()
+                                                .equals(call.getTargetOwner().getFullName())
+                                        && call.getTarget().getName().startsWith("send")) {
+                                    events.add(SimpleConditionEvent.violated(
+                                            item, method.getFullName() + " chama EmailService em GET"));
+                                }
+                            }
                         }
                     }
-                }
-            }
-        }).check(CLASSES);
+                })
+                .check(CLASSES);
     }
 
     @Test
     void sem_pacote_por_camada_tecnica() {
-        noClasses().should().resideInAnyPackage("com.myportfy.controllers..",
-                        "com.myportfy.services..", "com.myportfy.domain..",
-                        "com.myportfy.dto..", "com.myportfy.repositories..",
-                        "com.myportfy.mappers..", "com.myportfy.config..",
-                        "com.myportfy.utils..", "com.myportfy.security..")
+        noClasses()
+                .should()
+                .resideInAnyPackage(
+                        "com.myportfy.controllers..",
+                        "com.myportfy.services..",
+                        "com.myportfy.domain..",
+                        "com.myportfy.dto..",
+                        "com.myportfy.repositories..",
+                        "com.myportfy.mappers..",
+                        "com.myportfy.config..",
+                        "com.myportfy.utils..",
+                        "com.myportfy.security..")
                 .check(CLASSES);
     }
 }

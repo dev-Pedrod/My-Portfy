@@ -1,16 +1,15 @@
 package com.myportfy.identity.application;
 
 import com.myportfy.media.application.ImageCleanupService;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Retenção LGPD (docs/data-retention.md): expurgo periódico do que
@@ -35,25 +34,20 @@ public class DataRetentionService {
     private final JdbcTemplate jdbc;
     private final ImageCleanupService imageCleanup;
 
-    public DataRetentionService(JdbcTemplate jdbc,
-                                ImageCleanupService imageCleanup) {
+    public DataRetentionService(JdbcTemplate jdbc, ImageCleanupService imageCleanup) {
         this.jdbc = jdbc;
         this.imageCleanup = imageCleanup;
     }
 
-    public record PurgeResult(int anonymizedUsers, int notifications,
-                              int activities, int tokens,
-                              int deletedComments) {
-    }
+    public record PurgeResult(
+            int anonymizedUsers, int notifications, int activities, int tokens, int deletedComments) {}
 
     @Transactional
     public PurgeResult purge(Instant now) {
         int notifications = jdbc.update(
-                "delete from notifications where created_at < ?",
-                Timestamp.from(now.minus(NOTIFICATION_RETENTION)));
+                "delete from notifications where created_at < ?", Timestamp.from(now.minus(NOTIFICATION_RETENTION)));
         int activities = jdbc.update(
-                "delete from user_activity where created_at < ?",
-                Timestamp.from(now.minus(NOTIFICATION_RETENTION)));
+                "delete from user_activity where created_at < ?", Timestamp.from(now.minus(NOTIFICATION_RETENTION)));
         int tokens = jdbc.update(
                 "delete from _confirmation_token"
                         + " where expires_at < ?"
@@ -69,10 +63,8 @@ public class DataRetentionService {
                         + " where r.parent_id = c.id)",
                 Timestamp.from(now.minus(DELETED_COMMENT_RETENTION)));
         int anonymized = anonymizeDisabledUsers(now);
-        PurgeResult result = new PurgeResult(anonymized, notifications,
-                activities, tokens, deletedComments);
-        if (anonymized + notifications + activities + tokens
-                + deletedComments > 0) {
+        PurgeResult result = new PurgeResult(anonymized, notifications, activities, tokens, deletedComments);
+        if (anonymized + notifications + activities + tokens + deletedComments > 0) {
             log.info("Data retention purge: {}", result);
         }
         return result;
@@ -87,28 +79,25 @@ public class DataRetentionService {
         for (Long id : ids) {
             List<String> images = new ArrayList<>();
             images.addAll(jdbc.queryForList(
-                    "select profile_pictureurl from _user"
-                            + " where id = ?"
-                            + " and profile_pictureurl is not null",
-                    String.class, id));
+                    "select profile_pictureurl from _user" + " where id = ?" + " and profile_pictureurl is not null",
+                    String.class,
+                    id));
             images.addAll(jdbc.queryForList(
-                    "select photo_url from _template where owner_id = ?"
-                            + " and photo_url is not null",
-                    String.class, id));
+                    "select photo_url from _template where owner_id = ?" + " and photo_url is not null",
+                    String.class,
+                    id));
             images.addAll(jdbc.queryForList(
                     "select pf_logo_image_url from _template"
                             + " where owner_id = ?"
                             + " and pf_logo_image_url is not null",
-                    String.class, id));
+                    String.class,
+                    id));
             images.addAll(jdbc.queryForList(
-                    "select imageurl from _post where user_id = ?"
-                            + " and imageurl is not null",
-                    String.class, id));
+                    "select imageurl from _post where user_id = ?" + " and imageurl is not null", String.class, id));
             images.addAll(jdbc.queryForList(
-                    "select image_url from post_comments"
-                            + " where author_id = ?"
-                            + " and image_url is not null",
-                    String.class, id));
+                    "select image_url from post_comments" + " where author_id = ?" + " and image_url is not null",
+                    String.class,
+                    id));
             images.addAll(jdbc.queryForList(
                     "select i.image_url from _portfolio_section_items i"
                             + " join _portfolio_section s"
@@ -116,80 +105,83 @@ public class DataRetentionService {
                             + " join _template t on t.id = s.template_id"
                             + " where t.owner_id = ?"
                             + " and i.image_url is not null",
-                    String.class, id));
+                    String.class,
+                    id));
 
-            jdbc.update("delete from _portfolio_section_items"
-                    + " where section_id in (select s.id"
-                    + " from _portfolio_section s"
-                    + " join _template t on t.id = s.template_id"
-                    + " where t.owner_id = ?)", id);
-            jdbc.update("delete from _portfolio_section"
-                    + " where template_id in (select id from _template"
-                    + " where owner_id = ?)", id);
-            jdbc.update("delete from _template_sections"
-                    + " where _template_id in (select id from _template"
-                    + " where owner_id = ?)", id);
+            jdbc.update(
+                    "delete from _portfolio_section_items"
+                            + " where section_id in (select s.id"
+                            + " from _portfolio_section s"
+                            + " join _template t on t.id = s.template_id"
+                            + " where t.owner_id = ?)",
+                    id);
+            jdbc.update(
+                    "delete from _portfolio_section"
+                            + " where template_id in (select id from _template"
+                            + " where owner_id = ?)",
+                    id);
+            jdbc.update(
+                    "delete from _template_sections"
+                            + " where _template_id in (select id from _template"
+                            + " where owner_id = ?)",
+                    id);
             jdbc.update("delete from _template where owner_id = ?", id);
-            jdbc.update("delete from _portfolio_preset"
-                    + " where owner_id = ?", id);
+            jdbc.update("delete from _portfolio_preset" + " where owner_id = ?", id);
             // Posts ficam com autoria anonimizada, sem imagem;
             // comentários viram lápide sem conteúdo, fio íntegro.
-            jdbc.update("update _post set imageurl = null"
-                    + " where user_id = ?", id);
-            jdbc.update("update post_comments set content = '',"
-                    + " image_url = null, edited_at = null,"
-                    + " deleted_at = coalesce(deleted_at, ?)"
-                    + " where author_id = ?",
-                    Timestamp.from(now), id);
+            jdbc.update("update _post set imageurl = null" + " where user_id = ?", id);
+            jdbc.update(
+                    "update post_comments set content = '',"
+                            + " image_url = null, edited_at = null,"
+                            + " deleted_at = coalesce(deleted_at, ?)"
+                            + " where author_id = ?",
+                    Timestamp.from(now),
+                    id);
             // Reações do usuário saem e os contadores dos alvos
             // de terceiros são recalculados da fonte.
-            List<Long> reactedPosts = jdbc.queryForList(
-                    "select post_id from post_reactions"
-                            + " where user_id = ?", Long.class, id);
+            List<Long> reactedPosts =
+                    jdbc.queryForList("select post_id from post_reactions" + " where user_id = ?", Long.class, id);
             List<Long> reactedComments = jdbc.queryForList(
-                    "select comment_id from comment_reactions"
-                            + " where user_id = ?", Long.class, id);
-            jdbc.update("delete from post_reactions"
-                    + " where user_id = ?", id);
-            jdbc.update("delete from comment_reactions"
-                    + " where user_id = ?", id);
+                    "select comment_id from comment_reactions" + " where user_id = ?", Long.class, id);
+            jdbc.update("delete from post_reactions" + " where user_id = ?", id);
+            jdbc.update("delete from comment_reactions" + " where user_id = ?", id);
             for (Long postId : reactedPosts) {
-                jdbc.update("update _post set reaction_count ="
-                        + " (select count(*) from post_reactions"
-                        + " where post_id = ?) where id = ?",
-                        postId, postId);
+                jdbc.update(
+                        "update _post set reaction_count ="
+                                + " (select count(*) from post_reactions"
+                                + " where post_id = ?) where id = ?",
+                        postId,
+                        postId);
             }
             for (Long commentId : reactedComments) {
-                jdbc.update("update post_comments"
-                        + " set reaction_count ="
-                        + " (select count(*) from comment_reactions"
-                        + " where comment_id = ?) where id = ?",
-                        commentId, commentId);
+                jdbc.update(
+                        "update post_comments"
+                                + " set reaction_count ="
+                                + " (select count(*) from comment_reactions"
+                                + " where comment_id = ?) where id = ?",
+                        commentId,
+                        commentId);
             }
-            jdbc.update("delete from reporter_reputation"
-                    + " where user_id = ?", id);
+            jdbc.update("delete from reporter_reputation" + " where user_id = ?", id);
             jdbc.update("delete from refresh_token where user_id = ?", id);
-            jdbc.update("delete from _confirmation_token"
-                    + " where _user_id = ?", id);
+            jdbc.update("delete from _confirmation_token" + " where _user_id = ?", id);
             jdbc.update("delete from _user_roles where _user_id = ?", id);
-            jdbc.update("delete from user_follow"
-                    + " where follower_id = ? or following_id = ?", id, id);
-            jdbc.update("delete from user_block"
-                    + " where blocker_id = ? or blocked_id = ?", id, id);
-            jdbc.update("delete from user_mute"
-                    + " where muter_id = ? or muted_id = ?", id, id);
+            jdbc.update("delete from user_follow" + " where follower_id = ? or following_id = ?", id, id);
+            jdbc.update("delete from user_block" + " where blocker_id = ? or blocked_id = ?", id, id);
+            jdbc.update("delete from user_mute" + " where muter_id = ? or muted_id = ?", id, id);
             jdbc.update("delete from post_favorite where user_id = ?", id);
-            jdbc.update("delete from user_activity"
-                    + " where actor_id = ? or target_user_id = ?", id, id);
-            jdbc.update("delete from notifications"
-                    + " where recipient_id = ? or actor_id = ?", id, id);
-            jdbc.update("update _user set username = ?, email = ?,"
+            jdbc.update("delete from user_activity" + " where actor_id = ? or target_user_id = ?", id, id);
+            jdbc.update("delete from notifications" + " where recipient_id = ? or actor_id = ?", id, id);
+            jdbc.update(
+                    "update _user set username = ?, email = ?,"
                             + " full_name = 'Usuário excluído',"
                             + " birth_date = null, gender = null,"
                             + " password = '!', profile_pictureurl = null,"
                             + " is_email_enabled = false"
                             + " where id = ?",
-                    "deleted-" + id, "deleted-" + id + "@invalid.local", id);
+                    "deleted-" + id,
+                    "deleted-" + id + "@invalid.local",
+                    id);
             // Imagens só saem do provedor após o commit e se nenhum
             // outro registro referenciar o mesmo asset.
             imageCleanup.deleteIfUnreferenced(images);

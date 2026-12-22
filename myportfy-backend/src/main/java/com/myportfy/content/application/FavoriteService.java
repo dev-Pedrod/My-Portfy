@@ -8,14 +8,13 @@ import com.myportfy.identity.api.CurrentUserProvider;
 import com.myportfy.identity.application.ConfirmedUser;
 import com.myportfy.identity.domain.User;
 import com.myportfy.shared.domain.InteractionException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Salvar post para ler depois, de forma privada: sem notificar o
@@ -31,16 +30,13 @@ import java.util.List;
 @Service
 public class FavoriteService {
 
-    private static final Instant FIRST_AT =
-            Instant.parse("9999-12-31T23:59:59Z");
+    private static final Instant FIRST_AT = Instant.parse("9999-12-31T23:59:59Z");
 
     private final ConfirmedUser confirmedUser;
     private final CurrentUserProvider currentUser;
     private final FavoriteRepository favorites;
 
-    public FavoriteService(ConfirmedUser confirmedUser,
-                           CurrentUserProvider currentUser,
-                           FavoriteRepository favorites) {
+    public FavoriteService(ConfirmedUser confirmedUser, CurrentUserProvider currentUser, FavoriteRepository favorites) {
         this.confirmedUser = confirmedUser;
         this.currentUser = currentUser;
         this.favorites = favorites;
@@ -54,8 +50,7 @@ public class FavoriteService {
         if (inserted == 0 && !favorites.exists(me.getId(), postId)) {
             // Post inexistente ou autor com bloqueio: 404 genérico,
             // sem anunciar o motivo.
-            throw InteractionException.notFound(
-                    "POST_NOT_FOUND", "Nenhuma postagem encontrada...");
+            throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
         }
         return new FavoriteState(postId, true);
     }
@@ -76,8 +71,7 @@ public class FavoriteService {
         Long meId = currentUser.id();
         if (meId == null) {
             throw new InteractionException(
-                    org.springframework.http.HttpStatus.UNAUTHORIZED,
-                    "UNAUTHORIZED", "Você precisa estar logado.");
+                    org.springframework.http.HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Você precisa estar logado.");
         }
         int size = sizeRaw == null ? 20 : Math.max(1, Math.min(sizeRaw, 50));
         FavoriteCursor cursor = FavoriteCursor.decode(cursorRaw);
@@ -87,12 +81,10 @@ public class FavoriteService {
                 cursor == null ? Long.MAX_VALUE : cursor.postId(),
                 size + 1);
         boolean hasNext = rows.size() > size;
-        List<FavoriteRepository.FavoriteRow> page = hasNext
-                ? new ArrayList<>(rows.subList(0, size)) : rows;
-        String nextCursor = hasNext && !page.isEmpty()
-                ? FavoriteCursor.encode(page.get(page.size() - 1)) : null;
-        List<PostGetDto> items = page.stream()
-                .map(FavoriteRepository.FavoriteRow::post).toList();
+        List<FavoriteRepository.FavoriteRow> page = hasNext ? new ArrayList<>(rows.subList(0, size)) : rows;
+        String nextCursor = hasNext && !page.isEmpty() ? FavoriteCursor.encode(page.get(page.size() - 1)) : null;
+        List<PostGetDto> items =
+                page.stream().map(FavoriteRepository.FavoriteRow::post).toList();
         return new FavoritePage(items, nextCursor);
     }
 
@@ -100,8 +92,7 @@ public class FavoriteService {
     private record FavoriteCursor(Instant at, long postId) {
         static String encode(FavoriteRepository.FavoriteRow last) {
             String raw = last.favoritedAt() + "|" + last.post().getId();
-            return Base64.getUrlEncoder().withoutPadding()
-                    .encodeToString(raw.getBytes(StandardCharsets.UTF_8));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
         }
 
         static FavoriteCursor decode(String raw) {
@@ -109,16 +100,13 @@ public class FavoriteService {
                 return null;
             }
             try {
-                String decoded = new String(
-                        Base64.getUrlDecoder().decode(raw),
-                        StandardCharsets.UTF_8);
+                String decoded = new String(Base64.getUrlDecoder().decode(raw), StandardCharsets.UTF_8);
                 int separator = decoded.lastIndexOf('|');
                 return new FavoriteCursor(
                         Instant.parse(decoded.substring(0, separator)),
                         Long.parseLong(decoded.substring(separator + 1)));
             } catch (Exception e) {
-                throw InteractionException.unprocessable(
-                        "INVALID_CURSOR", "Cursor de paginação inválido.");
+                throw InteractionException.unprocessable("INVALID_CURSOR", "Cursor de paginação inválido.");
             }
         }
     }

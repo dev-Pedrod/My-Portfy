@@ -5,5 +5,4 @@ package com.myportfy.identity.domain;
  * follow repetido/idempotente não publica). A notificação agrupada
  * é responsabilidade do módulo notification, após o commit.
  */
-public record UserFollowedEvent(Long followerId, Long followingId) {
-}
+public record UserFollowedEvent(Long followerId, Long followingId) {}

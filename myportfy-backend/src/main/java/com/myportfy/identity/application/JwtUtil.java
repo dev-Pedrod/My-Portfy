@@ -1,19 +1,13 @@
 package com.myportfy.identity.application;
 
+import com.myportfy.identity.api.UserPrincipal;
+import com.myportfy.identity.domain.Role;
+import com.myportfy.identity.infrastructure.CookieProperties;
+import com.myportfy.identity.infrastructure.JwtProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.HttpServletResponse;
-import com.myportfy.identity.infrastructure.CookieProperties;
-import com.myportfy.identity.infrastructure.JwtProperties;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
-import org.springframework.stereotype.Component;
-
-import com.myportfy.identity.api.UserPrincipal;
-import com.myportfy.identity.domain.Role;
-
-import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -22,6 +16,10 @@ import java.util.Date;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import javax.crypto.SecretKey;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
+import org.springframework.stereotype.Component;
 
 /**
  * Emissão/validação de JWT (jjwt 0.12.x) e do cookie httpOnly de autenticação.
@@ -51,8 +49,7 @@ public class JwtUtil {
     public JwtUtil(JwtProperties jwt, CookieProperties cookie) {
         String secret = jwt.secret();
         if (secret == null || secret.isBlank()) {
-            throw new IllegalStateException(
-                    "jwt.secret não configurado: defina a variável de ambiente JWT_SECRET.");
+            throw new IllegalStateException("jwt.secret não configurado: defina a variável de ambiente JWT_SECRET.");
         }
         this.signingKey = Keys.hmacShaKeyFor(sha512(secret));
         this.expiration = jwt.expiration();
@@ -64,8 +61,7 @@ public class JwtUtil {
 
     private static byte[] sha512(String secret) {
         try {
-            return MessageDigest.getInstance("SHA-512")
-                    .digest(secret.getBytes(StandardCharsets.UTF_8));
+            return MessageDigest.getInstance("SHA-512").digest(secret.getBytes(StandardCharsets.UTF_8));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-512 indisponível nesta JVM.", e);
         }
@@ -83,8 +79,9 @@ public class JwtUtil {
         return Jwts.builder()
                 .subject(principal.getUsername())
                 .claim("uid", principal.getId())
-                .claim("roles", principal.getRoles().stream()
-                        .map(Role::name).sorted().toList())
+                .claim(
+                        "roles",
+                        principal.getRoles().stream().map(Role::name).sorted().toList())
                 .claim("tv", principal.getTokenVersion())
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expiration))
@@ -100,7 +97,8 @@ public class JwtUtil {
      */
     public UserPrincipal principalFromToken(String token) {
         Claims claims = getClaims(token);
-        if (claims == null || claims.getSubject() == null
+        if (claims == null
+                || claims.getSubject() == null
                 || claims.getExpiration() == null
                 || !new Date().before(claims.getExpiration())) {
             return null;
@@ -116,8 +114,7 @@ public class JwtUtil {
                     .collect(Collectors.toSet());
             Object tv = claims.get("tv");
             long tokenVersion = tv instanceof Number n ? n.longValue() : 0L;
-            return new UserPrincipal(((Number) uid).longValue(),
-                    claims.getSubject(), null, parsed, tokenVersion);
+            return new UserPrincipal(((Number) uid).longValue(), claims.getSubject(), null, parsed, tokenVersion);
         } catch (IllegalArgumentException e) {
             return null;
         }
@@ -215,7 +212,8 @@ public class JwtUtil {
     }
 
     public void addRefreshCookie(HttpServletResponse response, String refreshToken) {
-        response.addHeader(HttpHeaders.SET_COOKIE, buildRefreshCookie(refreshToken).toString());
+        response.addHeader(
+                HttpHeaders.SET_COOKIE, buildRefreshCookie(refreshToken).toString());
     }
 
     public void clearRefreshCookie(HttpServletResponse response) {

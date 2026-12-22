@@ -4,12 +4,15 @@ import com.myportfy.shared.infrastructure.cache.DistributedCache;
 import io.micrometer.core.instrument.Clock;
 import io.micrometer.core.instrument.FunctionCounter;
 import io.micrometer.core.instrument.Gauge;
-import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Meter;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.MeterBinder;
 import io.micrometer.core.instrument.config.MeterFilter;
 import io.micrometer.registry.otlp.OtlpConfig;
 import io.micrometer.registry.otlp.OtlpMeterRegistry;
+import java.time.Duration;
+import java.util.Map;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.actuate.autoconfigure.metrics.MeterRegistryCustomizer;
@@ -17,10 +20,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
-
-import java.time.Duration;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * Métricas do backend (etapa 1 da observabilidade): Micrometer coleta
@@ -43,6 +42,7 @@ public class ObservabilityConfig {
     static final Duration EXPORT_STEP = Duration.ofSeconds(60);
     /** Timeout curto: observabilidade nunca segura thread nem atrasa request. */
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
+
     static final Duration READ_TIMEOUT = Duration.ofSeconds(5);
 
     /**
@@ -51,8 +51,19 @@ public class ObservabilityConfig {
      * alguma aparecer, como rede de segurança além da revisão.
      */
     static final Set<String> FORBIDDEN_TAG_KEYS = Set.of(
-            "userid", "user_id", "postid", "post_id", "commentid", "comment_id",
-            "username", "email", "ip", "url", "path", "token", "sql");
+            "userid",
+            "user_id",
+            "postid",
+            "post_id",
+            "commentid",
+            "comment_id",
+            "username",
+            "email",
+            "ip",
+            "url",
+            "path",
+            "token",
+            "sql");
 
     /**
      * Registry OTLP somente com as três envs do Grafana Cloud. A
@@ -64,11 +75,12 @@ public class ObservabilityConfig {
     @Conditional(GrafanaConfiguredCondition.class)
     public OtlpMeterRegistry otlpMeterRegistry(GrafanaProperties grafana, Environment environment) {
         String profile = environment.getProperty("APP_PROFILE", "dev");
-        OtlpMeterRegistry registry = new OtlpMeterRegistry(
-                otlpConfig(grafana, profile), Clock.SYSTEM);
+        OtlpMeterRegistry registry = new OtlpMeterRegistry(otlpConfig(grafana, profile), Clock.SYSTEM);
         // Endpoint sem credencial pode ir ao log; token, nunca.
-        log.info("Exportação de métricas OTLP ativa para {} (passo {}s).",
-                grafana.otlpEndpoint().trim(), EXPORT_STEP.toSeconds());
+        log.info(
+                "Exportação de métricas OTLP ativa para {} (passo {}s).",
+                grafana.otlpEndpoint().trim(),
+                EXPORT_STEP.toSeconds());
         return registry;
     }
 
@@ -106,9 +118,7 @@ public class ObservabilityConfig {
 
             @Override
             public Map<String, String> resourceAttributes() {
-                return Map.of(
-                        "service.name", "my-portfy",
-                        "deployment.environment", profile);
+                return Map.of("service.name", "my-portfy", "deployment.environment", profile);
             }
         };
     }
@@ -118,8 +128,7 @@ public class ObservabilityConfig {
     public MeterRegistryCustomizer<MeterRegistry> cardinalityGuard() {
         return registry -> registry.config()
                 .meterFilter(MeterFilter.deny(ObservabilityConfig::hasForbiddenTag))
-                .meterFilter(MeterFilter.maximumAllowableTags(
-                        "http.server.requests", "uri", 100, MeterFilter.deny()));
+                .meterFilter(MeterFilter.maximumAllowableTags("http.server.requests", "uri", 100, MeterFilter.deny()));
     }
 
     static boolean hasForbiddenTag(Meter.Id id) {

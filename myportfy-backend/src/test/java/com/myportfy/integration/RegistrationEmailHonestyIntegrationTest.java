@@ -1,10 +1,5 @@
 package com.myportfy.integration;
 
-import com.myportfy.identity.domain.User;
-import com.myportfy.identity.domain.Gender;
-import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -14,6 +9,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.myportfy.identity.domain.Gender;
+import com.myportfy.identity.domain.User;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 
 /**
  * Cadastro honesto: 201 sempre que a conta é criada, com
@@ -31,7 +31,8 @@ class RegistrationEmailHonestyIntegrationTest extends IntegrationTestSupport {
                   "password": {"password": "%s", "confirmPassword": "%s"},
                   "gender": "FEMALE"
                 }
-                """.formatted(email, username, PASSWORD, PASSWORD);
+                """
+                .formatted(email, username, PASSWORD, PASSWORD);
     }
 
     @Test
@@ -54,7 +55,8 @@ class RegistrationEmailHonestyIntegrationTest extends IntegrationTestSupport {
     @Test
     void falhaDeEmailMantem201ComFalseEUsuarioSalvo() throws Exception {
         doThrow(new RuntimeException("provedor fora do ar"))
-                .when(emailService).sendAccountConfirmation(any(User.class));
+                .when(emailService)
+                .sendAccountConfirmation(any(User.class));
 
         mockMvc.perform(post("/users")
                         .contentType(MediaType.APPLICATION_JSON)

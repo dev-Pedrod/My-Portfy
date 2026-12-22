@@ -1,5 +1,6 @@
 package com.myportfy.shared.api;
-import com.myportfy.shared.api.ControllerExceptionHandler;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 import com.myportfy.shared.domain.EmailNotConfirmedException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
@@ -9,8 +10,6 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.transaction.CannotCreateTransactionException;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 class ControllerExceptionHandlerTest {
 
@@ -38,22 +37,19 @@ class ControllerExceptionHandlerTest {
 
     @Test
     void autorizacaoNegadaDoPreAuthorizeRetorna403Padrao() {
-        var response = handler.accessDenied(
-                new AuthorizationDeniedException("Access Denied"), request);
+        var response = handler.accessDenied(new AuthorizationDeniedException("Access Denied"), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().getStatusCode()).isEqualTo(403);
         assertThat(response.getBody().getCode()).isEqualTo("FORBIDDEN");
-        assertThat(response.getBody().getMessage())
-                .isEqualTo("Você não tem permissão para realizar esta ação.");
+        assertThat(response.getBody().getMessage()).isEqualTo("Você não tem permissão para realizar esta ação.");
         assertThat(response.getBody().getPath()).isEqualTo("/posts/1");
     }
 
     @Test
     void poolEsgotadoRetorna503RapidoComRetryAfter() {
-        var response = handler.databaseUnavailable(
-                new CannotCreateTransactionException("pool exhausted"), request);
+        var response = handler.databaseUnavailable(new CannotCreateTransactionException("pool exhausted"), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
         assertThat(response.getHeaders().getFirst("Retry-After")).isEqualTo("5");
@@ -63,8 +59,7 @@ class ControllerExceptionHandlerTest {
 
     @Test
     void accessDeniedGenericoRetorna403Padrao() {
-        var response = handler.accessDenied(
-                new AccessDeniedException("Access Denied"), request);
+        var response = handler.accessDenied(new AccessDeniedException("Access Denied"), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(response.getBody()).isNotNull();

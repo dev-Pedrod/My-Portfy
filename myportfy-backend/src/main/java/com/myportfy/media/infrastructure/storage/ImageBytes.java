@@ -1,8 +1,7 @@
 package com.myportfy.media.infrastructure.storage;
 
-import com.myportfy.shared.domain.FileException;
 import com.myportfy.media.application.ImageUtils;
-
+import com.myportfy.shared.domain.FileException;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -13,8 +12,7 @@ import java.io.InputStream;
  */
 final class ImageBytes {
 
-    private ImageBytes() {
-    }
+    private ImageBytes() {}
 
     static byte[] readValidated(InputStream is) {
         final byte[] bytes;

@@ -1,10 +1,5 @@
 package com.myportfy.integration;
 
-import com.myportfy.identity.domain.User;
-import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -12,6 +7,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.myportfy.identity.domain.User;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 
 class AuthFlowIntegrationTest extends IntegrationTestSupport {
 
@@ -79,16 +79,14 @@ class AuthFlowIntegrationTest extends IntegrationTestSupport {
     void acessoComCookieHttpOnlyEhAceito() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
 
-        mockMvc.perform(get("/users/me").cookie(login.cookie()))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/users/me").cookie(login.cookie())).andExpect(status().isOk());
     }
 
     @Test
     void acessoComBearerTokenContinuaAceito() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
 
-        mockMvc.perform(get("/users/me")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + login.token()))
+        mockMvc.perform(get("/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + login.token()))
                 .andExpect(status().isOk());
     }
 
@@ -114,9 +112,10 @@ class AuthFlowIntegrationTest extends IntegrationTestSupport {
 
         mockMvc.perform(post("/auth/logout").cookie(login.cookie()))
                 .andExpect(status().isNoContent())
-                .andExpect(header().string(HttpHeaders.SET_COOKIE,
-                        org.hamcrest.Matchers.allOf(
-                                org.hamcrest.Matchers.containsString("myportfy_token="),
-                                org.hamcrest.Matchers.containsString("Max-Age=0"))));
+                .andExpect(header().string(
+                                HttpHeaders.SET_COOKIE,
+                                org.hamcrest.Matchers.allOf(
+                                        org.hamcrest.Matchers.containsString("myportfy_token="),
+                                        org.hamcrest.Matchers.containsString("Max-Age=0"))));
     }
 }

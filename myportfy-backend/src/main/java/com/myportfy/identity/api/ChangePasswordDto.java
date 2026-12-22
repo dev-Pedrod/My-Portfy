@@ -1,11 +1,10 @@
 package com.myportfy.identity.api;
 
+import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.validator.constraints.Length;
-
-import jakarta.validation.constraints.NotBlank;
 
 /**
  * Troca de senha do usuário logado (PUT /users/me/password). As regras

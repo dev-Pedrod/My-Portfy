@@ -13,11 +13,14 @@ import lombok.Setter;
 
 /** Seção salva pelo usuário como preset reutilizável da biblioteca. */
 @Entity(name = "_portfolio_preset")
-@Getter @Setter @NoArgsConstructor
+@Getter
+@Setter
+@NoArgsConstructor
 public class PortfolioPreset extends DomainEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", nullable = false)
     private User owner;
+
     @Column(nullable = false, length = 80)
     private String name;
     /** JSON da seção (estrutura e estilo), validado na escrita. */

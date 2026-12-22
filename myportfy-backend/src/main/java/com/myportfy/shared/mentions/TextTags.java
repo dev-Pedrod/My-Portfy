@@ -9,8 +9,7 @@ import java.util.regex.Pattern;
 
 /** Extrai #hashtags e @menções do texto puro, sem tocar em e-mails/URLs. */
 public final class TextTags {
-    private static final Pattern HASHTAG =
-            Pattern.compile("(?<![\\p{L}\\p{N}_])#([\\p{L}][\\p{L}\\p{N}_-]*)");
+    private static final Pattern HASHTAG = Pattern.compile("(?<![\\p{L}\\p{N}_])#([\\p{L}][\\p{L}\\p{N}_-]*)");
     private static final Pattern MENTION =
             Pattern.compile("(?<![\\p{L}\\p{N}._%+-])@([A-Za-z0-9][A-Za-z0-9._-]{1,30})");
 

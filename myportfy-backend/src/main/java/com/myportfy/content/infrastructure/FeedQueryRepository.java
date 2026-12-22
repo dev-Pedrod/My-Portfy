@@ -8,8 +8,6 @@ import com.myportfy.identity.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
-import org.springframework.stereotype.Repository;
-
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -19,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.stereotype.Repository;
 
 /**
  * Leitura do feed em UMA query de projecao: post + autor + categorias +
@@ -40,11 +39,15 @@ public class FeedQueryRepository {
      * @return ate {@code limit} posts, recentes primeiro
      */
     @SuppressWarnings("unchecked")
-    public List<PostGetDto> feed(long me, LocalDateTime cursorAt, long cursorId,
-                                 int limit, String searchPattern,
-                                 Long categoryId, String categoryName) {
-        return feed(me, cursorAt, cursorId, limit, searchPattern,
-                categoryId, categoryName, false);
+    public List<PostGetDto> feed(
+            long me,
+            LocalDateTime cursorAt,
+            long cursorId,
+            int limit,
+            String searchPattern,
+            Long categoryId,
+            String categoryName) {
+        return feed(me, cursorAt, cursorId, limit, searchPattern, categoryId, categoryName, false);
     }
 
     /**
@@ -53,27 +56,28 @@ public class FeedQueryRepository {
      *                      (fanout-on-read com EXISTS na PK de
      *                      user_follow, mesma query de projeção)
      */
-    public List<PostGetDto> feed(long me, LocalDateTime cursorAt, long cursorId,
-                                 int limit, String searchPattern,
-                                 Long categoryId, String categoryName,
-                                 boolean followingOnly) {
-        StringBuilder inner = new StringBuilder(
-                "select p.id from _post p where "
-                        + "(p.created_at < :cursorAt "
-                        + "or (p.created_at = :cursorAt and p.id < :cursorId))"
-                        // Silenciado/bloqueado some do feed de quem
-                        // olha, na mesma query (NOT EXISTS nas PKs).
-                        // Anonimo (:me = -1) nao casa e ve tudo.
-                        // Ocultado pela moderação some do feed.
-                        + " and p.hidden_at is null"
-                        + " and " + BlockMuteSql.authorVisible("p.user_id"));
-        appendFilters(inner, searchPattern, categoryId, categoryName,
-                followingOnly);
+    public List<PostGetDto> feed(
+            long me,
+            LocalDateTime cursorAt,
+            long cursorId,
+            int limit,
+            String searchPattern,
+            Long categoryId,
+            String categoryName,
+            boolean followingOnly) {
+        StringBuilder inner = new StringBuilder("select p.id from _post p where "
+                + "(p.created_at < :cursorAt "
+                + "or (p.created_at = :cursorAt and p.id < :cursorId))"
+                // Silenciado/bloqueado some do feed de quem
+                // olha, na mesma query (NOT EXISTS nas PKs).
+                // Anonimo (:me = -1) nao casa e ve tudo.
+                // Ocultado pela moderação some do feed.
+                + " and p.hidden_at is null"
+                + " and " + BlockMuteSql.authorVisible("p.user_id"));
+        appendFilters(inner, searchPattern, categoryId, categoryName, followingOnly);
         inner.append(" order by p.created_at desc, p.id desc limit :limit");
 
-        Query query = em.createNativeQuery(
-                        projectionSql(inner.toString(),
-                                "p.created_at desc, p.id desc, c.name asc"))
+        Query query = em.createNativeQuery(projectionSql(inner.toString(), "p.created_at desc, p.id desc, c.name asc"))
                 .setParameter("cursorAt", cursorAt)
                 .setParameter("cursorId", cursorId)
                 .setParameter("limit", limit)
@@ -83,8 +87,7 @@ public class FeedQueryRepository {
     }
 
     /** Post com o score de relevância, para montar o cursor. */
-    public record ScoredPost(PostGetDto post, double score) {
-    }
+    public record ScoredPost(PostGetDto post, double score) {}
 
     /**
      * Feed por relevância em 1 query de projeção: score determinístico
@@ -95,36 +98,38 @@ public class FeedQueryRepository {
      * score e id). Contador mudando durante a paginação pode repetir
      * ou omitir raramente — aceito nesta etapa, documentado na spec.
      */
-    public List<ScoredPost> feedRelevant(long me, LocalDateTime asOf,
-                                         double cursorScore, long cursorId,
-                                         int limit, String searchPattern,
-                                         Long categoryId, String categoryName,
-                                         boolean followingOnly) {
+    public List<ScoredPost> feedRelevant(
+            long me,
+            LocalDateTime asOf,
+            double cursorScore,
+            long cursorId,
+            int limit,
+            String searchPattern,
+            Long categoryId,
+            String categoryName,
+            boolean followingOnly) {
         String score = "(1 + ln(1 + 3 * p.reaction_count"
                 + " + 5 * p.comment_count))"
                 + " / power((extract(epoch from cast(:asOf as timestamp))"
                 + " - extract(epoch from p.created_at)) / 3600.0 + 2, 1.2)";
-        StringBuilder inner = new StringBuilder(
-                "select p.id, " + score + " as score from _post p where "
-                        + "p.created_at >= :windowStart"
-                        + " and p.created_at <= :asOf"
-                        + " and (" + score + " < :cursorScore"
-                        + " or (" + score + " = :cursorScore"
-                        + " and p.id < :cursorId))"
-                        // Ocultado pela moderação some do feed.
-                        + " and p.hidden_at is null"
-                        + " and " + BlockMuteSql.authorVisible("p.user_id"));
-        appendFilters(inner, searchPattern, categoryId, categoryName,
-                followingOnly);
+        StringBuilder inner = new StringBuilder("select p.id, " + score + " as score from _post p where "
+                + "p.created_at >= :windowStart"
+                + " and p.created_at <= :asOf"
+                + " and (" + score + " < :cursorScore"
+                + " or (" + score + " = :cursorScore"
+                + " and p.id < :cursorId))"
+                // Ocultado pela moderação some do feed.
+                + " and p.hidden_at is null"
+                + " and " + BlockMuteSql.authorVisible("p.user_id"));
+        appendFilters(inner, searchPattern, categoryId, categoryName, followingOnly);
         inner.append(" order by score desc, p.id desc limit :limit");
 
-        Query query = em.createNativeQuery(
-                        "select page.score, "
-                                + projectionColumns()
-                                + " from (" + inner + ") page"
-                                + projectionJoins()
-                                + " order by page.score desc, p.id desc,"
-                                + " c.name asc")
+        Query query = em.createNativeQuery("select page.score, "
+                        + projectionColumns()
+                        + " from (" + inner + ") page"
+                        + projectionJoins()
+                        + " order by page.score desc, p.id desc,"
+                        + " c.name asc")
                 .setParameter("asOf", asOf)
                 .setParameter("windowStart", asOf.minusDays(30))
                 .setParameter("cursorScore", cursorScore)
@@ -138,17 +143,15 @@ public class FeedQueryRepository {
         List<Object[]> rows = query.getResultList();
         for (Object[] row : rows) {
             Long postId = ((Number) row[1]).longValue();
-            ScoredPost scored = byId.computeIfAbsent(postId, id ->
-                    new ScoredPost(toDto(row, 1),
-                            ((Number) row[0]).doubleValue()));
+            ScoredPost scored =
+                    byId.computeIfAbsent(postId, id -> new ScoredPost(toDto(row, 1), ((Number) row[0]).doubleValue()));
             addCategory(scored.post(), row, 1);
         }
         return new ArrayList<>(byId.values());
     }
 
-    private void appendFilters(StringBuilder inner, String searchPattern,
-                               Long categoryId, String categoryName,
-                               boolean followingOnly) {
+    private void appendFilters(
+            StringBuilder inner, String searchPattern, Long categoryId, String categoryName, boolean followingOnly) {
         if (followingOnly) {
             inner.append(" and (p.user_id = :me or exists (select 1"
                     + " from user_follow uf where uf.follower_id = :me"
@@ -172,8 +175,7 @@ public class FeedQueryRepository {
         }
     }
 
-    private void bindFilters(Query query, String searchPattern,
-                             Long categoryId, String categoryName) {
+    private void bindFilters(Query query, String searchPattern, Long categoryId, String categoryName) {
         if (searchPattern != null) {
             query.setParameter("pattern", searchPattern);
         }
@@ -281,7 +283,9 @@ public class FeedQueryRepository {
                 + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by c.name asc";
         List<Object[]> rows = em.createNativeQuery(sql)
-                .setParameter("postId", postId).setParameter("me", me).getResultList();
+                .setParameter("postId", postId)
+                .setParameter("me", me)
+                .getResultList();
         if (rows.isEmpty()) return Optional.empty();
         PostGetDto dto = toDto(rows.get(0));
         for (Object[] row : rows) {
@@ -327,15 +331,12 @@ public class FeedQueryRepository {
                     toLocalDateTime(row[offset + 11]),
                     toLocalDateTime(row[offset + 12]),
                     (String) row[offset + 13],
-                    (String) row[offset + 14], (String) row[offset + 15],
-                    row[offset + 16] == null ? null
-                            : Gender.valueOf((String) row[offset + 16])));
-            dto.getAuthor().setFollowedByMe(
-                    Boolean.TRUE.equals(row[offset + 24]));
-            dto.getAuthor().setMutedByMe(
-                    Boolean.TRUE.equals(row[offset + 25]));
-            dto.getAuthor().setBlockedByMe(
-                    Boolean.TRUE.equals(row[offset + 26]));
+                    (String) row[offset + 14],
+                    (String) row[offset + 15],
+                    row[offset + 16] == null ? null : Gender.valueOf((String) row[offset + 16])));
+            dto.getAuthor().setFollowedByMe(Boolean.TRUE.equals(row[offset + 24]));
+            dto.getAuthor().setMutedByMe(Boolean.TRUE.equals(row[offset + 25]));
+            dto.getAuthor().setBlockedByMe(Boolean.TRUE.equals(row[offset + 26]));
         }
         String myReaction = (String) row[offset + 17];
         dto.setReactedByMe(myReaction != null);
@@ -357,19 +358,25 @@ public class FeedQueryRepository {
         String[] types = {"LIKE", "LIGHTNING", "CLAP", "IDEA"};
         for (int i = 0; i < types.length; i++) {
             if (i > 0) expr.append(" || ");
-            expr.append("case when sum(case when type = '").append(types[i])
+            expr.append("case when sum(case when type = '")
+                    .append(types[i])
                     .append("' then 1 else 0 end) > 0 then '")
-                    .append(types[i]).append(",' else '' end");
+                    .append(types[i])
+                    .append(",' else '' end");
         }
-        return expr.append(" from ").append(table)
-                .append(" where ").append(fk).append(" = ").append(outerId)
-                .append(")").toString();
+        return expr.append(" from ")
+                .append(table)
+                .append(" where ")
+                .append(fk)
+                .append(" = ")
+                .append(outerId)
+                .append(")")
+                .toString();
     }
 
     public static List<String> parseReactionTypes(String csv) {
         if (csv == null || csv.isBlank()) return List.of();
-        return java.util.Arrays.stream(csv.split(","))
-                .filter(t -> !t.isBlank()).toList();
+        return java.util.Arrays.stream(csv.split(",")).filter(t -> !t.isBlank()).toList();
     }
 
     /** Timestamp nativo varia por banco (H2 x Postgres); normaliza aqui. */
@@ -389,7 +396,6 @@ public class FeedQueryRepository {
         if (value instanceof Instant instant) {
             return LocalDateTime.ofInstant(instant, java.time.ZoneOffset.UTC);
         }
-        throw new IllegalStateException("Tipo de timestamp inesperado: "
-                + value.getClass());
+        throw new IllegalStateException("Tipo de timestamp inesperado: " + value.getClass());
     }
 }

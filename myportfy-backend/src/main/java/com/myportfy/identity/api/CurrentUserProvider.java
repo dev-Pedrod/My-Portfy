@@ -1,7 +1,5 @@
 package com.myportfy.identity.api;
-import com.myportfy.identity.application.UserService;
 
-import com.myportfy.identity.api.UserPrincipal;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -18,10 +16,8 @@ public class CurrentUserProvider {
 
     /** Principal logado, ou null sem autenticação válida. */
     public UserPrincipal principal() {
-        Authentication authentication =
-                SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null
-                || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
             return null;
         }
         return principal;

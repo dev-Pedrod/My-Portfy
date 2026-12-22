@@ -1,21 +1,23 @@
 package com.myportfy.shared.infrastructure.observability;
 
 import io.micrometer.tracing.Tracer;
+import io.opentelemetry.context.Context;
 import io.opentelemetry.exporter.otlp.http.logs.OtlpHttpLogRecordExporter;
 import io.opentelemetry.exporter.otlp.http.trace.OtlpHttpSpanExporter;
-import io.opentelemetry.context.Context;
 import io.opentelemetry.sdk.common.CompletableResultCode;
 import io.opentelemetry.sdk.logs.LogRecordProcessor;
 import io.opentelemetry.sdk.logs.ReadWriteLogRecord;
 import io.opentelemetry.sdk.logs.SdkLoggerProvider;
 import io.opentelemetry.sdk.logs.SdkLoggerProviderBuilder;
+import io.opentelemetry.sdk.logs.export.BatchLogRecordProcessor;
 import io.opentelemetry.sdk.resources.Resource;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
 import io.opentelemetry.sdk.trace.SdkTracerProviderBuilder;
-import io.opentelemetry.sdk.logs.export.BatchLogRecordProcessor;
 import io.opentelemetry.sdk.trace.SpanProcessor;
 import io.opentelemetry.sdk.trace.export.BatchSpanProcessor;
 import io.opentelemetry.sdk.trace.samplers.Sampler;
+import jakarta.servlet.DispatcherType;
+import java.time.Duration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -26,9 +28,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
-
-import jakarta.servlet.DispatcherType;
-import java.time.Duration;
 
 /**
  * Traces e logs correlacionados (etapa 2 da observabilidade):
@@ -61,9 +60,11 @@ public class TracingConfig {
     static final int SPAN_QUEUE_SIZE = 512;
     /** Fila do batch de logs de request. */
     static final int LOG_QUEUE_SIZE = 512;
+
     static final int MAX_EXPORT_BATCH = 128;
     /** Exportação a cada 5s: trace de erro aparece quase em tempo real. */
     static final Duration EXPORT_DELAY = Duration.ofSeconds(5);
+
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
     static final Duration EXPORT_TIMEOUT = Duration.ofSeconds(5);
 
@@ -90,13 +91,14 @@ public class TracingConfig {
      */
     @Bean(destroyMethod = "shutdown")
     public SdkTracerProvider sdkTracerProvider(
-            Resource resource, Sampler sampler,
+            Resource resource,
+            Sampler sampler,
             ObjectProvider<SpanProcessor> processors,
             ObjectProvider<SdkTracerProviderBuilderCustomizer> customizers) {
-        SdkTracerProviderBuilder builder = SdkTracerProvider.builder()
-                .setResource(resource)
-                .setSampler(sampler);
-        processors.orderedStream()
+        SdkTracerProviderBuilder builder =
+                SdkTracerProvider.builder().setResource(resource).setSampler(sampler);
+        processors
+                .orderedStream()
                 .filter(processor -> !(processor instanceof BatchSpanProcessor))
                 .forEach(builder::addSpanProcessor);
         customizers.orderedStream().forEach(customizer -> customizer.customize(builder));
@@ -123,12 +125,10 @@ public class TracingConfig {
                 .setScheduleDelay(EXPORT_DELAY)
                 .setExporterTimeout(EXPORT_TIMEOUT)
                 .build();
-        log.info("Exportação de traces OTLP ativa para {} "
-                        + "(erros/lentas sempre, base {}%).",
-                grafana.resolvedTracesEndpoint(),
-                Math.round(grafana.resolvedSamplingRatio() * 100));
-        return new TailSamplingSpanProcessor(batch,
-                grafana.resolvedSamplingRatio(), grafana.resolvedSlowThreshold());
+        log.info(
+                "Exportação de traces OTLP ativa para {} " + "(erros/lentas sempre, base {}%).",
+                grafana.resolvedTracesEndpoint(), Math.round(grafana.resolvedSamplingRatio() * 100));
+        return new TailSamplingSpanProcessor(batch, grafana.resolvedSamplingRatio(), grafana.resolvedSlowThreshold());
     }
 
     /**
@@ -141,9 +141,9 @@ public class TracingConfig {
             Resource resource,
             ObjectProvider<LogRecordProcessor> processors,
             ObjectProvider<SdkLoggerProviderBuilderCustomizer> customizers) {
-        SdkLoggerProviderBuilder builder = SdkLoggerProvider.builder()
-                .setResource(resource);
-        processors.orderedStream()
+        SdkLoggerProviderBuilder builder = SdkLoggerProvider.builder().setResource(resource);
+        processors
+                .orderedStream()
                 .filter(processor -> !(processor instanceof BatchLogRecordProcessor))
                 .forEach(builder::addLogRecordProcessor);
         customizers.orderedStream().forEach(customizer -> customizer.customize(builder));
@@ -167,8 +167,7 @@ public class TracingConfig {
                 .setConnectTimeout(CONNECT_TIMEOUT)
                 .setTimeout(EXPORT_TIMEOUT)
                 .build();
-        log.info("Exportação de logs de request OTLP ativa para {}.",
-                grafana.resolvedLogsEndpoint());
+        log.info("Exportação de logs de request OTLP ativa para {}.", grafana.resolvedLogsEndpoint());
         BatchLogRecordProcessor batch = BatchLogRecordProcessor.builder(exporter)
                 .setMaxQueueSize(LOG_QUEUE_SIZE)
                 .setMaxExportBatchSize(MAX_EXPORT_BATCH)
@@ -179,8 +178,7 @@ public class TracingConfig {
     }
 
     /** Delega ao batch de logs de request; ver {@link #sdkLoggerProvider}. */
-    private record RequestLogProcessor(BatchLogRecordProcessor delegate)
-            implements LogRecordProcessor {
+    private record RequestLogProcessor(BatchLogRecordProcessor delegate) implements LogRecordProcessor {
 
         @Override
         public void onEmit(Context context, ReadWriteLogRecord logRecord) {

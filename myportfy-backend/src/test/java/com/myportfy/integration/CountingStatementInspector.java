@@ -1,10 +1,9 @@
 package com.myportfy.integration;
 
-import org.hibernate.resource.jdbc.spi.StatementInspector;
-
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.hibernate.resource.jdbc.spi.StatementInspector;
 
 /** Conta todo SQL preparado pelo Hibernate (queries, lazy loads e coleções). */
 public class CountingStatementInspector implements StatementInspector {

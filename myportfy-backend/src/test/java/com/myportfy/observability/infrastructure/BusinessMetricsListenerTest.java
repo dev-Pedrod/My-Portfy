@@ -1,5 +1,7 @@
 package com.myportfy.observability.infrastructure;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.myportfy.content.domain.PostCreatedEvent;
 import com.myportfy.engagement.domain.PostCommentedEvent;
 import com.myportfy.engagement.domain.PostReactedEvent;
@@ -7,12 +9,9 @@ import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.identity.domain.User;
 import com.myportfy.identity.domain.UserRegisteredEvent;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import org.junit.jupiter.api.Test;
-
 import java.time.Instant;
 import java.util.Set;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 class BusinessMetricsListenerTest {
 
@@ -33,14 +32,18 @@ class BusinessMetricsListenerTest {
         assertThat(count(registry, "reaction_created")).isEqualTo(1.0);
         // Só a label fechada "event": nenhum id/username/e-mail.
         registry.getMeters().forEach(meter -> assertThat(
-                meter.getId().getTags().stream().map(t -> t.getKey()).toList())
+                        meter.getId().getTags().stream().map(t -> t.getKey()).toList())
                 .containsExactly("event"));
         assertThat(Set.of("user_registered", "post_created", "comment_created", "reaction_created"))
                 .containsAll(registry.getMeters().stream()
-                        .map(m -> m.getId().getTag("event")).toList());
+                        .map(m -> m.getId().getTag("event"))
+                        .toList());
     }
 
     private double count(SimpleMeterRegistry registry, String event) {
-        return registry.get("myportfy.business.events").tag("event", event).counter().count();
+        return registry.get("myportfy.business.events")
+                .tag("event", event)
+                .counter()
+                .count();
     }
 }

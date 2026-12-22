@@ -1,17 +1,17 @@
 package com.myportfy.integration;
 
-import jakarta.servlet.http.Cookie;
-import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
  * Rate limit geral com limites baixos (contexto próprio): cadastro e
@@ -23,25 +23,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Banco H2 proprio: contexto novo com o mesmo banco em memoria dos
 // demais testes derrubaria/recriaria o schema compartilhado (create-drop)
 // e reusaria IDs, poluindo caches em memoria do contexto principal.
-@TestPropertySource(properties = {
-        "spring.datasource.url=jdbc:h2:mem:ratelimitdb;DB_CLOSE_DELAY=-1",
-        "rate-limit.signup-per-ip-per-hour=3",
-        "rate-limit.anon-read-per-ip-per-minute=5",
-        "rate-limit.write-per-account-per-minute=3",
-        "rate-limit.content-per-account-per-minute=2",
-        "rate-limit.login-per-email-ip-per-minute=100",
-        "rate-limit.login-per-ip-per-minute=100"
-})
+@TestPropertySource(
+        properties = {
+            "spring.datasource.url=jdbc:h2:mem:ratelimitdb;DB_CLOSE_DELAY=-1",
+            "rate-limit.signup-per-ip-per-hour=3",
+            "rate-limit.anon-read-per-ip-per-minute=5",
+            "rate-limit.write-per-account-per-minute=3",
+            "rate-limit.content-per-account-per-minute=2",
+            "rate-limit.login-per-email-ip-per-minute=100",
+            "rate-limit.login-per-ip-per-minute=100"
+        })
 class RateLimitIntegrationTest extends IntegrationTestSupport {
 
-    private static MockHttpServletRequestBuilder fromIp(
-            MockHttpServletRequestBuilder builder, String clientIp) {
+    private static MockHttpServletRequestBuilder fromIp(MockHttpServletRequestBuilder builder, String clientIp) {
         return builder.header("X-Forwarded-For", clientIp + ", 198.51.100.2");
     }
 
-    private void registerFromIp(String username, String email, String clientIp)
-            throws Exception {
-        String body = """
+    private void registerFromIp(String username, String email, String clientIp) throws Exception {
+        String body =
+                """
                 {
                   "email": "%s",
                   "fullName": "Maria Silva",
@@ -49,9 +49,11 @@ class RateLimitIntegrationTest extends IntegrationTestSupport {
                   "password": {"password": "%s", "confirmPassword": "%s"},
                   "gender": "FEMALE"
                 }
-                """.formatted(email, username, PASSWORD, PASSWORD);
+                """
+                        .formatted(email, username, PASSWORD, PASSWORD);
         mockMvc.perform(fromIp(post("/users"), clientIp)
-                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().isCreated());
     }
 
@@ -61,7 +63,8 @@ class RateLimitIntegrationTest extends IntegrationTestSupport {
         for (int i = 0; i < 3; i++) {
             registerFromIp("rl-signup-" + i, "rl-signup-" + i + "@example.com", ip);
         }
-        String body = """
+        String body =
+                """
                 {
                   "email": "rl-signup-4@example.com",
                   "fullName": "Maria Silva",
@@ -69,19 +72,21 @@ class RateLimitIntegrationTest extends IntegrationTestSupport {
                   "password": {"password": "%s", "confirmPassword": "%s"},
                   "gender": "FEMALE"
                 }
-                """.formatted(PASSWORD, PASSWORD);
+                """
+                        .formatted(PASSWORD, PASSWORD);
         // 4º cadastro do mesmo IP: 429 com Retry-After, antes do BCrypt.
         mockMvc.perform(fromIp(post("/users"), ip)
-                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"))
                 .andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"));
         // Inventar o começo da cadeia não escapa: os proxies acrescentam
         // o IP real depois do trecho inventado.
         mockMvc.perform(post("/users")
-                        .header("X-Forwarded-For",
-                                "9.9.9.9, " + ip + ", 198.51.100.2")
-                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                        .header("X-Forwarded-For", "9.9.9.9, " + ip + ", 198.51.100.2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().isTooManyRequests());
     }
 
@@ -89,15 +94,13 @@ class RateLimitIntegrationTest extends IntegrationTestSupport {
     void leituraAnonimaTemTetoPorIp() throws Exception {
         String ip = "203.0.113.20";
         for (int i = 0; i < 5; i++) {
-            mockMvc.perform(fromIp(get("/posts"), ip))
-                    .andExpect(status().isOk());
+            mockMvc.perform(fromIp(get("/posts"), ip)).andExpect(status().isOk());
         }
         mockMvc.perform(fromIp(get("/posts"), ip))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"));
         // Outro IP continua lendo (CGNAT não derruba todo mundo).
-        mockMvc.perform(fromIp(get("/posts"), "203.0.113.21"))
-                .andExpect(status().isOk());
+        mockMvc.perform(fromIp(get("/posts"), "203.0.113.21")).andExpect(status().isOk());
     }
 
     @Test
@@ -108,8 +111,7 @@ class RateLimitIntegrationTest extends IntegrationTestSupport {
         Cookie cookie = login.cookie();
 
         for (int i = 0; i < 3; i++) {
-            mockMvc.perform(post("/notifications/read-all").cookie(cookie))
-                    .andExpect(status().isNoContent());
+            mockMvc.perform(post("/notifications/read-all").cookie(cookie)).andExpect(status().isNoContent());
         }
         mockMvc.perform(post("/notifications/read-all").cookie(cookie))
                 .andExpect(status().isTooManyRequests())
@@ -126,12 +128,14 @@ class RateLimitIntegrationTest extends IntegrationTestSupport {
         // Reação em post inexistente toma 404 do controller, mas o
         // bucket de conteúdo é consumido no filtro, antes dele.
         for (int i = 0; i < 2; i++) {
-            mockMvc.perform(put("/posts/999999/reactions/me").cookie(cookie)
+            mockMvc.perform(put("/posts/999999/reactions/me")
+                            .cookie(cookie)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"type\": \"LIKE\"}"))
                     .andExpect(status().isNotFound());
         }
-        mockMvc.perform(put("/posts/999999/reactions/me").cookie(cookie)
+        mockMvc.perform(put("/posts/999999/reactions/me")
+                        .cookie(cookie)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\": \"LIKE\"}"))
                 .andExpect(status().isTooManyRequests())

@@ -1,19 +1,17 @@
 package com.myportfy.media.infrastructure.email;
-import com.myportfy.media.domain.Email;
 
-import lombok.extern.slf4j.Slf4j;
 import com.myportfy.media.infrastructure.EmailProperties;
 import com.myportfy.media.infrastructure.ResendProperties;
-import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientResponseException;
-
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 /**
  * Provedor Resend de e-mail: envio pela API HTTPS (POST /emails).
@@ -30,8 +28,8 @@ public class ResendEmailProvider implements EmailProvider {
     private final String apiKey;
     private final String from;
 
-    public ResendEmailProvider(@Qualifier("emailRestClient") RestClient restClient, ResendProperties resend,
-                               EmailProperties email) {
+    public ResendEmailProvider(
+            @Qualifier("emailRestClient") RestClient restClient, ResendProperties resend, EmailProperties email) {
         this.restClient = restClient.mutate().baseUrl(resend.baseUrl()).build();
         this.apiKey = resend.apiKey();
         this.from = email.from();
@@ -83,7 +81,8 @@ public class ResendEmailProvider implements EmailProvider {
         }
 
         try {
-            restClient.post()
+            restClient
+                    .post()
                     .uri("/emails")
                     .header("Authorization", "Bearer " + apiKey)
                     .contentType(MediaType.APPLICATION_JSON)
@@ -93,8 +92,11 @@ public class ResendEmailProvider implements EmailProvider {
             log.info("Email sent via Resend to: {}", to);
         } catch (RestClientResponseException e) {
             // Sem segredos no log: so status e corpo de erro da API.
-            log.error("Resend API rejected email to {}: status {} body {}",
-                    to, e.getStatusCode(), e.getResponseBodyAsString());
+            log.error(
+                    "Resend API rejected email to {}: status {} body {}",
+                    to,
+                    e.getStatusCode(),
+                    e.getResponseBodyAsString());
             throw e;
         } catch (Exception e) {
             log.error("Failed to send email via Resend to {}", to, e);

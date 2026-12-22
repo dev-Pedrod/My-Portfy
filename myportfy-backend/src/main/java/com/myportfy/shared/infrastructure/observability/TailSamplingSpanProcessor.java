@@ -8,7 +8,6 @@ import io.opentelemetry.sdk.trace.ReadWriteSpan;
 import io.opentelemetry.sdk.trace.ReadableSpan;
 import io.opentelemetry.sdk.trace.SpanProcessor;
 import io.opentelemetry.sdk.trace.data.SpanData;
-
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -44,8 +43,7 @@ class TailSamplingSpanProcessor implements SpanProcessor {
     /** Trace sem raiz encerrada há mais que isso é decidido na varredura. */
     static final Duration STALE_AFTER = Duration.ofSeconds(60);
 
-    private static final AttributeKey<Long> HTTP_STATUS_CODE =
-            AttributeKey.longKey("http.response.status_code");
+    private static final AttributeKey<Long> HTTP_STATUS_CODE = AttributeKey.longKey("http.response.status_code");
     private static final AttributeKey<String> HTTP_STATUS_CODE_TEXT =
             AttributeKey.stringKey("http.response.status_code");
 
@@ -62,8 +60,8 @@ class TailSamplingSpanProcessor implements SpanProcessor {
         this(delegate, baseRatio, slowThreshold, DEFAULT_MAX_TRACES, DEFAULT_MAX_SPANS_PER_TRACE);
     }
 
-    TailSamplingSpanProcessor(SpanProcessor delegate, double baseRatio, Duration slowThreshold,
-                              int maxTraces, int maxSpansPerTrace) {
+    TailSamplingSpanProcessor(
+            SpanProcessor delegate, double baseRatio, Duration slowThreshold, int maxTraces, int maxSpansPerTrace) {
         this.delegate = delegate;
         this.baseRatio = Math.max(0.0, Math.min(1.0, baseRatio));
         this.slowThresholdNanos = slowThreshold.toNanos();
@@ -87,8 +85,8 @@ class TailSamplingSpanProcessor implements SpanProcessor {
         List<SpanData> toExport = new ArrayList<>();
         synchronized (buffered) {
             sweepStale(toExport);
-            BufferedTrace trace = buffered.computeIfAbsent(
-                    data.getTraceId(), id -> new BufferedTrace(System.nanoTime()));
+            BufferedTrace trace =
+                    buffered.computeIfAbsent(data.getTraceId(), id -> new BufferedTrace(System.nanoTime()));
             trace.absorb(data, slowThresholdNanos);
             if (trace.spans.size() < maxSpansPerTrace) {
                 trace.spans.add(data);
@@ -116,8 +114,7 @@ class TailSamplingSpanProcessor implements SpanProcessor {
             Iterator<Map.Entry<String, BufferedTrace>> it = buffered.entrySet().iterator();
             while (it.hasNext()) {
                 Map.Entry<String, BufferedTrace> entry = it.next();
-                if (shouldKeep(entry.getKey(), entry.getValue().hasError,
-                        entry.getValue().hasSlow)) {
+                if (shouldKeep(entry.getKey(), entry.getValue().hasError, entry.getValue().hasSlow)) {
                     toExport.addAll(entry.getValue().spans);
                 }
                 it.remove();
@@ -168,8 +165,7 @@ class TailSamplingSpanProcessor implements SpanProcessor {
             if (now - entry.getValue().firstSeenNanos < STALE_AFTER.toNanos()) {
                 break; // ordem de inserção: os seguintes são mais novos
             }
-            if (shouldKeep(entry.getKey(), entry.getValue().hasError,
-                    entry.getValue().hasSlow)) {
+            if (shouldKeep(entry.getKey(), entry.getValue().hasError, entry.getValue().hasSlow)) {
                 toExport.addAll(entry.getValue().spans);
             }
             it.remove();
@@ -181,8 +177,7 @@ class TailSamplingSpanProcessor implements SpanProcessor {
         Iterator<Map.Entry<String, BufferedTrace>> it = buffered.entrySet().iterator();
         while (buffered.size() > maxTraces && it.hasNext()) {
             Map.Entry<String, BufferedTrace> entry = it.next();
-            if (shouldKeep(entry.getKey(), entry.getValue().hasError,
-                    entry.getValue().hasSlow)) {
+            if (shouldKeep(entry.getKey(), entry.getValue().hasError, entry.getValue().hasSlow)) {
                 toExport.addAll(entry.getValue().spans);
             }
             it.remove();
@@ -231,14 +226,12 @@ class TailSamplingSpanProcessor implements SpanProcessor {
         }
 
         @Override
-        public io.opentelemetry.sdk.common.InstrumentationLibraryInfo
-                getInstrumentationLibraryInfo() {
+        public io.opentelemetry.sdk.common.InstrumentationLibraryInfo getInstrumentationLibraryInfo() {
             return data.getInstrumentationLibraryInfo();
         }
 
         @Override
-        public io.opentelemetry.sdk.common.InstrumentationScopeInfo
-                getInstrumentationScopeInfo() {
+        public io.opentelemetry.sdk.common.InstrumentationScopeInfo getInstrumentationScopeInfo() {
             return data.getInstrumentationScopeInfo();
         }
 
@@ -281,8 +274,7 @@ class TailSamplingSpanProcessor implements SpanProcessor {
         private void absorb(SpanData data, long slowThresholdNanos) {
             if (data.getStatus().getStatusCode() == StatusCode.ERROR
                     || httpStatus(data) >= 500
-                    || data.getEvents().stream()
-                            .anyMatch(event -> "exception".equals(event.getName()))) {
+                    || data.getEvents().stream().anyMatch(event -> "exception".equals(event.getName()))) {
                 hasError = true;
             }
             if (data.getEndEpochNanos() - data.getStartEpochNanos() >= slowThresholdNanos) {

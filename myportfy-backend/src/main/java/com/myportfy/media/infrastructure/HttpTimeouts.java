@@ -1,8 +1,7 @@
 package com.myportfy.media.infrastructure;
 
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
-
 import java.time.Duration;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 
 /**
  * Timeouts curtos das chamadas HTTP a provedores externos: provedor
@@ -11,13 +10,10 @@ import java.time.Duration;
  */
 public final class HttpTimeouts {
 
-    private HttpTimeouts() {
-    }
+    private HttpTimeouts() {}
 
-    public static SimpleClientHttpRequestFactory factory(
-            Duration connect, Duration read) {
-        SimpleClientHttpRequestFactory factory =
-                new SimpleClientHttpRequestFactory();
+    public static SimpleClientHttpRequestFactory factory(Duration connect, Duration read) {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(connect);
         factory.setReadTimeout(read);
         return factory;

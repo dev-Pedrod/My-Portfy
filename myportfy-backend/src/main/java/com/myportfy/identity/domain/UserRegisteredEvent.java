@@ -1,7 +1,5 @@
 package com.myportfy.identity.domain;
-import com.myportfy.identity.application.UserService;
 
-import com.myportfy.identity.domain.User;
 import lombok.Getter;
 
 /**

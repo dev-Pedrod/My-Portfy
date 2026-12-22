@@ -1,9 +1,23 @@
 package com.myportfy.integration;
-import com.myportfy.content.domain.Post;
-import com.myportfy.shared.domain.FileException;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.myportfy.content.domain.Category;
 import com.myportfy.content.infrastructure.CategoryRepository;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.net.URI;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,23 +25,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
-
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.net.URI;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class PostCrudIntegrationTest extends IntegrationTestSupport {
 
@@ -46,13 +43,15 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
     }
 
     private long createPost(LoginResult login) throws Exception {
-        String body = """
+        String body =
+                """
                 {
                   "title": "Meu post",
                   "content": "Conteudo do post",
                   "categoriesId": [%d]
                 }
-                """.formatted(categoryId);
+                """
+                        .formatted(categoryId);
         MvcResult result = mockMvc.perform(post("/posts")
                         .cookie(login.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -78,13 +77,15 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.title").value("Meu post"))
                 .andExpect(jsonPath("$.content").value("Conteudo do post"));
 
-        String update = """
+        String update =
+                """
                 {
                   "title": "Titulo atualizado",
                   "content": "Conteudo atualizado",
                   "categoriesId": [%d]
                 }
-                """.formatted(categoryId);
+                """
+                        .formatted(categoryId);
         mockMvc.perform(put("/posts/" + postId)
                         .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -95,32 +96,31 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Titulo atualizado"));
 
-        mockMvc.perform(delete("/posts/" + postId).cookie(author.cookie()))
-                .andExpect(status().isNoContent());
+        mockMvc.perform(delete("/posts/" + postId).cookie(author.cookie())).andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/posts/" + postId).cookie(author.cookie())).andExpect(status().isNotFound());
     }
 
     @Test
     void outroUsuarioNaoEditaNemDeletaPostAlheio() throws Exception {
         long postId = createPost(author);
 
-        String update = """
+        String update =
+                """
                 {
                   "title": "Invasao",
                   "content": "Conteudo invadido",
                   "categoriesId": [%d]
                 }
-                """.formatted(categoryId);
+                """
+                        .formatted(categoryId);
         mockMvc.perform(put("/posts/" + postId)
                         .cookie(otherUser.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(update))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(delete("/posts/" + postId).cookie(otherUser.cookie()))
-                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/posts/" + postId).cookie(otherUser.cookie())).andExpect(status().isForbidden());
 
         // O post continua intacto para o autor.
         mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
@@ -133,14 +133,17 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
         // Cliente antigo ainda manda description (#326): o campo nao
         // existe mais no DTO, o Jackson ignora a propriedade
         // desconhecida e a resposta nao traz description.
-        long postId = createPostRaw(author, """
+        long postId = createPostRaw(
+                author,
+                """
                 {
                   "title": "Post legado",
                   "content": "Conteudo legado",
                   "description": "Resumo antigo",
                   "categoriesId": [%d]
                 }
-                """.formatted(categoryId));
+                """
+                        .formatted(categoryId));
 
         mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
                 .andExpect(status().isOk())
@@ -148,14 +151,16 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.content").value("Conteudo legado"))
                 .andExpect(jsonPath("$.description").doesNotExist());
 
-        String update = """
+        String update =
+                """
                 {
                   "title": "Post legado editado",
                   "content": "Conteudo editado",
                   "description": "Resumo antigo",
                   "categoriesId": [%d]
                 }
-                """.formatted(categoryId);
+                """
+                        .formatted(categoryId);
         mockMvc.perform(put("/posts/" + postId)
                         .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -194,8 +199,7 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
         // deve ser criado e a categoria base "Geral" criada/usada.
         categoryRepository.deleteAll();
 
-        long postId = createPostRaw(author,
-                "{\"title\": \"Sem categoria\", \"content\": \"Conteudo\"}");
+        long postId = createPostRaw(author, "{\"title\": \"Sem categoria\", \"content\": \"Conteudo\"}");
 
         mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
                 .andExpect(status().isOk())
@@ -205,11 +209,15 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void criarPostComCategoriaValidaUsaAEscolhida() throws Exception {
-        Long tecnologiaId = categoryRepository.saveAndFlush(new Category("Tecnologia")).getId();
+        Long tecnologiaId =
+                categoryRepository.saveAndFlush(new Category("Tecnologia")).getId();
 
-        long postId = createPostRaw(author, """
+        long postId = createPostRaw(
+                author,
+                """
                 {"title": "Tech", "content": "Conteudo", "categoriesId": [%d]}
-                """.formatted(tecnologiaId));
+                """
+                        .formatted(tecnologiaId));
 
         mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
                 .andExpect(status().isOk())
@@ -218,7 +226,9 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void criarPostComCategoriaInexistenteNaoQuebra() throws Exception {
-        long postId = createPostRaw(author, """
+        long postId = createPostRaw(
+                author,
+                """
                 {"title": "Invalida", "content": "Conteudo", "categoriesId": [999999]}
                 """);
 
@@ -233,17 +243,18 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
 
         // Front omite search vazio, mas clientes podem mandar search=:
         // nenhum dos dois pode quebrar a listagem.
-        mockMvc.perform(get("/posts").cookie(author.cookie())
-                        .param("sort", "createdAt,desc"))
+        mockMvc.perform(get("/posts").cookie(author.cookie()).param("sort", "createdAt,desc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.numberOfElements").value(1))
                 .andExpect(jsonPath("$.content[0].title").value("Meu post"));
-        mockMvc.perform(get("/posts").cookie(author.cookie())
+        mockMvc.perform(get("/posts")
+                        .cookie(author.cookie())
                         .param("search", "")
                         .param("sort", "createdAt,desc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.numberOfElements").value(1));
-        mockMvc.perform(get("/posts").cookie(author.cookie())
+        mockMvc.perform(get("/posts")
+                        .cookie(author.cookie())
                         .param("search", "   ")
                         .param("sort", "createdAt,desc"))
                 .andExpect(status().isOk())
@@ -264,7 +275,8 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
                 .thenReturn(URI.create("https://cdn.example.com/POST-teste.jpg"));
 
         mockMvc.perform(multipart("/posts/upload-image/" + postId)
-                        .file(pngFile()).cookie(author.cookie()))
+                        .file(pngFile())
+                        .cookie(author.cookie()))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
@@ -281,19 +293,18 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
                         com.myportfy.shared.domain.FileException.IMAGE_STORAGE_NOT_CONFIGURED));
 
         mockMvc.perform(multipart("/posts/upload-image/" + postId)
-                        .file(pngFile()).cookie(author.cookie()))
+                        .file(pngFile())
+                        .cookie(author.cookie()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("IMAGE_STORAGE_NOT_CONFIGURED"))
-                .andExpect(jsonPath("$.message").value(
-                        org.hamcrest.Matchers.containsString("não está configurado")));
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("não está configurado")));
 
         // Post permanece, sem imagem.
         mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Meu post"))
                 .andExpect(jsonPath("$.imageURL").doesNotExist());
-        mockMvc.perform(get("/posts").cookie(author.cookie())
-                        .param("sort", "createdAt,desc"))
+        mockMvc.perform(get("/posts").cookie(author.cookie()).param("sort", "createdAt,desc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.numberOfElements").value(1));
     }

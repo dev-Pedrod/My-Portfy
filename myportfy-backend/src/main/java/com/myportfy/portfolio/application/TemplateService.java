@@ -1,48 +1,45 @@
 package com.myportfy.portfolio.application;
 
+import static java.time.LocalDateTime.now;
+
+import com.myportfy.content.domain.Post;
+import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.identity.api.CurrentUserProvider;
+import com.myportfy.identity.application.UserService;
+import com.myportfy.identity.domain.User;
+import com.myportfy.identity.infrastructure.UserRepository;
 import com.myportfy.media.application.ImageCleanupService;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.media.application.ImageUtils;
-import org.springframework.web.multipart.MultipartFile;
-
-import java.io.ByteArrayInputStream;
-import java.util.Locale;
-import java.util.UUID;
-import com.myportfy.shared.infrastructure.cache.DistributedCache;
-import java.time.Duration;
-
-import com.myportfy.portfolio.domain.PortfolioItem;
-import com.myportfy.portfolio.domain.PortfolioSection;
-import com.myportfy.portfolio.domain.Template;
-import com.myportfy.identity.domain.User;
-import com.myportfy.portfolio.domain.SectionType;
-import com.myportfy.portfolio.domain.NavbarDto;
 import com.myportfy.portfolio.api.PortfolioDto;
 import com.myportfy.portfolio.api.PortfolioItemDto;
 import com.myportfy.portfolio.api.PortfolioSectionDto;
-import com.myportfy.portfolio.infrastructure.TemplateRepository;
+import com.myportfy.portfolio.domain.NavbarDto;
+import com.myportfy.portfolio.domain.PortfolioItem;
+import com.myportfy.portfolio.domain.PortfolioSection;
+import com.myportfy.portfolio.domain.SectionType;
+import com.myportfy.portfolio.domain.Template;
 import com.myportfy.portfolio.infrastructure.PortfolioQueryRepository;
-import com.myportfy.identity.infrastructure.UserRepository;
-import com.myportfy.identity.application.UserService;
-import com.myportfy.shared.domain.AuthorizationException;
-import com.myportfy.shared.domain.ObjectNotFoundException;
-import com.myportfy.content.domain.Post;
-import com.myportfy.content.infrastructure.PostRepository;
-import com.myportfy.shared.domain.InteractionException;
+import com.myportfy.portfolio.infrastructure.TemplateRepository;
 import com.myportfy.shared.application.ContentQuotaProperties;
+import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.ContentQuotaExceededException;
+import com.myportfy.shared.domain.InteractionException;
+import com.myportfy.shared.domain.ObjectNotFoundException;
+import com.myportfy.shared.infrastructure.cache.DistributedCache;
 import com.myportfy.shared.richtext.RichTextSanitizer;
+import java.io.ByteArrayInputStream;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-
-import static java.time.LocalDateTime.now;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @Slf4j
@@ -61,7 +58,18 @@ public class TemplateService {
     private final ContentQuotaProperties quotas;
     private final com.myportfy.identity.infrastructure.FollowRepository follows;
 
-    public TemplateService(TemplateRepository templateRepository, UserService userService, UserRepository userRepository, CurrentUserProvider currentUser, DistributedCache cache, ImageStorageService imageStorageService, ImageCleanupService imageCleanup, PostRepository postRepository, PortfolioQueryRepository queries, ContentQuotaProperties quotas, com.myportfy.identity.infrastructure.FollowRepository follows) {
+    public TemplateService(
+            TemplateRepository templateRepository,
+            UserService userService,
+            UserRepository userRepository,
+            CurrentUserProvider currentUser,
+            DistributedCache cache,
+            ImageStorageService imageStorageService,
+            ImageCleanupService imageCleanup,
+            PostRepository postRepository,
+            PortfolioQueryRepository queries,
+            ContentQuotaProperties quotas,
+            com.myportfy.identity.infrastructure.FollowRepository follows) {
         this.follows = follows;
         this.queries = queries;
         this.quotas = quotas;
@@ -75,13 +83,27 @@ public class TemplateService {
         this.userRepository = userRepository;
     }
 
-    private long portfolioChars(PortfolioDto dto){
-        if(dto==null) return 0;
-        long n=len(dto.getDisplayName())+len(dto.getHeadline())+len(dto.getBio());
-        if(dto.getSections()!=null) for(var s:dto.getSections()){ n+=len(s.getTitle())+len(s.getText()); if(s.getItems()!=null) for(var i:s.getItems()) n+=len(i.getTitle())+len(i.getSubtitle())+len(i.getDescription())+len(i.getImageUrl())+len(i.getLinkUrl()); }
+    private long portfolioChars(PortfolioDto dto) {
+        if (dto == null) return 0;
+        long n = len(dto.getDisplayName()) + len(dto.getHeadline()) + len(dto.getBio());
+        if (dto.getSections() != null)
+            for (var s : dto.getSections()) {
+                n += len(s.getTitle()) + len(s.getText());
+                if (s.getItems() != null)
+                    for (var i : s.getItems())
+                        n += len(i.getTitle())
+                                + len(i.getSubtitle())
+                                + len(i.getDescription())
+                                + len(i.getImageUrl())
+                                + len(i.getLinkUrl());
+            }
         return n;
     }
-    private long len(String s){return s==null?0:s.length();}
+
+    private long len(String s) {
+        return s == null ? 0 : s.length();
+    }
+
     @Transactional
     public void saveNavbar(NavbarDto navbar) {
         Template template = getOrCreateTemplate(currentUser());
@@ -116,8 +138,8 @@ public class TemplateService {
      */
     private Template loadForRead(User owner) {
         Template template = getOrCreateTemplate(owner);
-        boolean itemsPending = template.getSections().stream()
-                .anyMatch(section -> !Hibernate.isInitialized(section.getItems()));
+        boolean itemsPending =
+                template.getSections().stream().anyMatch(section -> !Hibernate.isInitialized(section.getItems()));
         if (itemsPending) {
             templateRepository.findSectionsWithItemsByTemplateId(template.getId());
         }
@@ -129,7 +151,8 @@ public class TemplateService {
         // O dono vem sempre da sessão: o corpo da requisição nunca escolhe
         // de quem é o portfólio, então um usuário não altera o de outro.
         long chars = portfolioChars(portfolio);
-        if (chars > quotas.portfolioMaxChars()) throw new ContentQuotaExceededException("Portfólio excede o tamanho máximo permitido.");
+        if (chars > quotas.portfolioMaxChars())
+            throw new ContentQuotaExceededException("Portfólio excede o tamanho máximo permitido.");
         Template template = getOrCreateTemplate(currentUser());
         java.util.Set<String> previousImages = portfolioImageUrls(template);
         applyContent(template, portfolio);
@@ -155,15 +178,18 @@ public class TemplateService {
         currentUser();
         byte[] bytes = ImageUtils.validateImageUpload(file);
         String contentType = file.getContentType().toLowerCase(Locale.ROOT);
-        String extension = switch (contentType) {
-            case "image/png" -> "png";
-            case "image/webp" -> "webp";
-            default -> "jpg";
-        };
-        return imageStorageService.uploadFile(
-                new ByteArrayInputStream(bytes),
-                "PORTFOLIO-" + UUID.randomUUID() + "." + extension,
-                contentType).toString();
+        String extension =
+                switch (contentType) {
+                    case "image/png" -> "png";
+                    case "image/webp" -> "webp";
+                    default -> "jpg";
+                };
+        return imageStorageService
+                .uploadFile(
+                        new ByteArrayInputStream(bytes),
+                        "PORTFOLIO-" + UUID.randomUUID() + "." + extension,
+                        contentType)
+                .toString();
     }
 
     /**
@@ -176,10 +202,12 @@ public class TemplateService {
     public String uploadLogo(MultipartFile file) {
         currentUser();
         ImageUtils.LogoUpload logo = ImageUtils.validateLogoUpload(file);
-        return imageStorageService.uploadFile(
-                new ByteArrayInputStream(logo.bytes()),
-                "LOGO-" + UUID.randomUUID() + "." + logo.extension(),
-                logo.contentType()).toString();
+        return imageStorageService
+                .uploadFile(
+                        new ByteArrayInputStream(logo.bytes()),
+                        "LOGO-" + UUID.randomUUID() + "." + logo.extension(),
+                        logo.contentType())
+                .toString();
     }
 
     private static String publicKey(String username) {
@@ -277,7 +305,8 @@ public class TemplateService {
         // Serializa a criacao do padrao por dono: duas leituras simultaneas
         // nao disputam o unique de owner_id.
         userRepository.findByIdForUpdate(owner.getId());
-        return templateRepository.findByOwnerId(owner.getId())
+        return templateRepository
+                .findByOwnerId(owner.getId())
                 .map(template -> {
                     // Template antigo (só navbar, sem conteúdo): completa com o
                     // padrão. Seções vazias com displayName são escolha do
@@ -347,8 +376,7 @@ public class TemplateService {
         template.setPhotoShape(blankToNull(dto.getPhotoShape()));
         template.setPhotoRotation(dto.getPhotoRotation());
 
-        List<PortfolioSectionDto> sectionDtos =
-                dto.getSections() != null ? dto.getSections() : List.of();
+        List<PortfolioSectionDto> sectionDtos = dto.getSections() != null ? dto.getSections() : List.of();
         List<PortfolioSection> sections = new ArrayList<>();
         for (int i = 0; i < sectionDtos.size(); i++) {
             PortfolioSectionDto sectionDto = sectionDtos.get(i);
@@ -358,8 +386,7 @@ public class TemplateService {
                     // Mesmo tratamento da bio/descrição: texto rico
                     // (rich:v1:) só entra sanitizado, nunca HTML cru
                     // via API direta; texto puro legado passa intacto.
-                    sectionDto.getText() == null ? null
-                            : RichTextSanitizer.sanitize(sectionDto.getText()),
+                    sectionDto.getText() == null ? null : RichTextSanitizer.sanitize(sectionDto.getText()),
                     sectionDto.getVisible() == null || sectionDto.getVisible(),
                     sectionDto.getSortOrder() != null ? sectionDto.getSortOrder() : i);
             section.setTemplate(template);
@@ -374,8 +401,7 @@ public class TemplateService {
             section.setTitleAlignment(blankToNull(sectionDto.getTitleAlignment()));
             section.setTitleWidthPercent(sectionDto.getTitleWidthPercent());
             section.setTextWidthPercent(sectionDto.getTextWidthPercent());
-            List<PortfolioItemDto> itemDtos =
-                    sectionDto.getItems() != null ? sectionDto.getItems() : List.of();
+            List<PortfolioItemDto> itemDtos = sectionDto.getItems() != null ? sectionDto.getItems() : List.of();
             if (sectionDto.getType() == SectionType.POSTS) {
                 validateFeaturedPosts(template, itemDtos);
             }
@@ -385,17 +411,22 @@ public class TemplateService {
                 // POSTS guarda só o postId: título/descrição/imagem são
                 // derivados do post atual na leitura, nunca uma cópia
                 // que envelhece (e estoura limite de item ao salvar).
-                section.getItems().add(new PortfolioItem(
-                        postsSection ? null : itemDto.getTitle(),
-                        postsSection ? null : itemDto.getSubtitle(),
-                        postsSection ? null : sanitizeRich(itemDto.getDescription(), 1000,
-                                "A descrição do item deve ter no máximo 1000 caracteres."),
-                        postsSection ? null : itemDto.getImageUrl(),
-                        postsSection ? null : itemDto.getLinkUrl(),
-                        itemDto.getSortOrder() != null ? itemDto.getSortOrder() : j,
-                        postsSection ? itemDto.getPostId() : null,
-                        postsSection ? null : blankToNull(itemDto.getIcon()),
-                        postsSection ? null : blankToNull(itemDto.getKind())));
+                section.getItems()
+                        .add(new PortfolioItem(
+                                postsSection ? null : itemDto.getTitle(),
+                                postsSection ? null : itemDto.getSubtitle(),
+                                postsSection
+                                        ? null
+                                        : sanitizeRich(
+                                                itemDto.getDescription(),
+                                                1000,
+                                                "A descrição do item deve ter no máximo 1000 caracteres."),
+                                postsSection ? null : itemDto.getImageUrl(),
+                                postsSection ? null : itemDto.getLinkUrl(),
+                                itemDto.getSortOrder() != null ? itemDto.getSortOrder() : j,
+                                postsSection ? itemDto.getPostId() : null,
+                                postsSection ? null : blankToNull(itemDto.getIcon()),
+                                postsSection ? null : blankToNull(itemDto.getKind())));
             }
             sections.add(section);
         }
@@ -424,23 +455,26 @@ public class TemplateService {
      */
     private void validateFeaturedPosts(Template template, List<PortfolioItemDto> itemDtos) {
         if (itemDtos.size() > MAX_FEATURED_POSTS) {
-            throw InteractionException.unprocessable("FEATURED_POSTS_LIMIT",
+            throw InteractionException.unprocessable(
+                    "FEATURED_POSTS_LIMIT",
                     "A seção de publicações aceita no máximo " + MAX_FEATURED_POSTS + " posts.");
         }
         java.util.Set<Long> seen = new java.util.HashSet<>();
         for (PortfolioItemDto item : itemDtos) {
             Long postId = item.getPostId();
             if (postId == null || !seen.add(postId)) {
-                throw InteractionException.unprocessable("FEATURED_POST_INVALID",
-                        "Selecione posts válidos, sem repetir, para a seção de publicações.");
+                throw InteractionException.unprocessable(
+                        "FEATURED_POST_INVALID", "Selecione posts válidos, sem repetir, para a seção de publicações.");
             }
-            Post post = postRepository.findById(postId).orElseThrow(() ->
-                    InteractionException.unprocessable("FEATURED_POST_INVALID",
-                            "Um dos posts selecionados não existe mais."));
-            if (post.getAuthor() == null || template.getOwner() == null
+            Post post = postRepository
+                    .findById(postId)
+                    .orElseThrow(() -> InteractionException.unprocessable(
+                            "FEATURED_POST_INVALID", "Um dos posts selecionados não existe mais."));
+            if (post.getAuthor() == null
+                    || template.getOwner() == null
                     || !post.getAuthor().getId().equals(template.getOwner().getId())) {
-                throw InteractionException.unprocessable("FEATURED_POST_NOT_OWNED",
-                        "Só é possível destacar as suas próprias publicações.");
+                throw InteractionException.unprocessable(
+                        "FEATURED_POST_NOT_OWNED", "Só é possível destacar as suas próprias publicações.");
             }
         }
     }
@@ -462,34 +496,63 @@ public class TemplateService {
         template.setBodyFont("Open Sans");
 
         List<PortfolioSection> sections = new ArrayList<>();
-        sections.add(section(template, SectionType.HERO, "Início",
-                "Bem-vindo ao meu portfólio.", 0, List.of()));
-        sections.add(section(template, SectionType.ABOUT, "Sobre mim",
+        sections.add(section(template, SectionType.HERO, "Início", "Bem-vindo ao meu portfólio.", 0, List.of()));
+        sections.add(section(
+                template,
+                SectionType.ABOUT,
+                "Sobre mim",
                 "Trabalho na interseção entre design e tecnologia, transformando "
                         + "ideias em experiências digitais claras, acessíveis e bonitas — "
-                        + "do primeiro rascunho à entrega final.", 1, List.of()));
-        sections.add(section(template, SectionType.PROJECTS, "Projetos em destaque", null, 2, List.of(
-                item("Portfólio interativo", null,
-                        "Site pessoal com animações suaves e foco em conversão.", 0),
-                item("Dashboard de dados", null,
-                        "Visualização clara de métricas para equipes de produto.", 1),
-                item("Design system", null,
-                        "Componentes acessíveis e consistentes para toda a marca.", 2))));
-        sections.add(section(template, SectionType.SKILLS, "Habilidades", null, 3, List.of(
-                item("React", null, null, 0),
-                item("TypeScript", null, null, 1),
-                item("UI Design", null, null, 2),
-                item("Acessibilidade", null, null, 3),
-                item("Design System", null, null, 4),
-                item("Prototipação", null, null, 5))));
-        sections.add(section(template, SectionType.EXPERIENCE, "Experiência", null, 4, List.of(
-                item("Desenvolvedor(a) front-end", "2023 — hoje",
-                        "Construção de interfaces web com React e TypeScript.", 0),
-                item("Designer de produto", "2021 — 2023",
-                        "Pesquisa, prototipação e testes de usabilidade.", 1))));
-        sections.add(section(template, SectionType.CONTACT, "Vamos trabalhar juntos?",
-                "Tem um projeto em mente ou quer trocar uma ideia sobre design e "
-                        + "tecnologia? Me chama!", 5, List.of()));
+                        + "do primeiro rascunho à entrega final.",
+                1,
+                List.of()));
+        sections.add(section(
+                template,
+                SectionType.PROJECTS,
+                "Projetos em destaque",
+                null,
+                2,
+                List.of(
+                        item("Portfólio interativo", null, "Site pessoal com animações suaves e foco em conversão.", 0),
+                        item("Dashboard de dados", null, "Visualização clara de métricas para equipes de produto.", 1),
+                        item("Design system", null, "Componentes acessíveis e consistentes para toda a marca.", 2))));
+        sections.add(section(
+                template,
+                SectionType.SKILLS,
+                "Habilidades",
+                null,
+                3,
+                List.of(
+                        item("React", null, null, 0),
+                        item("TypeScript", null, null, 1),
+                        item("UI Design", null, null, 2),
+                        item("Acessibilidade", null, null, 3),
+                        item("Design System", null, null, 4),
+                        item("Prototipação", null, null, 5))));
+        sections.add(section(
+                template,
+                SectionType.EXPERIENCE,
+                "Experiência",
+                null,
+                4,
+                List.of(
+                        item(
+                                "Desenvolvedor(a) front-end",
+                                "2023 — hoje",
+                                "Construção de interfaces web com React e TypeScript.",
+                                0),
+                        item(
+                                "Designer de produto",
+                                "2021 — 2023",
+                                "Pesquisa, prototipação e testes de usabilidade.",
+                                1))));
+        sections.add(section(
+                template,
+                SectionType.CONTACT,
+                "Vamos trabalhar juntos?",
+                "Tem um projeto em mente ou quer trocar uma ideia sobre design e " + "tecnologia? Me chama!",
+                5,
+                List.of()));
 
         template.getSections().clear();
         template.getSections().addAll(sections);
@@ -499,8 +562,8 @@ public class TemplateService {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
-    private PortfolioSection section(Template template, SectionType type, String title,
-                                     String text, int sortOrder, List<PortfolioItem> items) {
+    private PortfolioSection section(
+            Template template, SectionType type, String title, String text, int sortOrder, List<PortfolioItem> items) {
         PortfolioSection section = new PortfolioSection(type, title, text, true, sortOrder);
         section.setTemplate(template);
         section.getItems().addAll(items);
@@ -523,16 +586,19 @@ public class TemplateService {
             if (post == null) return null;
             // Trecho e o content do post (sem campo description).
             PortfolioItemDto dto = new PortfolioItemDto(
-                    post.getTitle(), null, post.getContent(),
-                    post.getImageURL(), null, item.getSortOrder());
+                    post.getTitle(), null, post.getContent(), post.getImageURL(), null, item.getSortOrder());
             dto.setPostId(post.getId());
             dto.setReactionCount(post.getReactionCount());
             dto.setCommentCount(post.getCommentCount());
             return dto;
         }
         PortfolioItemDto dto = new PortfolioItemDto(
-                item.getTitle(), item.getSubtitle(), item.getDescription(),
-                item.getImageUrl(), item.getLinkUrl(), item.getSortOrder());
+                item.getTitle(),
+                item.getSubtitle(),
+                item.getDescription(),
+                item.getImageUrl(),
+                item.getLinkUrl(),
+                item.getSortOrder());
         dto.setIcon(item.getIcon());
         dto.setKind(item.getKind());
         return dto;
@@ -541,8 +607,7 @@ public class TemplateService {
     private PortfolioDto toDto(Template template) {
         List<PortfolioSectionDto> sections = template.getSections().stream()
                 .sorted(Comparator.comparing(
-                        PortfolioSection::getSortOrder,
-                        Comparator.nullsLast(Comparator.naturalOrder())))
+                        PortfolioSection::getSortOrder, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(section -> new PortfolioSectionDto(
                         section.getId(),
                         section.getType(),
@@ -563,8 +628,7 @@ public class TemplateService {
                         section.getTextWidthPercent(),
                         section.getItems().stream()
                                 .sorted(Comparator.comparing(
-                                        PortfolioItem::getSortOrder,
-                                        Comparator.nullsLast(Comparator.naturalOrder())))
+                                        PortfolioItem::getSortOrder, Comparator.nullsLast(Comparator.naturalOrder())))
                                 .map(item -> toItemDto(section.getType(), item))
                                 .filter(java.util.Objects::nonNull)
                                 .toList()))
@@ -608,7 +672,11 @@ public class TemplateService {
                 template.getPhotoSize(),
                 template.getPhotoShape(),
                 template.getPhotoRotation(),
-                null, null, null, null, null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 sections);
     }
 }

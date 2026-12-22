@@ -1,5 +1,7 @@
 package com.myportfy.shared.infrastructure.observability;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.SpanKind;
 import io.opentelemetry.api.trace.StatusCode;
@@ -11,14 +13,11 @@ import io.opentelemetry.sdk.trace.SdkTracerProvider;
 import io.opentelemetry.sdk.trace.SpanProcessor;
 import io.opentelemetry.sdk.trace.data.SpanData;
 import io.opentelemetry.sdk.trace.samplers.Sampler;
-import org.junit.jupiter.api.Test;
-
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 /**
  * Tail sampling: erro e lentidão sempre exportam o trace inteiro;
@@ -31,8 +30,7 @@ class TailSamplingSpanProcessorTest {
         private final List<SpanData> exported = new ArrayList<>();
 
         @Override
-        public void onStart(Context parentContext, ReadWriteSpan span) {
-        }
+        public void onStart(Context parentContext, ReadWriteSpan span) {}
 
         @Override
         public boolean isStartRequired() {
@@ -50,14 +48,15 @@ class TailSamplingSpanProcessorTest {
         }
     }
 
-    private record Harness(Tracer tracer, CollectingProcessor collector,
-                           TailSamplingSpanProcessor processor, SdkTracerProvider provider) {
-    }
+    private record Harness(
+            Tracer tracer,
+            CollectingProcessor collector,
+            TailSamplingSpanProcessor processor,
+            SdkTracerProvider provider) {}
 
     private Harness harness(double ratio) {
         CollectingProcessor collector = new CollectingProcessor();
-        TailSamplingSpanProcessor processor = new TailSamplingSpanProcessor(
-                collector, ratio, Duration.ofSeconds(1));
+        TailSamplingSpanProcessor processor = new TailSamplingSpanProcessor(collector, ratio, Duration.ofSeconds(1));
         SdkTracerProvider provider = SdkTracerProvider.builder()
                 .setSampler(Sampler.alwaysOn())
                 .addSpanProcessor(processor)
@@ -68,9 +67,14 @@ class TailSamplingSpanProcessorTest {
     @Test
     void traceNormalRapidoForaDaFracaoBaseEDescartado() {
         Harness h = harness(0.0);
-        Span root = h.tracer().spanBuilder("GET /posts").setSpanKind(SpanKind.SERVER).startSpan();
-        Span child = h.tracer().spanBuilder("cache get")
-                .setParent(Context.current().with(root)).startSpan();
+        Span root = h.tracer()
+                .spanBuilder("GET /posts")
+                .setSpanKind(SpanKind.SERVER)
+                .startSpan();
+        Span child = h.tracer()
+                .spanBuilder("cache get")
+                .setParent(Context.current().with(root))
+                .startSpan();
         child.end();
         root.end();
         h.provider().shutdown();
@@ -82,9 +86,14 @@ class TailSamplingSpanProcessorTest {
     @Test
     void erroNoFilhoExportaTraceInteiro() {
         Harness h = harness(0.0);
-        Span root = h.tracer().spanBuilder("POST /posts").setSpanKind(SpanKind.SERVER).startSpan();
-        Span child = h.tracer().spanBuilder("provider image_upload")
-                .setParent(Context.current().with(root)).startSpan();
+        Span root = h.tracer()
+                .spanBuilder("POST /posts")
+                .setSpanKind(SpanKind.SERVER)
+                .startSpan();
+        Span child = h.tracer()
+                .spanBuilder("provider image_upload")
+                .setParent(Context.current().with(root))
+                .startSpan();
         child.setStatus(StatusCode.ERROR);
         child.end();
         root.end();
@@ -102,7 +111,10 @@ class TailSamplingSpanProcessorTest {
     @Test
     void http500ExportaMesmoSemStatusDeErro() {
         Harness h = harness(0.0);
-        Span root = h.tracer().spanBuilder("GET /posts").setSpanKind(SpanKind.SERVER).startSpan();
+        Span root = h.tracer()
+                .spanBuilder("GET /posts")
+                .setSpanKind(SpanKind.SERVER)
+                .startSpan();
         root.setAttribute("http.response.status_code", 500L);
         root.end();
         h.provider().shutdown();
@@ -114,8 +126,11 @@ class TailSamplingSpanProcessorTest {
     void requestLentaExportaMesmoSemErro() {
         Harness h = harness(0.0);
         Instant start = Instant.now();
-        Span root = h.tracer().spanBuilder("GET /posts").setSpanKind(SpanKind.SERVER)
-                .setStartTimestamp(start).startSpan();
+        Span root = h.tracer()
+                .spanBuilder("GET /posts")
+                .setSpanKind(SpanKind.SERVER)
+                .setStartTimestamp(start)
+                .startSpan();
         root.end(start.plusSeconds(2));
         h.provider().shutdown();
 
@@ -125,7 +140,10 @@ class TailSamplingSpanProcessorTest {
     @Test
     void fracaoBaseUmExportaTraceNormal() {
         Harness h = harness(1.0);
-        Span root = h.tracer().spanBuilder("GET /posts").setSpanKind(SpanKind.SERVER).startSpan();
+        Span root = h.tracer()
+                .spanBuilder("GET /posts")
+                .setSpanKind(SpanKind.SERVER)
+                .startSpan();
         root.end();
         h.provider().shutdown();
 
@@ -134,8 +152,8 @@ class TailSamplingSpanProcessorTest {
 
     @Test
     void decisaoBaseRespeitaFracaoConfigurada() {
-        TailSamplingSpanProcessor processor = new TailSamplingSpanProcessor(
-                new CollectingProcessor(), 0.10, Duration.ofSeconds(1));
+        TailSamplingSpanProcessor processor =
+                new TailSamplingSpanProcessor(new CollectingProcessor(), 0.10, Duration.ofSeconds(1));
         int kept = 0;
         int total = 10_000;
         for (int i = 0; i < total; i++) {
@@ -148,15 +166,17 @@ class TailSamplingSpanProcessorTest {
         }
         assertThat(kept).isBetween(800, 1_200);
         // Erro/lenta furam a fração sempre.
-        assertThat(processor.shouldKeep("ffffffffffffffffffffffffffffffff", true, false)).isTrue();
-        assertThat(processor.shouldKeep("ffffffffffffffffffffffffffffffff", false, true)).isTrue();
+        assertThat(processor.shouldKeep("ffffffffffffffffffffffffffffffff", true, false))
+                .isTrue();
+        assertThat(processor.shouldKeep("ffffffffffffffffffffffffffffffff", false, true))
+                .isTrue();
     }
 
     @Test
     void bufferTemTetoDeTraces() {
         CollectingProcessor collector = new CollectingProcessor();
-        TailSamplingSpanProcessor processor = new TailSamplingSpanProcessor(
-                collector, 0.0, Duration.ofSeconds(1), 2, 64);
+        TailSamplingSpanProcessor processor =
+                new TailSamplingSpanProcessor(collector, 0.0, Duration.ofSeconds(1), 2, 64);
         SdkTracerProvider provider = SdkTracerProvider.builder()
                 .setSampler(Sampler.alwaysOn())
                 .addSpanProcessor(processor)
@@ -166,7 +186,8 @@ class TailSamplingSpanProcessorTest {
         for (int i = 0; i < 5; i++) {
             Span root = tracer.spanBuilder("root-" + i).startSpan();
             Span child = tracer.spanBuilder("child-" + i)
-                    .setParent(Context.current().with(root)).startSpan();
+                    .setParent(Context.current().with(root))
+                    .startSpan();
             child.end();
         }
         assertThat(processor.bufferedTraces()).isLessThanOrEqualTo(2);

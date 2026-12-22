@@ -1,18 +1,18 @@
 package com.myportfy.content.api;
 
 import com.myportfy.identity.domain.User;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import java.util.HashSet;
+import java.util.Set;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.validator.constraints.Length;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import java.util.HashSet;
-import java.util.Set;
-
 @NoArgsConstructor
-@Getter @Setter
+@Getter
+@Setter
 public class PostCreateDto {
     @Length(max = 50, message = "O tamanho máximo do título é de 50 caracteres.")
     private String title;

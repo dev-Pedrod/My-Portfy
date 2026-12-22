@@ -9,6 +9,4 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * (JWT_REFRESH_EXPIRATION) renova a sessao sem novo login.
  */
 @ConfigurationProperties("jwt")
-public record JwtProperties(String secret, long expiration,
-                            @DefaultValue("2592000000") long refreshExpiration) {
-}
+public record JwtProperties(String secret, long expiration, @DefaultValue("2592000000") long refreshExpiration) {}

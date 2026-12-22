@@ -2,7 +2,6 @@ package com.myportfy.portfolio.domain;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-
 import java.util.Set;
 
 /**
@@ -11,15 +10,31 @@ import java.util.Set;
  * e Ubuntu, que o editor da navbar também oferece. Ao adicionar fonte
  * no front, adicionar aqui também.
  */
-public class AllowedPortfolioFontValidator
-        implements ConstraintValidator<AllowedPortfolioFont, String> {
+public class AllowedPortfolioFontValidator implements ConstraintValidator<AllowedPortfolioFont, String> {
 
     static final Set<String> ALLOWED = Set.of(
-            "Montserrat", "Open Sans", "Poppins", "Inter", "Roboto",
-            "Lato", "Playfair Display", "Merriweather", "Space Grotesk",
-            "DM Sans", "Work Sans", "Raleway", "Nunito", "Source Sans 3",
-            "Rubik", "Archivo", "Libre Baskerville", "Cormorant Garamond",
-            "JetBrains Mono", "Bebas Neue", "Source Code Pro", "Ubuntu");
+            "Montserrat",
+            "Open Sans",
+            "Poppins",
+            "Inter",
+            "Roboto",
+            "Lato",
+            "Playfair Display",
+            "Merriweather",
+            "Space Grotesk",
+            "DM Sans",
+            "Work Sans",
+            "Raleway",
+            "Nunito",
+            "Source Sans 3",
+            "Rubik",
+            "Archivo",
+            "Libre Baskerville",
+            "Cormorant Garamond",
+            "JetBrains Mono",
+            "Bebas Neue",
+            "Source Code Pro",
+            "Ubuntu");
 
     @Override
     public boolean isValid(String value, ConstraintValidatorContext context) {

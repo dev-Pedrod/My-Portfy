@@ -5,13 +5,12 @@ import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.logs.Logger;
 import io.opentelemetry.api.logs.Severity;
 import io.opentelemetry.context.Context;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.slf4j.LoggerFactory;
 import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /**
  * Log estruturado de request (etapa 2): uma linha JSON por request no
@@ -29,8 +28,7 @@ import java.util.Map;
 @Component
 class StructuredRequestLogger {
 
-    private static final org.slf4j.Logger log =
-            LoggerFactory.getLogger(StructuredRequestLogger.class);
+    private static final org.slf4j.Logger log = LoggerFactory.getLogger(StructuredRequestLogger.class);
 
     static final String EVENT = "http_request";
     /** Rota de request sem handler mapeado (401/404 antes do MVC). */
@@ -40,8 +38,7 @@ class StructuredRequestLogger {
     private final ObjectProvider<OpenTelemetry> openTelemetry;
     private volatile Logger otelLogger;
 
-    StructuredRequestLogger(GrafanaProperties grafana,
-                            ObjectProvider<OpenTelemetry> openTelemetry) {
+    StructuredRequestLogger(GrafanaProperties grafana, ObjectProvider<OpenTelemetry> openTelemetry) {
         this.grafana = grafana;
         this.openTelemetry = openTelemetry;
     }
@@ -51,8 +48,8 @@ class StructuredRequestLogger {
      * nenhum identificador de usuário/post, URL crua ou SQL entra aqui
      * (teste garante a lista).
      */
-    static Map<String, Object> fields(String method, String route, int status,
-                                      long durationMs, String traceId, String spanId) {
+    static Map<String, Object> fields(
+            String method, String route, int status, long durationMs, String traceId, String spanId) {
         Map<String, Object> fields = new LinkedHashMap<>();
         fields.put("event", EVENT);
         fields.put("method", method);
@@ -68,11 +65,9 @@ class StructuredRequestLogger {
         return fields;
     }
 
-    void logRequest(String method, String route, int status, long durationMs,
-                    String traceId, String spanId) {
+    void logRequest(String method, String route, int status, long durationMs, String traceId, String spanId) {
         Map<String, Object> fields = fields(method, route, status, durationMs, traceId, spanId);
-        LoggingEventBuilder builder = status >= 500 ? log.atError()
-                : status >= 400 ? log.atWarn() : log.atInfo();
+        LoggingEventBuilder builder = status >= 500 ? log.atError() : status >= 400 ? log.atWarn() : log.atInfo();
         fields.forEach(builder::addKeyValue);
         // Mensagem estável e sem dado pessoal: o detalhe vai nos campos.
         builder.log(EVENT);
@@ -101,10 +96,8 @@ class StructuredRequestLogger {
             }
             var record = logger.logRecordBuilder()
                     .setContext(Context.current())
-                    .setSeverity(status >= 500 ? Severity.ERROR
-                            : status >= 400 ? Severity.WARN : Severity.INFO)
-                    .setSeverityText(status >= 500 ? "ERROR"
-                            : status >= 400 ? "WARN" : "INFO")
+                    .setSeverity(status >= 500 ? Severity.ERROR : status >= 400 ? Severity.WARN : Severity.INFO)
+                    .setSeverityText(status >= 500 ? "ERROR" : status >= 400 ? "WARN" : "INFO")
                     .setBody(EVENT);
             fields.forEach((key, value) -> {
                 if (value instanceof Number number) {

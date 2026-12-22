@@ -1,20 +1,4 @@
 package com.myportfy.identity.application;
-import com.myportfy.identity.api.UserMapper;
-import com.myportfy.identity.domain.UserRegisteredEvent;
-import com.myportfy.media.application.EmailService;
-import com.myportfy.media.application.ImageStorageService;
-import com.myportfy.media.infrastructure.email.UserRegisteredEmailListener;
-import com.myportfy.identity.api.CurrentUserProvider;
-
-import com.myportfy.identity.domain.User;
-import com.myportfy.identity.domain.Gender;
-import com.myportfy.identity.api.UserGetDto;
-import com.myportfy.content.infrastructure.PostRepository;
-import com.myportfy.identity.infrastructure.UserRepository;
-import com.myportfy.identity.application.UserService;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -22,6 +6,17 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import com.myportfy.content.infrastructure.PostRepository;
+import com.myportfy.identity.api.UserGetDto;
+import com.myportfy.identity.domain.Gender;
+import com.myportfy.identity.domain.User;
+import com.myportfy.identity.infrastructure.UserRepository;
+import com.myportfy.media.application.EmailService;
+import com.myportfy.media.application.ImageStorageService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 class UserServiceCreateTest {
 
@@ -40,8 +35,12 @@ class UserServiceCreateTest {
                 listener.onUserRegistered(registered);
             }
         };
-        service = new UserService(userRepository, mock(PostRepository.class),
-                new BCryptPasswordEncoder(), mock(ImageStorageService.class), mock(com.myportfy.media.application.ImageCleanupService.class),
+        service = new UserService(
+                userRepository,
+                mock(PostRepository.class),
+                new BCryptPasswordEncoder(),
+                mock(ImageStorageService.class),
+                mock(com.myportfy.media.application.ImageCleanupService.class),
                 publisher,
                 new com.myportfy.identity.api.CurrentUserProvider(),
                 new com.myportfy.shared.infrastructure.cache.DistributedCache(
@@ -80,7 +79,8 @@ class UserServiceCreateTest {
     @Test
     void falhaDeEmailNaoDerrubaCadastroERetornaFalse() {
         doThrow(new RuntimeException("provedor fora do ar"))
-                .when(emailService).sendAccountConfirmation(any(User.class));
+                .when(emailService)
+                .sendAccountConfirmation(any(User.class));
         User user = femaleUser();
 
         boolean emailSent = service.create(user);

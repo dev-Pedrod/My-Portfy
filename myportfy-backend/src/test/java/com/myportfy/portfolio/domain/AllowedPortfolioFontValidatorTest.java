@@ -1,14 +1,13 @@
 package com.myportfy.portfolio.domain;
 
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.junit.jupiter.api.Test;
+
 class AllowedPortfolioFontValidatorTest {
 
-    private final AllowedPortfolioFontValidator validator =
-            new AllowedPortfolioFontValidator();
+    private final AllowedPortfolioFontValidator validator = new AllowedPortfolioFontValidator();
 
     @Test
     void aceitaCatalogoDoEditorENuloVazio() {

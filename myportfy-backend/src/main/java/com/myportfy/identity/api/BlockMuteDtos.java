@@ -9,8 +9,7 @@ import java.util.List;
  * silenciado e o bloqueio não é anunciado ao bloqueado).
  */
 public final class BlockMuteDtos {
-    private BlockMuteDtos() {
-    }
+    private BlockMuteDtos() {}
 
     /** Duração do silêncio; ausente no corpo = permanente. */
     public enum MuteDuration {
@@ -29,26 +28,24 @@ public final class BlockMuteDtos {
         }
     }
 
-    public record MuteRequest(MuteDuration duration) {
-    }
+    public record MuteRequest(MuteDuration duration) {}
 
     /** Estado após silenciar/dessilenciar, para o front reconciliar. */
-    public record MuteState(String username, boolean mutedByMe,
-                            Instant muteExpiresAt) {
-    }
+    public record MuteState(String username, boolean mutedByMe, Instant muteExpiresAt) {}
 
     /** Estado após bloquear/desbloquear, para o front reconciliar. */
-    public record BlockState(String username, boolean blockedByMe) {
-    }
+    public record BlockState(String username, boolean blockedByMe) {}
 
     /** Pessoa da lista de silenciados/bloqueados das configurações. */
-    public record BlockMuteUserDto(Long id, String username, String fullName,
-                                   String profilePictureURL, String gender,
-                                   Instant since, Instant muteExpiresAt) {
-    }
+    public record BlockMuteUserDto(
+            Long id,
+            String username,
+            String fullName,
+            String profilePictureURL,
+            String gender,
+            Instant since,
+            Instant muteExpiresAt) {}
 
     /** Página keyset sem COUNT: nextCursor null = acabou. */
-    public record BlockMutePage(List<BlockMuteUserDto> items,
-                                String nextCursor) {
-    }
+    public record BlockMutePage(List<BlockMuteUserDto> items, String nextCursor) {}
 }

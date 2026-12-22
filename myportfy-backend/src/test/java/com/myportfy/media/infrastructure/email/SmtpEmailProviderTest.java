@@ -1,20 +1,17 @@
 package com.myportfy.media.infrastructure.email;
-import com.myportfy.media.infrastructure.email.EmailMessage;
-import com.myportfy.media.infrastructure.email.SmtpEmailProvider;
-
-import org.springframework.boot.autoconfigure.mail.MailProperties;
-import jakarta.mail.Session;
-import jakarta.mail.internet.MimeMessage;
-import org.junit.jupiter.api.Test;
-import org.springframework.mail.javamail.JavaMailSender;
-
-import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
+import java.util.Properties;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.mail.MailProperties;
+import org.springframework.mail.javamail.JavaMailSender;
 
 class SmtpEmailProviderTest {
 
@@ -25,8 +22,7 @@ class SmtpEmailProviderTest {
         when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
         SmtpEmailProvider provider = new SmtpEmailProvider(mailSender, mailProperties("conta@example.com"));
 
-        provider.send(new EmailMessage(
-                "author@example.com", "user@example.com", "Assunto", "<p>oi</p>"));
+        provider.send(new EmailMessage("author@example.com", "user@example.com", "Assunto", "<p>oi</p>"));
 
         verify(mailSender).send(mimeMessage);
         assertTrue(provider.canDeliverToAnyRecipient());
@@ -34,8 +30,7 @@ class SmtpEmailProviderTest {
 
     @Test
     void semUsuarioSmtpNaoPrometeEntregaMasContinuaFallback() {
-        SmtpEmailProvider provider =
-                new SmtpEmailProvider(mock(JavaMailSender.class), mailProperties(""));
+        SmtpEmailProvider provider = new SmtpEmailProvider(mock(JavaMailSender.class), mailProperties(""));
 
         // Fallback final: sempre selecionável, mas sem usuário SMTP
         // configurado o cadastro não pode prometer o e-mail.

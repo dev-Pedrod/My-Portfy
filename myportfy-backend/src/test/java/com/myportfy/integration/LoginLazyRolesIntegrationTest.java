@@ -1,20 +1,19 @@
 package com.myportfy.integration;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.myportfy.identity.domain.User;
 import com.myportfy.identity.infrastructure.RefreshTokenRepository;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Regressao do login 500 pos-OSIV: GET /users/{id} serializava a
@@ -46,8 +45,7 @@ class LoginLazyRolesIntegrationTest extends IntegrationTestSupport {
         try {
             LoginResult login = login(own.getUsername());
 
-            MvcResult byId = mockMvc.perform(get("/users/" + login.userId())
-                            .cookie(login.cookie()))
+            MvcResult byId = mockMvc.perform(get("/users/" + login.userId()).cookie(login.cookie()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.username").value(own.getUsername()))
                     .andExpect(jsonPath("$.email").value(own.getEmail()))
@@ -55,8 +53,7 @@ class LoginLazyRolesIntegrationTest extends IntegrationTestSupport {
                     .andExpect(jsonPath("$.roles").doesNotExist())
                     .andExpect(jsonPath("$.password").doesNotExist())
                     .andReturn();
-            assertThat(byId.getResponse().getContentAsString())
-                    .doesNotContain("LazyInitializationException");
+            assertThat(byId.getResponse().getContentAsString()).doesNotContain("LazyInitializationException");
 
             mockMvc.perform(get("/users/me").cookie(login.cookie()))
                     .andExpect(status().isOk())

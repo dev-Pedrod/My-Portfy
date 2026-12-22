@@ -10,7 +10,9 @@ import org.springframework.http.HttpStatus;
 public class ServiceBusyException extends DomainException {
 
     public ServiceBusyException() {
-        super(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_BUSY",
+        super(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "SERVICE_BUSY",
                 "Muitas operações simultâneas. Tente novamente em instantes.",
                 2);
     }

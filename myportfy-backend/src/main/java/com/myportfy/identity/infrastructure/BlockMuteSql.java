@@ -11,8 +11,7 @@ package com.myportfy.identity.infrastructure;
  * anônimo não casa nenhuma linha e vê tudo, como antes).</p>
  */
 public final class BlockMuteSql {
-    private BlockMuteSql() {
-    }
+    private BlockMuteSql() {}
 
     /**
      * Autor escondido de quem olha: silenciado ativo (expiração
@@ -41,8 +40,7 @@ public final class BlockMuteSql {
         return noBlockEitherWay(authorIdExpr, ":me");
     }
 
-    public static String noBlockEitherWay(String authorIdExpr,
-                                          String viewerParam) {
+    public static String noBlockEitherWay(String authorIdExpr, String viewerParam) {
         return "not exists (select 1 from user_block ub"
                 + " where (ub.blocker_id = " + viewerParam
                 + " and ub.blocked_id = " + authorIdExpr + ")"
@@ -68,8 +66,7 @@ public final class BlockMuteSql {
         return blockedByMeExpr(authorIdExpr, ":me");
     }
 
-    public static String blockedByMeExpr(String authorIdExpr,
-                                         String viewerParam) {
+    public static String blockedByMeExpr(String authorIdExpr, String viewerParam) {
         return "case when exists (select 1 from user_block ub"
                 + " where ub.blocker_id = " + viewerParam
                 + " and ub.blocked_id = " + authorIdExpr

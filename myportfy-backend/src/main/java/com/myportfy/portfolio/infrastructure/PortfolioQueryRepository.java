@@ -1,18 +1,17 @@
 package com.myportfy.portfolio.infrastructure;
 
+import com.myportfy.identity.infrastructure.BlockMuteSql;
 import com.myportfy.portfolio.api.PortfolioDto;
 import com.myportfy.portfolio.api.PortfolioItemDto;
 import com.myportfy.portfolio.api.PortfolioSectionDto;
 import com.myportfy.portfolio.domain.SectionType;
-import com.myportfy.identity.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import org.springframework.stereotype.Repository;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Repository;
 
 /**
  * Leitura do portfolio (publico e editor) em 2 queries de projecao:
@@ -30,35 +29,33 @@ public class PortfolioQueryRepository {
     @PersistenceContext
     private EntityManager em;
 
-    public record Result(boolean userExists, PortfolioDto dto) {
-    }
+    public record Result(boolean userExists, PortfolioDto dto) {}
 
-    private static final String HEADER_COLUMNS =
-            "u.username, t.id, t.display_name, t.headline, t.bio, t.photo_url,"
-                    + " t.accent_color, t.heading_font, t.body_font,"
-                    + " t.background_color, t.text_color, t.heading_color,"
-                    + " t.button_color, t.button_text_color,"
-                    + " t.pf_logo_color, t.pf_logo_text,"
-                    + " t.pf_logo_image_url, t.pf_logo_image_alt,"
-                    + " t.pf_logo_image_height, t.pf_logo_alignment, t.cta_text,"
-                    + " t.pf_nav_projects_label, t.pf_nav_posts_label,"
-                    + " t.pf_nav_about_label, t.pf_nav_contact_label,"
-                    + " t.show_navbar, t.hero_alignment, t.container_width,"
-                    + " t.section_spacing, t.border_radius, t.button_style,"
-                    + " t.photo_zoom, t.photo_position_x, t.photo_position_y,"
-                    + " t.photo_size, t.photo_shape, t.photo_rotation,"
-                    // Contadores sociais agregados na mesma query do
-                    // cabecalho (sem N+1, orcamento de 2 mantido).
-                    + " (select count(*) from user_follow f"
-                    + " where f.following_id = u.id),"
-                    + " (select count(*) from user_follow f"
-                    + " where f.follower_id = u.id),"
-                    + " case when exists (select 1 from user_follow f"
-                    + " where f.follower_id = :viewer"
-                    + " and f.following_id = u.id)"
-                    + " then true else false end,"
-                    + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + ","
-                    + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer");
+    private static final String HEADER_COLUMNS = "u.username, t.id, t.display_name, t.headline, t.bio, t.photo_url,"
+            + " t.accent_color, t.heading_font, t.body_font,"
+            + " t.background_color, t.text_color, t.heading_color,"
+            + " t.button_color, t.button_text_color,"
+            + " t.pf_logo_color, t.pf_logo_text,"
+            + " t.pf_logo_image_url, t.pf_logo_image_alt,"
+            + " t.pf_logo_image_height, t.pf_logo_alignment, t.cta_text,"
+            + " t.pf_nav_projects_label, t.pf_nav_posts_label,"
+            + " t.pf_nav_about_label, t.pf_nav_contact_label,"
+            + " t.show_navbar, t.hero_alignment, t.container_width,"
+            + " t.section_spacing, t.border_radius, t.button_style,"
+            + " t.photo_zoom, t.photo_position_x, t.photo_position_y,"
+            + " t.photo_size, t.photo_shape, t.photo_rotation,"
+            // Contadores sociais agregados na mesma query do
+            // cabecalho (sem N+1, orcamento de 2 mantido).
+            + " (select count(*) from user_follow f"
+            + " where f.following_id = u.id),"
+            + " (select count(*) from user_follow f"
+            + " where f.follower_id = u.id),"
+            + " case when exists (select 1 from user_follow f"
+            + " where f.follower_id = :viewer"
+            + " and f.following_id = u.id)"
+            + " then true else false end,"
+            + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + ","
+            + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer");
 
     /** Editor do dono: todas as seções, inclusive ocultas. */
     public Result byOwnerId(long ownerId) {
@@ -71,19 +68,16 @@ public class PortfolioQueryRepository {
      * @param viewerId id de quem olha, ou -1 para anônimo
      */
     public Result byUsername(String username, long viewerId) {
-        return load("where lower(u.username) = lower(:key)", username, true,
-                viewerId);
+        return load("where lower(u.username) = lower(:key)", username, true, viewerId);
     }
 
-    private Result load(String where, Object key, boolean publicView,
-                        long viewerId) {
+    private Result load(String where, Object key, boolean publicView, long viewerId) {
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery(
-                        "select " + HEADER_COLUMNS
-                                + " from _user u"
-                                + " left join _template t on t.owner_id = u.id"
-                                + " and t.disabled_at is null"
-                                + " " + where + " and u.disabled_at is null")
+        List<Object[]> rows = em.createNativeQuery("select " + HEADER_COLUMNS
+                        + " from _user u"
+                        + " left join _template t on t.owner_id = u.id"
+                        + " and t.disabled_at is null"
+                        + " " + where + " and u.disabled_at is null")
                 .setParameter("key", key)
                 .setParameter("viewer", viewerId)
                 .getResultList();
@@ -163,13 +157,11 @@ public class PortfolioQueryRepository {
                 + " left join _post p on p.id = i.post_id"
                 + (publicView ? " and p.hidden_at is null" : "")
                 + " where s.template_id = :templateId and s.disabled_at is null"
-                + (publicView
-                        ? " and (s.visible is null or s.visible = true)" : "")
+                + (publicView ? " and (s.visible is null or s.visible = true)" : "")
                 + " order by s.sort_order asc, s.id asc, i.sort_order asc";
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery(sql)
-                .setParameter("templateId", templateId)
-                .getResultList();
+        List<Object[]> rows =
+                em.createNativeQuery(sql).setParameter("templateId", templateId).getResultList();
         Map<Long, PortfolioSectionDto> byId = new LinkedHashMap<>();
         for (Object[] r : rows) {
             Long sectionId = num(r[0]);
@@ -204,9 +196,15 @@ public class PortfolioQueryRepository {
     }
 
     private PortfolioItemDto item(SectionType type, Object[] r) {
-        boolean hasItem = r[14] != null || r[15] != null || r[16] != null
-                || r[17] != null || r[18] != null || r[19] != null
-                || r[20] != null || r[21] != null || r[27] != null;
+        boolean hasItem = r[14] != null
+                || r[15] != null
+                || r[16] != null
+                || r[17] != null
+                || r[18] != null
+                || r[19] != null
+                || r[20] != null
+                || r[21] != null
+                || r[27] != null;
         if (!hasItem) {
             return null;
         }
@@ -217,17 +215,14 @@ public class PortfolioQueryRepository {
             if (r[20] == null || r[25] == null) {
                 return null;
             }
-            PortfolioItemDto dto = new PortfolioItemDto(
-                    str(r[22]), null, str(r[23]),
-                    str(r[24]), null, integer(r[19]));
+            PortfolioItemDto dto = new PortfolioItemDto(str(r[22]), null, str(r[23]), str(r[24]), null, integer(r[19]));
             dto.setPostId(num(r[20]));
             dto.setReactionCount(integer(r[25]));
             dto.setCommentCount(integer(r[26]));
             return dto;
         }
-        PortfolioItemDto dto = new PortfolioItemDto(
-                str(r[14]), str(r[15]), str(r[16]), str(r[17]), str(r[18]),
-                integer(r[19]));
+        PortfolioItemDto dto =
+                new PortfolioItemDto(str(r[14]), str(r[15]), str(r[16]), str(r[17]), str(r[18]), integer(r[19]));
         dto.setIcon(str(r[21]));
         dto.setKind(str(r[27]));
         return dto;

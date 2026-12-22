@@ -1,28 +1,30 @@
 package com.myportfy.integration;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.myportfy.content.domain.Category;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.CategoryRepository;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.identity.domain.User;
+import java.time.LocalDateTime;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
-import java.util.Set;
-import java.util.UUID;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 /** Regressao: detalhe do post fora de transacao, sem proxy lazy. */
 class PostDetailLazyIntegrationTest extends IntegrationTestSupport {
-    @Autowired PostRepository postRepository;
-    @Autowired CategoryRepository categoryRepository;
+    @Autowired
+    PostRepository postRepository;
+
+    @Autowired
+    CategoryRepository categoryRepository;
 
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -51,9 +53,9 @@ class PostDetailLazyIntegrationTest extends IntegrationTestSupport {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.author.username").value(author.getUsername()))
                     .andExpect(jsonPath("$.categories[0].name").value(category.getName()));
-            mockMvc.perform(get("/categories/" + category.getId()))
-                    .andExpect(status().isOk());
-            mockMvc.perform(get("/users/by-username/" + author.getUsername()).cookie(login(author.getUsername()).cookie()))
+            mockMvc.perform(get("/categories/" + category.getId())).andExpect(status().isOk());
+            mockMvc.perform(get("/users/by-username/" + author.getUsername())
+                            .cookie(login(author.getUsername()).cookie()))
                     .andExpect(status().isOk());
         } finally {
             postRepository.deleteById(post.getId());

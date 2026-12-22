@@ -4,11 +4,10 @@ import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.identity.api.FollowDtos.FollowUserDto;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import org.springframework.stereotype.Repository;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.stereotype.Repository;
 
 /**
  * Seguir/deixar de seguir e listas em SQL nativo por IDs: escrita
@@ -28,13 +27,10 @@ public class FollowRepository {
     public Optional<Long> findActiveUserId(String username) {
         @SuppressWarnings("unchecked")
         List<Object> rows = em.createNativeQuery(
-                        "select id from _user where lower(username) = lower(:username)"
-                                + " and disabled_at is null")
+                        "select id from _user where lower(username) = lower(:username)" + " and disabled_at is null")
                 .setParameter("username", username)
                 .getResultList();
-        return rows.isEmpty()
-                ? Optional.empty()
-                : Optional.of(((Number) rows.get(0)).longValue());
+        return rows.isEmpty() ? Optional.empty() : Optional.of(((Number) rows.get(0)).longValue());
     }
 
     /**
@@ -43,10 +39,9 @@ public class FollowRepository {
      * @return 1 se inseriu (follow novo), 0 se já seguia
      */
     public int insert(long followerId, long followingId, Instant now) {
-        return em.createNativeQuery(
-                        "insert into user_follow (follower_id, following_id, created_at)"
-                                + " values (:follower, :following, :now)"
-                                + " on conflict do nothing")
+        return em.createNativeQuery("insert into user_follow (follower_id, following_id, created_at)"
+                        + " values (:follower, :following, :now)"
+                        + " on conflict do nothing")
                 .setParameter("follower", followerId)
                 .setParameter("following", followingId)
                 .setParameter("now", now)
@@ -56,43 +51,38 @@ public class FollowRepository {
     /** Remove a relação se existir; idempotente. */
     public int delete(long followerId, long followingId) {
         return em.createNativeQuery(
-                        "delete from user_follow where follower_id = :follower"
-                                + " and following_id = :following")
+                        "delete from user_follow where follower_id = :follower" + " and following_id = :following")
                 .setParameter("follower", followerId)
                 .setParameter("following", followingId)
                 .executeUpdate();
     }
 
     public long followerCount(long userId) {
-        Number count = (Number) em.createNativeQuery(
-                        "select count(*) from user_follow where following_id = :userId")
+        Number count = (Number) em.createNativeQuery("select count(*) from user_follow where following_id = :userId")
                 .setParameter("userId", userId)
                 .getSingleResult();
         return count.longValue();
     }
 
     /** Contadores + seguido-por-mim do portfólio, em 1 query. */
-    public record FollowStats(long followerCount, long followingCount,
-                              boolean followedByMe, boolean mutedByMe,
-                              boolean blockedByMe) {
-    }
+    public record FollowStats(
+            long followerCount, long followingCount, boolean followedByMe, boolean mutedByMe, boolean blockedByMe) {}
 
     public Optional<FollowStats> stats(String username, long viewerId) {
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery(
-                        "select (select count(*) from user_follow f"
-                                + " where f.following_id = u.id),"
-                                + " (select count(*) from user_follow f"
-                                + " where f.follower_id = u.id),"
-                                + " case when exists (select 1 from user_follow f"
-                                + " where f.follower_id = :viewer"
-                                + " and f.following_id = u.id)"
-                                + " then true else false end,"
-                                + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + ","
-                                + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer")
-                                + " from _user u"
-                                + " where lower(u.username) = lower(:username)"
-                                + " and u.disabled_at is null")
+        List<Object[]> rows = em.createNativeQuery("select (select count(*) from user_follow f"
+                        + " where f.following_id = u.id),"
+                        + " (select count(*) from user_follow f"
+                        + " where f.follower_id = u.id),"
+                        + " case when exists (select 1 from user_follow f"
+                        + " where f.follower_id = :viewer"
+                        + " and f.following_id = u.id)"
+                        + " then true else false end,"
+                        + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + ","
+                        + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer")
+                        + " from _user u"
+                        + " where lower(u.username) = lower(:username)"
+                        + " and u.disabled_at is null")
                 .setParameter("username", username)
                 .setParameter("viewer", viewerId)
                 .getResultList();
@@ -109,8 +99,7 @@ public class FollowRepository {
     }
 
     /** Resultado da lista: distingue usuário inexistente (404) de lista vazia. */
-    public record FollowList(boolean userExists, List<FollowUserDto> items) {
-    }
+    public record FollowList(boolean userExists, List<FollowUserDto> items) {}
 
     /**
      * Seguidores de {@code username}, recentes primeiro, keyset
@@ -119,10 +108,8 @@ public class FollowRepository {
      * volta sem linhas (404) e lista vazia volta com uma linha nula.
      * {@code viewerId} -1 = anônimo (followedByMe sempre falso).
      */
-    public FollowList followers(String username, long viewerId,
-                                Instant cursorAt, long cursorId, int limit) {
-        return page(username, viewerId, cursorAt, cursorId, limit,
-                "f.following_id = owner.id", "f.follower_id");
+    public FollowList followers(String username, long viewerId, Instant cursorAt, long cursorId, int limit) {
+        return page(username, viewerId, cursorAt, cursorId, limit, "f.following_id = owner.id", "f.follower_id");
     }
 
     /**
@@ -130,15 +117,18 @@ public class FollowRepository {
      * (created_at, following_id) pela PK (follower_id, following_id).
      * Mesma query única de {@link #followers}.
      */
-    public FollowList following(String username, long viewerId,
-                                Instant cursorAt, long cursorId, int limit) {
-        return page(username, viewerId, cursorAt, cursorId, limit,
-                "f.follower_id = owner.id", "f.following_id");
+    public FollowList following(String username, long viewerId, Instant cursorAt, long cursorId, int limit) {
+        return page(username, viewerId, cursorAt, cursorId, limit, "f.follower_id = owner.id", "f.following_id");
     }
 
-    private FollowList page(String username, long viewerId,
-                            Instant cursorAt, long cursorId, int limit,
-                            String ownerJoin, String otherId) {
+    private FollowList page(
+            String username,
+            long viewerId,
+            Instant cursorAt,
+            long cursorId,
+            int limit,
+            String ownerJoin,
+            String otherId) {
         // Subquery pagina os IDs pelo indice antes dos joins (como
         // o feed): join de usuario so para a pagina, nunca para a
         // lista inteira. Keyset em tupla usa o indice composto.

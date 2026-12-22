@@ -1,16 +1,15 @@
 package com.myportfy.identity.api;
 
+import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
+
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.myportfy.identity.domain.User;
 import com.myportfy.identity.domain.Gender;
+import com.myportfy.identity.domain.User;
+import java.util.Date;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.util.Date;
-
-import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 
 /**
  * Dados da conta do usuário logado (GET/PUT /users/me), para as telas de
@@ -18,7 +17,8 @@ import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
  * UserGetDto público não expõe. birthDate em yyyy-MM-dd (formato do
  * input type=date).
  */
-@Getter @Setter
+@Getter
+@Setter
 @NoArgsConstructor
 @JsonInclude(NON_NULL)
 public class UserMeDto {
@@ -27,17 +27,26 @@ public class UserMeDto {
     private String fullName;
     private String email;
     private String profilePictureURL;
+
     @JsonFormat(pattern = "yyyy-MM-dd")
     private Date birthDate;
+
     private Gender gender;
     private Boolean emailConfirmed;
     /** Interações do perfil público visíveis (preferência do dono). */
     private Boolean showInteractions;
 
     /** Projecao JPQL de GET /users/me: so as colunas da tela. */
-    public UserMeDto(Long id, String username, String fullName, String email,
-                     String profilePictureURL, Date birthDate, Gender gender,
-                     Boolean isEmailEnabled, Boolean showInteractions) {
+    public UserMeDto(
+            Long id,
+            String username,
+            String fullName,
+            String email,
+            String profilePictureURL,
+            Date birthDate,
+            Gender gender,
+            Boolean isEmailEnabled,
+            Boolean showInteractions) {
         this.id = id;
         this.username = username;
         this.fullName = fullName;

@@ -1,19 +1,17 @@
 package com.myportfy.media.infrastructure.email;
-import com.myportfy.media.domain.Email;
 
-import lombok.extern.slf4j.Slf4j;
 import com.myportfy.media.infrastructure.BrevoProperties;
 import com.myportfy.media.infrastructure.EmailProperties;
-import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientResponseException;
-
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 /**
  * Provedor Brevo de e-mail: envio pela API HTTPS (POST /v3/smtp/email).
@@ -35,8 +33,8 @@ public class BrevoEmailProvider implements EmailProvider {
     private final String apiKey;
     private final EmailSenderAddress sender;
 
-    public BrevoEmailProvider(@Qualifier("emailRestClient") RestClient restClient, BrevoProperties brevo,
-                              EmailProperties email) {
+    public BrevoEmailProvider(
+            @Qualifier("emailRestClient") RestClient restClient, BrevoProperties brevo, EmailProperties email) {
         this.restClient = restClient.mutate().baseUrl(brevo.baseUrl()).build();
         this.apiKey = brevo.apiKey();
         this.sender = EmailSenderAddress.parse(email.from());
@@ -77,22 +75,22 @@ public class BrevoEmailProvider implements EmailProvider {
     @Override
     public void send(EmailMessage message) {
         if (sender == null) {
-            throw new IllegalStateException(
-                    "EMAIL_FROM inválido para o Brevo: configure um sender verificado");
+            throw new IllegalStateException("EMAIL_FROM inválido para o Brevo: configure um sender verificado");
         }
         if (message.hasTemplate()) {
             try {
                 post(payload(message, true));
-                log.info("Email sent via Brevo template {} to: {}",
-                        message.templateId(), message.to());
+                log.info("Email sent via Brevo template {} to: {}", message.templateId(), message.to());
                 return;
             } catch (RestClientResponseException e) {
                 // Template ausente/inválido/desativado no painel: a API
                 // rejeitou sem enviar, então o HTML do código entra como
                 // fallback. Erro de rede não cai aqui (envio ambíguo).
-                log.warn("Brevo template {} rejected (status {}), "
-                                + "falling back to code HTML for {}",
-                        message.templateId(), e.getStatusCode(), message.to());
+                log.warn(
+                        "Brevo template {} rejected (status {}), " + "falling back to code HTML for {}",
+                        message.templateId(),
+                        e.getStatusCode(),
+                        message.to());
             }
         }
         try {
@@ -100,8 +98,11 @@ public class BrevoEmailProvider implements EmailProvider {
             log.info("Email sent via Brevo to: {}", message.to());
         } catch (RestClientResponseException e) {
             // Sem segredos no log: só status e corpo de erro da API.
-            log.error("Brevo API rejected email to {}: status {} body {}",
-                    message.to(), e.getStatusCode(), e.getResponseBodyAsString());
+            log.error(
+                    "Brevo API rejected email to {}: status {} body {}",
+                    message.to(),
+                    e.getStatusCode(),
+                    e.getResponseBodyAsString());
             throw e;
         } catch (Exception e) {
             log.error("Failed to send email via Brevo to {}", message.to(), e);
@@ -130,7 +131,8 @@ public class BrevoEmailProvider implements EmailProvider {
     }
 
     private void post(Map<String, Object> payload) {
-        restClient.post()
+        restClient
+                .post()
                 .uri("/v3/smtp/email")
                 .header("api-key", apiKey)
                 .contentType(MediaType.APPLICATION_JSON)

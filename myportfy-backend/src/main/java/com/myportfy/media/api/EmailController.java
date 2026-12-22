@@ -1,24 +1,20 @@
 package com.myportfy.media.api;
 
 import com.myportfy.identity.api.CurrentUserProvider;
-
-import com.myportfy.media.domain.Email;
-import com.myportfy.identity.domain.User;
-import com.myportfy.media.api.EmailDto;
-import com.myportfy.media.application.EmailService;
 import com.myportfy.identity.application.UserService;
+import com.myportfy.identity.domain.User;
+import com.myportfy.media.application.EmailService;
+import com.myportfy.shared.application.ratelimit.ClientIpResolver;
+import com.myportfy.shared.application.ratelimit.RateLimiter;
 import com.myportfy.shared.domain.AuthorizationException;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Duration;
+import java.util.Locale;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import com.myportfy.shared.application.ratelimit.ClientIpResolver;
-import com.myportfy.shared.application.ratelimit.RateLimiter;
-import jakarta.servlet.http.HttpServletRequest;
-import java.time.Duration;
-import java.util.Locale;
-
 
 @RestController
 @RequestMapping("/emails")
@@ -31,9 +27,12 @@ public class EmailController {
     private final RateLimiter rateLimiter;
     private final ClientIpResolver clientIp;
 
-    public EmailController(EmailService emailService, UserService userService,
-                           CurrentUserProvider currentUser,
-                           RateLimiter rateLimiter, ClientIpResolver clientIp) {
+    public EmailController(
+            EmailService emailService,
+            UserService userService,
+            CurrentUserProvider currentUser,
+            RateLimiter rateLimiter,
+            ClientIpResolver clientIp) {
         this.currentUser = currentUser;
         this.emailService = emailService;
         this.userService = userService;
@@ -69,12 +68,11 @@ public class EmailController {
         }
         // Mesmo teto do reenvio de confirmação: loop não esgota a
         // cota diária global de e-mail.
-        RateLimiter.Decision decision = rateLimiter.tryAcquire(
-                "password-change:" + user.getId(), 3, Duration.ofHours(1));
+        RateLimiter.Decision decision =
+                rateLimiter.tryAcquire("password-change:" + user.getId(), 3, Duration.ofHours(1));
         if (!decision.allowed()) {
             return ResponseEntity.status(429)
-                    .header("Retry-After",
-                            String.valueOf(decision.retryAfterSeconds()))
+                    .header("Retry-After", String.valueOf(decision.retryAfterSeconds()))
                     .build();
         }
         emailService.sendPasswordUpdateConfirmation(user);
@@ -87,14 +85,15 @@ public class EmailController {
      * qualquer endereco nem enumeracao).
      */
     @PostMapping("/send-reactivate-user")
-    public ResponseEntity<String> ReactivateUser(@RequestParam String email,
-                                                 HttpServletRequest request) {
+    public ResponseEntity<String> ReactivateUser(@RequestParam String email, HttpServletRequest request) {
         String normalized = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
         String ip = clientIp.resolve(request);
-        boolean allowed = rateLimiter.tryAcquire(
-                        "reactivate:ip:" + ip, 10, Duration.ofHours(1)).allowed()
-                && rateLimiter.tryAcquire(
-                        "reactivate:" + normalized + ":" + ip, 3, Duration.ofHours(1)).allowed();
+        boolean allowed = rateLimiter
+                        .tryAcquire("reactivate:ip:" + ip, 10, Duration.ofHours(1))
+                        .allowed()
+                && rateLimiter
+                        .tryAcquire("reactivate:" + normalized + ":" + ip, 3, Duration.ofHours(1))
+                        .allowed();
         if (allowed && userService.isDisabledAccount(normalized)) {
             emailService.sendEmailReactivateUser(normalized);
         }

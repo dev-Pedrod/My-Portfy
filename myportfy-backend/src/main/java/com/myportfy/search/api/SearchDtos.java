@@ -17,19 +17,33 @@ public final class SearchDtos {
         }
     }
 
-    public record UserResult(Long id, String username, String fullName,
-                             String profilePictureURL, String gender, String headline,
-                             boolean followedByMe, boolean mutedByMe,
-                             boolean blockedByMe) {}
+    public record UserResult(
+            Long id,
+            String username,
+            String fullName,
+            String profilePictureURL,
+            String gender,
+            String headline,
+            boolean followedByMe,
+            boolean mutedByMe,
+            boolean blockedByMe) {}
 
-    public record PostResult(Long id, String title, String content,
-                             String imageURL, String authorUsername, String authorFullName,
-                             String authorProfilePictureURL, List<String> categories,
-                             int reactionCount, int commentCount, LocalDateTime createdAt) {}
+    public record PostResult(
+            Long id,
+            String title,
+            String content,
+            String imageURL,
+            String authorUsername,
+            String authorFullName,
+            String authorProfilePictureURL,
+            List<String> categories,
+            int reactionCount,
+            int commentCount,
+            LocalDateTime createdAt) {}
 
-    public record PortfolioResult(Long id, String username, String displayName,
-                                  String headline, String bio, String photoUrl) {}
+    public record PortfolioResult(
+            Long id, String username, String displayName, String headline, String bio, String photoUrl) {}
 
-    public record SearchResponse(String query, PageDto<UserResult> users,
-                                 PageDto<PostResult> posts, PageDto<PortfolioResult> portfolios) {}
+    public record SearchResponse(
+            String query, PageDto<UserResult> users, PageDto<PostResult> posts, PageDto<PortfolioResult> portfolios) {}
 }

@@ -1,10 +1,9 @@
 package com.myportfy.identity.application;
+
 import com.myportfy.identity.api.Password;
-
-import com.myportfy.shared.api.FieldMessage;
 import com.myportfy.identity.api.PasswordDto;
+import com.myportfy.shared.api.FieldMessage;
 import com.myportfy.shared.domain.InvalidPasswordException;
-
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import java.util.ArrayList;
@@ -20,11 +19,10 @@ public class PasswordValidator implements ConstraintValidator<Password, Password
         return matcher.find();
     }
 
-    public static void validatePasswordUpdate(PasswordDto passwordUpdate){
-        if(!validatePassword(passwordUpdate.getPassword())){
+    public static void validatePasswordUpdate(PasswordDto passwordUpdate) {
+        if (!validatePassword(passwordUpdate.getPassword())) {
             throw new InvalidPasswordException("A senha deve conter letras maiúsculas, minúsculas e números.");
-        }
-        else if (!passwordUpdate.getConfirmPassword().equals(passwordUpdate.getPassword())){
+        } else if (!passwordUpdate.getConfirmPassword().equals(passwordUpdate.getPassword())) {
             throw new InvalidPasswordException("As senhas devem ser iguais.");
         }
     }
@@ -37,14 +35,15 @@ public class PasswordValidator implements ConstraintValidator<Password, Password
     @Override
     public boolean isValid(PasswordDto value, ConstraintValidatorContext context) {
         List<FieldMessage> fieldMessages = new ArrayList<>();
-        try{
+        try {
             validatePasswordUpdate(value);
-        } catch (Exception e){
+        } catch (Exception e) {
             fieldMessages.add(new FieldMessage("password", e.getMessage()));
         }
         for (FieldMessage e : fieldMessages) {
             context.disableDefaultConstraintViolation();
-            context.buildConstraintViolationWithTemplate(e.getMessage()).addPropertyNode(e.getFieldName())
+            context.buildConstraintViolationWithTemplate(e.getMessage())
+                    .addPropertyNode(e.getFieldName())
                     .addConstraintViolation();
         }
         return fieldMessages.isEmpty();

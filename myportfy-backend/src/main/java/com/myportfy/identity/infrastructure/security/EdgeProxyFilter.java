@@ -7,14 +7,6 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
-import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -22,6 +14,13 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Set;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Rejeita acesso direto à origem (Render) quando o segredo de borda
@@ -56,8 +55,7 @@ public class EdgeProxyFilter extends OncePerRequestFilter {
 
     static final String SIGNATURE_HEADER = "x-nf-sign";
 
-    private static final Set<String> HEALTH_PATHS =
-            Set.of("/health", "/actuator/health");
+    private static final Set<String> HEALTH_PATHS = Set.of("/health", "/actuator/health");
     private static final int MAX_HEADER_LENGTH = 4096;
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -65,11 +63,11 @@ public class EdgeProxyFilter extends OncePerRequestFilter {
 
     public EdgeProxyFilter(EdgeProxyProperties properties) {
         if (properties.enabled()) {
-            this.secret = properties.proxySecret()
-                    .getBytes(StandardCharsets.UTF_8);
+            this.secret = properties.proxySecret().getBytes(StandardCharsets.UTF_8);
             if (this.secret.length < 32) {
-                log.warn("EDGE_PROXY_SECRET curto ({} bytes); use pelo "
-                        + "menos 32 bytes aleatorios", this.secret.length);
+                log.warn(
+                        "EDGE_PROXY_SECRET curto ({} bytes); use pelo " + "menos 32 bytes aleatorios",
+                        this.secret.length);
             }
             log.info("Validacao de borda ativa: trafego sem assinatura "
                     + "da Netlify sera rejeitado (exceto health check)");
@@ -81,17 +79,14 @@ public class EdgeProxyFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain chain)
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (secret == null || isHealthCheck(request)
-                || isSignedByEdge(request.getHeader(SIGNATURE_HEADER))) {
+        if (secret == null || isHealthCheck(request) || isSignedByEdge(request.getHeader(SIGNATURE_HEADER))) {
             chain.doFilter(request, response);
             return;
         }
-        log.warn("Acesso direto sem assinatura de borda rejeitado: {} {}",
-                request.getMethod(), request.getRequestURI());
+        log.warn(
+                "Acesso direto sem assinatura de borda rejeitado: {} {}", request.getMethod(), request.getRequestURI());
         writeForbidden(response, request.getRequestURI());
     }
 
@@ -100,14 +95,12 @@ public class EdgeProxyFilter extends OncePerRequestFilter {
         if (!"GET".equals(method) && !"HEAD".equals(method)) {
             return false;
         }
-        String path = request.getRequestURI()
-                .substring(request.getContextPath().length());
+        String path = request.getRequestURI().substring(request.getContextPath().length());
         return HEALTH_PATHS.contains(path);
     }
 
     private boolean isSignedByEdge(String header) {
-        if (header == null || header.isBlank()
-                || header.length() > MAX_HEADER_LENGTH) {
+        if (header == null || header.isBlank() || header.length() > MAX_HEADER_LENGTH) {
             return false;
         }
         String[] parts = header.split("\\.", -1);
@@ -115,8 +108,7 @@ public class EdgeProxyFilter extends OncePerRequestFilter {
             return false;
         }
         try {
-            JsonNode joseHeader = MAPPER.readTree(
-                    Base64.getUrlDecoder().decode(parts[0]));
+            JsonNode joseHeader = MAPPER.readTree(Base64.getUrlDecoder().decode(parts[0]));
             if (!"HS256".equals(joseHeader.path("alg").asText())) {
                 return false;
             }
@@ -127,11 +119,9 @@ public class EdgeProxyFilter extends OncePerRequestFilter {
                 return false;
             }
             // Payload so e confiavel depois da assinatura conferir.
-            JsonNode payload = MAPPER.readTree(
-                    Base64.getUrlDecoder().decode(parts[1]));
+            JsonNode payload = MAPPER.readTree(Base64.getUrlDecoder().decode(parts[1]));
             return "netlify".equals(payload.path("iss").asText())
-                    && payload.path("exp").asLong(0)
-                            > Instant.now().getEpochSecond();
+                    && payload.path("exp").asLong(0) > Instant.now().getEpochSecond();
         } catch (Exception e) {
             return false;
         }
@@ -143,14 +133,13 @@ public class EdgeProxyFilter extends OncePerRequestFilter {
         return mac.doFinal(signingInput.getBytes(StandardCharsets.US_ASCII));
     }
 
-    private static void writeForbidden(HttpServletResponse response,
-                                       String path) throws IOException {
+    private static void writeForbidden(HttpServletResponse response, String path) throws IOException {
         response.setStatus(403);
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
         String safePath = path.replace("\\", "").replace("\"", "");
-        response.getWriter().write(
-                "{\"timeStamp\":\"" + LocalDateTime.now()
+        response.getWriter()
+                .write("{\"timeStamp\":\"" + LocalDateTime.now()
                         + "\",\"status\":\"FORBIDDEN\""
                         + ",\"statusCode\":403"
                         + ",\"code\":\"EDGE_PROXY_REQUIRED\""

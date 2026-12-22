@@ -1,7 +1,6 @@
 package com.myportfy.media.application;
 
 import com.myportfy.shared.domain.FileException;
-
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
@@ -28,16 +27,14 @@ import java.util.Set;
  */
 public final class ImageMetadataStripper {
 
-    private static final Set<String> PNG_METADATA_CHUNKS =
-            Set.of("eXIf", "tEXt", "iTXt", "zTXt");
-    private static final Set<String> WEBP_METADATA_CHUNKS =
-            Set.of("EXIF", "XMP ");
+    private static final Set<String> PNG_METADATA_CHUNKS = Set.of("eXIf", "tEXt", "iTXt", "zTXt");
+    private static final Set<String> WEBP_METADATA_CHUNKS = Set.of("EXIF", "XMP ");
 
-    private ImageMetadataStripper() {
-    }
+    private ImageMetadataStripper() {}
 
     public static byte[] strip(byte[] bytes, String contentType) {
-        String type = contentType == null ? ""
+        String type = contentType == null
+                ? ""
                 : contentType.toLowerCase(Locale.ROOT).split(";")[0].trim();
         return switch (type) {
             case "image/jpeg" -> stripJpeg(bytes);

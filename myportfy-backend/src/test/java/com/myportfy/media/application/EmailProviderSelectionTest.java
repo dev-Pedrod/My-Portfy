@@ -1,24 +1,4 @@
 package com.myportfy.media.application;
-import com.myportfy.identity.application.ConfirmationTokenService;
-import com.myportfy.identity.application.UserService;
-import com.myportfy.identity.domain.User;
-import org.mockito.ArgumentCaptor;
-
-import com.myportfy.shared.infrastructure.config.AppProperties;
-import com.myportfy.media.domain.Email;
-import com.myportfy.media.infrastructure.EmailRepository;
-import com.myportfy.media.infrastructure.email.BrevoEmailProvider;
-import com.myportfy.media.infrastructure.email.EmailMessage;
-import com.myportfy.media.infrastructure.email.EmailProvider;
-import com.myportfy.media.infrastructure.email.ResendEmailProvider;
-import com.myportfy.media.infrastructure.email.SmtpEmailProvider;
-import com.myportfy.shared.domain.EmailException;
-import com.myportfy.media.application.EmailService;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -30,6 +10,24 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import com.myportfy.identity.application.ConfirmationTokenService;
+import com.myportfy.identity.application.UserService;
+import com.myportfy.identity.domain.User;
+import com.myportfy.media.domain.Email;
+import com.myportfy.media.infrastructure.EmailRepository;
+import com.myportfy.media.infrastructure.email.BrevoEmailProvider;
+import com.myportfy.media.infrastructure.email.EmailMessage;
+import com.myportfy.media.infrastructure.email.EmailProvider;
+import com.myportfy.media.infrastructure.email.ResendEmailProvider;
+import com.myportfy.media.infrastructure.email.SmtpEmailProvider;
+import com.myportfy.shared.domain.EmailException;
+import com.myportfy.shared.infrastructure.config.AppProperties;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class EmailProviderSelectionTest {
 
@@ -82,8 +80,7 @@ class EmailProviderSelectionTest {
         when(brevo.isConfigured()).thenReturn(true);
         doThrow(new RuntimeException("api down")).when(brevo).send(any());
 
-        assertThrows(EmailException.class,
-                () -> service(brevo, resend, smtp).sendSystemEmail(email()));
+        assertThrows(EmailException.class, () -> service(brevo, resend, smtp).sendSystemEmail(email()));
     }
 
     @Test
@@ -132,8 +129,7 @@ class EmailProviderSelectionTest {
         when(resend.isConfigured()).thenReturn(true);
         doThrow(new RuntimeException("api down")).when(resend).send(any());
 
-        assertThrows(EmailException.class,
-                () -> service(brevo, resend, smtp).sendSystemEmail(email()));
+        assertThrows(EmailException.class, () -> service(brevo, resend, smtp).sendSystemEmail(email()));
     }
 
     @Test
@@ -174,11 +170,30 @@ class EmailProviderSelectionTest {
     void provedorNovoEntraSemAlterarOServico() throws Exception {
         AtomicReference<EmailMessage> delivered = new AtomicReference<>();
         EmailProvider novoProvedor = new EmailProvider() {
-            @Override public String name() { return "novo"; }
-            @Override public int priority() { return 5; }
-            @Override public boolean isConfigured() { return true; }
-            @Override public boolean canDeliverToAnyRecipient() { return true; }
-            @Override public void send(EmailMessage message) { delivered.set(message); }
+            @Override
+            public String name() {
+                return "novo";
+            }
+
+            @Override
+            public int priority() {
+                return 5;
+            }
+
+            @Override
+            public boolean isConfigured() {
+                return true;
+            }
+
+            @Override
+            public boolean canDeliverToAnyRecipient() {
+                return true;
+            }
+
+            @Override
+            public void send(EmailMessage message) {
+                delivered.set(message);
+            }
         };
         when(brevo.isConfigured()).thenReturn(true);
 
@@ -207,16 +222,14 @@ class EmailProviderSelectionTest {
         service.sendAccountConfirmation(user);
         service.sendEmailReactivateUser("user@example.com");
 
-        ArgumentCaptor<EmailMessage> sent =
-                ArgumentCaptor.forClass(EmailMessage.class);
+        ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
         verify(smtp, org.mockito.Mockito.times(2)).send(sent.capture());
         String confirmHtml = sent.getAllValues().get(0).html();
         String reactivateHtml = sent.getAllValues().get(1).html();
-        assertTrue(confirmHtml.contains(
-                "https://dev-myportfy.netlify.app/api/users/confirm-account?token="),
-                confirmHtml);
-        assertTrue(reactivateHtml.contains(
-                "https://dev-myportfy.netlify.app/api/users/reactivate-user?token="),
+        assertTrue(
+                confirmHtml.contains("https://dev-myportfy.netlify.app/api/users/confirm-account?token="), confirmHtml);
+        assertTrue(
+                reactivateHtml.contains("https://dev-myportfy.netlify.app/api/users/reactivate-user?token="),
                 reactivateHtml);
         assertFalse(confirmHtml.contains("onrender.com"));
         assertFalse(reactivateHtml.contains("onrender.com"));

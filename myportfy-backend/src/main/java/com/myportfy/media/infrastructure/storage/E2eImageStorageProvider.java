@@ -1,10 +1,9 @@
 package com.myportfy.media.infrastructure.storage;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
-
 import java.io.InputStream;
 import java.net.URI;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
 
 /**
  * Stub de armazenamento de imagem da suíte E2E (perfil {@code e2e},

@@ -1,20 +1,19 @@
 package com.myportfy.media.application;
 
-import com.myportfy.shared.domain.FileException;
 import com.myportfy.media.infrastructure.storage.ImageStorageProvider;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Primary;
-import org.springframework.stereotype.Service;
+import com.myportfy.shared.domain.FileException;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
-
 import java.io.InputStream;
 import java.net.URI;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Service;
 
 /**
  * Seletor de provedor de imagens (@Primary): recebe todos os
@@ -37,8 +36,7 @@ public class ImageStorageService {
     private final MeterRegistry meters;
     private final Tracer tracer;
 
-    public ImageStorageService(List<ImageStorageProvider> providers, MeterRegistry meters,
-                               Tracer tracer) {
+    public ImageStorageService(List<ImageStorageProvider> providers, MeterRegistry meters, Tracer tracer) {
         this.meters = meters;
         this.tracer = tracer;
         this.providers = providers.stream()
@@ -104,13 +102,11 @@ public class ImageStorageService {
                     .findFirst();
             // URL externa/preset que nenhum provedor reconhece nunca é
             // apagada; só chave legada sem URL cai no provedor ativo.
-            boolean externalUrl = urlOrKey.startsWith("http://")
-                    || urlOrKey.startsWith("https://");
-            Optional<ImageStorageProvider> target = owner.isPresent()
-                    ? owner : (externalUrl ? Optional.empty() : activeProvider());
+            boolean externalUrl = urlOrKey.startsWith("http://") || urlOrKey.startsWith("https://");
+            Optional<ImageStorageProvider> target =
+                    owner.isPresent() ? owner : (externalUrl ? Optional.empty() : activeProvider());
             if (target.isEmpty()) {
-                log.warn("Nenhum provedor de imagens configurado; "
-                        + "imagem não removida: {}", urlOrKey);
+                log.warn("Nenhum provedor de imagens configurado; " + "imagem não removida: {}", urlOrKey);
                 return;
             }
             providerName = target.get().name() != null ? target.get().name() : "unknown";
@@ -129,8 +125,10 @@ public class ImageStorageService {
      * fechado, operação e desfecho — nunca URL, arquivo ou usuário.
      */
     private Span startProviderSpan(String operation) {
-        return tracer.nextSpan().name("provider " + operation)
-                .tag("provider.operation", operation).start();
+        return tracer.nextSpan()
+                .name("provider " + operation)
+                .tag("provider.operation", operation)
+                .start();
     }
 
     private void endProviderSpan(Span span, String provider, String outcome) {
@@ -138,8 +136,6 @@ public class ImageStorageService {
     }
 
     private Optional<ImageStorageProvider> activeProvider() {
-        return providers.stream()
-                .filter(ImageStorageProvider::isConfigured)
-                .findFirst();
+        return providers.stream().filter(ImageStorageProvider::isConfigured).findFirst();
     }
 }

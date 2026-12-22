@@ -2,9 +2,8 @@ package com.myportfy.identity.infrastructure;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import org.springframework.stereotype.Repository;
-
 import java.time.Instant;
+import org.springframework.stereotype.Repository;
 
 /**
  * Escrita da atividade pública por IDs, na mesma transação da ação:
@@ -18,13 +17,12 @@ public class UserActivityRepository {
     private EntityManager em;
 
     public void recordReaction(long actorId, long postId, Instant now) {
-        em.createNativeQuery(
-                        "insert into user_activity"
-                                + " (actor_id, type, target_post_id, created_at)"
-                                + " select :actor, 'REACTION', :post, :now"
-                                + " where not exists (select 1 from user_activity"
-                                + " where actor_id = :actor and type = 'REACTION'"
-                                + " and target_post_id = :post)")
+        em.createNativeQuery("insert into user_activity"
+                        + " (actor_id, type, target_post_id, created_at)"
+                        + " select :actor, 'REACTION', :post, :now"
+                        + " where not exists (select 1 from user_activity"
+                        + " where actor_id = :actor and type = 'REACTION'"
+                        + " and target_post_id = :post)")
                 .setParameter("actor", actorId)
                 .setParameter("post", postId)
                 .setParameter("now", now)
@@ -32,25 +30,22 @@ public class UserActivityRepository {
     }
 
     public void removeReaction(long actorId, long postId) {
-        em.createNativeQuery(
-                        "delete from user_activity where actor_id = :actor"
-                                + " and type = 'REACTION'"
-                                + " and target_post_id = :post")
+        em.createNativeQuery("delete from user_activity where actor_id = :actor"
+                        + " and type = 'REACTION'"
+                        + " and target_post_id = :post")
                 .setParameter("actor", actorId)
                 .setParameter("post", postId)
                 .executeUpdate();
     }
 
-    public void recordComment(long actorId, long postId, long commentId,
-                              Instant now) {
-        em.createNativeQuery(
-                        "insert into user_activity"
-                                + " (actor_id, type, target_post_id,"
-                                + " target_comment_id, created_at)"
-                                + " select :actor, 'COMMENT', :post, :comment, :now"
-                                + " where not exists (select 1 from user_activity"
-                                + " where actor_id = :actor and type = 'COMMENT'"
-                                + " and target_comment_id = :comment)")
+    public void recordComment(long actorId, long postId, long commentId, Instant now) {
+        em.createNativeQuery("insert into user_activity"
+                        + " (actor_id, type, target_post_id,"
+                        + " target_comment_id, created_at)"
+                        + " select :actor, 'COMMENT', :post, :comment, :now"
+                        + " where not exists (select 1 from user_activity"
+                        + " where actor_id = :actor and type = 'COMMENT'"
+                        + " and target_comment_id = :comment)")
                 .setParameter("actor", actorId)
                 .setParameter("post", postId)
                 .setParameter("comment", commentId)
@@ -59,21 +54,18 @@ public class UserActivityRepository {
     }
 
     public void removeComment(long commentId) {
-        em.createNativeQuery(
-                        "delete from user_activity where type = 'COMMENT'"
-                                + " and target_comment_id = :comment")
+        em.createNativeQuery("delete from user_activity where type = 'COMMENT'" + " and target_comment_id = :comment")
                 .setParameter("comment", commentId)
                 .executeUpdate();
     }
 
     public void recordFollow(long actorId, long targetUserId, Instant now) {
-        em.createNativeQuery(
-                        "insert into user_activity"
-                                + " (actor_id, type, target_user_id, created_at)"
-                                + " select :actor, 'FOLLOW', :target, :now"
-                                + " where not exists (select 1 from user_activity"
-                                + " where actor_id = :actor and type = 'FOLLOW'"
-                                + " and target_user_id = :target)")
+        em.createNativeQuery("insert into user_activity"
+                        + " (actor_id, type, target_user_id, created_at)"
+                        + " select :actor, 'FOLLOW', :target, :now"
+                        + " where not exists (select 1 from user_activity"
+                        + " where actor_id = :actor and type = 'FOLLOW'"
+                        + " and target_user_id = :target)")
                 .setParameter("actor", actorId)
                 .setParameter("target", targetUserId)
                 .setParameter("now", now)
@@ -81,10 +73,9 @@ public class UserActivityRepository {
     }
 
     public void removeFollow(long actorId, long targetUserId) {
-        em.createNativeQuery(
-                        "delete from user_activity where actor_id = :actor"
-                                + " and type = 'FOLLOW'"
-                                + " and target_user_id = :target")
+        em.createNativeQuery("delete from user_activity where actor_id = :actor"
+                        + " and type = 'FOLLOW'"
+                        + " and target_user_id = :target")
                 .setParameter("actor", actorId)
                 .setParameter("target", targetUserId)
                 .executeUpdate();
@@ -92,12 +83,11 @@ public class UserActivityRepository {
 
     /** Bloquear remove os follows dos dois lados e as atividades deles. */
     public void removeFollowsBothWays(long userId, long otherId) {
-        em.createNativeQuery(
-                        "delete from user_activity where type = 'FOLLOW'"
-                                + " and ((actor_id = :user"
-                                + " and target_user_id = :other)"
-                                + " or (actor_id = :other"
-                                + " and target_user_id = :user))")
+        em.createNativeQuery("delete from user_activity where type = 'FOLLOW'"
+                        + " and ((actor_id = :user"
+                        + " and target_user_id = :other)"
+                        + " or (actor_id = :other"
+                        + " and target_user_id = :user))")
                 .setParameter("user", userId)
                 .setParameter("other", otherId)
                 .executeUpdate();
@@ -105,9 +95,7 @@ public class UserActivityRepository {
 
     /** Post excluído some das interações de quem reagiu/comentou nele. */
     public void removeByPost(long postId) {
-        em.createNativeQuery(
-                        "delete from user_activity"
-                                + " where target_post_id = :post")
+        em.createNativeQuery("delete from user_activity" + " where target_post_id = :post")
                 .setParameter("post", postId)
                 .executeUpdate();
     }

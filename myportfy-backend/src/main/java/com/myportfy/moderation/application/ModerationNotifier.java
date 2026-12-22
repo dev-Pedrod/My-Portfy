@@ -9,9 +9,8 @@ import com.myportfy.notification.domain.Notification;
 import com.myportfy.notification.domain.NotificationType;
 import com.myportfy.notification.infrastructure.NotificationRepository;
 import com.myportfy.shared.infrastructure.cache.DistributedCache;
-import org.springframework.stereotype.Component;
-
 import java.time.Instant;
+import org.springframework.stereotype.Component;
 
 /**
  * Efeitos da decisão de moderação: notifica o autor só da
@@ -29,11 +28,12 @@ public class ModerationNotifier {
     private final PostCommentRepository comments;
     private final DistributedCache cache;
 
-    public ModerationNotifier(NotificationRepository notifications,
-                              UserRepository users,
-                              PostRepository posts,
-                              PostCommentRepository comments,
-                              DistributedCache cache) {
+    public ModerationNotifier(
+            NotificationRepository notifications,
+            UserRepository users,
+            PostRepository posts,
+            PostCommentRepository comments,
+            DistributedCache cache) {
         this.notifications = notifications;
         this.users = users;
         this.posts = posts;
@@ -43,30 +43,21 @@ public class ModerationNotifier {
 
     public void notifyAuthor(ModerationCaseDto moderationCase, boolean hidden) {
         Notification notification = new Notification();
-        notification.setRecipient(
-                users.getReferenceById(moderationCase.targetAuthorId()));
-        notification.setActor(
-                users.getReferenceById(moderationCase.targetAuthorId()));
+        notification.setRecipient(users.getReferenceById(moderationCase.targetAuthorId()));
+        notification.setActor(users.getReferenceById(moderationCase.targetAuthorId()));
         notification.setType(NotificationType.MODERATION);
-        if ("POST".equals(moderationCase.targetType())
-                && posts.existsById(moderationCase.targetId())) {
-            notification.setPost(
-                    posts.getReferenceById(moderationCase.targetId()));
+        if ("POST".equals(moderationCase.targetType()) && posts.existsById(moderationCase.targetId())) {
+            notification.setPost(posts.getReferenceById(moderationCase.targetId()));
         }
-        if ("COMMENT".equals(moderationCase.targetType())
-                && comments.existsById(moderationCase.targetId())) {
-            notification.setComment(
-                    comments.getReferenceById(moderationCase.targetId()));
-            comments.findById(moderationCase.targetId()).ifPresent(comment ->
-                    notification.setPost(comment.getPost()));
+        if ("COMMENT".equals(moderationCase.targetType()) && comments.existsById(moderationCase.targetId())) {
+            notification.setComment(comments.getReferenceById(moderationCase.targetId()));
+            comments.findById(moderationCase.targetId()).ifPresent(comment -> notification.setPost(comment.getPost()));
         }
-        notification.setGroupKey("MODERATION:" + moderationCase.id()
-                + ":" + (hidden ? "HIDDEN" : "RESTORED"));
+        notification.setGroupKey("MODERATION:" + moderationCase.id() + ":" + (hidden ? "HIDDEN" : "RESTORED"));
         notification.setCreatedAt(Instant.now());
         notification.setEmailDueAt(Instant.now().plusSeconds(3600));
         notifications.saveAndFlush(notification);
-        cache.evict(NotificationService.unreadKey(
-                moderationCase.targetAuthorId()));
+        cache.evict(NotificationService.unreadKey(moderationCase.targetAuthorId()));
     }
 
     /** Remover: post sai de vez; comentário vira soft-delete. */

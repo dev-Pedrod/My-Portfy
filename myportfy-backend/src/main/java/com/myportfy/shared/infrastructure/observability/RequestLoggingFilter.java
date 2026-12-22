@@ -6,14 +6,13 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerMapping;
-
-import java.io.IOException;
-import java.util.Set;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Uma linha estruturada por request (ver
@@ -27,14 +26,12 @@ import java.util.concurrent.TimeUnit;
  */
 class RequestLoggingFilter extends OncePerRequestFilter {
 
-    private static final Set<String> SKIPPED_PATHS =
-            Set.of("/health", "/actuator/health", "/actuator/info");
+    private static final Set<String> SKIPPED_PATHS = Set.of("/health", "/actuator/health", "/actuator/info");
 
     private final StructuredRequestLogger requestLogger;
     private final ObjectProvider<Tracer> tracer;
 
-    RequestLoggingFilter(StructuredRequestLogger requestLogger,
-                         ObjectProvider<Tracer> tracer) {
+    RequestLoggingFilter(StructuredRequestLogger requestLogger, ObjectProvider<Tracer> tracer) {
         this.requestLogger = requestLogger;
         this.tracer = tracer;
     }
@@ -45,8 +42,8 @@ class RequestLoggingFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
-                                    FilterChain chain) throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
         long startNanos = System.nanoTime();
         Throwable failure = null;
         try {
@@ -62,11 +59,14 @@ class RequestLoggingFilter extends OncePerRequestFilter {
                 status = 500;
             }
             long durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos);
-            Object pattern = request.getAttribute(
-                    HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-            requestLogger.logRequest(request.getMethod(),
+            Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+            requestLogger.logRequest(
+                    request.getMethod(),
                     pattern instanceof String route ? route : null,
-                    status, durationMs, traceId(), spanId());
+                    status,
+                    durationMs,
+                    traceId(),
+                    spanId());
         }
     }
 

@@ -8,6 +8,7 @@ import com.myportfy.moderation.api.ModerationDtos.ReportReceipt;
 import com.myportfy.moderation.api.ModerationDtos.ReportRequest;
 import com.myportfy.moderation.application.ModerationService;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,8 +19,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * Denúncia (autenticado, e-mail confirmado, rate limit) e fila de
@@ -35,8 +34,7 @@ public class ModerationController {
     }
 
     @PostMapping("/reports")
-    public ResponseEntity<ReportReceipt> report(
-            @Valid @RequestBody ReportRequest request) {
+    public ResponseEntity<ReportReceipt> report(@Valid @RequestBody ReportRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .cacheControl(CacheControl.noCache().cachePrivate())
                 .body(moderation.report(request));
@@ -52,17 +50,14 @@ public class ModerationController {
     public ResponseEntity<ModerationCasePage> queue(
             @RequestParam(name = "cursor", required = false) String cursor,
             @RequestParam(name = "size", required = false) Integer size,
-            @RequestParam(name = "hidden", required = false)
-            Boolean hidden) {
+            @RequestParam(name = "hidden", required = false) Boolean hidden) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noCache().cachePrivate())
-                .body(moderation.queue(
-                        cursor, size, Boolean.TRUE.equals(hidden)));
+                .body(moderation.queue(cursor, size, Boolean.TRUE.equals(hidden)));
     }
 
     @GetMapping("/moderation/cases/{id}/log")
-    public ResponseEntity<List<ModerationLogDto>> caseLog(
-            @PathVariable long id) {
+    public ResponseEntity<List<ModerationLogDto>> caseLog(@PathVariable long id) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noCache().cachePrivate())
                 .body(moderation.caseLog(id));
@@ -70,37 +65,25 @@ public class ModerationController {
 
     @PostMapping("/moderation/cases/{id}/dismiss")
     public ResponseEntity<ModerationCaseDto> dismiss(
-            @PathVariable long id,
-            @Valid @RequestBody(required = false)
-            ModerationActionRequest request) {
-        return ResponseEntity.ok(moderation.dismiss(
-                id, request == null ? null : request.reason()));
+            @PathVariable long id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
+        return ResponseEntity.ok(moderation.dismiss(id, request == null ? null : request.reason()));
     }
 
     @PostMapping("/moderation/cases/{id}/hide")
     public ResponseEntity<ModerationCaseDto> hide(
-            @PathVariable long id,
-            @Valid @RequestBody(required = false)
-            ModerationActionRequest request) {
-        return ResponseEntity.ok(moderation.hide(
-                id, request == null ? null : request.reason()));
+            @PathVariable long id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
+        return ResponseEntity.ok(moderation.hide(id, request == null ? null : request.reason()));
     }
 
     @PostMapping("/moderation/cases/{id}/remove")
     public ResponseEntity<ModerationCaseDto> remove(
-            @PathVariable long id,
-            @Valid @RequestBody(required = false)
-            ModerationActionRequest request) {
-        return ResponseEntity.ok(moderation.remove(
-                id, request == null ? null : request.reason()));
+            @PathVariable long id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
+        return ResponseEntity.ok(moderation.remove(id, request == null ? null : request.reason()));
     }
 
     @PostMapping("/moderation/cases/{id}/restore")
     public ResponseEntity<ModerationCaseDto> restore(
-            @PathVariable long id,
-            @Valid @RequestBody(required = false)
-            ModerationActionRequest request) {
-        return ResponseEntity.ok(moderation.restore(
-                id, request == null ? null : request.reason()));
+            @PathVariable long id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
+        return ResponseEntity.ok(moderation.restore(id, request == null ? null : request.reason()));
     }
 }

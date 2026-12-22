@@ -1,17 +1,15 @@
 package com.myportfy.media.application;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
-
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
 
 class EmailBudgetTest {
-    private final Clock clock = Clock.fixed(
-            Instant.parse("2026-12-20T15:00:00Z"), ZoneId.of("America/Sao_Paulo"));
+    private final Clock clock = Clock.fixed(Instant.parse("2026-12-20T15:00:00Z"), ZoneId.of("America/Sao_Paulo"));
 
     @Test
     void digestParaNos80PorCentoEEssencialUsaAReserva() {

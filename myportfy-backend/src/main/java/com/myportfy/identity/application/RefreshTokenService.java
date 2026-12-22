@@ -6,11 +6,6 @@ import com.myportfy.identity.domain.User;
 import com.myportfy.identity.infrastructure.JwtProperties;
 import com.myportfy.identity.infrastructure.RefreshTokenRepository;
 import com.myportfy.shared.domain.SessionExpiredException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -20,6 +15,10 @@ import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Ciclo de vida do refresh token: emissao no login, rotacao a cada uso,
@@ -50,19 +49,21 @@ public class RefreshTokenService {
         this.refreshTtl = Duration.ofMillis(jwt.refreshExpiration());
     }
 
-    public record RotatedSession(User user, UserPrincipal principal, String refreshToken) {
-    }
+    public record RotatedSession(User user, UserPrincipal principal, String refreshToken) {}
 
     /** Principal com roles, montado dentro da transacao da rotacao. */
     private static UserPrincipal principalOf(User user) {
-        return new UserPrincipal(user.getId(), user.getUsername(), null,
-                java.util.Set.copyOf(user.getRoles()), user.getTokenVersion());
+        return new UserPrincipal(
+                user.getId(), user.getUsername(), null, java.util.Set.copyOf(user.getRoles()), user.getTokenVersion());
     }
 
     /** Novo login = nova familia (um dispositivo/sessao revogavel). */
     @Transactional
     public String issue(User user, String userAgent) {
-        return create(user, UUID.randomUUID().toString(), userAgent,
+        return create(
+                user,
+                UUID.randomUUID().toString(),
+                userAgent,
                 LocalDateTime.now().plus(refreshTtl.multipliedBy(3)));
     }
 
@@ -71,12 +72,11 @@ public class RefreshTokenService {
         if (rawToken == null || rawToken.isBlank()) {
             throw new SessionExpiredException();
         }
-        RefreshToken current = repository.findByTokenHashForUpdate(hash(rawToken))
-                .orElseThrow(SessionExpiredException::new);
+        RefreshToken current =
+                repository.findByTokenHashForUpdate(hash(rawToken)).orElseThrow(SessionExpiredException::new);
         LocalDateTime now = LocalDateTime.now();
 
-        if (current.getRevokedAt() != null
-                || current.getUser().getDisabledAt() != null) {
+        if (current.getRevokedAt() != null || current.getUser().getDisabledAt() != null) {
             // Conta desativada nao renova: e aqui, no refresh, que o
             // banco volta a ser consultado sobre quem pode continuar.
             throw new SessionExpiredException();
@@ -84,27 +84,29 @@ public class RefreshTokenService {
         if (current.getReplacedAt() != null) {
             if (current.getReplacedAt().plus(REUSE_LEEWAY).isAfter(now)) {
                 // Outra aba rotacionou primeiro; emite um irmao na familia.
-                return new RotatedSession(current.getUser(), principalOf(current.getUser()),
-                        create(current.getUser(), current.getFamilyId(), userAgent,
-                                current.getFamilyExpiresAt()));
+                return new RotatedSession(
+                        current.getUser(),
+                        principalOf(current.getUser()),
+                        create(current.getUser(), current.getFamilyId(), userAgent, current.getFamilyExpiresAt()));
             }
             // Reuso de token ja substituido: sinal classico de roubo.
             repository.revokeFamily(current.getFamilyId(), now);
-            log.warn("Refresh token reuse detected; family revoked for user {}",
+            log.warn(
+                    "Refresh token reuse detected; family revoked for user {}",
                     current.getUser().getUsername());
             throw new SessionExpiredException();
         }
-        if (current.getExpiresAt().isBefore(now)
-                || current.getFamilyExpiresAt().isBefore(now)) {
+        if (current.getExpiresAt().isBefore(now) || current.getFamilyExpiresAt().isBefore(now)) {
             current.setRevokedAt(now);
             repository.save(current);
             throw new SessionExpiredException();
         }
         current.setReplacedAt(now);
         repository.save(current);
-        return new RotatedSession(current.getUser(), principalOf(current.getUser()),
-                create(current.getUser(), current.getFamilyId(), userAgent,
-                                current.getFamilyExpiresAt()));
+        return new RotatedSession(
+                current.getUser(),
+                principalOf(current.getUser()),
+                create(current.getUser(), current.getFamilyId(), userAgent, current.getFamilyExpiresAt()));
     }
 
     /** Logout: revoga a familia do token apresentado (idempotente). */
@@ -113,7 +115,8 @@ public class RefreshTokenService {
         if (rawToken == null || rawToken.isBlank()) {
             return;
         }
-        repository.findByTokenHashForUpdate(hash(rawToken))
+        repository
+                .findByTokenHashForUpdate(hash(rawToken))
                 .ifPresent(token -> repository.revokeFamily(token.getFamilyId(), LocalDateTime.now()));
     }
 
@@ -133,8 +136,7 @@ public class RefreshTokenService {
         repository.revokeAllForUser(userId, LocalDateTime.now());
     }
 
-    private String create(User user, String familyId, String userAgent,
-                          LocalDateTime familyExpiresAt) {
+    private String create(User user, String familyId, String userAgent, LocalDateTime familyExpiresAt) {
         byte[] bytes = new byte[TOKEN_BYTES];
         random.nextBytes(bytes);
         String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
@@ -143,15 +145,15 @@ public class RefreshTokenService {
         if (expiresAt.isAfter(familyExpiresAt)) {
             expiresAt = familyExpiresAt;
         }
-        repository.save(new RefreshToken(user, familyId, hash(raw),
-                truncate(userAgent), now, expiresAt, familyExpiresAt));
+        repository.save(
+                new RefreshToken(user, familyId, hash(raw), truncate(userAgent), now, expiresAt, familyExpiresAt));
         return raw;
     }
 
     static String hash(String raw) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(raw.getBytes(StandardCharsets.UTF_8)));
+            return HexFormat.of()
+                    .formatHex(MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 indisponivel nesta JVM.", e);
         }

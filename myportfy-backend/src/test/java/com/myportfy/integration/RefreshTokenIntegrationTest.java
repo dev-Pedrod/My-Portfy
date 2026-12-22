@@ -1,20 +1,5 @@
 package com.myportfy.integration;
 
-import com.myportfy.identity.application.JwtUtil;
-import com.myportfy.identity.application.RefreshTokenService;
-import com.myportfy.identity.domain.RefreshToken;
-import com.myportfy.identity.domain.User;
-import com.myportfy.identity.infrastructure.RefreshTokenRepository;
-import jakarta.servlet.http.Cookie;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-
-import java.time.LocalDateTime;
-import java.util.UUID;
-import org.springframework.test.web.servlet.MvcResult;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -22,16 +7,29 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.myportfy.identity.application.JwtUtil;
+import com.myportfy.identity.application.RefreshTokenService;
+import com.myportfy.identity.domain.RefreshToken;
+import com.myportfy.identity.domain.User;
+import com.myportfy.identity.infrastructure.RefreshTokenRepository;
+import jakarta.servlet.http.Cookie;
+import java.time.LocalDateTime;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
+
 class RefreshTokenIntegrationTest extends IntegrationTestSupport {
 
     @Autowired
     private RefreshTokenRepository refreshTokenRepository;
+
     @Autowired
     private RefreshTokenService refreshTokenService;
 
     private MvcResult refresh(Cookie refreshCookie) throws Exception {
-        var request = post("/auth/refresh-token")
-                .header("X-Requested-With", "XMLHttpRequest");
+        var request = post("/auth/refresh-token").header("X-Requested-With", "XMLHttpRequest");
         if (refreshCookie != null) {
             request.cookie(refreshCookie);
         }
@@ -46,11 +44,9 @@ class RefreshTokenIntegrationTest extends IntegrationTestSupport {
         assertThat(login.refreshCookie().isHttpOnly()).isTrue();
         assertThat(login.refreshCookie().getPath()).isEqualTo("/auth");
         // Banco guarda so o hash, nunca o valor do cookie.
-        assertThat(refreshTokenRepository.findAll())
-                .singleElement()
-                .satisfies(token -> assertThat(token.getTokenHash())
-                        .isNotEqualTo(login.refreshCookie().getValue())
-                        .hasSize(64));
+        assertThat(refreshTokenRepository.findAll()).singleElement().satisfies(token -> assertThat(token.getTokenHash())
+                .isNotEqualTo(login.refreshCookie().getValue())
+                .hasSize(64));
     }
 
     @Test
@@ -69,8 +65,7 @@ class RefreshTokenIntegrationTest extends IntegrationTestSupport {
     @Test
     void reusoDeRefreshAntigoRevogaFamiliaInteira() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
-        Cookie rotated = refresh(login.refreshCookie()).getResponse()
-                .getCookie(JwtUtil.REFRESH_COOKIE_NAME);
+        Cookie rotated = refresh(login.refreshCookie()).getResponse().getCookie(JwtUtil.REFRESH_COOKIE_NAME);
 
         // Passada a tolerancia de corrida entre abas, reusar o antigo e roubo.
         refreshTokenRepository.findAll().forEach(token -> {
@@ -101,8 +96,7 @@ class RefreshTokenIntegrationTest extends IntegrationTestSupport {
     void logoutRevogaRefresh() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
 
-        mockMvc.perform(post("/auth/logout").cookie(login.refreshCookie()))
-                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/auth/logout").cookie(login.refreshCookie())).andExpect(status().isNoContent());
 
         assertThat(refresh(login.refreshCookie()).getResponse().getStatus()).isEqualTo(401);
     }
@@ -111,12 +105,15 @@ class RefreshTokenIntegrationTest extends IntegrationTestSupport {
     void trocaDeSenhaRevogaTodasAsSessoes() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
 
-        mockMvc.perform(put("/users/me/password").cookie(login.cookie())
+        mockMvc.perform(put("/users/me/password")
+                        .cookie(login.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                        .content(
+                                """
                                 {"currentPassword": "%s", "newPassword": "NovaSenha123",
                                  "confirmPassword": "NovaSenha123"}
-                                """.formatted(PASSWORD)))
+                                """
+                                        .formatted(PASSWORD)))
                 .andExpect(status().isNoContent());
 
         assertThat(refresh(login.refreshCookie()).getResponse().getStatus()).isEqualTo(401);
@@ -127,8 +124,7 @@ class RefreshTokenIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/users/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("SESSION_EXPIRED"))
-                .andExpect(jsonPath("$.message").value(
-                        org.hamcrest.Matchers.containsString("sessão expirou")));
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("sessão expirou")));
     }
 
     @Test
@@ -159,10 +155,16 @@ class RefreshTokenIntegrationTest extends IntegrationTestSupport {
         assertThat(refreshTokenRepository.findById(revokedOld.getId())).isEmpty();
     }
 
-    private RefreshToken token(User user, LocalDateTime createdAt,
-                               LocalDateTime expiresAt, LocalDateTime familyExpiresAt) {
-        return new RefreshToken(user, UUID.randomUUID().toString(),
-                RefreshTokenService.class.getSimpleName() + UUID.randomUUID().toString().replace("-", ""),
-                "test", createdAt, expiresAt, familyExpiresAt);
+    private RefreshToken token(
+            User user, LocalDateTime createdAt, LocalDateTime expiresAt, LocalDateTime familyExpiresAt) {
+        return new RefreshToken(
+                user,
+                UUID.randomUUID().toString(),
+                RefreshTokenService.class.getSimpleName()
+                        + UUID.randomUUID().toString().replace("-", ""),
+                "test",
+                createdAt,
+                expiresAt,
+                familyExpiresAt);
     }
 }

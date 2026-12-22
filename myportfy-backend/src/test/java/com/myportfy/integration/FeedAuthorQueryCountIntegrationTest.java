@@ -1,22 +1,21 @@
 package com.myportfy.integration;
 
-import com.myportfy.content.domain.Post;
-import com.myportfy.content.infrastructure.PostRepository;
-import com.myportfy.identity.domain.Gender;
-import com.myportfy.identity.domain.User;
-import org.hibernate.SessionFactory;
-import org.hibernate.stat.Statistics;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.myportfy.content.domain.Post;
+import com.myportfy.content.infrastructure.PostRepository;
+import com.myportfy.identity.domain.Gender;
+import com.myportfy.identity.domain.User;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * Regressão do N+1 de autor no feed: uma página de 20 posts de 20 autores
@@ -59,12 +58,17 @@ class FeedAuthorQueryCountIntegrationTest extends IntegrationTestSupport {
         postRepository.saveAllAndFlush(posts);
         entityManager.clear();
 
-        Statistics statistics = entityManager.getEntityManagerFactory()
-                .unwrap(SessionFactory.class).getStatistics();
+        Statistics statistics = entityManager
+                .getEntityManagerFactory()
+                .unwrap(SessionFactory.class)
+                .getStatistics();
         statistics.setStatisticsEnabled(true);
         statistics.clear();
         try {
-            mockMvc.perform(get("/posts").param("size", "20").param("sort", "createdAt,desc").cookie(viewer.cookie()))
+            mockMvc.perform(get("/posts")
+                            .param("size", "20")
+                            .param("sort", "createdAt,desc")
+                            .cookie(viewer.cookie()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.content.length()").value(20))
                     .andExpect(jsonPath("$.content[0].author.username").value("feedauthor19"))

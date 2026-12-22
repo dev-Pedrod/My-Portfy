@@ -1,19 +1,18 @@
 package com.myportfy.content.api;
 
+import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
+
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.myportfy.shared.api.DtoDomain;
-import com.myportfy.content.api.CategoryDto;
 import com.myportfy.identity.api.UserGetDto;
+import com.myportfy.shared.api.DtoDomain;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
-
-@Getter @Setter
+@Getter
+@Setter
 @NoArgsConstructor
 @JsonInclude(NON_NULL)
 public class PostGetDto extends DtoDomain {
@@ -25,6 +24,7 @@ public class PostGetDto extends DtoDomain {
     private int reactionCount;
     /** Tipos de reação presentes (ícones ao lado do contador). */
     private List<String> reactionTypes = new ArrayList<>();
+
     private boolean reactedByMe;
     private String myReactionType;
     private int commentCount;

@@ -27,15 +27,18 @@ public class UserRegisteredEmailListener {
             emailService.sendAccountConfirmation(event.getUser());
             boolean canDeliver = emailService.canDeliverToAnyRecipient();
             if (!canDeliver) {
-                log.warn("Confirmation email for {} may not be delivered: "
+                log.warn(
+                        "Confirmation email for {} may not be delivered: "
                                 + "provider cannot deliver to any recipient "
                                 + "(test sender or not configured)",
                         event.getUser().getUsername());
             }
             event.markConfirmationEmailSent(canDeliver);
         } catch (Exception e) {
-            log.error("Failed to send confirmation email to {} (user already saved)",
-                    event.getUser().getEmail(), e);
+            log.error(
+                    "Failed to send confirmation email to {} (user already saved)",
+                    event.getUser().getEmail(),
+                    e);
             event.markConfirmationEmailSent(false);
         }
     }

@@ -1,25 +1,23 @@
 package com.myportfy.shared.infrastructure.cache;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.Test;
-import org.springframework.data.redis.core.Cursor;
-import org.springframework.data.redis.core.ScanOptions;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
-
-import java.time.Duration;
-import java.util.concurrent.atomic.AtomicInteger;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Duration;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Test;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 
 class DistributedCacheTest {
 
@@ -27,13 +25,14 @@ class DistributedCacheTest {
 
     @Test
     void desativado_sem_redis_url_sempre_carrega_do_fornecedor() {
-        DistributedCache cache = new DistributedCache(new CacheProperties(null), mapper,
+        DistributedCache cache = new DistributedCache(
+                new CacheProperties(null),
+                mapper,
                 new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
                 io.micrometer.tracing.Tracer.NOOP);
         AtomicInteger loads = new AtomicInteger();
 
-        String value = cache.getOrLoad("k", Duration.ofMinutes(1), String.class,
-                () -> "v" + loads.incrementAndGet());
+        String value = cache.getOrLoad("k", Duration.ofMinutes(1), String.class, () -> "v" + loads.incrementAndGet());
 
         assertEquals("v1", value);
         assertEquals(false, cache.enabled());
@@ -50,10 +49,12 @@ class DistributedCacheTest {
         DistributedCache cache = new DistributedCache(redis, mapper);
         AtomicInteger loads = new AtomicInteger();
 
-        assertEquals("cached", cache.getOrLoad("hit", Duration.ofMinutes(1), String.class,
-                () -> "loaded" + loads.incrementAndGet()));
-        assertEquals("loaded1", cache.getOrLoad("miss", Duration.ofMinutes(1), String.class,
-                () -> "loaded" + loads.incrementAndGet()));
+        assertEquals(
+                "cached",
+                cache.getOrLoad("hit", Duration.ofMinutes(1), String.class, () -> "loaded" + loads.incrementAndGet()));
+        assertEquals(
+                "loaded1",
+                cache.getOrLoad("miss", Duration.ofMinutes(1), String.class, () -> "loaded" + loads.incrementAndGet()));
 
         assertEquals(1, cache.hits());
         assertEquals(1, cache.misses());
@@ -70,8 +71,7 @@ class DistributedCacheTest {
         when(ops.get(anyString())).thenThrow(new RuntimeException("connection refused"));
         DistributedCache cache = new DistributedCache(redis, mapper);
 
-        assertEquals("loaded", cache.getOrLoad("k", Duration.ofMinutes(1), String.class,
-                () -> "loaded"));
+        assertEquals("loaded", cache.getOrLoad("k", Duration.ofMinutes(1), String.class, () -> "loaded"));
         assertEquals(1, cache.errors());
     }
 
@@ -93,7 +93,8 @@ class DistributedCacheTest {
         verify(redis, never()).keys(anyString());
         var captor = org.mockito.ArgumentCaptor.forClass(java.util.Collection.class);
         verify(redis, times(3)).delete(captor.capture());
-        assertEquals(java.util.List.of(100, 100, 50),
+        assertEquals(
+                java.util.List.of(100, 100, 50),
                 captor.getAllValues().stream().map(java.util.Collection::size).toList());
         verify(cursor).close();
     }
@@ -102,8 +103,7 @@ class DistributedCacheTest {
     void invalidacao_dentro_de_transacao_so_apos_commit() {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
         DistributedCache cache = new DistributedCache(redis, mapper);
-        org.springframework.transaction.support
-                .TransactionSynchronizationManager.initSynchronization();
+        org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
         try {
             cache.evict("content:feed:public:0");
             cache.evictByPrefix("content:feed:public:");
@@ -111,17 +111,13 @@ class DistributedCacheTest {
             // não repovoa com dado pré-commit e rollback não invalida.
             verify(redis, never()).delete(anyString());
             verify(redis, never()).scan(any(ScanOptions.class));
-            var syncs = org.springframework.transaction.support
-                    .TransactionSynchronizationManager
-                    .getSynchronizations();
+            var syncs = org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations();
             assertEquals(2, syncs.size());
-            syncs.forEach(org.springframework.transaction.support
-                    .TransactionSynchronization::afterCommit);
+            syncs.forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
             verify(redis).delete("content:feed:public:0");
             verify(redis).scan(any(ScanOptions.class));
         } finally {
-            org.springframework.transaction.support
-                    .TransactionSynchronizationManager.clearSynchronization();
+            org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
         }
     }
 }

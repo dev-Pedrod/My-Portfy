@@ -1,8 +1,10 @@
 package com.myportfy.media.infrastructure.storage;
 
-import com.myportfy.shared.domain.FileException;
-import lombok.extern.slf4j.Slf4j;
 import com.myportfy.media.infrastructure.S3Properties;
+import com.myportfy.shared.domain.FileException;
+import java.io.InputStream;
+import java.net.URI;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.awscore.exception.AwsServiceException;
 import software.amazon.awssdk.core.exception.SdkClientException;
@@ -11,9 +13,6 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetUrlRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-
-import java.io.InputStream;
-import java.net.URI;
 
 /**
  * Provedor S3 de imagens (fallback do Cloudinary). URLs públicas vêm do
@@ -59,24 +58,29 @@ public class S3ImageStorageProvider implements ImageStorageProvider {
             // processadas em memória, então ler os bytes é o caminho simples.
             byte[] bytes = ImageBytes.readValidated(is);
             log.info("Upload started for file: {}", fileName);
-            s3Client.putObject(PutObjectRequest.builder()
+            s3Client.putObject(
+                    PutObjectRequest.builder()
                             .bucket(bucketName)
                             .key(fileName)
                             .contentType(contentType)
                             .build(),
                     RequestBody.fromBytes(bytes));
             log.info("Upload completed for object: {}", fileName);
-            return s3Client.utilities().getUrl(GetUrlRequest.builder()
-                    .bucket(bucketName)
-                    .key(fileName)
-                    .build()).toURI();
+            return s3Client.utilities()
+                    .getUrl(GetUrlRequest.builder()
+                            .bucket(bucketName)
+                            .key(fileName)
+                            .build())
+                    .toURI();
         } catch (FileException e) {
             throw e;
         } catch (AwsServiceException | SdkClientException e) {
             log.error("Erro no upload para o S3: {}", fileName, e);
             String detail = e.getMessage() == null ? "" : e.getMessage().toLowerCase();
-            if (detail.contains("credential") || detail.contains("access key")
-                    || detail.contains("no such bucket") || detail.contains("nosuchbucket")) {
+            if (detail.contains("credential")
+                    || detail.contains("access key")
+                    || detail.contains("no such bucket")
+                    || detail.contains("nosuchbucket")) {
                 throw new FileException(
                         "Upload de imagens não está configurado no servidor (credenciais ou bucket do S3).",
                         FileException.IMAGE_STORAGE_NOT_CONFIGURED);
@@ -115,10 +119,8 @@ public class S3ImageStorageProvider implements ImageStorageProvider {
             }
             String key = extractKey(urlOrKey);
             log.info("Deleting image: {}", key);
-            s3Client.deleteObject(DeleteObjectRequest.builder()
-                    .bucket(bucketName)
-                    .key(key)
-                    .build());
+            s3Client.deleteObject(
+                    DeleteObjectRequest.builder().bucket(bucketName).key(key).build());
         } catch (Exception e) {
             log.warn("Falha ao remover imagem do S3 ({}): {}", urlOrKey, e.getMessage());
         }

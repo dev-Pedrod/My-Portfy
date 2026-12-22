@@ -17,8 +17,8 @@ import java.util.Map;
  * @param params variáveis do template do provedor (sem segredos);
  *                vazio quando não há template.
  */
-public record EmailMessage(String replyTo, String to, String subject, String html,
-                           Long templateId, Map<String, Object> params) {
+public record EmailMessage(
+        String replyTo, String to, String subject, String html, Long templateId, Map<String, Object> params) {
 
     public EmailMessage(String replyTo, String to, String subject, String html) {
         this(replyTo, to, subject, html, null, Map.of());

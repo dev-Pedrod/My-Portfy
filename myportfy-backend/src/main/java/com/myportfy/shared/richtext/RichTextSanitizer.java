@@ -19,21 +19,16 @@ public final class RichTextSanitizer {
 
     public static final String PREFIX = "rich:v1:";
 
-    private static final Set<String> ALLOWED = Set.of(
-            "p", "br", "strong", "em", "u", "s", "h3", "h4",
-            "ul", "ol", "li", "blockquote", "a");
-    private static final Map<String, String> ALIASES = Map.of(
-            "b", "strong", "i", "em", "div", "p",
-            "h1", "h3", "h2", "h3", "h5", "h4", "h6", "h4");
-    private static final Set<String> DROP_WITH_CONTENT = Set.of(
-            "script", "style", "iframe", "object", "embed", "form");
-    private static final Pattern TAG = Pattern.compile(
-            "<\\s*(/?)\\s*([a-zA-Z][a-zA-Z0-9]*)((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>");
-    private static final Pattern HREF = Pattern.compile(
-            "(?i)href\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))");
+    private static final Set<String> ALLOWED =
+            Set.of("p", "br", "strong", "em", "u", "s", "h3", "h4", "ul", "ol", "li", "blockquote", "a");
+    private static final Map<String, String> ALIASES =
+            Map.of("b", "strong", "i", "em", "div", "p", "h1", "h3", "h2", "h3", "h5", "h4", "h6", "h4");
+    private static final Set<String> DROP_WITH_CONTENT = Set.of("script", "style", "iframe", "object", "embed", "form");
+    private static final Pattern TAG =
+            Pattern.compile("<\\s*(/?)\\s*([a-zA-Z][a-zA-Z0-9]*)((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>");
+    private static final Pattern HREF = Pattern.compile("(?i)href\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))");
 
-    private RichTextSanitizer() {
-    }
+    private RichTextSanitizer() {}
 
     public static boolean isRich(String value) {
         return value != null && value.startsWith(PREFIX);
@@ -92,7 +87,8 @@ public final class RichTextSanitizer {
                 if (href == null) {
                     continue;
                 }
-                out.append("<a href=\"").append(escapeAttribute(href))
+                out.append("<a href=\"")
+                        .append(escapeAttribute(href))
                         .append("\" target=\"_blank\" rel=\"noopener noreferrer nofollow\">");
                 open.push(tag);
             } else if (tag.equals("br")) {
@@ -139,12 +135,14 @@ public final class RichTextSanitizer {
         if (!matcher.find()) {
             return null;
         }
-        String href = matcher.group(1) != null ? matcher.group(1)
+        String href = matcher.group(1) != null
+                ? matcher.group(1)
                 : matcher.group(2) != null ? matcher.group(2) : matcher.group(3);
         href = unescape(href.trim());
         String lower = href.toLowerCase(Locale.ROOT);
         if ((lower.startsWith("http://") || lower.startsWith("https://"))
-                && !href.contains(" ") && !href.contains("\"")) {
+                && !href.contains(" ")
+                && !href.contains("\"")) {
             return href;
         }
         if (lower.startsWith("mailto:") && href.contains("@")) {
@@ -154,10 +152,7 @@ public final class RichTextSanitizer {
     }
 
     private static String escapeText(String text) {
-        return unescape(text)
-                .replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;");
+        return unescape(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     private static String escapeAttribute(String value) {

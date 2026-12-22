@@ -1,16 +1,13 @@
 package com.myportfy.identity.api;
-import com.myportfy.identity.api.CurrentUserProvider;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 import com.myportfy.identity.domain.Role;
-import com.myportfy.identity.api.UserPrincipal;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-
-import java.util.Set;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 class CurrentUserProviderTest {
 
@@ -31,8 +28,9 @@ class CurrentUserProviderTest {
     @Test
     void resolvePrincipalLogado() {
         UserPrincipal principal = new UserPrincipal(7L, "maria", "x", Set.of(Role.USER));
-        SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+        SecurityContextHolder.getContext()
+                .setAuthentication(
+                        new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
 
         assertThat(provider.principal()).isSameAs(principal);
         assertThat(provider.id()).isEqualTo(7L);

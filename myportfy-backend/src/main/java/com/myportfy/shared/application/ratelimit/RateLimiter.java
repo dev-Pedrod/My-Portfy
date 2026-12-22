@@ -4,9 +4,8 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
-import org.springframework.stereotype.Component;
-
 import java.time.Duration;
+import org.springframework.stereotype.Component;
 
 /**
  * Rate limit em memória (Bucket4j + Caffeine): token bucket por chave,
@@ -26,8 +25,7 @@ import java.time.Duration;
 public class RateLimiter {
 
     /** Resultado de uma tentativa; {@code retryAfterSeconds} só quando negada. */
-    public record Decision(boolean allowed, long retryAfterSeconds) {
-    }
+    public record Decision(boolean allowed, long retryAfterSeconds) {}
 
     private final Cache<String, Bucket> buckets;
 
@@ -43,16 +41,13 @@ public class RateLimiter {
     /** Consome uma unidade da chave; negado devolve o Retry-After em segundos. */
     public Decision tryAcquire(String key, int limit, Duration window) {
         Bucket bucket = buckets.get(key, k -> Bucket.builder()
-                .addLimit(limitConfig -> limitConfig
-                        .capacity(limit)
-                        .refillGreedy(limit, window))
+                .addLimit(limitConfig -> limitConfig.capacity(limit).refillGreedy(limit, window))
                 .build());
         ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
         if (probe.isConsumed()) {
             return new Decision(true, 0);
         }
-        long retryAfter = Math.max(1,
-                (probe.getNanosToWaitForRefill() + 999_999_999L) / 1_000_000_000L);
+        long retryAfter = Math.max(1, (probe.getNanosToWaitForRefill() + 999_999_999L) / 1_000_000_000L);
         return new Decision(false, retryAfter);
     }
 

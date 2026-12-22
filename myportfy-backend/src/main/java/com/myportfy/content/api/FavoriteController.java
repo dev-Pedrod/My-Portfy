@@ -37,8 +37,7 @@ public class FavoriteController {
 
     @GetMapping("/posts/favorites")
     public ResponseEntity<FavoritePage> favorites(
-            @RequestParam(required = false) String cursor,
-            @RequestParam(required = false) Integer size) {
+            @RequestParam(required = false) String cursor, @RequestParam(required = false) Integer size) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noCache().cachePrivate())
                 .body(favorites.favorites(cursor, size));

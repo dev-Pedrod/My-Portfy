@@ -1,56 +1,50 @@
 package com.myportfy.content.application;
-import com.myportfy.media.domain.Email;
 
+import static com.myportfy.identity.domain.Role.ADMIN;
+import static java.time.LocalDateTime.now;
+
+import com.myportfy.content.api.CachedFeedPage;
+import com.myportfy.content.api.FeedPage;
+import com.myportfy.content.api.PostGetDto;
 import com.myportfy.content.api.PostMapper;
-
-import com.myportfy.identity.api.CurrentUserProvider;
-
 import com.myportfy.content.domain.Category;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.domain.PostCreatedEvent;
-import com.myportfy.identity.domain.User;
-import com.myportfy.identity.api.UserPrincipal;
-import com.myportfy.content.api.PostGetDto;
-import com.myportfy.content.api.CachedFeedPage;
-import com.myportfy.content.api.FeedPage;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
-import com.myportfy.shared.infrastructure.cache.DistributedCache;
-import java.time.Duration;
-import com.myportfy.engagement.domain.ReactionType;
-import com.myportfy.engagement.infrastructure.PostReactionRepository;
 import com.myportfy.content.infrastructure.PostRepository;
-import com.myportfy.content.application.CategoryService;
+import com.myportfy.engagement.domain.UserMentionedEvent;
+import com.myportfy.engagement.infrastructure.PostReactionRepository;
+import com.myportfy.identity.api.CurrentUserProvider;
+import com.myportfy.identity.api.UserPrincipal;
+import com.myportfy.identity.application.MentionResolver;
+import com.myportfy.identity.application.UserService;
+import com.myportfy.identity.domain.User;
 import com.myportfy.media.application.ImageCleanupService;
 import com.myportfy.media.application.ImageStorageService;
-import com.myportfy.identity.application.UserService;
-import com.myportfy.shared.domain.AuthorizationException;
-import com.myportfy.shared.domain.InteractionException;
-import com.myportfy.shared.richtext.RichTextSanitizer;
-import com.myportfy.shared.mentions.TextTags;
-import com.myportfy.shared.application.ContentQuotaProperties;
-import com.myportfy.shared.domain.ContentQuotaExceededException;
-import com.myportfy.identity.application.MentionResolver;
-import com.myportfy.engagement.domain.UserMentionedEvent;
-import org.springframework.context.ApplicationEventPublisher;
-import com.myportfy.shared.domain.EmailNotConfirmedException;
-import com.myportfy.shared.domain.ObjectNotFoundException;
-import com.myportfy.shared.application.FillNullProperty;
 import com.myportfy.media.application.ImageUtils;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import com.myportfy.shared.application.ContentQuotaProperties;
+import com.myportfy.shared.application.FillNullProperty;
+import com.myportfy.shared.domain.AuthorizationException;
+import com.myportfy.shared.domain.ContentQuotaExceededException;
+import com.myportfy.shared.domain.EmailNotConfirmedException;
+import com.myportfy.shared.domain.InteractionException;
+import com.myportfy.shared.domain.ObjectNotFoundException;
+import com.myportfy.shared.infrastructure.cache.DistributedCache;
+import com.myportfy.shared.mentions.TextTags;
+import com.myportfy.shared.richtext.RichTextSanitizer;
 import java.awt.image.BufferedImage;
 import java.net.URI;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-
-import static com.myportfy.identity.domain.Role.ADMIN;
-import static java.time.LocalDateTime.now;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Slf4j
@@ -59,9 +53,12 @@ public class PostService {
     static final int MAX_CATEGORIES = 10;
 
     private final String POST_NOT_FOUND_MESSAGE = "Nenhuma postagem encontrada...";
-    private final String CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você precisa confirmar seu e-mail para fazer postagens.";
-    private final String DELETE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você não pode deletar a postagem de outras pessoas...";
-    private final String UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE = "Você não pode alterar a postagem de outras pessoas...";
+    private final String CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE =
+            "Você precisa confirmar seu e-mail para fazer postagens.";
+    private final String DELETE_AUTHORIZARTION_EXCEPTION_MESSAGE =
+            "Você não pode deletar a postagem de outras pessoas...";
+    private final String UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE =
+            "Você não pode alterar a postagem de outras pessoas...";
 
     private final PostRepository postRepository;
     private final PostReactionRepository postReactionRepository;
@@ -78,7 +75,20 @@ public class PostService {
     private final ApplicationEventPublisher events;
     private final com.myportfy.identity.application.UserActivityService activities;
 
-    public PostService(PostRepository postRepository, PostReactionRepository postReactionRepository, UserService userService, CategoryService categoryService, ImageStorageService imageStorageService, ImageCleanupService imageCleanup, CurrentUserProvider currentUser, DistributedCache cache, FeedQueryRepository feedQuery, MentionResolver mentions, ApplicationEventPublisher events, ContentQuotaProperties quotas, com.myportfy.identity.application.UserActivityService activities) {
+    public PostService(
+            PostRepository postRepository,
+            PostReactionRepository postReactionRepository,
+            UserService userService,
+            CategoryService categoryService,
+            ImageStorageService imageStorageService,
+            ImageCleanupService imageCleanup,
+            CurrentUserProvider currentUser,
+            DistributedCache cache,
+            FeedQueryRepository feedQuery,
+            MentionResolver mentions,
+            ApplicationEventPublisher events,
+            ContentQuotaProperties quotas,
+            com.myportfy.identity.application.UserActivityService activities) {
         this.mentions = mentions;
         this.quotas = quotas;
         this.events = events;
@@ -105,16 +115,14 @@ public class PostService {
      * (1 query, mesmo orcamento).
      */
     @Transactional(readOnly = true)
-    public FeedPage feed(String cursorRaw, Integer sizeRaw, String search,
-                         Long categoryId, String categoryName) {
+    public FeedPage feed(String cursorRaw, Integer sizeRaw, String search, Long categoryId, String categoryName) {
         return feed(cursorRaw, sizeRaw, search, categoryId, categoryName, null);
     }
 
     @Transactional(readOnly = true)
-    public FeedPage feed(String cursorRaw, Integer sizeRaw, String search,
-                         Long categoryId, String categoryName, String scope) {
-        return feed(cursorRaw, sizeRaw, search, categoryId, categoryName,
-                scope, null);
+    public FeedPage feed(
+            String cursorRaw, Integer sizeRaw, String search, Long categoryId, String categoryName, String scope) {
+        return feed(cursorRaw, sizeRaw, search, categoryId, categoryName, scope, null);
     }
 
     /**
@@ -128,9 +136,14 @@ public class PostService {
      * para o anônimo como o feed atual).
      */
     @Transactional(readOnly = true)
-    public FeedPage feed(String cursorRaw, Integer sizeRaw, String search,
-                         Long categoryId, String categoryName, String scope,
-                         String sort) {
+    public FeedPage feed(
+            String cursorRaw,
+            Integer sizeRaw,
+            String search,
+            Long categoryId,
+            String categoryName,
+            String scope,
+            String sort) {
         boolean following = parseScope(scope);
         boolean relevant = parseSort(sort);
         int size = sizeRaw == null ? 20 : Math.max(1, Math.min(sizeRaw, 50));
@@ -145,33 +158,30 @@ public class PostService {
         }
         if (following || hasCursor || currentUser.id() != null) {
             return relevant
-                    ? loadRelevantFeed(cursorRaw, size, term, categoryId,
-                            category, following)
-                    : loadFeed(FeedCursor.decode(cursorRaw), size, term,
-                            categoryId, category, !hasCursor, following);
+                    ? loadRelevantFeed(cursorRaw, size, term, categoryId, category, following)
+                    : loadFeed(FeedCursor.decode(cursorRaw), size, term, categoryId, category, !hasCursor, following);
         }
-        String key = "content:feed:public:" + (relevant ? "relevant:" : "")
-                + size + ":" + term + ":" + categoryId + ":" + category;
-        java.util.Optional<CachedFeedPage> cached =
-                cache.get(key, CachedFeedPage.class);
+        String key = "content:feed:public:" + (relevant ? "relevant:" : "") + size + ":" + term + ":" + categoryId + ":"
+                + category;
+        java.util.Optional<CachedFeedPage> cached = cache.get(key, CachedFeedPage.class);
         if (cached.isPresent()) {
-            return FeedPage.of(cached.get().content(),
-                    cached.get().nextCursor(), size, true);
+            return FeedPage.of(cached.get().content(), cached.get().nextCursor(), size, true);
         }
         FeedPage page = relevant
-                ? loadRelevantFeed(null, size, term, categoryId, category,
-                        false)
-                : loadFeed(null, size, term, categoryId, category, true,
-                        false);
+                ? loadRelevantFeed(null, size, term, categoryId, category, false)
+                : loadFeed(null, size, term, categoryId, category, true, false);
         // So o anonimo chega aqui: a copia em cache nao tem dado pessoal.
-        cache.put(key, new CachedFeedPage(
-                page.content().stream().map(PostService::stripped).toList(),
-                page.nextCursor()), Duration.ofSeconds(60));
+        cache.put(
+                key,
+                new CachedFeedPage(
+                        page.content().stream().map(PostService::stripped).toList(), page.nextCursor()),
+                Duration.ofSeconds(60));
         return page;
     }
 
     private static boolean parseSort(String sort) {
-        if (sort == null || sort.isBlank()
+        if (sort == null
+                || sort.isBlank()
                 || sort.equalsIgnoreCase("recent")
                 // Legado do Pageable do Spring que clientes antigos
                 // ainda mandam: equivale a mais recentes.
@@ -182,35 +192,32 @@ public class PostService {
         if (sort.equalsIgnoreCase("relevant")) {
             return true;
         }
-        throw InteractionException.unprocessable(
-                "INVALID_FEED_SORT", "Ordenação do feed inválida.");
+        throw InteractionException.unprocessable("INVALID_FEED_SORT", "Ordenação do feed inválida.");
     }
 
-    private FeedPage loadRelevantFeed(String cursorRaw, int size, String term,
-                                      Long categoryId, String category,
-                                      boolean followingOnly) {
-        log.info("Fetching relevant posts (search={}, categoryId={}, category={})",
-                term, categoryId, category);
+    private FeedPage loadRelevantFeed(
+            String cursorRaw, int size, String term, Long categoryId, String category, boolean followingOnly) {
+        log.info("Fetching relevant posts (search={}, categoryId={}, category={})", term, categoryId, category);
         RelevantCursor cursor = RelevantCursor.decode(cursorRaw);
-        java.time.LocalDateTime asOf = cursor == null
-                ? java.time.LocalDateTime.now(java.time.ZoneOffset.UTC)
-                : cursor.asOf();
+        java.time.LocalDateTime asOf =
+                cursor == null ? java.time.LocalDateTime.now(java.time.ZoneOffset.UTC) : cursor.asOf();
         Long me = currentUser.id();
         var rows = feedQuery.feedRelevant(
-                me == null ? -1L : me, asOf,
+                me == null ? -1L : me,
+                asOf,
                 cursor == null ? Double.MAX_VALUE : cursor.score(),
                 cursor == null ? Long.MAX_VALUE : cursor.id(),
                 size + 1,
                 term == null ? null : "%" + term + "%",
-                categoryId, category, followingOnly);
+                categoryId,
+                category,
+                followingOnly);
         boolean hasNext = rows.size() > size;
         var page = hasNext ? rows.subList(0, size) : rows;
         List<PostGetDto> content = page.stream()
                 .map(com.myportfy.content.infrastructure.FeedQueryRepository.ScoredPost::post)
                 .toList();
-        String nextCursor = hasNext && !page.isEmpty()
-                ? RelevantCursor.encode(asOf, page.get(page.size() - 1))
-                : null;
+        String nextCursor = hasNext && !page.isEmpty() ? RelevantCursor.encode(asOf, page.get(page.size() - 1)) : null;
         return FeedPage.of(content, nextCursor, size, cursor == null);
     }
 
@@ -221,15 +228,18 @@ public class PostService {
         if (scope.equalsIgnoreCase("following")) {
             return true;
         }
-        throw InteractionException.unprocessable(
-                "INVALID_FEED_SCOPE", "Escopo de feed inválido.");
+        throw InteractionException.unprocessable("INVALID_FEED_SCOPE", "Escopo de feed inválido.");
     }
 
-    private FeedPage loadFeed(FeedCursor cursor, int size, String term,
-                              Long categoryId, String category, boolean first,
-                              boolean followingOnly) {
-        log.info("Fetching posts (search={}, categoryId={}, category={})",
-                term, categoryId, category);
+    private FeedPage loadFeed(
+            FeedCursor cursor,
+            int size,
+            String term,
+            Long categoryId,
+            String category,
+            boolean first,
+            boolean followingOnly) {
+        log.info("Fetching posts (search={}, categoryId={}, category={})", term, categoryId, category);
         Long me = currentUser.id();
         List<PostGetDto> rows = feedQuery.feed(
                 me == null ? -1L : me,
@@ -237,12 +247,12 @@ public class PostService {
                 cursor == null ? Long.MAX_VALUE : cursor.id(),
                 size + 1,
                 term == null ? null : "%" + term + "%",
-                categoryId, category, followingOnly);
+                categoryId,
+                category,
+                followingOnly);
         boolean hasNext = rows.size() > size;
-        List<PostGetDto> content = hasNext
-                ? new ArrayList<>(rows.subList(0, size)) : rows;
-        String nextCursor = hasNext && !content.isEmpty()
-                ? FeedCursor.encode(content.get(content.size() - 1)) : null;
+        List<PostGetDto> content = hasNext ? new ArrayList<>(rows.subList(0, size)) : rows;
+        String nextCursor = hasNext && !content.isEmpty() ? FeedCursor.encode(content.get(content.size() - 1)) : null;
         return FeedPage.of(content, nextCursor, size, first);
     }
 
@@ -270,16 +280,15 @@ public class PostService {
         copy.setContent(dto.getContent());
         copy.setImageURL(dto.getImageURL());
         if (dto.getAuthor() != null) {
-            com.myportfy.identity.api.UserGetDto author =
-                    new com.myportfy.identity.api.UserGetDto(
-                            dto.getAuthor().getId(),
-                            dto.getAuthor().getCreatedAt(),
-                            dto.getAuthor().getUpdatedAt(),
-                            dto.getAuthor().getDisabledAt(),
-                            dto.getAuthor().getUsername(),
-                            dto.getAuthor().getFullName(),
-                            dto.getAuthor().getProfilePictureURL(),
-                            dto.getAuthor().getGender());
+            com.myportfy.identity.api.UserGetDto author = new com.myportfy.identity.api.UserGetDto(
+                    dto.getAuthor().getId(),
+                    dto.getAuthor().getCreatedAt(),
+                    dto.getAuthor().getUpdatedAt(),
+                    dto.getAuthor().getDisabledAt(),
+                    dto.getAuthor().getUsername(),
+                    dto.getAuthor().getFullName(),
+                    dto.getAuthor().getProfilePictureURL(),
+                    dto.getAuthor().getGender());
             author.setFollowedByMe(dto.getAuthor().isFollowedByMe());
             author.setMutedByMe(dto.getAuthor().isMutedByMe());
             author.setBlockedByMe(dto.getAuthor().isBlockedByMe());
@@ -299,12 +308,12 @@ public class PostService {
      * _post.created_at, pulando posts do mesmo milissegundo.
      */
     private record FeedCursor(LocalDateTime createdAt, long id) {
-        static final LocalDateTime FIRST_AT =
-                LocalDateTime.of(9999, 12, 31, 23, 59, 59);
+        static final LocalDateTime FIRST_AT = LocalDateTime.of(9999, 12, 31, 23, 59, 59);
 
         static String encode(PostGetDto last) {
             String raw = last.getCreatedAt() + "|" + last.getId();
-            return java.util.Base64.getUrlEncoder().withoutPadding()
+            return java.util.Base64.getUrlEncoder()
+                    .withoutPadding()
                     .encodeToString(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
 
@@ -314,15 +323,13 @@ public class PostService {
             }
             try {
                 String decoded = new String(
-                        java.util.Base64.getUrlDecoder().decode(raw),
-                        java.nio.charset.StandardCharsets.UTF_8);
+                        java.util.Base64.getUrlDecoder().decode(raw), java.nio.charset.StandardCharsets.UTF_8);
                 int separator = decoded.lastIndexOf('|');
                 return new FeedCursor(
                         LocalDateTime.parse(decoded.substring(0, separator)),
                         Long.parseLong(decoded.substring(separator + 1)));
             } catch (Exception e) {
-                throw InteractionException.unprocessable(
-                        "INVALID_CURSOR", "Cursor de paginação inválido.");
+                throw InteractionException.unprocessable("INVALID_CURSOR", "Cursor de paginação inválido.");
             }
         }
     }
@@ -332,14 +339,13 @@ public class PostService {
      * muda entre páginas), score e id do último post. Contador
      * mudando durante a paginação pode repetir/omitir raramente.
      */
-    private record RelevantCursor(java.time.LocalDateTime asOf, double score,
-                                  long id) {
-        static String encode(java.time.LocalDateTime asOf,
-                             com.myportfy.content.infrastructure.FeedQueryRepository.ScoredPost last) {
+    private record RelevantCursor(java.time.LocalDateTime asOf, double score, long id) {
+        static String encode(
+                java.time.LocalDateTime asOf, com.myportfy.content.infrastructure.FeedQueryRepository.ScoredPost last) {
             String raw = asOf + "|" + last.score() + "|" + last.post().getId();
-            return java.util.Base64.getUrlEncoder().withoutPadding()
-                    .encodeToString(raw.getBytes(
-                            java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.Base64.getUrlEncoder()
+                    .withoutPadding()
+                    .encodeToString(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
 
         static RelevantCursor decode(String raw) {
@@ -348,16 +354,14 @@ public class PostService {
             }
             try {
                 String decoded = new String(
-                        java.util.Base64.getUrlDecoder().decode(raw),
-                        java.nio.charset.StandardCharsets.UTF_8);
+                        java.util.Base64.getUrlDecoder().decode(raw), java.nio.charset.StandardCharsets.UTF_8);
                 String[] parts = decoded.split("\\|");
                 return new RelevantCursor(
                         java.time.LocalDateTime.parse(parts[0]),
                         Double.parseDouble(parts[1]),
                         Long.parseLong(parts[2]));
             } catch (Exception e) {
-                throw InteractionException.unprocessable(
-                        "INVALID_CURSOR", "Cursor de paginação inválido.");
+                throw InteractionException.unprocessable("INVALID_CURSOR", "Cursor de paginação inválido.");
             }
         }
     }
@@ -371,7 +375,8 @@ public class PostService {
         if (search == null || search.isBlank()) {
             return null;
         }
-        return search.trim().toLowerCase()
+        return search.trim()
+                .toLowerCase()
                 .replace("\\", "\\\\")
                 .replace("%", "\\%")
                 .replace("_", "\\_");
@@ -384,12 +389,10 @@ public class PostService {
         return categoryName.trim().toLowerCase();
     }
 
-
     @Transactional(readOnly = true)
     public PostGetDto detail(Long id) {
         long me = currentUser.id() == null ? -1L : currentUser.id();
-        return feedQuery.detail(id, me)
-                .orElseThrow(() -> new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE));
+        return feedQuery.detail(id, me).orElseThrow(() -> new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE));
     }
 
     @Transactional(readOnly = true)
@@ -402,7 +405,6 @@ public class PostService {
         });
     }
 
-
     @Transactional(readOnly = true)
     public boolean reactedByMe(Long postId) {
         return myReactionType(postId) != null;
@@ -412,7 +414,8 @@ public class PostService {
     @Transactional(readOnly = true)
     public String myReactionType(Long postId) {
         if (currentUser.id() == null) return null;
-        return postReactionRepository.findByPostIdAndUserId(postId, currentUser.id())
+        return postReactionRepository
+                .findByPostIdAndUserId(postId, currentUser.id())
                 .map(reaction -> reaction.getType().name())
                 .orElse(null);
     }
@@ -429,7 +432,8 @@ public class PostService {
             // oferece o reenvio, sem confundir com sessão inválida.
             throw new EmailNotConfirmedException(CREATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
-        if (postRepository.countByAuthorIdAndCreatedAtAfter(author.getId(), now().minusDays(1)) >= quotas.postsPerDay()) throw new ContentQuotaExceededException("Limite diário de publicações atingido. Tente novamente amanhã.");
+        if (postRepository.countByAuthorIdAndCreatedAtAfter(author.getId(), now().minusDays(1)) >= quotas.postsPerDay())
+            throw new ContentQuotaExceededException("Limite diário de publicações atingido. Tente novamente amanhã.");
         clearProps(object);
         addCategoriesToPost(object, categoriesId, true);
 
@@ -444,15 +448,13 @@ public class PostService {
         log.info("New post by {} created. id: {}", author.getUsername(), object.getId());
     }
 
-
     @Transactional
     public PostGetDto update(Post object, Set<Long> categoriesId) {
         Post updateObject = findById(object.getId());
         LocalDateTime createAt = updateObject.getCreatedAt();
 
         UserPrincipal user = currentUser.principal();
-        requireNotHiddenFromStranger(updateObject, user.getId(),
-                user.hasRole(ADMIN));
+        requireNotHiddenFromStranger(updateObject, user.getId(), user.hasRole(ADMIN));
         // Checagem de autoria antes de qualquer mutacao da entidade.
         if (!user.hasRole(ADMIN) && !updateObject.getAuthor().getId().equals(user.getId())) {
             log.error("Authorization exception for user {} on update post", user.getUsername());
@@ -491,8 +493,7 @@ public class PostService {
     public void delete(Long id) {
         Post post = findById(id);
         UserPrincipal user = currentUser.principal();
-        requireNotHiddenFromStranger(post, user.getId(),
-                user.hasRole(ADMIN));
+        requireNotHiddenFromStranger(post, user.getId(), user.hasRole(ADMIN));
         if (!user.hasRole(ADMIN) && !post.getAuthor().getId().equals(user.getId())) {
             log.error("Authorization exception for user {} on delete post", user.getUsername());
             throw new AuthorizationException(DELETE_AUTHORIZARTION_EXCEPTION_MESSAGE);
@@ -511,12 +512,11 @@ public class PostService {
     @Transactional(readOnly = true)
     public List<PostGetDto> findMine(String search) {
         String term = search == null ? "" : search.trim().toLowerCase();
-        String pattern = term.isEmpty() ? ""
-                : "%" + term.replace("\\", "\\\\")
-                        .replace("%", "\\%").replace("_", "\\_") + "%";
-        List<Post> mine = postRepository.findMine(currentUser.id(),
-                pattern,
-                org.springframework.data.domain.PageRequest.of(0, 50));
+        String pattern = term.isEmpty()
+                ? ""
+                : "%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        List<Post> mine = postRepository.findMine(
+                currentUser.id(), pattern, org.springframework.data.domain.PageRequest.of(0, 50));
         return toDtos(mine);
     }
 
@@ -529,11 +529,10 @@ public class PostService {
             return List.of();
         }
         postRepository.findAllPosts(posts);
-        java.util.Map<Long, com.myportfy.identity.api.UserGetDto> authors =
-                userService.authorProjections(posts.stream()
-                        .map(PostService::authorId)
-                        .filter(java.util.Objects::nonNull)
-                        .collect(Collectors.toSet()));
+        java.util.Map<Long, com.myportfy.identity.api.UserGetDto> authors = userService.authorProjections(posts.stream()
+                .map(PostService::authorId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet()));
         return posts.stream()
                 .map(post -> PostMapper.toDto(post, authors.get(authorId(post))))
                 .toList();
@@ -541,17 +540,13 @@ public class PostService {
 
     @Transactional
     public URI uploadImage(BufferedImage image, Post post, String fileName, Long userLoggedInId) {
-        requireNotHiddenFromStranger(post, userLoggedInId,
-                currentUser.hasRole(ADMIN));
+        requireNotHiddenFromStranger(post, userLoggedInId, currentUser.hasRole(ADMIN));
         requireNotHidden(post, currentUser.hasRole(ADMIN));
         if (!post.getAuthor().getId().equals(userLoggedInId)) {
             log.error("Authorization exception for user {} on delete post", userLoggedInId);
             throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
-        URI uri = imageStorageService.uploadFile(
-                ImageUtils.getInputStream(image, "jpg"),
-                fileName,
-                "image");
+        URI uri = imageStorageService.uploadFile(ImageUtils.getInputStream(image, "jpg"), fileName, "image");
 
         String previous = post.getImageURL();
         post.setImageURL(uri.toString());
@@ -565,8 +560,7 @@ public class PostService {
 
     @Transactional
     public void deleteImage(Post post, Long userLoggedInId) {
-        requireNotHiddenFromStranger(post, userLoggedInId,
-                currentUser.hasRole(ADMIN));
+        requireNotHiddenFromStranger(post, userLoggedInId, currentUser.hasRole(ADMIN));
         requireNotHidden(post, currentUser.hasRole(ADMIN));
         if (!currentUser.hasRole(ADMIN) && !post.getAuthor().getId().equals(userLoggedInId)) {
             log.error("Authorization exception for user {} on delete image from post", userLoggedInId);
@@ -589,10 +583,8 @@ public class PostService {
     // ao ser restaurado. Admin mantém acesso para moderar.
     // Oculto de terceiro é inexistente (404 genérico, igual ao id
     // que não existe): 403/409 aqui viraria oráculo de existência.
-    private void requireNotHiddenFromStranger(Post post, Long userId,
-                                              boolean admin) {
-        if (!admin && post.getHiddenAt() != null
-                && !post.getAuthor().getId().equals(userId)) {
+    private void requireNotHiddenFromStranger(Post post, Long userId, boolean admin) {
+        if (!admin && post.getHiddenAt() != null && !post.getAuthor().getId().equals(userId)) {
             throw new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE);
         }
     }
@@ -611,10 +603,9 @@ public class PostService {
         // Texto rico: sanitiza no servidor e o limite de 1500 é de
         // texto puro, sem contar a marcação de formatação.
         String sanitized = RichTextSanitizer.sanitize(object.getContent().trim());
-        if (RichTextSanitizer.plainLength(sanitized) > 1500
-                || RichTextSanitizer.plainLength(sanitized) == 0) {
-            throw InteractionException.unprocessable("POST_CONTENT_LENGTH",
-                    "O conteúdo deve ter entre 1 e 1500 caracteres.");
+        if (RichTextSanitizer.plainLength(sanitized) > 1500 || RichTextSanitizer.plainLength(sanitized) == 0) {
+            throw InteractionException.unprocessable(
+                    "POST_CONTENT_LENGTH", "O conteúdo deve ter entre 1 e 1500 caracteres.");
         }
         object.setContent(sanitized);
 
@@ -632,25 +623,23 @@ public class PostService {
      * nunca bloquear o post; na edicao deixa vazio para manter as atuais.
      */
     private void notifyMentions(Post post, Long commentId, Long actorId) {
-        List<Long> mentioned = mentions.mentionedIds(
-                RichTextSanitizer.plainText(post.getContent()), actorId);
+        List<Long> mentioned = mentions.mentionedIds(RichTextSanitizer.plainText(post.getContent()), actorId);
         if (!mentioned.isEmpty()) {
-            events.publishEvent(new UserMentionedEvent(
-                    post.getId(), commentId, actorId, mentioned));
+            events.publishEvent(new UserMentionedEvent(post.getId(), commentId, actorId, mentioned));
         }
     }
 
     private void addCategoriesToPost(Post object, Set<Long> categoriesId, boolean fallbackToBase) {
         // Hashtags existentes mandam: #Tecnologia vincula a categoria e
         // dispensa seleção manual. Sem hashtag válida, vale o fluxo antigo.
-        List<Category> fromHashtags = categoryService.resolveHashtags(
-                TextTags.hashtags(RichTextSanitizer.plainText(object.getContent())));
+        List<Category> fromHashtags =
+                categoryService.resolveHashtags(TextTags.hashtags(RichTextSanitizer.plainText(object.getContent())));
         if (!fromHashtags.isEmpty()) {
             object.getCategories().clear();
             // Teto de categorias vinculadas; hashtag excedente
             // continua texto comum na publicação.
-            object.getCategories().addAll(fromHashtags.stream()
-                    .limit(MAX_CATEGORIES).toList());
+            object.getCategories()
+                    .addAll(fromHashtags.stream().limit(MAX_CATEGORIES).toList());
             return;
         }
         Set<Long> ids = categoriesId == null ? Set.of() : categoriesId;
@@ -658,12 +647,9 @@ public class PostService {
             throw new com.myportfy.shared.domain.InteractionException(
                     org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
                     "TOO_MANY_CATEGORIES",
-                    "A publicação aceita no máximo " + MAX_CATEGORIES
-                            + " categorias.");
+                    "A publicação aceita no máximo " + MAX_CATEGORIES + " categorias.");
         }
-        List<Category> categories = ids.isEmpty()
-                ? List.of()
-                : categoryService.findAllById(new ArrayList<>(ids));
+        List<Category> categories = ids.isEmpty() ? List.of() : categoryService.findAllById(new ArrayList<>(ids));
         if (!categories.isEmpty()) {
             object.getCategories().addAll(categories);
         } else if (fallbackToBase) {

@@ -1,5 +1,4 @@
 package com.myportfy.media.infrastructure.email;
-import com.myportfy.media.domain.Email;
 
 import jakarta.mail.internet.MimeMessage;
 import lombok.extern.slf4j.Slf4j;

@@ -1,12 +1,12 @@
 package com.myportfy.integration;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
  * Feed público: leitura sem login (lista, detalhe, comentários, quem
@@ -22,15 +22,20 @@ class PublicFeedIntegrationTest extends IntegrationTestSupport {
     void setUp() throws Exception {
         author = registerConfirmAndLogin("autora94", "autora94@example.com");
         other = registerConfirmAndLogin("outro94", "outro94@example.com");
-        MvcResult result = mockMvc.perform(post("/posts").cookie(author.cookie())
+        MvcResult result = mockMvc.perform(post("/posts")
+                        .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Post público\",\"content\":\"Conteudo\"}"))
-                .andExpect(status().isCreated()).andReturn();
+                .andExpect(status().isCreated())
+                .andReturn();
         postId = Long.parseLong(result.getResponse().getContentAsString());
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me").cookie(other.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"LIKE\"}"))
+        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
+                        .cookie(other.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"LIKE\"}"))
                 .andExpect(status().isOk());
-        mockMvc.perform(post("/posts/" + postId + "/comments").cookie(other.cookie())
+        mockMvc.perform(post("/posts/" + postId + "/comments")
+                        .cookie(other.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"Comentário público\"}"))
                 .andExpect(status().isCreated());
@@ -55,8 +60,7 @@ class PublicFeedIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/posts/" + postId + "/reactions"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].user.username").value("outro94"));
-        mockMvc.perform(get("/categories"))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/categories")).andExpect(status().isOk());
     }
 
     @Test
@@ -82,10 +86,10 @@ class PublicFeedIntegrationTest extends IntegrationTestSupport {
                         .content("{\"title\":\"x\",\"content\":\"y\"}"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(put("/posts/" + postId + "/reactions/me")
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"LIKE\"}"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"LIKE\"}"))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/posts/" + postId + "/reactions/me"))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/posts/" + postId + "/reactions/me")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/posts/" + postId + "/comments")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"oi\"}"))
@@ -94,11 +98,9 @@ class PublicFeedIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"x\",\"content\":\"y\"}"))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/posts/" + postId))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/posts/" + postId)).andExpect(status().isUnauthorized());
         // "/posts/mine" não cai no matcher público de "/posts/{id}".
-        mockMvc.perform(get("/posts/mine"))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/posts/mine")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/categories")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Nova\"}"))

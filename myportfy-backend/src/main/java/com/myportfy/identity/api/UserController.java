@@ -1,31 +1,20 @@
 package com.myportfy.identity.api;
 
-import com.myportfy.identity.api.UserMapper;
-
-import com.myportfy.identity.api.CurrentUserProvider;
-
-import com.myportfy.identity.domain.User;
-import com.myportfy.identity.api.PasswordDto;
-import com.myportfy.identity.api.ChangePasswordDto;
-import com.myportfy.identity.api.UserCreateDto;
-import com.myportfy.identity.api.UserGetDto;
-import com.myportfy.identity.api.UserMeDto;
-import com.myportfy.identity.api.UserMeUpdateDto;
 import com.myportfy.identity.application.ConfirmationTokenService;
 import com.myportfy.identity.application.UserService;
+import com.myportfy.identity.domain.User;
 import com.myportfy.media.application.ImageUtils;
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-
-import jakarta.validation.Valid;
-import java.net.URI;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/users")
@@ -36,7 +25,8 @@ public class UserController {
 
     private final CurrentUserProvider currentUser;
 
-    public UserController(UserService userService, ConfirmationTokenService tokenService, CurrentUserProvider currentUser) {
+    public UserController(
+            UserService userService, ConfirmationTokenService tokenService, CurrentUserProvider currentUser) {
         this.currentUser = currentUser;
         this.userService = userService;
         this.tokenService = tokenService;
@@ -62,8 +52,7 @@ public class UserController {
 
     /** Sugestões de @menção: prefixo de username ou trecho do nome. */
     @GetMapping("/suggestions")
-    public ResponseEntity<List<UserSuggestionDto>> suggestions(
-            @RequestParam(defaultValue = "") String q) {
+    public ResponseEntity<List<UserSuggestionDto>> suggestions(@RequestParam(defaultValue = "") String q) {
         return ResponseEntity.ok(userService.suggestions(q));
     }
 
@@ -83,16 +72,16 @@ public class UserController {
     public ResponseEntity<Map<String, Boolean>> createUser(@Valid @RequestBody UserCreateDto object) {
         User user = UserMapper.toEntity(object);
         boolean emailConfirmationSent = userService.create(user);
-        return ResponseEntity.created(ServletUriComponentsBuilder
-                .fromCurrentRequest()
-                .path("/{id}")
-                .buildAndExpand(user.getId())
-                .toUri()).body(Map.of("emailConfirmationSent", emailConfirmationSent));
+        return ResponseEntity.created(ServletUriComponentsBuilder.fromCurrentRequest()
+                        .path("/{id}")
+                        .buildAndExpand(user.getId())
+                        .toUri())
+                .body(Map.of("emailConfirmationSent", emailConfirmationSent));
     }
 
     @PutMapping("/update-password")
-    public ResponseEntity<String> confirmUpdatePassword(@RequestParam("token") String token,
-                                                        @Valid @RequestBody PasswordDto password) {
+    public ResponseEntity<String> confirmUpdatePassword(
+            @RequestParam("token") String token, @Valid @RequestBody PasswordDto password) {
         tokenService.validateAndConfirmUpdatePassword(token, password);
         return ResponseEntity.ok("Password changed successfully!");
     }
@@ -106,15 +95,13 @@ public class UserController {
 
     /** Busca por prefixo do nome: página com teto de 20, só DTO público. */
     @GetMapping("/by-name/{name}")
-    public ResponseEntity<Page<UserGetDto>> getByName(@PathVariable String name,
-                                                      Pageable pageable) {
+    public ResponseEntity<Page<UserGetDto>> getByName(@PathVariable String name, Pageable pageable) {
         return ResponseEntity.ok(userService.findDtoByName(name, pageable));
     }
 
     /** Busca por prefixo do username: página com teto de 20, só DTO público. */
     @GetMapping("/by-username/{username}")
-    public ResponseEntity<Page<UserGetDto>> getByUsername(@PathVariable String username,
-                                                          Pageable pageable) {
+    public ResponseEntity<Page<UserGetDto>> getByUsername(@PathVariable String username, Pageable pageable) {
         return ResponseEntity.ok(userService.findDtoByUsername(username, pageable));
     }
 
@@ -125,24 +112,23 @@ public class UserController {
     }
 
     @PutMapping("/reset-password")
-    public ResponseEntity<String> confirmResetPassword(@RequestParam("token") String token,
-                                                       @Valid @RequestBody PasswordDto password) {
+    public ResponseEntity<String> confirmResetPassword(
+            @RequestParam("token") String token, @Valid @RequestBody PasswordDto password) {
         tokenService.validateAndConfirmResetPassword(token, password);
         return ResponseEntity.ok("Password changed successfully!");
     }
 
     /** Troca a foto de perfil; devolve a URL nova para o front atualizar sem relogar. */
     @PostMapping("/picture")
-    public ResponseEntity<Map<String, String>> uploadProfilePicture(@RequestParam(name = "file") MultipartFile multipartFile) {
+    public ResponseEntity<Map<String, String>> uploadProfilePicture(
+            @RequestParam(name = "file") MultipartFile multipartFile) {
         User user = userService.findById(currentUser.id());
         String fileName = "USER-" + UUID.randomUUID();
         URI uri = userService.uploadProfilePicture(
-                ImageUtils.resize(
-                        ImageUtils.cropSquare(
-                                ImageUtils.getJpgImageFromFile(multipartFile)),
-                        612), fileName, user);
-        return ResponseEntity.created(uri)
-                .body(Map.of("profilePictureURL", uri.toString()));
+                ImageUtils.resize(ImageUtils.cropSquare(ImageUtils.getJpgImageFromFile(multipartFile)), 612),
+                fileName,
+                user);
+        return ResponseEntity.created(uri).body(Map.of("profilePictureURL", uri.toString()));
     }
 
     @GetMapping("/reactivate-user")

@@ -1,17 +1,16 @@
 package com.myportfy.media.application;
 
-import com.myportfy.shared.domain.FileException;
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import javax.imageio.ImageIO;
+import com.myportfy.shared.domain.FileException;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.zip.CRC32;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.Test;
 
 /**
  * EXIF (GPS/câmera), XMP e texto embutido saem dos bytes antes do
@@ -25,15 +24,15 @@ class ImageMetadataStripperTest {
     @Test
     void jpegComExifPerdeApp1EContinuaAbrindo() throws Exception {
         byte[] jpeg = imageBytes("jpg");
-        byte[] withExif = insertAfter(jpeg, 2, jpegSegment(0xE1,
-                ("Exif\0\0" + GPS).getBytes(StandardCharsets.US_ASCII)));
-        byte[] withComment = insertAfter(withExif, 2, jpegSegment(0xFE,
-                GPS.getBytes(StandardCharsets.US_ASCII)));
+        byte[] withExif =
+                insertAfter(jpeg, 2, jpegSegment(0xE1, ("Exif\0\0" + GPS).getBytes(StandardCharsets.US_ASCII)));
+        byte[] withComment = insertAfter(withExif, 2, jpegSegment(0xFE, GPS.getBytes(StandardCharsets.US_ASCII)));
 
         byte[] clean = ImageMetadataStripper.strip(withComment, "image/jpeg");
 
         assertThat(new String(clean, StandardCharsets.ISO_8859_1))
-                .doesNotContain("Exif").doesNotContain(GPS);
+                .doesNotContain("Exif")
+                .doesNotContain(GPS);
         BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(clean));
         assertThat(decoded).isNotNull();
         assertThat(decoded.getWidth()).isEqualTo(6);
@@ -48,22 +47,20 @@ class ImageMetadataStripperTest {
         ByteArrayOutputStream dirty = new ByteArrayOutputStream();
         dirty.write(0xFF);
         dirty.write(0xD8);
-        byte[] sos = jpegSegment(0xDA, new byte[]{1, 1, 0, 0, 63, 0});
+        byte[] sos = jpegSegment(0xDA, new byte[] {1, 1, 0, 0, 63, 0});
         dirty.write(sos, 0, sos.length);
-        byte[] scan = {0x11, 0x22, (byte) 0xFF, 0x00, 0x33,
-                (byte) 0xFF, (byte) 0xD0, 0x44};
+        byte[] scan = {0x11, 0x22, (byte) 0xFF, 0x00, 0x33, (byte) 0xFF, (byte) 0xD0, 0x44};
         dirty.write(scan, 0, scan.length);
-        byte[] app1 = jpegSegment(0xE1,
-                ("Exif\0\0" + GPS).getBytes(StandardCharsets.US_ASCII));
+        byte[] app1 = jpegSegment(0xE1, ("Exif\0\0" + GPS).getBytes(StandardCharsets.US_ASCII));
         dirty.write(app1, 0, app1.length);
         dirty.write(0xFF);
         dirty.write(0xD9);
 
-        byte[] clean = ImageMetadataStripper.strip(
-                dirty.toByteArray(), "image/jpeg");
+        byte[] clean = ImageMetadataStripper.strip(dirty.toByteArray(), "image/jpeg");
 
         assertThat(new String(clean, StandardCharsets.ISO_8859_1))
-                .doesNotContain("Exif").doesNotContain(GPS);
+                .doesNotContain("Exif")
+                .doesNotContain(GPS);
         assertThat(clean).hasSize(2 + sos.length + scan.length + 2);
     }
 
@@ -71,15 +68,15 @@ class ImageMetadataStripperTest {
     void pngComExifETextoPerdeChunksEContinuaAbrindo() throws Exception {
         byte[] png = imageBytes("png");
         int afterIhdr = 8 + 12 + 13;
-        byte[] dirty = insertAfter(png, afterIhdr, pngChunk("eXIf",
-                GPS.getBytes(StandardCharsets.US_ASCII)));
-        dirty = insertAfter(dirty, afterIhdr, pngChunk("tEXt",
-                ("Comment\0" + GPS).getBytes(StandardCharsets.US_ASCII)));
+        byte[] dirty = insertAfter(png, afterIhdr, pngChunk("eXIf", GPS.getBytes(StandardCharsets.US_ASCII)));
+        dirty = insertAfter(
+                dirty, afterIhdr, pngChunk("tEXt", ("Comment\0" + GPS).getBytes(StandardCharsets.US_ASCII)));
 
         byte[] clean = ImageMetadataStripper.strip(dirty, "image/png");
 
         assertThat(new String(clean, StandardCharsets.ISO_8859_1))
-                .doesNotContain("eXIf").doesNotContain(GPS);
+                .doesNotContain("eXIf")
+                .doesNotContain(GPS);
         BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(clean));
         assertThat(decoded).isNotNull();
         assertThat(decoded.getWidth()).isEqualTo(6);
@@ -89,9 +86,8 @@ class ImageMetadataStripperTest {
     @Test
     void webpComExifEXmpPerdeChunksELimpaFlagsVp8x() {
         // VP8X (flags EXIF|XMP) + VP8L mínimo + EXIF + XMP.
-        byte[] vp8x = webpChunk("VP8X", new byte[]{
-                0x0C, 0, 0, 0, 5, 0, 0, 3, 0, 0});
-        byte[] vp8l = webpChunk("VP8L", new byte[]{0x2F, 0x05, 0x40, 0x0C, 0x00});
+        byte[] vp8x = webpChunk("VP8X", new byte[] {0x0C, 0, 0, 0, 5, 0, 0, 3, 0, 0});
+        byte[] vp8l = webpChunk("VP8L", new byte[] {0x2F, 0x05, 0x40, 0x0C, 0x00});
         byte[] exif = webpChunk("EXIF", GPS.getBytes(StandardCharsets.US_ASCII));
         byte[] xmp = webpChunk("XMP ", GPS.getBytes(StandardCharsets.US_ASCII));
         byte[] dirty = riff(vp8x, vp8l, exif, xmp);
@@ -99,11 +95,15 @@ class ImageMetadataStripperTest {
         byte[] clean = ImageMetadataStripper.strip(dirty, "image/webp");
 
         assertThat(new String(clean, StandardCharsets.ISO_8859_1))
-                .doesNotContain("EXIF").doesNotContain("XMP").doesNotContain(GPS);
+                .doesNotContain("EXIF")
+                .doesNotContain("XMP")
+                .doesNotContain(GPS);
         // Flags do VP8X sem EXIF/XMP e tamanho RIFF coerente.
         assertThat(clean[20] & 0x0C).isZero();
-        long riffSize = (clean[4] & 0xFFL) | ((clean[5] & 0xFFL) << 8)
-                | ((clean[6] & 0xFFL) << 16) | ((clean[7] & 0xFFL) << 24);
+        long riffSize = (clean[4] & 0xFFL)
+                | ((clean[5] & 0xFFL) << 8)
+                | ((clean[6] & 0xFFL) << 16)
+                | ((clean[7] & 0xFFL) << 24);
         assertThat(riffSize).isEqualTo(clean.length - 8L);
         assertThat(clean).hasSize(12 + vp8x.length + vp8l.length);
     }
@@ -122,18 +122,14 @@ class ImageMetadataStripperTest {
 
     @Test
     void estruturaMalformadaEhRejeitadaEmVezDeSubirSemLimpar() {
-        byte[] truncatedJpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF,
-                (byte) 0xE1, 0x10, 0x00, 'E', 'x'};
-        assertThatThrownBy(() ->
-                ImageMetadataStripper.strip(truncatedJpeg, "image/jpeg"))
+        byte[] truncatedJpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE1, 0x10, 0x00, 'E', 'x'};
+        assertThatThrownBy(() -> ImageMetadataStripper.strip(truncatedJpeg, "image/jpeg"))
                 .isInstanceOf(FileException.class);
 
         byte[] truncatedPng = new byte[20];
         truncatedPng[11] = 13;
-        System.arraycopy("IHDR".getBytes(StandardCharsets.US_ASCII), 0,
-                truncatedPng, 12, 4);
-        assertThatThrownBy(() ->
-                ImageMetadataStripper.strip(truncatedPng, "image/png"))
+        System.arraycopy("IHDR".getBytes(StandardCharsets.US_ASCII), 0, truncatedPng, 12, 4);
+        assertThatThrownBy(() -> ImageMetadataStripper.strip(truncatedPng, "image/png"))
                 .isInstanceOf(FileException.class);
     }
 

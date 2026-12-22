@@ -1,29 +1,28 @@
 package com.myportfy.identity.api;
 
 import com.myportfy.identity.application.JwtUtil;
-import com.myportfy.shared.application.ratelimit.ClientIpResolver;
-import com.myportfy.shared.application.ratelimit.RateLimiter;
 import com.myportfy.identity.application.RefreshRequestGuard;
 import com.myportfy.identity.application.RefreshTokenService;
-import com.myportfy.shared.domain.SessionExpiredException;
-import jakarta.servlet.http.Cookie;
-import java.util.Arrays;
-import com.myportfy.shared.api.Response;
+import com.myportfy.identity.application.UserService;
 import com.myportfy.identity.domain.User;
 import com.myportfy.media.application.EmailService;
-import com.myportfy.identity.application.UserService;
+import com.myportfy.shared.api.Response;
+import com.myportfy.shared.application.ratelimit.ClientIpResolver;
+import com.myportfy.shared.application.ratelimit.RateLimiter;
+import com.myportfy.shared.domain.SessionExpiredException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.time.Duration;
-import java.time.LocalDateTime;
-import java.util.Locale;
 
 @RestController
 @RequestMapping("auth/")
@@ -39,10 +38,15 @@ public class AuthController {
 
     private final CurrentUserProvider currentUser;
 
-    public AuthController(JwtUtil jwtUtil, UserService userService, EmailService emailService,
-                          CurrentUserProvider currentUser, RefreshTokenService refreshTokens,
-                          RateLimiter rateLimiter, ClientIpResolver clientIp,
-                          RefreshRequestGuard requestGuard) {
+    public AuthController(
+            JwtUtil jwtUtil,
+            UserService userService,
+            EmailService emailService,
+            CurrentUserProvider currentUser,
+            RefreshTokenService refreshTokens,
+            RateLimiter rateLimiter,
+            ClientIpResolver clientIp,
+            RefreshRequestGuard requestGuard) {
         this.currentUser = currentUser;
         this.jwtUtil = jwtUtil;
         this.userService = userService;
@@ -64,10 +68,9 @@ public class AuthController {
      */
     @PostMapping("/refresh-token")
     public ResponseEntity<Void> refreshToken(HttpServletRequest request, HttpServletResponse response) {
-        requestGuard.assertAllowed(request.getHeader("X-Requested-With"),
-                request.getHeader("Origin"));
-        RateLimiter.Decision decision = rateLimiter.tryAcquire(
-                "refresh:ip:" + clientIp.resolve(request), 30, Duration.ofMinutes(1));
+        requestGuard.assertAllowed(request.getHeader("X-Requested-With"), request.getHeader("Origin"));
+        RateLimiter.Decision decision =
+                rateLimiter.tryAcquire("refresh:ip:" + clientIp.resolve(request), 30, Duration.ofMinutes(1));
         if (!decision.allowed()) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                     .header("Retry-After", String.valueOf(decision.retryAfterSeconds()))
@@ -75,8 +78,7 @@ public class AuthController {
         }
         try {
             RefreshTokenService.RotatedSession session = refreshTokens.rotate(
-                    cookieValue(request, JwtUtil.REFRESH_COOKIE_NAME),
-                    request.getHeader("User-Agent"));
+                    cookieValue(request, JwtUtil.REFRESH_COOKIE_NAME), request.getHeader("User-Agent"));
             String token = jwtUtil.generateToken(session.principal());
             jwtUtil.addAuthCookie(response, token);
             jwtUtil.addRefreshCookie(response, session.refreshToken());
@@ -127,19 +129,20 @@ public class AuthController {
     public ResponseEntity<?> resendConfirmation(HttpServletRequest request) {
         User user = userService.findById(currentUser.id());
         if (Boolean.TRUE.equals(user.getIsEmailEnabled())) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(Response.builder()
-                    .timeStamp(LocalDateTime.now())
-                    .status(HttpStatus.CONFLICT)
-                    .statusCode(HttpStatus.CONFLICT.value())
-                    .code("EMAIL_ALREADY_CONFIRMED")
-                    .message("Seu e-mail já foi confirmado.")
-                    .path(request.getRequestURI())
-                    .build());
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Response.builder()
+                            .timeStamp(LocalDateTime.now())
+                            .status(HttpStatus.CONFLICT)
+                            .statusCode(HttpStatus.CONFLICT.value())
+                            .code("EMAIL_ALREADY_CONFIRMED")
+                            .message("Seu e-mail já foi confirmado.")
+                            .path(request.getRequestURI())
+                            .build());
         }
         // Teto por usuario: reenvio em loop nao pode esgotar a cota
         // de e-mail do provedor.
-        RateLimiter.Decision decision = rateLimiter.tryAcquire(
-                "resend-confirmation:" + user.getId(), 3, Duration.ofHours(1));
+        RateLimiter.Decision decision =
+                rateLimiter.tryAcquire("resend-confirmation:" + user.getId(), 3, Duration.ofHours(1));
         if (!decision.allowed()) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                     .header("Retry-After", String.valueOf(decision.retryAfterSeconds()))
@@ -156,19 +159,18 @@ public class AuthController {
      * enviado, mas a resposta e identica.
      */
     @PostMapping("/forgot-password")
-    public ResponseEntity<Void> forgotPassword(@RequestParam String email,
-                                               HttpServletRequest request) {
+    public ResponseEntity<Void> forgotPassword(@RequestParam String email, HttpServletRequest request) {
         String normalized = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
         String ip = clientIp.resolve(request);
-        boolean allowed = rateLimiter.tryAcquire(
-                        "forgot:ip:" + ip, 10, Duration.ofHours(1)).allowed()
-                && rateLimiter.tryAcquire(
-                        "forgot:" + normalized + ":" + ip,
-                        3, Duration.ofHours(1)).allowed();
+        boolean allowed = rateLimiter
+                        .tryAcquire("forgot:ip:" + ip, 10, Duration.ofHours(1))
+                        .allowed()
+                && rateLimiter
+                        .tryAcquire("forgot:" + normalized + ":" + ip, 3, Duration.ofHours(1))
+                        .allowed();
         if (allowed && !normalized.isBlank()) {
             try {
-                emailService.sendResetPassword(
-                        userService.findByEmailIgnoreCase(normalized));
+                emailService.sendResetPassword(userService.findByEmailIgnoreCase(normalized));
             } catch (RuntimeException e) {
                 // Conta inexistente: mesma resposta, nenhum e-mail.
             }

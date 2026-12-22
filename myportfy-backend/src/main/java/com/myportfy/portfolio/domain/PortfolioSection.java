@@ -1,9 +1,10 @@
 package com.myportfy.portfolio.domain;
-import com.myportfy.shared.domain.DomainEntity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.myportfy.portfolio.domain.SectionType;
+import com.myportfy.shared.domain.DomainEntity;
 import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -11,12 +12,10 @@ import lombok.Setter;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.SQLRestriction;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /** Seção ordenável do portfólio de um usuário (hero, sobre, projetos, ...). */
 @Entity(name = "_portfolio_section")
-@Getter @Setter
+@Getter
+@Setter
 @AllArgsConstructor
 @NoArgsConstructor
 @SQLRestriction("disabled_at is null")
@@ -64,13 +63,11 @@ public class PortfolioSection extends DomainEntity {
     // portfólio) numa query só, em vez de uma por seção.
     @BatchSize(size = 20)
     @ElementCollection(fetch = FetchType.LAZY)
-    @CollectionTable(name = "_portfolio_section_items",
-            joinColumns = @JoinColumn(name = "section_id"))
+    @CollectionTable(name = "_portfolio_section_items", joinColumns = @JoinColumn(name = "section_id"))
     @OrderBy("sortOrder ASC")
     private List<PortfolioItem> items = new ArrayList<>();
 
-    public PortfolioSection(SectionType type, String title, String text,
-                            Boolean visible, Integer sortOrder) {
+    public PortfolioSection(SectionType type, String title, String text, Boolean visible, Integer sortOrder) {
         this.type = type;
         this.title = title;
         this.text = text;

@@ -1,5 +1,7 @@
 package com.myportfy.identity.api;
 
+import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
+
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.myportfy.identity.domain.Gender;
 import com.myportfy.shared.api.DtoDomain;
@@ -7,9 +9,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
-
-@Getter @Setter
+@Getter
+@Setter
 @NoArgsConstructor
 @JsonInclude(NON_NULL)
 public class UserGetDto extends DtoDomain {
@@ -26,10 +27,15 @@ public class UserGetDto extends DtoDomain {
     private boolean blockedByMe;
 
     /** Projeção JPQL (listagens): só os campos públicos do autor. */
-    public UserGetDto(Long id, java.time.LocalDateTime createdAt,
-                      java.time.LocalDateTime updatedAt,
-                      java.time.LocalDateTime disabledAt, String username,
-                      String fullName, String profilePictureURL, Gender gender) {
+    public UserGetDto(
+            Long id,
+            java.time.LocalDateTime createdAt,
+            java.time.LocalDateTime updatedAt,
+            java.time.LocalDateTime disabledAt,
+            String username,
+            String fullName,
+            String profilePictureURL,
+            Gender gender) {
         setId(id);
         setCreatedAt(createdAt);
         setUpdatedAt(updatedAt);

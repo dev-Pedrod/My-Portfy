@@ -1,13 +1,12 @@
 package com.myportfy;
 
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 /**
  * O ambiente publicado no Render e dev (branch dev), nao producao.
@@ -24,8 +23,7 @@ class DevProfileConfigTest {
             dev.load(in);
         }
         assertThat(dev.getProperty("spring.jpa.show-sql")).isEqualTo("${SHOW_SQL:false}");
-        assertThat(dev.getProperty("spring.jpa.properties.hibernate.show_sql"))
-                .isEqualTo("${SHOW_SQL:false}");
+        assertThat(dev.getProperty("spring.jpa.properties.hibernate.show_sql")).isEqualTo("${SHOW_SQL:false}");
     }
 
     @Test

@@ -1,14 +1,5 @@
 package com.myportfy.integration;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.context.transaction.TestTransaction;
-
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.net.URI;
-
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -17,6 +8,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.net.URI;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.transaction.TestTransaction;
 
 /**
  * Troca de imagem exclui a anterior do provedor depois do commit,
@@ -33,8 +32,7 @@ class ImageCleanupIntegrationTest extends IntegrationTestSupport {
     }
 
     private void uploadPicture(LoginResult login, String url) throws Exception {
-        when(imageStorageService.uploadFile(any(), anyString(), anyString()))
-                .thenReturn(URI.create(url));
+        when(imageStorageService.uploadFile(any(), anyString(), anyString())).thenReturn(URI.create(url));
         mockMvc.perform(multipart("/users/picture").file(png()).cookie(login.cookie()))
                 .andExpect(status().isCreated());
     }
@@ -51,8 +49,7 @@ class ImageCleanupIntegrationTest extends IntegrationTestSupport {
         TestTransaction.flagForCommit();
         TestTransaction.end();
 
-        verify(imageStorageService)
-                .deletePicture("https://res.cloudinary.com/demo/image/upload/USER-antiga.jpg");
+        verify(imageStorageService).deletePicture("https://res.cloudinary.com/demo/image/upload/USER-antiga.jpg");
         verify(imageStorageService, never())
                 .deletePicture("https://res.cloudinary.com/demo/image/upload/USER-nova.jpg");
     }
@@ -79,8 +76,7 @@ class ImageCleanupIntegrationTest extends IntegrationTestSupport {
     void falhaNaExclusaoNaoQuebraTroca() throws Exception {
         LoginResult login = registerConfirmAndLogin("limpeza4", "limpeza4@example.com");
         uploadPicture(login, "https://res.cloudinary.com/demo/image/upload/USER-antiga4.jpg");
-        doThrow(new RuntimeException("provedor fora"))
-                .when(imageStorageService).deletePicture(anyString());
+        doThrow(new RuntimeException("provedor fora")).when(imageStorageService).deletePicture(anyString());
 
         uploadPicture(login, "https://res.cloudinary.com/demo/image/upload/USER-nova4.jpg");
         TestTransaction.flagForCommit();

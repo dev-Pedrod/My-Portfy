@@ -1,16 +1,15 @@
 package com.myportfy.shared.infrastructure.observability;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.registry.otlp.OtlpConfig;
-import org.junit.jupiter.api.Test;
-import org.springframework.mock.env.MockEnvironment;
-
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
 
 class ObservabilityConfigTest {
 
@@ -25,8 +24,7 @@ class ObservabilityConfigTest {
     }
 
     private boolean matches(MockEnvironment env) {
-        var context = org.mockito.Mockito.mock(
-                org.springframework.context.annotation.ConditionContext.class);
+        var context = org.mockito.Mockito.mock(org.springframework.context.annotation.ConditionContext.class);
         org.mockito.Mockito.when(context.getEnvironment()).thenReturn(env);
         return condition.matches(context, null);
     }
@@ -35,10 +33,14 @@ class ObservabilityConfigTest {
     void semEnvsExportacaoDesligada() {
         assertThat(matches(env(null, null, null))).isFalse();
         assertThat(matches(env("", "", ""))).isFalse();
-        assertThat(matches(env("https://otlp.example.net/otlp/v1/metrics", "123", null))).isFalse();
-        assertThat(matches(env("https://otlp.example.net/otlp/v1/metrics", " ", "token"))).isFalse();
-        assertThat(new GrafanaProperties(null, null, null, null, null, null, null).enabled()).isFalse();
-        assertThat(new GrafanaProperties("https://x", "1", "", null, null, null, null).enabled()).isFalse();
+        assertThat(matches(env("https://otlp.example.net/otlp/v1/metrics", "123", null)))
+                .isFalse();
+        assertThat(matches(env("https://otlp.example.net/otlp/v1/metrics", " ", "token")))
+                .isFalse();
+        assertThat(new GrafanaProperties(null, null, null, null, null, null, null).enabled())
+                .isFalse();
+        assertThat(new GrafanaProperties("https://x", "1", "", null, null, null, null).enabled())
+                .isFalse();
     }
 
     @Test
@@ -53,8 +55,8 @@ class ObservabilityConfigTest {
         assertThat(config.step()).isEqualTo(Duration.ofSeconds(60));
         assertThat(config.connectTimeout()).isLessThanOrEqualTo(Duration.ofSeconds(5));
         assertThat(config.readTimeout()).isLessThanOrEqualTo(Duration.ofSeconds(5));
-        String expected = "Basic " + Base64.getEncoder().encodeToString(
-                "123456:token-de-teste".getBytes(StandardCharsets.UTF_8));
+        String expected =
+                "Basic " + Base64.getEncoder().encodeToString("123456:token-de-teste".getBytes(StandardCharsets.UTF_8));
         assertThat(config.headers()).containsEntry("Authorization", expected);
         assertThat(config.resourceAttributes())
                 .containsEntry("service.name", "my-portfy")
@@ -68,11 +70,23 @@ class ObservabilityConfigTest {
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
         new ObservabilityConfig().cardinalityGuard().customize(registry);
 
-        Counter.builder("myportfy.teste").tag("event", "post_created").register(registry).increment();
+        Counter.builder("myportfy.teste")
+                .tag("event", "post_created")
+                .register(registry)
+                .increment();
         Counter.builder("myportfy.teste").tag("userId", "42").register(registry).increment();
-        Counter.builder("myportfy.teste").tag("username", "maria").register(registry).increment();
-        Counter.builder("myportfy.teste").tag("email", "maria@example.com").register(registry).increment();
-        Counter.builder("myportfy.teste").tag("url", "/posts/42").register(registry).increment();
+        Counter.builder("myportfy.teste")
+                .tag("username", "maria")
+                .register(registry)
+                .increment();
+        Counter.builder("myportfy.teste")
+                .tag("email", "maria@example.com")
+                .register(registry)
+                .increment();
+        Counter.builder("myportfy.teste")
+                .tag("url", "/posts/42")
+                .register(registry)
+                .increment();
 
         assertThat(registry.getMeters()).hasSize(1);
         assertThat(registry.get("myportfy.teste").counter().count()).isEqualTo(1.0);

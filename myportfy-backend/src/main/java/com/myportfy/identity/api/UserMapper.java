@@ -1,8 +1,6 @@
 package com.myportfy.identity.api;
 
 import com.myportfy.identity.domain.User;
-import com.myportfy.identity.api.UserCreateDto;
-import com.myportfy.identity.api.UserGetDto;
 
 /**
  * Conversão explícita User ↔ DTO (antes ModelMapper por reflexão:
@@ -12,8 +10,7 @@ import com.myportfy.identity.api.UserGetDto;
  */
 public final class UserMapper {
 
-    private UserMapper() {
-    }
+    private UserMapper() {}
 
     public static UserGetDto toDto(User user) {
         if (user == null) {
@@ -41,5 +38,4 @@ public final class UserMapper {
         user.setGender(dto.getGender());
         return user;
     }
-
 }

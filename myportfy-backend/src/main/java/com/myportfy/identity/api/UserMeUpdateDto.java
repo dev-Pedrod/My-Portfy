@@ -2,15 +2,14 @@ package com.myportfy.identity.api;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.myportfy.identity.domain.Gender;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import org.hibernate.validator.constraints.Length;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Pattern;
 import java.util.Date;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.validator.constraints.Length;
 
 /**
  * Edição do próprio perfil (PUT /users/me). Username e e-mail são

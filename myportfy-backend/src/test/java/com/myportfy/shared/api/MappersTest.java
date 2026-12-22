@@ -1,18 +1,17 @@
 package com.myportfy.shared.api;
-import com.myportfy.content.api.PostMapper;
-import com.myportfy.identity.api.UserMapper;
-
-import com.myportfy.content.domain.Category;
-import com.myportfy.content.domain.Post;
-import com.myportfy.identity.domain.User;
-import com.myportfy.identity.domain.Gender;
-import com.myportfy.identity.api.PasswordDto;
-import com.myportfy.identity.api.UserCreateDto;
-import org.junit.jupiter.api.Test;
-
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
+import com.myportfy.content.api.PostMapper;
+import com.myportfy.content.domain.Category;
+import com.myportfy.content.domain.Post;
+import com.myportfy.identity.api.PasswordDto;
+import com.myportfy.identity.api.UserCreateDto;
+import com.myportfy.identity.api.UserMapper;
+import com.myportfy.identity.domain.Gender;
+import com.myportfy.identity.domain.User;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
 
 class MappersTest {
 

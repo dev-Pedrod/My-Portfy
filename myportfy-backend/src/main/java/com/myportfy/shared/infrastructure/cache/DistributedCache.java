@@ -2,29 +2,28 @@ package com.myportfy.shared.infrastructure.cache;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
-import org.springframework.data.redis.connection.lettuce.LettuceClientConfiguration;
-import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
-import org.springframework.data.redis.core.Cursor;
-import org.springframework.data.redis.core.ScanOptions;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
-
 import java.net.URI;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
+import org.springframework.data.redis.connection.lettuce.LettuceClientConfiguration;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Cache-aside distribuído sobre Redis, opcional e tolerante a falha:
@@ -53,8 +52,7 @@ public class DistributedCache {
     private final Tracer tracer;
 
     @Autowired
-    public DistributedCache(CacheProperties properties, ObjectMapper mapper, MeterRegistry meters,
-                            Tracer tracer) {
+    public DistributedCache(CacheProperties properties, ObjectMapper mapper, MeterRegistry meters, Tracer tracer) {
         this.mapper = mapper;
         this.tracer = tracer;
         // Latência da operação no Redis (só operation=get|put, sem
@@ -95,8 +93,10 @@ public class DistributedCache {
      * Sem tracing ligado o span não é gravado e o custo é mínimo.
      */
     private Span startSpan(String operation) {
-        return tracer.nextSpan().name("cache " + operation)
-                .tag("cache.operation", operation).start();
+        return tracer.nextSpan()
+                .name("cache " + operation)
+                .tag("cache.operation", operation)
+                .start();
     }
 
     public boolean enabled() {
@@ -220,8 +220,7 @@ public class DistributedCache {
         try (var scope = tracer.withSpan(span)) {
             // Jitter de até 10% do TTL: chaves gravadas juntas não expiram juntas.
             long jitterMs = ThreadLocalRandom.current().nextLong(Math.max(1, ttl.toMillis() / 10));
-            redis.opsForValue().set(key, mapper.writeValueAsString(value),
-                    ttl.plusMillis(jitterMs));
+            redis.opsForValue().set(key, mapper.writeValueAsString(value), ttl.plusMillis(jitterMs));
         } catch (Exception e) {
             result = "error";
             onError("escrita", key, e);
@@ -255,17 +254,15 @@ public class DistributedCache {
     }
 
     private boolean deferToAfterCommit(Runnable action) {
-        if (!TransactionSynchronizationManager
-                .isSynchronizationActive()) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             return false;
         }
-        TransactionSynchronizationManager.registerSynchronization(
-                new TransactionSynchronization() {
-                    @Override
-                    public void afterCommit() {
-                        action.run();
-                    }
-                });
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                action.run();
+            }
+        });
         return true;
     }
 
@@ -291,10 +288,8 @@ public class DistributedCache {
     private static final int MAX_SCAN_BATCHES = 20;
 
     private void evictByPrefixNow(String prefix) {
-        try (Cursor<String> cursor = redis.scan(ScanOptions.scanOptions()
-                .match(prefix + "*")
-                .count(100)
-                .build())) {
+        try (Cursor<String> cursor = redis.scan(
+                ScanOptions.scanOptions().match(prefix + "*").count(100).build())) {
             var batch = new java.util.ArrayList<String>(100);
             int batches = 0;
             while (cursor.hasNext() && batches < MAX_SCAN_BATCHES) {
@@ -315,8 +310,8 @@ public class DistributedCache {
 
     private void onError(String operation, String key, Exception e) {
         errors.incrementAndGet();
-        log.warn("Cache distribuído falhou na {} da chave {} ({}); seguindo sem cache.",
-                operation, key, e.getMessage());
+        log.warn(
+                "Cache distribuído falhou na {} da chave {} ({}); seguindo sem cache.", operation, key, e.getMessage());
     }
 
     private StringRedisTemplate connect(String redisUrl) {
@@ -337,23 +332,22 @@ public class DistributedCache {
             if (uri.getPath() != null && uri.getPath().length() > 1) {
                 config.setDatabase(Integer.parseInt(uri.getPath().substring(1)));
             }
-            LettuceClientConfiguration.LettuceClientConfigurationBuilder client =
-                    LettuceClientConfiguration.builder()
-                            .commandTimeout(Duration.ofMillis(300))
-                            .shutdownTimeout(Duration.ofMillis(100));
+            LettuceClientConfiguration.LettuceClientConfigurationBuilder client = LettuceClientConfiguration.builder()
+                    .commandTimeout(Duration.ofMillis(300))
+                    .shutdownTimeout(Duration.ofMillis(100));
             if ("rediss".equalsIgnoreCase(uri.getScheme())) {
                 client.useSsl();
             }
-            LettuceConnectionFactory factory =
-                    new LettuceConnectionFactory(config, client.build());
+            LettuceConnectionFactory factory = new LettuceConnectionFactory(config, client.build());
             factory.afterPropertiesSet();
             StringRedisTemplate template = new StringRedisTemplate(factory);
             template.afterPropertiesSet();
             log.info("Cache distribuído ativo em {}:{}.", config.getHostName(), config.getPort());
             return template;
         } catch (Exception e) {
-            log.warn("REDIS_URL inválida ou Redis inacessível na inicialização ({}); "
-                    + "seguindo sem cache.", e.getMessage());
+            log.warn(
+                    "REDIS_URL inválida ou Redis inacessível na inicialização ({}); " + "seguindo sem cache.",
+                    e.getMessage());
             return null;
         }
     }

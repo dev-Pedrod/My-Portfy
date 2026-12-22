@@ -15,11 +15,10 @@ public class JacksonLimitsConfig {
 
     @Bean
     Jackson2ObjectMapperBuilderCustomizer jsonLimits() {
-        return builder -> builder.postConfigurer(mapper ->
-                mapper.getFactory().setStreamReadConstraints(
-                        StreamReadConstraints.builder()
-                                .maxNestingDepth(100)
-                                .maxStringLength(1_000_000)
-                                .build()));
+        return builder -> builder.postConfigurer(mapper -> mapper.getFactory()
+                .setStreamReadConstraints(StreamReadConstraints.builder()
+                        .maxNestingDepth(100)
+                        .maxStringLength(1_000_000)
+                        .build()));
     }
 }

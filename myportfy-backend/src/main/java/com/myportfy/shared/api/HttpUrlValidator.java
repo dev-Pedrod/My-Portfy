@@ -2,7 +2,6 @@ package com.myportfy.shared.api;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-
 import java.net.URI;
 import java.net.URISyntaxException;
 
@@ -21,8 +20,7 @@ public class HttpUrlValidator implements ConstraintValidator<HttpUrl, String> {
         try {
             URI uri = new URI(value);
             String scheme = uri.getScheme();
-            return ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
-                    && uri.getHost() != null;
+            return ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) && uri.getHost() != null;
         } catch (URISyntaxException e) {
             return false;
         }

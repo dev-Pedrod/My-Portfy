@@ -1,11 +1,10 @@
 package com.myportfy.identity.infrastructure.security;
 
-import com.myportfy.shared.domain.ServiceBusyException;
 import com.myportfy.shared.application.ratelimit.RateLimitProperties;
-import org.springframework.stereotype.Component;
-
+import com.myportfy.shared.domain.ServiceBusyException;
 import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;
+import org.springframework.stereotype.Component;
 
 /**
  * Bulkhead dos hashes de senha: BCrypt é amplificador de CPU, então só
