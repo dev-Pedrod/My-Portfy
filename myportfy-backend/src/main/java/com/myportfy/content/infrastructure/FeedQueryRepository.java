@@ -156,8 +156,7 @@ public class FeedQueryRepository {
         }
         if (searchPattern != null) {
             inner.append(" and (lower(p.title) like :pattern escape '\\'"
-                    + " or lower(p.content) like :pattern escape '\\'"
-                    + " or lower(p.description) like :pattern escape '\\')");
+                    + " or lower(p.content) like :pattern escape '\\')");
         }
         if (categoryId != null || categoryName != null) {
             inner.append(" and exists (select 1 from _post_categories pc"
@@ -189,7 +188,7 @@ public class FeedQueryRepository {
     /** Colunas da projeção do post (ver {@link #toDto(Object[], int)}). */
     private String projectionColumns() {
         return "p.id, p.created_at, p.updated_at, p.disabled_at,"
-                + " p.title, p.content, p.description, p.imageurl,"
+                + " p.title, p.content, p.imageurl,"
                 + " p.reaction_count, p.comment_count,"
                 + " a.id, a.created_at, a.updated_at, a.disabled_at,"
                 + " a.username, a.full_name, a.profile_pictureurl, a.gender,"
@@ -237,13 +236,13 @@ public class FeedQueryRepository {
     }
 
     private void addCategory(PostGetDto dto, Object[] row, int offset) {
-        if (row[offset + 19] != null) {
+        if (row[offset + 18] != null) {
             CategoryDto category = new CategoryDto();
-            category.setId(((Number) row[offset + 19]).longValue());
-            category.setCreatedAt(toLocalDateTime(row[offset + 20]));
-            category.setUpdatedAt(toLocalDateTime(row[offset + 21]));
-            category.setDisabledAt(toLocalDateTime(row[offset + 22]));
-            category.setName((String) row[offset + 23]);
+            category.setId(((Number) row[offset + 18]).longValue());
+            category.setCreatedAt(toLocalDateTime(row[offset + 19]));
+            category.setUpdatedAt(toLocalDateTime(row[offset + 20]));
+            category.setDisabledAt(toLocalDateTime(row[offset + 21]));
+            category.setName((String) row[offset + 22]);
             dto.getCategories().add(category);
         }
     }
@@ -252,7 +251,7 @@ public class FeedQueryRepository {
     @SuppressWarnings("unchecked")
     public Optional<PostGetDto> detail(long postId, long me) {
         String sql = "select p.id, p.created_at, p.updated_at, p.disabled_at,"
-                + " p.title, p.content, p.description, p.imageurl,"
+                + " p.title, p.content, p.imageurl,"
                 + " p.reaction_count, p.comment_count,"
                 + " a.id, a.created_at, a.updated_at, a.disabled_at,"
                 + " a.username, a.full_name, a.profile_pictureurl, a.gender,"
@@ -286,13 +285,13 @@ public class FeedQueryRepository {
         if (rows.isEmpty()) return Optional.empty();
         PostGetDto dto = toDto(rows.get(0));
         for (Object[] row : rows) {
-            if (row[19] != null) {
+            if (row[18] != null) {
                 CategoryDto category = new CategoryDto();
-                category.setId(((Number) row[19]).longValue());
-                category.setCreatedAt(toLocalDateTime(row[20]));
-                category.setUpdatedAt(toLocalDateTime(row[21]));
-                category.setDisabledAt(toLocalDateTime(row[22]));
-                category.setName((String) row[23]);
+                category.setId(((Number) row[18]).longValue());
+                category.setCreatedAt(toLocalDateTime(row[19]));
+                category.setUpdatedAt(toLocalDateTime(row[20]));
+                category.setDisabledAt(toLocalDateTime(row[21]));
+                category.setName((String) row[22]);
                 dto.getCategories().add(category);
             }
         }
@@ -307,7 +306,7 @@ public class FeedQueryRepository {
      * Linha da projeção de post (feed/detalhe/perfil/salvos) para DTO.
      * {@code offset} desloca as colunas quando a query traz uma coluna
      * extra antes do post (dono do perfil, data do favorito). Colunas:
-     * post(10) autor(8) minhaReação categorias(5) tipos seguido
+     * post(9) autor(8) minhaReação categorias(5) tipos seguido
      * silenciado bloqueado favoritado.
      */
     public static PostGetDto toDto(Object[] row, int offset) {
@@ -318,33 +317,32 @@ public class FeedQueryRepository {
         dto.setDisabledAt(toLocalDateTime(row[offset + 3]));
         dto.setTitle((String) row[offset + 4]);
         dto.setContent((String) row[offset + 5]);
-        dto.setDescription((String) row[offset + 6]);
-        dto.setImageURL((String) row[offset + 7]);
-        dto.setReactionCount(((Number) row[offset + 8]).intValue());
-        dto.setCommentCount(((Number) row[offset + 9]).intValue());
-        if (row[offset + 10] != null) {
+        dto.setImageURL((String) row[offset + 6]);
+        dto.setReactionCount(((Number) row[offset + 7]).intValue());
+        dto.setCommentCount(((Number) row[offset + 8]).intValue());
+        if (row[offset + 9] != null) {
             dto.setAuthor(new UserGetDto(
-                    ((Number) row[offset + 10]).longValue(),
+                    ((Number) row[offset + 9]).longValue(),
+                    toLocalDateTime(row[offset + 10]),
                     toLocalDateTime(row[offset + 11]),
                     toLocalDateTime(row[offset + 12]),
-                    toLocalDateTime(row[offset + 13]),
-                    (String) row[offset + 14],
-                    (String) row[offset + 15], (String) row[offset + 16],
-                    row[offset + 17] == null ? null
-                            : Gender.valueOf((String) row[offset + 17])));
+                    (String) row[offset + 13],
+                    (String) row[offset + 14], (String) row[offset + 15],
+                    row[offset + 16] == null ? null
+                            : Gender.valueOf((String) row[offset + 16])));
             dto.getAuthor().setFollowedByMe(
-                    Boolean.TRUE.equals(row[offset + 25]));
+                    Boolean.TRUE.equals(row[offset + 24]));
             dto.getAuthor().setMutedByMe(
-                    Boolean.TRUE.equals(row[offset + 26]));
+                    Boolean.TRUE.equals(row[offset + 25]));
             dto.getAuthor().setBlockedByMe(
-                    Boolean.TRUE.equals(row[offset + 27]));
+                    Boolean.TRUE.equals(row[offset + 26]));
         }
-        String myReaction = (String) row[offset + 18];
+        String myReaction = (String) row[offset + 17];
         dto.setReactedByMe(myReaction != null);
         dto.setMyReactionType(myReaction);
-        dto.setReactionTypes(parseReactionTypes((String) row[offset + 24]));
-        dto.setFavoritedByMe(Boolean.TRUE.equals(row[offset + 28]));
-        dto.setHidden(row[offset + 29] != null);
+        dto.setReactionTypes(parseReactionTypes((String) row[offset + 23]));
+        dto.setFavoritedByMe(Boolean.TRUE.equals(row[offset + 27]));
+        dto.setHidden(row[offset + 28] != null);
         return dto;
     }
 

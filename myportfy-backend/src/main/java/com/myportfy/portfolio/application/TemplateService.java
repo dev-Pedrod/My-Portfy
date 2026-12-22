@@ -521,9 +521,9 @@ public class TemplateService {
             if (item.getPostId() == null) return null;
             Post post = postRepository.findById(item.getPostId()).orElse(null);
             if (post == null) return null;
+            // Trecho e o content do post (sem campo description).
             PortfolioItemDto dto = new PortfolioItemDto(
-                    post.getTitle(), null,
-                    post.getDescription() != null ? post.getDescription() : post.getContent(),
+                    post.getTitle(), null, post.getContent(),
                     post.getImageURL(), null, item.getSortOrder());
             dto.setPostId(post.getId());
             dto.setReactionCount(post.getReactionCount());

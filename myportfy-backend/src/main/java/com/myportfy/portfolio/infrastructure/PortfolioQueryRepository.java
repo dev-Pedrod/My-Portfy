@@ -155,7 +155,7 @@ public class PortfolioQueryRepository {
                 + " s.item_spacing, s.social_display, s.text_alignment,"
                 + " i.title, i.subtitle, i.description, i.image_url, i.link_url,"
                 + " i.sort_order, i.post_id, i.icon,"
-                + " p.title, p.description, p.content, p.imageurl,"
+                + " p.title, p.content, p.imageurl,"
                 + " p.reaction_count, p.comment_count, i.kind, s.title_alignment,"
                 + " s.title_width_percent, s.text_width_percent"
                 + " from _portfolio_section s"
@@ -189,9 +189,9 @@ public class PortfolioQueryRepository {
                 dto.setItemSpacing(str(r[11]));
                 dto.setSocialDisplay(str(r[12]));
                 dto.setTextAlignment(str(r[13]));
-                dto.setTitleAlignment(str(r[29]));
-                dto.setTitleWidthPercent(integer(r[30]));
-                dto.setTextWidthPercent(integer(r[31]));
+                dto.setTitleAlignment(str(r[28]));
+                dto.setTitleWidthPercent(integer(r[29]));
+                dto.setTextWidthPercent(integer(r[30]));
                 dto.setItems(new ArrayList<>());
                 return dto;
             });
@@ -206,30 +206,30 @@ public class PortfolioQueryRepository {
     private PortfolioItemDto item(SectionType type, Object[] r) {
         boolean hasItem = r[14] != null || r[15] != null || r[16] != null
                 || r[17] != null || r[18] != null || r[19] != null
-                || r[20] != null || r[21] != null || r[28] != null;
+                || r[20] != null || r[21] != null || r[27] != null;
         if (!hasItem) {
             return null;
         }
         if (type == SectionType.POSTS) {
             // Titulo/trecho/imagem/contadores do post atual; post
-            // apagado some da secao sem quebrar o portfolio.
-            if (r[20] == null || r[26] == null) {
+            // apagado some da secao sem quebrar o portfolio. O
+            // trecho e o content do post (sem campo description).
+            if (r[20] == null || r[25] == null) {
                 return null;
             }
             PortfolioItemDto dto = new PortfolioItemDto(
-                    str(r[22]), null,
-                    r[23] != null ? str(r[23]) : str(r[24]),
-                    str(r[25]), null, integer(r[19]));
+                    str(r[22]), null, str(r[23]),
+                    str(r[24]), null, integer(r[19]));
             dto.setPostId(num(r[20]));
-            dto.setReactionCount(integer(r[26]));
-            dto.setCommentCount(integer(r[27]));
+            dto.setReactionCount(integer(r[25]));
+            dto.setCommentCount(integer(r[26]));
             return dto;
         }
         PortfolioItemDto dto = new PortfolioItemDto(
                 str(r[14]), str(r[15]), str(r[16]), str(r[17]), str(r[18]),
                 integer(r[19]));
         dto.setIcon(str(r[21]));
-        dto.setKind(str(r[28]));
+        dto.setKind(str(r[27]));
         return dto;
     }
 

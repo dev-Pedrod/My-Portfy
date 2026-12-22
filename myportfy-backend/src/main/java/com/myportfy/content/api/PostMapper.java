@@ -31,7 +31,6 @@ public final class PostMapper {
         dto.setDisabledAt(post.getDisabledAt());
         dto.setTitle(post.getTitle());
         dto.setContent(post.getContent());
-        dto.setDescription(post.getDescription());
         dto.setImageURL(post.getImageURL());
         dto.setAuthor(author);
         dto.setReactionCount(post.getReactionCount());
@@ -48,7 +47,6 @@ public final class PostMapper {
         Post post = new Post();
         post.setTitle(dto.getTitle());
         post.setContent(dto.getContent());
-        post.setDescription(dto.getDescription());
         return post;
     }
 
@@ -57,7 +55,6 @@ public final class PostMapper {
         post.setId(dto.getId());
         post.setTitle(dto.getTitle());
         post.setContent(dto.getContent());
-        post.setDescription(dto.getDescription());
         return post;
     }
 }

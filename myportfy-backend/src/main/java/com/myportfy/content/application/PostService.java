@@ -268,7 +268,6 @@ public class PostService {
         copy.setDisabledAt(dto.getDisabledAt());
         copy.setTitle(dto.getTitle());
         copy.setContent(dto.getContent());
-        copy.setDescription(dto.getDescription());
         copy.setImageURL(dto.getImageURL());
         if (dto.getAuthor() != null) {
             com.myportfy.identity.api.UserGetDto author =
@@ -608,7 +607,6 @@ public class PostService {
     }
 
     private void clearProps(Post object) {
-        String cleanDescription = "";
         String cleanTitle = "";
         // Texto rico: sanitiza no servidor e o limite de 1500 é de
         // texto puro, sem contar a marcação de formatação.
@@ -620,14 +618,10 @@ public class PostService {
         }
         object.setContent(sanitized);
 
-        if (object.getDescription() != null) {
-            cleanDescription = object.getDescription().replaceAll("\\s+", " ").trim();
-        }
         if (object.getTitle() != null) {
             cleanTitle = object.getTitle().replaceAll("\\s+", " ").trim();
         }
 
-        object.setDescription(cleanDescription);
         object.setTitle(cleanTitle);
     }
 
