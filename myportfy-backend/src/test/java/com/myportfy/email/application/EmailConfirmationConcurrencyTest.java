@@ -3,12 +3,12 @@ package com.myportfy.email.application;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
+import com.myportfy.account.application.ConfirmationTokenService;
+import com.myportfy.account.application.UserService;
+import com.myportfy.account.domain.User;
 import com.myportfy.email.infrastructure.EmailMessage;
 import com.myportfy.email.infrastructure.EmailProvider;
 import com.myportfy.email.infrastructure.EmailRepository;
-import com.myportfy.identity.application.ConfirmationTokenService;
-import com.myportfy.identity.application.UserService;
-import com.myportfy.identity.domain.User;
 import com.myportfy.platform.infrastructure.config.AppProperties;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;

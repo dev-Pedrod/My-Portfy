@@ -1,10 +1,10 @@
 package com.myportfy.content.infrastructure;
 
+import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.domain.Gender;
 import com.myportfy.content.api.CategoryDto;
 import com.myportfy.content.api.PostGetDto;
-import com.myportfy.identity.api.UserGetDto;
-import com.myportfy.identity.domain.Gender;
-import com.myportfy.identity.infrastructure.BlockMuteSql;
+import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
@@ -325,7 +325,7 @@ public class FeedQueryRepository {
         dto.setReactionCount(((Number) row[offset + 7]).intValue());
         dto.setCommentCount(((Number) row[offset + 8]).intValue());
         if (row[offset + 9] != null) {
-            dto.setAuthor(new UserGetDto(
+            dto.setAuthor(new UserResponse(
                     ((Number) row[offset + 9]).longValue(),
                     toLocalDateTime(row[offset + 10]),
                     toLocalDateTime(row[offset + 11]),

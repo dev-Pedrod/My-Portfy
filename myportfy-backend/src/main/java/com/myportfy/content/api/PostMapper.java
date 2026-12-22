@@ -1,8 +1,8 @@
 package com.myportfy.content.api;
 
+import com.myportfy.account.api.response.UserMapper;
+import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.content.domain.Post;
-import com.myportfy.identity.api.UserGetDto;
-import com.myportfy.identity.api.UserMapper;
 import java.util.stream.Collectors;
 
 /** Conversão explícita Post ↔ DTO; ver {@link UserMapper}. */
@@ -15,7 +15,7 @@ public final class PostMapper {
     }
 
     /** Autor já resolvido (projeção em lote das listagens, sem N+1). */
-    public static PostGetDto toDto(Post post, UserGetDto author) {
+    public static PostGetDto toDto(Post post, UserResponse author) {
         if (post == null) {
             return null;
         }

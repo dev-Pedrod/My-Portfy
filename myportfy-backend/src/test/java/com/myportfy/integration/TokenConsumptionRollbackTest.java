@@ -7,10 +7,10 @@ import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.myportfy.identity.application.UserService;
-import com.myportfy.identity.domain.ConfirmationToken;
-import com.myportfy.identity.domain.TokenPurpose;
-import com.myportfy.identity.domain.User;
+import com.myportfy.account.application.UserService;
+import com.myportfy.account.domain.ConfirmationToken;
+import com.myportfy.account.domain.TokenPurpose;
+import com.myportfy.account.domain.User;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;

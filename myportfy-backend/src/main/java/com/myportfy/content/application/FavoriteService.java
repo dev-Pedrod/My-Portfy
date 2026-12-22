@@ -1,12 +1,12 @@
 package com.myportfy.content.application;
 
+import com.myportfy.account.application.ConfirmedUser;
+import com.myportfy.account.domain.User;
+import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.api.FavoriteDtos.FavoritePage;
 import com.myportfy.content.api.FavoriteDtos.FavoriteState;
 import com.myportfy.content.api.PostGetDto;
 import com.myportfy.content.infrastructure.FavoriteRepository;
-import com.myportfy.identity.api.CurrentUserProvider;
-import com.myportfy.identity.application.ConfirmedUser;
-import com.myportfy.identity.domain.User;
 import com.myportfy.shared.domain.InteractionException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;

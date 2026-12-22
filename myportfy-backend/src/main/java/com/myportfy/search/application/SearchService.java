@@ -22,9 +22,10 @@ public class SearchService {
     }
 
     private final SearchRepository repository;
-    private final com.myportfy.identity.api.CurrentUserProvider currentUser;
+    private final com.myportfy.authentication.application.CurrentUserProvider currentUser;
 
-    public SearchService(SearchRepository repository, com.myportfy.identity.api.CurrentUserProvider currentUser) {
+    public SearchService(
+            SearchRepository repository, com.myportfy.authentication.application.CurrentUserProvider currentUser) {
         this.repository = repository;
         this.currentUser = currentUser;
     }

@@ -1,10 +1,10 @@
 package com.myportfy.search.infrastructure;
 
-import com.myportfy.identity.infrastructure.BlockMuteSql;
 import com.myportfy.search.api.SearchDtos.PageDto;
 import com.myportfy.search.api.SearchDtos.PortfolioResult;
 import com.myportfy.search.api.SearchDtos.PostResult;
 import com.myportfy.search.api.SearchDtos.UserResult;
+import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;

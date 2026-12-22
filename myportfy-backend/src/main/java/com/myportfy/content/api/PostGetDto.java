@@ -3,7 +3,7 @@ package com.myportfy.content.api;
 import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.myportfy.identity.api.UserGetDto;
+import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.shared.api.DtoDomain;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +19,7 @@ public class PostGetDto extends DtoDomain {
     private String title;
     private String content;
     private String ImageURL;
-    private UserGetDto author;
+    private UserResponse author;
     private List<CategoryDto> categories = new ArrayList<>();
     private int reactionCount;
     /** Tipos de reação presentes (ícones ao lado do contador). */

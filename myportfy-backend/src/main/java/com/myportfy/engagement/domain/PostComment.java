@@ -1,7 +1,7 @@
 package com.myportfy.engagement.domain;
 
+import com.myportfy.account.domain.User;
 import com.myportfy.content.domain.Post;
-import com.myportfy.identity.domain.User;
 import jakarta.persistence.*;
 import java.time.Instant;
 import lombok.*;

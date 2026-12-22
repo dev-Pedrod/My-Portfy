@@ -4,13 +4,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.myportfy.account.domain.ConfirmationToken;
+import com.myportfy.account.domain.TokenPurpose;
+import com.myportfy.account.domain.User;
+import com.myportfy.account.infrastructure.ConfirmationTokenRepository;
+import com.myportfy.account.infrastructure.UserRepository;
+import com.myportfy.authentication.infrastructure.security.JwtTokenService;
 import com.myportfy.email.application.EmailService;
-import com.myportfy.identity.application.JwtUtil;
-import com.myportfy.identity.domain.ConfirmationToken;
-import com.myportfy.identity.domain.TokenPurpose;
-import com.myportfy.identity.domain.User;
-import com.myportfy.identity.infrastructure.ConfirmationTokenRepository;
-import com.myportfy.identity.infrastructure.UserRepository;
 import com.myportfy.media.application.ImageStorageService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -100,9 +100,9 @@ public abstract class IntegrationTestSupport {
                 .andReturn();
         return new LoginResult(
                 result.getResponse().getHeader("Authorization"),
-                result.getResponse().getCookie(JwtUtil.COOKIE_NAME),
+                result.getResponse().getCookie(JwtTokenService.COOKIE_NAME),
                 result.getResponse().getHeader("user_id"),
-                result.getResponse().getCookie(JwtUtil.REFRESH_COOKIE_NAME));
+                result.getResponse().getCookie(JwtTokenService.REFRESH_COOKIE_NAME));
     }
 
     protected LoginResult registerConfirmAndLogin(String username, String email) throws Exception {

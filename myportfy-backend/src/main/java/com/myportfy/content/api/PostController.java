@@ -1,10 +1,10 @@
 package com.myportfy.content.api;
 
+import com.myportfy.account.application.UserService;
+import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.application.CategoryService;
 import com.myportfy.content.application.PostService;
 import com.myportfy.content.domain.Post;
-import com.myportfy.identity.api.CurrentUserProvider;
-import com.myportfy.identity.application.UserService;
 import com.myportfy.media.application.ImageUtils;
 import jakarta.validation.Valid;
 import java.net.URI;

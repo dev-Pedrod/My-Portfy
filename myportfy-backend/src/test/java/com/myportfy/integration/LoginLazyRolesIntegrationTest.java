@@ -5,8 +5,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.myportfy.identity.domain.User;
-import com.myportfy.identity.infrastructure.RefreshTokenRepository;
+import com.myportfy.account.domain.User;
+import com.myportfy.authentication.infrastructure.RefreshTokenRepository;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

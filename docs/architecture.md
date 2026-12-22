@@ -8,8 +8,8 @@ este documento é a fonte da arquitetura vigente.
 
 ## Mapa de módulos por capacidade
 
-Mapa aprovado; a migração de `identity` para ele
-acontece nos PRs seguintes desta sequência, sem mudar comportamento.
+Mapa vigente; a migração de `identity`/`media`/`shared` para ele
+foi concluída sem mudar comportamento.
 
 | Módulo | Responsabilidade |
 |---|---|
@@ -233,7 +233,7 @@ Padrões aplicados e onde:
   visível; ModelMapper (reflexão) foi removido.
 - **ISP**: interfaces de service só com operações reais. A antiga
   `IGenericService` forçava stubs retornando `null` — removida.
-- **Usuário atual**: `security/CurrentUserProvider` é o único ponto
+- **Usuário atual**: `authentication/application/CurrentUserProvider` é o único ponto
   que lê o `SecurityContextHolder` (fora o filtro JWT).
 - **Transações explícitas** nos métodos de escrita; cadastro sem
   `@Transactional` de propósito (e-mail não desfaz a conta).

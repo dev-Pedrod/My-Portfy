@@ -5,6 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.myportfy.account.application.UserService;
+import com.myportfy.account.domain.Role;
+import com.myportfy.account.domain.User;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.domain.PostComment;
@@ -12,9 +15,6 @@ import com.myportfy.engagement.domain.PostReaction;
 import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
-import com.myportfy.identity.application.UserService;
-import com.myportfy.identity.domain.Role;
-import com.myportfy.identity.domain.User;
 import com.myportfy.notification.domain.Notification;
 import com.myportfy.notification.domain.NotificationType;
 import com.myportfy.notification.infrastructure.NotificationRepository;

@@ -2,6 +2,9 @@ package com.myportfy.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.myportfy.account.domain.Role;
+import com.myportfy.account.domain.User;
+import com.myportfy.authentication.application.UserPrincipal;
 import com.myportfy.content.application.PostService;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
@@ -9,9 +12,6 @@ import com.myportfy.engagement.api.InteractionDtos.CommentRequest;
 import com.myportfy.engagement.application.PostCommentService;
 import com.myportfy.engagement.domain.PostComment;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
-import com.myportfy.identity.api.UserPrincipal;
-import com.myportfy.identity.domain.Role;
-import com.myportfy.identity.domain.User;
 import com.myportfy.shared.domain.ContentQuotaExceededException;
 import java.time.Instant;
 import java.time.LocalDateTime;

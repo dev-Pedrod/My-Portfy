@@ -5,10 +5,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.myportfy.account.domain.Gender;
+import com.myportfy.account.domain.User;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
-import com.myportfy.identity.domain.Gender;
-import com.myportfy.identity.domain.User;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;

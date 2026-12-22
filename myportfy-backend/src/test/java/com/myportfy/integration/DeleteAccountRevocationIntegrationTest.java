@@ -9,8 +9,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.myportfy.identity.domain.ConfirmationToken;
-import com.myportfy.identity.domain.TokenPurpose;
+import com.myportfy.account.domain.ConfirmationToken;
+import com.myportfy.account.domain.TokenPurpose;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;

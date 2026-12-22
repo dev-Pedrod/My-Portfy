@@ -4,11 +4,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.myportfy.account.domain.User;
 import com.myportfy.content.domain.Category;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.CategoryRepository;
 import com.myportfy.content.infrastructure.PostRepository;
-import com.myportfy.identity.domain.User;
 import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.UUID;

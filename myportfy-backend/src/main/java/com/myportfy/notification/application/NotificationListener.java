@@ -1,17 +1,17 @@
 package com.myportfy.notification.application;
 
+import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.domain.PostCommentedEvent;
 import com.myportfy.engagement.domain.PostReactedEvent;
 import com.myportfy.engagement.domain.UserMentionedEvent;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
-import com.myportfy.identity.domain.UserFollowedEvent;
-import com.myportfy.identity.infrastructure.BlockMuteRepository;
-import com.myportfy.identity.infrastructure.UserRepository;
 import com.myportfy.notification.domain.Notification;
 import com.myportfy.notification.domain.NotificationType;
 import com.myportfy.notification.infrastructure.NotificationRepository;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
+import com.myportfy.social.domain.UserFollowedEvent;
+import com.myportfy.social.infrastructure.BlockMuteRepository;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.stereotype.Component;

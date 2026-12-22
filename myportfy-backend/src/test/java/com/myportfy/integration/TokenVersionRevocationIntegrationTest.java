@@ -42,7 +42,10 @@ class TokenVersionRevocationIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andReturn();
         mockMvc.perform(get("/users/me")
-                        .cookie(result.getResponse().getCookie(com.myportfy.identity.application.JwtUtil.COOKIE_NAME)))
+                        .cookie(result.getResponse()
+                                .getCookie(
+                                        com.myportfy.authentication.infrastructure.security.JwtTokenService
+                                                .COOKIE_NAME)))
                 .andExpect(status().isOk());
     }
 }

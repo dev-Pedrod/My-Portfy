@@ -1,8 +1,8 @@
 package com.myportfy.moderation.application;
 
+import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
-import com.myportfy.identity.infrastructure.UserRepository;
 import com.myportfy.moderation.api.ModerationDtos.ModerationCaseDto;
 import com.myportfy.notification.application.NotificationService;
 import com.myportfy.notification.domain.Notification;

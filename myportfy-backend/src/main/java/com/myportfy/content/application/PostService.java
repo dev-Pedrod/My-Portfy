@@ -1,8 +1,13 @@
 package com.myportfy.content.application;
 
-import static com.myportfy.identity.domain.Role.ADMIN;
+import static com.myportfy.account.domain.Role.ADMIN;
 import static java.time.LocalDateTime.now;
 
+import com.myportfy.account.application.MentionResolver;
+import com.myportfy.account.application.UserService;
+import com.myportfy.account.domain.User;
+import com.myportfy.authentication.application.CurrentUserProvider;
+import com.myportfy.authentication.application.UserPrincipal;
 import com.myportfy.content.api.CachedFeedPage;
 import com.myportfy.content.api.FeedPage;
 import com.myportfy.content.api.PostGetDto;
@@ -16,11 +21,6 @@ import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.domain.UserMentionedEvent;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
-import com.myportfy.identity.api.CurrentUserProvider;
-import com.myportfy.identity.api.UserPrincipal;
-import com.myportfy.identity.application.MentionResolver;
-import com.myportfy.identity.application.UserService;
-import com.myportfy.identity.domain.User;
 import com.myportfy.media.application.ImageCleanupService;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.media.application.ImageUtils;
@@ -72,7 +72,7 @@ public class PostService {
     private final MentionResolver mentions;
     private final ContentQuotaProperties quotas;
     private final ApplicationEventPublisher events;
-    private final com.myportfy.identity.application.UserActivityService activities;
+    private final com.myportfy.social.application.UserActivityService activities;
 
     public PostService(
             PostRepository postRepository,
@@ -87,7 +87,7 @@ public class PostService {
             MentionResolver mentions,
             ApplicationEventPublisher events,
             ContentQuotaProperties quotas,
-            com.myportfy.identity.application.UserActivityService activities) {
+            com.myportfy.social.application.UserActivityService activities) {
         this.mentions = mentions;
         this.quotas = quotas;
         this.events = events;
@@ -279,7 +279,7 @@ public class PostService {
         copy.setContent(dto.getContent());
         copy.setImageURL(dto.getImageURL());
         if (dto.getAuthor() != null) {
-            com.myportfy.identity.api.UserGetDto author = new com.myportfy.identity.api.UserGetDto(
+            com.myportfy.account.api.response.UserResponse author = new com.myportfy.account.api.response.UserResponse(
                     dto.getAuthor().getId(),
                     dto.getAuthor().getCreatedAt(),
                     dto.getAuthor().getUpdatedAt(),
@@ -528,10 +528,11 @@ public class PostService {
             return List.of();
         }
         postRepository.findAllPosts(posts);
-        java.util.Map<Long, com.myportfy.identity.api.UserGetDto> authors = userService.authorProjections(posts.stream()
-                .map(PostService::authorId)
-                .filter(java.util.Objects::nonNull)
-                .collect(Collectors.toSet()));
+        java.util.Map<Long, com.myportfy.account.api.response.UserResponse> authors =
+                userService.authorProjections(posts.stream()
+                        .map(PostService::authorId)
+                        .filter(java.util.Objects::nonNull)
+                        .collect(Collectors.toSet()));
         return posts.stream()
                 .map(post -> PostMapper.toDto(post, authors.get(authorId(post))))
                 .toList();

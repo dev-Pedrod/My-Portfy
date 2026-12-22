@@ -1,5 +1,8 @@
 package com.myportfy.engagement.application;
 
+import com.myportfy.account.application.ConfirmedUser;
+import com.myportfy.account.domain.User;
+import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.api.InteractionDtos.*;
@@ -8,14 +11,11 @@ import com.myportfy.engagement.domain.PostReaction;
 import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
-import com.myportfy.identity.api.CurrentUserProvider;
-import com.myportfy.identity.application.BlockMuteService;
-import com.myportfy.identity.application.ConfirmedUser;
-import com.myportfy.identity.application.UserActivityService;
-import com.myportfy.identity.domain.User;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import com.myportfy.shared.api.Cursor;
 import com.myportfy.shared.domain.InteractionException;
+import com.myportfy.social.application.BlockMuteService;
+import com.myportfy.social.application.UserActivityService;
 import java.time.Instant;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;

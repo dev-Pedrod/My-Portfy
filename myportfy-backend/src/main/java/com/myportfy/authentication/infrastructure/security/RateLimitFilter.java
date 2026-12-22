@@ -1,0 +1,194 @@
+package com.myportfy.authentication.infrastructure.security;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.myportfy.authentication.application.UserPrincipal;
+import com.myportfy.platform.application.ratelimit.ClientIpResolver;
+import com.myportfy.platform.application.ratelimit.RateLimitProperties;
+import com.myportfy.platform.application.ratelimit.RateLimiter;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/**
+ * Rate limit geral, depois da autenticação JWT (para enxergar a conta)
+ * e antes dos controllers:
+ *
+ * <ul>
+ *   <li>por IP: cadastro e reset de senha (avaliados antes dos
+ *       limites genéricos, com ou sem autenticação), leitura anônima
+ *       e escrita anônima (que tomaria 401, mas não precisa
+ *       martelar);</li>
+ *   <li>pós-auth por conta: escrita em geral e, mais apertados,
+ *       criação de conteúdo (post, comentário, reação) e upload de
+ *       imagem (comentário, post, foto do portfólio/perfil e logo),
+ *       que consome banda e storage a cada requisição.</li>
+ * </ul>
+ *
+ * Login tem limite próprio no {@link JWTAuthenticationFilter} (chave
+ * e-mail+IP, antes do hash) e refresh/forgot/reactivate têm os deles
+ * nos controllers; aqui eles são pulados para não duplicar teto.
+ * Excedente: 429 {@code TOO_MANY_REQUESTS} + {@code Retry-After}, no
+ * mesmo corpo de erro do restante da API.
+ */
+public class RateLimitFilter extends OncePerRequestFilter {
+
+    private static final Set<String> SKIPPED_PATHS = Set.of(
+            "/health",
+            "/login",
+            "/auth/refresh-token",
+            "/auth/forgot-password",
+            "/auth/logout",
+            "/emails/send-reactivate-user");
+    private static final Pattern CONTENT_CREATE =
+            Pattern.compile("^(/posts(/\\d+/(comments(/\\d+/reactions/me)?|reactions/me|favorite))?|/reports)$");
+    // Seguir gera notificação; bloquear/silenciar é escrita social
+    // sensível: mesmo bucket apertado por conta da criação de
+    // conteúdo, não só o genérico de escrita.
+    private static final Pattern FOLLOW = Pattern.compile("^/users/[^/]+/(follow|mute|block)$");
+    // Todas as rotas que sobem bytes de imagem para o storage, num
+    // bucket só por conta: trocar de rota não multiplica a cota.
+    private static final Pattern IMAGE_UPLOAD = Pattern.compile("^(/posts/\\d+/comments/upload-image"
+            + "|/posts/upload-image/\\d+"
+            + "|/templates/me/(photo|logo)"
+            + "|/users/picture)$");
+
+    private final RateLimiter rateLimiter;
+    private final ClientIpResolver clientIp;
+    private final RateLimitProperties properties;
+    private final MeterRegistry meters;
+
+    public RateLimitFilter(
+            RateLimiter rateLimiter, ClientIpResolver clientIp, RateLimitProperties properties, MeterRegistry meters) {
+        this.rateLimiter = rateLimiter;
+        this.clientIp = clientIp;
+        this.properties = properties;
+        this.meters = meters;
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+        String method = request.getMethod();
+        String path = request.getRequestURI();
+        if ("OPTIONS".equals(method) || SKIPPED_PATHS.contains(path) || path.startsWith("/actuator/")) {
+            chain.doFilter(request, response);
+            return;
+        }
+
+        Long accountId = authenticatedAccountId();
+        boolean write =
+                switch (method) {
+                    case "POST", "PUT", "PATCH", "DELETE" -> true;
+                    default -> false;
+                };
+
+        RateLimiter.Decision decision;
+        String scope;
+        // Rotas sensíveis primeiro, com chave por IP, exista ou não
+        // autenticação: um JWT válido qualquer (ou inválido/expirado,
+        // que nem autentica) não pode trocar o teto estrito de
+        // cadastro/reset pelo genérico de escrita autenticada.
+        if ("POST".equals(method) && "/users".equals(path)) {
+            scope = "signup";
+            decision = rateLimiter.tryAcquire(
+                    "signup:ip:" + clientIp.resolve(request), properties.signupPerIpPerHour(), Duration.ofHours(1));
+        } else if ("PUT".equals(method) && "/users/reset-password".equals(path)) {
+            scope = "password-reset";
+            decision = rateLimiter.tryAcquire(
+                    "password-reset:ip:" + clientIp.resolve(request),
+                    properties.passwordResetPerIpPerHour(),
+                    Duration.ofHours(1));
+        } else if (accountId != null && write) {
+            scope = "write";
+            decision = rateLimiter.tryAcquire(
+                    "write:account:" + accountId, properties.writePerAccountPerMinute(), Duration.ofMinutes(1));
+            if (decision.allowed() && isImageUpload(method, path)) {
+                scope = "upload";
+                decision = rateLimiter.tryAcquire(
+                        "upload:account:" + accountId, properties.uploadPerAccountPerMinute(), Duration.ofMinutes(1));
+            } else if (decision.allowed() && isContentCreate(method, path)) {
+                scope = "content";
+                decision = rateLimiter.tryAcquire(
+                        "content:account:" + accountId, properties.contentPerAccountPerMinute(), Duration.ofMinutes(1));
+            }
+        } else if (accountId == null && write) {
+            scope = "anon-write";
+            decision = rateLimiter.tryAcquire(
+                    "anon-write:ip:" + clientIp.resolve(request),
+                    properties.anonWritePerIpPerMinute(),
+                    Duration.ofMinutes(1));
+        } else if (accountId == null) {
+            scope = "anon-read";
+            decision = rateLimiter.tryAcquire(
+                    "anon-read:ip:" + clientIp.resolve(request),
+                    properties.anonReadPerIpPerMinute(),
+                    Duration.ofMinutes(1));
+        } else {
+            // Leitura autenticada: barata e cacheada, sem teto aqui.
+            chain.doFilter(request, response);
+            return;
+        }
+
+        if (!decision.allowed()) {
+            // Só o escopo vira label: nunca IP, conta ou rota crua.
+            Counter.builder("myportfy.rate_limit.rejected")
+                    .description("Requisições recusadas pelo rate limit")
+                    .tag("scope", scope)
+                    .register(meters)
+                    .increment();
+            writeTooManyRequests(request, response, decision.retryAfterSeconds());
+            return;
+        }
+        chain.doFilter(request, response);
+    }
+
+    private static boolean isImageUpload(String method, String path) {
+        return "POST".equals(method) && IMAGE_UPLOAD.matcher(path).matches();
+    }
+
+    private static boolean isContentCreate(String method, String path) {
+        return ("POST".equals(method) || "PUT".equals(method) || "DELETE".equals(method))
+                && (CONTENT_CREATE.matcher(path).matches()
+                        || FOLLOW.matcher(path).matches());
+    }
+
+    private static Long authenticatedAccountId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof UserPrincipal principal) {
+            return principal.getId();
+        }
+        return null;
+    }
+
+    private static void writeTooManyRequests(
+            HttpServletRequest request, HttpServletResponse response, long retryAfterSeconds) throws IOException {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timeStamp", LocalDateTime.now().toString());
+        body.put("status", HttpStatus.TOO_MANY_REQUESTS.name());
+        body.put("statusCode", HttpStatus.TOO_MANY_REQUESTS.value());
+        body.put("code", "TOO_MANY_REQUESTS");
+        body.put("message", "Muitas requisições. Aguarde um pouco e tente de novo.");
+        body.put("path", request.getRequestURI());
+        response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
+        response.setHeader("Retry-After", String.valueOf(retryAfterSeconds));
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        new ObjectMapper().writeValue(response.getWriter(), body);
+    }
+}

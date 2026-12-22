@@ -4,7 +4,7 @@ import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.myportfy.identity.domain.User;
+import com.myportfy.account.domain.User;
 import com.myportfy.shared.domain.DomainEntity;
 import jakarta.persistence.*;
 import java.util.HashSet;

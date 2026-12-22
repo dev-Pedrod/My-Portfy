@@ -1,7 +1,7 @@
 package com.myportfy.email.infrastructure;
 
+import com.myportfy.account.domain.UserRegisteredEvent;
 import com.myportfy.email.application.EmailService;
-import com.myportfy.identity.domain.UserRegisteredEvent;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
