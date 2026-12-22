@@ -6,6 +6,7 @@ import com.myportfy.content.api.response.CategoryResponse;
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.Query;
+import jakarta.persistence.Tuple;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -20,21 +21,26 @@ final class PostProjection {
 
     private PostProjection() {}
 
-    /** Colunas da projeção do post (ver {@link #toResponse(Object[], int)}). */
+    /** Colunas da projeção do post, com aliases lidos em {@link #toResponse(Tuple)}. */
     static String columns() {
-        return "p.id, p.created_at, p.updated_at, p.disabled_at,"
-                + " p.title, p.content, p.imageurl,"
-                + " p.reaction_count, p.comment_count,"
-                + " a.id, a.created_at, a.updated_at, a.disabled_at,"
-                + " a.username, a.full_name, a.profile_pictureurl, a.gender,"
-                + " mr.type,"
-                + " c.id, c.created_at, c.updated_at, c.disabled_at, c.name,"
-                + reactionTypesExpr("post_reactions", "post_id", "p.id")
-                + ", case when mf.follower_id is null then false else true end"
-                + ", " + BlockMuteSql.mutedByMeExpr("p.user_id")
-                + ", " + BlockMuteSql.blockedByMeExpr("p.user_id")
-                + ", case when mfav.user_id is null then false else true end"
-                + ", p.hidden_at";
+        return "p.id as post_id, p.created_at as post_created_at,"
+                + " p.updated_at as post_updated_at, p.disabled_at as post_disabled_at,"
+                + " p.title as post_title, p.content as post_content, p.imageurl as post_imageurl,"
+                + " p.reaction_count as post_reaction_count, p.comment_count as post_comment_count,"
+                + " a.id as author_id, a.created_at as author_created_at,"
+                + " a.updated_at as author_updated_at, a.disabled_at as author_disabled_at,"
+                + " a.username as author_username, a.full_name as author_full_name,"
+                + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
+                + " mr.type as my_reaction_type,"
+                + " c.id as category_id, c.created_at as category_created_at,"
+                + " c.updated_at as category_updated_at, c.disabled_at as category_disabled_at,"
+                + " c.name as category_name,"
+                + reactionTypesExpr("post_reactions", "post_id", "p.id") + " as reaction_types,"
+                + " case when mf.follower_id is null then false else true end as author_followed_by_me,"
+                + " " + BlockMuteSql.mutedByMeExpr("p.user_id") + " as author_muted_by_me,"
+                + " " + BlockMuteSql.blockedByMeExpr("p.user_id") + " as author_blocked_by_me,"
+                + " case when mfav.user_id is null then false else true end as favorited_by_me,"
+                + " p.hidden_at as post_hidden_at";
     }
 
     static String joins() {
@@ -58,70 +64,64 @@ final class PostProjection {
     static List<PostResponse> collect(Query query) {
         Map<Long, PostResponse> byId = new LinkedHashMap<>();
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = query.getResultList();
-        for (Object[] row : rows) {
-            Long postId = ((Number) row[0]).longValue();
+        List<Tuple> rows = query.getResultList();
+        for (Tuple row : rows) {
+            Long postId = ((Number) row.get("post_id")).longValue();
             PostResponse dto = byId.computeIfAbsent(postId, id -> toResponse(row));
-            addCategory(dto, row, 0);
+            addCategory(dto, row);
         }
         return new ArrayList<>(byId.values());
     }
 
-    static void addCategory(PostResponse dto, Object[] row, int offset) {
-        if (row[offset + 18] != null) {
+    static void addCategory(PostResponse dto, Tuple row) {
+        if (row.get("category_id") != null) {
             CategoryResponse category = new CategoryResponse();
-            category.setId(((Number) row[offset + 18]).longValue());
-            category.setCreatedAt(toLocalDateTime(row[offset + 19]));
-            category.setUpdatedAt(toLocalDateTime(row[offset + 20]));
-            category.setDisabledAt(toLocalDateTime(row[offset + 21]));
-            category.setName((String) row[offset + 22]);
+            category.setId(((Number) row.get("category_id")).longValue());
+            category.setCreatedAt(toLocalDateTime(row.get("category_created_at")));
+            category.setUpdatedAt(toLocalDateTime(row.get("category_updated_at")));
+            category.setDisabledAt(toLocalDateTime(row.get("category_disabled_at")));
+            category.setName((String) row.get("category_name"));
             dto.getCategories().add(category);
         }
     }
 
-    /** Detalhe em 1 query de projecao, sem entidade/proxy fora da transacao. */
-    static PostResponse toResponse(Object[] row) {
-        return toResponse(row, 0);
-    }
-
     /**
-     * Linha da projeção de post (feed/detalhe/perfil/salvos) para DTO.
-     * {@code offset} desloca as colunas quando a query traz uma coluna
-     * extra antes do post (dono do perfil, data do favorito). Colunas:
-     * post(9) autor(8) minhaReação categorias(5) tipos seguido
-     * silenciado bloqueado favoritado.
+     * Linha da projeção de post (feed/detalhe/perfil/salvos) para DTO,
+     * lida pelos aliases de {@link #columns()}: post(9) autor(8)
+     * minhaReação categorias(5) tipos seguido silenciado bloqueado
+     * favoritado.
      */
-    public static PostResponse toResponse(Object[] row, int offset) {
+    public static PostResponse toResponse(Tuple row) {
         PostResponse dto = new PostResponse();
-        dto.setId(((Number) row[offset]).longValue());
-        dto.setCreatedAt(toLocalDateTime(row[offset + 1]));
-        dto.setUpdatedAt(toLocalDateTime(row[offset + 2]));
-        dto.setDisabledAt(toLocalDateTime(row[offset + 3]));
-        dto.setTitle((String) row[offset + 4]);
-        dto.setContent((String) row[offset + 5]);
-        dto.setImageURL((String) row[offset + 6]);
-        dto.setReactionCount(((Number) row[offset + 7]).intValue());
-        dto.setCommentCount(((Number) row[offset + 8]).intValue());
-        if (row[offset + 9] != null) {
+        dto.setId(((Number) row.get("post_id")).longValue());
+        dto.setCreatedAt(toLocalDateTime(row.get("post_created_at")));
+        dto.setUpdatedAt(toLocalDateTime(row.get("post_updated_at")));
+        dto.setDisabledAt(toLocalDateTime(row.get("post_disabled_at")));
+        dto.setTitle((String) row.get("post_title"));
+        dto.setContent((String) row.get("post_content"));
+        dto.setImageURL((String) row.get("post_imageurl"));
+        dto.setReactionCount(((Number) row.get("post_reaction_count")).intValue());
+        dto.setCommentCount(((Number) row.get("post_comment_count")).intValue());
+        if (row.get("author_id") != null) {
             dto.setAuthor(new UserResponse(
-                    ((Number) row[offset + 9]).longValue(),
-                    toLocalDateTime(row[offset + 10]),
-                    toLocalDateTime(row[offset + 11]),
-                    toLocalDateTime(row[offset + 12]),
-                    (String) row[offset + 13],
-                    (String) row[offset + 14],
-                    (String) row[offset + 15],
-                    row[offset + 16] == null ? null : Gender.valueOf((String) row[offset + 16])));
-            dto.getAuthor().setFollowedByMe(Boolean.TRUE.equals(row[offset + 24]));
-            dto.getAuthor().setMutedByMe(Boolean.TRUE.equals(row[offset + 25]));
-            dto.getAuthor().setBlockedByMe(Boolean.TRUE.equals(row[offset + 26]));
+                    ((Number) row.get("author_id")).longValue(),
+                    toLocalDateTime(row.get("author_created_at")),
+                    toLocalDateTime(row.get("author_updated_at")),
+                    toLocalDateTime(row.get("author_disabled_at")),
+                    (String) row.get("author_username"),
+                    (String) row.get("author_full_name"),
+                    (String) row.get("author_profile_pictureurl"),
+                    row.get("author_gender") == null ? null : Gender.valueOf((String) row.get("author_gender"))));
+            dto.getAuthor().setFollowedByMe(Boolean.TRUE.equals(row.get("author_followed_by_me")));
+            dto.getAuthor().setMutedByMe(Boolean.TRUE.equals(row.get("author_muted_by_me")));
+            dto.getAuthor().setBlockedByMe(Boolean.TRUE.equals(row.get("author_blocked_by_me")));
         }
-        String myReaction = (String) row[offset + 17];
+        String myReaction = (String) row.get("my_reaction_type");
         dto.setReactedByMe(myReaction != null);
         dto.setMyReactionType(myReaction);
-        dto.setReactionTypes(parseReactionTypes((String) row[offset + 23]));
-        dto.setFavoritedByMe(Boolean.TRUE.equals(row[offset + 27]));
-        dto.setHidden(row[offset + 28] != null);
+        dto.setReactionTypes(parseReactionTypes((String) row.get("reaction_types")));
+        dto.setFavoritedByMe(Boolean.TRUE.equals(row.get("favorited_by_me")));
+        dto.setHidden(row.get("post_hidden_at") != null);
         return dto;
     }
 

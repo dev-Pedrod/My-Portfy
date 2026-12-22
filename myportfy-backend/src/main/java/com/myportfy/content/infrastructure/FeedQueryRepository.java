@@ -1,11 +1,11 @@
 package com.myportfy.content.infrastructure;
 
-import com.myportfy.content.api.response.CategoryResponse;
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
+import jakarta.persistence.Tuple;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -73,7 +73,7 @@ public class FeedQueryRepository {
         inner.append(" order by p.created_at desc, p.id desc limit :limit");
 
         Query query = em.createNativeQuery(
-                        PostProjection.sql(inner.toString(), "p.created_at desc, p.id desc, c.name asc"))
+                        PostProjection.sql(inner.toString(), "p.created_at desc, p.id desc, c.name asc"), Tuple.class)
                 .setParameter("cursorAt", cursorAt)
                 .setParameter("cursorId", cursorId)
                 .setParameter("limit", limit)
@@ -120,12 +120,14 @@ public class FeedQueryRepository {
         appendFilters(inner, searchPattern, categoryId, categoryName, followingOnly);
         inner.append(" order by score desc, p.id desc limit :limit");
 
-        Query query = em.createNativeQuery("select page.score, "
-                        + PostProjection.columns()
-                        + " from (" + inner + ") page"
-                        + PostProjection.joins()
-                        + " order by page.score desc, p.id desc,"
-                        + " c.name asc")
+        Query query = em.createNativeQuery(
+                        "select page.score as page_score, "
+                                + PostProjection.columns()
+                                + " from (" + inner + ") page"
+                                + PostProjection.joins()
+                                + " order by page.score desc, p.id desc,"
+                                + " c.name asc",
+                        Tuple.class)
                 .setParameter("asOf", asOf)
                 .setParameter("windowStart", asOf.minusDays(30))
                 .setParameter("cursorScore", cursorScore)
@@ -136,12 +138,12 @@ public class FeedQueryRepository {
 
         Map<Long, ScoredPost> byId = new LinkedHashMap<>();
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = query.getResultList();
-        for (Object[] row : rows) {
-            Long postId = ((Number) row[1]).longValue();
+        List<Tuple> rows = query.getResultList();
+        for (Tuple row : rows) {
+            Long postId = ((Number) row.get("post_id")).longValue();
             ScoredPost scored = byId.computeIfAbsent(
-                    postId, id -> new ScoredPost(toResponse(row, 1), ((Number) row[0]).doubleValue()));
-            PostProjection.addCategory(scored.post(), row, 1);
+                    postId, id -> new ScoredPost(toResponse(row), ((Number) row.get("page_score")).doubleValue()));
+            PostProjection.addCategory(scored.post(), row);
         }
         return new ArrayList<>(byId.values());
     }
@@ -202,28 +204,25 @@ public class FeedQueryRepository {
                 + " and (p.hidden_at is null or p.user_id = :me) and "
                 + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by c.name asc";
-        List<Object[]> rows = em.createNativeQuery(sql)
+        @SuppressWarnings("unchecked")
+        List<Tuple> rows = em.createNativeQuery(sql, Tuple.class)
                 .setParameter("postId", postId)
                 .setParameter("me", me)
                 .getResultList();
         if (rows.isEmpty()) return Optional.empty();
         PostResponse dto = PostProjection.toResponse(rows.get(0));
-        for (Object[] row : rows) {
-            if (row[18] != null) {
-                CategoryResponse category = new CategoryResponse();
-                category.setId(((Number) row[18]).longValue());
-                category.setCreatedAt(PostProjection.toLocalDateTime(row[19]));
-                category.setUpdatedAt(PostProjection.toLocalDateTime(row[20]));
-                category.setDisabledAt(PostProjection.toLocalDateTime(row[21]));
-                category.setName((String) row[22]);
-                dto.getCategories().add(category);
-            }
+        for (Tuple row : rows) {
+            PostProjection.addCategory(dto, row);
         }
         return Optional.of(dto);
     }
 
-    public static PostResponse toResponse(Object[] row, int offset) {
-        return PostProjection.toResponse(row, offset);
+    public static PostResponse toResponse(Tuple row) {
+        return PostProjection.toResponse(row);
+    }
+
+    public static void addCategory(PostResponse dto, Tuple row) {
+        PostProjection.addCategory(dto, row);
     }
 
     public static String reactionTypesExpr(String table, String fk, String outerId) {
