@@ -449,8 +449,10 @@ public class PostService {
         Post updateObject = findById(object.getId());
         LocalDateTime createAt = updateObject.getCreatedAt();
 
-        // Checagem de autoria antes de qualquer mutacao da entidade.
         UserPrincipal user = currentUser.principal();
+        requireNotHiddenFromStranger(updateObject, user.getId(),
+                user.hasRole(ADMIN));
+        // Checagem de autoria antes de qualquer mutacao da entidade.
         if (!user.hasRole(ADMIN) && !updateObject.getAuthor().getId().equals(user.getId())) {
             log.error("Authorization exception for user {} on update post", user.getUsername());
             throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
@@ -488,6 +490,8 @@ public class PostService {
     public void delete(Long id) {
         Post post = findById(id);
         UserPrincipal user = currentUser.principal();
+        requireNotHiddenFromStranger(post, user.getId(),
+                user.hasRole(ADMIN));
         if (!user.hasRole(ADMIN) && !post.getAuthor().getId().equals(user.getId())) {
             log.error("Authorization exception for user {} on delete post", user.getUsername());
             throw new AuthorizationException(DELETE_AUTHORIZARTION_EXCEPTION_MESSAGE);
@@ -540,6 +544,8 @@ public class PostService {
 
     @Transactional
     public URI uploadImage(BufferedImage image, Post post, String fileName, Long userLoggedInId) {
+        requireNotHiddenFromStranger(post, userLoggedInId,
+                currentUser.hasRole(ADMIN));
         requireNotHidden(post, currentUser.hasRole(ADMIN));
         if (!post.getAuthor().getId().equals(userLoggedInId)) {
             log.error("Authorization exception for user {} on delete post", userLoggedInId);
@@ -562,6 +568,8 @@ public class PostService {
 
     @Transactional
     public void deleteImage(Post post, Long userLoggedInId) {
+        requireNotHiddenFromStranger(post, userLoggedInId,
+                currentUser.hasRole(ADMIN));
         requireNotHidden(post, currentUser.hasRole(ADMIN));
         if (!currentUser.hasRole(ADMIN) && !post.getAuthor().getId().equals(userLoggedInId)) {
             log.error("Authorization exception for user {} on delete image from post", userLoggedInId);
@@ -582,6 +590,16 @@ public class PostService {
     // Post ocultado pela moderação não é editável pelo autor: editar
     // mudaria o conteúdo sob análise e ele voltaria sem nova revisão
     // ao ser restaurado. Admin mantém acesso para moderar.
+    // Oculto de terceiro é inexistente (404 genérico, igual ao id
+    // que não existe): 403/409 aqui viraria oráculo de existência.
+    private void requireNotHiddenFromStranger(Post post, Long userId,
+                                              boolean admin) {
+        if (!admin && post.getHiddenAt() != null
+                && !post.getAuthor().getId().equals(userId)) {
+            throw new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE);
+        }
+    }
+
     private void requireNotHidden(Post post, boolean admin) {
         if (!admin && post.getHiddenAt() != null) {
             throw new com.myportfy.shared.domain.InteractionException(
