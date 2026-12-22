@@ -7,6 +7,7 @@ import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Tuple;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.stereotype.Repository;
@@ -35,10 +36,13 @@ public class NotificationQueryRepository {
             Instant createdAt) {}
 
     public List<NotificationRow> page(long recipientId, Instant cursorAt, long cursorId, int limit) {
-        String sql = "select n.id, n.type, n.actor_count, n.post_id, p.title,"
-                + " n.comment_id, n.read_at, n.created_at,"
-                + " a.id, a.created_at, a.updated_at, a.disabled_at,"
-                + " a.username, a.full_name, a.profile_pictureurl, a.gender"
+        String sql = "select n.id as notification_id, n.type as notification_type,"
+                + " n.actor_count as actor_count, n.post_id as post_id, p.title as post_title,"
+                + " n.comment_id as comment_id, n.read_at as read_at, n.created_at as created_at,"
+                + " a.id as actor_id, a.created_at as actor_created_at,"
+                + " a.updated_at as actor_updated_at, a.disabled_at as actor_disabled_at,"
+                + " a.username as actor_username, a.full_name as actor_full_name,"
+                + " a.profile_pictureurl as actor_profile_pictureurl, a.gender as actor_gender"
                 + " from notifications n"
                 + " join _user a on a.id = n.actor_id and a.disabled_at is null"
                 + " left join _post p on p.id = n.post_id"
@@ -49,7 +53,7 @@ public class NotificationQueryRepository {
                 + " or (n.created_at = :cursorAt and n.id < :cursorId))"
                 + " order by n.created_at desc, n.id desc limit :limit";
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery(sql)
+        List<Tuple> rows = em.createNativeQuery(sql, Tuple.class)
                 .setParameter("recipientId", recipientId)
                 .setParameter("cursorAt", cursorAt)
                 .setParameter("cursorId", cursorId)
@@ -57,23 +61,25 @@ public class NotificationQueryRepository {
                 .getResultList();
         return rows.stream()
                 .map(row -> new NotificationRow(
-                        ((Number) row[0]).longValue(),
-                        (String) row[1],
+                        ((Number) row.get("notification_id")).longValue(),
+                        (String) row.get("notification_type"),
                         new UserResponse(
-                                ((Number) row[8]).longValue(),
-                                FeedQueryRepository.toLocalDateTime(row[9]),
-                                FeedQueryRepository.toLocalDateTime(row[10]),
-                                FeedQueryRepository.toLocalDateTime(row[11]),
-                                (String) row[12],
-                                (String) row[13],
-                                (String) row[14],
-                                row[15] == null ? null : Gender.valueOf((String) row[15])),
-                        ((Number) row[2]).intValue(),
-                        row[3] == null ? null : ((Number) row[3]).longValue(),
-                        (String) row[4],
-                        row[5] == null ? null : ((Number) row[5]).longValue(),
-                        row[6] != null,
-                        EngagementQueryRepository.toInstant(row[7])))
+                                ((Number) row.get("actor_id")).longValue(),
+                                FeedQueryRepository.toLocalDateTime(row.get("actor_created_at")),
+                                FeedQueryRepository.toLocalDateTime(row.get("actor_updated_at")),
+                                FeedQueryRepository.toLocalDateTime(row.get("actor_disabled_at")),
+                                (String) row.get("actor_username"),
+                                (String) row.get("actor_full_name"),
+                                (String) row.get("actor_profile_pictureurl"),
+                                row.get("actor_gender") == null
+                                        ? null
+                                        : Gender.valueOf((String) row.get("actor_gender"))),
+                        ((Number) row.get("actor_count")).intValue(),
+                        row.get("post_id") == null ? null : ((Number) row.get("post_id")).longValue(),
+                        (String) row.get("post_title"),
+                        row.get("comment_id") == null ? null : ((Number) row.get("comment_id")).longValue(),
+                        row.get("read_at") != null,
+                        EngagementQueryRepository.toInstant(row.get("created_at"))))
                 .toList();
     }
 
