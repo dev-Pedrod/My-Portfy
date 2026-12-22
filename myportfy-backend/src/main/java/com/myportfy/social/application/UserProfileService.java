@@ -7,6 +7,7 @@ import com.myportfy.social.api.response.UserProfileResponses.ActivityPage;
 import com.myportfy.social.api.response.UserProfileResponses.ActivityResponse;
 import com.myportfy.social.api.response.UserProfileResponses.ProfilePostPage;
 import com.myportfy.social.api.response.UserProfileResponses.UserProfileResponse;
+import com.myportfy.social.infrastructure.ProfileActivityRepository;
 import com.myportfy.social.infrastructure.UserProfileRepository;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -34,10 +35,13 @@ public class UserProfileService {
 
     private final CurrentUserProvider currentUser;
     private final UserProfileRepository profiles;
+    private final ProfileActivityRepository activities;
 
-    public UserProfileService(CurrentUserProvider currentUser, UserProfileRepository profiles) {
+    public UserProfileService(
+            CurrentUserProvider currentUser, UserProfileRepository profiles, ProfileActivityRepository activities) {
         this.currentUser = currentUser;
         this.profiles = profiles;
+        this.activities = activities;
     }
 
     @Transactional(readOnly = true)
@@ -101,7 +105,7 @@ public class UserProfileService {
         String name = validUsername(username);
         int size = clampSize(sizeRaw);
         ActivityCursor cursor = ActivityCursor.decode(cursorRaw);
-        UserProfileRepository.ActivityList result = profiles.activity(
+        ProfileActivityRepository.ActivityList result = activities.activity(
                 name,
                 viewerId(),
                 cursor == null ? FIRST_ACTIVITY_AT : cursor.at(),
