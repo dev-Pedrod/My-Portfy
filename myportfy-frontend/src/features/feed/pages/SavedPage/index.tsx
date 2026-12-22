@@ -43,44 +43,48 @@ export const SavedPage = () => {
   const posts = query.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
-    <Styled.Page>
+    <>
       <Navbar />
-      <h1>Salvos</h1>
-      <Styled.Subtitle>
-        Posts que você salvou para ler depois. Só você vê esta lista.
-      </Styled.Subtitle>
-      {query.isLoading ? (
-        <Styled.Message>Carregando salvos...</Styled.Message>
-      ) : query.isError ? (
-        <Styled.Message>Não foi possível carregar seus salvos.</Styled.Message>
-      ) : posts.length === 0 ? (
-        <Styled.Message>
-          Nenhum post salvo ainda. Use o marcador em uma publicação para
-          guardá-la aqui.
-        </Styled.Message>
-      ) : (
-        <Styled.List aria-label="Posts salvos">
-          {posts.map((post) => (
-            <PostComponent
-              key={post.id}
-              props={post}
-              toggleUpdated={() => void query.refetch()}
-            />
-          ))}
-          {query.hasNextPage && (
-            <Styled.LoadMore
-              type="button"
-              disabled={query.isFetchingNextPage}
-              onClick={() => void query.fetchNextPage()}
-            >
-              {query.isFetchingNextPage
-                ? 'Carregando...'
-                : 'Carregar mais salvos'}
-            </Styled.LoadMore>
-          )}
-        </Styled.List>
-      )}
-      <div ref={sentinelRef} aria-hidden="true" />
-    </Styled.Page>
+      <Styled.Page>
+        <h1>Salvos</h1>
+        <Styled.Subtitle>
+          Posts que você salvou para ler depois. Só você vê esta lista.
+        </Styled.Subtitle>
+        {query.isLoading ? (
+          <Styled.Message>Carregando salvos...</Styled.Message>
+        ) : query.isError ? (
+          <Styled.Message>
+            Não foi possível carregar seus salvos.
+          </Styled.Message>
+        ) : posts.length === 0 ? (
+          <Styled.Message>
+            Nenhum post salvo ainda. Use o marcador em uma publicação para
+            guardá-la aqui.
+          </Styled.Message>
+        ) : (
+          <Styled.List aria-label="Posts salvos">
+            {posts.map((post) => (
+              <PostComponent
+                key={post.id}
+                props={post}
+                toggleUpdated={() => void query.refetch()}
+              />
+            ))}
+            {query.hasNextPage && (
+              <Styled.LoadMore
+                type="button"
+                disabled={query.isFetchingNextPage}
+                onClick={() => void query.fetchNextPage()}
+              >
+                {query.isFetchingNextPage
+                  ? 'Carregando...'
+                  : 'Carregar mais salvos'}
+              </Styled.LoadMore>
+            )}
+          </Styled.List>
+        )}
+        <div ref={sentinelRef} aria-hidden="true" />
+      </Styled.Page>
+    </>
   );
 };
