@@ -1,6 +1,6 @@
-package com.myportfy.search.api;
+package com.myportfy.search.api.controller;
 
-import com.myportfy.search.api.SearchDtos.SearchResponse;
+import com.myportfy.search.api.response.SearchResponse;
 import com.myportfy.search.application.SearchService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
