@@ -121,9 +121,11 @@ describe("FeedPage - filtros", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/Compartilhe seu trabalho/)).not.toBeInTheDocument();
     expect(screen.getAllByText("@joao").length).toBeGreaterThan(1);
-    expect(
-      screen.getAllByRole("button", { name: /^Seguir / }).length,
-    ).toBeGreaterThan(0);
+    // Seguir fora da publicação: só nas sugestões, nunca no artigo.
+    for (const article of screen.getAllByRole("article")) {
+      expect(article.textContent).not.toContain("Seguir");
+    }
+    expect(screen.getAllByText("Seguir").length).toBeGreaterThan(0);
   });
 
   it("visitante sem login lê o feed e é convidado a entrar", async () => {

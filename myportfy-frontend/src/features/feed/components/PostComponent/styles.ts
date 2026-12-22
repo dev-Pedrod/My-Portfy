@@ -4,16 +4,10 @@ export const Container = styled.article`
   ${({ theme }) => css`
     display: flex;
     flex-direction: column;
-    overflow: hidden;
-    border: 0.1rem solid ${theme.colors.border};
-    border-radius: 2rem;
-    background: ${theme.colors.surface};
-    box-shadow: ${theme.shadows.card};
-    transition: ${theme.transitions.fast};
-
-    &:hover {
-      box-shadow: ${theme.shadows.cardHover};
-    }
+    /* Coluna contínua: sem card/sombra por publicação, só a divisão. */
+    border-bottom: 0.1rem solid ${theme.colors.border};
+    background: transparent;
+    padding: 2rem 0 0.8rem;
   `}
 `;
 
@@ -29,6 +23,8 @@ export const Cover = styled.div<{ $detail?: boolean }>`
   ${({ theme, $detail }) => css`
     position: relative;
     overflow: hidden;
+    margin: 1.6rem 2rem 0;
+    border-radius: 1.2rem;
     &[role="button"] {
       cursor: pointer;
     }
@@ -172,7 +168,7 @@ export const TextOnlyHeader = styled.div`
 
 export const PostContent = styled.div`
   ${({ theme }) => css`
-    padding: 2rem 2rem 0;
+    padding: 1.2rem 2rem 0;
   `}
 `;
 
@@ -222,7 +218,7 @@ export const BottomDiv = styled.div`
     justify-content: space-between;
     gap: 1.2rem;
     margin-top: auto;
-    padding: 1.8rem 2rem 2rem;
+    padding: 1.2rem 2rem 1.2rem;
   `}
 `;
 
@@ -231,6 +227,11 @@ export const AuthorRow = styled.div`
   align-items: center;
   gap: 1rem;
   min-width: 0;
+  padding: 0 2rem;
+
+  > *:last-child {
+    margin-left: auto;
+  }
 `;
 
 export const AuthorImage = styled.img`
@@ -239,7 +240,6 @@ export const AuthorImage = styled.img`
     height: 4.2rem;
     border-radius: 50%;
     object-fit: cover;
-    border: 0.2rem solid ${theme.colors.mint};
     flex-shrink: 0;
   `}
 `;

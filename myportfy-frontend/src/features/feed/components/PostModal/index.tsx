@@ -310,7 +310,7 @@ export const PostModal = ({
               src={resolveAvatarUrl(user)}
               alt=""
             />
-            <TextComponent>@{user?.username}</TextComponent>
+            <span><strong>{user?.fullName}</strong><small>@{user?.username}</small></span>
           </Styled.UserDiv>
 
           <Styled.PostTopDiv>
@@ -341,11 +341,12 @@ export const PostModal = ({
           <Suspense fallback={null}>
             <RichTextEditor
               ariaLabel="Conteúdo da publicação"
-              placeholder="Começar publicação. Use #categoria e @pessoa"
+              placeholder="Sobre o que você quer falar? Use #categoria e @pessoa"
               tags={{ categories }}
               value={post.content}
               maxLength={1500}
               rows={5}
+              variant="plain"
               onChange={(content) => {
                 setPost((current) => ({ ...current, content }));
                 if (!emailConfirmationPending) setErrors(null);
@@ -396,7 +397,7 @@ export const PostModal = ({
           <Styled.Footer>
             <Styled.AddImageBtn type="button">
               <Styled.AddImage aria-hidden="true" />
-              Adicionar Imagem
+              Foto
               <Styled.AddImageInput
                 type="file"
                 accept="image/jpeg, image/png, image/webp"

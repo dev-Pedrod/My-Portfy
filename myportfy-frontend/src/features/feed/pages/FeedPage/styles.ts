@@ -19,8 +19,7 @@ export const Main = styled.main`
 export const Grid = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 2.4rem;
-  margin-top: 2.4rem;
+  gap: 0;
   align-items: stretch;
 `;
 
@@ -54,7 +53,21 @@ export const Layout = styled.div`
 `;
 
 export const CenterColumn = styled.div`
-  min-width: 0;
+  ${({ theme }) => css`
+    min-width: 0;
+    /* Uma coluna contínua: composer e publicações na mesma superfície. */
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 2rem;
+    background: ${theme.colors.surface};
+    padding: 1.6rem 0 0;
+    overflow: hidden;
+
+    @media (max-width: 820px) {
+      border-radius: 0;
+      border-left: none;
+      border-right: none;
+    }
+  `}
 `;
 
 export const SideCard = styled.aside`
@@ -102,7 +115,6 @@ export const ProfileAvatar = styled.img`
     }
     border-radius: 50%;
     object-fit: cover;
-    border: 0.3rem solid ${theme.colors.mint};
     background: ${theme.colors.mintSoft};
   `}
 `;
@@ -210,11 +222,9 @@ export const SuggestionItem = styled.li`
       color: ${theme.colors.textMuted};
     }
 
-    a {
-      flex-shrink: 0;
-      font-size: 1.35rem;
-      font-weight: 700;
-      color: ${theme.colors.mintDark};
+    .name a,
+    .username a {
+      color: inherit;
       text-decoration: none;
 
       &:hover {
@@ -253,40 +263,44 @@ export const CategoryList = styled.ul`
 
 /** Filtros do feed: uma linha discreta, minimalista. */
 export const FilterBar = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.8rem;
-  margin: 0 0 1.2rem;
+  ${({ theme }) => css`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.8rem 2.4rem;
+    margin: 0;
+    padding: 0 2rem;
+    border-bottom: 0.1rem solid ${theme.colors.border};
+  `}
 `;
 
 export const ScopeSwitch = styled.div`
-  ${({ theme }) => css`
-    display: inline-flex;
-    gap: 0.2rem;
-    padding: 0.2rem;
-    margin: 0;
-    border-radius: 999px;
-    background: ${theme.colors.mintSoft};
-    border: 0.1rem solid ${theme.colors.border};
-  `}
+  display: inline-flex;
+  gap: 1.6rem;
+  margin: 0;
 `;
 
 export const ScopeOption = styled.button<{ $active?: boolean }>`
   ${({ theme, $active }) => css`
-    padding: 0.4rem 1.2rem;
+    min-height: 4.4rem;
+    padding: 0.4rem 0.2rem;
     border: none;
-    border-radius: 999px;
-    background: ${$active ? theme.colors.mintStrong : "transparent"};
-    color: ${theme.colors.navy};
+    border-bottom: 0.25rem solid
+      ${$active ? theme.colors.mintStrong : "transparent"};
+    background: none;
+    color: ${$active ? theme.colors.navy : theme.colors.textMuted};
     font-family: ${theme.font.family.heading};
-    font-size: 1.3rem;
-    font-weight: ${theme.font.weight.semibold};
+    font-size: 1.45rem;
+    font-weight: ${$active ? 800 : 600};
     cursor: pointer;
 
-    &:hover:not(:disabled),
-    &:focus-visible:not(:disabled) {
-      background: ${$active ? theme.colors.mintStrong : theme.colors.mint};
+    &:hover:not(:disabled) {
       color: ${theme.colors.navy};
+    }
+
+    &:focus-visible:not(:disabled) {
+      outline: 0.2rem solid ${theme.colors.mintDark};
+      outline-offset: 0.2rem;
     }
   `}
 `;
