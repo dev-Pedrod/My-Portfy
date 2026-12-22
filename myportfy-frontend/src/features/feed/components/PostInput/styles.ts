@@ -12,12 +12,10 @@ export const Container = styled.div`
     display: flex;
     justify-content: center;
     align-items: center;
-    border: .1rem solid ${theme.colors.border};
-    border-radius: 2rem;
-    box-shadow: ${theme.shadows.card};
+    border-bottom: .1rem solid ${theme.colors.border};
     max-height: 15rem;
     width: 100%;
-    padding: 1.6rem;
+    padding: 0.8rem 2rem 1.6rem;
     transition: all 0.2s ease-in-out;
     cursor: default;
 

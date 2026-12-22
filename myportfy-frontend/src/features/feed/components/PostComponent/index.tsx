@@ -25,7 +25,7 @@ import { ConfirmAction } from "../../../../shared/ui/ConfirmAction";
 import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import { PostModal } from "../PostModal";
 import { FavoriteButton } from "../FavoriteButton";
-import { BlockMuteMenuItems, FollowButton } from "../../../social";
+import { BlockMuteMenuItems } from "../../../social";
 import { ReportDialog } from "../../../moderation";
 import { RichText } from "../../../../shared/rich-text/RichText";
 import { richTextPlainText } from "../../../../shared/rich-text/rich-text";
@@ -37,11 +37,9 @@ type PostProps = {
   /** "detail" = dentro do modal: texto completo e comentários abertos. */
   variant?: "card" | "detail";
   highlightCommentId?: number;
-  /** Perfil público já tem Seguir no cabeçalho; não repetir no post. */
-  hideAuthorFollow?: boolean;
 };
 
-export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentId, hideAuthorFollow = false }: PostProps) => {
+export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentId }: PostProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const isDetail = variant === "detail";
@@ -254,41 +252,30 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
           />
         )}
 
-        {props.imageURL ? (
-          <Styled.Cover
-            $detail={isDetail}
-            {...(!isDetail && props.id !== undefined
-              ? {
-                  role: "button",
-                  tabIndex: 0,
-                  "aria-label": `Abrir publicação ${props.title ?? ""}`.trim(),
-                  onClick: openDetail,
-                  onKeyDown: (event: KeyboardEvent) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      openDetail();
-                    }
-                  },
-                }
-              : {})}
-          >
-            <Styled.PostImage
-              $detail={isDetail}
-              src={props.imageURL}
-              srcSet={imageSrcSet(props.imageURL, isDetail ? [800, 1200, 1600, 2048] : [480, 800, 1200])}
-              sizes={isDetail ? "(max-width: 768px) 95vw, 900px" : "(max-width: 768px) 95vw, 640px"}
-              loading={isDetail ? "eager" : "lazy"}
-              decoding="async"
+
+        <Styled.AuthorRow>
+          <ProfileLink username={props.author?.username} ariaLabel={props.author ? `Ver perfil de ${props.author.fullName}` : undefined}>
+            <Styled.AuthorImage
+              src={resolveAvatarUrl(props.author)}
               alt=""
             />
-            {postOptions}
-          </Styled.Cover>
-        ) : (
-          <Styled.TextOnlyHeader>
-            <span />
-            {postOptions}
-          </Styled.TextOnlyHeader>
-        )}
+          </ProfileLink>
+          <Styled.AuthorContentDiv>
+            <Styled.AuthorName>
+              <ProfileLink username={props.author?.username}>
+                {props.author?.fullName}
+              </ProfileLink>
+              {isAuthor && " • Você"}
+            </Styled.AuthorName>
+            <Styled.Texts $fontSmall>
+              <ProfileLink username={props.author?.username}>
+                @{props.author?.username}
+              </ProfileLink>
+              {props.createdAt ? ` • ${timeDifference(props.createdAt)}` : ""}{props.updatedAt && " • Editado"}
+            </Styled.Texts>
+          </Styled.AuthorContentDiv>
+          {postOptions}
+        </Styled.AuthorRow>
 
         <Styled.PostContent>
           {props.title &&
@@ -329,37 +316,37 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
           </Styled.Texts>
         </Styled.PostContent>
 
+        {props.imageURL ? (
+          <Styled.Cover
+            $detail={isDetail}
+            {...(!isDetail && props.id !== undefined
+              ? {
+                  role: "button",
+                  tabIndex: 0,
+                  "aria-label": `Abrir publicação ${props.title ?? ""}`.trim(),
+                  onClick: openDetail,
+                  onKeyDown: (event: KeyboardEvent) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      openDetail();
+                    }
+                  },
+                }
+              : {})}
+          >
+            <Styled.PostImage
+              $detail={isDetail}
+              src={props.imageURL}
+              srcSet={imageSrcSet(props.imageURL, isDetail ? [800, 1200, 1600, 2048] : [480, 800, 1200])}
+              sizes={isDetail ? "(max-width: 768px) 95vw, 900px" : "(max-width: 768px) 95vw, 640px"}
+              loading={isDetail ? "eager" : "lazy"}
+              decoding="async"
+              alt=""
+            />
+          </Styled.Cover>
+        ) : null}
+
         <Styled.BottomDiv>
-          <Styled.AuthorRow>
-            <ProfileLink username={props.author?.username} ariaLabel={props.author ? `Ver perfil de ${props.author.fullName}` : undefined}>
-              <Styled.AuthorImage
-                src={resolveAvatarUrl(props.author)}
-                alt=""
-              />
-            </ProfileLink>
-            <Styled.AuthorContentDiv>
-              <Styled.AuthorName>
-                <ProfileLink username={props.author?.username}>
-                  {props.author?.fullName}
-                </ProfileLink>
-                {isAuthor && " • Você"}
-              </Styled.AuthorName>
-              <Styled.Texts $fontSmall>
-                <ProfileLink username={props.author?.username}>
-                  @{props.author?.username}
-                </ProfileLink>
-                {props.updatedAt && " • Editado"}
-              </Styled.Texts>
-            </Styled.AuthorContentDiv>
-            {!hideAuthorFollow && !isAuthor && props.author?.username && (
-              <FollowButton
-                username={props.author.username}
-                followedByMe={props.author.followedByMe}
-                displayName={props.author.fullName}
-                compact
-              />
-            )}
-          </Styled.AuthorRow>
 
           <Styled.MetaRow>
             <Styled.ReactionWrap>
@@ -411,9 +398,6 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
                 favoritedByMe={props.favoritedByMe}
               />
             )}
-            <Styled.Texts $fontSmall>
-              {props.createdAt ? timeDifference(props.createdAt) : ""}
-            </Styled.Texts>
           </Styled.MetaRow>
         </Styled.BottomDiv>
         {showComments && props.id !== undefined && (

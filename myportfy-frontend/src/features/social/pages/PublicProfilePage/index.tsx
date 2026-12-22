@@ -254,7 +254,6 @@ export const PublicProfilePage = () => {
                   key={post.id}
                   props={post}
                   toggleUpdated={refreshProfile}
-                  hideAuthorFollow
                 />
               ))}
               {!showAllPosts && data.hasMorePosts && (
