@@ -1,6 +1,6 @@
 package com.myportfy.email.application;
 
-import static com.myportfy.email.infrastructure.EmailHtml.*;
+import static com.myportfy.email.infrastructure.AccountEmailHtml.*;
 import static java.time.LocalDateTime.now;
 
 import com.myportfy.account.application.ConfirmationTokenService;
@@ -8,20 +8,16 @@ import com.myportfy.account.application.UserService;
 import com.myportfy.account.domain.ConfirmationToken;
 import com.myportfy.account.domain.TokenPurpose;
 import com.myportfy.account.domain.User;
-import com.myportfy.email.api.response.EmailDto;
 import com.myportfy.email.api.response.EmailMapper;
+import com.myportfy.email.api.response.EmailResponse;
 import com.myportfy.email.domain.Email;
 import com.myportfy.email.infrastructure.BrevoProperties;
-import com.myportfy.email.infrastructure.EmailHtml;
-import com.myportfy.email.infrastructure.EmailMessage;
 import com.myportfy.email.infrastructure.EmailProvider;
 import com.myportfy.email.infrastructure.EmailRepository;
 import com.myportfy.platform.infrastructure.config.AppProperties;
 import com.myportfy.shared.domain.EmailException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.Timer;
-import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import java.util.Comparator;
 import java.util.List;
@@ -62,6 +58,8 @@ public class EmailService {
     private final String urlResetPassword;
     private final String frontBaseUrl;
     private final Long notificationTemplateId;
+    private final EmailDelivery delivery;
+    private final NotificationDigestSender digestSender;
 
     public EmailService(
             EmailRepository emailRepository,
@@ -112,17 +110,19 @@ public class EmailService {
         this.urlReactivateAccount = frontBaseUrl + "/api/users/reactivate-user?token=";
         this.urlResetPassword = frontBaseUrl + "/reset-password/";
         this.notificationTemplateId = brevoProperties == null ? null : brevoProperties.notificationTemplateId();
+        this.delivery = new EmailDelivery(this.providers, meters, budget, tracer);
+        this.digestSender = new NotificationDigestSender(this.delivery, appProperties, brevoProperties);
     }
 
     @Transactional(readOnly = true)
-    public Page<EmailDto> findAll(Pageable pageable) {
+    public Page<EmailResponse> findAll(Pageable pageable) {
         log.info("Fetching all emails");
-        return emailRepository.findAll(pageable).map(EmailMapper::toDto);
+        return emailRepository.findAll(pageable).map(EmailMapper::toResponse);
     }
 
     @Transactional(readOnly = true)
-    public EmailDto findDtoById(Long id) {
-        return EmailMapper.toDto(findById(id));
+    public EmailResponse findResponseById(Long id) {
+        return EmailMapper.toResponse(findById(id));
     }
 
     @Transactional(readOnly = true)
@@ -181,7 +181,8 @@ public class EmailService {
     public void sendSystemEmail(Email email) {
         userService.findByEmailIgnoreCase(email.getEmailTo());
         try {
-            deliver(null, email.getEmailTo(), email.getSubject(), email.getContent(), EmailBudget.Priority.ESSENTIAL);
+            delivery.deliver(
+                    null, email.getEmailTo(), email.getSubject(), email.getContent(), EmailBudget.Priority.ESSENTIAL);
         } catch (Exception e) {
             log.error("Failed to send system email to {}", email.getEmailTo(), e);
             throw new EmailException(EMAIL_EXCEPTION_MESSAGE);
@@ -191,7 +192,8 @@ public class EmailService {
     @Async
     public void sendSystemEmailUserDisabled(Email email) {
         try {
-            deliver(null, email.getEmailTo(), email.getSubject(), email.getContent(), EmailBudget.Priority.ESSENTIAL);
+            delivery.deliver(
+                    null, email.getEmailTo(), email.getSubject(), email.getContent(), EmailBudget.Priority.ESSENTIAL);
             log.info("Sending email to deactivated user: {}", email.getEmailTo());
         } catch (Exception e) {
             log.error("Failed to send system email to {}", email.getEmailTo(), e);
@@ -209,147 +211,26 @@ public class EmailService {
                 new Email(email, "Reative sua conta", buildEmailReactivateUser(urlReactivateAccount + token)));
     }
 
-    /** Linha do digest com o alvo do deep link (post e, se houver, comentário). */
     public record NotificationDigestItem(String text, Long postId, Long commentId) {}
 
     public boolean sendNotificationDigest(User user, java.util.List<String> lines) {
-        return sendNotificationDigestItems(
+        return digestSender.sendNotificationDigest(user, lines);
+    }
+
+    public boolean sendNotificationDigestItems(User user, java.util.List<NotificationDigestItem> items) {
+        return digestSender.sendNotificationDigestItems(
                 user,
-                lines.stream()
-                        .map(line -> new NotificationDigestItem(line, null, null))
+                items.stream()
+                        .map(item -> new NotificationDigestSender.NotificationDigestItem(
+                                item.text(), item.postId(), item.commentId()))
                         .toList());
     }
 
-    /**
-     * Digest de notificações não vistas: e-mail menta/navy com deep
-     * link por item (post/comentário) e botão para as notificações.
-     * Com {@code BREVO_NOTIFICATION_TEMPLATE_ID} configurado, o Brevo
-     * usa o template editável no painel (variáveis abaixo) e o HTML
-     * do código vira fallback se o template for rejeitado; sem a env,
-     * o HTML do código é o envio.
-     *
-     * Variáveis do template: {@code recipientName},
-     * {@code notificationCount}, {@code notifications} (lista de
-     * {@code text}/{@code url}), {@code notificationsUrl} e
-     * {@code deepLink} (primeiro item, ou as notificações).
-     */
-    public boolean sendNotificationDigestItems(User user, java.util.List<NotificationDigestItem> items) {
-        String notificationsUrl = frontBaseUrl + "/feed?notifications=1";
-        java.util.List<EmailHtml.DigestItem> digestItems = items.stream()
-                .map(item -> new EmailHtml.DigestItem(item.text(), deepLink(item)))
-                .toList();
-        String html = EmailHtml.buildNotificationDigest(user.getFullName(), digestItems, notificationsUrl);
-        java.util.Map<String, Object> params = new java.util.LinkedHashMap<>();
-        params.put("recipientName", user.getFullName() == null ? "" : user.getFullName());
-        params.put("notificationCount", digestItems.size());
-        params.put(
-                "notifications",
-                digestItems.stream()
-                        .map(item -> java.util.Map.of(
-                                "text", item.text(), "url", item.url() == null ? notificationsUrl : item.url()))
-                        .toList());
-        params.put("notificationsUrl", notificationsUrl);
-        params.put(
-                "deepLink",
-                digestItems.stream()
-                        .map(EmailHtml.DigestItem::url)
-                        .filter(java.util.Objects::nonNull)
-                        .findFirst()
-                        .orElse(notificationsUrl));
-        try {
-            if (!deliver(
-                    null,
-                    user.getEmail(),
-                    "Suas notificações no My-Portfy",
-                    html,
-                    EmailBudget.Priority.NON_ESSENTIAL,
-                    notificationTemplateId,
-                    params)) {
-                log.warn("Notification digest adiado pelo orçamento diário de e-mail");
-                return false;
-            }
-            return true;
-        } catch (Exception e) {
-            log.error("Failed to send notification digest to {}", user.getEmail(), e);
-            throw new EmailException(EMAIL_EXCEPTION_MESSAGE);
-        }
+    public boolean canDeliverToAnyRecipient() {
+        return delivery.canDeliverToAnyRecipient();
     }
 
     private static String stripTrailingSlash(String url) {
         return url != null && url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
-    }
-
-    private String deepLink(NotificationDigestItem item) {
-        if (item.postId() == null) {
-            return null;
-        }
-        String url = frontBaseUrl + "/post/" + item.postId();
-        return item.commentId() == null ? url : url + "?comment=" + item.commentId();
-    }
-
-    public boolean canDeliverToAnyRecipient() {
-        // Quem decide é o provedor que entregaria: se ele só entrega
-        // ao dono da conta (domínio de teste) ou não tem remetente
-        // válido, o cadastro não pode prometer o e-mail.
-        return activeProvider().map(EmailProvider::canDeliverToAnyRecipient).orElse(false);
-    }
-
-    /**
-     * Entrega pelo primeiro provedor configurado, na ordem de
-     * prioridade (hoje Brevo > Resend > SMTP).
-     */
-    private boolean deliver(String from, String to, String subject, String html, EmailBudget.Priority priority)
-            throws Exception {
-        return deliver(from, to, subject, html, priority, null, java.util.Map.of());
-    }
-
-    private boolean deliver(
-            String from,
-            String to,
-            String subject,
-            String html,
-            EmailBudget.Priority priority,
-            Long templateId,
-            java.util.Map<String, Object> params)
-            throws Exception {
-        if (!budget.tryReserve(priority)) {
-            if (priority == EmailBudget.Priority.ESSENTIAL) {
-                throw new EmailException("Limite diário de e-mails atingido. Tente novamente amanhã.");
-            }
-            return false;
-        }
-        // Métrica do provedor: nome fechado (brevo/resend/smtp/none),
-        // operação e desfecho — nunca destinatário nem conteúdo.
-        Timer.Sample sample = Timer.start(meters);
-        // Span filho da request: provedor/operação/desfecho, nunca
-        // destinatário ou conteúdo da mensagem.
-        Span span = tracer.nextSpan()
-                .name("provider email_send")
-                .tag("provider.operation", "email_send")
-                .start();
-        String providerName = "none";
-        String outcome = "failure";
-        try (var scope = tracer.withSpan(span)) {
-            EmailProvider provider = activeProvider()
-                    .orElseThrow(() -> new IllegalStateException("Nenhum provedor de e-mail configurado"));
-            providerName = provider.name() != null ? provider.name() : "unknown";
-            provider.send(new EmailMessage(from, to, subject, html, templateId, params));
-            outcome = "success";
-        } finally {
-            span.tag("provider.name", providerName)
-                    .tag("provider.outcome", outcome)
-                    .end();
-            sample.stop(Timer.builder("myportfy.provider.requests")
-                    .description("Chamadas a provedores externos por desfecho")
-                    .tag("provider", providerName)
-                    .tag("operation", "email_send")
-                    .tag("outcome", outcome)
-                    .register(meters));
-        }
-        return true;
-    }
-
-    private Optional<EmailProvider> activeProvider() {
-        return providers.stream().filter(EmailProvider::isConfigured).findFirst();
     }
 }

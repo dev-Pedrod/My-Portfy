@@ -84,7 +84,7 @@ class ModularArchitectureTest {
      * GET não dispara e-mail: mutação em GET é acionável por
      * navegação cross-site (SameSite=Lax) e esgota a cota diária
      * global do provedor. Envio é sempre POST com teto próprio.
-     * Leitura admin (findAll/findDtoById) continua GET legítimo.
+     * Leitura admin (findAll/findResponseById) continua GET legítimo.
      */
     @Test
     void get_nao_chama_email_service() {

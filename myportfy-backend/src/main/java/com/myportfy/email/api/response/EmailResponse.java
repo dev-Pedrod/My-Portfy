@@ -11,7 +11,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-public class EmailDto extends DtoDomain {
+public class EmailResponse extends DtoDomain {
 
     @Email(message = "deve ser um endereço de e-mail bem formado.")
     private String emailTo;

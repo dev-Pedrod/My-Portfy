@@ -6,17 +6,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-class EmailHtmlTest {
+class NotificationDigestHtmlTest {
 
     @Test
     void notificationDigestHasIdentityDeepLinksAndCta() {
-        String html = EmailHtml.buildNotificationDigest(
+        String html = NotificationDigestHtml.buildNotificationDigest(
                 "João Pedro",
                 List.of(
-                        new EmailHtml.DigestItem(
+                        new NotificationDigestHtml.DigestItem(
                                 "Cecilia comentou na sua publicação.",
                                 "https://dev-myportfy.netlify.app/post/12?comment=34"),
-                        new EmailHtml.DigestItem("Bruno reagiu à sua publicação.", null)),
+                        new NotificationDigestHtml.DigestItem("Bruno reagiu à sua publicação.", null)),
                 "https://dev-myportfy.netlify.app/feed?notifications=1");
 
         assertTrue(html.contains("#101522"), "navy da identidade");
@@ -30,9 +30,9 @@ class EmailHtmlTest {
 
     @Test
     void notificationDigestEscapesUserText() {
-        String html = EmailHtml.buildNotificationDigest(
+        String html = NotificationDigestHtml.buildNotificationDigest(
                 "<script>",
-                List.of(new EmailHtml.DigestItem("<b>Ana</b> & \"aspas\"", null)),
+                List.of(new NotificationDigestHtml.DigestItem("<b>Ana</b> & \"aspas\"", null)),
                 "https://example.com/feed?notifications=1");
 
         assertFalse(html.contains("<script>"));

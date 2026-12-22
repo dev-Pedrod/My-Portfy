@@ -8,11 +8,11 @@ public final class EmailMapper {
 
     private EmailMapper() {}
 
-    public static EmailDto toDto(Email email) {
+    public static EmailResponse toResponse(Email email) {
         if (email == null) {
             return null;
         }
-        EmailDto dto = new EmailDto();
+        EmailResponse dto = new EmailResponse();
         dto.setId(email.getId());
         dto.setCreatedAt(email.getCreatedAt());
         dto.setUpdatedAt(email.getUpdatedAt());
@@ -23,7 +23,7 @@ public final class EmailMapper {
         return dto;
     }
 
-    public static Email toEntity(EmailDto dto) {
+    public static Email toEntity(EmailResponse dto) {
         Email email = new Email();
         email.setEmailTo(dto.getEmailTo());
         email.setSubject(dto.getSubject());
