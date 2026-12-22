@@ -10,12 +10,14 @@ export const Button = styled.button<{ $followed?: boolean; $compact?: boolean }>
     display: inline-flex;
     align-items: center;
     gap: 0.6rem;
-    padding: ${$compact ? "0.6rem 1.2rem" : "0.9rem 1.8rem"};
+    /* Compacto (sugestões): texto verde discreto, sem pílula. */
+    padding: ${$compact ? "0.6rem 0.4rem" : "0.9rem 1.8rem"};
+    min-height: ${$compact ? "4.4rem" : "auto"};
     border-radius: 999px;
     border: 0.15rem solid
-      ${$followed ? theme.colors.navy : theme.colors.mintStrong};
-    background: ${$followed ? theme.colors.surface : theme.colors.mintStrong};
-    color: ${theme.colors.navy};
+      ${$compact ? "transparent" : $followed ? theme.colors.navy : theme.colors.mintStrong};
+    background: ${$compact ? "transparent" : $followed ? theme.colors.surface : theme.colors.mintStrong};
+    color: ${$compact ? theme.colors.mintDark : theme.colors.navy};
     font-family: ${theme.font.family.heading};
     font-size: ${$compact ? "1.3rem" : "1.45rem"};
     font-weight: ${theme.font.weight.semibold};
@@ -25,9 +27,9 @@ export const Button = styled.button<{ $followed?: boolean; $compact?: boolean }>
 
     &:hover:not(:disabled),
     &:focus-visible:not(:disabled) {
-      background: ${theme.colors.mint};
-      border-color: ${theme.colors.mint};
-      color: ${theme.colors.navy};
+      background: ${$compact ? theme.colors.mintSoft : theme.colors.mint};
+      border-color: ${$compact ? "transparent" : theme.colors.mint};
+      color: ${$compact ? theme.colors.mintDark : theme.colors.navy};
     }
 
     &:disabled {

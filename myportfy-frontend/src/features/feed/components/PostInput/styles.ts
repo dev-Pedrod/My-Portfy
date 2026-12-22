@@ -1,7 +1,7 @@
 import styled, { css } from "styled-components";
 
 // icons
-import { FcAddImage } from "react-icons/fc";
+import { BsCardImage } from "react-icons/bs";
 
 // components
 import { Container as Text} from "../../../../shared/ui/TextComponent/styles"
@@ -73,15 +73,16 @@ export const ImageButton = styled.button`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    &:hover { background: ${theme.colors.mintSoft}; }
+    color: ${theme.colors.textMuted};
+    &:hover { background: ${theme.colors.mintSoft}; color: ${theme.colors.mintDark}; }
     &:focus-visible { outline: .3rem solid ${theme.colors.focusRing}; outline-offset: .2rem; }
   `}
 `;
 
-export const ImageIcon = styled(FcAddImage)`
+export const ImageIcon = styled(BsCardImage)`
   ${({ theme }) => css`
-    width: 3rem;
-    height: 3rem;
+    width: 2.4rem;
+    height: 2.4rem;
   `}
 `;
 

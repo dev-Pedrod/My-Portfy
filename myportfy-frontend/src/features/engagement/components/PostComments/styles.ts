@@ -231,7 +231,8 @@ export const FileLabel = styled.label`
     border-radius: 50%;
     cursor: pointer;
     font-size: 1.8rem;
-    &:hover { background: ${theme.colors.mintSoft}; }
+    color: ${theme.colors.textMuted};
+    &:hover { background: ${theme.colors.mintSoft}; color: ${theme.colors.mintDark}; }
     input { display: none; }
   `}
 `;

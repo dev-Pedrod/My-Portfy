@@ -223,11 +223,9 @@ export const SuggestionItem = styled.li`
       color: ${theme.colors.textMuted};
     }
 
-    a {
-      flex-shrink: 0;
-      font-size: 1.35rem;
-      font-weight: 700;
-      color: ${theme.colors.mintDark};
+    .name a,
+    .username a {
+      color: inherit;
       text-decoration: none;
 
       &:hover {
