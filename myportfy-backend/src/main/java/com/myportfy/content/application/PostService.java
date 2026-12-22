@@ -512,16 +512,12 @@ public class PostService {
     @Transactional(readOnly = true)
     public List<PostGetDto> findMine(String search) {
         String term = search == null ? "" : search.trim().toLowerCase();
-        List<Post> mine = postRepository.findByAuthor(currentUser.id()).stream()
-                .filter(post -> term.isEmpty()
-                        || (post.getTitle() != null && post.getTitle().toLowerCase().contains(term))
-                        || (post.getContent() != null && post.getContent().toLowerCase().contains(term))
-                        || (post.getDescription() != null && post.getDescription().toLowerCase().contains(term)))
-                .sorted(java.util.Comparator.comparing(
-                        com.myportfy.shared.domain.DomainEntity::getCreatedAt,
-                        java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())).reversed())
-                .limit(50)
-                .toList();
+        String pattern = term.isEmpty() ? ""
+                : "%" + term.replace("\\", "\\\\")
+                        .replace("%", "\\%").replace("_", "\\_") + "%";
+        List<Post> mine = postRepository.findMine(currentUser.id(),
+                pattern,
+                org.springframework.data.domain.PageRequest.of(0, 50));
         return toDtos(mine);
     }
 

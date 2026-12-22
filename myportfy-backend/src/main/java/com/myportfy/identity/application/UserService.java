@@ -242,10 +242,10 @@ public class UserService implements org.springframework.security.core.userdetail
 
     @Transactional(readOnly = true)
     public User findByEmailIgnoreCase(String email) {
-        log.info("Fetching users by email: {}", email);
+        log.info("Fetching user by email");
         User user = userRepository.findByEmailIgnoreCase(email);
         if(user == null){
-            log.error("User with email: {} not found", email);
+            log.error("User by email not found");
             throw new ObjectNotFoundException("Não encontrei nenhum usuário com este e-mail");
         }
         return user;
@@ -399,7 +399,7 @@ public class UserService implements org.springframework.security.core.userdetail
     }
 
     public void reactivateUser(String email) {
-        log.info("Reactivate user by email: {}", email);
+        log.info("Reactivate user requested");
         userRepository.reactivateUser(email);
     }
 
@@ -416,7 +416,7 @@ public class UserService implements org.springframework.security.core.userdetail
             user = userRepository.findWithRolesByEmailIgnoreCase(identifier);
         }
         if(user == null){
-            log.error("Username not found: {}", identifier);
+            log.error("Username not found");
             throw new UsernameNotFoundException("Username não encontrado: " + identifier);
         }
         return new UserPrincipal(user.getId(), user.getUsername(), user.getPassword(), user.getRoles(), user.getTokenVersion());
