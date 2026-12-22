@@ -97,4 +97,31 @@ class DistributedCacheTest {
                 captor.getAllValues().stream().map(java.util.Collection::size).toList());
         verify(cursor).close();
     }
+
+    @Test
+    void invalidacao_dentro_de_transacao_so_apos_commit() {
+        StringRedisTemplate redis = mock(StringRedisTemplate.class);
+        DistributedCache cache = new DistributedCache(redis, mapper);
+        org.springframework.transaction.support
+                .TransactionSynchronizationManager.initSynchronization();
+        try {
+            cache.evict("content:feed:public:0");
+            cache.evictByPrefix("content:feed:public:");
+            // Nada invalidado antes do commit: leitura concorrente
+            // não repovoa com dado pré-commit e rollback não invalida.
+            verify(redis, never()).delete(anyString());
+            verify(redis, never()).scan(any(ScanOptions.class));
+            var syncs = org.springframework.transaction.support
+                    .TransactionSynchronizationManager
+                    .getSynchronizations();
+            assertEquals(2, syncs.size());
+            syncs.forEach(org.springframework.transaction.support
+                    .TransactionSynchronization::afterCommit);
+            verify(redis).delete("content:feed:public:0");
+            verify(redis).scan(any(ScanOptions.class));
+        } finally {
+            org.springframework.transaction.support
+                    .TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
 }

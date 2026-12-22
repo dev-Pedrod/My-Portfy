@@ -12,6 +12,8 @@ import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.micrometer.tracing.Span;
@@ -233,6 +235,16 @@ public class DistributedCache {
         if (redis == null) {
             return;
         }
+        // Dentro de transação, invalidar já permitiria leitura
+        // concorrente repovoar com dado pré-commit; adia para o
+        // afterCommit (rollback não invalida nada).
+        if (deferToAfterCommit(() -> evictNow(keys))) {
+            return;
+        }
+        evictNow(keys);
+    }
+
+    private void evictNow(String... keys) {
         try {
             for (String key : keys) {
                 redis.delete(key);
@@ -240,6 +252,21 @@ public class DistributedCache {
         } catch (Exception e) {
             onError("invalidação", String.join(",", keys), e);
         }
+    }
+
+    private boolean deferToAfterCommit(Runnable action) {
+        if (!TransactionSynchronizationManager
+                .isSynchronizationActive()) {
+            return false;
+        }
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        action.run();
+                    }
+                });
+        return true;
     }
 
     /**
@@ -252,16 +279,30 @@ public class DistributedCache {
         if (redis == null) {
             return;
         }
+        if (deferToAfterCommit(() -> evictByPrefixNow(prefix))) {
+            return;
+        }
+        evictByPrefixNow(prefix);
+    }
+
+    // Padrão restrito ao prefixo e teto de lotes: SCAN nunca varre
+    // o Redis inteiro nem roda sem limite em caminho quente; o que
+    // passar do teto expira pelo TTL curto das páginas.
+    private static final int MAX_SCAN_BATCHES = 20;
+
+    private void evictByPrefixNow(String prefix) {
         try (Cursor<String> cursor = redis.scan(ScanOptions.scanOptions()
                 .match(prefix + "*")
                 .count(100)
                 .build())) {
             var batch = new java.util.ArrayList<String>(100);
-            while (cursor.hasNext()) {
+            int batches = 0;
+            while (cursor.hasNext() && batches < MAX_SCAN_BATCHES) {
                 batch.add(cursor.next());
                 if (batch.size() == 100) {
                     redis.delete(java.util.List.copyOf(batch));
                     batch.clear();
+                    batches++;
                 }
             }
             if (!batch.isEmpty()) {
