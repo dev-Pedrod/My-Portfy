@@ -133,7 +133,7 @@ export const Post = ({
     setShowOptions(false),
   );
   const postOptions = (
-    <Styled.PostOptionsDiv ref={optionsRef} $static={!props.imageURL}>
+    <Styled.PostOptionsDiv ref={optionsRef}>
       <Styled.PostOptionsButton
         type="button"
         aria-label="Opções da publicação"

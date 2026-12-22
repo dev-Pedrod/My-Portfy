@@ -53,3 +53,13 @@ describe('feed divider and top comment (#361)', () => {
     expect(postCardStyles).toContain('border-bottom: 0.3rem solid');
   });
 });
+
+describe('post options button', () => {
+  it('options button is never absolutely positioned (stays in the author header)', () => {
+    const block = postCardStyles.match(
+      /export const PostOptionsDiv[^`]*`([^`]*)`/,
+    )?.[1];
+    expect(block).toBeDefined();
+    expect(block).not.toContain('absolute');
+  });
+});
