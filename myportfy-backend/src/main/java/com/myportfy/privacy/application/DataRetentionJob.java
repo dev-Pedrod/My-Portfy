@@ -1,4 +1,4 @@
-package com.myportfy.account.application;
+package com.myportfy.privacy.application;
 
 import java.time.Instant;
 import org.springframework.scheduling.annotation.Scheduled;

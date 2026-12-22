@@ -34,7 +34,8 @@ existe no produto hoje.
 
 ## Rotina
 
-`DataRetentionJob` roda o expurgo diariamente
+`DataRetentionJob` (módulo `privacy`) roda o expurgo diariamente,
+orquestrando a porta de retenção de cada módulo dono do dado
 (`retention.purge-delay-ms`), registrando só contagens, nunca o
 dado eliminado. Refresh tokens e denúncias têm rotinas próprias
 citadas na matriz.
