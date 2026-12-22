@@ -29,19 +29,22 @@ export const PostOptionsButton = styled.button`
   font-size: 2rem;
 `;
 
-export const PostOptionsWrapper = styled.div`
-  position: absolute;
-  top: 5rem;
-  right: 0;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.8rem;
-  background: ${({ theme }) => theme.colors.white};
-  border: 1px solid ${({ theme }) => theme.colors.softGray};
-  border-radius: 1.2rem;
-  box-shadow: ${({ theme }) => theme.shadows.card};
+export const PostOptionsWrapper = styled.div<{ $isOpen: boolean }>`
+  ${({ theme, $isOpen }) => css`
+    position: absolute;
+    top: 4.8rem;
+    right: 0;
+    z-index: 99;
+    display: ${$isOpen ? 'flex' : 'none'};
+    flex-direction: column;
+    min-width: 18rem;
+    padding: 0.6rem;
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 1.4rem;
+    background: ${theme.colors.surface};
+    box-shadow: ${theme.shadows.cardHover};
+    white-space: nowrap;
+  `}
 `;
 
 export const PostOptionsList = styled.ul`
@@ -70,7 +73,7 @@ export const PostOptionsItem = styled.li`
   }
 
   &:hover {
-    background: ${({ theme }) => theme.colors.lightGray};
+    background: ${({ theme }) => theme.colors.mintSoft};
   }
 `;
 
