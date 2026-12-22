@@ -72,23 +72,22 @@ describe('rotas da conta e guarda da comunidade', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('/profile logado abre a página de Perfil, não o portfólio público', async () => {
+  it('/profile logado redireciona ao perfil em /u/:username na aba editar (#368)', async () => {
     storeUser();
     renderAt('/profile');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Perfil' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/portfólio não encontrado/i),
-    ).not.toBeInTheDocument();
+    await vi.waitFor(() => {
+      expect(window.location.pathname).toBe('/u/joao');
+      expect(window.location.search).toBe('?aba=editar');
+    });
   });
 
-  it('/settings logado abre Configurações, não o portfólio público', async () => {
+  it('/settings logado redireciona ao perfil na aba configurações (#368)', async () => {
     storeUser();
     renderAt('/settings');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Configurações' }),
-    ).toBeInTheDocument();
+    await vi.waitFor(() => {
+      expect(window.location.pathname).toBe('/u/joao');
+      expect(window.location.search).toBe('?aba=configuracoes');
+    });
   });
 
   it('/profile deslogado vai ao login com aviso', async () => {

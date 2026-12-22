@@ -36,6 +36,8 @@ public class UserMeResponse {
     /** Interações do perfil público visíveis (preferência do dono). */
     private Boolean showInteractions;
 
+    private String biography;
+
     /** Projecao JPQL de GET /users/me: so as colunas da tela. */
     public UserMeResponse(
             Long id,
@@ -46,7 +48,8 @@ public class UserMeResponse {
             Date birthDate,
             Gender gender,
             Boolean isEmailEnabled,
-            Boolean showInteractions) {
+            Boolean showInteractions,
+            String biography) {
         this.id = id;
         this.username = username;
         this.fullName = fullName;
@@ -56,6 +59,7 @@ public class UserMeResponse {
         this.gender = gender;
         this.emailConfirmed = Boolean.TRUE.equals(isEmailEnabled);
         this.showInteractions = !Boolean.FALSE.equals(showInteractions);
+        this.biography = biography;
     }
 
     public static UserMeResponse from(User user) {
@@ -69,6 +73,7 @@ public class UserMeResponse {
         dto.setGender(user.getGender());
         dto.setEmailConfirmed(Boolean.TRUE.equals(user.getIsEmailEnabled()));
         dto.setShowInteractions(user.isShowInteractions());
+        dto.setBiography(user.getBiography());
         return dto;
     }
 }

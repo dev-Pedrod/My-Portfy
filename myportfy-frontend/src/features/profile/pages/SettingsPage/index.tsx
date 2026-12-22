@@ -46,7 +46,7 @@ function formatMemberSince(createdAt?: string): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString('pt-BR');
 }
 
-export const SettingsPage = () => {
+export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
   const { user: contextUser } = useAuth();
   const { showToast } = useToast();
   const [account, setAccount] = useState<User | null>(contextUser);
@@ -202,17 +202,13 @@ export const SettingsPage = () => {
     </>
   );
 
-  return (
-    <AccountShell
-      title="Configurações"
-      subtitle="Gerencie a segurança e os dados da sua conta."
-    >
+  const content = (
+    <>
       <Styled.Card>
         <Styled.CardTitle>Conta</Styled.CardTitle>
         <Styled.CardText>
           Dados básicos da sua conta. Para editar nome, nascimento e foto,
-          acesse o <Styled.AccountLink to="/profile">Perfil</Styled.AccountLink>
-          .
+          acesse a aba Editar perfil .
         </Styled.CardText>
         <Styled.ReadOnlyGrid>
           <Styled.ReadOnlyItem>
@@ -289,6 +285,15 @@ export const SettingsPage = () => {
           </Styled.PrimaryButton>
         </Styled.Form>
       </Styled.Card>
+    </>
+  );
+  if (embedded) return content;
+  return (
+    <AccountShell
+      title="Configurações"
+      subtitle="Gerencie a segurança e os dados da sua conta."
+    >
+      {content}
     </AccountShell>
   );
 };

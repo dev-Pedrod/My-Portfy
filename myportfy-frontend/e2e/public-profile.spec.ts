@@ -4,6 +4,7 @@ import {
   createConfirmedUser,
   createPostViaApi,
   ensurePortfolioViaApi,
+  loginViaUi,
 } from './helpers';
 
 /**
@@ -120,5 +121,24 @@ test.describe('perfil público', () => {
     await expect(
       page.getByRole('button', { name: 'Tentar novamente' }),
     ).toHaveCount(0);
+  });
+});
+
+test.describe('perfil do dono em /u/:username (#368)', () => {
+  test('sem botão Voltar, com abas e redirect de /profile', async ({
+    page,
+  }) => {
+    const user = await createConfirmedUser('dono');
+    await loginViaUi(page, user);
+    await page.goto('/profile');
+    await expect(page).toHaveURL(
+      new RegExp(`/u/${user.username}\\?aba=editar`),
+    );
+    await expect(
+      page.getByRole('tab', { name: 'Editar perfil' }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: /voltar/i })).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Configurações' }).click();
+    await expect(page).toHaveURL(/aba=configuracoes/);
   });
 });

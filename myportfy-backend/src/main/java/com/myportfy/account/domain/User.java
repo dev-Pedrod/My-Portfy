@@ -42,6 +42,10 @@ public class User extends DomainEntity {
     private long tokenVersion;
 
     private String profilePictureURL;
+
+    /** Biografia curta do perfil social; a headline do portfólio é outra. */
+    @Column(length = 160)
+    private String biography;
     // Interações do perfil público visíveis por padrão; o dono pode
     // desligar nas configurações (a API esconde de terceiros).
     @Column(name = "show_interactions", nullable = false)

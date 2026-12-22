@@ -2,6 +2,7 @@ package com.myportfy.account.api.request;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.myportfy.account.domain.Gender;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Pattern;
@@ -12,10 +13,10 @@ import lombok.Setter;
 import org.hibernate.validator.constraints.Length;
 
 /**
- * Edição do próprio perfil (PUT /users/me). Username e e-mail são
- * imutáveis por este endpoint (não são aceitos aqui; campos extras no
- * corpo são ignorados). fullName é obrigatório; birthDate/gender são
- * opcionais e só são alterados quando enviados (não-nulos).
+ * Edição do próprio perfil (PUT /users/me). fullName é obrigatório;
+ * birthDate/gender/biography/username são opcionais e só são alterados
+ * quando enviados (não-nulos). O e-mail só é alterado enquanto não
+ * confirmado; depois de confirmado ele é imutável por aqui.
  */
 @Getter
 @Setter
@@ -35,4 +36,18 @@ public class UserMeUpdateRequest {
 
     /** Preferência de exibição das interações; null = não altera. */
     private Boolean showInteractions;
+
+    /** Novo username; null = não altera. Unicidade validada no serviço. */
+    @Pattern(
+            regexp = "^[a-zA-Z0-9._-]{3,30}$",
+            message = "O nome de usuário deve ter 3 a 30 caracteres: letras, números, ponto, hífen ou underline.")
+    private String username;
+
+    /** Novo e-mail; null = não altera. Só vale com o e-mail atual não confirmado. */
+    @Email(message = "Informe um e-mail válido.")
+    private String email;
+
+    /** Biografia do perfil social (não é a headline do portfólio); null = não altera. */
+    @Length(max = 160, message = "A biografia deve ter no máximo 160 caracteres.")
+    private String biography;
 }

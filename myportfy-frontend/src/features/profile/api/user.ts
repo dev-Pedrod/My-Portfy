@@ -13,6 +13,9 @@ export type UpdateCurrentUserData = {
   birthDate?: string;
   gender?: Gender;
   showInteractions?: boolean;
+  username?: string;
+  email?: string;
+  biography?: string;
 };
 
 /** Atualiza os dados básicos do usuário logado (PUT /api/users/me). */

@@ -132,7 +132,9 @@ describe('PublicProfilePage', () => {
     expect(
       screen.getByRole('heading', { name: 'Interações' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Voltar/ })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Voltar/ }),
+    ).not.toBeInTheDocument();
 
     expect(await screen.findByText(/começou a seguir/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Bruno Lima' })).toHaveAttribute(

@@ -201,8 +201,10 @@ export const FeedPage = () => {
                 )}
                 <Link to="/editor">Editar portfólio</Link>
                 <Link to="/salvos">Salvos</Link>
-                <Link to="/profile">Perfil</Link>
-                <Link to="/settings">Configurações</Link>
+                <Link to={`/u/${user.username}`}>Perfil</Link>
+                <Link to={`/u/${user.username}?aba=configuracoes`}>
+                  Configurações
+                </Link>
               </Styled.ProfileLinks>
             ) : (
               <Styled.ProfileLinks aria-label="Entrar na comunidade">

@@ -44,11 +44,11 @@ public class UserProfileRepository {
             boolean postsVisible,
             boolean showInteractions) {}
 
-    /** 1 query: usuário + headline do portfólio + contadores + estados. */
+    /** 1 query: usuário + biografia do perfil + contadores + estados. */
     public Optional<ProfileHeader> header(String username, long viewerId) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = em.createNativeQuery("select u.id, u.username, u.full_name,"
-                        + " u.profile_pictureurl, u.gender, t.headline,"
+                        + " u.profile_pictureurl, u.gender, u.biography,"
                         + " (select count(*) from user_follow f"
                         + " where f.following_id = u.id),"
                         + " (select count(*) from user_follow f"
