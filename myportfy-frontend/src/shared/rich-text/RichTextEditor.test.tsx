@@ -16,6 +16,23 @@ function typeInEditor(editor: HTMLElement, text: string) {
 }
 
 describe("RichTextEditor autocomplete", () => {
+  it("sem botão de link; URL fechada com espaço vira link sozinha", () => {
+    const onChange = vi.fn();
+    render(
+      <RichTextEditor value="" onChange={onChange} ariaLabel="Conteúdo" />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Adicionar link" }),
+    ).not.toBeInTheDocument();
+    const editor = screen.getByRole("textbox", { name: "Conteúdo" });
+    typeInEditor(editor, "veja https://example.com/pagina ");
+    const anchor = editor.querySelector("a");
+    expect(anchor?.getAttribute("href")).toBe("https://example.com/pagina");
+    expect(onChange.mock.calls.at(-1)?.[0]).toContain(
+      'href="https://example.com/pagina"',
+    );
+  });
+
   it("mostra sugestões ao digitar # e insere chip ao escolher", () => {
     const onChange = vi.fn();
     render(
