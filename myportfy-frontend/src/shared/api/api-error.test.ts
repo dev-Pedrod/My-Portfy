@@ -2,6 +2,7 @@ import { AxiosError, AxiosHeaders } from "axios";
 import { describe, expect, it } from "vitest";
 
 import {
+  REQUEST_TIMEOUT_MESSAGE,
   SERVER_UNAVAILABLE_MESSAGE,
   getApiErrorCode,
   getApiErrorMessage,
@@ -76,5 +77,9 @@ describe("api-error", () => {
     expect(getApiFieldErrors(error)).toEqual([
       { fieldName: "email", message: "Este e-mail já está em uso." },
     ]);
+  });
+  it("timeout tem mensagem própria e compreensível", () => {
+    const error = new AxiosError("timeout of 45000ms exceeded", "ECONNABORTED");
+    expect(getApiErrorMessage(error, "Fallback")).toBe(REQUEST_TIMEOUT_MESSAGE);
   });
 });

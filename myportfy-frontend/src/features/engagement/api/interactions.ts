@@ -1,6 +1,6 @@
 import axios from "axios";
 
-import { api } from "../../../shared/api/client";
+import { api, UPLOAD_TIMEOUT_MS } from "../../../shared/api/client";
 import type {
   CursorPage,
   PostComment,
@@ -93,7 +93,7 @@ export async function uploadCommentImage(postId: number, image: File) {
   const response = await api.post<{ url: string }>(
     `/posts/${postId}/comments/upload-image`,
     formData,
-    { headers: { "Content-Type": "multipart/form-data" } },
+    { headers: { "Content-Type": "multipart/form-data" }, timeout: UPLOAD_TIMEOUT_MS },
   );
   return response.data.url;
 }

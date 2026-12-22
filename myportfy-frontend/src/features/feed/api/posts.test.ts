@@ -6,6 +6,7 @@ import { uploadPostImage } from "./posts";
 
 vi.mock("../../../shared/api/client", () => ({
   api: { post: vi.fn() },
+  UPLOAD_TIMEOUT_MS: 180_000,
 }));
 
 vi.mock("../../../shared/lib/image-compression", async (importOriginal) => {

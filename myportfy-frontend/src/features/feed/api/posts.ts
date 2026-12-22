@@ -1,4 +1,4 @@
-import { api } from "../../../shared/api/client";
+import { api, UPLOAD_TIMEOUT_MS } from "../../../shared/api/client";
 import type { FeedPage } from "../../../shared/types/feed-page";
 import type { Post } from "../types/post";
 import {
@@ -69,6 +69,7 @@ export async function uploadPostImage(id: number, image: File) {
   formData.append("file", compressed);
   return api.post(`/posts/upload-image/${id}`, formData, {
     headers: { "Content-Type": "multipart/form-data" },
+    timeout: UPLOAD_TIMEOUT_MS,
   });
 }
 

@@ -11,6 +11,7 @@ import {
 
 vi.mock("../../../shared/api/client", () => ({
   api: { get: vi.fn(), put: vi.fn(), post: vi.fn() },
+  UPLOAD_TIMEOUT_MS: 180_000,
 }));
 
 vi.mock("../../../shared/lib/image-compression", async (importOriginal) => {
@@ -100,6 +101,7 @@ describe("uploadPortfolioPhoto (#80)", () => {
     expect((body as FormData).get("file")).toBe(compressed);
     expect(config).toEqual({
       headers: { "Content-Type": "multipart/form-data" },
+      timeout: 180_000,
     });
   });
 });

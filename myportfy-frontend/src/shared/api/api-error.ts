@@ -5,6 +5,9 @@ import type { ApiErrorBody, ApiFieldError } from "../types/api";
 export const SERVER_UNAVAILABLE_MESSAGE =
   "O servidor está acordando ou indisponível no momento. Tente novamente em instantes.";
 
+export const REQUEST_TIMEOUT_MESSAGE =
+  "A requisição demorou demais e foi cancelada. Verifique sua conexão e tente novamente.";
+
 const UNAVAILABLE_STATUSES = new Set([502, 503, 504]);
 const MAX_SAFE_MESSAGE_LENGTH = 240;
 const MAX_SAFE_FIELD_NAME_LENGTH = 80;
@@ -112,6 +115,9 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
     return fallback;
   }
 
+  if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
+    return REQUEST_TIMEOUT_MESSAGE;
+  }
   const status = error.response?.status;
   if (!error.response || (status !== undefined && UNAVAILABLE_STATUSES.has(status))) {
     return SERVER_UNAVAILABLE_MESSAGE;
