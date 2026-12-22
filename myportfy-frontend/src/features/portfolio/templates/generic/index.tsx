@@ -14,10 +14,6 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   FaArrowDown,
   FaArrowLeft,
-  FaAlignCenter,
-  FaAlignJustify,
-  FaAlignLeft,
-  FaAlignRight,
   FaArrowUp,
   FaBookmark,
   FaCamera,
@@ -130,6 +126,8 @@ import {
   sectionKey,
   type SectionRenderContext,
 } from './SectionRenderer';
+import { AlignmentToolbar, SECTION_LABELS } from './AlignmentToolbar';
+import { usePortfolioSave } from './usePortfolioSave';
 import * as Styled from './styles';
 
 const RichTextEditor = lazy(
@@ -143,17 +141,6 @@ type GenericTemplateProps = {
    * leitura, com os dados daquele usuário.
    */
   editable?: boolean;
-};
-
-const SECTION_LABELS: Record<SectionType, string> = {
-  HERO: 'Início',
-  ABOUT: 'Sobre',
-  PROJECTS: 'Projetos',
-  SKILLS: 'Habilidades',
-  EXPERIENCE: 'Experiência',
-  CONTACT: 'Contato',
-  POSTS: 'Publicações',
-  CUSTOM: 'Nova seção',
 };
 
 const ACCENTS = [
@@ -994,84 +981,21 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         ),
     ) ?? false;
 
-  const save = async () => {
-    if (!portfolio || saving) return;
-    // Não salva inválido: os erros já estão inline nos campos (#53).
-    if (
-      hasPortfolioFieldErrors(fieldErrors) ||
-      hasInvalidProjectLink ||
-      hasInvalidSocialLink
-    ) {
-      showToast(
-        'Confira os campos destacados antes de salvar o portfólio.',
-        false,
-      );
-      return;
-    }
-    try {
-      const saved = await saveMutation.mutateAsync({
-        ...portfolio,
-        displayName: portfolio.displayName?.trim() ?? null,
-        headline: portfolio.headline?.trim() || null,
-        bio: portfolio.bio?.trim() || null,
-        photoUrl: portfolio.photoUrl?.trim() || null,
-        sections: portfolio.sections.map((section) => {
-          if (section.type === 'CONTACT') {
-            return {
-              ...section,
-              // Item ainda sem link é preservado: salvar sem tocar
-              // não apaga contato nenhum do editor.
-              items: section.items.map((item) => ({
-                ...item,
-                title: item.title?.trim() || socialNetwork(item.icon).label,
-                linkUrl: item.linkUrl?.trim()
-                  ? normalizeSocialUrl(item.icon, item.linkUrl)
-                  : null,
-              })),
-            };
-          }
-          if (section.type === 'POSTS') {
-            return {
-              ...section,
-              // Só o postId vai para o servidor: título/descrição/
-              // imagem são derivados do post atual na leitura.
-              // Enviar a cópia fazia o salvar falhar quando o texto
-              // do post passava do limite de descrição do item.
-              items: section.items.map((item, index) => ({
-                title: null,
-                subtitle: null,
-                description: null,
-                imageUrl: null,
-                linkUrl: null,
-                sortOrder: index,
-                postId: item.postId ?? null,
-                icon: null,
-              })),
-            };
-          }
-          return section;
-        }),
-      });
-      setPortfolio(saved);
-      savedSnapshot.current = saved;
-      historyPast.current = [];
-      historyFuture.current = [];
-      setHistoryVersion((version) => version + 1);
-      setDirty(false);
-      usePortfolioDraftStore.getState().clearDraft();
-      showToast('Portfólio salvo com sucesso!', true);
-    } catch (error) {
-      const [firstFieldError] = getApiFieldErrors(error);
-      showToast(
-        firstFieldError?.message ??
-          getApiErrorMessage(
-            error,
-            'Não foi possível salvar o portfólio. Tente de novo.',
-          ),
-        false,
-      );
-    }
-  };
+  const save = usePortfolioSave({
+    portfolio,
+    saving,
+    fieldErrors,
+    hasInvalidProjectLink,
+    hasInvalidSocialLink,
+    saveMutation,
+    setPortfolio,
+    savedSnapshot,
+    historyPast,
+    historyFuture,
+    setHistoryVersion,
+    setDirty,
+    showToast,
+  });
 
   /** Descartar volta ao último estado salvo, com confirmação. */
   const discard = () => {
@@ -1130,80 +1054,14 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const headingFont = theme.headingFont;
   const bodyFont = theme.bodyFont;
 
-  const renderAlignmentToolbar = (section: PortfolioSection, index: number) => {
-    if (!editing) return null;
-    const options = [
-      ['left', 'À esquerda', FaAlignLeft],
-      ['center', 'Centralizado', FaAlignCenter],
-      ['right', 'À direita', FaAlignRight],
-      ['justify', 'Justificado', FaAlignJustify],
-    ] as const;
-    const row = (field: 'titleAlignment' | 'textAlignment', label: string) => (
-      <>
-        <span>{label}</span>
-        <button
-          type="button"
-          aria-label={`Alinhar ${label.toLowerCase()} da seção ${SECTION_LABELS[section.type]}: padrão`}
-          aria-pressed={!section[field]}
-          onClick={() => patchSection(index, { [field]: null })}
-        >
-          Padrão
-        </button>
-        {options.map(([value, optionLabel, Icon]) => (
-          <button
-            key={value}
-            type="button"
-            aria-label={`Alinhar ${label.toLowerCase()} da seção ${SECTION_LABELS[section.type]}: ${optionLabel.toLowerCase()}`}
-            aria-pressed={section[field] === value}
-            title={optionLabel}
-            onClick={() => patchSection(index, { [field]: value })}
-          >
-            <Icon aria-hidden="true" />
-            <span>{optionLabel}</span>
-          </button>
-        ))}
-      </>
-    );
-    const widthRow = (
-      field: 'titleWidthPercent' | 'textWidthPercent',
-      label: string,
-    ) => (
-      <span className="pf-width-row">
-        <span>Largura {label.toLowerCase()}</span>
-        <input
-          type="range"
-          min={40}
-          max={100}
-          step={1}
-          aria-label={`Largura ${label.toLowerCase()} da seção ${SECTION_LABELS[section.type]} em porcentagem`}
-          value={section[field] ?? 100}
-          onChange={(event) =>
-            patchSection(index, { [field]: Number(event.target.value) })
-          }
-        />
-        <output>{section[field] ? `${section[field]}%` : 'Padrão'}</output>
-        <button
-          type="button"
-          aria-label={`Largura ${label.toLowerCase()} da seção ${SECTION_LABELS[section.type]}: padrão`}
-          aria-pressed={!section[field]}
-          onClick={() => patchSection(index, { [field]: null })}
-        >
-          Padrão
-        </button>
-      </span>
-    );
-    return (
-      <Styled.AlignmentBar
-        role="group"
-        aria-label={`Alinhamento da seção ${SECTION_LABELS[section.type]}`}
-      >
-        {row('titleAlignment', 'Título')}
-        {widthRow('titleWidthPercent', 'Título')}
-        {row('textAlignment', 'Texto')}
-        {widthRow('textWidthPercent', 'Texto')}
-      </Styled.AlignmentBar>
-    );
-  };
+  const renderAlignmentToolbar = (section: PortfolioSection, index: number) =>
+    editing ? (
+      <AlignmentToolbar
+        section={section}
+        index={index}
+        patchSection={patchSection}
+      />
+    ) : null;
 
   const renderSectionTitle = (
     section: PortfolioSection,
