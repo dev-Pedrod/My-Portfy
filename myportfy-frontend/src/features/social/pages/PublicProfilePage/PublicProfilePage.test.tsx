@@ -136,12 +136,9 @@ describe('PublicProfilePage', () => {
       screen.queryByRole('button', { name: /Voltar/ }),
     ).not.toBeInTheDocument();
 
-    expect(await screen.findByText(/começou a seguir/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Bruno Lima' })).toHaveAttribute(
-      'href',
-      '/u/bruno',
-    );
-    expect(screen.getByText(/reagiu a/i)).toBeInTheDocument();
+    // #369: a prévia de interações é só em publicações; seguir fica fora.
+    expect(screen.queryByText(/começou a seguir/i)).not.toBeInTheDocument();
+    expect(await screen.findByText(/reagiu a/i)).toBeInTheDocument();
   });
 
   it('interações desligadas escondem a seção de terceiros', async () => {

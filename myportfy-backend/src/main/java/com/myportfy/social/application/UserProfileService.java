@@ -29,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class UserProfileService {
 
-    private static final int RECENT_POSTS = 5;
+    private static final int RECENT_POSTS = 1;
     private static final LocalDateTime FIRST_POST_AT = LocalDateTime.of(9999, 12, 31, 23, 59, 59);
     private static final Instant FIRST_ACTIVITY_AT = Instant.parse("9999-12-31T23:59:59Z");
 
@@ -116,7 +116,21 @@ public class UserProfileService {
         }
         List<ActivityResponse> rows = result.items();
         boolean hasNext = rows.size() > size;
-        List<ActivityResponse> items = hasNext ? new ArrayList<>(rows.subList(0, size)) : rows;
+        List<ActivityResponse> page = hasNext ? new ArrayList<>(rows.subList(0, size)) : rows;
+        // O post interagido vai junto da interação em 1 query de lote,
+        // para o front renderizar o componente normal de post sem
+        // requisição por item.
+        java.util.Set<Long> postIds = new java.util.LinkedHashSet<>();
+        for (ActivityResponse item : page) {
+            if (item.postId() != null) {
+                postIds.add(item.postId());
+            }
+        }
+        java.util.Map<Long, PostResponse> postsById =
+                postIds.isEmpty() ? java.util.Map.of() : profiles.postsByIds(postIds, viewerId());
+        List<ActivityResponse> items = page.stream()
+                .map(item -> item.postId() == null ? item : item.withPost(postsById.get(item.postId())))
+                .toList();
         String nextCursor = hasNext && !items.isEmpty() ? ActivityCursor.encode(items.get(items.size() - 1)) : null;
         return new ActivityPage(items, nextCursor);
     }

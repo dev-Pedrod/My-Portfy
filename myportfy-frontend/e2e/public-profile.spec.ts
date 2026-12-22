@@ -142,3 +142,30 @@ test.describe('perfil do dono em /u/:username (#368)', () => {
     await expect(page).toHaveURL(/aba=configuracoes/);
   });
 });
+
+test.describe('interações do perfil (#369)', () => {
+  test('prévia mostra só o post mais recente e interações em publicações', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('interacoes');
+    await createPostViaApi(author, {
+      title: `Post antigo ${author.username}`,
+      content: 'Antigo.',
+    });
+    await createPostViaApi(author, {
+      title: `Post recente ${author.username}`,
+      content: 'Recente.',
+    });
+    await page.goto(`/u/${author.username}`);
+    await expect(
+      page.getByText(`Post recente ${author.username}`),
+    ).toBeVisible();
+    await expect(page.getByText(`Post antigo ${author.username}`)).toHaveCount(
+      0,
+    );
+    await page.getByRole('button', { name: 'Ver todos os posts' }).click();
+    await expect(
+      page.getByText(`Post antigo ${author.username}`),
+    ).toBeVisible();
+  });
+});
