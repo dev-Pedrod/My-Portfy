@@ -260,9 +260,15 @@ export const ActivityList = styled.ul`
   `}
 `;
 
+export const ActivityPost = styled.div`
+  flex-basis: 100%;
+  min-width: 0;
+`;
+
 export const ActivityItem = styled.li`
   ${({ theme }) => css`
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 1.2rem;
     padding: 1.4rem 1.8rem;
@@ -279,7 +285,7 @@ export const ActivityItem = styled.li`
     }
 
     a {
-      color: ${theme.colors.mintDark};
+      color: ${theme.colors.navy};
       font-weight: 700;
       text-decoration: none;
       overflow-wrap: anywhere;

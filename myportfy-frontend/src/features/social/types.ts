@@ -1,4 +1,5 @@
 import type { Post } from '../feed/types/post';
+import type { PostComment } from '../engagement/types';
 
 export type FollowState = {
   username: string;
@@ -94,6 +95,10 @@ export type UserActivity = {
   targetUsername?: string | null;
   targetFullName?: string | null;
   targetProfilePictureURL?: string | null;
+  /** Post interagido completo, vindo junto da interação (#369). */
+  post?: Post | null;
+  /** Comentário do dono do perfil na interação de comentário (#369). */
+  comment?: PostComment | null;
 };
 
 export type ActivityPage = {

@@ -173,4 +173,62 @@ public class UserProfileRepository {
         }
         return new PostList(true, new ArrayList<>(byId.values()));
     }
+
+    /** Lote de posts por id (1 query), mesma projeção de posts(). */
+    public java.util.Map<Long, PostResponse> postsByIds(java.util.Collection<Long> ids, long viewerId) {
+        if (ids == null || ids.isEmpty()) {
+            return java.util.Map.of();
+        }
+        String inner = "select p.id from _post p"
+                + " where p.id in :ids"
+                + " and p.hidden_at is null"
+                + " and " + BlockMuteSql.noBlockEitherWay("p.user_id", ":viewer");
+        String sql = "select 0,"
+                + " p.id, p.created_at, p.updated_at, p.disabled_at,"
+                + " p.title, p.content, p.imageurl,"
+                + " p.reaction_count, p.comment_count,"
+                + " a.id, a.created_at, a.updated_at, a.disabled_at,"
+                + " a.username, a.full_name, a.profile_pictureurl, a.gender,"
+                + " mr.type,"
+                + " c.id, c.created_at, c.updated_at, c.disabled_at, c.name,"
+                + FeedQueryRepository.reactionTypesExpr("post_reactions", "post_id", "p.id")
+                + ", case when mf.follower_id is null then false else true end"
+                + ", " + BlockMuteSql.mutedByMeExpr("p.user_id", ":viewer")
+                + ", " + BlockMuteSql.blockedByMeExpr("p.user_id", ":viewer")
+                + ", case when mfav.user_id is null then false else true end"
+                + ", p.hidden_at"
+                + " from (" + inner + ") page"
+                + " join _post p on p.id = page.id"
+                + " left join _user a on a.id = p.user_id"
+                + " and a.disabled_at is null"
+                + " left join post_reactions mr on mr.post_id = p.id"
+                + " and mr.user_id = :viewer"
+                + " left join user_follow mf on mf.follower_id = :viewer"
+                + " and mf.following_id = p.user_id"
+                + " left join post_favorite mfav on mfav.post_id = p.id"
+                + " and mfav.user_id = :viewer"
+                + " left join _post_categories pc on pc.posts_id = p.id"
+                + " left join _category c on c.id = pc.categories_id"
+                + " order by p.created_at desc, p.id desc, c.name asc";
+        @SuppressWarnings("unchecked")
+        java.util.List<Object[]> rows = em.createNativeQuery(sql)
+                .setParameter("ids", ids)
+                .setParameter("viewer", viewerId)
+                .getResultList();
+        Map<Long, PostResponse> byId = new LinkedHashMap<>();
+        for (Object[] row : rows) {
+            Long postId = ((Number) row[1]).longValue();
+            PostResponse dto = byId.computeIfAbsent(postId, id -> FeedQueryRepository.toResponse(row, 1));
+            if (row[19] != null) {
+                CategoryResponse category = new CategoryResponse();
+                category.setId(((Number) row[19]).longValue());
+                category.setCreatedAt(FeedQueryRepository.toLocalDateTime(row[20]));
+                category.setUpdatedAt(FeedQueryRepository.toLocalDateTime(row[21]));
+                category.setDisabledAt(FeedQueryRepository.toLocalDateTime(row[22]));
+                category.setName((String) row[23]);
+                dto.getCategories().add(category);
+            }
+        }
+        return byId;
+    }
 }

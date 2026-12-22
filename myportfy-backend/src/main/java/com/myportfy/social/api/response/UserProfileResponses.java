@@ -1,6 +1,7 @@
 package com.myportfy.social.api.response;
 
 import com.myportfy.content.api.response.PostResponse;
+import com.myportfy.engagement.api.response.CommentResponse;
 import java.time.Instant;
 import java.util.List;
 
@@ -39,7 +40,13 @@ public final class UserProfileResponses {
     /** Página keyset de posts do perfil (sem COUNT, size+1). */
     public record ProfilePostPage(List<PostResponse> items, String nextCursor) {}
 
-    /** Uma interação pública: reagiu/comentou em post ou seguiu alguém. */
+    /**
+     * Uma interação pública: reagiu/comentou em post ou seguiu alguém.
+     * {@code post} é a publicação interagida completa (componente normal
+     * de post no front, sem requisição por item) e {@code comment}, nas
+     * interações de comentário, é o comentário do dono do perfil —
+     * nunca o mais relevante padrão do post.
+     */
     public record ActivityResponse(
             Long id,
             String type,
@@ -50,7 +57,26 @@ public final class UserProfileResponses {
             Long targetUserId,
             String targetUsername,
             String targetFullName,
-            String targetProfilePictureURL) {}
+            String targetProfilePictureURL,
+            PostResponse post,
+            CommentResponse comment) {
+
+        public ActivityResponse withPost(PostResponse post) {
+            return new ActivityResponse(
+                    id,
+                    type,
+                    createdAt,
+                    postId,
+                    postTitle,
+                    postAuthorUsername,
+                    targetUserId,
+                    targetUsername,
+                    targetFullName,
+                    targetProfilePictureURL,
+                    post,
+                    comment);
+        }
+    }
 
     /** Página keyset de interações (created_at, id). */
     public record ActivityPage(List<ActivityResponse> items, String nextCursor) {}

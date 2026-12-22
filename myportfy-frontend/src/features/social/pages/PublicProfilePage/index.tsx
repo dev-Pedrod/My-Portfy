@@ -13,6 +13,8 @@ import { timeDifference } from '../../../../shared/lib/time-difference';
 import { queryKeys } from '../../../../shared/api/query-keys';
 import { getApiStatus } from '../../../../shared/api/api-error';
 import { Post as PostComponent } from '../../../feed/components/PostComponent';
+import { ProfileLink } from '../../../../shared/ui/ProfileLink';
+import { TopCommentPreview } from '../../../engagement/components/TopCommentPreview';
 import { Navbar } from '../../../../routes/layout/Navbar';
 import { Sidebar } from '../../../../routes/layout/Sidebar';
 import { AuthorMenu } from '../../components/AuthorMenu';
@@ -34,9 +36,9 @@ function activityText(activity: UserActivity) {
       <>
         Começou a seguir{' '}
         {activity.targetUsername ? (
-          <Link to={`/u/${encodeURIComponent(activity.targetUsername)}`}>
+          <ProfileLink username={activity.targetUsername}>
             {activity.targetFullName ?? `@${activity.targetUsername}`}
-          </Link>
+          </ProfileLink>
         ) : (
           'alguém'
         )}
@@ -78,6 +80,7 @@ export const PublicProfilePage = () => {
   const [dropdown, setDropdown] = useState(false);
   const [sidebar, setSidebar] = useState(false);
   const [showAllPosts, setShowAllPosts] = useState(false);
+  const [showAllActivities, setShowAllActivities] = useState(false);
   const [listKind, setListKind] = useState<FollowListKind | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('aba') ?? 'publicacoes';
@@ -162,8 +165,15 @@ export const PublicProfilePage = () => {
   const displayName = data.fullName ?? `@${data.username}`;
   const allPosts = postsQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const visiblePosts = showAllPosts ? allPosts : data.recentPosts;
-  const activities =
+  const allActivities =
     activityQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  // Interações da prévia são só em publicações: seguir fica fora (#369).
+  const publicationActivities = allActivities.filter(
+    (activity) => activity.type !== 'FOLLOW',
+  );
+  const activities = showAllActivities
+    ? publicationActivities
+    : publicationActivities.slice(0, 2);
   const refreshProfile = () => {
     void queryClient.invalidateQueries({
       queryKey: queryKeys.publicProfile(username),
@@ -306,7 +316,7 @@ export const PublicProfilePage = () => {
                 type="button"
                 onClick={() => setShowAllPosts(true)}
               >
-                Carregar mais posts
+                Ver todos os posts
               </Styled.LoadMore>
             )}
             {showAllPosts && postsQuery.hasNextPage && (
@@ -337,14 +347,44 @@ export const PublicProfilePage = () => {
                     <Styled.ActivityItem key={activity.id}>
                       {activityIcon(activity.type)}
                       <span>
+                        <ProfileLink username={data.username}>
+                          {displayName}
+                        </ProfileLink>{' '}
                         {activityText(activity)}
                         <small>{timeDifference(activity.createdAt)}</small>
                       </span>
+                      {activity.post && (
+                        <Styled.ActivityPost>
+                          <PostComponent
+                            props={activity.post}
+                            toggleUpdated={refreshProfile}
+                          />
+                        </Styled.ActivityPost>
+                      )}
+                      {activity.comment && (
+                        <TopCommentPreview
+                          comment={activity.comment}
+                          onOpenThread={() =>
+                            activity.postId &&
+                            navigate(`/post/${activity.postId}`)
+                          }
+                        />
+                      )}
                     </Styled.ActivityItem>
                   ))}
                 </Styled.ActivityList>
               )}
-              {activityQuery.hasNextPage && (
+              {!showAllActivities && publicationActivities.length > 2 && (
+                <Styled.PostList>
+                  <Styled.LoadMore
+                    type="button"
+                    onClick={() => setShowAllActivities(true)}
+                  >
+                    Ver todas as interações
+                  </Styled.LoadMore>
+                </Styled.PostList>
+              )}
+              {showAllActivities && activityQuery.hasNextPage && (
                 <Styled.PostList>
                   <Styled.LoadMore
                     type="button"
