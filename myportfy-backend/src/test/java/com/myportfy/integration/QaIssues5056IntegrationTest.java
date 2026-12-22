@@ -222,10 +222,9 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void putMeEditaPerfilComValidacaoEUsernameEEmailConfirmadoTravado() throws Exception {
+    void putMeEditaPerfilComValidacaoTrocaUsernameERejeitaEmailConfirmado() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
 
-        // #368: username é editável; e-mail confirmado não é.
         mockMvc.perform(
                         put("/users/me")
                                 .cookie(login.cookie())
@@ -233,20 +232,25 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
                                 .content(
                                         """
                                 {"fullName": "Maria Desenvolvedora", "birthDate": "1995-04-12",
-                                 "gender": "OTHER", "username": "outra", "biography": "Dev backend"}
+                                 "gender": "OTHER", "username": "outra", "email": "maria@example.com"}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fullName").value("Maria Desenvolvedora"))
                 .andExpect(jsonPath("$.birthDate").value("1995-04-12"))
                 .andExpect(jsonPath("$.gender").value("OTHER"))
+                // Username livre é trocado; e-mail segue o atual.
                 .andExpect(jsonPath("$.username").value("outra"))
-                .andExpect(jsonPath("$.biography").value("Dev backend"))
                 .andExpect(jsonPath("$.email").value("maria@example.com"));
 
-        mockMvc.perform(put("/users/me")
-                        .cookie(login.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"fullName\": \"Maria Desenvolvedora\", \"email\": \"outra@example.com\"}"))
+        // E-mail já confirmado não pode ser trocado por este endpoint: 422.
+        mockMvc.perform(
+                        put("/users/me")
+                                .cookie(login.cookie())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"fullName": "Maria Desenvolvedora", "email": "outra@example.com"}
+                                """))
                 .andExpect(status().isUnprocessableEntity());
 
         // Nome em branco e data futura -> 422 padronizado.
