@@ -240,7 +240,6 @@ export const AuthorImage = styled.img`
     height: 4.2rem;
     border-radius: 50%;
     object-fit: cover;
-    border: 0.2rem solid ${theme.colors.mint};
     flex-shrink: 0;
   `}
 `;

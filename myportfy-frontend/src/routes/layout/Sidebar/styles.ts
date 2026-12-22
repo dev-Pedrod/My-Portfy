@@ -56,7 +56,6 @@ export const Profile = styled.div`
       height: 5.6rem;
       border-radius: 50%;
       object-fit: cover;
-      border: 0.3rem solid ${theme.colors.mintStrong};
     }
     strong {
       display: block;
