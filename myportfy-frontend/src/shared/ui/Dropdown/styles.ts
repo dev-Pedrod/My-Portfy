@@ -91,7 +91,7 @@ export const DivIcon = styled.div`
     width: 25%;
 
     * {
-      font-size: 2.5rem;
+      font-size: 2.1rem;
     }
   `}
 `;

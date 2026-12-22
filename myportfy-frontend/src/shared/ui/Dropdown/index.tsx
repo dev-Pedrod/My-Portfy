@@ -1,10 +1,7 @@
 import { useEffect } from 'react';
 
 // icons
-import { IoPersonCircleOutline } from 'react-icons/io5';
-import { RiFileList2Line } from 'react-icons/ri';
-import { BsGear } from 'react-icons/bs';
-import { CgLogOut } from 'react-icons/cg';
+import { FiFileText, FiLogOut, FiSettings, FiUser } from 'react-icons/fi';
 
 // styles
 import * as Styled from './styles';
@@ -56,7 +53,7 @@ export const Dropdown = ({
         >
           <Styled.DivOptions>
             <Styled.DivIcon>
-              <IoPersonCircleOutline aria-hidden="true" />
+              <FiUser aria-hidden="true" />
             </Styled.DivIcon>
             <Styled.DivText>
               <Styled.P>Perfil</Styled.P>
@@ -70,7 +67,7 @@ export const Dropdown = ({
         >
           <Styled.DivOptions>
             <Styled.DivIcon>
-              <RiFileList2Line aria-hidden="true" />
+              <FiFileText aria-hidden="true" />
             </Styled.DivIcon>
             <Styled.DivText>
               <Styled.P>Portfólio</Styled.P>
@@ -84,7 +81,7 @@ export const Dropdown = ({
         >
           <Styled.DivOptions>
             <Styled.DivIcon>
-              <BsGear aria-hidden="true" />
+              <FiSettings aria-hidden="true" />
             </Styled.DivIcon>
             <Styled.DivText>
               <Styled.P>Configurações</Styled.P>
@@ -99,7 +96,7 @@ export const Dropdown = ({
         >
           <Styled.DivOptions>
             <Styled.DivIcon>
-              <CgLogOut aria-hidden="true" />
+              <FiLogOut aria-hidden="true" />
             </Styled.DivIcon>
             <Styled.DivText>
               <Styled.P>Sair</Styled.P>
