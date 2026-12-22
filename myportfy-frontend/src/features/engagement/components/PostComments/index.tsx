@@ -17,6 +17,8 @@ import { MentionTextarea } from '../../../../shared/mentions';
 import { LinkifiedText } from '../../../../shared/mentions/LinkifiedText';
 import { ReportDialog } from '../../../moderation';
 import * as Styled from './styles';
+import { AttachmentControl } from './AttachmentControl';
+import { CommentItem } from './CommentItem';
 
 type Props = {
   postId: number;
@@ -91,43 +93,6 @@ export const PostComments = ({
     setReplyImageFile(file);
     setReplyImagePreview(file ? URL.createObjectURL(file) : null);
   };
-
-  /** Mesmo controle de anexo do comentário principal, na resposta. */
-  const attachmentControl = (
-    label: string,
-    file: File | null,
-    preview: string | null,
-    attach: (file: File | null) => void,
-  ) => (
-    <>
-      <Styled.FileLabel>
-        <BsCardImage aria-hidden="true" size={22} />
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
-          aria-label={label}
-          onClick={(event) => {
-            event.currentTarget.value = '';
-          }}
-          onChange={(event) => attach(event.target.files?.[0] ?? null)}
-        />
-      </Styled.FileLabel>
-      {file && preview && (
-        <Styled.AttachmentPreview>
-          <img src={preview} alt="Pré-visualização do anexo" />
-          <Styled.RemoveAttachment
-            type="button"
-            aria-label="Remover imagem anexada"
-            title="Remover imagem"
-            onClick={() => attach(null)}
-          >
-            <IoClose aria-hidden="true" size={18} />
-          </Styled.RemoveAttachment>
-          <span>{file.name}</span>
-        </Styled.AttachmentPreview>
-      )}
-    </>
-  );
 
   const fail = (actionError: unknown, fallback: string) => {
     const apiMessage = getApiErrorMessage(actionError, fallback);
@@ -257,241 +222,6 @@ export const PostComments = ({
     }
   };
 
-  const MAX_VISUAL_DEPTH = 3;
-
-  const renderComment = (comment: PostComment, visualDepth = 0) => {
-    const mine = user?.id !== undefined && user.id === comment.author?.id;
-    const isReply = visualDepth > 0;
-    const threadCollapsed =
-      visualDepth >= MAX_VISUAL_DEPTH &&
-      comment.replies.length > 0 &&
-      !expandedThreads.has(comment.id);
-    return (
-      <Styled.CommentItem
-        key={comment.id}
-        data-comment-id={comment.id}
-        $highlight={comment.id === highlightCommentId}
-      >
-        <Styled.AvatarColumn>
-          {comment.deleted ? (
-            <Styled.Avatar
-              $small={isReply}
-              src={resolveAvatarUrl(comment.author)}
-              alt=""
-            />
-          ) : (
-            <ProfileLink
-              username={comment.author?.username}
-              ariaLabel={
-                comment.author
-                  ? `Ver perfil de ${comment.author.fullName}`
-                  : undefined
-              }
-            >
-              <Styled.Avatar
-                $small={isReply}
-                src={resolveAvatarUrl(comment.author)}
-                alt=""
-              />
-            </ProfileLink>
-          )}
-          {comment.replies.length > 0 && !threadCollapsed && (
-            <Styled.ThreadLine aria-hidden="true" />
-          )}
-        </Styled.AvatarColumn>
-        <Styled.CommentMain>
-          <Styled.Bubble>
-            <Styled.Author>
-              {comment.deleted ? (
-                'Comentário removido'
-              ) : (
-                <ProfileLink username={comment.author?.username}>
-                  {comment.author?.fullName}
-                </ProfileLink>
-              )}{' '}
-              {!comment.deleted && (
-                <span>
-                  <ProfileLink username={comment.author?.username}>
-                    @{comment.author?.username}
-                  </ProfileLink>
-                </span>
-              )}
-              {' • '}
-              <time
-                dateTime={comment.createdAt}
-                title={new Intl.DateTimeFormat('pt-BR', {
-                  dateStyle: 'short',
-                  timeStyle: 'short',
-                }).format(new Date(comment.createdAt))}
-              >
-                {timeDifference(comment.createdAt)}
-              </time>
-              {comment.editedAt && !comment.deleted && <span> • editado</span>}
-            </Styled.Author>
-            {comment.content && (
-              <Styled.Body>
-                {comment.deleted ? (
-                  'Este comentário foi removido.'
-                ) : (
-                  <LinkifiedText value={comment.content} />
-                )}
-              </Styled.Body>
-            )}
-            {comment.hidden && (
-              <Styled.HiddenNotice role="status">
-                Este comentário foi ocultado pela moderação e só você o vê. Se
-                achar que foi engano, responda ao e-mail de aviso para
-                contestar.
-              </Styled.HiddenNotice>
-            )}
-            {!comment.deleted && comment.imageUrl && (
-              <Styled.CommentImage
-                src={comment.imageUrl}
-                srcSet={imageSrcSet(comment.imageUrl, [360, 720])}
-                sizes="(max-width: 768px) 80vw, 360px"
-                loading="lazy"
-                decoding="async"
-                alt="Imagem do comentário"
-              />
-            )}
-          </Styled.Bubble>
-          {!comment.deleted && (
-            <Styled.Actions>
-              <ReactionButton
-                compact
-                showCount
-                myReaction={comment.myReactionType}
-                reactionCount={comment.reactionCount}
-                reactionTypes={comment.reactionTypes}
-                ariaLabel="Reagir ao comentário"
-                onToggle={(type) => void toggleCommentReaction(comment, type)}
-              />
-              {user && (
-                <Styled.Ghost
-                  type="button"
-                  onClick={() => {
-                    setReplyTo(replyTo === comment.id ? null : comment.id);
-                    setReplyDraft('');
-                  }}
-                >
-                  Responder
-                </Styled.Ghost>
-              )}
-              {user && !mine && (
-                <Styled.Ghost
-                  type="button"
-                  aria-label="Denunciar comentário"
-                  onClick={() => setReportCommentId(comment.id)}
-                >
-                  Denunciar
-                </Styled.Ghost>
-              )}
-              {mine && (
-                <>
-                  <Styled.Ghost
-                    type="button"
-                    onClick={() => {
-                      setEditing(comment.id);
-                      setEditDraft(comment.content ?? '');
-                    }}
-                  >
-                    Editar
-                  </Styled.Ghost>
-                  <Styled.Ghost
-                    type="button"
-                    onClick={() => void remove(comment)}
-                  >
-                    Apagar
-                  </Styled.Ghost>
-                </>
-              )}
-            </Styled.Actions>
-          )}
-          {editing === comment.id && (
-            <Styled.Form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void saveEdit(comment);
-              }}
-            >
-              <MentionTextarea
-                aria-label="Editar comentário"
-                value={editDraft}
-                maxLength={2000}
-                providers={{ categories: [] }}
-                onValueChange={setEditDraft}
-              />
-              <Styled.Primary
-                type="submit"
-                disabled={busy || !editDraft.trim()}
-              >
-                Salvar
-              </Styled.Primary>
-            </Styled.Form>
-          )}
-          {replyTo === comment.id && (
-            <Styled.Form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void submit(replyDraft, comment.id);
-              }}
-            >
-              <MentionTextarea
-                aria-label="Responder comentário"
-                placeholder="Escreva uma resposta... Use @ para mencionar"
-                value={replyDraft}
-                maxLength={2000}
-                providers={{ categories: [] }}
-                onValueChange={setReplyDraft}
-              />
-              {attachmentControl(
-                'Anexar imagem ou GIF à resposta',
-                replyImageFile,
-                replyImagePreview,
-                attachReplyImage,
-              )}
-              <Styled.Primary
-                type="submit"
-                disabled={busy || (!replyDraft.trim() && !replyImageFile)}
-              >
-                Responder
-              </Styled.Primary>
-            </Styled.Form>
-          )}
-          {comment.replyCount > comment.replies.length && (
-            <Styled.Ghost
-              type="button"
-              onClick={() => void loadMoreReplies(comment)}
-            >
-              Ver mais respostas ({comment.replyCount})
-            </Styled.Ghost>
-          )}
-          {threadCollapsed ? (
-            <Styled.Ghost
-              type="button"
-              onClick={() =>
-                setExpandedThreads((current) =>
-                  new Set(current).add(comment.id),
-                )
-              }
-            >
-              Continuar thread ({comment.replies.length}{' '}
-              {comment.replies.length === 1 ? 'resposta' : 'respostas'})
-            </Styled.Ghost>
-          ) : (
-            comment.replies.length > 0 && (
-              <Styled.Replies>
-                {comment.replies.map((reply) =>
-                  renderComment(reply, visualDepth + 1),
-                )}
-              </Styled.Replies>
-            )
-          )}
-        </Styled.CommentMain>
-      </Styled.CommentItem>
-    );
-  };
-
   return (
     <Styled.Section aria-label="Comentários" ref={sectionRef}>
       {reportCommentId !== null && (
@@ -532,12 +262,12 @@ export const PostComments = ({
             providers={{ categories: [] }}
             onValueChange={setDraft}
           />
-          {attachmentControl(
-            'Anexar imagem ou GIF ao comentário',
-            imageFile,
-            imagePreview,
-            attachImage,
-          )}
+          <AttachmentControl
+            label="Anexar imagem ou GIF ao comentário"
+            file={imageFile}
+            preview={imagePreview}
+            onAttach={attachImage}
+          />
           <Styled.Primary
             type="submit"
             disabled={busy || (!draft.trim() && !imageFile)}
@@ -557,7 +287,45 @@ export const PostComments = ({
           Nenhum comentário ainda. Seja o primeiro!
         </Styled.Message>
       )}
-      {comments.map((comment) => renderComment(comment))}
+      {comments.map((comment) => (
+        <CommentItem
+          key={comment.id}
+          comment={comment}
+          currentUserId={user?.id}
+          hasUser={Boolean(user)}
+          highlightCommentId={highlightCommentId}
+          expandedThreads={expandedThreads}
+          editingId={editing}
+          editDraft={editDraft}
+          replyToId={replyTo}
+          replyDraft={replyDraft}
+          busy={busy}
+          replyImageFile={replyImageFile}
+          replyImagePreview={replyImagePreview}
+          onAttachReplyImage={attachReplyImage}
+          onToggleReaction={(target, type) =>
+            void toggleCommentReaction(target, type)
+          }
+          onToggleReply={(target) => {
+            setReplyTo(replyTo === target.id ? null : target.id);
+            setReplyDraft('');
+          }}
+          onReport={(target) => setReportCommentId(target.id)}
+          onStartEdit={(target) => {
+            setEditing(target.id);
+            setEditDraft(target.content ?? '');
+          }}
+          onRemove={(target) => void remove(target)}
+          onSaveEdit={(target) => void saveEdit(target)}
+          onEditDraftChange={setEditDraft}
+          onReplyDraftChange={setReplyDraft}
+          onSubmitReply={(target) => void submit(replyDraft, target.id)}
+          onLoadMoreReplies={(target) => void loadMoreReplies(target)}
+          onExpandThread={(target) =>
+            setExpandedThreads((current) => new Set(current).add(target.id))
+          }
+        />
+      ))}
       {nextCursor && (
         <Styled.Ghost type="button" onClick={() => void loadMore()}>
           Ver mais comentários
