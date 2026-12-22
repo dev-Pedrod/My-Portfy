@@ -123,7 +123,7 @@ public class ConfirmationTokenService {
             cToken.setConfirmedAt(now());
             update(cToken);
             userService.reactivateUser(cToken.getUserEmail());
-            log.info("Confirmed token and reactivated user by email: {}", cToken.getUserEmail());
+            log.info("Confirmed token and reactivated user");
         }
     }
 

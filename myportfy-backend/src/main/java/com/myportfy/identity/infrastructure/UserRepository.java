@@ -108,7 +108,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Transactional(propagation = REQUIRED)
     @Modifying
-    @Query("UPDATE _user x SET x.disabledAt = null WHERE x.email =?1")
+    @Query("UPDATE _user x SET x.disabledAt = null WHERE x.email =?1"
+            + " AND x.username NOT LIKE 'deleted-%'")
     void reactivateUser(String email);
 
     /** Versao de token vigente (revogacao de access JWT pos-troca de senha). */

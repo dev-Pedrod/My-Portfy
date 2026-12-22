@@ -17,6 +17,17 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
 
     @Query("SELECT obj FROM _post obj WHERE obj.author.id = ?1")
     List<Post> findByAuthor(Long authorId);
+
+    /** Meus posts recentes com busca e teto no banco (sem materializar tudo). */
+    @Query("SELECT obj FROM _post obj WHERE obj.author.id = :authorId"
+            + " AND (:pattern = ''"
+            + " OR lower(obj.title) LIKE :pattern ESCAPE '\\'"
+            + " OR lower(obj.content) LIKE :pattern ESCAPE '\\'"
+            + " OR lower(obj.description) LIKE :pattern ESCAPE '\\')"
+            + " ORDER BY obj.createdAt DESC NULLS LAST, obj.id DESC")
+    List<Post> findMine(@org.springframework.data.repository.query.Param("authorId") Long authorId,
+                        @org.springframework.data.repository.query.Param("pattern") String pattern,
+                        org.springframework.data.domain.Pageable pageable);
     long countByAuthorIdAndCreatedAtAfter(Long authorId, java.time.LocalDateTime since);
 
     // Inicializa as categorias da página em 1 query. LEFT: post sem
