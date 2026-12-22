@@ -222,7 +222,7 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void putMeEditaPerfilComValidacaoEIgnoraUsernameEEmail() throws Exception {
+    void putMeEditaPerfilComValidacaoTrocaUsernameERejeitaEmailConfirmado() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
 
         mockMvc.perform(
@@ -232,15 +232,26 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
                                 .content(
                                         """
                                 {"fullName": "Maria Desenvolvedora", "birthDate": "1995-04-12",
-                                 "gender": "OTHER", "username": "outra", "email": "outra@example.com"}
+                                 "gender": "OTHER", "username": "outra", "email": "maria@example.com"}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fullName").value("Maria Desenvolvedora"))
                 .andExpect(jsonPath("$.birthDate").value("1995-04-12"))
                 .andExpect(jsonPath("$.gender").value("OTHER"))
-                // Username/e-mail imutáveis por este endpoint.
-                .andExpect(jsonPath("$.username").value("maria"))
+                // Username livre é trocado; e-mail segue o atual.
+                .andExpect(jsonPath("$.username").value("outra"))
                 .andExpect(jsonPath("$.email").value("maria@example.com"));
+
+        // E-mail já confirmado não pode ser trocado por este endpoint: 422.
+        mockMvc.perform(
+                        put("/users/me")
+                                .cookie(login.cookie())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        """
+                                {"fullName": "Maria Desenvolvedora", "email": "outra@example.com"}
+                                """))
+                .andExpect(status().isUnprocessableEntity());
 
         // Nome em branco e data futura -> 422 padronizado.
         mockMvc.perform(put("/users/me")

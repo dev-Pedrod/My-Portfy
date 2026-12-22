@@ -57,8 +57,7 @@ test.describe('perfil público', () => {
     ).toBeVisible({ timeout: 20_000 });
 
     await page.goto(`/u/${visitor.username}`);
-    // Navbar e voltar presentes; Posts e Interações na mesma página.
-    await expect(page.getByRole('button', { name: /Voltar/ })).toBeVisible();
+    // Sem botão Voltar no perfil; Posts e Interações na mesma página.
     await expect(page.getByRole('heading', { name: 'Posts' })).toBeVisible();
     await expect(
       page.getByRole('heading', { name: 'Interações' }),
