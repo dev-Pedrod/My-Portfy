@@ -1,13 +1,7 @@
 package com.myportfy.email.application;
 
-import static com.myportfy.email.infrastructure.AccountEmailHtml.*;
-import static com.myportfy.email.infrastructure.ReactivateEmailHtml.buildEmailReactivateUser;
-import static java.time.LocalDateTime.now;
-
 import com.myportfy.account.application.ConfirmationTokenService;
 import com.myportfy.account.application.UserService;
-import com.myportfy.account.domain.ConfirmationToken;
-import com.myportfy.account.domain.TokenPurpose;
 import com.myportfy.account.domain.User;
 import com.myportfy.email.api.response.EmailMapper;
 import com.myportfy.email.api.response.EmailResponse;
@@ -23,7 +17,6 @@ import io.micrometer.tracing.Tracer;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -41,7 +34,6 @@ public class EmailService {
 
     private final EmailRepository emailRepository;
     private final UserService userService;
-    private final ConfirmationTokenService tokenService;
 
     /**
      * Provedores de entrega registrados como beans, ordenados por
@@ -61,6 +53,7 @@ public class EmailService {
     private final Long notificationTemplateId;
     private final EmailDelivery delivery;
     private final NotificationDigestSender digestSender;
+    private final AccountEmailSender accountSender;
 
     public EmailService(
             EmailRepository emailRepository,
@@ -98,7 +91,6 @@ public class EmailService {
         this.tracer = tracer;
         this.emailRepository = emailRepository;
         this.userService = userService;
-        this.tokenService = tokenService;
         this.providers = providers.stream()
                 .sorted(Comparator.comparingInt(EmailProvider::priority))
                 .toList();
@@ -113,6 +105,8 @@ public class EmailService {
         this.notificationTemplateId = brevoProperties == null ? null : brevoProperties.notificationTemplateId();
         this.delivery = new EmailDelivery(this.providers, meters, budget, tracer);
         this.digestSender = new NotificationDigestSender(this.delivery, appProperties, brevoProperties);
+        this.accountSender = new AccountEmailSender(
+                tokenService, userService, this.delivery, urlConfirmAccount, urlReactivateAccount, urlResetPassword);
     }
 
     @Transactional(readOnly = true)
@@ -134,48 +128,6 @@ public class EmailService {
             log.error("Email with id {} not found.", id);
             return new ObjectNotFoundException(EMAIL_NOT_FOUND_MESSAGE);
         });
-    }
-
-    /**
-     * Síncrono de propósito (sem @Async): quem chama no cadastro precisa
-     * saber se o envio falhou para responder com honestidade
-     * (emailConfirmationSent). O custo é o cadastro esperar o provedor.
-     * Sem lock global: cadastros concorrentes nao se serializam atras
-     * da chamada de rede de um deles (timeouts curtos nos provedores
-     * limitam a espera).
-     */
-    public void sendAccountConfirmation(User user) {
-        String token = UUID.randomUUID().toString();
-        tokenService.create(
-                new ConfirmationToken(token, now().plusMinutes(20), user, TokenPurpose.ACCOUNT_CONFIRMATION));
-        log.info("Sending confirmation email to: {}", user.getEmail());
-        sendSystemEmail(new Email(
-                user.getEmail(),
-                "Confirmação de conta",
-                buildEmailConfirmAccount(user.getUsername(), urlConfirmAccount + token)));
-    }
-
-    public void sendPasswordUpdateConfirmation(User user) {
-        String token = UUID.randomUUID().toString();
-        log.info("Sending password update confirmation email to: {}", user.getEmail());
-        tokenService.create(new ConfirmationToken(token, now().plusMinutes(15), user, TokenPurpose.PASSWORD_UPDATE));
-
-        sendSystemEmail(new Email(
-                user.getEmail(),
-                "Confirme sua atualização de senha",
-                buildEmailUpdatePassword(user.getUsername(), token)));
-    }
-
-    @Async
-    public void sendResetPassword(User user) {
-        String token = UUID.randomUUID().toString();
-        tokenService.create(new ConfirmationToken(token, now().plusMinutes(10), user, TokenPurpose.PASSWORD_RESET));
-        log.info("Sending password reset confirmation email to: {}", user.getEmail());
-
-        sendSystemEmail(new Email(
-                user.getEmail(),
-                "Recuperar conta",
-                buildEmailResetPassword(user.getUsername(), urlResetPassword + token)));
     }
 
     @Async
@@ -202,14 +154,23 @@ public class EmailService {
         }
     }
 
+    /** E-mails de conta vivem no AccountEmailSender (split por tipo de envio). */
+    public void sendAccountConfirmation(User user) {
+        accountSender.sendAccountConfirmation(user);
+    }
+
+    public void sendPasswordUpdateConfirmation(User user) {
+        accountSender.sendPasswordUpdateConfirmation(user);
+    }
+
+    @Async
+    public void sendResetPassword(User user) {
+        accountSender.sendResetPassword(user);
+    }
+
     @Async
     public void sendEmailReactivateUser(String email) {
-        String token = UUID.randomUUID().toString();
-        tokenService.create(
-                new ConfirmationToken(token, now().plusMinutes(30), email, TokenPurpose.ACCOUNT_REACTIVATION));
-        log.info("Sending account reactivation email to: {}", email);
-        sendSystemEmailUserDisabled(
-                new Email(email, "Reative sua conta", buildEmailReactivateUser(urlReactivateAccount + token)));
+        accountSender.sendEmailReactivateUser(email);
     }
 
     public record NotificationDigestItem(String text, Long postId, Long commentId) {}
