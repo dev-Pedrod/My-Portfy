@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import type { Portfolio } from "./types";
+import { PORTFOLIO_DRAFT_KEY } from "../auth/store";
 
 type PortfolioDraftState = {
   /** Dono do rascunho; rascunho de outro usuário nunca é restaurado. */
@@ -35,6 +36,6 @@ export const usePortfolioDraftStore = create<PortfolioDraftState>()(
       clearDraft: () =>
         set({ owner: null, draft: null, base: null, dirty: false }),
     }),
-    { name: "my-portfy:_portfolio-draft" },
+    { name: PORTFOLIO_DRAFT_KEY },
   ),
 );

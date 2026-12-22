@@ -49,7 +49,16 @@ test.describe("autenticação", () => {
   test("login, logout e volta para a tela de entrada", async ({ page }) => {
     const user = await createConfirmedUser("login");
     await loginViaUi(page, user);
+    await page.evaluate(() =>
+      localStorage.setItem("my-portfy:_portfolio-draft", "{\"draft\":1}"),
+    );
     await logoutViaUi(page, user.username);
+    // Logout não deixa dado da conta no navegador compartilhado.
+    const stored = await page.evaluate(() => ({
+      current: localStorage.getItem("my-portfy:_current"),
+      draft: localStorage.getItem("my-portfy:_portfolio-draft"),
+    }));
+    expect(stored).toEqual({ current: null, draft: null });
     // Área privada sem sessão volta para o login.
     await page.goto("/profile");
     await expect(page).toHaveURL(/\/signin/);
