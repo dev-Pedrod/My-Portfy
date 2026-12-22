@@ -1,4 +1,4 @@
-package com.myportfy.engagement.api.response;
+package com.myportfy.notification.api.response;
 
 import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.notification.domain.NotificationType;

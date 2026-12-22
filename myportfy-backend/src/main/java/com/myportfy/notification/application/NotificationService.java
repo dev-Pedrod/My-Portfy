@@ -2,8 +2,8 @@ package com.myportfy.notification.application;
 
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.engagement.api.response.CursorPage;
-import com.myportfy.engagement.api.response.NotificationResponse;
-import com.myportfy.engagement.api.response.UnreadCount;
+import com.myportfy.notification.api.response.NotificationResponse;
+import com.myportfy.notification.api.response.UnreadCount;
 import com.myportfy.notification.domain.Notification;
 import com.myportfy.notification.domain.NotificationType;
 import com.myportfy.notification.infrastructure.NotificationQueryRepository;

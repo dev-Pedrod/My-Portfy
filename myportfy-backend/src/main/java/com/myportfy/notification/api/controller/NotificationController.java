@@ -1,8 +1,8 @@
-package com.myportfy.notification.api;
+package com.myportfy.notification.api.controller;
 
 import com.myportfy.engagement.api.response.CursorPage;
-import com.myportfy.engagement.api.response.NotificationResponse;
-import com.myportfy.engagement.api.response.UnreadCount;
+import com.myportfy.notification.api.response.NotificationResponse;
+import com.myportfy.notification.api.response.UnreadCount;
 import com.myportfy.notification.application.NotificationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

@@ -37,7 +37,6 @@ class ArchitectureBoundaryTest {
             "authentication|email",
             "content|engagement",
             "content|social",
-            "engagement|notification",
             "engagement|social");
 
     /**
