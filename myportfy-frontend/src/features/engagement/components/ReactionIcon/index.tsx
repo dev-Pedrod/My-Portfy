@@ -1,16 +1,19 @@
-import { FaBolt, FaHeart, FaLightbulb } from 'react-icons/fa';
-import { FaHandsClapping } from 'react-icons/fa6';
-
 import { REACTION_OPTIONS, type ReactionType } from '../../types';
 
-const ICONS: Record<ReactionType, { Icon: typeof FaBolt; color: string }> = {
-  // Impulsionar é raio amarelo; cada reação tem cor própria de
-  // leitura rápida, sem emoji.
-  LIGHTNING: { Icon: FaBolt, color: '#EAB308' },
-  LIKE: { Icon: FaHeart, color: '#DC143C' },
-  CLAP: { Icon: FaHandsClapping, color: '#0E7A4F' },
-  IDEA: { Icon: FaLightbulb, color: '#2563EB' },
+/**
+ * Emojis das reações (#372): exceção aprovada à regra de ícones —
+ * emoji só aparece aqui, no componente de reação (bandeja e contador
+ * de posts e comentários). Todo o resto do produto usa react-icons.
+ */
+const EMOJIS: Record<ReactionType, string> = {
+  LIKE: '❤️',
+  LIGHTNING: '⚡',
+  CLAP: '👏',
+  IDEA: '💡',
+  FUNNY: '😂',
 };
+
+export const reactionEmoji = (type: ReactionType): string => EMOJIS[type];
 
 export const ReactionIcon = ({
   type,
@@ -19,13 +22,23 @@ export const ReactionIcon = ({
   type: ReactionType;
   size?: number;
 }) => {
-  const { Icon, color } = ICONS[type];
-  return <Icon aria-hidden="true" size={size} color={color} />;
+  const label =
+    REACTION_OPTIONS.find((option) => option.type === type)?.label ?? type;
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      style={{ fontSize: size, lineHeight: 1, display: 'inline-block' }}
+    >
+      {EMOJIS[type]}
+    </span>
+  );
 };
 
 /**
- * Ícones dos tipos de reação presentes, estilo LinkedIn: um por tipo
- * ao lado do contador total. O rótulo acessível nomeia os tipos.
+ * Emojis dos tipos presentes empilhados: da esquerda para a direita,
+ * cada um sobre o anterior (z-index crescente), sem círculo branco
+ * tampando os de trás; o total vai ao lado no chamador.
  */
 export const ReactionTypeIcons = ({
   types,
@@ -42,10 +55,19 @@ export const ReactionTypeIcons = ({
     <span
       role="img"
       aria-label={`Reações: ${present.map((option) => option.label).join(', ')}`}
-      style={{ display: 'inline-flex', gap: '0.2rem', verticalAlign: 'middle' }}
+      style={{ display: 'inline-flex', verticalAlign: 'middle' }}
     >
-      {present.map((option) => (
-        <ReactionIcon key={option.type} type={option.type} size={size} />
+      {present.map((option, index) => (
+        <span
+          key={option.type}
+          style={{
+            marginLeft: index === 0 ? 0 : -size * 0.35,
+            zIndex: index + 1,
+            position: 'relative',
+          }}
+        >
+          <ReactionIcon type={option.type} size={size} />
+        </span>
       ))}
     </span>
   );

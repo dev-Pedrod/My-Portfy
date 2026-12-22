@@ -2,7 +2,7 @@ import type { User } from '../../shared/types/user';
 
 export type { CursorPage } from '../../shared/types/cursor-page';
 
-export type ReactionType = 'LIGHTNING' | 'LIKE' | 'CLAP' | 'IDEA';
+export type ReactionType = 'LIGHTNING' | 'LIKE' | 'CLAP' | 'IDEA' | 'FUNNY';
 
 /** Curtir (coração) primeiro: é a reação padrão do clique direto. */
 export const REACTION_OPTIONS: Array<{ type: ReactionType; label: string }> = [
@@ -10,6 +10,7 @@ export const REACTION_OPTIONS: Array<{ type: ReactionType; label: string }> = [
   { type: 'LIGHTNING', label: 'Impulsionar' },
   { type: 'CLAP', label: 'Aplaudir' },
   { type: 'IDEA', label: 'Ideia' },
+  { type: 'FUNNY', label: 'Engraçado' },
 ];
 
 export type ReactionUser = {

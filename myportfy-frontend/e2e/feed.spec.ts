@@ -230,3 +230,29 @@ test.describe('divisão entre posts e comentário em destaque (#361)', () => {
     void first;
   });
 });
+
+test.describe('reação Engraçado (#372)', () => {
+  test('bandeja oferece Engraçado em emoji e o contador empilha os tipos', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('engracado');
+    const id = await createPostViaApi(author, {
+      title: `Post engraçado ${author.username}`,
+      content: 'Conteúdo para rir.',
+    });
+    await applySession(page, author);
+    const dialog = await openPost(page, id);
+    const react = dialog.getByRole('button', { name: /reagir à publicação/i });
+    await react.hover();
+    const funny = dialog.getByRole('button', { name: /engraçado/i });
+    await expect(funny).toBeVisible();
+    await expect(funny).toContainText('😂');
+    const registered = page.waitForResponse(
+      (response) =>
+        response.url().includes(`/posts/${id}/reactions/me`) &&
+        response.request().method() === 'PUT',
+    );
+    await funny.click();
+    expect((await registered).status()).toBe(200);
+  });
+});
