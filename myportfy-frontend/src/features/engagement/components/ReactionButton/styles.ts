@@ -14,8 +14,8 @@ export const Wrap = styled.span`
 export const MainButton = styled.button<{ $compact?: boolean }>`
   ${({ theme, $compact }) => css`
     display: inline-flex;
-    min-width: ${$compact ? "3.2rem" : "4rem"};
-    height: ${$compact ? "3.2rem" : "4rem"};
+    min-width: 4.4rem;
+    height: 4.4rem;
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
@@ -80,8 +80,8 @@ export const Option = styled.button`
   ${({ theme }) => css`
     position: relative;
     display: inline-flex;
-    width: 4rem;
-    height: 4rem;
+    width: 4.4rem;
+    height: 4.4rem;
     align-items: center;
     justify-content: center;
     border: none;

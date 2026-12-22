@@ -342,7 +342,15 @@ export const PostModal = ({
           </Styled.PostTopDiv>
         </Styled.TopDiv>
 
-        <Styled.PostForm onSubmit={handleSubmit}>
+        <Styled.PostForm
+          onSubmit={handleSubmit}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+              event.preventDefault();
+              event.currentTarget.requestSubmit();
+            }
+          }}
+        >
           <Suspense fallback={null}>
             <RichTextEditor
               ariaLabel="Conteúdo da publicação"
