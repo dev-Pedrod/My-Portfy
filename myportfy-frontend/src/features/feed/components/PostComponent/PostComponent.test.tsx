@@ -37,7 +37,6 @@ const post: PostType = {
   id: 7,
   title: "Meu projeto",
   content: "Conteúdo do post",
-  description: "",
   author: { id: 2, username: "joao", fullName: "João" } as PostType["author"],
   categories: [],
   reactionCount: 0,

@@ -295,7 +295,6 @@ describe("PostModal - edição (portal)", () => {
                 {
                   id: 7,
                   title: "Título antigo",
-                  description: "Descrição",
                   content: "Conteúdo antigo",
                   categories: [{ id: 2, name: "Tecnologia" }],
                 } as never

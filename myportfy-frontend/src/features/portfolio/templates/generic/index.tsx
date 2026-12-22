@@ -520,7 +520,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         {
           title: post.title,
           subtitle: null,
-          description: post.description ?? post.content,
+          description: post.content,
           imageUrl: post.imageURL,
           linkUrl: null,
           sortOrder: section.items.length,

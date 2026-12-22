@@ -96,7 +96,6 @@ export const PostModal = ({
   const [post, setPost] = useState<Post>({
     title: "",
     content: "",
-    description: "",
   });
 
   // Categorias vêm das #hashtags do texto; sem hashtag válida o
@@ -325,18 +324,6 @@ export const PostModal = ({
               value={post.title}
               placeholder="Título"
               maxLength={50}
-              onChange={onChange}
-            />
-            <Styled.FormLabel htmlFor="post-description">
-              Descrição (opcional)
-            </Styled.FormLabel>
-            <Styled.Inputs
-              id="post-description"
-              name="description"
-              type="text"
-              value={post.description}
-              placeholder="Descrição"
-              maxLength={100}
               onChange={onChange}
             />
           </Styled.PostTopDiv>
