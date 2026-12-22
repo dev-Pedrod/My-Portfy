@@ -1,0 +1,207 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { Route, Routes } from 'react-router-dom';
+
+import { ToastProvider } from '../../../../shared/ui/toast';
+import { renderWithProviders } from '../../../../test/render';
+import type { Portfolio } from '../../types';
+import { GenericTemplate } from '.';
+import { useAuthStore } from '../../../auth';
+import { usePortfolioDraftStore } from '../../store';
+import {
+  fullPortfolio,
+  mockedGetByUsername,
+  mockedGetMine,
+  mockedGetMyPosts,
+  mockedSave,
+  mockedUploadCardImage,
+  mockedUploadLogo,
+  mockedUploadPhoto,
+  portfolio,
+  renderEditor,
+  renderPublic,
+} from './GenericTemplate.test-utils';
+
+vi.mock('../../api/portfolio', () => ({
+  getMyPortfolio: vi.fn(),
+  getMyPosts: vi.fn(),
+  getMyPresets: vi.fn(async () => []),
+  createMyPreset: vi.fn(),
+  deleteMyPreset: vi.fn(),
+  getPortfolioByUsername: vi.fn(),
+  saveMyPortfolio: vi.fn(),
+  uploadPortfolioCardImage: vi.fn(),
+  uploadPortfolioLogo: vi.fn(),
+  uploadPortfolioPhoto: vi.fn(),
+}));
+
+describe('GenericTemplate (público)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAuthStore.setState({ user: null, authenticated: false });
+  });
+
+  it('mostra botão de editar para o dono logado', async () => {
+    mockedGetByUsername.mockResolvedValue(portfolio);
+    useAuthStore.setState({
+      user: { username: 'Maria' } as never,
+      authenticated: true,
+    });
+
+    renderWithProviders(
+      <ToastProvider>
+        <Routes>
+          <Route path="/:username" element={<GenericTemplate />} />
+        </Routes>
+      </ToastProvider>,
+      '/maria',
+    );
+
+    const edit = await screen.findByRole('link', {
+      name: /editar portfólio/i,
+    });
+    expect(edit).toHaveAttribute('href', '/editor');
+  });
+
+  it('não mostra botão de editar para outro usuário logado', async () => {
+    mockedGetByUsername.mockResolvedValue(portfolio);
+    useAuthStore.setState({
+      user: { username: 'joao' } as never,
+      authenticated: true,
+    });
+
+    renderWithProviders(
+      <ToastProvider>
+        <Routes>
+          <Route path="/:username" element={<GenericTemplate />} />
+        </Routes>
+      </ToastProvider>,
+      '/maria',
+    );
+
+    expect(await screen.findByText('Maria Silva')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /editar portfólio/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renderiza o portfólio do username em modo leitura', async () => {
+    mockedGetByUsername.mockResolvedValue(portfolio);
+
+    renderWithProviders(
+      <ToastProvider>
+        <Routes>
+          <Route path="/:username" element={<GenericTemplate />} />
+        </Routes>
+      </ToastProvider>,
+      '/maria',
+    );
+
+    expect(await screen.findByText('Maria Silva')).toBeInTheDocument();
+    expect(mockedGetByUsername).toHaveBeenCalledWith('maria');
+    expect(
+      screen.queryByRole('button', { name: /^salvar$/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('mostra 404 amigável para username inexistente', async () => {
+    mockedGetByUsername.mockRejectedValue({ response: { status: 404 } });
+
+    renderWithProviders(
+      <ToastProvider>
+        <Routes>
+          <Route path="/:username" element={<GenericTemplate />} />
+        </Routes>
+      </ToastProvider>,
+      '/ninguem',
+    );
+
+    expect(
+      await screen.findByText(/portfólio não encontrado/i),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('GenericTemplate (publico) - ancoras e cards (#58)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedGetByUsername.mockResolvedValue(fullPortfolio);
+  });
+
+  it('ancoras do topo e botoes do hero rolam as secoes', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+
+    const { container } = renderPublic();
+    await screen.findByText('Maria Silva');
+
+    expect(container.querySelector('#pf-projects')).not.toBeNull();
+    expect(container.querySelector('#pf-about')).not.toBeNull();
+    expect(container.querySelector('#pf-contact')).not.toBeNull();
+
+    const workLink = screen.getByRole('link', { name: 'Ver meu trabalho' });
+    expect(workLink).toHaveAttribute('href', '#pf-projects');
+    await userEvent.click(workLink);
+    expect(scrollIntoView).toHaveBeenCalledWith(
+      expect.objectContaining({ behavior: 'smooth' }),
+    );
+
+    expect(screen.getByRole('link', { name: 'Projetos' })).toHaveAttribute(
+      'href',
+      '#pf-projects',
+    );
+    expect(screen.getByRole('link', { name: 'Sobre' })).toHaveAttribute(
+      'href',
+      '#pf-about',
+    );
+    expect(screen.getByRole('link', { name: 'Contato' })).toHaveAttribute(
+      'href',
+      '#pf-contact',
+    );
+    expect(screen.getByRole('link', { name: 'Falar comigo' })).toHaveAttribute(
+      'href',
+      '#pf-contact',
+    );
+    expect(screen.getByRole('link', { name: 'Contrate-me' })).toHaveAttribute(
+      'href',
+      '#pf-contact',
+    );
+  });
+
+  it('card com link valido e clicavel; sem link ou invalido, nao', async () => {
+    const { container } = renderPublic();
+    await screen.findByText('Maria Silva');
+
+    const cardLink = screen.getByRole('link', {
+      name: /ver projeto projeto x/i,
+    });
+    expect(cardLink).toHaveAttribute('href', 'https://exemplo.com/projeto-x');
+    expect(cardLink).toHaveAttribute('target', '_blank');
+    expect(cardLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+    expect(screen.getByText('Projeto sem link')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /projeto sem link/i }),
+    ).not.toBeInTheDocument();
+
+    expect(screen.getByText('Projeto link inválido')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /projeto link inválido/i }),
+    ).not.toBeInTheDocument();
+    expect(container.innerHTML).not.toContain('javascript:');
+  });
+
+  it('foto com esquema invalido cai na ilustracao padrao', async () => {
+    mockedGetByUsername.mockResolvedValue({
+      ...fullPortfolio,
+      photoUrl: 'javascript:alert(1)',
+    });
+    const { container } = renderPublic();
+    await screen.findByText('Maria Silva');
+
+    expect(screen.getByAltText('Ilustração do portfólio')).toBeInTheDocument();
+    expect(container.innerHTML).not.toContain('javascript:');
+  });
+});
