@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FaBars, FaPlus, FaSearch } from "react-icons/fa";
+import { FiHome, FiInfo, FiLayout, FiUsers } from "react-icons/fi";
 
 import { useAuth } from "../../../features/auth/hooks/useAuth";
 import LogoMP from "../../../assets/images/logo.svg";
@@ -42,26 +43,6 @@ export const Navbar = ({
           <img src={LogoMP} alt="" />
         </Styled.Brand>
 
-        <Styled.NavMenu aria-label="Principal">
-          <Styled.NavLinkItem to="/" $active={pathname === "/"} aria-current={pathname === "/" ? "page" : undefined}>
-            Início
-          </Styled.NavLinkItem>
-          <Styled.NavAnchor href="/#templates">
-            Templates
-          </Styled.NavAnchor>
-          <Styled.NavLinkItem
-            to="/feed"
-           
-            $active={pathname === "/feed"}
-            aria-current={pathname === "/feed" ? "page" : undefined}
-          >
-            Comunidade
-          </Styled.NavLinkItem>
-          <Styled.NavAnchor href="/#sobre">
-            Sobre
-          </Styled.NavAnchor>
-        </Styled.NavMenu>
-
         {user && (
           <Styled.SearchBox as="form" onSubmit={submitSearch} role="search">
             <FaSearch aria-hidden="true" />
@@ -74,6 +55,26 @@ export const Navbar = ({
             />
           </Styled.SearchBox>
         )}
+
+        <Styled.NavMenu aria-label="Principal">
+          <Styled.NavLinkItem to="/" $active={pathname === "/"} aria-current={pathname === "/" ? "page" : undefined}>
+            <FiHome aria-hidden="true" /><span>Início</span>
+          </Styled.NavLinkItem>
+          <Styled.NavAnchor href="/#templates">
+            <FiLayout aria-hidden="true" /><span>Templates</span>
+          </Styled.NavAnchor>
+          <Styled.NavLinkItem
+            to="/feed"
+           
+            $active={pathname === "/feed"}
+            aria-current={pathname === "/feed" ? "page" : undefined}
+          >
+            <FiUsers aria-hidden="true" /><span>Comunidade</span>
+          </Styled.NavLinkItem>
+          <Styled.NavAnchor href="/#sobre">
+            <FiInfo aria-hidden="true" /><span>Sobre</span>
+          </Styled.NavAnchor>
+        </Styled.NavMenu>
 
         <Styled.Actions>
           {user ? (
