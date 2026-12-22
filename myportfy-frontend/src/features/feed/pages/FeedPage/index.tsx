@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Loading } from '../../../../shared/ui/Loading';
@@ -21,6 +21,10 @@ import type { Post } from '../../types/post';
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import * as Styled from './styles';
+import { EmptyFollowing } from './EmptyFollowing';
+import { FilterBar } from './FilterBar';
+import { ProfileCard } from './ProfileCard';
+import { RightColumn } from './RightColumn';
 
 export const FeedPage = () => {
   const { user } = useAuth();
@@ -89,6 +93,28 @@ export const FeedPage = () => {
     scope === 'general' || Boolean(user),
     sort,
   );
+  // Scroll infinito igual ao das notificações e dos Salvos: a
+  // sentinela no fim da lista busca a próxima página sozinha; o
+  // botão "Carregar mais" fica como reserva.
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasNextPage) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (
+          entries.some((entry) => entry.isIntersecting) &&
+          !isFetchingNextPage
+        ) {
+          void fetchNextPage();
+        }
+      },
+      { rootMargin: '320px' },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
   // Sugestões só para o feed Seguindo vazio: autores recentes do Geral.
   const followingEmpty =
     scope === 'following' &&
@@ -175,84 +201,15 @@ export const FeedPage = () => {
 
       <Styled.Main>
         <Styled.Layout>
-          <Styled.ProfileCard aria-label={user ? 'Seu perfil' : 'Visitante'}>
-            <ProfileLink
-              username={user?.username}
-              ariaLabel={user ? 'Ver meu perfil' : undefined}
-            >
-              <Styled.ProfileAvatar src={resolveAvatarUrl(user)} alt="" />
-            </ProfileLink>
-            <Styled.ProfileName>
-              <ProfileLink username={user?.username}>
-                {user?.fullName || user?.username || 'Comunidade MyPortfy'}
-              </ProfileLink>
-            </Styled.ProfileName>
-            {user?.username && (
-              <Styled.ProfileUsername>
-                <ProfileLink username={user.username}>
-                  @{user.username}
-                </ProfileLink>
-              </Styled.ProfileUsername>
-            )}
-            {user ? (
-              <Styled.ProfileLinks aria-label="Atalhos do perfil">
-                {user.username && (
-                  <Link to={`/${user.username}`}>Meu portfólio</Link>
-                )}
-                <Link to="/editor">Editar portfólio</Link>
-                <Link to="/salvos">Salvos</Link>
-                <Link to={`/u/${user.username}`}>Perfil</Link>
-                <Link to={`/u/${user.username}?aba=configuracoes`}>
-                  Configurações
-                </Link>
-              </Styled.ProfileLinks>
-            ) : (
-              <Styled.ProfileLinks aria-label="Entrar na comunidade">
-                <Link to="/signin">Entrar para interagir</Link>
-                <Link to="/signup">Criar conta grátis</Link>
-              </Styled.ProfileLinks>
-            )}
-          </Styled.ProfileCard>
+          <ProfileCard user={user} />
 
           <Styled.CenterColumn>
-            <Styled.FilterBar>
-              <Styled.ScopeSwitch role="group" aria-label="Escopo do feed">
-                <Styled.ScopeOption
-                  type="button"
-                  $active={scope === 'general'}
-                  aria-pressed={scope === 'general'}
-                  onClick={() => selectScope('general')}
-                >
-                  Geral
-                </Styled.ScopeOption>
-                <Styled.ScopeOption
-                  type="button"
-                  $active={scope === 'following'}
-                  aria-pressed={scope === 'following'}
-                  onClick={() => selectScope('following')}
-                >
-                  Seguindo
-                </Styled.ScopeOption>
-              </Styled.ScopeSwitch>
-              <Styled.ScopeSwitch role="group" aria-label="Ordenação do feed">
-                <Styled.ScopeOption
-                  type="button"
-                  $active={sort === 'recent'}
-                  aria-pressed={sort === 'recent'}
-                  onClick={() => selectSort('recent')}
-                >
-                  Mais recentes
-                </Styled.ScopeOption>
-                <Styled.ScopeOption
-                  type="button"
-                  $active={sort === 'relevant'}
-                  aria-pressed={sort === 'relevant'}
-                  onClick={() => selectSort('relevant')}
-                >
-                  Relevância
-                </Styled.ScopeOption>
-              </Styled.ScopeSwitch>
-            </Styled.FilterBar>
+            <FilterBar
+              scope={scope}
+              sort={sort}
+              onSelectScope={selectScope}
+              onSelectSort={selectSort}
+            />
 
             {categoryFilter && (
               <Styled.FeedMessage>
@@ -280,47 +237,7 @@ export const FeedPage = () => {
             {!loadError &&
               page?.content.length === 0 &&
               scope === 'following' && (
-                <Styled.EmptyFollowing>
-                  <h2>Seu feed Seguindo está vazio</h2>
-                  <p>
-                    Siga criadores para ver as publicações deles aqui, junto com
-                    as suas. Comece por estas sugestões:
-                  </p>
-                  {suggestedAuthors.length > 0 ? (
-                    <Styled.SuggestionList>
-                      {suggestedAuthors.map((author) => (
-                        <Styled.SuggestionItem key={author.username}>
-                          <ProfileLink
-                            username={author.username}
-                            ariaLabel={`Ver perfil de ${author.fullName}`}
-                          >
-                            <img src={resolveAvatarUrl(author)} alt="" />
-                          </ProfileLink>
-                          <span className="who">
-                            <span className="name">
-                              <ProfileLink username={author.username}>
-                                {author.fullName}
-                              </ProfileLink>
-                            </span>
-                            <span className="username">
-                              <ProfileLink username={author.username}>
-                                @{author.username}
-                              </ProfileLink>
-                            </span>
-                          </span>
-                          <FollowButton
-                            username={author.username}
-                            followedByMe={author.followedByMe}
-                            displayName={author.fullName}
-                            compact
-                          />
-                        </Styled.SuggestionItem>
-                      ))}
-                    </Styled.SuggestionList>
-                  ) : (
-                    <p>Explore o feed Geral para conhecer criadores.</p>
-                  )}
-                </Styled.EmptyFollowing>
+                <EmptyFollowing suggestedAuthors={suggestedAuthors} />
               )}
             {!loadError &&
               page !== undefined &&
@@ -345,6 +262,7 @@ export const FeedPage = () => {
                 />
               ))}
             </Styled.Grid>
+            <div ref={sentinelRef} />
             {hasNextPage && (
               <Styled.FeedMessage>
                 <button
@@ -358,66 +276,13 @@ export const FeedPage = () => {
             )}
           </Styled.CenterColumn>
 
-          <Styled.RightColumn aria-label="Sugestões da comunidade">
-            {topCategories.length > 0 && (
-              <>
-                <h2>Categorias em alta</h2>
-                <Styled.CategoryList>
-                  {topCategories.map(([name, count]) => (
-                    <li key={name}>
-                      <button
-                        type="button"
-                        aria-label={`Filtrar por categoria ${name}`}
-                        onClick={() =>
-                          navigate(
-                            `/busca?q=${encodeURIComponent(name)}&type=posts`,
-                          )
-                        }
-                      >
-                        <span>{name}</span>
-                        <span>{count}</span>
-                      </button>
-                    </li>
-                  ))}
-                </Styled.CategoryList>
-              </>
-            )}
-            <h2>Criadores para conhecer</h2>
-            {suggestedAuthors.length > 0 ? (
-              <Styled.SuggestionList>
-                {suggestedAuthors.map((author) => (
-                  <Styled.SuggestionItem key={author.username}>
-                    <ProfileLink
-                      username={author.username}
-                      ariaLabel={`Ver perfil de ${author.fullName}`}
-                    >
-                      <img src={resolveAvatarUrl(author)} alt="" />
-                    </ProfileLink>
-                    <span className="who">
-                      <span className="name">
-                        <ProfileLink username={author.username}>
-                          {author.fullName}
-                        </ProfileLink>
-                      </span>
-                      <span className="username">
-                        <ProfileLink username={author.username}>
-                          @{author.username}
-                        </ProfileLink>
-                      </span>
-                    </span>
-                    <FollowButton
-                      username={author.username}
-                      followedByMe={author.followedByMe}
-                      displayName={author.fullName}
-                      compact
-                    />
-                  </Styled.SuggestionItem>
-                ))}
-              </Styled.SuggestionList>
-            ) : (
-              <p>Publique e interaja para conhecer outros criadores.</p>
-            )}
-          </Styled.RightColumn>
+          <RightColumn
+            topCategories={topCategories}
+            suggestedAuthors={suggestedAuthors}
+            onSelectCategory={(name) =>
+              navigate(`/busca?q=${encodeURIComponent(name)}&type=posts`)
+            }
+          />
         </Styled.Layout>
       </Styled.Main>
     </>

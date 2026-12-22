@@ -29,6 +29,10 @@ import type { FollowListKind, UserActivity } from '../../types';
 import { ProfilePage } from '../../../profile/pages/ProfilePage';
 import { SettingsPage } from '../../../profile/pages/SettingsPage';
 import * as Styled from './styles';
+import { ActivityList } from './ActivityList';
+import { PostsSection } from './PostsSection';
+import { ProfileHeader } from './ProfileHeader';
+import { ProfileTabs } from './ProfileTabs';
 
 function activityText(activity: UserActivity) {
   if (activity.type === 'FOLLOW') {
@@ -182,108 +186,22 @@ export const PublicProfilePage = () => {
 
   return shell(
     <>
-      <Styled.Header aria-label={`Perfil de ${displayName}`}>
-        <Styled.Avatar src={resolveAvatarUrl(data)} alt="" />
-        <Styled.Identity>
-          <h1>{displayName}</h1>
-          <Styled.Username>@{data.username}</Styled.Username>
-          {data.headline && <Styled.Headline>{data.headline}</Styled.Headline>}
-          <Styled.Counters>
-            <Styled.Counter
-              type="button"
-              onClick={() => setListKind('followers')}
-              aria-label={`Ver seguidores de ${displayName}, ${data.followerCount}`}
-            >
-              <strong>{data.followerCount}</strong> seguidores
-            </Styled.Counter>
-            <Styled.Counter
-              type="button"
-              onClick={() => setListKind('following')}
-              aria-label={`Ver quem ${displayName} segue, ${data.followingCount}`}
-            >
-              <strong>{data.followingCount}</strong> seguindo
-            </Styled.Counter>
-            <Styled.Counter
-              type="button"
-              onClick={() => setShowAllPosts(true)}
-              aria-label={`Ver publicações de ${displayName}`}
-            >
-              <strong>{data.postCount}</strong> publicações
-            </Styled.Counter>
-          </Styled.Counters>
-        </Styled.Identity>
-        <Styled.Actions>
-          {data.isMe ? (
-            <>
-              <Styled.GhostLink to="?aba=editar">
-                Editar perfil
-              </Styled.GhostLink>
-              <Styled.GhostLink to="?aba=configuracoes">
-                Configurações
-              </Styled.GhostLink>
-            </>
-          ) : (
-            data.postsVisible && (
-              <FollowButton
-                username={data.username}
-                followedByMe={data.followedByMe}
-                displayName={displayName}
-              />
-            )
-          )}
-          {data.isMe ? (
-            <Styled.PortfolioLink to="/editor">
-              Editar portfólio
-            </Styled.PortfolioLink>
-          ) : (
-            <Styled.PortfolioLink
-              to={`/${encodeURIComponent(data.portfolioSlug)}`}
-            >
-              Ver portfólio
-            </Styled.PortfolioLink>
-          )}
-          {!data.isMe && (
-            <AuthorMenu
-              username={data.username}
-              displayName={displayName}
-              mutedByMe={data.mutedByMe}
-              blockedByMe={data.blockedByMe}
-              onChanged={refreshProfile}
-            />
-          )}
-        </Styled.Actions>
-      </Styled.Header>
+      <ProfileHeader
+        data={data}
+        displayName={displayName}
+        onShowFollowers={() => setListKind('followers')}
+        onShowFollowing={() => setListKind('following')}
+        onShowAllPosts={() => setShowAllPosts(true)}
+        onChanged={refreshProfile}
+      />
 
       {data.isMe && (
-        <Styled.Tabs role="tablist" aria-label="Seções do perfil">
-          <Styled.TabButton
-            type="button"
-            role="tab"
-            aria-selected={tab === 'publicacoes'}
-            $active={tab === 'publicacoes'}
-            onClick={() => setSearchParams({})}
-          >
-            Publicações
-          </Styled.TabButton>
-          <Styled.TabButton
-            type="button"
-            role="tab"
-            aria-selected={tab === 'editar'}
-            $active={tab === 'editar'}
-            onClick={() => setSearchParams({ aba: 'editar' })}
-          >
-            Editar perfil
-          </Styled.TabButton>
-          <Styled.TabButton
-            type="button"
-            role="tab"
-            aria-selected={tab === 'configuracoes'}
-            $active={tab === 'configuracoes'}
-            onClick={() => setSearchParams({ aba: 'configuracoes' })}
-          >
-            Configurações
-          </Styled.TabButton>
-        </Styled.Tabs>
+        <ProfileTabs
+          tab={tab}
+          onSelect={(next) =>
+            setSearchParams(next === 'publicacoes' ? {} : { aba: next })
+          }
+        />
       )}
 
       {data.isMe && tab === 'editar' ? (
@@ -297,107 +215,33 @@ export const PublicProfilePage = () => {
         </Styled.Message>
       ) : (
         <>
-          <Styled.SectionTitle>Posts</Styled.SectionTitle>
-          <Styled.PostList aria-label={`Publicações de ${displayName}`}>
-            {visiblePosts.length === 0 && !postsQuery.isLoading && (
-              <Styled.Message>
-                Nenhuma publicação por aqui ainda.
-              </Styled.Message>
-            )}
-            {visiblePosts.map((post) => (
-              <PostComponent
-                key={post.id}
-                props={post}
-                toggleUpdated={refreshProfile}
-              />
-            ))}
-            {!showAllPosts && data.hasMorePosts && (
-              <Styled.LoadMore
-                type="button"
-                onClick={() => setShowAllPosts(true)}
-              >
-                Ver todos os posts
-              </Styled.LoadMore>
-            )}
-            {showAllPosts && postsQuery.hasNextPage && (
-              <Styled.LoadMore
-                type="button"
-                disabled={postsQuery.isFetchingNextPage}
-                onClick={() => void postsQuery.fetchNextPage()}
-              >
-                {postsQuery.isFetchingNextPage
-                  ? 'Carregando...'
-                  : 'Carregar mais posts'}
-              </Styled.LoadMore>
-            )}
-          </Styled.PostList>
+          <PostsSection
+            displayName={displayName}
+            posts={visiblePosts}
+            isLoading={postsQuery.isLoading}
+            showAll={showAllPosts}
+            hasMorePosts={data.hasMorePosts}
+            hasNextPage={postsQuery.hasNextPage}
+            isFetchingNextPage={postsQuery.isFetchingNextPage}
+            onShowAll={() => setShowAllPosts(true)}
+            onLoadMore={() => void postsQuery.fetchNextPage()}
+            onRefresh={refreshProfile}
+          />
           {showActivity && (
-            <>
-              <Styled.SectionTitle>Interações</Styled.SectionTitle>
-              {activities.length === 0 && !activityQuery.isLoading && (
-                <Styled.Message>
-                  Nenhuma interação pública por aqui ainda.
-                </Styled.Message>
-              )}
-              {activities.length > 0 && (
-                <Styled.ActivityList
-                  aria-label={`Interações de ${displayName}`}
-                >
-                  {activities.map((activity) => (
-                    <Styled.ActivityItem key={activity.id}>
-                      {activityIcon(activity.type)}
-                      <span>
-                        <ProfileLink username={data.username}>
-                          {displayName}
-                        </ProfileLink>{' '}
-                        {activityText(activity)}
-                        <small>{timeDifference(activity.createdAt)}</small>
-                      </span>
-                      {activity.post && (
-                        <Styled.ActivityPost>
-                          <PostComponent
-                            props={activity.post}
-                            toggleUpdated={refreshProfile}
-                          />
-                        </Styled.ActivityPost>
-                      )}
-                      {activity.comment && (
-                        <TopCommentPreview
-                          comment={activity.comment}
-                          onOpenThread={() =>
-                            activity.postId &&
-                            navigate(`/post/${activity.postId}`)
-                          }
-                        />
-                      )}
-                    </Styled.ActivityItem>
-                  ))}
-                </Styled.ActivityList>
-              )}
-              {!showAllActivities && publicationActivities.length > 2 && (
-                <Styled.PostList>
-                  <Styled.LoadMore
-                    type="button"
-                    onClick={() => setShowAllActivities(true)}
-                  >
-                    Ver todas as interações
-                  </Styled.LoadMore>
-                </Styled.PostList>
-              )}
-              {showAllActivities && activityQuery.hasNextPage && (
-                <Styled.PostList>
-                  <Styled.LoadMore
-                    type="button"
-                    disabled={activityQuery.isFetchingNextPage}
-                    onClick={() => void activityQuery.fetchNextPage()}
-                  >
-                    {activityQuery.isFetchingNextPage
-                      ? 'Carregando...'
-                      : 'Carregar mais interações'}
-                  </Styled.LoadMore>
-                </Styled.PostList>
-              )}
-            </>
+            <ActivityList
+              username={data.username}
+              displayName={displayName}
+              activities={activities}
+              totalPublicationActivities={publicationActivities.length}
+              isLoading={activityQuery.isLoading}
+              showAll={showAllActivities}
+              hasNextPage={activityQuery.hasNextPage}
+              isFetchingNextPage={activityQuery.isFetchingNextPage}
+              onShowAll={() => setShowAllActivities(true)}
+              onLoadMore={() => void activityQuery.fetchNextPage()}
+              onOpenPost={(postId) => navigate(`/post/${postId}`)}
+              onRefresh={refreshProfile}
+            />
           )}
           <div ref={sentinelRef} aria-hidden="true" />
         </>

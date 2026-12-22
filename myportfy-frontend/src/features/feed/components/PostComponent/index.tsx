@@ -33,6 +33,9 @@ import { ReportDialog } from '../../../moderation';
 import { RichText } from '../../../../shared/rich-text/RichText';
 import { richTextPlainText } from '../../../../shared/rich-text/rich-text';
 import * as Styled from './styles';
+import { PostCover } from './PostCover';
+import { PostHeader } from './PostHeader';
+import { PostReactions } from './PostReactions';
 
 type PostProps = {
   props: PostType;
@@ -130,7 +133,7 @@ export const Post = ({
     setShowOptions(false),
   );
   const postOptions = (
-    <Styled.PostOptionsDiv ref={optionsRef} $static={!props.imageURL}>
+    <Styled.PostOptionsDiv ref={optionsRef}>
       <Styled.PostOptionsButton
         type="button"
         aria-label="Opções da publicação"
@@ -283,34 +286,7 @@ export const Post = ({
           />
         )}
 
-        <Styled.AuthorRow>
-          <ProfileLink
-            username={props.author?.username}
-            ariaLabel={
-              props.author
-                ? `Ver perfil de ${props.author.fullName}`
-                : undefined
-            }
-          >
-            <Styled.AuthorImage src={resolveAvatarUrl(props.author)} alt="" />
-          </ProfileLink>
-          <Styled.AuthorContentDiv>
-            <Styled.AuthorName>
-              <ProfileLink username={props.author?.username}>
-                {props.author?.fullName}
-              </ProfileLink>
-              {isAuthor && ' • Você'}
-            </Styled.AuthorName>
-            <Styled.Texts $fontSmall>
-              <ProfileLink username={props.author?.username}>
-                @{props.author?.username}
-              </ProfileLink>
-              {props.createdAt ? ` • ${timeDifference(props.createdAt)}` : ''}
-              {props.updatedAt && ' • Editado'}
-            </Styled.Texts>
-          </Styled.AuthorContentDiv>
-          {postOptions}
-        </Styled.AuthorRow>
+        <PostHeader post={props} isAuthor={isAuthor} options={postOptions} />
 
         <Styled.PostContent>
           {props.title &&
@@ -351,82 +327,20 @@ export const Post = ({
           </Styled.Texts>
         </Styled.PostContent>
 
-        {props.imageURL ? (
-          <Styled.Cover
-            $detail={isDetail}
-            {...(!isDetail && props.id !== undefined
-              ? {
-                  role: 'button',
-                  tabIndex: 0,
-                  'aria-label': `Abrir publicação ${props.title ?? ''}`.trim(),
-                  onClick: openDetail,
-                  onKeyDown: (event: KeyboardEvent) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      openDetail();
-                    }
-                  },
-                }
-              : {})}
-          >
-            <Styled.PostImage
-              $detail={isDetail}
-              src={props.imageURL}
-              srcSet={imageSrcSet(
-                props.imageURL,
-                isDetail ? [800, 1200, 1600, 2048] : [480, 800, 1200],
-              )}
-              sizes={
-                isDetail
-                  ? '(max-width: 768px) 95vw, 900px'
-                  : '(max-width: 768px) 95vw, 640px'
-              }
-              loading={isDetail ? 'eager' : 'lazy'}
-              decoding="async"
-              alt=""
-            />
-          </Styled.Cover>
-        ) : null}
+        <PostCover post={props} isDetail={isDetail} onOpen={openDetail} />
 
         <Styled.BottomDiv>
           <Styled.MetaRow>
-            <Styled.ReactionWrap>
-              <ReactionButton
-                myReaction={myReaction}
-                reactionCount={reactionCount}
-                ariaLabel="Reagir à publicação"
-                disabled={reacting}
-                onToggle={(type) => void toggleReaction(type)}
-              />
-              {reactionCount > 0 && (
-                <Styled.CountButton
-                  type="button"
-                  aria-label={`Ver quem reagiu, ${reactionCount} reações`}
-                  aria-expanded={showReactors}
-                  onClick={toggleReactors}
-                >
-                  <ReactionTypeIcons types={reactionTypes} /> {reactionCount}
-                </Styled.CountButton>
-              )}
-              {showReactors && (
-                <Styled.ReactorsList aria-label="Quem reagiu">
-                  {reactors.length === 0 ? (
-                    <Styled.ReactorItem>Carregando...</Styled.ReactorItem>
-                  ) : (
-                    reactors.map((reactor, index) => (
-                      <Styled.ReactorItem
-                        key={`${reactor.user?.id ?? index}-${reactor.type}`}
-                      >
-                        <ReactionIcon type={reactor.type} size={14} />{' '}
-                        <ProfileLink username={reactor.user?.username}>
-                          {reactor.user?.fullName} (@{reactor.user?.username})
-                        </ProfileLink>
-                      </Styled.ReactorItem>
-                    ))
-                  )}
-                </Styled.ReactorsList>
-              )}
-            </Styled.ReactionWrap>
+            <PostReactions
+              myReaction={myReaction}
+              reactionCount={reactionCount}
+              reactionTypes={reactionTypes}
+              reacting={reacting}
+              onToggleReaction={(type) => void toggleReaction(type)}
+              showReactors={showReactors}
+              reactors={reactors}
+              onToggleReactors={toggleReactors}
+            />
             <Styled.CommentButton
               type="button"
               aria-expanded={showComments}
