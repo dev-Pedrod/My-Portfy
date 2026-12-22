@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../../auth";
 import { getApiErrorMessage } from "../../../../shared/api/api-error";
 import { useToast } from "../../../../shared/ui/toast";
+import { useDialogFocus } from "../../../../shared/ui/useDialogFocus";
 import { reportContent } from "../../api/moderation";
 import {
   REPORT_REASONS,
@@ -36,13 +37,7 @@ export const ReportDialog = ({
   const [pending, setPending] = useState(false);
   const label = targetType === "POST" ? "publicação" : "comentário";
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const dialogRef = useDialogFocus<HTMLDivElement>(onClose);
 
   const submit = async () => {
     if (!user) {
@@ -76,6 +71,7 @@ export const ReportDialog = ({
     <>
       <Styled.Overlay onClick={onClose} />
       <Styled.Dialog
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={`Denunciar ${label}`}

@@ -30,6 +30,13 @@ test.describe("denúncia e moderação", () => {
     await card.getByRole("menuitem", { name: "Denunciar publicação" }).click();
     const dialog = page.getByRole("dialog", { name: "Denunciar publicação" });
     await expect(dialog).toBeVisible({ timeout: 20_000 });
+    // Foco entra no diálogo e Esc fecha devolvendo o foco.
+    await expect(dialog.locator(":focus")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await card.getByRole("button", { name: "Opções da publicação" }).click();
+    await card.getByRole("menuitem", { name: "Denunciar publicação" }).click();
+    await expect(dialog).toBeVisible({ timeout: 20_000 });
     await dialog.getByLabel("Spam").check();
     await dialog
       .getByLabel("Detalhes da denúncia (opcional)")

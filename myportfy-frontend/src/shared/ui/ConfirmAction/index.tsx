@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useDialogFocus } from "../useDialogFocus";
 import { createPortal } from "react-dom";
 
 import { TextComponent } from "../TextComponent";
@@ -19,6 +20,7 @@ export const ConfirmAction = ({
   actionTitle,
   errors,
 }: ConfirmActionProps) => {
+  const dialogRef = useDialogFocus<HTMLDivElement>(toggle, isOpen);
   useEffect(() => {
     if (!isOpen) {
       return;
@@ -44,7 +46,7 @@ export const ConfirmAction = ({
   return createPortal(
     <>
       <Styled.Overlay />
-      <Styled.ContainerModal id="modal" role="alertdialog" aria-modal="true">
+      <Styled.ContainerModal ref={dialogRef} id="modal" role="alertdialog" aria-modal="true" aria-label="Confirmar ação">
         <Styled.Header>
           <TextComponent>Confirmar ação</TextComponent>
           <Styled.HeaderBtn type="button" aria-label="Fechar" onClick={toggle}>

@@ -26,6 +26,7 @@ import {
 } from "../../../../shared/api/api-error";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
 import { TextComponent } from "../../../../shared/ui/TextComponent";
+import { useDialogFocus } from "../../../../shared/ui/useDialogFocus";
 import * as Styled from "./styles";
 
 const RichTextEditor = lazy(
@@ -78,6 +79,7 @@ export const PostModal = ({
   const deletePostImageMutation = useDeletePostImage();
   const resendConfirmationMutation = useResendConfirmationEmail();
   const { showToast } = useToast();
+  const dialogRef = useDialogFocus<HTMLDivElement>(toggle);
   const [errors, setErrors] = useState<string | null>(null);
   const [emailConfirmationPending, setEmailConfirmationPending] =
     useState(false);
@@ -289,7 +291,7 @@ export const PostModal = ({
   return createPortal(
     <>
       <Styled.Overlay onClick={toggle} />
-      <Styled.ContainerModal role="dialog" aria-modal="true">
+      <Styled.ContainerModal ref={dialogRef} role="dialog" aria-modal="true" aria-label={isUpdate ? "Editar publicação" : "Criar publicação"}>
         <Styled.Header>
           <TextComponent>
             {isUpdate ? "Editar publicação" : "Criar publicação"}

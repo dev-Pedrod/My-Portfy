@@ -3,6 +3,7 @@ import { FaTimes } from "react-icons/fa";
 
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
 import { ProfileLink } from "../../../../shared/ui/ProfileLink";
+import { useDialogFocus } from "../../../../shared/ui/useDialogFocus";
 import { useFollowList } from "../../hooks/useFollow";
 import type { FollowListKind } from "../../types";
 import { FollowButton } from "../FollowButton";
@@ -25,6 +26,7 @@ export const FollowListDialog = ({
 }: FollowListDialogProps) => {
   const title = kind === "followers" ? "Seguidores" : "Seguindo";
   const list = useFollowList(username, kind, true);
+  const dialogRef = useDialogFocus<HTMLDivElement>(onClose);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
@@ -55,17 +57,11 @@ export const FollowListDialog = ({
     return () => observer.disconnect();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage, items.length]);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
 
   return (
     <Styled.Overlay onClick={onClose}>
       <Styled.Dialog
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={`${title} de @${username}`}
