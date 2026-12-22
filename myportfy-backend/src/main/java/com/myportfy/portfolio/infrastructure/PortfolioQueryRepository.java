@@ -7,6 +7,7 @@ import com.myportfy.portfolio.domain.SectionType;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Tuple;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,31 +32,43 @@ public class PortfolioQueryRepository {
 
     public record Result(boolean userExists, PortfolioResponse response) {}
 
-    private static final String HEADER_COLUMNS = "u.username, t.id, t.display_name, t.headline, t.bio, t.photo_url,"
-            + " t.accent_color, t.heading_font, t.body_font,"
-            + " t.background_color, t.text_color, t.heading_color,"
-            + " t.button_color, t.button_text_color,"
-            + " t.pf_logo_color, t.pf_logo_text,"
-            + " t.pf_logo_image_url, t.pf_logo_image_alt,"
-            + " t.pf_logo_image_height, t.pf_logo_alignment, t.cta_text,"
-            + " t.pf_nav_projects_label, t.pf_nav_posts_label,"
-            + " t.pf_nav_about_label, t.pf_nav_contact_label,"
-            + " t.show_navbar, t.hero_alignment, t.container_width,"
-            + " t.section_spacing, t.border_radius, t.button_style,"
-            + " t.photo_zoom, t.photo_position_x, t.photo_position_y,"
-            + " t.photo_size, t.photo_shape, t.photo_rotation,"
+    private static final String HEADER_COLUMNS = "u.username as owner_username,"
+            + " t.id as template_id, t.display_name as display_name,"
+            + " t.headline as headline, t.bio as bio, t.photo_url as photo_url,"
+            + " t.accent_color as accent_color, t.heading_font as heading_font,"
+            + " t.body_font as body_font,"
+            + " t.background_color as background_color, t.text_color as text_color,"
+            + " t.heading_color as heading_color,"
+            + " t.button_color as button_color, t.button_text_color as button_text_color,"
+            + " t.pf_logo_color as logo_color, t.pf_logo_text as logo_text,"
+            + " t.pf_logo_image_url as logo_image_url,"
+            + " t.pf_logo_image_alt as logo_image_alt,"
+            + " t.pf_logo_image_height as logo_image_height,"
+            + " t.pf_logo_alignment as logo_alignment, t.cta_text as cta_text,"
+            + " t.pf_nav_projects_label as nav_projects_label,"
+            + " t.pf_nav_posts_label as nav_posts_label,"
+            + " t.pf_nav_about_label as nav_about_label,"
+            + " t.pf_nav_contact_label as nav_contact_label,"
+            + " t.show_navbar as show_navbar, t.hero_alignment as hero_alignment,"
+            + " t.container_width as container_width,"
+            + " t.section_spacing as section_spacing, t.border_radius as border_radius,"
+            + " t.button_style as button_style,"
+            + " t.photo_zoom as photo_zoom, t.photo_position_x as photo_position_x,"
+            + " t.photo_position_y as photo_position_y,"
+            + " t.photo_size as photo_size, t.photo_shape as photo_shape,"
+            + " t.photo_rotation as photo_rotation,"
             // Contadores sociais agregados na mesma query do
             // cabecalho (sem N+1, orcamento de 2 mantido).
             + " (select count(*) from user_follow f"
-            + " where f.following_id = u.id),"
+            + " where f.following_id = u.id) as follower_count,"
             + " (select count(*) from user_follow f"
-            + " where f.follower_id = u.id),"
+            + " where f.follower_id = u.id) as following_count,"
             + " case when exists (select 1 from user_follow f"
             + " where f.follower_id = :viewer"
             + " and f.following_id = u.id)"
-            + " then true else false end,"
-            + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + ","
-            + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer");
+            + " then true else false end as followed_by_me,"
+            + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + " as muted_by_me,"
+            + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer") + " as blocked_by_me";
 
     /** Editor do dono: todas as seções, inclusive ocultas. */
     public Result byOwnerId(long ownerId) {
@@ -73,19 +86,21 @@ public class PortfolioQueryRepository {
 
     private Result load(String where, Object key, boolean publicView, long viewerId) {
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery("select " + HEADER_COLUMNS
-                        + " from _user u"
-                        + " left join _template t on t.owner_id = u.id"
-                        + " and t.disabled_at is null"
-                        + " " + where + " and u.disabled_at is null")
+        List<Tuple> rows = em.createNativeQuery(
+                        "select " + HEADER_COLUMNS
+                                + " from _user u"
+                                + " left join _template t on t.owner_id = u.id"
+                                + " and t.disabled_at is null"
+                                + " " + where + " and u.disabled_at is null",
+                        Tuple.class)
                 .setParameter("key", key)
                 .setParameter("viewer", viewerId)
                 .getResultList();
         if (rows.isEmpty()) {
             return new Result(false, null);
         }
-        Object[] row = rows.get(0);
-        if (row[1] == null || row[2] == null) {
+        Tuple row = rows.get(0);
+        if (row.get("template_id") == null || row.get("display_name") == null) {
             // Sem template, ou template antigo so com navbar: o
             // caminho de escrita cria/completa o padrao.
             return new Result(true, null);
@@ -96,15 +111,27 @@ public class PortfolioQueryRepository {
     }
 
     private List<PortfolioSectionResponse> sections(long templateId, boolean publicView) {
-        String sql = "select s.id, s.section_type, s.title, s.text, s.visible,"
-                + " s.sort_order, s.item_layout, s.item_background_color,"
-                + " s.item_text_color, s.item_border_color, s.item_size,"
-                + " s.item_spacing, s.social_display, s.text_alignment,"
-                + " i.title, i.subtitle, i.description, i.image_url, i.link_url,"
-                + " i.sort_order, i.post_id, i.icon,"
-                + " p.title, p.content, p.imageurl,"
-                + " p.reaction_count, p.comment_count, i.kind, s.title_alignment,"
-                + " s.title_width_percent, s.text_width_percent"
+        String sql = "select s.id as section_id, s.section_type as section_type,"
+                + " s.title as section_title, s.text as section_text,"
+                + " s.visible as section_visible,"
+                + " s.sort_order as section_sort_order, s.item_layout as item_layout,"
+                + " s.item_background_color as item_background_color,"
+                + " s.item_text_color as item_text_color,"
+                + " s.item_border_color as item_border_color, s.item_size as item_size,"
+                + " s.item_spacing as item_spacing, s.social_display as social_display,"
+                + " s.text_alignment as text_alignment,"
+                + " i.title as item_title, i.subtitle as item_subtitle,"
+                + " i.description as item_description, i.image_url as item_image_url,"
+                + " i.link_url as item_link_url,"
+                + " i.sort_order as item_sort_order, i.post_id as item_post_id,"
+                + " i.icon as item_icon,"
+                + " p.title as post_title, p.content as post_content,"
+                + " p.imageurl as post_imageurl,"
+                + " p.reaction_count as post_reaction_count,"
+                + " p.comment_count as post_comment_count, i.kind as item_kind,"
+                + " s.title_alignment as title_alignment,"
+                + " s.title_width_percent as title_width_percent,"
+                + " s.text_width_percent as text_width_percent"
                 + " from _portfolio_section s"
                 + " left join _portfolio_section_items i on i.section_id = s.id"
                 + " left join _post p on p.id = i.post_id"
@@ -113,30 +140,35 @@ public class PortfolioQueryRepository {
                 + (publicView ? " and (s.visible is null or s.visible = true)" : "")
                 + " order by s.sort_order asc, s.id asc, i.sort_order asc";
         @SuppressWarnings("unchecked")
-        List<Object[]> rows =
-                em.createNativeQuery(sql).setParameter("templateId", templateId).getResultList();
+        List<Tuple> rows = em.createNativeQuery(sql, Tuple.class)
+                .setParameter("templateId", templateId)
+                .getResultList();
         Map<Long, PortfolioSectionResponse> byId = new LinkedHashMap<>();
-        for (Object[] r : rows) {
-            Long sectionId = PortfolioRowMapping.num(r[0]);
+        for (Tuple r : rows) {
+            Long sectionId = PortfolioRowMapping.num(r.get("section_id"));
             PortfolioSectionResponse section = byId.computeIfAbsent(sectionId, id -> {
                 PortfolioSectionResponse dto = new PortfolioSectionResponse();
                 dto.setId(id);
-                dto.setType(r[1] == null ? null : SectionType.valueOf(PortfolioRowMapping.str(r[1])));
-                dto.setTitle(PortfolioRowMapping.str(r[2]));
-                dto.setText(PortfolioRowMapping.str(r[3]));
-                dto.setVisible(PortfolioRowMapping.bool(r[4]) == null || PortfolioRowMapping.bool(r[4]));
-                dto.setSortOrder(PortfolioRowMapping.integer(r[5]));
-                dto.setItemLayout(PortfolioRowMapping.str(r[6]));
-                dto.setItemBackgroundColor(PortfolioRowMapping.str(r[7]));
-                dto.setItemTextColor(PortfolioRowMapping.str(r[8]));
-                dto.setItemBorderColor(PortfolioRowMapping.str(r[9]));
-                dto.setItemSize(PortfolioRowMapping.str(r[10]));
-                dto.setItemSpacing(PortfolioRowMapping.str(r[11]));
-                dto.setSocialDisplay(PortfolioRowMapping.str(r[12]));
-                dto.setTextAlignment(PortfolioRowMapping.str(r[13]));
-                dto.setTitleAlignment(PortfolioRowMapping.str(r[28]));
-                dto.setTitleWidthPercent(PortfolioRowMapping.integer(r[29]));
-                dto.setTextWidthPercent(PortfolioRowMapping.integer(r[30]));
+                dto.setType(
+                        r.get("section_type") == null
+                                ? null
+                                : SectionType.valueOf(PortfolioRowMapping.str(r.get("section_type"))));
+                dto.setTitle(PortfolioRowMapping.str(r.get("section_title")));
+                dto.setText(PortfolioRowMapping.str(r.get("section_text")));
+                dto.setVisible(PortfolioRowMapping.bool(r.get("section_visible")) == null
+                        || PortfolioRowMapping.bool(r.get("section_visible")));
+                dto.setSortOrder(PortfolioRowMapping.integer(r.get("section_sort_order")));
+                dto.setItemLayout(PortfolioRowMapping.str(r.get("item_layout")));
+                dto.setItemBackgroundColor(PortfolioRowMapping.str(r.get("item_background_color")));
+                dto.setItemTextColor(PortfolioRowMapping.str(r.get("item_text_color")));
+                dto.setItemBorderColor(PortfolioRowMapping.str(r.get("item_border_color")));
+                dto.setItemSize(PortfolioRowMapping.str(r.get("item_size")));
+                dto.setItemSpacing(PortfolioRowMapping.str(r.get("item_spacing")));
+                dto.setSocialDisplay(PortfolioRowMapping.str(r.get("social_display")));
+                dto.setTextAlignment(PortfolioRowMapping.str(r.get("text_alignment")));
+                dto.setTitleAlignment(PortfolioRowMapping.str(r.get("title_alignment")));
+                dto.setTitleWidthPercent(PortfolioRowMapping.integer(r.get("title_width_percent")));
+                dto.setTextWidthPercent(PortfolioRowMapping.integer(r.get("text_width_percent")));
                 dto.setItems(new ArrayList<>());
                 return dto;
             });

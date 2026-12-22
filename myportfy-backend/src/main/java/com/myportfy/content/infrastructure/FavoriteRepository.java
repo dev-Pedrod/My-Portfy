@@ -1,10 +1,10 @@
 package com.myportfy.content.infrastructure;
 
-import com.myportfy.content.api.response.CategoryResponse;
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Tuple;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -89,19 +89,25 @@ public class FavoriteRepository {
                 + " and p.hidden_at is null"
                 + " and " + BlockMuteSql.noBlockEitherWay("p.user_id", ":user")
                 + " order by f.created_at desc, f.post_id desc limit :limit";
-        String sql = "select page.created_at,"
-                + " p.id, p.created_at, p.updated_at, p.disabled_at,"
-                + " p.title, p.content, p.imageurl,"
-                + " p.reaction_count, p.comment_count,"
-                + " a.id, a.created_at, a.updated_at, a.disabled_at,"
-                + " a.username, a.full_name, a.profile_pictureurl, a.gender,"
-                + " mr.type,"
-                + " c.id, c.created_at, c.updated_at, c.disabled_at, c.name,"
+        String sql = "select page.created_at as favorited_at,"
+                + " p.id as post_id, p.created_at as post_created_at,"
+                + " p.updated_at as post_updated_at, p.disabled_at as post_disabled_at,"
+                + " p.title as post_title, p.content as post_content, p.imageurl as post_imageurl,"
+                + " p.reaction_count as post_reaction_count, p.comment_count as post_comment_count,"
+                + " a.id as author_id, a.created_at as author_created_at,"
+                + " a.updated_at as author_updated_at, a.disabled_at as author_disabled_at,"
+                + " a.username as author_username, a.full_name as author_full_name,"
+                + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
+                + " mr.type as my_reaction_type,"
+                + " c.id as category_id, c.created_at as category_created_at,"
+                + " c.updated_at as category_updated_at, c.disabled_at as category_disabled_at,"
+                + " c.name as category_name,"
                 + FeedQueryRepository.reactionTypesExpr("post_reactions", "post_id", "p.id")
-                + ", case when mf.follower_id is null then false else true end"
-                + ", " + BlockMuteSql.mutedByMeExpr("p.user_id", ":user")
-                + ", " + BlockMuteSql.blockedByMeExpr("p.user_id", ":user")
-                + ", true, p.hidden_at"
+                + " as reaction_types"
+                + ", case when mf.follower_id is null then false else true end as author_followed_by_me"
+                + ", " + BlockMuteSql.mutedByMeExpr("p.user_id", ":user") + " as author_muted_by_me"
+                + ", " + BlockMuteSql.blockedByMeExpr("p.user_id", ":user") + " as author_blocked_by_me"
+                + ", true as favorited_by_me, p.hidden_at as post_hidden_at"
                 + " from (" + inner + ") page"
                 + " join _post p on p.id = page.post_id"
                 + " left join _user a on a.id = p.user_id"
@@ -114,26 +120,19 @@ public class FavoriteRepository {
                 + " left join _category c on c.id = pc.categories_id"
                 + " order by page.created_at desc, page.post_id desc, c.name asc";
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery(sql)
+        List<Tuple> rows = em.createNativeQuery(sql, Tuple.class)
                 .setParameter("user", userId)
                 .setParameter("cursorAt", cursorAt)
                 .setParameter("cursorPostId", cursorPostId)
                 .setParameter("limit", limit)
                 .getResultList();
         Map<Long, FavoriteRow> byId = new LinkedHashMap<>();
-        for (Object[] row : rows) {
-            Long postId = ((Number) row[1]).longValue();
+        for (Tuple row : rows) {
+            Long postId = ((Number) row.get("post_id")).longValue();
             FavoriteRow favorite = byId.computeIfAbsent(
-                    postId, id -> new FavoriteRow(FeedQueryRepository.toResponse(row, 1), toInstant(row[0])));
-            if (row[19] != null) {
-                CategoryResponse category = new CategoryResponse();
-                category.setId(((Number) row[19]).longValue());
-                category.setCreatedAt(FeedQueryRepository.toLocalDateTime(row[20]));
-                category.setUpdatedAt(FeedQueryRepository.toLocalDateTime(row[21]));
-                category.setDisabledAt(FeedQueryRepository.toLocalDateTime(row[22]));
-                category.setName((String) row[23]);
-                favorite.post().getCategories().add(category);
-            }
+                    postId,
+                    id -> new FavoriteRow(FeedQueryRepository.toResponse(row), toInstant(row.get("favorited_at"))));
+            PostProjection.addCategory(favorite.post(), row);
         }
         return new ArrayList<>(byId.values());
     }

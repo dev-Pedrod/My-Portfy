@@ -4,6 +4,7 @@ import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.social.api.response.FollowResponses.FollowUserResponse;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Tuple;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -70,32 +71,34 @@ public class FollowRepository {
 
     public Optional<FollowStats> stats(String username, long viewerId) {
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery("select (select count(*) from user_follow f"
-                        + " where f.following_id = u.id),"
-                        + " (select count(*) from user_follow f"
-                        + " where f.follower_id = u.id),"
-                        + " case when exists (select 1 from user_follow f"
-                        + " where f.follower_id = :viewer"
-                        + " and f.following_id = u.id)"
-                        + " then true else false end,"
-                        + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + ","
-                        + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer")
-                        + " from _user u"
-                        + " where lower(u.username) = lower(:username)"
-                        + " and u.disabled_at is null")
+        List<Tuple> rows = em.createNativeQuery(
+                        "select (select count(*) from user_follow f"
+                                + " where f.following_id = u.id) as follower_count,"
+                                + " (select count(*) from user_follow f"
+                                + " where f.follower_id = u.id) as following_count,"
+                                + " case when exists (select 1 from user_follow f"
+                                + " where f.follower_id = :viewer"
+                                + " and f.following_id = u.id)"
+                                + " then true else false end as followed_by_me,"
+                                + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + " as muted_by_me,"
+                                + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer") + " as blocked_by_me"
+                                + " from _user u"
+                                + " where lower(u.username) = lower(:username)"
+                                + " and u.disabled_at is null",
+                        Tuple.class)
                 .setParameter("username", username)
                 .setParameter("viewer", viewerId)
                 .getResultList();
         if (rows.isEmpty()) {
             return Optional.empty();
         }
-        Object[] row = rows.get(0);
+        Tuple row = rows.get(0);
         return Optional.of(new FollowStats(
-                ((Number) row[0]).longValue(),
-                ((Number) row[1]).longValue(),
-                Boolean.TRUE.equals(row[2]),
-                Boolean.TRUE.equals(row[3]),
-                Boolean.TRUE.equals(row[4])));
+                ((Number) row.get("follower_count")).longValue(),
+                ((Number) row.get("following_count")).longValue(),
+                Boolean.TRUE.equals(row.get("followed_by_me")),
+                Boolean.TRUE.equals(row.get("muted_by_me")),
+                Boolean.TRUE.equals(row.get("blocked_by_me"))));
     }
 
     /** Resultado da lista: distingue usuário inexistente (404) de lista vazia. */
@@ -132,11 +135,13 @@ public class FollowRepository {
         // Subquery pagina os IDs pelo indice antes dos joins (como
         // o feed): join de usuario so para a pagina, nunca para a
         // lista inteira. Keyset em tupla usa o indice composto.
-        String sql = "select u.id, u.username, u.full_name,"
-                + " u.profile_pictureurl, u.gender, page.created_at,"
-                + " case when mf.follower_id is null then false else true end,"
-                + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + ","
-                + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer")
+        String sql = "select u.id as user_id, u.username as user_username,"
+                + " u.full_name as user_full_name,"
+                + " u.profile_pictureurl as user_profile_pictureurl,"
+                + " u.gender as user_gender, page.created_at as created_at,"
+                + " case when mf.follower_id is null then false else true end as followed_by_me,"
+                + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + " as muted_by_me,"
+                + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer") + " as blocked_by_me"
                 + " from _user owner"
                 + " left join (select " + otherId + " as other_id,"
                 + " f.created_at from user_follow f"
@@ -157,7 +162,7 @@ public class FollowRepository {
                 + " and owner.disabled_at is null"
                 + " order by page.created_at desc, page.other_id desc";
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery(sql)
+        List<Tuple> rows = em.createNativeQuery(sql, Tuple.class)
                 .setParameter("username", username)
                 .setParameter("viewer", viewerId)
                 .setParameter("cursorAt", cursorAt)
@@ -165,17 +170,17 @@ public class FollowRepository {
                 .setParameter("limit", limit)
                 .getResultList();
         List<FollowUserResponse> items = rows.stream()
-                .filter(row -> row[0] != null)
+                .filter(row -> row.get("user_id") != null)
                 .map(row -> new FollowUserResponse(
-                        ((Number) row[0]).longValue(),
-                        (String) row[1],
-                        (String) row[2],
-                        (String) row[3],
-                        (String) row[4],
-                        Boolean.TRUE.equals(row[6]),
-                        EngagementQueryRepository.toInstant(row[5]),
-                        Boolean.TRUE.equals(row[7]),
-                        Boolean.TRUE.equals(row[8])))
+                        ((Number) row.get("user_id")).longValue(),
+                        (String) row.get("user_username"),
+                        (String) row.get("user_full_name"),
+                        (String) row.get("user_profile_pictureurl"),
+                        (String) row.get("user_gender"),
+                        Boolean.TRUE.equals(row.get("followed_by_me")),
+                        EngagementQueryRepository.toInstant(row.get("created_at")),
+                        Boolean.TRUE.equals(row.get("muted_by_me")),
+                        Boolean.TRUE.equals(row.get("blocked_by_me"))))
                 .toList();
         return new FollowList(!rows.isEmpty(), items);
     }

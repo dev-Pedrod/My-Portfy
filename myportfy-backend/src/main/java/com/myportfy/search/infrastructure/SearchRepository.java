@@ -8,6 +8,7 @@ import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
+import jakarta.persistence.Tuple;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -69,41 +70,46 @@ public class SearchRepository {
         Map<String, Object> p = params(query);
         p.put("viewer", viewerId);
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = bind(
-                        em.createNativeQuery("select u.id, u.username, u.full_name, u.profile_pictureurl,"
-                                + " u.gender, t.headline,"
-                                + " case when mf.follower_id is null then false else true end,"
-                                + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + ","
-                                + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer")
-                                + " from _user u"
-                                + " left join _template t on t.owner_id = u.id"
-                                + " and t.disabled_at is null"
-                                + " left join user_follow mf on mf.follower_id = :viewer"
-                                + " and mf.following_id = u.id"
-                                + " where u.disabled_at is null"
-                                // Silenciado/bloqueado some da busca de quem olha.
-                                + " and " + BlockMuteSql.authorVisible("u.id", ":viewer")
-                                + " and (lower(u.username) like :contains escape '\\'"
-                                + " or lower(u.full_name) like :contains escape '\\')"
-                                + " order by case when lower(u.username) = :exact then 0"
-                                + " when lower(u.username) like :prefix escape '\\' then 1"
-                                + " when lower(u.full_name) like :prefix escape '\\' then 2"
-                                + " else 3 end, u.username"),
+        List<Tuple> rows = bind(
+                        em.createNativeQuery(
+                                "select u.id as user_id, u.username as user_username,"
+                                        + " u.full_name as user_full_name,"
+                                        + " u.profile_pictureurl as user_profile_pictureurl,"
+                                        + " u.gender as user_gender, t.headline as template_headline,"
+                                        + " case when mf.follower_id is null then false else true end"
+                                        + " as followed_by_me,"
+                                        + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + " as muted_by_me,"
+                                        + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer") + " as blocked_by_me"
+                                        + " from _user u"
+                                        + " left join _template t on t.owner_id = u.id"
+                                        + " and t.disabled_at is null"
+                                        + " left join user_follow mf on mf.follower_id = :viewer"
+                                        + " and mf.following_id = u.id"
+                                        + " where u.disabled_at is null"
+                                        // Silenciado/bloqueado some da busca de quem olha.
+                                        + " and " + BlockMuteSql.authorVisible("u.id", ":viewer")
+                                        + " and (lower(u.username) like :contains escape '\\'"
+                                        + " or lower(u.full_name) like :contains escape '\\')"
+                                        + " order by case when lower(u.username) = :exact then 0"
+                                        + " when lower(u.username) like :prefix escape '\\' then 1"
+                                        + " when lower(u.full_name) like :prefix escape '\\' then 2"
+                                        + " else 3 end, u.username",
+                                Tuple.class),
                         p,
                         page,
                         size)
                 .getResultList();
         List<UserResult> content = rows.stream()
                 .map(r -> new UserResult(
-                        ((Number) r[0]).longValue(),
-                        (String) r[1],
-                        (String) r[2],
-                        (String) r[3],
-                        (String) r[4],
-                        (String) r[5],
-                        Boolean.TRUE.equals(r[6]),
-                        Boolean.TRUE.equals(r[7]),
-                        Boolean.TRUE.equals(r[8])))
+                        ((Number) r.get("user_id")).longValue(),
+                        (String) r.get("user_username"),
+                        (String) r.get("user_full_name"),
+                        (String) r.get("user_profile_pictureurl"),
+                        (String) r.get("user_gender"),
+                        (String) r.get("template_headline"),
+                        Boolean.TRUE.equals(r.get("followed_by_me")),
+                        Boolean.TRUE.equals(r.get("muted_by_me")),
+                        Boolean.TRUE.equals(r.get("blocked_by_me"))))
                 .toList();
         return page(content, page, size);
     }
@@ -130,33 +136,40 @@ public class SearchRepository {
                 + " and post.hiddenAt is null"
                 + visibleJpql("author.id");
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = bind(
-                        em.createQuery("select post.id, post.title, post.content, post.ImageURL,"
-                                + " author.username, author.fullName, author.profilePictureURL,"
-                                + " post.reactionCount, post.commentCount, post.createdAt" + where
-                                + " order by case when lower(post.title) = :exact then 0"
-                                + " when lower(post.title) like :prefix escape '\\' then 1 else 2 end,"
-                                + " post.createdAt desc"),
+        List<Tuple> rows = bind(
+                        em.createQuery(
+                                "select post.id as post_id, post.title as post_title,"
+                                        + " post.content as post_content, post.ImageURL as post_imageurl,"
+                                        + " author.username as author_username,"
+                                        + " author.fullName as author_full_name,"
+                                        + " author.profilePictureURL as author_profile_pictureurl,"
+                                        + " post.reactionCount as post_reaction_count,"
+                                        + " post.commentCount as post_comment_count,"
+                                        + " post.createdAt as post_created_at" + where
+                                        + " order by case when lower(post.title) = :exact then 0"
+                                        + " when lower(post.title) like :prefix escape '\\' then 1 else 2 end,"
+                                        + " post.createdAt desc",
+                                Tuple.class),
                         p,
                         page,
                         size)
                 .getResultList();
 
-        Map<Long, List<String>> categories =
-                categoriesOf(rows.stream().limit(size).map(r -> (Long) r[0]).toList());
+        Map<Long, List<String>> categories = categoriesOf(
+                rows.stream().limit(size).map(r -> (Long) r.get("post_id")).toList());
         List<PostResult> content = rows.stream()
                 .map(r -> new PostResult(
-                        (Long) r[0],
-                        (String) r[1],
-                        (String) r[2],
-                        (String) r[3],
-                        (String) r[4],
-                        (String) r[5],
-                        (String) r[6],
-                        categories.getOrDefault((Long) r[0], List.of()),
-                        ((Number) r[7]).intValue(),
-                        ((Number) r[8]).intValue(),
-                        (LocalDateTime) r[9]))
+                        (Long) r.get("post_id"),
+                        (String) r.get("post_title"),
+                        (String) r.get("post_content"),
+                        (String) r.get("post_imageurl"),
+                        (String) r.get("author_username"),
+                        (String) r.get("author_full_name"),
+                        (String) r.get("author_profile_pictureurl"),
+                        categories.getOrDefault((Long) r.get("post_id"), List.of()),
+                        ((Number) r.get("post_reaction_count")).intValue(),
+                        ((Number) r.get("post_comment_count")).intValue(),
+                        (LocalDateTime) r.get("post_created_at")))
                 .toList();
         return page(content, page, size);
     }
@@ -165,12 +178,15 @@ public class SearchRepository {
         Map<Long, List<String>> map = new HashMap<>();
         if (postIds.isEmpty()) return map;
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createQuery(
-                        "select post.id, c.name from _post post join post.categories c where post.id in :ids order by c.name")
+        List<Tuple> rows = em.createQuery(
+                        "select post.id as post_id, c.name as category_name"
+                                + " from _post post join post.categories c"
+                                + " where post.id in :ids order by c.name",
+                        Tuple.class)
                 .setParameter("ids", postIds)
                 .getResultList();
-        rows.forEach(
-                r -> map.computeIfAbsent((Long) r[0], k -> new ArrayList<>()).add((String) r[1]));
+        rows.forEach(r -> map.computeIfAbsent((Long) r.get("post_id"), k -> new ArrayList<>())
+                .add((String) r.get("category_name")));
         return map;
     }
 
@@ -193,19 +209,27 @@ public class SearchRepository {
                 + "                      or lower(i.description) like :contains escape '\\'))))"
                 + visibleJpql("owner.id");
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = bind(
+        List<Tuple> rows = bind(
                         em.createQuery(
-                                "select t.id, owner.username, t.displayName, t.headline, t.bio, t.photoUrl" + where
+                                "select t.id as template_id, owner.username as owner_username,"
+                                        + " t.displayName as display_name, t.headline as headline,"
+                                        + " t.bio as bio, t.photoUrl as photo_url" + where
                                         + " order by case when lower(owner.username) = :exact then 0"
                                         + " when lower(owner.username) like :prefix escape '\\' then 1"
-                                        + " when lower(t.displayName) like :prefix escape '\\' then 2 else 3 end, owner.username"),
+                                        + " when lower(t.displayName) like :prefix escape '\\' then 2 else 3 end, owner.username",
+                                Tuple.class),
                         p,
                         page,
                         size)
                 .getResultList();
         List<PortfolioResult> content = rows.stream()
                 .map(r -> new PortfolioResult(
-                        (Long) r[0], (String) r[1], (String) r[2], (String) r[3], (String) r[4], (String) r[5]))
+                        (Long) r.get("template_id"),
+                        (String) r.get("owner_username"),
+                        (String) r.get("display_name"),
+                        (String) r.get("headline"),
+                        (String) r.get("bio"),
+                        (String) r.get("photo_url")))
                 .toList();
         return page(content, page, size);
     }

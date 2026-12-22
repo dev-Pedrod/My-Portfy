@@ -1,10 +1,10 @@
 package com.myportfy.social.infrastructure;
 
-import com.myportfy.content.api.response.CategoryResponse;
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Tuple;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -47,51 +47,55 @@ public class UserProfileRepository {
     /** 1 query: usuário + biografia do perfil + contadores + estados. */
     public Optional<ProfileHeader> header(String username, long viewerId) {
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery("select u.id, u.username, u.full_name,"
-                        + " u.profile_pictureurl, u.gender, u.biography,"
-                        + " (select count(*) from user_follow f"
-                        + " where f.following_id = u.id),"
-                        + " (select count(*) from user_follow f"
-                        + " where f.follower_id = u.id),"
-                        + " (select count(*) from _post p"
-                        + " where p.user_id = u.id"
-                        + " and (p.hidden_at is null"
-                        + " or u.id = :viewer)),"
-                        + " case when exists (select 1 from user_follow f"
-                        + " where f.follower_id = :viewer"
-                        + " and f.following_id = u.id)"
-                        + " then true else false end,"
-                        + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + ","
-                        + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer") + ","
-                        + " case when " + BlockMuteSql.noBlockEitherWay("u.id", ":viewer")
-                        + " then true else false end,"
-                        + " u.show_interactions"
-                        + " from _user u"
-                        + " left join _template t on t.owner_id = u.id"
-                        + " where lower(u.username) = lower(:username)"
-                        + " and u.disabled_at is null")
+        List<Tuple> rows = em.createNativeQuery(
+                        "select u.id as user_id,"
+                                + " u.username as user_username, u.full_name as user_full_name,"
+                                + " u.profile_pictureurl as user_profile_pictureurl,"
+                                + " u.gender as user_gender, u.biography as user_biography,"
+                                + " (select count(*) from user_follow f"
+                                + " where f.following_id = u.id) as follower_count,"
+                                + " (select count(*) from user_follow f"
+                                + " where f.follower_id = u.id) as following_count,"
+                                + " (select count(*) from _post p"
+                                + " where p.user_id = u.id"
+                                + " and (p.hidden_at is null"
+                                + " or u.id = :viewer)) as post_count,"
+                                + " case when exists (select 1 from user_follow f"
+                                + " where f.follower_id = :viewer"
+                                + " and f.following_id = u.id)"
+                                + " then true else false end as followed_by_me,"
+                                + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + " as muted_by_me,"
+                                + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer") + " as blocked_by_me,"
+                                + " case when " + BlockMuteSql.noBlockEitherWay("u.id", ":viewer")
+                                + " then true else false end as posts_visible,"
+                                + " u.show_interactions as show_interactions"
+                                + " from _user u"
+                                + " left join _template t on t.owner_id = u.id"
+                                + " where lower(u.username) = lower(:username)"
+                                + " and u.disabled_at is null",
+                        Tuple.class)
                 .setParameter("username", username)
                 .setParameter("viewer", viewerId)
                 .getResultList();
         if (rows.isEmpty()) {
             return Optional.empty();
         }
-        Object[] row = rows.get(0);
+        Tuple row = rows.get(0);
         return Optional.of(new ProfileHeader(
-                ((Number) row[0]).longValue(),
-                (String) row[1],
-                (String) row[2],
-                (String) row[3],
-                (String) row[4],
-                (String) row[5],
-                ((Number) row[6]).longValue(),
-                ((Number) row[7]).longValue(),
-                ((Number) row[8]).longValue(),
-                Boolean.TRUE.equals(row[9]),
-                Boolean.TRUE.equals(row[10]),
-                Boolean.TRUE.equals(row[11]),
-                Boolean.TRUE.equals(row[12]),
-                Boolean.TRUE.equals(row[13])));
+                ((Number) row.get("user_id")).longValue(),
+                (String) row.get("user_username"),
+                (String) row.get("user_full_name"),
+                (String) row.get("user_profile_pictureurl"),
+                (String) row.get("user_gender"),
+                (String) row.get("user_biography"),
+                ((Number) row.get("follower_count")).longValue(),
+                ((Number) row.get("following_count")).longValue(),
+                ((Number) row.get("post_count")).longValue(),
+                Boolean.TRUE.equals(row.get("followed_by_me")),
+                Boolean.TRUE.equals(row.get("muted_by_me")),
+                Boolean.TRUE.equals(row.get("blocked_by_me")),
+                Boolean.TRUE.equals(row.get("posts_visible")),
+                Boolean.TRUE.equals(row.get("show_interactions"))));
     }
 
     /** Resultado distingue 404 (sem dono) de vazio/escondido. */
@@ -113,20 +117,28 @@ public class UserProfileRepository {
                 + " and p.hidden_at is null"
                 + " and " + BlockMuteSql.noBlockEitherWay("p.user_id", ":viewer")
                 + " order by p.created_at desc, p.id desc limit :limit";
-        String sql = "select owner.id,"
-                + " p.id, p.created_at, p.updated_at, p.disabled_at,"
-                + " p.title, p.content, p.imageurl,"
-                + " p.reaction_count, p.comment_count,"
-                + " a.id, a.created_at, a.updated_at, a.disabled_at,"
-                + " a.username, a.full_name, a.profile_pictureurl, a.gender,"
-                + " mr.type,"
-                + " c.id, c.created_at, c.updated_at, c.disabled_at, c.name,"
+        String sql = "select owner.id as profile_owner_id,"
+                + " p.id as post_id, p.created_at as post_created_at,"
+                + " p.updated_at as post_updated_at, p.disabled_at as post_disabled_at,"
+                + " p.title as post_title, p.content as post_content,"
+                + " p.imageurl as post_imageurl,"
+                + " p.reaction_count as post_reaction_count,"
+                + " p.comment_count as post_comment_count,"
+                + " a.id as author_id, a.created_at as author_created_at,"
+                + " a.updated_at as author_updated_at, a.disabled_at as author_disabled_at,"
+                + " a.username as author_username, a.full_name as author_full_name,"
+                + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
+                + " mr.type as my_reaction_type,"
+                + " c.id as category_id, c.created_at as category_created_at,"
+                + " c.updated_at as category_updated_at, c.disabled_at as category_disabled_at,"
+                + " c.name as category_name,"
                 + FeedQueryRepository.reactionTypesExpr("post_reactions", "post_id", "p.id")
-                + ", case when mf.follower_id is null then false else true end"
-                + ", " + BlockMuteSql.mutedByMeExpr("p.user_id", ":viewer")
-                + ", " + BlockMuteSql.blockedByMeExpr("p.user_id", ":viewer")
-                + ", case when mfav.user_id is null then false else true end"
-                + ", p.hidden_at"
+                + " as reaction_types"
+                + ", case when mf.follower_id is null then false else true end as author_followed_by_me"
+                + ", " + BlockMuteSql.mutedByMeExpr("p.user_id", ":viewer") + " as author_muted_by_me"
+                + ", " + BlockMuteSql.blockedByMeExpr("p.user_id", ":viewer") + " as author_blocked_by_me"
+                + ", case when mfav.user_id is null then false else true end as favorited_by_me"
+                + ", p.hidden_at as post_hidden_at"
                 + " from _user owner"
                 + " left join (" + inner + ") page on true"
                 + " left join _post p on p.id = page.id"
@@ -144,7 +156,7 @@ public class UserProfileRepository {
                 + " and owner.disabled_at is null"
                 + " order by p.created_at desc, p.id desc, c.name asc";
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery(sql)
+        List<Tuple> rows = em.createNativeQuery(sql, Tuple.class)
                 .setParameter("username", username)
                 .setParameter("viewer", viewerId)
                 .setParameter("cursorAt", cursorAt)
@@ -155,21 +167,13 @@ public class UserProfileRepository {
             return new PostList(false, List.of());
         }
         Map<Long, PostResponse> byId = new LinkedHashMap<>();
-        for (Object[] row : rows) {
-            if (row[1] == null) {
+        for (Tuple row : rows) {
+            if (row.get("post_id") == null) {
                 continue;
             }
-            Long postId = ((Number) row[1]).longValue();
-            PostResponse dto = byId.computeIfAbsent(postId, id -> FeedQueryRepository.toResponse(row, 1));
-            if (row[19] != null) {
-                CategoryResponse category = new CategoryResponse();
-                category.setId(((Number) row[19]).longValue());
-                category.setCreatedAt(FeedQueryRepository.toLocalDateTime(row[20]));
-                category.setUpdatedAt(FeedQueryRepository.toLocalDateTime(row[21]));
-                category.setDisabledAt(FeedQueryRepository.toLocalDateTime(row[22]));
-                category.setName((String) row[23]);
-                dto.getCategories().add(category);
-            }
+            Long postId = ((Number) row.get("post_id")).longValue();
+            PostResponse dto = byId.computeIfAbsent(postId, id -> FeedQueryRepository.toResponse(row));
+            FeedQueryRepository.addCategory(dto, row);
         }
         return new PostList(true, new ArrayList<>(byId.values()));
     }
@@ -183,20 +187,28 @@ public class UserProfileRepository {
                 + " where p.id in :ids"
                 + " and p.hidden_at is null"
                 + " and " + BlockMuteSql.noBlockEitherWay("p.user_id", ":viewer");
-        String sql = "select 0,"
-                + " p.id, p.created_at, p.updated_at, p.disabled_at,"
-                + " p.title, p.content, p.imageurl,"
-                + " p.reaction_count, p.comment_count,"
-                + " a.id, a.created_at, a.updated_at, a.disabled_at,"
-                + " a.username, a.full_name, a.profile_pictureurl, a.gender,"
-                + " mr.type,"
-                + " c.id, c.created_at, c.updated_at, c.disabled_at, c.name,"
+        String sql = "select 0 as profile_owner_id,"
+                + " p.id as post_id, p.created_at as post_created_at,"
+                + " p.updated_at as post_updated_at, p.disabled_at as post_disabled_at,"
+                + " p.title as post_title, p.content as post_content,"
+                + " p.imageurl as post_imageurl,"
+                + " p.reaction_count as post_reaction_count,"
+                + " p.comment_count as post_comment_count,"
+                + " a.id as author_id, a.created_at as author_created_at,"
+                + " a.updated_at as author_updated_at, a.disabled_at as author_disabled_at,"
+                + " a.username as author_username, a.full_name as author_full_name,"
+                + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
+                + " mr.type as my_reaction_type,"
+                + " c.id as category_id, c.created_at as category_created_at,"
+                + " c.updated_at as category_updated_at, c.disabled_at as category_disabled_at,"
+                + " c.name as category_name,"
                 + FeedQueryRepository.reactionTypesExpr("post_reactions", "post_id", "p.id")
-                + ", case when mf.follower_id is null then false else true end"
-                + ", " + BlockMuteSql.mutedByMeExpr("p.user_id", ":viewer")
-                + ", " + BlockMuteSql.blockedByMeExpr("p.user_id", ":viewer")
-                + ", case when mfav.user_id is null then false else true end"
-                + ", p.hidden_at"
+                + " as reaction_types"
+                + ", case when mf.follower_id is null then false else true end as author_followed_by_me"
+                + ", " + BlockMuteSql.mutedByMeExpr("p.user_id", ":viewer") + " as author_muted_by_me"
+                + ", " + BlockMuteSql.blockedByMeExpr("p.user_id", ":viewer") + " as author_blocked_by_me"
+                + ", case when mfav.user_id is null then false else true end as favorited_by_me"
+                + ", p.hidden_at as post_hidden_at"
                 + " from (" + inner + ") page"
                 + " join _post p on p.id = page.id"
                 + " left join _user a on a.id = p.user_id"
@@ -211,23 +223,15 @@ public class UserProfileRepository {
                 + " left join _category c on c.id = pc.categories_id"
                 + " order by p.created_at desc, p.id desc, c.name asc";
         @SuppressWarnings("unchecked")
-        java.util.List<Object[]> rows = em.createNativeQuery(sql)
+        java.util.List<Tuple> rows = em.createNativeQuery(sql, Tuple.class)
                 .setParameter("ids", ids)
                 .setParameter("viewer", viewerId)
                 .getResultList();
         Map<Long, PostResponse> byId = new LinkedHashMap<>();
-        for (Object[] row : rows) {
-            Long postId = ((Number) row[1]).longValue();
-            PostResponse dto = byId.computeIfAbsent(postId, id -> FeedQueryRepository.toResponse(row, 1));
-            if (row[19] != null) {
-                CategoryResponse category = new CategoryResponse();
-                category.setId(((Number) row[19]).longValue());
-                category.setCreatedAt(FeedQueryRepository.toLocalDateTime(row[20]));
-                category.setUpdatedAt(FeedQueryRepository.toLocalDateTime(row[21]));
-                category.setDisabledAt(FeedQueryRepository.toLocalDateTime(row[22]));
-                category.setName((String) row[23]);
-                dto.getCategories().add(category);
-            }
+        for (Tuple row : rows) {
+            Long postId = ((Number) row.get("post_id")).longValue();
+            PostResponse dto = byId.computeIfAbsent(postId, id -> FeedQueryRepository.toResponse(row));
+            FeedQueryRepository.addCategory(dto, row);
         }
         return byId;
     }
