@@ -112,4 +112,15 @@ test.describe("perfil público", () => {
       page.getByRole("heading", { name: "Interações" }),
     ).toHaveCount(0);
   });
+  test("perfil inexistente mostra não existe, sem erro genérico", async ({
+    page,
+  }) => {
+    await page.goto("/u/usuario-que-nao-existe-e2e");
+    await expect(
+      page.getByText(/não existe um perfil público/i),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(
+      page.getByRole("button", { name: "Tentar novamente" }),
+    ).toHaveCount(0);
+  });
 });

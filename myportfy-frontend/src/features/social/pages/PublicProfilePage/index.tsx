@@ -11,6 +11,7 @@ import {
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
 import { timeDifference } from "../../../../shared/lib/time-difference";
 import { queryKeys } from "../../../../shared/api/query-keys";
+import { getApiStatus } from "../../../../shared/api/api-error";
 import { Post as PostComponent } from "../../../feed/components/PostComponent";
 import { Navbar } from "../../../../routes/layout/Navbar";
 import { Sidebar } from "../../../../routes/layout/Sidebar";
@@ -136,14 +137,27 @@ export const PublicProfilePage = () => {
     </>
   );
 
-  if (profile.isLoading) {
+  if (profile.isLoading && !data) {
     return shell(<Styled.Message>Carregando perfil...</Styled.Message>);
   }
-  if (profile.isError || !data) {
+  // Falha transitória (rede/5xx) não é perfil inexistente: só 404
+  // mostra "não existe". Com dado já carregado, ele continua na
+  // tela mesmo se uma atualização posterior falhar.
+  if (!data) {
+    if (getApiStatus(profile.error) === 404) {
+      return shell(
+        <Styled.Message>
+          Não existe um perfil público para “{username}”. Confira o nome de
+          usuário.
+        </Styled.Message>,
+      );
+    }
     return shell(
-      <Styled.Message>
-        Não existe um perfil público para “{username}”. Confira o nome de
-        usuário.
+      <Styled.Message role="alert">
+        Não foi possível carregar o perfil agora.{" "}
+        <button type="button" onClick={() => void profile.refetch()}>
+          Tentar novamente
+        </button>
       </Styled.Message>,
     );
   }
