@@ -222,9 +222,10 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void putMeEditaPerfilComValidacaoEIgnoraUsernameEEmail() throws Exception {
+    void putMeEditaPerfilComValidacaoEUsernameEEmailConfirmadoTravado() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
 
+        // #368: username é editável; e-mail confirmado não é.
         mockMvc.perform(
                         put("/users/me")
                                 .cookie(login.cookie())
@@ -232,15 +233,21 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
                                 .content(
                                         """
                                 {"fullName": "Maria Desenvolvedora", "birthDate": "1995-04-12",
-                                 "gender": "OTHER", "username": "outra", "email": "outra@example.com"}
+                                 "gender": "OTHER", "username": "outra", "biography": "Dev backend"}
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fullName").value("Maria Desenvolvedora"))
                 .andExpect(jsonPath("$.birthDate").value("1995-04-12"))
                 .andExpect(jsonPath("$.gender").value("OTHER"))
-                // Username/e-mail imutáveis por este endpoint.
-                .andExpect(jsonPath("$.username").value("maria"))
+                .andExpect(jsonPath("$.username").value("outra"))
+                .andExpect(jsonPath("$.biography").value("Dev backend"))
                 .andExpect(jsonPath("$.email").value("maria@example.com"));
+
+        mockMvc.perform(put("/users/me")
+                        .cookie(login.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\": \"Maria Desenvolvedora\", \"email\": \"outra@example.com\"}"))
+                .andExpect(status().isUnprocessableEntity());
 
         // Nome em branco e data futura -> 422 padronizado.
         mockMvc.perform(put("/users/me")

@@ -79,9 +79,9 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
         for (int i = 1; i <= 6; i++) {
             createPost(ana, "Post extra " + i);
         }
-        // Recentes: 5 de 7, com hasMore.
+        // Recentes: só o mais recente (#369), com hasMore.
         mockMvc.perform(get("/users/perfilana/profile"))
-                .andExpect(jsonPath("$.recentPosts.length()").value(5))
+                .andExpect(jsonPath("$.recentPosts.length()").value(1))
                 .andExpect(jsonPath("$.hasMorePosts").value(true))
                 .andExpect(jsonPath("$.postCount").value(7));
 
@@ -124,7 +124,11 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.items[0].postTitle").value("Post da Ana perfil"))
                 .andExpect(jsonPath("$.items[1].type").value("REACTION"))
                 .andExpect(jsonPath("$.items[2].type").value("FOLLOW"))
-                .andExpect(jsonPath("$.items[2].targetUsername").value("perfilana"));
+                .andExpect(jsonPath("$.items[2].targetUsername").value("perfilana"))
+                // #369: post interagido e comentário do dono vão junto.
+                .andExpect(jsonPath("$.items[0].post.title").value("Post da Ana perfil"))
+                .andExpect(jsonPath("$.items[0].comment.content").value("Oi Ana"))
+                .andExpect(jsonPath("$.items[1].post.title").value("Post da Ana perfil"));
 
         // Desfazer remove a atividade correspondente.
         mockMvc.perform(delete("/posts/" + anaPostId + "/comments/" + commentId).cookie(bruno.cookie()))
