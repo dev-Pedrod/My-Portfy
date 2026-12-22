@@ -7,6 +7,7 @@ import { ToastProvider } from '../../../../shared/ui/toast';
 import type { AuthState } from '../../../auth/store';
 import type { PostComment } from '../../types';
 import { TopCommentPreview } from '.';
+import topCommentStyles from './index.tsx?raw';
 
 const authValue = {
   user: { id: 1, username: 'maria' },
@@ -56,5 +57,14 @@ describe('TopCommentPreview', () => {
       screen.getByRole('button', { name: 'Ver mais comentários' }),
     );
     expect(onOpenThread).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('TopCommentPreview layout (#361)', () => {
+  it('is indented with light gray rounded background, smaller avatar and link line', () => {
+    expect(topCommentStyles).toContain('margin: 0.4rem 2rem 1.6rem 6.4rem');
+    expect(topCommentStyles).toContain('border-radius: 1.2rem');
+    expect(topCommentStyles).toContain('width: 2.8rem');
+    expect(topCommentStyles).toContain('&::before');
   });
 });

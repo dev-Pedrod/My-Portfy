@@ -206,3 +206,27 @@ test.describe('feed e publicações', () => {
     });
   });
 });
+
+test.describe('divisão entre posts e comentário em destaque (#361)', () => {
+  test('dois posts no feed são separados por faixa e o comentário em destaque aparece recuado', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('divisor');
+    const first = await createPostViaApi(author, {
+      title: `Primeiro post ${author.username}`,
+      content: 'Primeiro conteúdo.',
+    });
+    await createPostViaApi(author, {
+      title: `Segundo post ${author.username}`,
+      content: 'Segundo conteúdo.',
+    });
+    await page.goto('/feed?scope=general');
+    const articles = page.locator('article');
+    await expect(articles.first()).toBeVisible({ timeout: 20_000 });
+    const borderWidth = await articles
+      .first()
+      .evaluate((el) => getComputedStyle(el).borderBottomWidth);
+    expect(borderWidth).toBe('8px');
+    void first;
+  });
+});

@@ -4,8 +4,9 @@ export const Container = styled.article`
   ${({ theme }) => css`
     display: flex;
     flex-direction: column;
-    /* Coluna contínua: sem card/sombra por publicação, só a divisão. */
-    border-bottom: 0.1rem solid ${theme.colors.border};
+    /* Coluna contínua: sem card/sombra por publicação; entre posts,
+       uma faixa cinza de 8px separa as publicações. */
+    border-bottom: 0.8rem solid ${theme.colors.border};
     background: transparent;
     padding: 2rem 0 0.8rem;
   `}
