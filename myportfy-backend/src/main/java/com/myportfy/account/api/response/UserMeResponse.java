@@ -6,7 +6,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.myportfy.account.domain.Gender;
 import com.myportfy.account.domain.User;
-import java.util.Date;
+import java.time.LocalDate;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -29,7 +29,7 @@ public class UserMeResponse {
     private String profilePictureURL;
 
     @JsonFormat(pattern = "yyyy-MM-dd")
-    private Date birthDate;
+    private LocalDate birthDate;
 
     private Gender gender;
     private Boolean emailConfirmed;
@@ -45,7 +45,7 @@ public class UserMeResponse {
             String fullName,
             String email,
             String profilePictureURL,
-            Date birthDate,
+            LocalDate birthDate,
             Gender gender,
             Boolean isEmailEnabled,
             Boolean showInteractions,

@@ -52,7 +52,7 @@ final class PostPreparation {
         }
         Set<Long> ids = categoriesId == null ? Set.of() : categoriesId;
         if (ids.size() > PublishPost.MAX_CATEGORIES) {
-            throw new com.myportfy.shared.domain.InteractionException(
+            throw new InteractionException(
                     org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
                     "TOO_MANY_CATEGORIES",
                     "A publicação aceita no máximo " + PublishPost.MAX_CATEGORIES + " categorias.");

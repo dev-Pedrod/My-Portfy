@@ -1,6 +1,7 @@
 package com.myportfy.content.application;
 
 import com.myportfy.content.api.response.PostResponse;
+import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.shared.domain.InteractionException;
 import java.time.LocalDateTime;
 
@@ -42,8 +43,7 @@ final class FeedCursors {
      * mudando durante a paginação pode repetir/omitir raramente.
      */
     record RelevantCursor(java.time.LocalDateTime asOf, double score, long id) {
-        static String encode(
-                java.time.LocalDateTime asOf, com.myportfy.content.infrastructure.FeedQueryRepository.ScoredPost last) {
+        static String encode(java.time.LocalDateTime asOf, FeedQueryRepository.ScoredPost last) {
             String raw = asOf + "|" + last.score() + "|" + last.post().getId();
             return java.util.Base64.getUrlEncoder()
                     .withoutPadding()

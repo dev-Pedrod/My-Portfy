@@ -3,6 +3,7 @@ package com.myportfy.content.application;
 import static com.myportfy.account.domain.Role.ADMIN;
 import static java.time.LocalDateTime.now;
 
+import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.account.application.MentionResolver;
 import com.myportfy.account.application.SearchUsers;
 import com.myportfy.account.application.UserService;
@@ -23,6 +24,7 @@ import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.ContentQuotaExceededException;
 import com.myportfy.shared.domain.EmailNotConfirmedException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
+import com.myportfy.social.application.UserActivityService;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -57,7 +59,7 @@ public class PublishPost {
     private final MentionResolver mentions;
     private final ContentQuotaProperties quotas;
     private final ApplicationEventPublisher events;
-    private final com.myportfy.social.application.UserActivityService activities;
+    private final UserActivityService activities;
 
     public PublishPost(
             PostRepository postRepository,
@@ -70,7 +72,7 @@ public class PublishPost {
             MentionResolver mentions,
             ApplicationEventPublisher events,
             ContentQuotaProperties quotas,
-            com.myportfy.social.application.UserActivityService activities) {
+            UserActivityService activities) {
         this.postRepository = postRepository;
         this.userService = userService;
         this.searchUsers = searchUsers;
@@ -193,11 +195,10 @@ public class PublishPost {
             return List.of();
         }
         postRepository.findAllPosts(posts);
-        java.util.Map<Long, com.myportfy.account.api.response.UserResponse> authors =
-                searchUsers.authorProjections(posts.stream()
-                        .map(PublishPost::authorId)
-                        .filter(java.util.Objects::nonNull)
-                        .collect(Collectors.toSet()));
+        java.util.Map<Long, UserResponse> authors = searchUsers.authorProjections(posts.stream()
+                .map(PublishPost::authorId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet()));
         return posts.stream()
                 .map(post -> PostMapper.toResponse(post, authors.get(authorId(post))))
                 .toList();

@@ -6,6 +6,7 @@ import com.myportfy.content.api.response.CachedCategoryPage;
 import com.myportfy.content.api.response.CategoryMapper;
 import com.myportfy.content.api.response.CategoryResponse;
 import com.myportfy.content.domain.Category;
+import com.myportfy.content.domain.TextTags;
 import com.myportfy.content.infrastructure.CategoryRepository;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import com.myportfy.shared.domain.DataIntegrityException;
@@ -123,11 +124,10 @@ public class CategoryService {
     @Transactional(readOnly = true)
     public List<Category> resolveHashtags(java.util.Set<String> hashtags) {
         if (hashtags == null || hashtags.isEmpty()) return List.of();
-        java.util.Set<String> wanted = hashtags.stream()
-                .map(com.myportfy.content.domain.TextTags::normalize)
-                .collect(java.util.stream.Collectors.toSet());
+        java.util.Set<String> wanted =
+                hashtags.stream().map(TextTags::normalize).collect(java.util.stream.Collectors.toSet());
         return categoryRepository.findAll().stream()
-                .filter(category -> wanted.contains(com.myportfy.content.domain.TextTags.normalize(category.getName())))
+                .filter(category -> wanted.contains(TextTags.normalize(category.getName())))
                 .toList();
     }
 

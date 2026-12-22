@@ -1,5 +1,6 @@
 package com.myportfy.search.application;
 
+import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.search.api.response.SearchPage;
 import com.myportfy.search.api.response.SearchResponse;
 import com.myportfy.search.infrastructure.SearchRepository;
@@ -22,10 +23,9 @@ public class SearchService {
     }
 
     private final SearchRepository repository;
-    private final com.myportfy.authentication.application.CurrentUserProvider currentUser;
+    private final CurrentUserProvider currentUser;
 
-    public SearchService(
-            SearchRepository repository, com.myportfy.authentication.application.CurrentUserProvider currentUser) {
+    public SearchService(SearchRepository repository, CurrentUserProvider currentUser) {
         this.repository = repository;
         this.currentUser = currentUser;
     }

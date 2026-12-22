@@ -4,6 +4,7 @@ import static org.springframework.transaction.annotation.Propagation.REQUIRED;
 
 import com.myportfy.account.api.response.UserMeResponse;
 import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.api.response.UserSuggestionResponse;
 import com.myportfy.account.domain.User;
 import jakarta.persistence.LockModeType;
 import java.util.Collection;
@@ -67,7 +68,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + "(ub.blockerId = :viewer and ub.blockedId = u.id) "
             + "or (ub.blockerId = u.id and ub.blockedId = :viewer)) "
             + "order by u.username")
-    List<com.myportfy.account.api.response.UserSuggestionResponse> findSuggestions(
+    List<UserSuggestionResponse> findSuggestions(
             @Param("q") String q,
             @Param("viewer") long viewerId,
             @Param("now") java.time.Instant now,
