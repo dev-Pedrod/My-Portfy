@@ -2,7 +2,7 @@ package com.myportfy.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.myportfy.account.application.DataRetentionService;
+import com.myportfy.privacy.application.DataRetentionService;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.Test;
