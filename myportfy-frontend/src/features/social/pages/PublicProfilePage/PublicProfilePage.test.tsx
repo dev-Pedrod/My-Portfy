@@ -1,4 +1,6 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { AxiosError } from "axios";
 import { Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -169,5 +171,39 @@ describe("PublicProfilePage", () => {
     expect(screen.getByRole("link", { name: "Ver portfólio" })).toBeInTheDocument();
     expect(screen.queryByText("Post da Ana")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Posts" })).not.toBeInTheDocument();
+  });
+
+  it("404 mostra perfil inexistente; 5xx mostra erro com retry", async () => {
+    vi.mocked(getUserProfile).mockRejectedValueOnce(
+      new AxiosError("404", "ERR_BAD_REQUEST", undefined, undefined, {
+        status: 404,
+      } as never),
+    );
+    const first = renderPage();
+    expect(
+      await screen.findByText(/não existe um perfil público/i),
+    ).toBeInTheDocument();
+    first.unmount();
+
+    vi.mocked(getUserProfile)
+      .mockRejectedValueOnce(
+        new AxiosError("503", "ERR_BAD_RESPONSE", undefined, undefined, {
+          status: 503,
+        } as never),
+      )
+      .mockResolvedValue(profile);
+    renderPage();
+    expect(
+      await screen.findByText(/não foi possível carregar o perfil/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/não existe um perfil público/i),
+    ).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Tentar novamente" }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Ana Souza" }),
+    ).toBeInTheDocument();
   });
 });
