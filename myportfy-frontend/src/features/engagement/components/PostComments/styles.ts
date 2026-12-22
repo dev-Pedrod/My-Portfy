@@ -76,6 +76,7 @@ export const CommentItem = styled.div<{ $highlight?: boolean }>`
     display: flex;
     gap: 0.8rem;
     min-width: 0;
+    margin-left: 2rem;
     border-radius: 1.2rem;
     ${
       $highlight
@@ -92,8 +93,8 @@ export const AvatarColumn = styled.div`
 `;
 export const Avatar = styled.img<{ $small?: boolean }>`
   ${({ theme, $small }) => css`
-    width: ${$small ? '3.2rem' : '4rem'};
-    height: ${$small ? '3.2rem' : '4rem'};
+    width: ${$small ? '2.8rem' : '3.2rem'};
+    height: ${$small ? '2.8rem' : '3.2rem'};
     border-radius: 50%;
     object-fit: cover;
     background: ${theme.colors.mintSoft};

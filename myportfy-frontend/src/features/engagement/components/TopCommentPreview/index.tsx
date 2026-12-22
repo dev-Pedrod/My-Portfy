@@ -116,9 +116,22 @@ export const TopCommentPreview = ({
 
 const Section = styled.section`
   ${({ theme }) => css`
-    padding: 0.4rem 2rem 1.6rem;
-    border-top: 0.1rem solid ${theme.colors.border};
-    margin-top: 0.4rem;
+    position: relative;
+    margin: 0.4rem 2rem 1.6rem 6.4rem;
+    padding: 0.4rem 1.6rem 1.2rem;
+    border-radius: 1.2rem;
+    background: ${theme.colors.background};
+
+    /* Linha de ligação do comentário em destaque à publicação. */
+    &::before {
+      content: '';
+      position: absolute;
+      left: -2.4rem;
+      top: -0.4rem;
+      width: 0.2rem;
+      height: calc(100% + 0.4rem);
+      background: ${theme.colors.border};
+    }
   `}
 `;
 const Row = styled.div`
@@ -127,8 +140,8 @@ const Row = styled.div`
   padding-top: 1.4rem;
 `;
 const Avatar = styled.img`
-  width: 3.6rem;
-  height: 3.6rem;
+  width: 2.8rem;
+  height: 2.8rem;
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;

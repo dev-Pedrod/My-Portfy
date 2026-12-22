@@ -47,3 +47,9 @@ describe('post cover image (#122)', () => {
     expect(postCardStyles).toContain('max-height: min(72vh, 64rem)');
   });
 });
+
+describe('feed divider and top comment (#361)', () => {
+  it('posts are separated by an 8px gray band', () => {
+    expect(postCardStyles).toContain('border-bottom: 0.8rem solid');
+  });
+});
