@@ -86,6 +86,7 @@ public class SecurityConfig {
             // publicar) são escrita e continuam exigindo login.
             "/posts",
             "/posts/{id}",
+            "/posts/top-comments",
             "/posts/{id}/comments",
             "/posts/{id}/comments/{commentId}/replies",
             "/posts/{id}/reactions",

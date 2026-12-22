@@ -9,11 +9,13 @@ import { useToast } from "../../../../shared/ui/toast";
 import { useDeletePost } from "../../hooks/usePostMutations";
 import {
   PostComments,
+  TopCommentPreview,
   ReactionButton,
   ReactionIcon,
   ReactionTypeIcons,
   useReactors,
   useToggleReaction,
+  type PostComment,
   type ReactionType,
 } from "../../../engagement";
 import type { Post as PostType } from "../../types/post";
@@ -37,9 +39,11 @@ type PostProps = {
   /** "detail" = dentro do modal: texto completo e comentários abertos. */
   variant?: "card" | "detail";
   highlightCommentId?: number;
+  /** Comentário mais relevante pré-carregado (feed). */
+  topComment?: PostComment | null;
 };
 
-export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentId }: PostProps) => {
+export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentId, topComment }: PostProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const isDetail = variant === "detail";
@@ -400,6 +404,12 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
             )}
           </Styled.MetaRow>
         </Styled.BottomDiv>
+        {!isDetail && !showComments && topComment && (
+          <TopCommentPreview
+            comment={topComment}
+            onOpenThread={() => setShowComments(true)}
+          />
+        )}
         {showComments && props.id !== undefined && (
           <PostComments
             postId={props.id}
