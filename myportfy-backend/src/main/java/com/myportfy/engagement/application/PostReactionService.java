@@ -19,6 +19,7 @@ import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.social.application.BlockMuteService;
 import com.myportfy.social.application.UserActivityService;
 import java.time.Instant;
+import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -103,7 +104,7 @@ public class PostReactionService {
             existing.get().setType(type);
             reactions.saveAndFlush(existing.get());
         }
-        return new ReactionResponse(postId, count(postId), true, type);
+        return new ReactionResponse(postId, count(postId), true, type, presentTypes(postId));
     }
 
     @Transactional
@@ -122,7 +123,12 @@ public class PostReactionService {
             posts.addReactionCount(postId, -1);
             cache.evictByPrefix("content:feed:public:");
         }
-        return new ReactionResponse(postId, count(postId), false, type);
+        return new ReactionResponse(postId, count(postId), false, type, presentTypes(postId));
+    }
+
+    /** Tipos presentes após a mutação: o front usa como resumo autoritativo dos emojis. */
+    private List<ReactionType> presentTypes(Long postId) {
+        return ReactionType.inTrayOrder(reactions.findTypesByPostId(postId));
     }
 
     private int count(Long postId) {

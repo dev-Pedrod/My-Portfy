@@ -103,6 +103,10 @@
   Ao lado do contador (post e comentário) aparecem os ícones dos
   tipos de reação presentes (`reactionTypes`, agregados na mesma
   query de projeção do feed/comentários, sem N+1), estilo LinkedIn.
+  As respostas de `PUT/DELETE .../reactions/me` (post e comentário)
+  também trazem `reactionTypes` já refletindo a mutação: é a fonte
+  autoritativa do resumo no front, para o tipo removido/trocado não
+  continuar aparecendo.
   Comentário exibe o tempo relativo (`createdAt`, mesmo
   `timeDifference` do post) ao lado do autor.
   Escolher outro tipo é por hover estilo LinkedIn (bandeja sobre o
