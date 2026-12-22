@@ -1,11 +1,12 @@
-package com.myportfy.moderation.api;
+package com.myportfy.moderation.api.controller;
 
-import com.myportfy.moderation.api.ModerationDtos.ModerationActionRequest;
-import com.myportfy.moderation.api.ModerationDtos.ModerationCaseDto;
-import com.myportfy.moderation.api.ModerationDtos.ModerationCasePage;
-import com.myportfy.moderation.api.ModerationDtos.ModerationLogDto;
-import com.myportfy.moderation.api.ModerationDtos.ReportReceipt;
-import com.myportfy.moderation.api.ModerationDtos.ReportRequest;
+import com.myportfy.moderation.api.request.ModerationActionRequest;
+import com.myportfy.moderation.api.request.ReportRequest;
+import com.myportfy.moderation.api.response.ModerationCasePage;
+import com.myportfy.moderation.api.response.ModerationCaseResponse;
+import com.myportfy.moderation.api.response.ModerationLogResponse;
+import com.myportfy.moderation.api.response.ReportReceipt;
+import com.myportfy.moderation.application.ModerationQueue;
 import com.myportfy.moderation.application.ModerationService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -28,9 +29,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ModerationController {
 
     private final ModerationService moderation;
+    private final ModerationQueue queue;
 
-    public ModerationController(ModerationService moderation) {
+    public ModerationController(ModerationService moderation, ModerationQueue queue) {
         this.moderation = moderation;
+        this.queue = queue;
     }
 
     @PostMapping("/reports")
@@ -53,36 +56,36 @@ public class ModerationController {
             @RequestParam(name = "hidden", required = false) Boolean hidden) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noCache().cachePrivate())
-                .body(moderation.queue(cursor, size, Boolean.TRUE.equals(hidden)));
+                .body(queue.queue(cursor, size, Boolean.TRUE.equals(hidden)));
     }
 
     @GetMapping("/moderation/cases/{id}/log")
-    public ResponseEntity<List<ModerationLogDto>> caseLog(@PathVariable long id) {
+    public ResponseEntity<List<ModerationLogResponse>> caseLog(@PathVariable long id) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noCache().cachePrivate())
-                .body(moderation.caseLog(id));
+                .body(queue.caseLog(id));
     }
 
     @PostMapping("/moderation/cases/{id}/dismiss")
-    public ResponseEntity<ModerationCaseDto> dismiss(
+    public ResponseEntity<ModerationCaseResponse> dismiss(
             @PathVariable long id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
         return ResponseEntity.ok(moderation.dismiss(id, request == null ? null : request.reason()));
     }
 
     @PostMapping("/moderation/cases/{id}/hide")
-    public ResponseEntity<ModerationCaseDto> hide(
+    public ResponseEntity<ModerationCaseResponse> hide(
             @PathVariable long id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
         return ResponseEntity.ok(moderation.hide(id, request == null ? null : request.reason()));
     }
 
     @PostMapping("/moderation/cases/{id}/remove")
-    public ResponseEntity<ModerationCaseDto> remove(
+    public ResponseEntity<ModerationCaseResponse> remove(
             @PathVariable long id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
         return ResponseEntity.ok(moderation.remove(id, request == null ? null : request.reason()));
     }
 
     @PostMapping("/moderation/cases/{id}/restore")
-    public ResponseEntity<ModerationCaseDto> restore(
+    public ResponseEntity<ModerationCaseResponse> restore(
             @PathVariable long id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
         return ResponseEntity.ok(moderation.restore(id, request == null ? null : request.reason()));
     }
