@@ -49,7 +49,7 @@ describe('post cover image (#122)', () => {
 });
 
 describe('feed divider and top comment (#361)', () => {
-  it('posts are separated by an 8px gray band', () => {
-    expect(postCardStyles).toContain('border-bottom: 0.8rem solid');
+  it('posts are separated by a 3px gray band', () => {
+    expect(postCardStyles).toContain('border-bottom: 0.3rem solid');
   });
 });
