@@ -1,0 +1,96 @@
+import styled, { css } from 'styled-components';
+import { Link } from 'react-router-dom';
+
+import {
+  divInputStyles,
+  errorMessageStyles,
+  formButtonStyles,
+  formInputStyles,
+  formLabelStyles,
+} from '../../../../shared/ui/styles/form-styles';
+import {
+  iconButtonStyles,
+  secondaryButtonStyles,
+} from '../../../../shared/ui/styles/button-styles';
+
+export const Form = styled.form`
+  display: grid;
+`;
+
+export const FormLabel = styled.label`
+  ${formLabelStyles}
+  font-size: 1.45rem;
+`;
+
+export const DivInput = styled.div<{ $hasError?: boolean }>`
+  ${divInputStyles}
+  margin-bottom: 0.8rem;
+`;
+
+export const FormInput = styled.input`
+  ${formInputStyles}
+`;
+
+export const FormSelect = styled.select`
+  ${formInputStyles}
+  cursor: pointer;
+`;
+
+export const TogglePassword = styled.button`
+  ${iconButtonStyles('small')}
+  font-size: 1.9rem;
+`;
+
+export const FieldHint = styled.p`
+  ${({ theme }) => css`
+    margin: 0 0 1.6rem;
+    font-size: ${theme.font.sizes.xxsmall};
+    color: ${theme.colors.textMuted};
+  `}
+`;
+
+export const ErrorMessage = styled.p`
+  ${errorMessageStyles}
+  margin: 0 0 0.8rem;
+  min-height: 1.6rem;
+  text-align: left;
+`;
+
+export const FormError = styled.p`
+  ${({ theme }) => css`
+    margin: 0 0 1.6rem;
+    padding: 1.2rem 1.6rem;
+    border: 0.1rem solid ${theme.colors.crimson};
+    border-radius: 1.2rem;
+    background: #fff5f7;
+    color: ${theme.colors.crimsonDark};
+    font-size: 1.45rem;
+    font-weight: ${theme.font.weight.semibold};
+  `}
+`;
+
+export const SuccessMessage = styled.p`
+  ${({ theme }) => css`
+    margin: 0 0 1.6rem;
+    padding: 1.2rem 1.6rem;
+    border: 0.1rem solid ${theme.colors.mintStrong};
+    border-radius: 1.2rem;
+    background: ${theme.colors.mintSoft};
+    color: ${theme.colors.navy};
+    font-size: 1.45rem;
+    font-weight: ${theme.font.weight.semibold};
+  `}
+`;
+
+export const PrimaryButton = styled.button`
+  ${formButtonStyles}
+  justify-self: start;
+
+  @media (max-width: 480px) {
+    width: 100%;
+  }
+`;
+
+export const SecondaryButton = styled.button`
+  ${secondaryButtonStyles('large')}
+`;

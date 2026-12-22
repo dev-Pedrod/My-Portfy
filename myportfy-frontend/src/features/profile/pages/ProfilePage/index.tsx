@@ -35,39 +35,16 @@ import {
 import { AccountShell } from '../../components/account/AccountShell';
 import * as Styled from '../../components/account/styles';
 
-type ProfileForm = {
-  fullName: string;
-  birthDate: string;
-  gender: Gender | '';
-  username: string;
-  email: string;
-  biography: string;
-};
-
-type ProfileErrors = Partial<Record<keyof ProfileForm, string>>;
-
-function normalizeGender(gender?: string): Gender | '' {
-  const value = gender?.toUpperCase();
-  return value === 'MALE' || value === 'FEMALE' || value === 'OTHER'
-    ? (value as Gender)
-    : '';
-}
-
-function emailConfirmationStatus(user: User | null): boolean | null {
-  if (!user) {
-    return null;
-  }
-  if (typeof user.emailConfirmed === 'boolean') {
-    return user.emailConfirmed;
-  }
-  if (typeof user.isEmailEnabled === 'boolean') {
-    return user.isEmailEnabled;
-  }
-  if (typeof user.emailVerified === 'boolean') {
-    return user.emailVerified;
-  }
-  return null;
-}
+import {
+  emailConfirmationStatus,
+  normalizeGender,
+  type ProfileErrors,
+  type ProfileForm,
+} from './profile-form';
+import { EmailConfirmationCard } from './EmailConfirmationCard';
+import { ProfileFormFields } from './ProfileFormFields';
+import { ProfilePhotoSection } from './ProfilePhotoSection';
+import { useProfilePhoto } from './useProfilePhoto';
 
 export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
   const { user: contextUser, setUser } = useAuth();
@@ -83,12 +60,6 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
   });
   const [errors, setErrors] = useState<ProfileErrors>({});
   const [resent, setResent] = useState(false);
-  const [pendingPhoto, setPendingPhoto] = useState<{
-    file: File;
-    previewUrl: string;
-  } | null>(null);
-  const photoInputRef = useRef<HTMLInputElement>(null);
-
   const applyUser = useCallback((me: User) => {
     setAccount(me);
     setForm({
@@ -103,10 +74,6 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
 
   const currentUserQuery = useCurrentUser();
   const updateMutation = useUpdateCurrentUser();
-  const uploadPhotoMutation = useUploadProfilePicture();
-  const deletePhotoMutation = useDeleteProfilePicture();
-  const photoBusy =
-    uploadPhotoMutation.isPending || deletePhotoMutation.isPending;
   const resendMutation = useResendConfirmationEmail();
   const loading = currentUserQuery.isPending;
   const saving = updateMutation.isPending;
@@ -190,86 +157,6 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
     }
   };
 
-  const hasRealPhoto = Boolean(
-    account?.profilePictureURL &&
-    account.profilePictureURL !== LEGACY_DEFAULT_AVATAR_URL,
-  );
-
-  function clearPendingPhoto() {
-    setPendingPhoto(null);
-  }
-
-  function onPhotoSelected(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-      showToast('Somente imagens PNG, JPG e WebP são permitidas.', false);
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      showToast('A imagem deve ter no máximo 5MB.', false);
-      return;
-    }
-    // Preview circular antes de salvar; o recorte quadrado
-    // centralizado é feito no back (cropSquare).
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setPendingPhoto({ file, previewUrl: reader.result });
-      }
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function applyPhotoUrl(profilePictureURL: string | undefined) {
-    const merged: User = {
-      ...contextUser,
-      ...account,
-      username: account?.username ?? contextUser?.username ?? '',
-      email: account?.email ?? contextUser?.email ?? '',
-      fullName: account?.fullName ?? contextUser?.fullName ?? '',
-      profilePictureURL,
-    };
-    setAccount(merged);
-    setUser(merged);
-  }
-
-  const handleConfirmPhoto = async () => {
-    if (!pendingPhoto) return;
-    try {
-      const url = await uploadPhotoMutation.mutateAsync(pendingPhoto.file);
-      applyPhotoUrl(url);
-      clearPendingPhoto();
-      showToast('Foto de perfil atualizada!', true);
-    } catch (error) {
-      showToast(
-        getApiErrorMessage(
-          error,
-          'Não foi possível trocar a foto. Tente novamente.',
-        ),
-        false,
-      );
-    }
-  };
-
-  const handleRemovePhoto = async () => {
-    try {
-      await deletePhotoMutation.mutateAsync();
-      applyPhotoUrl(undefined);
-      clearPendingPhoto();
-      showToast('Foto removida. Voltamos ao avatar padrão.', true);
-    } catch (error) {
-      showToast(
-        getApiErrorMessage(
-          error,
-          'Não foi possível remover a foto. Tente novamente.',
-        ),
-        false,
-      );
-    }
-  };
-
   const handleResend = async () => {
     setResent(false);
     try {
@@ -287,6 +174,25 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
     } finally {
     }
   };
+
+  const {
+    pendingPhoto,
+    photoInputRef,
+    photoBusy,
+    hasRealPhoto,
+    uploadPending,
+    deletePending,
+    onPhotoSelected,
+    clearPendingPhoto,
+    handleConfirmPhoto,
+    handleRemovePhoto,
+  } = useProfilePhoto({
+    account,
+    contextUser,
+    setAccount,
+    setUser,
+    showToast,
+  });
 
   const confirmed = emailConfirmationStatus(account);
 
@@ -311,244 +217,38 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
       ) : (
         <>
           <Styled.Card>
-            <Styled.ProfileHead>
-              <Styled.AvatarWrap>
-                <Styled.Avatar
-                  src={
-                    pendingPhoto?.previewUrl ??
-                    resolveAvatarUrl(account ?? contextUser)
-                  }
-                  alt={
-                    pendingPhoto
-                      ? 'Pré-visualização da nova foto de perfil'
-                      : 'Foto de perfil'
-                  }
-                />
-                <Styled.CameraButton
-                  type="button"
-                  aria-label="Trocar foto de perfil"
-                  title="Trocar foto de perfil"
-                  disabled={photoBusy}
-                  onClick={() => photoInputRef.current?.click()}
-                >
-                  <FaCamera aria-hidden />
-                </Styled.CameraButton>
-                <input
-                  ref={photoInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  aria-label="Escolher nova foto de perfil"
-                  hidden
-                  onChange={onPhotoSelected}
-                />
-              </Styled.AvatarWrap>
-              <div>
-                <Styled.ProfileName>{account?.fullName}</Styled.ProfileName>
-                <Styled.ProfileUsername>
-                  @{account?.username}
-                </Styled.ProfileUsername>
-                {pendingPhoto ? (
-                  <Styled.PhotoActions>
-                    <Styled.PhotoActionButton
-                      type="button"
-                      disabled={photoBusy}
-                      aria-busy={uploadPhotoMutation.isPending || undefined}
-                      onClick={() => void handleConfirmPhoto()}
-                    >
-                      {uploadPhotoMutation.isPending
-                        ? 'Enviando...'
-                        : 'Usar esta foto'}
-                    </Styled.PhotoActionButton>
-                    <Styled.PhotoActionButton
-                      type="button"
-                      disabled={photoBusy}
-                      onClick={clearPendingPhoto}
-                    >
-                      Cancelar
-                    </Styled.PhotoActionButton>
-                  </Styled.PhotoActions>
-                ) : hasRealPhoto ? (
-                  <Styled.PhotoActions>
-                    <Styled.PhotoActionButton
-                      type="button"
-                      $danger
-                      disabled={photoBusy}
-                      aria-busy={deletePhotoMutation.isPending || undefined}
-                      onClick={() => void handleRemovePhoto()}
-                    >
-                      {deletePhotoMutation.isPending
-                        ? 'Removendo...'
-                        : 'Remover foto'}
-                    </Styled.PhotoActionButton>
-                  </Styled.PhotoActions>
-                ) : null}
-              </div>
-            </Styled.ProfileHead>
+            <ProfilePhotoSection
+              account={account}
+              fallbackUser={contextUser}
+              pendingPhoto={pendingPhoto}
+              hasRealPhoto={hasRealPhoto}
+              photoBusy={photoBusy}
+              uploadPending={uploadPending}
+              deletePending={deletePending}
+              inputRef={photoInputRef}
+              onPhotoSelected={onPhotoSelected}
+              onConfirmPhoto={() => void handleConfirmPhoto()}
+              onCancelPhoto={clearPendingPhoto}
+              onRemovePhoto={() => void handleRemovePhoto()}
+            />
 
-            <Styled.Form onSubmit={handleSubmit} noValidate>
-              <Styled.FormLabel htmlFor="username">
-                Nome de usuário*
-              </Styled.FormLabel>
-              <Styled.DivInput>
-                <Styled.FormInput
-                  id="username"
-                  name="username"
-                  type="text"
-                  autoComplete="username"
-                  value={form.username}
-                  onChange={onChange}
-                />
-              </Styled.DivInput>
-              <Styled.ErrorMessage>{errors.username}</Styled.ErrorMessage>
-
-              <Styled.FormLabel htmlFor="email">E-mail*</Styled.FormLabel>
-              <Styled.DivInput>
-                <Styled.FormInput
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  value={form.email}
-                  disabled={confirmed === true}
-                  onChange={onChange}
-                />
-              </Styled.DivInput>
-              <Styled.ErrorMessage>{errors.email}</Styled.ErrorMessage>
-
-              <Styled.FormLabel htmlFor="biography">Biografia</Styled.FormLabel>
-              <Styled.DivInput>
-                <Styled.FormInput
-                  id="biography"
-                  name="biography"
-                  type="text"
-                  maxLength={160}
-                  value={form.biography}
-                  onChange={onChange}
-                />
-              </Styled.DivInput>
-              <Styled.ErrorMessage>{errors.biography}</Styled.ErrorMessage>
-
-              <Styled.FormLabel htmlFor="fullName">
-                Nome completo*
-              </Styled.FormLabel>
-              <Styled.DivInput $hasError={Boolean(errors.fullName)}>
-                <Styled.FormInput
-                  id="fullName"
-                  name="fullName"
-                  type="text"
-                  autoComplete="name"
-                  minLength={2}
-                  maxLength={55}
-                  value={form.fullName}
-                  aria-invalid={Boolean(errors.fullName) || undefined}
-                  aria-describedby={
-                    errors.fullName ? 'fullName-error' : undefined
-                  }
-                  onChange={onChange}
-                />
-              </Styled.DivInput>
-              <Styled.ErrorMessage
-                id="fullName-error"
-                role={errors.fullName ? 'alert' : undefined}
-              >
-                {errors.fullName}
-              </Styled.ErrorMessage>
-
-              <Styled.FormLabel htmlFor="birthDate">
-                Data de nascimento
-              </Styled.FormLabel>
-              <Styled.DivInput $hasError={Boolean(errors.birthDate)}>
-                <Styled.FormInput
-                  id="birthDate"
-                  name="birthDate"
-                  type="date"
-                  autoComplete="bday"
-                  max={todayISODate()}
-                  value={form.birthDate}
-                  aria-invalid={Boolean(errors.birthDate) || undefined}
-                  aria-describedby={
-                    errors.birthDate ? 'birthDate-error' : undefined
-                  }
-                  onChange={onChange}
-                />
-              </Styled.DivInput>
-              <Styled.ErrorMessage
-                id="birthDate-error"
-                role={errors.birthDate ? 'alert' : undefined}
-              >
-                {errors.birthDate}
-              </Styled.ErrorMessage>
-
-              <Styled.FormLabel htmlFor="gender">Gênero</Styled.FormLabel>
-              <Styled.DivInput>
-                <Styled.FormSelect
-                  id="gender"
-                  name="gender"
-                  value={form.gender}
-                  onChange={onChange}
-                >
-                  <option value="">Prefiro não informar</option>
-                  <option value="MALE">Masculino</option>
-                  <option value="FEMALE">Feminino</option>
-                  <option value="OTHER">Outro</option>
-                </Styled.FormSelect>
-              </Styled.DivInput>
-              <Styled.ErrorMessage>{errors.gender}</Styled.ErrorMessage>
-
-              <Styled.PrimaryButton
-                type="submit"
-                disabled={saving}
-                aria-busy={saving || undefined}
-              >
-                {saving ? 'Salvando...' : 'Salvar alterações'}
-              </Styled.PrimaryButton>
-            </Styled.Form>
+            <ProfileFormFields
+              form={form}
+              errors={errors}
+              emailConfirmed={confirmed === true}
+              saving={saving}
+              onChange={onChange}
+              onSubmit={handleSubmit}
+            />
           </Styled.Card>
 
-          <Styled.Card>
-            <Styled.CardTitle>Confirmação de e-mail</Styled.CardTitle>
-            {confirmed === true ? (
-              <>
-                <Styled.CardText>
-                  Seu e-mail <strong>{account?.email}</strong> está confirmado.
-                </Styled.CardText>
-                <Styled.StatusBadge $confirmed>
-                  E-mail confirmado
-                </Styled.StatusBadge>
-              </>
-            ) : (
-              <>
-                <Styled.CardText>
-                  {confirmed === false
-                    ? `Seu e-mail ${account?.email ?? ''} ainda não foi confirmado. Confirme para publicar na comunidade e usar todos os recursos.`
-                    : 'Se você ainda não confirmou seu e-mail, reenvie a confirmação para publicar na comunidade e usar todos os recursos.'}
-                </Styled.CardText>
-                {confirmed === false && (
-                  <p>
-                    <Styled.StatusBadge $confirmed={false}>
-                      E-mail não confirmado
-                    </Styled.StatusBadge>
-                  </p>
-                )}
-                {resent && (
-                  <Styled.SuccessMessage role="status">
-                    Enviamos um novo e-mail de confirmação para {account?.email}
-                    . Confira sua caixa de entrada.
-                  </Styled.SuccessMessage>
-                )}
-                <Styled.SecondaryButton
-                  type="button"
-                  onClick={() => void handleResend()}
-                  disabled={resending}
-                  aria-busy={resending || undefined}
-                >
-                  {resending
-                    ? 'Reenviando...'
-                    : 'Reenviar e-mail de confirmação'}
-                </Styled.SecondaryButton>
-              </>
-            )}
-          </Styled.Card>
+          <EmailConfirmationCard
+            email={account?.email}
+            confirmed={confirmed}
+            resent={resent}
+            resending={resending}
+            onResend={() => void handleResend()}
+          />
         </>
       )}
     </>
