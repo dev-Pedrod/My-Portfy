@@ -3,69 +3,70 @@ package com.myportfy.portfolio.infrastructure;
 import com.myportfy.portfolio.api.response.PortfolioItemResponse;
 import com.myportfy.portfolio.api.response.PortfolioResponse;
 import com.myportfy.portfolio.domain.SectionType;
+import jakarta.persistence.Tuple;
 
 /** Linha nativa da projeção do portfólio -> payload de leitura. */
 final class PortfolioRowMapping {
 
     private PortfolioRowMapping() {}
 
-    static PortfolioResponse header(Object[] r) {
+    static PortfolioResponse header(Tuple r) {
         PortfolioResponse dto = new PortfolioResponse();
-        dto.setUsername(str(r[0]));
-        dto.setId(num(r[1]));
-        dto.setDisplayName(str(r[2]));
-        dto.setHeadline(str(r[3]));
-        dto.setBio(str(r[4]));
-        dto.setPhotoUrl(str(r[5]));
-        dto.setAccentColor(str(r[6]));
-        dto.setHeadingFont(str(r[7]));
-        dto.setBodyFont(str(r[8]));
-        dto.setBackgroundColor(str(r[9]));
-        dto.setTextColor(str(r[10]));
-        dto.setHeadingColor(str(r[11]));
-        dto.setButtonColor(str(r[12]));
-        dto.setButtonTextColor(str(r[13]));
-        dto.setLogoColor(str(r[14]));
-        dto.setLogoText(str(r[15]));
-        dto.setLogoImageUrl(str(r[16]));
-        dto.setLogoImageAlt(str(r[17]));
-        dto.setLogoImageHeight(integer(r[18]));
-        dto.setLogoAlignment(str(r[19]));
-        dto.setCtaText(str(r[20]));
-        dto.setNavProjectsLabel(str(r[21]));
-        dto.setNavPostsLabel(str(r[22]));
-        dto.setNavAboutLabel(str(r[23]));
-        dto.setNavContactLabel(str(r[24]));
-        dto.setShowNavbar(bool(r[25]));
-        dto.setHeroAlignment(str(r[26]));
-        dto.setContainerWidth(str(r[27]));
-        dto.setSectionSpacing(str(r[28]));
-        dto.setBorderRadius(str(r[29]));
-        dto.setButtonStyle(str(r[30]));
-        dto.setPhotoZoom(dbl(r[31]));
-        dto.setPhotoPositionX(dbl(r[32]));
-        dto.setPhotoPositionY(dbl(r[33]));
-        dto.setPhotoSize(integer(r[34]));
-        dto.setPhotoShape(str(r[35]));
-        dto.setPhotoRotation(dbl(r[36]));
-        dto.setFollowerCount(num(r[37]));
-        dto.setFollowingCount(num(r[38]));
-        dto.setFollowedByMe(bool(r[39]));
-        dto.setMutedByMe(bool(r[40]));
-        dto.setBlockedByMe(bool(r[41]));
+        dto.setUsername(str(r.get("owner_username")));
+        dto.setId(num(r.get("template_id")));
+        dto.setDisplayName(str(r.get("display_name")));
+        dto.setHeadline(str(r.get("headline")));
+        dto.setBio(str(r.get("bio")));
+        dto.setPhotoUrl(str(r.get("photo_url")));
+        dto.setAccentColor(str(r.get("accent_color")));
+        dto.setHeadingFont(str(r.get("heading_font")));
+        dto.setBodyFont(str(r.get("body_font")));
+        dto.setBackgroundColor(str(r.get("background_color")));
+        dto.setTextColor(str(r.get("text_color")));
+        dto.setHeadingColor(str(r.get("heading_color")));
+        dto.setButtonColor(str(r.get("button_color")));
+        dto.setButtonTextColor(str(r.get("button_text_color")));
+        dto.setLogoColor(str(r.get("logo_color")));
+        dto.setLogoText(str(r.get("logo_text")));
+        dto.setLogoImageUrl(str(r.get("logo_image_url")));
+        dto.setLogoImageAlt(str(r.get("logo_image_alt")));
+        dto.setLogoImageHeight(integer(r.get("logo_image_height")));
+        dto.setLogoAlignment(str(r.get("logo_alignment")));
+        dto.setCtaText(str(r.get("cta_text")));
+        dto.setNavProjectsLabel(str(r.get("nav_projects_label")));
+        dto.setNavPostsLabel(str(r.get("nav_posts_label")));
+        dto.setNavAboutLabel(str(r.get("nav_about_label")));
+        dto.setNavContactLabel(str(r.get("nav_contact_label")));
+        dto.setShowNavbar(bool(r.get("show_navbar")));
+        dto.setHeroAlignment(str(r.get("hero_alignment")));
+        dto.setContainerWidth(str(r.get("container_width")));
+        dto.setSectionSpacing(str(r.get("section_spacing")));
+        dto.setBorderRadius(str(r.get("border_radius")));
+        dto.setButtonStyle(str(r.get("button_style")));
+        dto.setPhotoZoom(dbl(r.get("photo_zoom")));
+        dto.setPhotoPositionX(dbl(r.get("photo_position_x")));
+        dto.setPhotoPositionY(dbl(r.get("photo_position_y")));
+        dto.setPhotoSize(integer(r.get("photo_size")));
+        dto.setPhotoShape(str(r.get("photo_shape")));
+        dto.setPhotoRotation(dbl(r.get("photo_rotation")));
+        dto.setFollowerCount(num(r.get("follower_count")));
+        dto.setFollowingCount(num(r.get("following_count")));
+        dto.setFollowedByMe(bool(r.get("followed_by_me")));
+        dto.setMutedByMe(bool(r.get("muted_by_me")));
+        dto.setBlockedByMe(bool(r.get("blocked_by_me")));
         return dto;
     }
 
-    static PortfolioItemResponse item(SectionType type, Object[] r) {
-        boolean hasItem = r[14] != null
-                || r[15] != null
-                || r[16] != null
-                || r[17] != null
-                || r[18] != null
-                || r[19] != null
-                || r[20] != null
-                || r[21] != null
-                || r[27] != null;
+    static PortfolioItemResponse item(SectionType type, Tuple r) {
+        boolean hasItem = r.get("item_title") != null
+                || r.get("item_subtitle") != null
+                || r.get("item_description") != null
+                || r.get("item_image_url") != null
+                || r.get("item_link_url") != null
+                || r.get("item_sort_order") != null
+                || r.get("item_post_id") != null
+                || r.get("item_icon") != null
+                || r.get("item_kind") != null;
         if (!hasItem) {
             return null;
         }
@@ -73,20 +74,30 @@ final class PortfolioRowMapping {
             // Titulo/trecho/imagem/contadores do post atual; post
             // apagado some da secao sem quebrar o portfolio. O
             // trecho e o content do post (sem campo description).
-            if (r[20] == null || r[25] == null) {
+            if (r.get("item_post_id") == null || r.get("post_reaction_count") == null) {
                 return null;
             }
-            PortfolioItemResponse dto =
-                    new PortfolioItemResponse(str(r[22]), null, str(r[23]), str(r[24]), null, integer(r[19]));
-            dto.setPostId(num(r[20]));
-            dto.setReactionCount(integer(r[25]));
-            dto.setCommentCount(integer(r[26]));
+            PortfolioItemResponse dto = new PortfolioItemResponse(
+                    str(r.get("post_title")),
+                    null,
+                    str(r.get("post_content")),
+                    str(r.get("post_imageurl")),
+                    null,
+                    integer(r.get("item_sort_order")));
+            dto.setPostId(num(r.get("item_post_id")));
+            dto.setReactionCount(integer(r.get("post_reaction_count")));
+            dto.setCommentCount(integer(r.get("post_comment_count")));
             return dto;
         }
-        PortfolioItemResponse dto =
-                new PortfolioItemResponse(str(r[14]), str(r[15]), str(r[16]), str(r[17]), str(r[18]), integer(r[19]));
-        dto.setIcon(str(r[21]));
-        dto.setKind(str(r[27]));
+        PortfolioItemResponse dto = new PortfolioItemResponse(
+                str(r.get("item_title")),
+                str(r.get("item_subtitle")),
+                str(r.get("item_description")),
+                str(r.get("item_image_url")),
+                str(r.get("item_link_url")),
+                integer(r.get("item_sort_order")));
+        dto.setIcon(str(r.get("item_icon")));
+        dto.setKind(str(r.get("item_kind")));
         return dto;
     }
 
