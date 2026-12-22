@@ -136,4 +136,3 @@ export const CategoryChips = styled.div`
 export const CategoryChip = styled.button<{ $selected: boolean }>`
   ${({ $selected }) => chipButtonStyles($selected)}
 `;
-
