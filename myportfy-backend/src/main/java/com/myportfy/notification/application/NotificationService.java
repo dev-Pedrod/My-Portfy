@@ -1,7 +1,7 @@
 package com.myportfy.notification.application;
 
+import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.engagement.api.InteractionDtos.*;
-import com.myportfy.identity.api.CurrentUserProvider;
 import com.myportfy.notification.domain.Notification;
 import com.myportfy.notification.domain.NotificationType;
 import com.myportfy.notification.infrastructure.NotificationQueryRepository;

@@ -2,7 +2,7 @@ package com.myportfy.content.infrastructure;
 
 import com.myportfy.content.api.CategoryDto;
 import com.myportfy.content.api.PostGetDto;
-import com.myportfy.identity.infrastructure.BlockMuteSql;
+import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.time.Instant;

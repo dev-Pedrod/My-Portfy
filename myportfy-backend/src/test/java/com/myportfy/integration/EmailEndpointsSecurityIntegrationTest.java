@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.myportfy.identity.domain.User;
+import com.myportfy.account.domain.User;
 import org.junit.jupiter.api.Test;
 
 /**

@@ -1,9 +1,9 @@
 package com.myportfy.engagement.infrastructure;
 
+import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.domain.Gender;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
-import com.myportfy.identity.api.UserGetDto;
-import com.myportfy.identity.domain.Gender;
-import com.myportfy.identity.infrastructure.BlockMuteSql;
+import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
@@ -36,7 +36,7 @@ public class EngagementQueryRepository {
             int depth,
             String content,
             String imageUrl,
-            UserGetDto author,
+            UserResponse author,
             Instant createdAt,
             Instant editedAt,
             Instant deletedAt,
@@ -47,7 +47,7 @@ public class EngagementQueryRepository {
             double score,
             Instant hiddenAt) {}
 
-    public record ReactionRow(Long id, UserGetDto user, String type, Instant createdAt) {}
+    public record ReactionRow(Long id, UserResponse user, String type, Instant createdAt) {}
 
     private static final String COMMENT_COLUMNS = "c.id, c.post_id, c.parent_id, c.depth, c.content, c.image_url,"
             + " c.created_at, c.edited_at, c.deleted_at, c.reaction_count,"
@@ -267,11 +267,11 @@ public class EngagementQueryRepository {
                 toInstant(row[23]));
     }
 
-    private static UserGetDto author(Object[] row, int offset, int mutedIndex, int blockedIndex) {
+    private static UserResponse author(Object[] row, int offset, int mutedIndex, int blockedIndex) {
         if (row[offset] == null) {
             return null;
         }
-        UserGetDto dto = new UserGetDto(
+        UserResponse dto = new UserResponse(
                 ((Number) row[offset]).longValue(),
                 FeedQueryRepository.toLocalDateTime(row[offset + 1]),
                 FeedQueryRepository.toLocalDateTime(row[offset + 2]),

@@ -1,6 +1,6 @@
 package com.myportfy.portfolio.domain;
 
-import com.myportfy.identity.domain.User;
+import com.myportfy.account.domain.User;
 import com.myportfy.shared.domain.DomainEntity;
 import jakarta.persistence.*;
 import java.util.ArrayList;

@@ -1,7 +1,12 @@
 package com.myportfy.engagement.application;
 
-import static com.myportfy.identity.domain.Role.ADMIN;
+import static com.myportfy.account.domain.Role.ADMIN;
 
+import com.myportfy.account.api.response.UserMapper;
+import com.myportfy.account.application.ConfirmedUser;
+import com.myportfy.account.application.MentionResolver;
+import com.myportfy.account.domain.User;
+import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.api.InteractionDtos.*;
@@ -14,13 +19,6 @@ import com.myportfy.engagement.infrastructure.CommentReactionRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository.CommentRow;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
-import com.myportfy.identity.api.CurrentUserProvider;
-import com.myportfy.identity.api.UserMapper;
-import com.myportfy.identity.application.BlockMuteService;
-import com.myportfy.identity.application.ConfirmedUser;
-import com.myportfy.identity.application.MentionResolver;
-import com.myportfy.identity.application.UserActivityService;
-import com.myportfy.identity.domain.User;
 import com.myportfy.media.application.ImageCleanupService;
 import com.myportfy.media.application.ImageMetadataStripper;
 import com.myportfy.media.application.ImageStorageService;
@@ -29,6 +27,8 @@ import com.myportfy.platform.infrastructure.config.ContentQuotaProperties;
 import com.myportfy.shared.api.Cursor;
 import com.myportfy.shared.domain.ContentQuotaExceededException;
 import com.myportfy.shared.domain.InteractionException;
+import com.myportfy.social.application.BlockMuteService;
+import com.myportfy.social.application.UserActivityService;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;

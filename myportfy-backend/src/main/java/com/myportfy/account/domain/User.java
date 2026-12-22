@@ -1,0 +1,70 @@
+package com.myportfy.account.domain;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.myportfy.content.domain.Post;
+import com.myportfy.shared.domain.DomainEntity;
+import jakarta.persistence.*;
+import java.util.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.Setter;
+import org.hibernate.annotations.SQLRestriction;
+
+@Getter
+@Setter
+@AllArgsConstructor
+@Entity(name = "_user")
+@SQLRestriction("disabled_at is null")
+public class User extends DomainEntity {
+
+    @Column(unique = true)
+    private String username;
+
+    private String fullName;
+
+    @JsonFormat(pattern = "dd-MM-yyyy")
+    private Date birthDate;
+
+    @Enumerated(EnumType.STRING)
+    private Gender gender;
+
+    @Column(unique = true)
+    private String email;
+
+    @JsonIgnore
+    private String password;
+
+    private Boolean isEmailEnabled;
+    // Incrementada a cada troca/reset de senha: access JWT emitido
+    // com a versao anterior deixa de autenticar (claim tv).
+    @Column(name = "token_version", nullable = false)
+    private long tokenVersion;
+
+    private String profilePictureURL;
+    // Interações do perfil público visíveis por padrão; o dono pode
+    // desligar nas configurações (a API esconde de terceiros).
+    @Column(name = "show_interactions", nullable = false)
+    private boolean showInteractions = true;
+
+    // LAZY: listagens com usuário (quem reagiu, notificações, comentários,
+    // feed) não usam roles e não devem pagar um select por usuário listado.
+    // Quem precisa das roles (login/filtro JWT) busca com fetch join —
+    // ver UserRepository.findWithRolesBy* e UserService.loadUserByUsername.
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "_USER_ROLES")
+    @Enumerated(EnumType.STRING)
+    private Set<Role> roles = new HashSet<>();
+
+    @JsonIgnore
+    @OneToMany(fetch = FetchType.LAZY, mappedBy = "author")
+    private List<Post> posts = new ArrayList<>();
+
+    public User() {
+        super();
+        // Coleção mutável: o Hibernate faz clear/add nela no merge;
+        // um singleton imutável quebra com UnsupportedOperationException.
+        setRoles(new HashSet<>(Collections.singleton(Role.USER)));
+        setIsEmailEnabled(false);
+    }
+}

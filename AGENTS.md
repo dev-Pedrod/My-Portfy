@@ -57,7 +57,7 @@ jornada: `docs/e2e.md`.
   (sem `@Value` espalhado).
 - Erros: subclasse de `DomainException` com status + código estável;
   o handler global traduz. Não retorne erro ad-hoc no controller.
-- Usuário logado: `security/CurrentUserProvider` (não leia
+- Usuário logado: `authentication/application/CurrentUserProvider` (não leia
   `SecurityContextHolder` fora dele e do filtro JWT).
 - Efeito colateral de cadastro/fluxo: evento de domínio + listener
   (ex.: `UserRegisteredEvent`), não chamada direta entre services.

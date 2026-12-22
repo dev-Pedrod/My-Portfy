@@ -26,13 +26,19 @@ class ArchitectureBoundaryTest {
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
             .importPackages("com.myportfy");
 
-    /** Pares de módulos que hoje dependem um do outro. Só encolhe. */
+    /**
+     * Pares de módulos que hoje dependem um do outro. A divisão de
+     * identity em account/authentication/social (#358) revelou os
+     * ciclos que a gaveta única escondia; daqui em diante só encolhe.
+     */
     private static final Set<String> KNOWN_MODULE_CYCLES = Set.of(
+            "account|authentication",
+            "account|content",
+            "authentication|email",
             "content|engagement",
-            "content|identity",
-            "engagement|identity",
+            "content|social",
             "engagement|notification",
-            "email|identity");
+            "engagement|social");
 
     /**
      * Imports diretos de {@code infrastructure} de outro módulo
@@ -40,33 +46,34 @@ class ArchitectureBoundaryTest {
      * o caminho é API pública, ID, projeção ou evento.
      */
     private static final Set<String> KNOWN_CROSS_INFRASTRUCTURE = Set.of(
+            "account.application.UserService -> content.infrastructure.PostRepository",
+            "authentication.application.TokenVersionRegistry -> account.infrastructure.UserRepository",
             "content.application.PostService -> engagement.infrastructure.PostReactionRepository",
-            "content.infrastructure.FavoriteRepository -> identity.infrastructure.BlockMuteSql",
-            "content.infrastructure.FeedQueryRepository -> identity.infrastructure.BlockMuteSql",
+            "content.infrastructure.FavoriteRepository -> social.infrastructure.BlockMuteSql",
+            "content.infrastructure.FeedQueryRepository -> social.infrastructure.BlockMuteSql",
             "engagement.application.PostCommentService -> content.infrastructure.PostRepository",
             "engagement.application.PostReactionService -> content.infrastructure.PostRepository",
             "engagement.infrastructure.EngagementQueryRepository -> content.infrastructure.FeedQueryRepository",
-            "engagement.infrastructure.EngagementQueryRepository -> identity.infrastructure.BlockMuteSql",
-            "identity.application.UserService -> content.infrastructure.PostRepository",
-            "identity.infrastructure.BlockMuteRepository -> engagement.infrastructure.EngagementQueryRepository",
-            "identity.infrastructure.FollowRepository -> engagement.infrastructure.EngagementQueryRepository",
-            "identity.infrastructure.UserProfileRepository -> content.infrastructure.FeedQueryRepository",
+            "engagement.infrastructure.EngagementQueryRepository -> social.infrastructure.BlockMuteSql",
+            "moderation.application.ModerationNotifier -> account.infrastructure.UserRepository",
             "moderation.application.ModerationNotifier -> content.infrastructure.PostRepository",
             "moderation.application.ModerationNotifier -> engagement.infrastructure.PostCommentRepository",
-            "moderation.application.ModerationNotifier -> identity.infrastructure.UserRepository",
             "moderation.application.ModerationNotifier -> notification.infrastructure.NotificationRepository",
+            "notification.application.NotificationListener -> account.infrastructure.UserRepository",
             "notification.application.NotificationListener -> content.infrastructure.PostRepository",
             "notification.application.NotificationListener -> engagement.infrastructure.PostCommentRepository",
-            "notification.application.NotificationListener -> identity.infrastructure.BlockMuteRepository",
-            "notification.application.NotificationListener -> identity.infrastructure.UserRepository",
+            "notification.application.NotificationListener -> social.infrastructure.BlockMuteRepository",
             "notification.infrastructure.NotificationQueryRepository -> content.infrastructure.FeedQueryRepository",
             "notification.infrastructure.NotificationQueryRepository -> engagement.infrastructure.EngagementQueryRepository",
-            "notification.infrastructure.NotificationQueryRepository -> identity.infrastructure.BlockMuteSql",
+            "notification.infrastructure.NotificationQueryRepository -> social.infrastructure.BlockMuteSql",
+            "portfolio.application.TemplateService -> account.infrastructure.UserRepository",
             "portfolio.application.TemplateService -> content.infrastructure.PostRepository",
-            "portfolio.application.TemplateService -> identity.infrastructure.FollowRepository",
-            "portfolio.application.TemplateService -> identity.infrastructure.UserRepository",
-            "portfolio.infrastructure.PortfolioQueryRepository -> identity.infrastructure.BlockMuteSql",
-            "search.infrastructure.SearchRepository -> identity.infrastructure.BlockMuteSql");
+            "portfolio.application.TemplateService -> social.infrastructure.FollowRepository",
+            "portfolio.infrastructure.PortfolioQueryRepository -> social.infrastructure.BlockMuteSql",
+            "search.infrastructure.SearchRepository -> social.infrastructure.BlockMuteSql",
+            "social.infrastructure.BlockMuteRepository -> engagement.infrastructure.EngagementQueryRepository",
+            "social.infrastructure.FollowRepository -> engagement.infrastructure.EngagementQueryRepository",
+            "social.infrastructure.UserProfileRepository -> content.infrastructure.FeedQueryRepository");
 
     @Test
     void sem_ciclo_novo_entre_modulos() {

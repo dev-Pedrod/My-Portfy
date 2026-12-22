@@ -2,12 +2,12 @@ package com.myportfy.platform.infrastructure.observability;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.myportfy.account.domain.User;
+import com.myportfy.account.domain.UserRegisteredEvent;
 import com.myportfy.content.domain.PostCreatedEvent;
 import com.myportfy.engagement.domain.PostCommentedEvent;
 import com.myportfy.engagement.domain.PostReactedEvent;
 import com.myportfy.engagement.domain.ReactionType;
-import com.myportfy.identity.domain.User;
-import com.myportfy.identity.domain.UserRegisteredEvent;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
 import java.util.Set;

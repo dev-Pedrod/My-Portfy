@@ -1,10 +1,10 @@
 package com.myportfy.portfolio.infrastructure;
 
-import com.myportfy.identity.infrastructure.BlockMuteSql;
 import com.myportfy.portfolio.api.PortfolioDto;
 import com.myportfy.portfolio.api.PortfolioItemDto;
 import com.myportfy.portfolio.api.PortfolioSectionDto;
 import com.myportfy.portfolio.domain.SectionType;
+import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.ArrayList;

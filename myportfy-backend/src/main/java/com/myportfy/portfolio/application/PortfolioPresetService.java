@@ -2,9 +2,9 @@ package com.myportfy.portfolio.application;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.myportfy.account.application.UserService;
+import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.domain.RichTextSanitizer;
-import com.myportfy.identity.api.CurrentUserProvider;
-import com.myportfy.identity.application.UserService;
 import com.myportfy.portfolio.api.PortfolioItemDto;
 import com.myportfy.portfolio.api.PortfolioPresetDto;
 import com.myportfy.portfolio.api.PortfolioSectionDto;

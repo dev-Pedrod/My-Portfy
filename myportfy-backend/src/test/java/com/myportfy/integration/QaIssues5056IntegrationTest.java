@@ -12,10 +12,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.myportfy.account.domain.User;
+import com.myportfy.authentication.infrastructure.security.JwtTokenService;
 import com.myportfy.content.domain.Category;
 import com.myportfy.content.infrastructure.CategoryRepository;
-import com.myportfy.identity.application.JwtUtil;
-import com.myportfy.identity.domain.User;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -67,7 +67,7 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isNoContent())
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=0")));
 
-        mockMvc.perform(post("/auth/logout").cookie(new Cookie(JwtUtil.COOKIE_NAME, "token-invalido")))
+        mockMvc.perform(post("/auth/logout").cookie(new Cookie(JwtTokenService.COOKIE_NAME, "token-invalido")))
                 .andExpect(status().isNoContent())
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=0")));
 

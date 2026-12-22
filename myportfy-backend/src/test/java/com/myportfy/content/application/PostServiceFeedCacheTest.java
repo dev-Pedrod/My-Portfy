@@ -4,13 +4,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import com.myportfy.account.application.UserService;
+import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.api.CachedFeedPage;
 import com.myportfy.content.api.PostGetDto;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
-import com.myportfy.identity.api.CurrentUserProvider;
-import com.myportfy.identity.application.UserService;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import java.time.Duration;
@@ -50,7 +50,7 @@ class PostServiceFeedCacheTest {
         projected.setReactionCount(1);
         projected.setReactedByMe(true);
         projected.setMyReactionType("LIKE");
-        com.myportfy.identity.api.UserGetDto author = new com.myportfy.identity.api.UserGetDto();
+        com.myportfy.account.api.response.UserResponse author = new com.myportfy.account.api.response.UserResponse();
         author.setId(9L);
         author.setUsername("autor");
         author.setFollowedByMe(true);
@@ -63,7 +63,8 @@ class PostServiceFeedCacheTest {
         anonymousProjected.setContent("Conteudo");
         anonymousProjected.setCreatedAt(LocalDateTime.of(2026, 12, 20, 10, 0));
         anonymousProjected.setReactionCount(1);
-        com.myportfy.identity.api.UserGetDto anonymousAuthor = new com.myportfy.identity.api.UserGetDto();
+        com.myportfy.account.api.response.UserResponse anonymousAuthor =
+                new com.myportfy.account.api.response.UserResponse();
         anonymousAuthor.setId(9L);
         anonymousAuthor.setUsername("autor");
         anonymousProjected.setAuthor(anonymousAuthor);
@@ -75,7 +76,8 @@ class PostServiceFeedCacheTest {
         otherProjected.setContent("Conteudo");
         otherProjected.setCreatedAt(LocalDateTime.of(2026, 12, 20, 10, 0));
         otherProjected.setReactionCount(1);
-        com.myportfy.identity.api.UserGetDto otherAuthor = new com.myportfy.identity.api.UserGetDto();
+        com.myportfy.account.api.response.UserResponse otherAuthor =
+                new com.myportfy.account.api.response.UserResponse();
         otherAuthor.setId(9L);
         otherAuthor.setUsername("autor");
         otherProjected.setAuthor(otherAuthor);
@@ -104,10 +106,10 @@ class PostServiceFeedCacheTest {
                 currentUser,
                 cache,
                 feedQuery,
-                mock(com.myportfy.identity.application.MentionResolver.class),
+                mock(com.myportfy.account.application.MentionResolver.class),
                 mock(org.springframework.context.ApplicationEventPublisher.class),
                 new com.myportfy.platform.infrastructure.config.ContentQuotaProperties(50, 10, 262144),
-                mock(com.myportfy.identity.application.UserActivityService.class));
+                mock(com.myportfy.social.application.UserActivityService.class));
     }
 
     @Test

@@ -1,10 +1,10 @@
 package com.myportfy.notification.infrastructure;
 
+import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.domain.Gender;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
-import com.myportfy.identity.api.UserGetDto;
-import com.myportfy.identity.domain.Gender;
-import com.myportfy.identity.infrastructure.BlockMuteSql;
+import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.time.Instant;
@@ -26,7 +26,7 @@ public class NotificationQueryRepository {
     public record NotificationRow(
             Long id,
             String type,
-            UserGetDto actor,
+            UserResponse actor,
             int actorCount,
             Long postId,
             String postTitle,
@@ -59,7 +59,7 @@ public class NotificationQueryRepository {
                 .map(row -> new NotificationRow(
                         ((Number) row[0]).longValue(),
                         (String) row[1],
-                        new UserGetDto(
+                        new UserResponse(
                                 ((Number) row[8]).longValue(),
                                 FeedQueryRepository.toLocalDateTime(row[9]),
                                 FeedQueryRepository.toLocalDateTime(row[10]),

@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 /**
  * Fronteiras do monolito modular: cada bounded context
- * (identity, portfolio, content, engagement, notification, media, email, search)
+ * (account, authentication, social, portfolio, content, engagement, notification, media, email, search)
  * tem api/application/domain/infrastructure, e shared é kernel fino
  * sem depender de nenhum módulo.
  */
@@ -58,7 +58,6 @@ class ModularArchitectureTest {
                 .should()
                 .dependOnClassesThat()
                 .resideInAnyPackage(
-                        "com.myportfy.identity..",
                         "com.myportfy.portfolio..",
                         "com.myportfy.content..",
                         "com.myportfy.engagement..",

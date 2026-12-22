@@ -1,9 +1,9 @@
 package com.myportfy.platform.infrastructure.observability;
 
+import com.myportfy.account.domain.UserRegisteredEvent;
 import com.myportfy.content.domain.PostCreatedEvent;
 import com.myportfy.engagement.domain.PostCommentedEvent;
 import com.myportfy.engagement.domain.PostReactedEvent;
-import com.myportfy.identity.domain.UserRegisteredEvent;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Component;

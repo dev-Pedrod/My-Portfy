@@ -1,10 +1,10 @@
 package com.myportfy.email.api.controller;
 
+import com.myportfy.account.application.UserService;
+import com.myportfy.account.domain.User;
+import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.email.api.response.EmailDto;
 import com.myportfy.email.application.EmailService;
-import com.myportfy.identity.api.CurrentUserProvider;
-import com.myportfy.identity.application.UserService;
-import com.myportfy.identity.domain.User;
 import com.myportfy.platform.application.ratelimit.ClientIpResolver;
 import com.myportfy.platform.application.ratelimit.RateLimiter;
 import com.myportfy.shared.domain.AuthorizationException;

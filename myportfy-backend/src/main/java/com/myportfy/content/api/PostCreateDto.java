@@ -1,6 +1,6 @@
 package com.myportfy.content.api;
 
-import com.myportfy.identity.domain.User;
+import com.myportfy.account.domain.User;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.HashSet;

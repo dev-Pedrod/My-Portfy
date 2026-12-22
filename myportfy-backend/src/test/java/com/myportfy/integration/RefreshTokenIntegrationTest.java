@@ -7,11 +7,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.myportfy.identity.application.JwtUtil;
-import com.myportfy.identity.application.RefreshTokenService;
-import com.myportfy.identity.domain.RefreshToken;
-import com.myportfy.identity.domain.User;
-import com.myportfy.identity.infrastructure.RefreshTokenRepository;
+import com.myportfy.account.domain.User;
+import com.myportfy.authentication.application.RefreshTokenService;
+import com.myportfy.authentication.domain.RefreshToken;
+import com.myportfy.authentication.infrastructure.RefreshTokenRepository;
+import com.myportfy.authentication.infrastructure.security.JwtTokenService;
 import jakarta.servlet.http.Cookie;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -56,8 +56,8 @@ class RefreshTokenIntegrationTest extends IntegrationTestSupport {
         MvcResult result = refresh(login.refreshCookie());
 
         assertThat(result.getResponse().getStatus()).isEqualTo(204);
-        Cookie rotated = result.getResponse().getCookie(JwtUtil.REFRESH_COOKIE_NAME);
-        Cookie access = result.getResponse().getCookie(JwtUtil.COOKIE_NAME);
+        Cookie rotated = result.getResponse().getCookie(JwtTokenService.REFRESH_COOKIE_NAME);
+        Cookie access = result.getResponse().getCookie(JwtTokenService.COOKIE_NAME);
         assertThat(rotated.getValue()).isNotEqualTo(login.refreshCookie().getValue());
         mockMvc.perform(get("/users/me").cookie(access)).andExpect(status().isOk());
     }
@@ -65,7 +65,7 @@ class RefreshTokenIntegrationTest extends IntegrationTestSupport {
     @Test
     void reusoDeRefreshAntigoRevogaFamiliaInteira() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
-        Cookie rotated = refresh(login.refreshCookie()).getResponse().getCookie(JwtUtil.REFRESH_COOKIE_NAME);
+        Cookie rotated = refresh(login.refreshCookie()).getResponse().getCookie(JwtTokenService.REFRESH_COOKIE_NAME);
 
         // Passada a tolerancia de corrida entre abas, reusar o antigo e roubo.
         refreshTokenRepository.findAll().forEach(token -> {

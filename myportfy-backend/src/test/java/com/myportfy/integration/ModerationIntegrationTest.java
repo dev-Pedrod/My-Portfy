@@ -13,8 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.myportfy.identity.domain.Role;
-import com.myportfy.identity.domain.User;
+import com.myportfy.account.domain.Role;
+import com.myportfy.account.domain.User;
 import com.myportfy.moderation.application.ModerationService;
 import java.time.Instant;
 import java.time.LocalDateTime;

@@ -1,9 +1,9 @@
 package com.myportfy.moderation.application;
 
-import com.myportfy.identity.api.CurrentUserProvider;
-import com.myportfy.identity.application.ConfirmedUser;
-import com.myportfy.identity.domain.Role;
-import com.myportfy.identity.domain.User;
+import com.myportfy.account.application.ConfirmedUser;
+import com.myportfy.account.domain.Role;
+import com.myportfy.account.domain.User;
+import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.moderation.api.ModerationDtos.ModerationCaseDto;
 import com.myportfy.moderation.api.ModerationDtos.ModerationCasePage;
 import com.myportfy.moderation.api.ModerationDtos.ModerationLogDto;

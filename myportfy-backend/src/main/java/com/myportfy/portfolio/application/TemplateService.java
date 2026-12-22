@@ -2,13 +2,13 @@ package com.myportfy.portfolio.application;
 
 import static java.time.LocalDateTime.now;
 
+import com.myportfy.account.application.UserService;
+import com.myportfy.account.domain.User;
+import com.myportfy.account.infrastructure.UserRepository;
+import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.domain.RichTextSanitizer;
 import com.myportfy.content.infrastructure.PostRepository;
-import com.myportfy.identity.api.CurrentUserProvider;
-import com.myportfy.identity.application.UserService;
-import com.myportfy.identity.domain.User;
-import com.myportfy.identity.infrastructure.UserRepository;
 import com.myportfy.media.application.ImageCleanupService;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.media.application.ImageUtils;
@@ -56,7 +56,7 @@ public class TemplateService {
     private final PostRepository postRepository;
     private final PortfolioQueryRepository queries;
     private final ContentQuotaProperties quotas;
-    private final com.myportfy.identity.infrastructure.FollowRepository follows;
+    private final com.myportfy.social.infrastructure.FollowRepository follows;
 
     public TemplateService(
             TemplateRepository templateRepository,
@@ -69,7 +69,7 @@ public class TemplateService {
             PostRepository postRepository,
             PortfolioQueryRepository queries,
             ContentQuotaProperties quotas,
-            com.myportfy.identity.infrastructure.FollowRepository follows) {
+            com.myportfy.social.infrastructure.FollowRepository follows) {
         this.follows = follows;
         this.queries = queries;
         this.quotas = quotas;

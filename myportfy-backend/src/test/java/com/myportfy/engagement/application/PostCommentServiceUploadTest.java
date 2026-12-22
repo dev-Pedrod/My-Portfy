@@ -10,15 +10,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.myportfy.account.application.ConfirmedUser;
+import com.myportfy.account.application.MentionResolver;
+import com.myportfy.account.domain.User;
+import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.infrastructure.CommentReactionRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
-import com.myportfy.identity.api.CurrentUserProvider;
-import com.myportfy.identity.application.ConfirmedUser;
-import com.myportfy.identity.application.MentionResolver;
-import com.myportfy.identity.domain.User;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import com.myportfy.platform.infrastructure.config.ContentQuotaProperties;
@@ -71,8 +71,8 @@ class PostCommentServiceUploadTest {
                 mock(EngagementQueryRepository.class),
                 mock(MentionResolver.class),
                 mock(ContentQuotaProperties.class),
-                mock(com.myportfy.identity.application.BlockMuteService.class),
-                mock(com.myportfy.identity.application.UserActivityService.class));
+                mock(com.myportfy.social.application.BlockMuteService.class),
+                mock(com.myportfy.social.application.UserActivityService.class));
     }
 
     @Test

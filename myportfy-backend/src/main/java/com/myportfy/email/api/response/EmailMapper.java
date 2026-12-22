@@ -1,7 +1,7 @@
 package com.myportfy.email.api.response;
 
+import com.myportfy.account.api.response.UserMapper;
 import com.myportfy.email.domain.Email;
-import com.myportfy.identity.api.UserMapper;
 
 /** Conversão explícita Email ↔ DTO; ver {@link UserMapper}. */
 public final class EmailMapper {
