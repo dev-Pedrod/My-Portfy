@@ -3,6 +3,7 @@ import { FaArrowRight, FaHeart, FaStar, FaPlayCircle } from 'react-icons/fa';
 
 import bugImage from '../../assets/images/Bug.svg';
 import resume from '../../assets/images/resume.svg';
+import { useAuth } from '../../features/auth';
 import { Footer } from '../../shared/ui/Footer';
 import { Navbar } from '../layout/Navbar';
 import { Sidebar } from '../layout/Sidebar';
@@ -10,6 +11,7 @@ import { TemplatesSection } from '../../features/portfolio/components/TemplatesS
 import * as Styled from './styles';
 
 export const HomePage = () => {
+  const { user } = useAuth();
   const [dropdown, setDropdown] = useState(false);
   const [sidebar, setSidebar] = useState(false);
 
@@ -41,7 +43,7 @@ export const HomePage = () => {
                 história com o mundo — de graça.
               </Styled.Subtext>
               <Styled.CtaRow>
-                <Styled.PrimaryCta to="/signup">
+                <Styled.PrimaryCta to={user ? '/editor' : '/signup'}>
                   Criar meu portfólio <FaArrowRight aria-hidden="true" />
                 </Styled.PrimaryCta>
                 <Styled.SecondaryCta href="#templates">
