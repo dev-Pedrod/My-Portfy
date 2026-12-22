@@ -23,6 +23,7 @@ import { getApiErrorMessage } from "../../../../shared/api/api-error";
 import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
 import { imageSrcSet } from "../../../../shared/lib/image-variants";
 import { timeDifference } from "../../../../shared/lib/time-difference";
+import { useCloseOnOutside } from "../../../../shared/ui/useCloseOnOutside";
 import { ConfirmAction } from "../../../../shared/ui/ConfirmAction";
 import { ProfileLink } from "../../../../shared/ui/ProfileLink";
 import { PostModal } from "../PostModal";
@@ -114,8 +115,11 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
   };
 
   const isAuthor = user?.id !== undefined && user.id === props.author?.id;
+  const optionsRef = useCloseOnOutside<HTMLDivElement>(showOptions, () =>
+    setShowOptions(false),
+  );
   const postOptions = (
-    <Styled.PostOptionsDiv $static={!props.imageURL}>
+    <Styled.PostOptionsDiv ref={optionsRef} $static={!props.imageURL}>
       <Styled.PostOptionsButton
         type="button"
         aria-label="Opções da publicação"

@@ -10,6 +10,7 @@ import { FaRegHeart } from "react-icons/fa";
 
 import { REACTION_OPTIONS, type ReactionType } from "../../types";
 import { ReactionIcon, ReactionTypeIcons } from "../ReactionIcon";
+import { useCloseOnOutside } from "../../../../shared/ui/useCloseOnOutside";
 import * as Styled from "./styles";
 
 /** Reação do clique/toque direto: curtir (coração) é o padrão. */
@@ -50,6 +51,7 @@ export const ReactionButton = ({
   onToggle,
 }: Props) => {
   const [open, setOpen] = useState(false);
+  const wrapRef = useCloseOnOutside<HTMLSpanElement>(open, () => setOpen(false));
   const closeTimer = useRef<number | null>(null);
   const longPressTimer = useRef<number | null>(null);
   const suppressClick = useRef(false);
@@ -126,6 +128,7 @@ export const ReactionButton = ({
 
   return (
     <Styled.Wrap
+      ref={wrapRef}
       onMouseEnter={openTray}
       onMouseLeave={scheduleClose}
       onFocus={openTray}
