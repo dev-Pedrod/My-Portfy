@@ -239,6 +239,13 @@ export const ProfileButton = styled.button`
       object-fit: cover;
     }
 
+    /* Sem borda verde ao redor do perfil: o foco/aberto é
+       indicado pelo fundo suave, não pelo anel global. */
+    &:focus-visible {
+      outline: none;
+      background: ${theme.colors.mintSoft};
+    }
+
     span {
       max-width: 12rem;
       overflow: hidden;
