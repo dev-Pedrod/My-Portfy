@@ -22,7 +22,7 @@ public final class SearchDtos {
                              boolean followedByMe, boolean mutedByMe,
                              boolean blockedByMe) {}
 
-    public record PostResult(Long id, String title, String description, String content,
+    public record PostResult(Long id, String title, String content,
                              String imageURL, String authorUsername, String authorFullName,
                              String authorProfilePictureURL, List<String> categories,
                              int reactionCount, int commentCount, LocalDateTime createdAt) {}

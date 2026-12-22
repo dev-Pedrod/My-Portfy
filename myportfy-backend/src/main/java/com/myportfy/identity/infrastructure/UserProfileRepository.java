@@ -114,7 +114,7 @@ public class UserProfileRepository {
                 + " order by p.created_at desc, p.id desc limit :limit";
         String sql = "select owner.id,"
                 + " p.id, p.created_at, p.updated_at, p.disabled_at,"
-                + " p.title, p.content, p.description, p.imageurl,"
+                + " p.title, p.content, p.imageurl,"
                 + " p.reaction_count, p.comment_count,"
                 + " a.id, a.created_at, a.updated_at, a.disabled_at,"
                 + " a.username, a.full_name, a.profile_pictureurl, a.gender,"
@@ -162,16 +162,16 @@ public class UserProfileRepository {
             Long postId = ((Number) row[1]).longValue();
             PostGetDto dto = byId.computeIfAbsent(postId,
                     id -> FeedQueryRepository.toDto(row, 1));
-            if (row[20] != null) {
+            if (row[19] != null) {
                 CategoryDto category = new CategoryDto();
-                category.setId(((Number) row[20]).longValue());
+                category.setId(((Number) row[19]).longValue());
                 category.setCreatedAt(
-                        FeedQueryRepository.toLocalDateTime(row[21]));
+                        FeedQueryRepository.toLocalDateTime(row[20]));
                 category.setUpdatedAt(
-                        FeedQueryRepository.toLocalDateTime(row[22]));
+                        FeedQueryRepository.toLocalDateTime(row[21]));
                 category.setDisabledAt(
-                        FeedQueryRepository.toLocalDateTime(row[23]));
-                category.setName((String) row[24]);
+                        FeedQueryRepository.toLocalDateTime(row[22]));
+                category.setName((String) row[23]);
                 dto.getCategories().add(category);
             }
         }

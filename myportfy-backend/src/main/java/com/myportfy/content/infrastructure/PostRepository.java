@@ -22,8 +22,7 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     @Query("SELECT obj FROM _post obj WHERE obj.author.id = :authorId"
             + " AND (:pattern = ''"
             + " OR lower(obj.title) LIKE :pattern ESCAPE '\\'"
-            + " OR lower(obj.content) LIKE :pattern ESCAPE '\\'"
-            + " OR lower(obj.description) LIKE :pattern ESCAPE '\\')"
+            + " OR lower(obj.content) LIKE :pattern ESCAPE '\\')"
             + " ORDER BY obj.createdAt DESC NULLS LAST, obj.id DESC")
     List<Post> findMine(@org.springframework.data.repository.query.Param("authorId") Long authorId,
                         @org.springframework.data.repository.query.Param("pattern") String pattern,

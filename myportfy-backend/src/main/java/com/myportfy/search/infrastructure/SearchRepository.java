@@ -120,13 +120,12 @@ public class SearchRepository {
         String where = " from _post post join post.author author"
                 + " where (lower(post.title) like :contains escape '\\'"
                 + " or lower(post.content) like :contains escape '\\'"
-                + " or lower(post.description) like :contains escape '\\'"
                 + " or exists (select c from post.categories c where lower(c.name) like :contains escape '\\'))"
                 + " and post.hiddenAt is null"
                 + visibleJpql("author.id");
         @SuppressWarnings("unchecked")
         List<Object[]> rows = bind(em.createQuery(
-                "select post.id, post.title, post.description, post.content, post.ImageURL,"
+                "select post.id, post.title, post.content, post.ImageURL,"
                 + " author.username, author.fullName, author.profilePictureURL,"
                 + " post.reactionCount, post.commentCount, post.createdAt" + where
                 + " order by case when lower(post.title) = :exact then 0"
@@ -137,10 +136,10 @@ public class SearchRepository {
         Map<Long, List<String>> categories = categoriesOf(
                 rows.stream().limit(size).map(r -> (Long) r[0]).toList());
         List<PostResult> content = rows.stream().map(r -> new PostResult(
-                (Long) r[0], (String) r[1], (String) r[2], (String) r[3], (String) r[4],
-                (String) r[5], (String) r[6], (String) r[7],
+                (Long) r[0], (String) r[1], (String) r[2], (String) r[3],
+                (String) r[4], (String) r[5], (String) r[6],
                 categories.getOrDefault((Long) r[0], List.of()),
-                ((Number) r[8]).intValue(), ((Number) r[9]).intValue(), (LocalDateTime) r[10])).toList();
+                ((Number) r[7]).intValue(), ((Number) r[8]).intValue(), (LocalDateTime) r[9])).toList();
         return page(content, page, size);
     }
 

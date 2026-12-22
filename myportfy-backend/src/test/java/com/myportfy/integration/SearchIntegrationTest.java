@@ -27,7 +27,7 @@ class SearchIntegrationTest extends IntegrationTestSupport {
         registerConfirmAndLogin("reactdev", "reactdev@example.com");
 
         String post = """
-                {"title":"Guia de React","content":"Hooks na pratica","description":"Front",
+                {"title":"Guia de React","content":"Hooks na pratica",
                  "categoriesId":[%d]}
                 """.formatted(categoryId);
         mockMvc.perform(post("/posts").cookie(login.cookie())
@@ -50,6 +50,8 @@ class SearchIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.users.content[0].username").value("reactdev"))
                 .andExpect(jsonPath("$.posts.content[0].title").value("Guia de React"))
+                .andExpect(jsonPath("$.posts.content[0].content").value("Hooks na pratica"))
+                .andExpect(jsonPath("$.posts.content[0].description").doesNotExist())
                 .andExpect(jsonPath("$.posts.content[0].categories[0]").value("Tecnologia"))
                 .andExpect(jsonPath("$.portfolios.content[0].username").value("buscadora"))
                 .andExpect(jsonPath("$.portfolios.content[0].headline").value("Especialista React"));

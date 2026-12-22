@@ -285,7 +285,7 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
 
     private void createPost(LoginResult login, String title, String content, Long categoryId) throws Exception {
         String body = """
-                {"title": "%s", "content": "%s", "description": "descricao", "categoriesId": [%d]}
+                {"title": "%s", "content": "%s", "categoriesId": [%d]}
                 """.formatted(title, content, categoryId);
         mockMvc.perform(post("/posts").cookie(login.cookie())
                         .contentType(MediaType.APPLICATION_JSON)

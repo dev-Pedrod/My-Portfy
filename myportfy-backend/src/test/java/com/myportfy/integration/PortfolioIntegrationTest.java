@@ -229,7 +229,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
 
     private long createPost(LoginResult login, String title) throws Exception {
         String body = """
-                {"title": "%s", "content": "Conteudo", "description": "Resumo", "categoriesId": []}
+                {"title": "%s", "content": "Conteudo", "categoriesId": []}
                 """.formatted(title);
         String response = mockMvc.perform(post("/posts").cookie(login.cookie())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
@@ -265,6 +265,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.sections[0].items", hasSize(2)))
                 .andExpect(jsonPath("$.sections[0].items[0].postId").value((int) second))
                 .andExpect(jsonPath("$.sections[0].items[0].title").value("Segundo post"))
+                .andExpect(jsonPath("$.sections[0].items[0].description").value("Conteudo"))
                 .andExpect(jsonPath("$.sections[0].items[1].title").value("Primeiro post"));
 
         // Público vê os destaques sem login, com contadores.
@@ -320,7 +321,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
         // destacar na seção Publicações não pode quebrar o salvar.
         String longContent = "texto ".repeat(200);
         String body = "{\"title\": \"Post longo\", \"content\": \"" + longContent
-                + "\", \"description\": \"Resumo\", \"categoriesId\": []}";
+                + "\", \"categoriesId\": []}";
         String response = mockMvc.perform(post("/posts").cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())

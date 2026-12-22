@@ -22,8 +22,6 @@ public class PostCreateDto {
     @NotBlank(message = "O conteúdo não pode estar em branco.")
     private String content;
 
-    @Length(max = 100, message = "O tamanho máximo da descrição é de 100 caracteres.")
-    private String description;
     private User author;
     private Set<Long> categoriesId = new HashSet<>();
 }

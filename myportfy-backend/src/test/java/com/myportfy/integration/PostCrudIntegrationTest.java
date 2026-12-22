@@ -50,7 +50,6 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
                 {
                   "title": "Meu post",
                   "content": "Conteudo do post",
-                  "description": "Descricao",
                   "categoriesId": [%d]
                 }
                 """.formatted(categoryId);
@@ -83,7 +82,6 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
                 {
                   "title": "Titulo atualizado",
                   "content": "Conteudo atualizado",
-                  "description": "Descricao",
                   "categoriesId": [%d]
                 }
                 """.formatted(categoryId);
@@ -112,7 +110,6 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
                 {
                   "title": "Invasao",
                   "content": "Conteudo invadido",
-                  "description": "Descricao",
                   "categoriesId": [%d]
                 }
                 """.formatted(categoryId);
@@ -129,6 +126,46 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Meu post"));
+    }
+
+    @Test
+    void payloadAntigoComDescriptionEhAceitoEIgnorado() throws Exception {
+        // Cliente antigo ainda manda description (#326): o campo nao
+        // existe mais no DTO, o Jackson ignora a propriedade
+        // desconhecida e a resposta nao traz description.
+        long postId = createPostRaw(author, """
+                {
+                  "title": "Post legado",
+                  "content": "Conteudo legado",
+                  "description": "Resumo antigo",
+                  "categoriesId": [%d]
+                }
+                """.formatted(categoryId));
+
+        mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Post legado"))
+                .andExpect(jsonPath("$.content").value("Conteudo legado"))
+                .andExpect(jsonPath("$.description").doesNotExist());
+
+        String update = """
+                {
+                  "title": "Post legado editado",
+                  "content": "Conteudo editado",
+                  "description": "Resumo antigo",
+                  "categoriesId": [%d]
+                }
+                """.formatted(categoryId);
+        mockMvc.perform(put("/posts/" + postId)
+                        .cookie(author.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(update))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Post legado editado"))
+                .andExpect(jsonPath("$.description").doesNotExist());
     }
 
     @Test
