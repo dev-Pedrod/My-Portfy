@@ -1,7 +1,7 @@
 package com.myportfy.notification.application;
 
+import com.myportfy.email.application.EmailService;
 import com.myportfy.identity.domain.User;
-import com.myportfy.media.application.EmailService;
 import com.myportfy.notification.domain.Notification;
 import com.myportfy.notification.infrastructure.NotificationRepository;
 import java.time.Instant;
