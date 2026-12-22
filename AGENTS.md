@@ -119,6 +119,7 @@ commit/push):
 | Feature/mudança de UI ou jornada, bug de tela/fluxo | `visual-identity` + `playwright-e2e` |
 | Revisão adversarial somente leitura de diff/PR | `adversarial-review` |
 | Toda mudança de código (legibilidade/formatação) | `clean-code` (obrigatória, junto da `code-review`) |
+| Criar módulo/classe/dependência ou mover código entre módulos | `architecture-standards` (ler antes de criar) |
 | Provedor externo novo, rodar testes, screenshots, deploy | `add-provider`, `run-tests`, `screenshots`, `deploy` |
 
 ## Performance de persistência (obrigatório)
