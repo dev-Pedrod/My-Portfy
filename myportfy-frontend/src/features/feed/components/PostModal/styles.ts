@@ -65,11 +65,21 @@ export const Header = styled.header`
 export const UserDiv = styled.div`
   ${({ theme }) => css`
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
-    justify-content: center;
-    height: 100%;
+    gap: 1.2rem;
     width: auto;
+
+    strong {
+      display: block;
+      font-size: 1.55rem;
+      color: ${theme.colors.navy};
+    }
+    small {
+      display: block;
+      font-size: 1.35rem;
+      color: ${theme.colors.textMuted};
+    }
 
     ${Text} {
       margin-top: .2rem;
@@ -81,8 +91,8 @@ export const UserDiv = styled.div`
 
 export const AuthorImage = styled.img`
   ${({ theme }) => css`
-    height: 5.6rem;
-    width: 5.6rem;
+    height: 4.8rem;
+    width: 4.8rem;
     flex-shrink: 0;
     object-fit: cover;
     border-radius: 5rem;
@@ -91,9 +101,9 @@ export const AuthorImage = styled.img`
 
 export const TopDiv = styled.div`
   ${({ theme }) => css`
-    align-items: flex-start;
     display: flex;
-    gap: 1.6rem;
+    flex-direction: column;
+    gap: 1.2rem;
     padding: 1.6rem 2rem 0;
 
     @media ${theme.media.lteMedium} {
@@ -136,21 +146,25 @@ export const FormLabel = styled.label`
 
 export const Inputs = styled.input`
   ${({ theme }) => css`
-    border: .1rem solid ${theme.colors.Gray};
-    border-radius: 1rem;
-    color: ${theme.colors.black};
-    font-size: ${theme.font.sizes.xsmall};
+    /* Título discreto: só a linhazinha, sem caixa nem borda verde. */
+    border: none;
+    border-bottom: .1rem solid ${theme.colors.border};
+    border-radius: 0;
+    background: transparent;
+    color: ${theme.colors.navy};
+    font-size: 1.6rem;
+    font-weight: 600;
     height: 4.4rem;
     width: 100%;
     outline: none;
-    padding-left: .7rem;
+    padding: 0;
     transition: .2s;
 
     &:focus,
     &:focus-visible {
       outline: none;
-      border-color: ${theme.colors.mintDark};
-      box-shadow: ${theme.shadows.focus};
+      border-bottom-color: ${theme.colors.navy};
+      box-shadow: none;
     }
   `}
 `;
@@ -213,14 +227,32 @@ export const Footer = styled.div`
     flex-wrap: wrap;
     gap: 1.2rem;
     justify-content: space-between;
-    margin-top: 1.6rem;
+    margin-top: 1.2rem;
+    padding-top: 1.2rem;
+    border-top: .1rem solid ${theme.colors.border};
   `}
 `;
 
 export const AddImageBtn = styled.button`
-  ${secondaryButtonStyles("medium")}
-  position: relative;
-  overflow: hidden;
+  ${({ theme }) => css`
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 4.4rem;
+    padding: 0 0.8rem;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 1.45rem;
+    font-weight: 600;
+    color: ${theme.colors.textMuted};
+    cursor: pointer;
+    &:hover {
+      color: ${theme.colors.mintDark};
+    }
+  `}
 `;
 
 export const AddImageInput = styled.input`

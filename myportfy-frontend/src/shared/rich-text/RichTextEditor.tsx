@@ -3,7 +3,6 @@ import styled from "styled-components";
 import {
   FaBold,
   FaItalic,
-  FaLink,
   FaListOl,
   FaListUl,
   FaUnderline,
@@ -22,22 +21,28 @@ import {
   sanitizeRichHtml,
 } from "./rich-text";
 
-const Wrap = styled.div`
+const Wrap = styled.div<{ $plain?: boolean }>`
   position: relative;
-  border: 1px solid #d8dee9;
+  ${(props) =>
+    props.$plain
+      ? "background: transparent;"
+      : `border: 1px solid #d8dee9;
   border-radius: 12px;
   background: #fff;
-  &:focus-within { border-color: #5cebae; box-shadow: 0 0 0 3px rgba(92, 235, 174, 0.25); }
+  &:focus-within { border-color: #5cebae; box-shadow: 0 0 0 3px rgba(92, 235, 174, 0.25); }`}
 `;
 
-const Toolbar = styled.div`
+const Toolbar = styled.div<{ $plain?: boolean }>`
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
   padding: 6px;
-  border-bottom: 1px solid #edf1f5;
+  ${(props) =>
+    props.$plain
+      ? "border-top: 1px solid #edf1f5; padding: 6px 0 0;"
+      : `border-bottom: 1px solid #edf1f5;
   border-radius: 12px 12px 0 0;
-  background: #fcfcfc;
+  background: #fcfcfc;`}
 `;
 
 const ToolButton = styled.button`
@@ -171,6 +176,8 @@ type Props = {
   allowHeadings?: boolean;
   /** Autocomplete de #categoria e @pessoa enquanto digita. */
   tags?: TagProviders;
+  /** Sem caixa: texto direto e barrinha separada por divisão (modal). */
+  variant?: "boxed" | "plain";
 };
 
 /**
@@ -188,6 +195,7 @@ export default function RichTextEditor({
   rows = 4,
   allowHeadings = true,
   tags,
+  variant = "boxed",
 }: Props) {
   const suggestions = useTagSuggestions(tags);
   const editableRef = useRef<HTMLDivElement>(null);
@@ -273,6 +281,48 @@ export default function RichTextEditor({
     }
   };
 
+  /**
+   * URL digitada e fechada com espaço/enter vira link sozinha (sem
+   * botão nem janela de link). Só http(s); o sanitizador mantém o
+   * href ao salvar.
+   */
+  const linkifyCompletedUrl = () => {
+    const editable = editableRef.current;
+    const selection = window.getSelection();
+    if (!editable || !selection?.anchorNode) return;
+    const before = textBeforeCaret(editable);
+    if (before === null) return;
+    const match = /(^|\s)(https?:\/\/[^\s<]+?)([\s])$/.exec(before);
+    if (!match) return;
+    const url = match[2].replace(/[.,;:!?)]+$/, "");
+    if (!url) return;
+    const startIndex = before.length - match[3].length - match[2].length;
+    const start = positionAt(editable, startIndex);
+    const end = positionAt(editable, startIndex + url.length);
+    if (!start || !end) return;
+    if (start.node.parentElement?.closest("a")) return;
+    const range = document.createRange();
+    range.setStart(start.node, start.offset);
+    range.setEnd(end.node, end.offset);
+    range.deleteContents();
+    const anchorEl = document.createElement("a");
+    anchorEl.href = url;
+    anchorEl.textContent = url;
+    range.insertNode(anchorEl);
+    const caret = positionAt(editable, before.length);
+    if (caret) {
+      const next = document.createRange();
+      next.setStart(caret.node, caret.offset);
+      next.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(next);
+    }
+    // Reemite já com o link no HTML salvo.
+    const stored = htmlToStoredRichText(editable.innerHTML);
+    lastEmittedRef.current = stored;
+    onChange(stored);
+  };
+
   const emit = () => {
     const editable = editableRef.current;
     if (!editable) return;
@@ -287,6 +337,7 @@ export default function RichTextEditor({
     }
     lastEmittedRef.current = stored;
     onChange(stored);
+    linkifyCompletedUrl();
     decorateCompletedTag();
     const before = textBeforeCaret(editable);
     if (before !== null) suggestions.update(before);
@@ -329,14 +380,6 @@ export default function RichTextEditor({
     emit();
   };
 
-  const addLink = () => {
-    const url = window.prompt("URL do link (https://...)");
-    if (!url) return;
-    const trimmed = url.trim();
-    if (!/^https?:\/\/\S+$|^mailto:\S+@\S+$/.test(trimmed)) return;
-    run("createLink", trimmed);
-  };
-
   const tool = (
     label: string,
     action: () => void,
@@ -353,9 +396,8 @@ export default function RichTextEditor({
     </ToolButton>
   );
 
-  return (
-    <Wrap>
-      <Toolbar role="toolbar" aria-label="Formatação">
+  const toolbar = (
+      <Toolbar $plain={variant === "plain"} role="toolbar" aria-label="Formatação">
         {tool("Negrito", () => run("bold"), <FaBold aria-hidden="true" />)}
         {tool("Itálico", () => run("italic"), <FaItalic aria-hidden="true" />)}
         {tool("Sublinhado", () => run("underline"), <FaUnderline aria-hidden="true" />)}
@@ -365,8 +407,11 @@ export default function RichTextEditor({
           tool("Parágrafo", () => run("formatBlock", "p"), "P")}
         {tool("Lista com marcadores", () => run("insertUnorderedList"), <FaListUl aria-hidden="true" />)}
         {tool("Lista numerada", () => run("insertOrderedList"), <FaListOl aria-hidden="true" />)}
-        {tool("Adicionar link", addLink, <FaLink aria-hidden="true" />)}
       </Toolbar>
+  );
+  return (
+    <Wrap $plain={variant === "plain"}>
+      {variant !== "plain" && toolbar}
       <Editable
         ref={editableRef}
         $rows={rows}
@@ -397,11 +442,32 @@ export default function RichTextEditor({
           if (html) {
             document.execCommand("insertHTML", false, sanitizeRichHtml(html));
           } else if (text) {
-            document.execCommand("insertText", false, text);
+            const escaped = text
+              .replace(/&/g, "&amp;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;");
+            const linked = escaped.replace(
+              /https?:\/\/[^\s<]+/g,
+              (url) => {
+                const clean = url.replace(/[.,;:!?)]+$/, "");
+                const tail = url.slice(clean.length);
+                return `<a href="${clean}">${clean}</a>${tail}`;
+              },
+            );
+            if (linked !== escaped) {
+              document.execCommand(
+                "insertHTML",
+                false,
+                linked.replace(/\n/g, "<br>"),
+              );
+            } else {
+              document.execCommand("insertText", false, text);
+            }
           }
           emit();
         }}
       />
+      {variant === "plain" && toolbar}
       <SuggestionList
         items={suggestions.items}
         activeIndex={suggestions.activeIndex}
