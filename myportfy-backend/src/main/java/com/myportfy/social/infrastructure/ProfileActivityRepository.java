@@ -48,13 +48,21 @@ public class ProfileActivityRepository {
         String sql = "select owner.id, a.id, a.type, a.created_at,"
                 + " a.target_post_id, p.title, pa.username,"
                 + " a.target_user_id, tu.username, tu.full_name,"
-                + " tu.profile_pictureurl"
+                + " tu.profile_pictureurl,"
+                + " c.id, c.content, c.image_url, c.created_at, c.edited_at,"
+                + " c.parent_id, c.depth, c.reaction_count,"
+                + " (select count(*) from post_comments r where r.parent_id = c.id),"
+                + " (select mr.type from comment_reactions mr"
+                + " where mr.comment_id = c.id and mr.user_id = :viewer),"
+                + " owner.username, owner.full_name, owner.profile_pictureurl, owner.gender,"
+                + " c.deleted_at"
                 + " from _user owner"
                 + " left join (" + inner + ") page on true"
                 + " left join user_activity a on a.id = page.id"
                 + " left join _post p on p.id = a.target_post_id"
                 + " left join _user pa on pa.id = p.user_id"
                 + " left join _user tu on tu.id = a.target_user_id"
+                + " left join post_comments c on c.id = a.target_comment_id"
                 + " where lower(owner.username) = lower(:username)"
                 + " and owner.disabled_at is null"
                 + " order by a.created_at desc, a.id desc";
@@ -74,17 +82,50 @@ public class ProfileActivityRepository {
             if (row[1] == null) {
                 continue;
             }
+            Long postId = row[4] == null ? null : ((Number) row[4]).longValue();
+            com.myportfy.engagement.api.response.CommentResponse comment = null;
+            if (row[11] != null) {
+                var author = new com.myportfy.account.api.response.UserResponse();
+                author.setId(((Number) row[0]).longValue());
+                author.setUsername((String) row[21]);
+                author.setFullName((String) row[22]);
+                author.setProfilePictureURL((String) row[23]);
+                if (row[24] != null) {
+                    author.setGender(com.myportfy.account.domain.Gender.valueOf((String) row[24]));
+                }
+                String myReaction = (String) row[20];
+                comment = new com.myportfy.engagement.api.response.CommentResponse(
+                        ((Number) row[11]).longValue(),
+                        postId,
+                        row[16] == null ? null : ((Number) row[16]).longValue(),
+                        row[17] == null ? 0 : ((Number) row[17]).intValue(),
+                        (String) row[12],
+                        (String) row[13],
+                        author,
+                        toInstant(row[14]),
+                        row[15] == null ? null : toInstant(row[15]),
+                        row[25] != null,
+                        row[19] == null ? 0 : ((Number) row[19]).longValue(),
+                        row[18] == null ? 0 : ((Number) row[18]).intValue(),
+                        myReaction != null,
+                        myReaction,
+                        java.util.List.of(),
+                        java.util.List.of(),
+                        false);
+            }
             items.add(new ActivityResponse(
                     ((Number) row[1]).longValue(),
                     (String) row[2],
                     toInstant(row[3]),
-                    row[4] == null ? null : ((Number) row[4]).longValue(),
+                    postId,
                     (String) row[5],
                     (String) row[6],
                     row[7] == null ? null : ((Number) row[7]).longValue(),
                     (String) row[8],
                     (String) row[9],
-                    (String) row[10]));
+                    (String) row[10],
+                    null,
+                    comment));
         }
         return new ActivityList(true, items);
     }

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
+  API_URL,
   applySession,
   createConfirmedUser,
   createPostViaApi,
@@ -21,7 +22,7 @@ test.describe('perfil público', () => {
     const visitor = await createConfirmedUser('visitante');
     await ensurePortfolioViaApi(author);
     const title = `Post do perfil ${author.username}`;
-    await createPostViaApi(author, {
+    const postId = await createPostViaApi(author, {
       title,
       content: 'Conteúdo para o perfil público.',
     });
@@ -56,18 +57,27 @@ test.describe('perfil público', () => {
       }),
     ).toBeVisible({ timeout: 20_000 });
 
+    // Visitante reage ao post: pela #369, a prévia de Interações do
+    // perfil só mostra interações em publicações (seguir não entra).
+    await fetch(`${API_URL}/posts/${postId}/reactions/me`, {
+      method: 'PUT',
+      headers: {
+        Cookie: visitor.cookieHeader,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ type: 'LIKE' }),
+    });
+
     await page.goto(`/u/${visitor.username}`);
     // Sem botão Voltar no perfil; Posts e Interações na mesma página.
     await expect(page.getByRole('heading', { name: 'Posts' })).toBeVisible();
     await expect(
       page.getByRole('heading', { name: 'Interações' }),
     ).toBeVisible();
-    await expect(page.getByText(/começou a seguir/i)).toBeVisible({
+    await expect(page.getByText(/Reagiu a/i)).toBeVisible({
       timeout: 20_000,
     });
-    await expect(
-      page.getByRole('link', { name: author.fullName }),
-    ).toBeVisible();
+    await expect(page.getByRole('link', { name: title })).toBeVisible();
 
     // Ver portfólio leva a /:username (link antigo intacto).
     await page.goto(`/u/${author.username}`);
@@ -139,5 +149,32 @@ test.describe('perfil do dono em /u/:username (#368)', () => {
     await expect(page.getByRole('button', { name: /voltar/i })).toHaveCount(0);
     await page.getByRole('tab', { name: 'Configurações' }).click();
     await expect(page).toHaveURL(/aba=configuracoes/);
+  });
+});
+
+test.describe('interações do perfil (#369)', () => {
+  test('prévia mostra só o post mais recente e interações em publicações', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('interacoes');
+    await createPostViaApi(author, {
+      title: `Post antigo ${author.username}`,
+      content: 'Antigo.',
+    });
+    await createPostViaApi(author, {
+      title: `Post recente ${author.username}`,
+      content: 'Recente.',
+    });
+    await page.goto(`/u/${author.username}`);
+    await expect(
+      page.getByText(`Post recente ${author.username}`),
+    ).toBeVisible();
+    await expect(page.getByText(`Post antigo ${author.username}`)).toHaveCount(
+      0,
+    );
+    await page.getByRole('button', { name: 'Ver todos os posts' }).click();
+    await expect(
+      page.getByText(`Post antigo ${author.username}`),
+    ).toBeVisible();
   });
 });
