@@ -2,26 +2,70 @@
 
 O backend é um **monolito modular por bounded context**: um deploy só,
 fronteiras claras entre módulos, preparando extração futura sem
-reescrita.
+reescrita. O roteiro de decisão para criar módulo, classe ou
+dependência é a skill `.agents/skills/architecture-standards/SKILL.md`;
+este documento é a fonte da arquitetura vigente.
+
+## Mapa de módulos por capacidade
+
+Mapa aprovado; a migração de `identity`/`media`/`shared` para ele
+acontece nos PRs seguintes desta sequência, sem mudar comportamento.
 
 | Módulo | Responsabilidade |
 |---|---|
-| `identity` | usuários, login, JWT, confirmação/reset |
+| `account` | cadastro, perfil da conta, senha, confirmação, exclusão |
+| `authentication` | login, JWT, refresh, cookie, filtros, rate limit de autenticação |
+| `social` | seguir, bloquear, silenciar, atividade, sugestões |
 | `portfolio` | templates, seções, personalização, página pública |
 | `content` | posts, categorias, feed |
 | `engagement` | reações, comentários, contadores, ranking |
 | `notification` | sino, agrupamento, e-mail após 1h |
-| `media` | upload, validação, provedores de imagem/e-mail |
-| `shared` | kernel fino: erros/códigos, paginação, cache |
+| `media` | upload, validação, provedores de imagem |
+| `email` | provedores de e-mail, templates, orçamento de envio |
+| `moderation` | denúncias e ações de moderação |
+| `search` | busca |
+| `privacy` | retenção LGPD, expurgo, exportação/exclusão |
+| `platform` | cache, observabilidade, configuração transversal |
+| `shared` | kernel fino: entidade base, exceções de domínio, cursor, resposta de erro |
 
-Cada módulo tem `api/` (controllers, DTOs, mappers), `application/`
-(casos de uso como classe concreta, sem `Service`/`ServiceImpl` e sem
-interface de uma implementação só), `domain/` (entidades e eventos) e
-`infrastructure/` (repositories, adapters, provedores). Interface só
-onde há variação real: os provedores plug-and-play abaixo. As
-fronteiras são garantidas por `ModularArchitectureTest` (ArchUnit) no
-CI: domain não depende das outras camadas, api não depende de
-infrastructure e shared não depende de nenhum módulo.
+## Camadas e fronteiras
+
+Cada módulo tem `api/` sempre dividida em `controller/` (HTTP fino),
+`request/` (payload de entrada, `*Request`) e `response/` (payload de
+saída, `*Response`, e mapper de saída), `application/` (casos de uso
+como classe concreta, sem `Service`/`ServiceImpl` e sem interface de
+uma implementação só; record de comando interno mora junto do caso de
+uso), `domain/` (entidades e eventos) e `infrastructure/`
+(repositories, adapters, provedores). Nada solto na raiz do módulo.
+Dependência sempre para dentro: `domain` não depende das outras
+camadas nem de Spring, `api` não depende de `infrastructure` nem de
+repository.
+
+Entre módulos, a conversa é por API pública (caso de uso/projeção),
+por ID ou por evento de domínio — nunca importando `infrastructure`
+alheia nem apagando dado de outro módulo direto. `shared` não importa
+módulo nenhum e `platform` não importa capacidade. Sem ciclo novo
+entre módulos. As fronteiras são garantidas por
+`ModularArchitectureTest` (ArchUnit) no CI, com as violações
+históricas listadas explicitamente na quarentena do teste: violação
+nova reprova, quarentena só encolhe.
+
+## Tamanho, nomes e pattern
+
+- Teto de arquivo: 250 linhas no backend e 300 no frontend, com
+  exceção declarada e justificada no PR.
+- Sufixo com significado fixo (`Controller`, `Request`, `Response`,
+  `Repository`, `Event`, `Provider`, `Properties`); o sufixo `Dto`
+  não entra em nome novo. `Util`/`Utils`/`Helper`/`Manager` são
+  proibidos como nome novo.
+- Reutilização antes de criar classe, método, record, componente ou
+  query: buscar o que já existe vence duplicar.
+- Design pattern só com variação real declarada no PR (qual eixo
+  varia e quais implementações existem); sem variação, classe
+  concreta direta. Interface só onde há variação real: os provedores
+  plug-and-play abaixo. Clean architecture sem cerimônia:
+  dependência para dentro e fronteira por API pública, ID, projeção
+  e evento — nada além disso (ver "O que NÃO aplicar").
 
 ## Cache distribuído (Redis)
 
