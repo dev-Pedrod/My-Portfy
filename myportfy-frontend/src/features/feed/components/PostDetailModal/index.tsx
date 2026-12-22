@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from "react-rout
 import { FaTimes } from "react-icons/fa";
 
 import { Loading } from "../../../../shared/ui/Loading";
+import { useDialogFocus } from "../../../../shared/ui/useDialogFocus";
 import { useInvalidateFeed } from "../../hooks/useFeed";
 import { usePostDetail } from "../../hooks/usePostDetail";
 import { Post } from "../PostComponent";
@@ -36,18 +37,15 @@ export const PostDetailModal = () => {
     }
   }, [hasBackground, navigate]);
 
+  const dialogRef = useDialogFocus<HTMLDivElement>(close);
+
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
-    };
-    document.addEventListener("keydown", onKey);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previousOverflow;
     };
-  }, [close]);
+  }, []);
 
   return createPortal(
     <Styled.Overlay
@@ -56,7 +54,7 @@ export const PostDetailModal = () => {
         if (event.target === event.currentTarget) close();
       }}
     >
-      <Styled.Dialog role="dialog" aria-modal="true" aria-label="Publicação">
+      <Styled.Dialog ref={dialogRef} role="dialog" aria-modal="true" aria-label="Publicação">
         <Styled.CloseButton
           type="button"
           aria-label="Fechar publicação"

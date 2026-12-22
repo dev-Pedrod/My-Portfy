@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useDialogFocus } from "../../../shared/ui/useDialogFocus";
 import {
   FaCheck,
   FaEraser,
@@ -59,6 +60,7 @@ export default function PhotoEditor({
     null,
   );
   const fileRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useDialogFocus<HTMLDivElement>(onClose);
 
   const adoptImage = async (src: string) => {
     const image = await loadImage(src);
@@ -194,7 +196,7 @@ export default function PhotoEditor({
   };
 
   return (
-    <Backdrop role="dialog" aria-modal="true" aria-label="Editar foto">
+    <Backdrop ref={dialogRef} role="dialog" aria-modal="true" aria-label="Editar foto">
       <Panel>
         <header>
           <h2>Editar foto</h2>
