@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
@@ -75,7 +76,8 @@ public class JwtTokenService {
      * (access curto, 15 min; o refresh confere o banco e reemite).
      */
     public String generateToken(UserPrincipal principal) {
-        Date now = new Date(System.currentTimeMillis());
+        Instant now = Instant.now();
+        // Date só na borda: o builder do JJWT recebe java.util.Date.
         return Jwts.builder()
                 .subject(principal.getUsername())
                 .claim("uid", principal.getId())
@@ -83,8 +85,8 @@ public class JwtTokenService {
                         "roles",
                         principal.getRoles().stream().map(Role::name).sorted().toList())
                 .claim("tv", principal.getTokenVersion())
-                .issuedAt(now)
-                .expiration(new Date(now.getTime() + expiration))
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusMillis(expiration)))
                 .signWith(signingKey, Jwts.SIG.HS512)
                 .compact();
     }
@@ -100,7 +102,7 @@ public class JwtTokenService {
         if (claims == null
                 || claims.getSubject() == null
                 || claims.getExpiration() == null
-                || !new Date().before(claims.getExpiration())) {
+                || !Instant.now().isBefore(claims.getExpiration().toInstant())) {
             return null;
         }
         Object uid = claims.get("uid");
@@ -124,9 +126,13 @@ public class JwtTokenService {
         Claims claims = getClaims(token);
         if (claims != null) {
             String username = claims.getSubject();
-            Date expirationDate = claims.getExpiration();
-            Date now = new Date(System.currentTimeMillis());
-            return username != null && expirationDate != null && now.before(expirationDate);
+            // Claims do JJWT expõem Date; a comparação interna é em Instant.
+            Instant expirationInstant = claims.getExpiration() == null
+                    ? null
+                    : claims.getExpiration().toInstant();
+            return username != null
+                    && expirationInstant != null
+                    && Instant.now().isBefore(expirationInstant);
         }
         return false;
     }

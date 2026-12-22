@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.myportfy.content.domain.Post;
 import com.myportfy.shared.domain.DomainEntity;
 import jakarta.persistence.*;
+import java.time.LocalDate;
 import java.util.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -24,7 +25,8 @@ public class User extends DomainEntity {
     private String fullName;
 
     @JsonFormat(pattern = "dd-MM-yyyy")
-    private Date birthDate;
+    @Convert(converter = BirthDateConverter.class)
+    private LocalDate birthDate;
 
     @Enumerated(EnumType.STRING)
     private Gender gender;
