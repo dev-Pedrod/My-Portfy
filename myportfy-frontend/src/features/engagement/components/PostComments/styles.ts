@@ -51,7 +51,7 @@ export const Primary = styled.button`
 `;
 export const Ghost = styled.button`
   ${({ theme }) => css`
-    min-height: 3.2rem;
+    min-height: 4.4rem;
     padding: 0 0.8rem;
     border: none;
     border-radius: ${theme.radii.pill};
@@ -205,8 +205,8 @@ export const RemoveAttachment = styled.button`
     position: absolute;
     top: 0.6rem;
     right: 0.6rem;
-    width: 3.2rem;
-    height: 3.2rem;
+    width: 4.4rem;
+    height: 4.4rem;
     border: none;
     border-radius: 50%;
     background: ${theme.colors.mintStrong};
