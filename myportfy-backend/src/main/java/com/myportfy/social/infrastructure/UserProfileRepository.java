@@ -1,7 +1,7 @@
 package com.myportfy.social.infrastructure;
 
-import com.myportfy.content.api.CategoryDto;
-import com.myportfy.content.api.PostGetDto;
+import com.myportfy.content.api.response.CategoryResponse;
+import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.social.api.response.UserProfileResponses.ActivityResponse;
 import jakarta.persistence.EntityManager;
@@ -98,7 +98,7 @@ public class UserProfileRepository {
     }
 
     /** Resultado distingue 404 (sem dono) de vazio/escondido. */
-    public record PostList(boolean userExists, List<PostGetDto> items) {}
+    public record PostList(boolean userExists, List<PostResponse> items) {}
 
     /**
      * Posts do dono, recentes primeiro, keyset (created_at, id) pelo
@@ -157,15 +157,15 @@ public class UserProfileRepository {
         if (rows.isEmpty()) {
             return new PostList(false, List.of());
         }
-        Map<Long, PostGetDto> byId = new LinkedHashMap<>();
+        Map<Long, PostResponse> byId = new LinkedHashMap<>();
         for (Object[] row : rows) {
             if (row[1] == null) {
                 continue;
             }
             Long postId = ((Number) row[1]).longValue();
-            PostGetDto dto = byId.computeIfAbsent(postId, id -> FeedQueryRepository.toDto(row, 1));
+            PostResponse dto = byId.computeIfAbsent(postId, id -> FeedQueryRepository.toResponse(row, 1));
             if (row[19] != null) {
-                CategoryDto category = new CategoryDto();
+                CategoryResponse category = new CategoryResponse();
                 category.setId(((Number) row[19]).longValue());
                 category.setCreatedAt(FeedQueryRepository.toLocalDateTime(row[20]));
                 category.setUpdatedAt(FeedQueryRepository.toLocalDateTime(row[21]));

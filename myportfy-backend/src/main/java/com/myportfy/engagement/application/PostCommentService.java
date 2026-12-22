@@ -483,7 +483,7 @@ public class PostCommentService {
                 c.getDepth(),
                 deleted ? null : c.getContent(),
                 deleted ? null : c.getImageUrl(),
-                UserMapper.toDto(c.getAuthor()),
+                UserMapper.toResponse(c.getAuthor()),
                 c.getCreatedAt(),
                 c.getEditedAt(),
                 deleted,

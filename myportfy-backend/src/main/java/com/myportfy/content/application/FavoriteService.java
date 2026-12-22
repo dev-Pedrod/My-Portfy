@@ -3,9 +3,9 @@ package com.myportfy.content.application;
 import com.myportfy.account.application.ConfirmedUser;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
-import com.myportfy.content.api.FavoriteDtos.FavoritePage;
-import com.myportfy.content.api.FavoriteDtos.FavoriteState;
-import com.myportfy.content.api.PostGetDto;
+import com.myportfy.content.api.response.FavoriteResponses.FavoritePage;
+import com.myportfy.content.api.response.FavoriteResponses.FavoriteState;
+import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.content.infrastructure.FavoriteRepository;
 import com.myportfy.shared.domain.InteractionException;
 import java.nio.charset.StandardCharsets;
@@ -83,7 +83,7 @@ public class FavoriteService {
         boolean hasNext = rows.size() > size;
         List<FavoriteRepository.FavoriteRow> page = hasNext ? new ArrayList<>(rows.subList(0, size)) : rows;
         String nextCursor = hasNext && !page.isEmpty() ? FavoriteCursor.encode(page.get(page.size() - 1)) : null;
-        List<PostGetDto> items =
+        List<PostResponse> items =
                 page.stream().map(FavoriteRepository.FavoriteRow::post).toList();
         return new FavoritePage(items, nextCursor);
     }

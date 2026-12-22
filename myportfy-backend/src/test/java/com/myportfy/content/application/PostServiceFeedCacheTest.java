@@ -4,14 +4,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import com.myportfy.account.application.UserService;
 import com.myportfy.authentication.application.CurrentUserProvider;
-import com.myportfy.content.api.CachedFeedPage;
-import com.myportfy.content.api.PostGetDto;
+import com.myportfy.content.api.response.CachedFeedPage;
+import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
-import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
-import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -33,7 +30,7 @@ class PostServiceFeedCacheTest {
     private FeedQueryRepository feedQuery;
     private PostReactionRepository reactionRepository;
     private CurrentUserProvider currentUser;
-    private PostService service;
+    private LoadFeed service;
 
     @BeforeEach
     void setUp() {
@@ -42,7 +39,7 @@ class PostServiceFeedCacheTest {
         currentUser = mock(CurrentUserProvider.class);
 
         // Projecao do usuario 1 (reagiu LIKE): e ele quem aquece o cache.
-        PostGetDto projected = new PostGetDto();
+        PostResponse projected = new PostResponse();
         projected.setId(7L);
         projected.setTitle("Post");
         projected.setContent("Conteudo");
@@ -57,7 +54,7 @@ class PostServiceFeedCacheTest {
         projected.setAuthor(author);
         when(feedQuery.feed(eq(1L), any(), anyLong(), anyInt(), isNull(), isNull(), isNull(), eq(false)))
                 .thenReturn(List.of(projected));
-        PostGetDto anonymousProjected = new PostGetDto();
+        PostResponse anonymousProjected = new PostResponse();
         anonymousProjected.setId(7L);
         anonymousProjected.setTitle("Post");
         anonymousProjected.setContent("Conteudo");
@@ -70,7 +67,7 @@ class PostServiceFeedCacheTest {
         anonymousProjected.setAuthor(anonymousAuthor);
         when(feedQuery.feed(eq(-1L), any(), anyLong(), anyInt(), isNull(), isNull(), isNull(), eq(false)))
                 .thenReturn(List.of(anonymousProjected));
-        PostGetDto otherProjected = new PostGetDto();
+        PostResponse otherProjected = new PostResponse();
         otherProjected.setId(7L);
         otherProjected.setTitle("Post");
         otherProjected.setContent("Conteudo");
@@ -96,34 +93,21 @@ class PostServiceFeedCacheTest {
                 .when(cache)
                 .put(anyString(), any(), any(Duration.class));
 
-        service = new PostService(
-                mock(PostRepository.class),
-                reactionRepository,
-                mock(UserService.class),
-                mock(CategoryService.class),
-                mock(ImageStorageService.class),
-                mock(com.myportfy.media.application.ImageCleanupService.class),
-                currentUser,
-                cache,
-                feedQuery,
-                mock(com.myportfy.account.application.MentionResolver.class),
-                mock(org.springframework.context.ApplicationEventPublisher.class),
-                new com.myportfy.platform.infrastructure.config.ContentQuotaProperties(50, 10, 262144),
-                mock(com.myportfy.social.application.UserActivityService.class));
+        service = new LoadFeed(currentUser, cache, feedQuery);
     }
 
     @Test
     void logadoProjetaSemUsarCacheCompartilhado() {
         // Usuario 1 reagiu e ve a reacao vinda da projecao.
         when(currentUser.id()).thenReturn(1L);
-        PostGetDto mine = service.feed(null, 20, null, null, null).content().get(0);
+        PostResponse mine = service.feed(null, 20, null, null, null).content().get(0);
         assertTrue(mine.isReactedByMe());
         assertEquals("LIKE", mine.getMyReactionType());
         assertTrue(mine.getAuthor().isFollowedByMe());
 
         // Anonimo aquece e depois le do cache, sem dado pessoal.
         when(currentUser.id()).thenReturn(null);
-        PostGetDto anonymous =
+        PostResponse anonymous =
                 service.feed(null, 20, null, null, null).content().get(0);
         assertFalse(anonymous.isReactedByMe());
         assertNull(anonymous.getMyReactionType());
@@ -133,7 +117,7 @@ class PostServiceFeedCacheTest {
         // Outro logado projeta de novo (filtro de silencio/bloqueio e
         // pessoal) e nao herda reacao de ninguem.
         when(currentUser.id()).thenReturn(2L);
-        PostGetDto other = service.feed(null, 20, null, null, null).content().get(0);
+        PostResponse other = service.feed(null, 20, null, null, null).content().get(0);
         assertFalse(other.isReactedByMe());
         assertFalse(other.getAuthor().isFollowedByMe());
 

@@ -51,6 +51,7 @@ class ArchitectureBoundaryTest {
             "content.application.PostService -> engagement.infrastructure.PostReactionRepository",
             "content.infrastructure.FavoriteRepository -> social.infrastructure.BlockMuteSql",
             "content.infrastructure.FeedQueryRepository -> social.infrastructure.BlockMuteSql",
+            "content.infrastructure.PostProjection -> social.infrastructure.BlockMuteSql",
             "engagement.application.PostCommentService -> content.infrastructure.PostRepository",
             "engagement.application.PostReactionService -> content.infrastructure.PostRepository",
             "engagement.infrastructure.EngagementQueryRepository -> content.infrastructure.FeedQueryRepository",

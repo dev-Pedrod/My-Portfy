@@ -1,27 +1,23 @@
-package com.myportfy.content.api;
+package com.myportfy.content.api.response;
 
 import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.myportfy.content.domain.Category;
 import com.myportfy.shared.api.DtoDomain;
-import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.validator.constraints.Length;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @JsonInclude(NON_NULL)
-public class CategoryDto extends DtoDomain {
+public class CategoryResponse extends DtoDomain {
 
-    @NotBlank(message = "O nome não pode ser em branco.")
-    @Length(min = 1)
     private String name;
 
-    public CategoryDto(Category object) {
+    public CategoryResponse(Category object) {
         this.name = object.getName();
         this.setId(object.getId());
         this.setCreatedAt(object.getCreatedAt());

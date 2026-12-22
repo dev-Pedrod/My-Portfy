@@ -1,4 +1,4 @@
-package com.myportfy.content.api;
+package com.myportfy.content.api.response;
 
 import java.util.List;
 
@@ -8,7 +8,7 @@ import java.util.List;
  * (Page do Spring) para o front só trocar o tipo, não o consumo.
  */
 public record FeedPage(
-        List<PostGetDto> content,
+        List<PostResponse> content,
         String nextCursor,
         int size,
         int numberOfElements,
@@ -16,7 +16,7 @@ public record FeedPage(
         boolean last,
         boolean empty) {
 
-    public static FeedPage of(List<PostGetDto> content, String nextCursor, int size, boolean first) {
+    public static FeedPage of(List<PostResponse> content, String nextCursor, int size, boolean first) {
         return new FeedPage(content, nextCursor, size, content.size(), first, nextCursor == null, content.isEmpty());
     }
 }

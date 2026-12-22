@@ -1,7 +1,7 @@
 package com.myportfy.social.application;
 
 import com.myportfy.authentication.application.CurrentUserProvider;
-import com.myportfy.content.api.PostGetDto;
+import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.social.api.response.UserProfileResponses.ActivityPage;
 import com.myportfy.social.api.response.UserProfileResponses.ActivityResponse;
@@ -46,10 +46,10 @@ public class UserProfileService {
         long viewer = viewerId();
         UserProfileRepository.ProfileHeader header = profiles.header(name, viewer)
                 .orElseThrow(() -> InteractionException.notFound("USER_NOT_FOUND", "Usuário não encontrado."));
-        List<PostGetDto> recent = List.of();
+        List<PostResponse> recent = List.of();
         boolean hasMore = false;
         if (header.postsVisible()) {
-            List<PostGetDto> rows = profiles.posts(name, viewer, FIRST_POST_AT, Long.MAX_VALUE, RECENT_POSTS + 1)
+            List<PostResponse> rows = profiles.posts(name, viewer, FIRST_POST_AT, Long.MAX_VALUE, RECENT_POSTS + 1)
                     .items();
             hasMore = rows.size() > RECENT_POSTS;
             recent = hasMore ? new ArrayList<>(rows.subList(0, RECENT_POSTS)) : rows;
@@ -89,9 +89,9 @@ public class UserProfileService {
         if (!result.userExists()) {
             throw InteractionException.notFound("USER_NOT_FOUND", "Usuário não encontrado.");
         }
-        List<PostGetDto> rows = result.items();
+        List<PostResponse> rows = result.items();
         boolean hasNext = rows.size() > size;
-        List<PostGetDto> items = hasNext ? new ArrayList<>(rows.subList(0, size)) : rows;
+        List<PostResponse> items = hasNext ? new ArrayList<>(rows.subList(0, size)) : rows;
         String nextCursor = hasNext && !items.isEmpty() ? PostCursor.encode(items.get(items.size() - 1)) : null;
         return new ProfilePostPage(items, nextCursor);
     }
@@ -135,7 +135,7 @@ public class UserProfileService {
 
     /** Cursor opaco (created_at com precisão total, id), como no feed. */
     private record PostCursor(LocalDateTime at, long id) {
-        static String encode(PostGetDto last) {
+        static String encode(PostResponse last) {
             String raw = last.getCreatedAt() + "|" + last.getId();
             return Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
         }

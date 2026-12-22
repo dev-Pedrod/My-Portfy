@@ -1,4 +1,4 @@
-package com.myportfy.content.api;
+package com.myportfy.content.api.request;
 
 import com.myportfy.account.domain.User;
 import jakarta.validation.constraints.NotBlank;
@@ -13,7 +13,7 @@ import org.hibernate.validator.constraints.Length;
 @NoArgsConstructor
 @Getter
 @Setter
-public class PostCreateDto {
+public class PostCreateRequest {
     @Length(max = 50, message = "O tamanho máximo do título é de 50 caracteres.")
     private String title;
 

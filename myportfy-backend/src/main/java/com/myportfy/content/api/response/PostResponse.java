@@ -1,4 +1,4 @@
-package com.myportfy.content.api;
+package com.myportfy.content.api.response;
 
 import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 
@@ -15,12 +15,12 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @JsonInclude(NON_NULL)
-public class PostGetDto extends DtoDomain {
+public class PostResponse extends DtoDomain {
     private String title;
     private String content;
     private String ImageURL;
     private UserResponse author;
-    private List<CategoryDto> categories = new ArrayList<>();
+    private List<CategoryResponse> categories = new ArrayList<>();
     private int reactionCount;
     /** Tipos de reação presentes (ícones ao lado do contador). */
     private List<String> reactionTypes = new ArrayList<>();

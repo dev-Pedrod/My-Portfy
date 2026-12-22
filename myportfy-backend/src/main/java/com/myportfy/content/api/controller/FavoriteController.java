@@ -1,7 +1,7 @@
-package com.myportfy.content.api;
+package com.myportfy.content.api.controller;
 
-import com.myportfy.content.api.FavoriteDtos.FavoritePage;
-import com.myportfy.content.api.FavoriteDtos.FavoriteState;
+import com.myportfy.content.api.response.FavoriteResponses.FavoritePage;
+import com.myportfy.content.api.response.FavoriteResponses.FavoriteState;
 import com.myportfy.content.application.FavoriteService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;

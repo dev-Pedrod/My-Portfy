@@ -101,7 +101,7 @@ class UserServiceCreateTest {
         User user = femaleUser();
         user.setId(7L);
 
-        UserResponse dto = com.myportfy.account.api.response.UserMapper.toDto(user);
+        UserResponse dto = com.myportfy.account.api.response.UserMapper.toResponse(user);
 
         assertThat(dto.getGender()).isEqualTo(Gender.FEMALE);
         assertThat(dto.getProfilePictureURL()).isNull();

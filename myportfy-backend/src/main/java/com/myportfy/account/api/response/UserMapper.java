@@ -13,7 +13,7 @@ public final class UserMapper {
 
     private UserMapper() {}
 
-    public static UserResponse toDto(User user) {
+    public static UserResponse toResponse(User user) {
         if (user == null) {
             return null;
         }

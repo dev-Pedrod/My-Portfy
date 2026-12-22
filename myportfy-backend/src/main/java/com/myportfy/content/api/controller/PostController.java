@@ -1,9 +1,17 @@
-package com.myportfy.content.api;
+package com.myportfy.content.api.controller;
 
 import com.myportfy.account.application.UserService;
 import com.myportfy.authentication.application.CurrentUserProvider;
+import com.myportfy.content.api.request.PostCreateRequest;
+import com.myportfy.content.api.request.PostUpdateRequest;
+import com.myportfy.content.api.response.FeedPage;
+import com.myportfy.content.api.response.PostMapper;
+import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.content.application.CategoryService;
+import com.myportfy.content.application.LoadFeed;
+import com.myportfy.content.application.ManagePostImage;
 import com.myportfy.content.application.PostService;
+import com.myportfy.content.application.PublishPost;
 import com.myportfy.content.domain.Post;
 import com.myportfy.media.application.ImageUtils;
 import jakarta.validation.Valid;
@@ -20,18 +28,26 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class PostController {
 
     private final PostService postService;
+    private final LoadFeed loadFeed;
+    private final PublishPost publishPost;
+    private final ManagePostImage postImage;
     private final CategoryService categoryService;
     private final UserService userService;
-
     private final CurrentUserProvider currentUser;
 
     public PostController(
             PostService postService,
+            LoadFeed loadFeed,
+            PublishPost publishPost,
+            ManagePostImage postImage,
             CategoryService categoryService,
             UserService userService,
             CurrentUserProvider currentUser) {
         this.currentUser = currentUser;
         this.postService = postService;
+        this.loadFeed = loadFeed;
+        this.publishPost = publishPost;
+        this.postImage = postImage;
         this.categoryService = categoryService;
         this.userService = userService;
     }
@@ -55,7 +71,7 @@ public class PostController {
             @RequestParam(name = "scope", required = false) String scope,
             @RequestParam(name = "sort", required = false) String sort) {
         String term = (search != null && !search.isBlank()) ? search : q;
-        FeedPage page = postService.feed(cursor, size, term, categoryId, category, scope, sort);
+        FeedPage page = loadFeed.feed(cursor, size, term, categoryId, category, scope, sort);
         // Feed logado é pessoal (Seguindo, reações, silenciados e
         // bloqueados): cache privado, nunca compartilhado.
         if (currentUser.id() != null || (scope != null && scope.equalsIgnoreCase("following"))) {
@@ -68,19 +84,19 @@ public class PostController {
     }
     /** Posts do usuário logado, com busca opcional (seletor de destaques). */
     @GetMapping("/mine")
-    public ResponseEntity<List<PostGetDto>> getMine(@RequestParam(name = "search", required = false) String search) {
-        return ResponseEntity.ok(postService.findMine(search));
+    public ResponseEntity<List<PostResponse>> getMine(@RequestParam(name = "search", required = false) String search) {
+        return ResponseEntity.ok(publishPost.findMine(search));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<PostGetDto> getById(@PathVariable Long id) {
+    public ResponseEntity<PostResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(postService.detail(id));
     }
 
     @PostMapping
-    public ResponseEntity<Long> createPost(@Valid @RequestBody PostCreateDto object) {
+    public ResponseEntity<Long> createPost(@Valid @RequestBody PostCreateRequest object) {
         Post post = PostMapper.toEntity(object);
-        postService.create(post, object.getCategoriesId());
+        publishPost.create(post, object.getCategoriesId());
         return ResponseEntity.created(ServletUriComponentsBuilder.fromCurrentRequest()
                         .path("/{id}")
                         .buildAndExpand(post.getId())
@@ -92,28 +108,29 @@ public class PostController {
     public ResponseEntity<Void> uploadImage(
             @RequestParam(name = "file") MultipartFile image, @PathVariable Long postId) {
         String fileName = "POST-" + UUID.randomUUID();
-        URI uri = postService.uploadImage(
+        URI uri = postImage.uploadImage(
                 ImageUtils.getJpgImageFromFile(image), postService.findById(postId), fileName, currentUser.id());
         return ResponseEntity.created(uri).build();
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<PostGetDto> UpdatePost(@Valid @RequestBody PostUpdateDto object, @PathVariable Long id) {
+    public ResponseEntity<PostResponse> UpdatePost(
+            @Valid @RequestBody PostUpdateRequest object, @PathVariable Long id) {
         object.setId(id);
         Post post = PostMapper.toEntity(object);
         post.getCategories().clear();
-        return ResponseEntity.ok(postService.update(post, object.getCategoriesId()));
+        return ResponseEntity.ok(publishPost.update(post, object.getCategoriesId()));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletePost(@PathVariable Long id) {
-        postService.delete(id);
+        publishPost.delete(id);
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/delete-image/{id}")
     public ResponseEntity<Void> deleteImage(@PathVariable Long id) {
-        postService.deleteImage(postService.findById(id), currentUser.id());
+        postImage.deleteImage(postService.findById(id), currentUser.id());
         return ResponseEntity.noContent().build();
     }
 }

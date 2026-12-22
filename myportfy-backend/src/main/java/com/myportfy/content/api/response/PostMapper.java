@@ -1,7 +1,9 @@
-package com.myportfy.content.api;
+package com.myportfy.content.api.response;
 
 import com.myportfy.account.api.response.UserMapper;
 import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.content.api.request.PostCreateRequest;
+import com.myportfy.content.api.request.PostUpdateRequest;
 import com.myportfy.content.domain.Post;
 import java.util.stream.Collectors;
 
@@ -10,16 +12,16 @@ public final class PostMapper {
 
     private PostMapper() {}
 
-    public static PostGetDto toDto(Post post) {
-        return toDto(post, post == null ? null : UserMapper.toDto(post.getAuthor()));
+    public static PostResponse toResponse(Post post) {
+        return toResponse(post, post == null ? null : UserMapper.toResponse(post.getAuthor()));
     }
 
     /** Autor já resolvido (projeção em lote das listagens, sem N+1). */
-    public static PostGetDto toDto(Post post, UserResponse author) {
+    public static PostResponse toResponse(Post post, UserResponse author) {
         if (post == null) {
             return null;
         }
-        PostGetDto dto = new PostGetDto();
+        PostResponse dto = new PostResponse();
         dto.setId(post.getId());
         dto.setCreatedAt(post.getCreatedAt());
         dto.setUpdatedAt(post.getUpdatedAt());
@@ -31,20 +33,21 @@ public final class PostMapper {
         dto.setReactionCount(post.getReactionCount());
         dto.setCommentCount(post.getCommentCount());
         if (post.getCategories() != null) {
-            dto.setCategories(
-                    post.getCategories().stream().map(CategoryMapper::toDto).collect(Collectors.toList()));
+            dto.setCategories(post.getCategories().stream()
+                    .map(CategoryMapper::toResponse)
+                    .collect(Collectors.toList()));
         }
         return dto;
     }
 
-    public static Post toEntity(PostCreateDto dto) {
+    public static Post toEntity(PostCreateRequest dto) {
         Post post = new Post();
         post.setTitle(dto.getTitle());
         post.setContent(dto.getContent());
         return post;
     }
 
-    public static Post toEntity(PostUpdateDto dto) {
+    public static Post toEntity(PostUpdateRequest dto) {
         Post post = new Post();
         post.setId(dto.getId());
         post.setTitle(dto.getTitle());

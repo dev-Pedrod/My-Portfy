@@ -7,7 +7,7 @@ import com.myportfy.account.api.request.UserCreateRequest;
 import com.myportfy.account.api.response.UserMapper;
 import com.myportfy.account.domain.Gender;
 import com.myportfy.account.domain.User;
-import com.myportfy.content.api.PostMapper;
+import com.myportfy.content.api.response.PostMapper;
 import com.myportfy.content.domain.Category;
 import com.myportfy.content.domain.Post;
 import java.util.Set;
@@ -25,7 +25,7 @@ class MappersTest {
         user.setPassword("hash");
         user.setGender(Gender.FEMALE);
 
-        var dto = UserMapper.toDto(user);
+        var dto = UserMapper.toResponse(user);
 
         assertThat(dto.getUsername()).isEqualTo("maria");
         assertThat(dto.getGender()).isEqualTo(Gender.FEMALE);
@@ -56,7 +56,7 @@ class MappersTest {
         post.setAuthor(author);
         post.setCategories(Set.of(category));
 
-        var dto = PostMapper.toDto(post);
+        var dto = PostMapper.toResponse(post);
 
         assertThat(dto.getAuthor().getUsername()).isEqualTo("maria");
         assertThat(dto.getCategories()).extracting("name").containsExactly("Tecnologia");
