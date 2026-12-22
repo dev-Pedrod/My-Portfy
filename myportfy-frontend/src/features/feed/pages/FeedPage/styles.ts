@@ -265,6 +265,7 @@ export const FilterBar = styled.div`
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
     gap: 0.8rem 2.4rem;
     margin: 0;
     padding: 0 2rem;
