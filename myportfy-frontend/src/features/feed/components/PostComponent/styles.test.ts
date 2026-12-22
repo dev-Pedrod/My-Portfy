@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import postCardStyles from './styles.ts?raw';
 import templateCardStyles from '../../../portfolio/components/TemplatesSection/styles.ts?raw';
-import portfolioStyles from '../../../portfolio/templates/generic/styles.ts?raw';
+import portfolioStyles from '../../../portfolio/templates/generic/styles/sections.ts?raw';
 
 /**
  * Cards não se movem no hover (#88): nada de transform dentro de
