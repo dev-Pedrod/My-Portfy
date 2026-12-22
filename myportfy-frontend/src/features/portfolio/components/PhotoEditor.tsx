@@ -196,7 +196,7 @@ export default function PhotoEditor({
   };
 
   return (
-    <Backdrop ref={dialogRef} role="dialog" aria-modal="true" aria-label="Editar foto">
+    <Backdrop ref={dialogRef} role="dialog" aria-modal="true" aria-label="Editar foto" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <Panel>
         <header>
           <h2>Editar foto</h2>
