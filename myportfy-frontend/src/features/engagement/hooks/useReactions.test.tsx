@@ -17,7 +17,6 @@ const post: Post = {
   id: 7,
   title: "Post",
   content: "Conteúdo",
-  description: "",
   reactionCount: 2,
   reactedByMe: false,
   myReactionType: null,

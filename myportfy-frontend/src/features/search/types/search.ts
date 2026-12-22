@@ -23,7 +23,6 @@ export type UserResult = {
 export type PostResult = {
   id: number;
   title: string;
-  description?: string | null;
   content?: string | null;
   imageURL?: string | null;
   authorUsername: string;

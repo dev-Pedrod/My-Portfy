@@ -190,7 +190,7 @@ export const SearchPage = () => {
               <Styled.Section aria-label="Postagens">
                 <h2>Postagens</h2>
                 {data?.posts.content.map((post) => {
-                  const excerpt = post.description || richTextPlainText(post.content);
+                  const excerpt = richTextPlainText(post.content);
                   // Post sem título: o link precisa de texto visível,
                   // senão o card não tem como ser aberto.
                   const heading =

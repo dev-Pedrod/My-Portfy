@@ -9,7 +9,6 @@ export type Post = {
   updatedAt?: string;
   title: string;
   content: string;
-  description: string;
   author?: User;
   imageURL?: string;
   categories?: Array<Category>;

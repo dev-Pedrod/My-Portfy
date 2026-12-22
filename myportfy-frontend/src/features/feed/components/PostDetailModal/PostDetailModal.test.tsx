@@ -41,7 +41,6 @@ const post = {
   id: 7,
   title: "Meu projeto",
   content: "Conteúdo completo da publicação",
-  description: "",
   author: { id: 2, username: "joao", fullName: "João" },
   categories: [],
   reactionCount: 1,
