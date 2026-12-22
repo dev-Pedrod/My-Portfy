@@ -28,7 +28,7 @@ public class Template extends DomainEntity {
     private User owner;
 
     @Embedded
-    private NavbarDto navbar;
+    private Navbar navbar;
 
     private String displayName;
     private String headline;

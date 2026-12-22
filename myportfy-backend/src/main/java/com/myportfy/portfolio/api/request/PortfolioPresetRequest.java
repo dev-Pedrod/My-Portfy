@@ -1,4 +1,4 @@
-package com.myportfy.portfolio.api;
+package com.myportfy.portfolio.api.request;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -13,7 +13,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class PortfolioPresetDto {
+public class PortfolioPresetRequest {
     private Long id;
 
     @NotBlank(message = "Dê um nome ao preset.")
@@ -22,5 +22,5 @@ public class PortfolioPresetDto {
 
     @Valid
     @NotNull(message = "A seção do preset é obrigatória.")
-    private PortfolioSectionDto section;
+    private PortfolioSectionRequest section;
 }

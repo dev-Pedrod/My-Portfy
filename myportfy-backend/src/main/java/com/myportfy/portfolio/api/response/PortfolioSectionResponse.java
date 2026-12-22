@@ -1,4 +1,4 @@
-package com.myportfy.portfolio.api;
+package com.myportfy.portfolio.api.response;
 
 import com.myportfy.portfolio.domain.SectionType;
 import jakarta.validation.Valid;
@@ -18,7 +18,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class PortfolioSectionDto {
+public class PortfolioSectionResponse {
     private Long id;
 
     @NotNull(message = "O tipo da seção é obrigatório.")
@@ -70,5 +70,5 @@ public class PortfolioSectionDto {
 
     @Valid
     @Size(max = 30, message = "Uma seção pode ter no máximo 30 itens.")
-    private List<PortfolioItemDto> items = new ArrayList<>();
+    private List<PortfolioItemResponse> items = new ArrayList<>();
 }

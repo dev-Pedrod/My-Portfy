@@ -1,8 +1,14 @@
-package com.myportfy.portfolio.api;
+package com.myportfy.portfolio.api.controller;
 
+import com.myportfy.portfolio.api.request.NavbarRequest;
+import com.myportfy.portfolio.api.request.PortfolioPresetRequest;
+import com.myportfy.portfolio.api.request.PortfolioRequest;
+import com.myportfy.portfolio.api.response.PortfolioPayloadMapper;
+import com.myportfy.portfolio.api.response.PortfolioPresetResponse;
+import com.myportfy.portfolio.api.response.PortfolioResponse;
 import com.myportfy.portfolio.application.PortfolioPresetService;
+import com.myportfy.portfolio.application.PortfolioUploads;
 import com.myportfy.portfolio.application.TemplateService;
-import com.myportfy.portfolio.domain.NavbarDto;
 import jakarta.validation.Valid;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
@@ -15,22 +21,25 @@ public class TemplateController {
 
     private final TemplateService templateService;
     private final PortfolioPresetService presetService;
+    private final PortfolioUploads uploads;
 
-    public TemplateController(TemplateService templateService, PortfolioPresetService presetService) {
+    public TemplateController(
+            TemplateService templateService, PortfolioPresetService presetService, PortfolioUploads uploads) {
         this.templateService = templateService;
         this.presetService = presetService;
+        this.uploads = uploads;
     }
 
     /** Portfólio do usuário logado (cria o padrão se ainda não existir). */
     @GetMapping("/me")
-    public ResponseEntity<PortfolioDto> getMine() {
+    public ResponseEntity<PortfolioResponse> getMine() {
         return ResponseEntity.ok(templateService.getOrCreateMine());
     }
 
     /** Salva o conteúdo completo do portfólio do usuário logado. */
     @PutMapping("/me")
-    public ResponseEntity<PortfolioDto> saveMine(@Valid @RequestBody PortfolioDto portfolio) {
-        return ResponseEntity.ok(templateService.saveMine(portfolio));
+    public ResponseEntity<PortfolioResponse> saveMine(@Valid @RequestBody PortfolioRequest portfolio) {
+        return ResponseEntity.ok(templateService.saveMine(PortfolioPayloadMapper.toResponse(portfolio)));
     }
 
     /**
@@ -40,7 +49,7 @@ public class TemplateController {
      */
     @PostMapping("/me/photo")
     public ResponseEntity<Map<String, String>> uploadPhoto(@RequestParam(name = "file") MultipartFile file) {
-        return ResponseEntity.ok(Map.of("photoUrl", templateService.uploadPhoto(file)));
+        return ResponseEntity.ok(Map.of("photoUrl", uploads.uploadPhoto(file)));
     }
 
     /**
@@ -50,18 +59,18 @@ public class TemplateController {
      */
     @PostMapping("/me/logo")
     public ResponseEntity<Map<String, String>> uploadLogo(@RequestParam(name = "file") MultipartFile file) {
-        return ResponseEntity.ok(Map.of("logoImageUrl", templateService.uploadLogo(file)));
+        return ResponseEntity.ok(Map.of("logoImageUrl", uploads.uploadLogo(file)));
     }
 
     /** Presets próprios da biblioteca de seções do usuário logado. */
     @GetMapping("/me/presets")
-    public ResponseEntity<java.util.List<PortfolioPresetDto>> listPresets() {
+    public ResponseEntity<java.util.List<PortfolioPresetResponse>> listPresets() {
         return ResponseEntity.ok(presetService.listMine());
     }
 
     @PostMapping("/me/presets")
-    public ResponseEntity<PortfolioPresetDto> createPreset(@Valid @RequestBody PortfolioPresetDto preset) {
-        return ResponseEntity.status(201).body(presetService.create(preset));
+    public ResponseEntity<PortfolioPresetResponse> createPreset(@Valid @RequestBody PortfolioPresetRequest preset) {
+        return ResponseEntity.status(201).body(presetService.create(PortfolioPayloadMapper.toResponse(preset)));
     }
 
     @DeleteMapping("/me/presets/{id}")
@@ -72,12 +81,12 @@ public class TemplateController {
 
     /** Portfólio público, somente leitura, pelo username do dono. */
     @GetMapping("/by-username/{username}")
-    public ResponseEntity<PortfolioDto> getByUsername(@PathVariable String username) {
+    public ResponseEntity<PortfolioResponse> getByUsername(@PathVariable String username) {
         return ResponseEntity.ok(templateService.getByUsername(username));
     }
 
     @PutMapping("/navbar")
-    public ResponseEntity<Void> updateNavbar(@Valid @RequestBody NavbarDto object) {
+    public ResponseEntity<Void> updateNavbar(@Valid @RequestBody NavbarRequest object) {
         templateService.saveNavbar(object);
         return ResponseEntity.ok().build();
     }

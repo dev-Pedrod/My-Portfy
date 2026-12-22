@@ -1,4 +1,4 @@
-package com.myportfy.portfolio.api;
+package com.myportfy.portfolio.api.response;
 
 import com.myportfy.platform.api.validation.HttpUrl;
 import jakarta.validation.constraints.Pattern;
@@ -12,7 +12,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class PortfolioItemDto {
+public class PortfolioItemResponse {
     @Size(max = 120, message = "O título do item deve ter no máximo 120 caracteres.")
     private String title;
 
@@ -49,7 +49,7 @@ public class PortfolioItemDto {
     @Pattern(regexp = "TEXT|IMAGE|CTA|DIVIDER|LIST|CARD", message = "Tipo de bloco inválido.")
     private String kind;
 
-    public PortfolioItemDto(
+    public PortfolioItemResponse(
             String title, String subtitle, String description, String imageUrl, String linkUrl, Integer sortOrder) {
         this(title, subtitle, description, imageUrl, linkUrl, sortOrder, null, null, null, null, null);
     }

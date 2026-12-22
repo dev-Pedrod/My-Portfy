@@ -1,4 +1,4 @@
-package com.myportfy.portfolio.api;
+package com.myportfy.portfolio.api.request;
 
 import com.myportfy.platform.api.validation.HttpUrl;
 import com.myportfy.portfolio.domain.AllowedPortfolioFont;
@@ -22,7 +22,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class PortfolioDto {
+public class PortfolioRequest {
     private Long id;
     private String username;
 
@@ -155,5 +155,5 @@ public class PortfolioDto {
 
     @Valid
     @Size(max = 20, message = "Um portfólio pode ter no máximo 20 seções.")
-    private List<PortfolioSectionDto> sections = new ArrayList<>();
+    private List<PortfolioSectionRequest> sections = new ArrayList<>();
 }

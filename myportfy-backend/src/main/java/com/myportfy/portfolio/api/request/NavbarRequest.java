@@ -1,5 +1,6 @@
-package com.myportfy.portfolio.domain;
+package com.myportfy.portfolio.api.request;
 
+import com.myportfy.portfolio.domain.AllowedPortfolioFont;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Embeddable;
@@ -18,7 +19,7 @@ import org.hibernate.validator.constraints.Length;
 @NoArgsConstructor
 @AllArgsConstructor
 @Embeddable
-public class NavbarDto {
+public class NavbarRequest {
     @Length(max = 16, message = "O tamanho máximo é de 16 caracteres.")
     private String background;
 

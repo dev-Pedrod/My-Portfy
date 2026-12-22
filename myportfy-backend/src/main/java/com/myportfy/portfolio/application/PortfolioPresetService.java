@@ -5,9 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.myportfy.account.application.UserService;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.domain.RichTextSanitizer;
-import com.myportfy.portfolio.api.PortfolioItemDto;
-import com.myportfy.portfolio.api.PortfolioPresetDto;
-import com.myportfy.portfolio.api.PortfolioSectionDto;
+import com.myportfy.portfolio.api.response.PortfolioItemResponse;
+import com.myportfy.portfolio.api.response.PortfolioPresetResponse;
+import com.myportfy.portfolio.api.response.PortfolioSectionResponse;
 import com.myportfy.portfolio.domain.PortfolioPreset;
 import com.myportfy.portfolio.domain.SectionType;
 import com.myportfy.portfolio.infrastructure.PortfolioPresetRepository;
@@ -45,19 +45,19 @@ public class PortfolioPresetService {
     }
 
     @Transactional(readOnly = true)
-    public List<PortfolioPresetDto> listMine() {
+    public List<PortfolioPresetResponse> listMine() {
         return repository.findByOwnerIdOrderByNameAsc(currentUser.id()).stream()
-                .map(this::toDto)
+                .map(this::toResponse)
                 .toList();
     }
 
     @Transactional
-    public PortfolioPresetDto create(PortfolioPresetDto dto) {
+    public PortfolioPresetResponse create(PortfolioPresetResponse dto) {
         if (repository.countByOwnerId(currentUser.id()) >= MAX_PRESETS) {
             throw InteractionException.unprocessable(
                     "PRESET_LIMIT", "Você já tem " + MAX_PRESETS + " presets. Remova um para salvar outro.");
         }
-        PortfolioSectionDto section = sanitize(dto.getSection());
+        PortfolioSectionResponse section = sanitize(dto.getSection());
         String payload = write(section);
         if (payload.length() > MAX_PAYLOAD) {
             throw InteractionException.unprocessable(
@@ -65,7 +65,7 @@ public class PortfolioPresetService {
         }
         PortfolioPreset saved = repository.save(new PortfolioPreset(
                 userService.findById(currentUser.id()), dto.getName().trim(), payload));
-        return new PortfolioPresetDto(saved.getId(), saved.getName(), section);
+        return new PortfolioPresetResponse(saved.getId(), saved.getName(), section);
     }
 
     @Transactional
@@ -77,15 +77,15 @@ public class PortfolioPresetService {
     }
 
     /** Limpa ids/vínculos e sanitiza textos ricos antes de guardar. */
-    private PortfolioSectionDto sanitize(PortfolioSectionDto section) {
+    private PortfolioSectionResponse sanitize(PortfolioSectionResponse section) {
         if (section.getType() == SectionType.HERO || section.getType() == SectionType.POSTS) {
             throw InteractionException.unprocessable("PRESET_TYPE", "Seções de início e publicações não viram preset.");
         }
         section.setId(null);
         section.setSortOrder(null);
         section.setText(section.getText() == null ? null : RichTextSanitizer.sanitize(section.getText()));
-        List<PortfolioItemDto> items = section.getItems() == null ? List.of() : section.getItems();
-        for (PortfolioItemDto item : items) {
+        List<PortfolioItemResponse> items = section.getItems() == null ? List.of() : section.getItems();
+        for (PortfolioItemResponse item : items) {
             item.setPostId(null);
             item.setReactionCount(null);
             item.setCommentCount(null);
@@ -97,18 +97,18 @@ public class PortfolioPresetService {
         return section;
     }
 
-    private PortfolioPresetDto toDto(PortfolioPreset preset) {
+    private PortfolioPresetResponse toResponse(PortfolioPreset preset) {
         try {
-            return new PortfolioPresetDto(
+            return new PortfolioPresetResponse(
                     preset.getId(),
                     preset.getName(),
-                    objectMapper.readValue(preset.getPayload(), PortfolioSectionDto.class));
+                    objectMapper.readValue(preset.getPayload(), PortfolioSectionResponse.class));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Preset salvo ilegível.", e);
         }
     }
 
-    private String write(PortfolioSectionDto section) {
+    private String write(PortfolioSectionResponse section) {
         try {
             return objectMapper.writeValueAsString(section);
         } catch (JsonProcessingException e) {
