@@ -1,6 +1,7 @@
 package com.myportfy.email.application;
 
 import static com.myportfy.email.infrastructure.AccountEmailHtml.*;
+import static com.myportfy.email.infrastructure.ReactivateEmailHtml.buildEmailReactivateUser;
 import static java.time.LocalDateTime.now;
 
 import com.myportfy.account.application.ConfirmationTokenService;
