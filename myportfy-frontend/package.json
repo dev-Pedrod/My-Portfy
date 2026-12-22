@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node ../scripts/check-netlify-headers.mjs && vitest run",
+    "test": "node ../scripts/check-netlify-headers.mjs && prettier --check . && vitest run",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write",
     "format:check": "prettier --check",
