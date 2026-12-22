@@ -19,8 +19,7 @@ export const Main = styled.main`
 export const Grid = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 2.4rem;
-  margin-top: 2.4rem;
+  gap: 0;
   align-items: stretch;
 `;
 
@@ -54,7 +53,21 @@ export const Layout = styled.div`
 `;
 
 export const CenterColumn = styled.div`
-  min-width: 0;
+  ${({ theme }) => css`
+    min-width: 0;
+    /* Uma coluna contínua: composer e publicações na mesma superfície. */
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 2rem;
+    background: ${theme.colors.surface};
+    padding: 1.6rem 0 0;
+    overflow: hidden;
+
+    @media (max-width: 820px) {
+      border-radius: 0;
+      border-left: none;
+      border-right: none;
+    }
+  `}
 `;
 
 export const SideCard = styled.aside`

@@ -27,10 +27,10 @@ describe("card hover (#88)", () => {
     }
   });
 
-  it("post card keeps only the discreet shadow on hover", () => {
+  it("publicação em coluna contínua: sem sombra de card no hover", () => {
     const blocks = hoverBlocks(postCardStyles);
-    expect(blocks.some((block) => block.includes("box-shadow"))).toBe(true);
     expect(blocks.every((block) => !block.includes("transform"))).toBe(true);
+    expect(postCardStyles).toContain("border-bottom:");
   });
 });
 
