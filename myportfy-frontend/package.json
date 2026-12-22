@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "test": "node ../scripts/check-netlify-headers.mjs && vitest run",
     "typecheck": "tsc --noEmit",
+    "format": "prettier --write",
+    "format:check": "prettier --check",
     "e2e": "playwright test",
     "e2e:smoke": "playwright test --grep @smoke",
     "e2e:report": "playwright show-report",
@@ -41,6 +43,7 @@
     "jsdom": "^31.3.0",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
+    "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
