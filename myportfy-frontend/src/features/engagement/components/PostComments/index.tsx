@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FcAddImage } from "react-icons/fc";
+import { BsCardImage } from "react-icons/bs";
 import { IoClose } from "react-icons/io5";
 
 import { useAuth } from "../../../auth";
@@ -91,7 +91,7 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
   ) => (
     <>
       <Styled.FileLabel>
-        <FcAddImage aria-hidden="true" size={24} />
+        <BsCardImage aria-hidden="true" size={22} />
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp,image/gif"
