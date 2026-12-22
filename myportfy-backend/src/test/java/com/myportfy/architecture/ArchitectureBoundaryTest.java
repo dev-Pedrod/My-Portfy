@@ -32,7 +32,7 @@ class ArchitectureBoundaryTest {
             "content|identity",
             "engagement|identity",
             "engagement|notification",
-            "identity|media");
+            "email|identity");
 
     /**
      * Imports diretos de {@code infrastructure} de outro módulo

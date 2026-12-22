@@ -8,11 +8,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.myportfy.content.infrastructure.PostRepository;
+import com.myportfy.email.application.EmailService;
 import com.myportfy.identity.api.UserGetDto;
 import com.myportfy.identity.domain.Gender;
 import com.myportfy.identity.domain.User;
 import com.myportfy.identity.infrastructure.UserRepository;
-import com.myportfy.media.application.EmailService;
 import com.myportfy.media.application.ImageStorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,7 +29,7 @@ class UserServiceCreateTest {
         userRepository = mock(UserRepository.class);
         emailService = mock(EmailService.class);
         // Publisher síncrono com o listener real: mesmo caminho da produção.
-        var listener = new com.myportfy.media.infrastructure.email.UserRegisteredEmailListener(emailService);
+        var listener = new com.myportfy.email.infrastructure.UserRegisteredEmailListener(emailService);
         org.springframework.context.ApplicationEventPublisher publisher = event -> {
             if (event instanceof com.myportfy.identity.domain.UserRegisteredEvent registered) {
                 listener.onUserRegistered(registered);

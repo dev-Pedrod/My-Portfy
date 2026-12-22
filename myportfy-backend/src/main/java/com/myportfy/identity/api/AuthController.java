@@ -1,11 +1,11 @@
 package com.myportfy.identity.api;
 
+import com.myportfy.email.application.EmailService;
 import com.myportfy.identity.application.JwtUtil;
 import com.myportfy.identity.application.RefreshRequestGuard;
 import com.myportfy.identity.application.RefreshTokenService;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.identity.domain.User;
-import com.myportfy.media.application.EmailService;
 import com.myportfy.shared.api.Response;
 import com.myportfy.shared.application.ratelimit.ClientIpResolver;
 import com.myportfy.shared.application.ratelimit.RateLimiter;

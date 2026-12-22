@@ -4,13 +4,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.myportfy.email.application.EmailService;
 import com.myportfy.identity.application.JwtUtil;
 import com.myportfy.identity.domain.ConfirmationToken;
 import com.myportfy.identity.domain.TokenPurpose;
 import com.myportfy.identity.domain.User;
 import com.myportfy.identity.infrastructure.ConfirmationTokenRepository;
 import com.myportfy.identity.infrastructure.UserRepository;
-import com.myportfy.media.application.EmailService;
 import com.myportfy.media.application.ImageStorageService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;

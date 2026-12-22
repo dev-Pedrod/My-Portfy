@@ -8,7 +8,7 @@ este documento é a fonte da arquitetura vigente.
 
 ## Mapa de módulos por capacidade
 
-Mapa aprovado; a migração de `identity`/`media`/`shared` para ele
+Mapa aprovado; a migração de `identity`/`shared` para ele
 acontece nos PRs seguintes desta sequência, sem mudar comportamento.
 
 | Módulo | Responsabilidade |
@@ -150,7 +150,7 @@ EmailService                (domínio: tokens, templates, status;
         └── SmtpEmailProvider     priority 30 (fallback final)
 ```
 
-- `EmailProvider` (`media/infrastructure/`): `name()`, `priority()`,
+- `EmailProvider` (`email/infrastructure/`): `name()`, `priority()`,
   `isConfigured()`, `canDeliverToAnyRecipient()`,
   `send(EmailMessage)`.
 - Entrega vai para o primeiro provedor configurado (Brevo > Resend >
@@ -169,7 +169,7 @@ EmailService                (domínio: tokens, templates, status;
 
 ### Adicionar um provedor de e-mail
 
-1. Crie `media/infrastructure/<Nome>EmailProvider.java` com `@Component`
+1. Crie `email/infrastructure/<Nome>EmailProvider.java` com `@Component`
    implementando `EmailProvider`.
 2. Escolha uma `priority()` na faixa espaçada (antes do Brevo: 5;
    entre Brevo e Resend: 15; antes do SMTP: 25).
@@ -207,7 +207,7 @@ controllers (HTTP, validação de entrada, DTO)
     │  mappers/ (conversão explícita entidade ↔ DTO)
 services (regras de negócio; interfaces só com operações reais)
     ├── domain/events + listeners (efeitos colaterais desacoplados)
-    ├── media/infrastructure/|email (ports & adapters plug-and-play)
+    ├── media/infrastructure/storage|email/infrastructure (ports & adapters plug-and-play)
     └── repositories (Spring Data; Specification no feed)
 config/properties (configuração tipada) · security (usuário atual)
 ```

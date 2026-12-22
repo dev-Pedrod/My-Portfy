@@ -3,7 +3,7 @@ package com.myportfy.architecture;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
-import com.myportfy.media.application.EmailService;
+import com.myportfy.email.application.EmailService;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 /**
  * Fronteiras do monolito modular: cada bounded context
- * (identity, portfolio, content, engagement, notification, media, search)
+ * (identity, portfolio, content, engagement, notification, media, email, search)
  * tem api/application/domain/infrastructure, e shared é kernel fino
  * sem depender de nenhum módulo.
  */
