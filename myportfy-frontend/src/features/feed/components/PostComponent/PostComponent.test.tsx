@@ -187,10 +187,9 @@ describe('Post sem foto (#137)', () => {
 
 describe('Post com foto (opções do autor)', () => {
   it('post próprio com imagem mostra o botão de opções e Editar/Excluir', async () => {
-    renderPost(
-      { id: 2, username: 'joao' } as AuthState['user'],
-      { imageURL: 'https://exemplo.com/foto.png' },
-    );
+    renderPost({ id: 2, username: 'joao' } as AuthState['user'], {
+      imageURL: 'https://exemplo.com/foto.png',
+    });
     const optionsButton = screen.getByRole('button', {
       name: 'Opções da publicação',
     });
