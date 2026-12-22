@@ -4,6 +4,7 @@ import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.social.api.response.BlockMuteResponses.BlockMuteUserResponse;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Tuple;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -155,9 +156,11 @@ public class BlockMuteRepository {
             boolean mute) {
         // Subquery pagina os IDs pelo índice (owner, created_at desc,
         // other desc) antes do join de usuário: join só da página.
-        String sql = "select u.id, u.username, u.full_name,"
-                + " u.profile_pictureurl, u.gender, page.created_at,"
-                + (mute ? " page.expires_at" : " cast(null as timestamp with time zone)")
+        String sql = "select u.id as user_id, u.username as user_username,"
+                + " u.full_name as user_full_name,"
+                + " u.profile_pictureurl as user_profile_pictureurl,"
+                + " u.gender as user_gender, page.created_at as created_at,"
+                + (mute ? " page.expires_at as expires_at" : " cast(null as timestamp with time zone) as expires_at")
                 + " from (select " + table + "." + otherColumn + " as other_id,"
                 + " " + table + ".created_at"
                 + (mute ? ", " + table + ".expires_at" : "")
@@ -176,7 +179,7 @@ public class BlockMuteRepository {
                 + " and u.disabled_at is null"
                 + " order by page.created_at desc, page.other_id desc";
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery(sql)
+        List<Tuple> rows = em.createNativeQuery(sql, Tuple.class)
                 .setParameter("owner", ownerId)
                 .setParameter("cursorAt", cursorAt)
                 .setParameter("cursorId", cursorId)
@@ -184,13 +187,15 @@ public class BlockMuteRepository {
                 .getResultList();
         return rows.stream()
                 .map(row -> new BlockMuteUserResponse(
-                        ((Number) row[0]).longValue(),
-                        (String) row[1],
-                        (String) row[2],
-                        (String) row[3],
-                        (String) row[4],
-                        EngagementQueryRepository.toInstant(row[5]),
-                        row[6] == null ? null : EngagementQueryRepository.toInstant(row[6])))
+                        ((Number) row.get("user_id")).longValue(),
+                        (String) row.get("user_username"),
+                        (String) row.get("user_full_name"),
+                        (String) row.get("user_profile_pictureurl"),
+                        (String) row.get("user_gender"),
+                        EngagementQueryRepository.toInstant(row.get("created_at")),
+                        row.get("expires_at") == null
+                                ? null
+                                : EngagementQueryRepository.toInstant(row.get("expires_at"))))
                 .toList();
     }
 }
