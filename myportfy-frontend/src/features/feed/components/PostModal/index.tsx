@@ -19,11 +19,15 @@ import {
 } from '../../hooks/usePostMutations';
 import type { Post } from '../../types/post';
 import {
-  getApiErrorCode,
   getApiErrorMessage,
   getApiFieldErrors,
   getApiStatus,
 } from '../../../../shared/api/api-error';
+import { createdPostId, isEmailConfirmationError, MESSAGES } from './helpers';
+import { EditorHeader } from './EditorHeader';
+import { ImagePreview } from './ImagePreview';
+import { EditorFooter } from './EditorFooter';
+import { ErrorNotice } from './ErrorNotice';
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { TextComponent } from '../../../../shared/ui/TextComponent';
 import { useDialogFocus } from '../../../../shared/ui/useDialogFocus';
@@ -39,32 +43,6 @@ type PostModalProps = {
   postProps?: Post;
   toggleUpdated?: () => void;
 };
-
-const MESSAGES = {
-  update: 'Publicação editada com sucesso!',
-  create: 'Publicação bem-sucedida!',
-  error: 'Ops! Não foi possível finalizar a ação..',
-  emailConfirmation:
-    'Você precisa confirmar seu e-mail para fazer postagens. Confira sua caixa de entrada ou reenvie o e-mail de confirmação.',
-  imageFailedAfterCreate:
-    'Publicação criada, mas não foi possível enviar a imagem. Ela foi publicada sem imagem.',
-  imageFailedAfterUpdate:
-    'Alterações salvas, mas não foi possível enviar a imagem.',
-} as const;
-
-/**
- * 403 de e-mail não confirmado: a sessão é válida, só falta confirmar
- * o e-mail. Detecta pelo código estável do back (com fallback para a
- * mensagem validada) para oferecer o reenvio em vez de tratar como
- * sessão inválida.
- */
-function isEmailConfirmationError(error: unknown): boolean {
-  if (getApiStatus(error) !== 403) return false;
-  if (getApiErrorCode(error) === 'EMAIL_NOT_CONFIRMED') return true;
-  const message = getApiErrorMessage(error, '').toLowerCase();
-  // "confirmar seu e-mail", "confirme o e-mail", "email not confirmed"...
-  return message.includes('confirm');
-}
 
 export const PostModal = ({
   toggle,
@@ -182,27 +160,6 @@ export const PostModal = ({
     }
   }
 
-  /**
-   * Id do post criado: corpo numérico da resposta ou, em APIs antigas,
-   * o header Location. Nunca 0/NaN (isso chamava upload-image/0 e o
-   * back respondia "Nenhuma postagem encontrada").
-   */
-  function createdPostId(response: {
-    data?: unknown;
-    headers?: Record<string, unknown>;
-  }): number | null {
-    const fromBody = Number(response.data);
-    if (Number.isInteger(fromBody) && fromBody > 0) return fromBody;
-    const location = response.headers?.location;
-    if (typeof location === 'string') {
-      const fromLocation = Number(location.split('/').filter(Boolean).pop());
-      if (Number.isInteger(fromLocation) && fromLocation > 0) {
-        return fromLocation;
-      }
-    }
-    return null;
-  }
-
   async function submitImage(id: number, updating: boolean) {
     if (!image) {
       return;
@@ -296,39 +253,13 @@ export const PostModal = ({
         aria-modal="true"
         aria-label={isUpdate ? 'Editar publicação' : 'Criar publicação'}
       >
-        <Styled.Header>
-          <TextComponent>
-            {isUpdate ? 'Editar publicação' : 'Criar publicação'}
-          </TextComponent>
-          <Styled.HeaderBtn type="button" aria-label="Fechar" onClick={toggle}>
-            <Styled.CloseIcon />
-          </Styled.HeaderBtn>
-        </Styled.Header>
-
-        <Styled.TopDiv>
-          <Styled.UserDiv>
-            <Styled.AuthorImage src={resolveAvatarUrl(user)} alt="" />
-            <span>
-              <strong>{user?.fullName}</strong>
-              <small>@{user?.username}</small>
-            </span>
-          </Styled.UserDiv>
-
-          <Styled.PostTopDiv>
-            <Styled.FormLabel htmlFor="post-title">
-              Título (opcional)
-            </Styled.FormLabel>
-            <Styled.Inputs
-              id="post-title"
-              type="text"
-              name="title"
-              value={post.title}
-              placeholder="Título"
-              maxLength={50}
-              onChange={onChange}
-            />
-          </Styled.PostTopDiv>
-        </Styled.TopDiv>
+        <EditorHeader
+          isUpdate={isUpdate}
+          user={user}
+          title={post.title}
+          onToggle={toggle}
+          onChange={onChange}
+        />
 
         <Styled.PostForm
           onSubmit={handleSubmit}
@@ -354,74 +285,30 @@ export const PostModal = ({
               }}
             />
           </Suspense>
-          {errors && (
-            <Styled.ErrorBox>
-              <Styled.ErrorMessage role="alert">{errors}</Styled.ErrorMessage>
-              {emailConfirmationPending && (
-                <Styled.ResendButton
-                  type="button"
-                  disabled={resendState !== 'idle'}
-                  onClick={() => void handleResendConfirmation()}
-                >
-                  {resendState === 'sending'
-                    ? 'Reenviando...'
-                    : resendState === 'sent'
-                      ? 'E-mail de confirmação reenviado'
-                      : 'Reenviar e-mail de confirmação'}
-                </Styled.ResendButton>
-              )}
-            </Styled.ErrorBox>
-          )}
+          <ErrorNotice
+            errors={errors}
+            emailConfirmationPending={emailConfirmationPending}
+            resendState={resendState}
+            onResend={() => void handleResendConfirmation()}
+          />
 
-          {imagePreview && (
-            <Styled.ImagePreviewDiv>
-              <Styled.RemoveImageButton
-                type="button"
-                aria-label="Remover imagem anexada"
-                title="Remover imagem"
-                onClick={() => {
-                  setRemoveImage(true);
-                  setImagePreview(null);
-                  setImage(null);
-                  setFileName(null);
-                }}
-              >
-                <Styled.ImageTrash aria-hidden="true" />
-              </Styled.RemoveImageButton>
-              <Styled.ImagePreview src={imagePreview} alt="" />
-              {fileName && (
-                <TextComponent>{`${fileName.substring(0, 36)}...`}</TextComponent>
-              )}
-            </Styled.ImagePreviewDiv>
-          )}
+          <ImagePreview
+            imagePreview={imagePreview}
+            fileName={fileName}
+            onRemove={() => {
+              setRemoveImage(true);
+              setImagePreview(null);
+              setImage(null);
+              setFileName(null);
+            }}
+          />
 
-          <Styled.Footer>
-            <Styled.AddImageBtn type="button">
-              <Styled.AddImage aria-hidden="true" />
-              Foto
-              <Styled.AddImageInput
-                type="file"
-                accept="image/jpeg, image/png, image/webp"
-                title="Clique para adicionar"
-                aria-label="Adicionar imagem"
-                onChange={imageHandler}
-                onClick={(event) => {
-                  event.currentTarget.value = '';
-                }}
-              />
-            </Styled.AddImageBtn>
-
-            {isLoading ? (
-              <Styled.LoadingDiv aria-live="polite">
-                <Styled.Loading />
-                <Styled.LoadingText>{loadingText}</Styled.LoadingText>
-              </Styled.LoadingDiv>
-            ) : (
-              <Styled.InputButton type="submit">
-                {isUpdate ? 'Salvar' : 'Publicar'}
-              </Styled.InputButton>
-            )}
-          </Styled.Footer>
+          <EditorFooter
+            isLoading={isLoading}
+            loadingText={loadingText}
+            isUpdate={isUpdate}
+            onImageChange={imageHandler}
+          />
         </Styled.PostForm>
       </Styled.ContainerModal>
     </>,
