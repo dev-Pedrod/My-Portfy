@@ -101,6 +101,15 @@ public class DataRetentionService {
                             + " and pf_logo_image_url is not null",
                     String.class, id));
             images.addAll(jdbc.queryForList(
+                    "select imageurl from _post where user_id = ?"
+                            + " and imageurl is not null",
+                    String.class, id));
+            images.addAll(jdbc.queryForList(
+                    "select image_url from post_comments"
+                            + " where author_id = ?"
+                            + " and image_url is not null",
+                    String.class, id));
+            images.addAll(jdbc.queryForList(
                     "select i.image_url from _portfolio_section_items i"
                             + " join _portfolio_section s"
                             + " on s.id = i.section_id"
@@ -121,6 +130,44 @@ public class DataRetentionService {
                     + " where _template_id in (select id from _template"
                     + " where owner_id = ?)", id);
             jdbc.update("delete from _template where owner_id = ?", id);
+            jdbc.update("delete from _portfolio_preset"
+                    + " where owner_id = ?", id);
+            // Posts ficam com autoria anonimizada, sem imagem;
+            // comentários viram lápide sem conteúdo, fio íntegro.
+            jdbc.update("update _post set imageurl = null"
+                    + " where user_id = ?", id);
+            jdbc.update("update post_comments set content = '',"
+                    + " image_url = null, edited_at = null,"
+                    + " deleted_at = coalesce(deleted_at, ?)"
+                    + " where author_id = ?",
+                    Timestamp.from(now), id);
+            // Reações do usuário saem e os contadores dos alvos
+            // de terceiros são recalculados da fonte.
+            List<Long> reactedPosts = jdbc.queryForList(
+                    "select post_id from post_reactions"
+                            + " where user_id = ?", Long.class, id);
+            List<Long> reactedComments = jdbc.queryForList(
+                    "select comment_id from comment_reactions"
+                            + " where user_id = ?", Long.class, id);
+            jdbc.update("delete from post_reactions"
+                    + " where user_id = ?", id);
+            jdbc.update("delete from comment_reactions"
+                    + " where user_id = ?", id);
+            for (Long postId : reactedPosts) {
+                jdbc.update("update _post set reaction_count ="
+                        + " (select count(*) from post_reactions"
+                        + " where post_id = ?) where id = ?",
+                        postId, postId);
+            }
+            for (Long commentId : reactedComments) {
+                jdbc.update("update post_comments"
+                        + " set reaction_count ="
+                        + " (select count(*) from comment_reactions"
+                        + " where comment_id = ?) where id = ?",
+                        commentId, commentId);
+            }
+            jdbc.update("delete from reporter_reputation"
+                    + " where user_id = ?", id);
             jdbc.update("delete from refresh_token where user_id = ?", id);
             jdbc.update("delete from _confirmation_token"
                     + " where _user_id = ?", id);
