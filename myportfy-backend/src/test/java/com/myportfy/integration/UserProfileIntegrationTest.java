@@ -79,9 +79,9 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
         for (int i = 1; i <= 6; i++) {
             createPost(ana, "Post extra " + i);
         }
-        // Recentes: 5 de 7, com hasMore.
+        // Recentes: só a publicação mais recente, com hasMore.
         mockMvc.perform(get("/users/perfilana/profile"))
-                .andExpect(jsonPath("$.recentPosts.length()").value(5))
+                .andExpect(jsonPath("$.recentPosts.length()").value(1))
                 .andExpect(jsonPath("$.hasMorePosts").value(true))
                 .andExpect(jsonPath("$.postCount").value(7));
 

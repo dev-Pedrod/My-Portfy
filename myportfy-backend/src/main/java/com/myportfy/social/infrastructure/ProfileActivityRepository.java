@@ -87,13 +87,13 @@ public class ProfileActivityRepository {
             if (row[11] != null) {
                 var author = new com.myportfy.account.api.response.UserResponse();
                 author.setId(((Number) row[0]).longValue());
-                author.setUsername((String) row[22]);
-                author.setFullName((String) row[23]);
-                author.setProfilePictureURL((String) row[24]);
-                if (row[25] != null) {
-                    author.setGender(com.myportfy.account.domain.Gender.valueOf((String) row[25]));
+                author.setUsername((String) row[21]);
+                author.setFullName((String) row[22]);
+                author.setProfilePictureURL((String) row[23]);
+                if (row[24] != null) {
+                    author.setGender(com.myportfy.account.domain.Gender.valueOf((String) row[24]));
                 }
-                String myReaction = (String) row[21];
+                String myReaction = (String) row[20];
                 comment = new com.myportfy.engagement.api.response.CommentResponse(
                         ((Number) row[11]).longValue(),
                         postId,
@@ -104,8 +104,8 @@ public class ProfileActivityRepository {
                         author,
                         toInstant(row[14]),
                         row[15] == null ? null : toInstant(row[15]),
-                        row[26] != null,
-                        row[20] == null ? 0 : ((Number) row[20]).longValue(),
+                        row[25] != null,
+                        row[19] == null ? 0 : ((Number) row[19]).longValue(),
                         row[18] == null ? 0 : ((Number) row[18]).intValue(),
                         myReaction != null,
                         myReaction,
