@@ -94,8 +94,9 @@ não mostre na tela.
 
 ## Code review obrigatório pós-feature
 
-Toda feature/correção passa pela skill
-`.agents/skills/code-review/SKILL.md` **antes** de commit/push:
+Toda feature/correção passa pelas skills
+`.agents/skills/code-review/SKILL.md` e
+`.agents/skills/clean-code/SKILL.md` **antes** de commit/push:
 revisar o diff inteiro, corrigir os achados, rodar testes/build dos
 dois lados afetados e reportar o resultado. Sem exceção para
 "mudança pequena".
@@ -104,8 +105,9 @@ dois lados afetados e reportar o resultado. Sem exceção para
 
 Em `.agents/skills/<nome>/SKILL.md`, uma por fluxo. Leia a skill da
 situação antes de improvisar — ninguém lê todas sempre, só as da
-linha que a mudança toca (`code-review` é a exceção: obrigatória
-pós-feature, antes de commit/push):
+linha que a mudança toca (`code-review` e `clean-code` são a
+exceção: obrigatórias em toda mudança de código, antes de
+commit/push):
 
 | Situação | Skill |
 |---|---|
@@ -116,6 +118,7 @@ pós-feature, antes de commit/push):
 | Coletar, exibir, compartilhar ou reter dado pessoal | `privacy-lgpd` |
 | Feature/mudança de UI ou jornada, bug de tela/fluxo | `visual-identity` + `playwright-e2e` |
 | Revisão adversarial somente leitura de diff/PR | `adversarial-review` |
+| Toda mudança de código (legibilidade/formatação) | `clean-code` (obrigatória, junto da `code-review`) |
 | Provedor externo novo, rodar testes, screenshots, deploy | `add-provider`, `run-tests`, `screenshots`, `deploy` |
 
 ## Performance de persistência (obrigatório)
