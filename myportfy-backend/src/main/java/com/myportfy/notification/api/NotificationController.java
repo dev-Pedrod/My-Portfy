@@ -1,6 +1,8 @@
 package com.myportfy.notification.api;
 
-import com.myportfy.engagement.api.InteractionDtos.*;
+import com.myportfy.engagement.api.response.CursorPage;
+import com.myportfy.engagement.api.response.NotificationResponse;
+import com.myportfy.engagement.api.response.UnreadCount;
 import com.myportfy.notification.application.NotificationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,7 +17,7 @@ public class NotificationController {
     }
 
     @GetMapping
-    public ResponseEntity<CursorPage<NotificationDto>> list(
+    public ResponseEntity<CursorPage<NotificationResponse>> list(
             @RequestParam(required = false) String cursor, @RequestParam(required = false) Integer limit) {
         return ResponseEntity.ok(service.list(cursor, limit));
     }

@@ -8,7 +8,7 @@ import com.myportfy.authentication.application.UserPrincipal;
 import com.myportfy.content.application.PublishPost;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
-import com.myportfy.engagement.api.InteractionDtos.CommentRequest;
+import com.myportfy.engagement.api.request.CommentRequest;
 import com.myportfy.engagement.application.PostCommentService;
 import com.myportfy.engagement.domain.PostComment;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;

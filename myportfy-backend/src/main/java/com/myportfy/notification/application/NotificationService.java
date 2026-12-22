@@ -1,7 +1,9 @@
 package com.myportfy.notification.application;
 
 import com.myportfy.authentication.application.CurrentUserProvider;
-import com.myportfy.engagement.api.InteractionDtos.*;
+import com.myportfy.engagement.api.response.CursorPage;
+import com.myportfy.engagement.api.response.NotificationResponse;
+import com.myportfy.engagement.api.response.UnreadCount;
 import com.myportfy.notification.domain.Notification;
 import com.myportfy.notification.domain.NotificationType;
 import com.myportfy.notification.infrastructure.NotificationQueryRepository;
@@ -43,7 +45,7 @@ public class NotificationService {
     }
     /** Lista em 1 query de projecao (ator e post em join). */
     @Transactional(readOnly = true)
-    public CursorPage<NotificationDto> list(String cursorRaw, Integer limit) {
+    public CursorPage<NotificationResponse> list(String cursorRaw, Integer limit) {
         Cursor cursor = Cursor.decodeDesc(cursorRaw);
         int size = Cursor.clampLimit(limit);
         var rows = queries.page(me(), cursor.createdAt(), cursor.id(), size + 1);
@@ -56,7 +58,7 @@ public class NotificationService {
                 : null;
         return new CursorPage<>(
                 rows.stream()
-                        .map(n -> new NotificationDto(
+                        .map(n -> new NotificationResponse(
                                 n.id(),
                                 NotificationType.valueOf(n.type()),
                                 n.actor(),

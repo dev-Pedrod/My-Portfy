@@ -11,17 +11,10 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.myportfy.account.application.ConfirmedUser;
-import com.myportfy.account.application.MentionResolver;
 import com.myportfy.account.domain.User;
-import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
-import com.myportfy.engagement.infrastructure.CommentReactionRepository;
-import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
-import com.myportfy.engagement.infrastructure.PostCommentRepository;
 import com.myportfy.media.application.ImageStorageService;
-import com.myportfy.platform.infrastructure.cache.DistributedCache;
-import com.myportfy.platform.infrastructure.config.ContentQuotaProperties;
 import com.myportfy.shared.domain.InteractionException;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -34,7 +27,6 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 
@@ -43,12 +35,12 @@ import org.springframework.mock.web.MockMultipartFile;
  * os bytes e sem tocar no storage (nada de órfão), e a imagem que sobe
  * vai sem EXIF.
  */
-class PostCommentServiceUploadTest {
+class CommentImageUploadTest {
 
     private PostRepository posts;
     private ConfirmedUser confirmedUser;
     private ImageStorageService storage;
-    private PostCommentService service;
+    private CommentImageUpload service;
 
     @BeforeEach
     void setUp() {
@@ -58,21 +50,7 @@ class PostCommentServiceUploadTest {
         me.setId(1L);
         when(confirmedUser.require()).thenReturn(me);
         storage = mock(ImageStorageService.class);
-        service = new PostCommentService(
-                posts,
-                mock(PostCommentRepository.class),
-                mock(CommentReactionRepository.class),
-                confirmedUser,
-                mock(CurrentUserProvider.class),
-                mock(ApplicationEventPublisher.class),
-                storage,
-                mock(com.myportfy.media.application.ImageCleanupService.class),
-                mock(DistributedCache.class),
-                mock(EngagementQueryRepository.class),
-                mock(MentionResolver.class),
-                mock(ContentQuotaProperties.class),
-                mock(com.myportfy.social.application.BlockMuteService.class),
-                mock(com.myportfy.social.application.UserActivityService.class));
+        service = new CommentImageUpload(posts, confirmedUser, storage);
     }
 
     @Test

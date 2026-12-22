@@ -1,6 +1,9 @@
-package com.myportfy.engagement.api;
+package com.myportfy.engagement.api.controller;
 
-import com.myportfy.engagement.api.InteractionDtos.*;
+import com.myportfy.engagement.api.request.ReactionRequest;
+import com.myportfy.engagement.api.response.CursorPage;
+import com.myportfy.engagement.api.response.ReactionResponse;
+import com.myportfy.engagement.api.response.ReactionUserResponse;
 import com.myportfy.engagement.application.PostReactionService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -27,7 +30,7 @@ public class PostReactionController {
     }
 
     @GetMapping
-    public ResponseEntity<CursorPage<ReactionUserDto>> list(
+    public ResponseEntity<CursorPage<ReactionUserResponse>> list(
             @PathVariable Long postId,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit) {

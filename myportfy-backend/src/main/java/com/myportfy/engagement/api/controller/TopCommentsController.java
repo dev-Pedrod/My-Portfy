@@ -1,7 +1,7 @@
-package com.myportfy.engagement.api;
+package com.myportfy.engagement.api.controller;
 
-import com.myportfy.engagement.api.InteractionDtos.CommentDto;
-import com.myportfy.engagement.application.PostCommentService;
+import com.myportfy.engagement.api.response.CommentResponse;
+import com.myportfy.engagement.application.CommentQueries;
 import java.util.List;
 import java.util.Map;
 import org.springframework.web.bind.annotation.*;
@@ -10,14 +10,14 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/posts/top-comments")
 public class TopCommentsController {
-    private final PostCommentService service;
+    private final CommentQueries service;
 
-    public TopCommentsController(PostCommentService s) {
+    public TopCommentsController(CommentQueries s) {
         service = s;
     }
 
     @GetMapping
-    public Map<Long, CommentDto> top(@RequestParam List<Long> ids) {
+    public Map<Long, CommentResponse> top(@RequestParam List<Long> ids) {
         return service.topComments(ids);
     }
 }
