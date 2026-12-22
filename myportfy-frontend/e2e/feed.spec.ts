@@ -207,6 +207,42 @@ test.describe('feed e publicações', () => {
   });
 });
 
+test.describe('scroll infinito do feed (#468)', () => {
+  test('rolar até o fim carrega a página seguinte sem clicar em Carregar mais', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('scroll');
+    // Página do feed tem 20 itens: o post mais antigo deste autor só
+    // aparece quando a página seguinte carrega sozinha pela sentinela.
+    const oldestTitle = `Rolagem 01 ${author.username}`;
+    const newestTitle = `Rolagem 21 ${author.username}`;
+    for (let i = 1; i <= 21; i += 1) {
+      await createPostViaApi(author, {
+        title: `Rolagem ${String(i).padStart(2, '0')} ${author.username}`,
+        content: 'Conteúdo da rolagem infinita.',
+      });
+    }
+    await page.goto('/feed?scope=general');
+    await expect(page.getByText(newestTitle)).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(page.getByText(oldestTitle)).toHaveCount(0);
+    // Rola até a sentinela quantas páginas forem precisas (testes em
+    // paralelo podem empurrar o post para além da segunda página).
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      if ((await page.getByText(oldestTitle).count()) > 0) break;
+      await page
+        .getByRole('button', { name: /carregar mais/i })
+        .scrollIntoViewIfNeeded()
+        .catch(() => undefined);
+      await page.waitForTimeout(800);
+    }
+    await expect(page.getByText(oldestTitle)).toBeVisible({
+      timeout: 20_000,
+    });
+  });
+});
+
 test.describe('divisão entre posts e comentário em destaque (#361)', () => {
   test('dois posts no feed são separados por faixa e o comentário em destaque aparece recuado', async ({
     page,

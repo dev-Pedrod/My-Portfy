@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -196,6 +196,48 @@ describe('FeedPage - filtros', () => {
     expect(
       (await screen.findAllByRole('button', { name: /^Seguir / })).length,
     ).toBeGreaterThan(0);
+  });
+
+  it('scroll infinito: a sentinela carrega a próxima página sozinha (#468)', async () => {
+    let onIntersect: IntersectionObserverCallback = () => undefined;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          onIntersect = callback;
+        }
+        observe() {}
+        disconnect() {}
+        unobserve() {}
+      },
+    );
+    vi.mocked(getAllPosts).mockImplementation((async (params: {
+      cursor?: string;
+    }) =>
+      params?.cursor
+        ? { content: [posts[2]], nextCursor: null }
+        : { content: [posts[0]], nextCursor: 'cursor-2' }) as never);
+
+    renderFeed();
+
+    expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
+    expect(screen.queryByText('Feedback do meu React')).not.toBeInTheDocument();
+    expect(vi.mocked(getAllPosts)).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      onIntersect(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      );
+    });
+
+    expect(
+      await screen.findByText('Feedback do meu React'),
+    ).toBeInTheDocument();
+    expect(vi.mocked(getAllPosts)).toHaveBeenCalledWith(
+      expect.objectContaining({ cursor: 'cursor-2' }),
+    );
+    vi.unstubAllGlobals();
   });
 
   it('403 ao carregar o feed nao desloga (#50)', async () => {
