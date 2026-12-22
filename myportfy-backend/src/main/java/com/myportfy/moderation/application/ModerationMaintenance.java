@@ -4,6 +4,7 @@ import com.myportfy.moderation.infrastructure.ModerationCaseQueries;
 import com.myportfy.moderation.infrastructure.ModerationMaintenanceQueries;
 import com.myportfy.moderation.infrastructure.ModerationScoreQueries;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
+import jakarta.persistence.Tuple;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,10 +39,10 @@ public class ModerationMaintenance {
     @Transactional
     public int runMaintenance(Instant now) {
         int restored = 0;
-        for (Object[] row : maintenanceQueries.expiredAutoHides(now.minusSeconds(24 * 3600))) {
-            long caseId = ((Number) row[0]).longValue();
-            String targetType = (String) row[1];
-            long targetId = ((Number) row[2]).longValue();
+        for (Tuple row : maintenanceQueries.expiredAutoHides(now.minusSeconds(24 * 3600))) {
+            long caseId = ((Number) row.get("case_id")).longValue();
+            String targetType = (String) row.get("target_type");
+            long targetId = ((Number) row.get("target_id")).longValue();
             scoreQueries.unhideTarget(targetType, targetId);
             maintenanceQueries.clearAutoHidden(caseId);
             scoreQueries.log(caseId, null, "AUTO_RESTORE_24H", null, null, now);

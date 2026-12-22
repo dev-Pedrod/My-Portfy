@@ -2,6 +2,7 @@ package com.myportfy.moderation.infrastructure;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Tuple;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -24,47 +25,51 @@ public class ModerationRepository {
 
     public Optional<Target> postTarget(long postId) {
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery("select user_id,"
-                        + " coalesce(title, '') || E'\\n'"
-                        + " || coalesce(content, '')"
-                        + " || case when imageurl is null then ''"
-                        + " else E'\\n' || imageurl end,"
-                        + " reaction_count + comment_count"
-                        // Oculto = inexistente para denúncia
-                        // (404 igual ao id que não existe):
-                        // sem oráculo de existência/moderação.
-                        + " from _post where id = :id"
-                        + " and hidden_at is null")
+        List<Tuple> rows = em.createNativeQuery(
+                        "select user_id as author_id,"
+                                + " coalesce(title, '') || E'\\n'"
+                                + " || coalesce(content, '')"
+                                + " || case when imageurl is null then ''"
+                                + " else E'\\n' || imageurl end as snapshot,"
+                                + " reaction_count + comment_count as reach"
+                                // Oculto = inexistente para denúncia
+                                // (404 igual ao id que não existe):
+                                // sem oráculo de existência/moderação.
+                                + " from _post where id = :id"
+                                + " and hidden_at is null",
+                        Tuple.class)
                 .setParameter("id", postId)
                 .getResultList();
         return rows.isEmpty()
                 ? Optional.empty()
                 : Optional.of(new Target(
-                        ((Number) rows.get(0)[0]).longValue(),
-                        (String) rows.get(0)[1],
-                        ((Number) rows.get(0)[2]).longValue()));
+                        ((Number) rows.get(0).get("author_id")).longValue(),
+                        (String) rows.get(0).get("snapshot"),
+                        ((Number) rows.get(0).get("reach")).longValue()));
     }
 
     public Optional<Target> commentTarget(long commentId) {
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery("select c.author_id,"
-                        + " coalesce(c.content, '')"
-                        + " || case when c.image_url is null then ''"
-                        + " else E'\\n' || c.image_url end,"
-                        + " c.reaction_count"
-                        + " from post_comments c"
-                        + " join _post p on p.id = c.post_id"
-                        + " where c.id = :id and c.deleted_at is null"
-                        + " and c.hidden_at is null"
-                        + " and p.hidden_at is null")
+        List<Tuple> rows = em.createNativeQuery(
+                        "select c.author_id as author_id,"
+                                + " coalesce(c.content, '')"
+                                + " || case when c.image_url is null then ''"
+                                + " else E'\\n' || c.image_url end as snapshot,"
+                                + " c.reaction_count as reach"
+                                + " from post_comments c"
+                                + " join _post p on p.id = c.post_id"
+                                + " where c.id = :id and c.deleted_at is null"
+                                + " and c.hidden_at is null"
+                                + " and p.hidden_at is null",
+                        Tuple.class)
                 .setParameter("id", commentId)
                 .getResultList();
         return rows.isEmpty()
                 ? Optional.empty()
                 : Optional.of(new Target(
-                        ((Number) rows.get(0)[0]).longValue(),
-                        (String) rows.get(0)[1],
-                        ((Number) rows.get(0)[2]).longValue()));
+                        ((Number) rows.get(0).get("author_id")).longValue(),
+                        (String) rows.get(0).get("snapshot"),
+                        ((Number) rows.get(0).get("reach")).longValue()));
     }
 
     /** Caso aberto do alvo, se existir. */

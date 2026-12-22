@@ -2,6 +2,7 @@ package com.myportfy.moderation.infrastructure;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Tuple;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -21,13 +22,17 @@ public class ModerationMaintenanceQueries {
     }
 
     /** Casos auto-ocultados há mais de 24h sem revisão humana. */
-    public List<Object[]> expiredAutoHides(Instant cutoff) {
+    public List<Tuple> expiredAutoHides(Instant cutoff) {
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery("select id, target_type, target_id, target_author_id"
-                        + " from moderation_case"
-                        + " where auto_hidden_at is not null"
-                        + " and auto_hidden_at < :cutoff"
-                        + " and status in ('OPEN', 'UNDER_REVIEW')")
+        List<Tuple> rows = em.createNativeQuery(
+                        "select id as case_id,"
+                                + " target_type as target_type, target_id as target_id,"
+                                + " target_author_id as target_author_id"
+                                + " from moderation_case"
+                                + " where auto_hidden_at is not null"
+                                + " and auto_hidden_at < :cutoff"
+                                + " and status in ('OPEN', 'UNDER_REVIEW')",
+                        Tuple.class)
                 .setParameter("cutoff", cutoff)
                 .getResultList();
         return rows;
