@@ -179,43 +179,51 @@ export function useComments(postId: number, sort: CommentSort) {
   });
 
   const toggleReaction = useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       comment,
       type,
     }: {
       comment: PostComment;
       type: ReactionType;
-    }) => {
-      if (comment.myReactionType === type) {
-        await unreactToComment(postId, comment.id);
-      } else {
-        await reactToComment(postId, comment.id, type);
-      }
-    },
+    }) =>
+      comment.myReactionType === type
+        ? unreactToComment(postId, comment.id)
+        : reactToComment(postId, comment.id, type),
     onMutate: ({ comment, type }) => {
       const removing = comment.myReactionType === type;
+      const nextCount = Math.max(
+        0,
+        comment.reactionCount +
+          (removing ? -1 : comment.myReactionType ? 0 : 1),
+      );
       setData((data) => ({
         ...data,
         items: patchComment(data.items, comment.id, {
           reactedByMe: !removing,
           myReactionType: removing ? null : type,
-          reactionCount: Math.max(
-            0,
-            comment.reactionCount +
-              (removing ? -1 : comment.myReactionType ? 0 : 1),
-          ),
+          reactionCount: nextCount,
           reactionTypes: nextReactionTypes(
             comment.reactionTypes,
+            comment.myReactionType,
             removing ? null : type,
-            Math.max(
-              0,
-              comment.reactionCount +
-                (removing ? -1 : comment.myReactionType ? 0 : 1),
-            ),
+            nextCount,
           ),
         }),
       }));
       return { previous: comment };
+    },
+    onSuccess: (result, { comment }) => {
+      // O resumo da resposta é autoritativo: reflete a mutação já
+      // persistida, inclusive tipos de outras pessoas.
+      setData((data) => ({
+        ...data,
+        items: patchComment(data.items, comment.id, {
+          reactedByMe: result.reactedByMe,
+          myReactionType: result.reactedByMe ? result.type : null,
+          reactionCount: result.reactionCount,
+          reactionTypes: result.reactionTypes,
+        }),
+      }));
     },
     onError: (_error, _input, context) => {
       if (!context) return;

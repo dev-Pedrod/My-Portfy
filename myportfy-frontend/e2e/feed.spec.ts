@@ -256,3 +256,42 @@ test.describe('reação Engraçado (#372)', () => {
     expect((await registered).status()).toBe(200);
   });
 });
+
+test.describe('resumo de reações ao remover (#429)', () => {
+  test('remover a reação tira o emoji dela do contador empilhado', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('resumo');
+    const id = await createPostViaApi(author, {
+      title: `Post resumo ${author.username}`,
+      content: 'Conteúdo para resumir reações.',
+    });
+    await applySession(page, author);
+    const dialog = await openPost(page, id);
+    const summary = dialog.getByRole('img', { name: /reações:/i });
+
+    const react = dialog.getByRole('button', { name: /reagir à publicação/i });
+    await react.hover();
+    const clap = dialog.getByRole('button', { name: /aplaudir/i });
+    await expect(clap).toBeVisible();
+    const registered = page.waitForResponse(
+      (response) =>
+        response.url().includes(`/posts/${id}/reactions/me`) &&
+        response.request().method() === 'PUT',
+    );
+    await clap.click();
+    expect((await registered).status()).toBe(200);
+    await expect(summary).toHaveAttribute('aria-label', /aplaudir/i);
+
+    const removed = page.waitForResponse(
+      (response) =>
+        response.url().includes(`/posts/${id}/reactions/me`) &&
+        response.request().method() === 'DELETE',
+    );
+    await dialog.getByRole('button', { name: /remover reação/i }).click();
+    expect((await removed).status()).toBe(200);
+    // Sem nenhuma reação restante, o resumo some — o emoji removido
+    // não continua ao lado do contador.
+    await expect(summary).toHaveCount(0);
+  });
+});

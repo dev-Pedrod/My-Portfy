@@ -104,6 +104,7 @@ export function useToggleReaction(post: Post) {
       };
       const nextTypes = nextReactionTypes(
         previous.types,
+        previous.mine,
         next.myReactionType,
         next.reactionCount,
       );
@@ -142,23 +143,15 @@ export function useToggleReaction(post: Post) {
       setLike(result.reactedByMe);
       setMyReaction(result.reactedByMe ? result.type : null);
       setReactionCount(result.reactionCount);
-      setReactionTypes((types) =>
-        nextReactionTypes(
-          types,
-          result.reactedByMe ? result.type : null,
-          result.reactionCount,
-        ),
-      );
+      // O resumo da resposta é autoritativo: reflete a mutação já
+      // persistida, inclusive tipos de outras pessoas.
+      setReactionTypes(result.reactionTypes);
       if (post.id !== undefined) {
         patchFeedPost(queryClient, post.id, {
           reactedByMe: result.reactedByMe,
           myReactionType: result.reactedByMe ? result.type : null,
           reactionCount: result.reactionCount,
-          reactionTypes: nextReactionTypes(
-            reactionTypes,
-            result.reactedByMe ? result.type : null,
-            result.reactionCount,
-          ),
+          reactionTypes: result.reactionTypes,
         });
         void queryClient.invalidateQueries({
           queryKey: queryKeys.reactors(post.id),

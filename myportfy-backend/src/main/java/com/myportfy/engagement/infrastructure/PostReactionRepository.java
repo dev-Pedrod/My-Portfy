@@ -15,6 +15,9 @@ public interface PostReactionRepository extends JpaRepository<PostReaction, Long
 
     java.util.Optional<PostReaction> findByPostIdAndUserId(Long postId, Long userId);
 
+    @Query("select distinct r.type from PostReaction r where r.post.id=:postId")
+    List<ReactionType> findTypesByPostId(@Param("postId") Long postId);
+
     @Modifying(clearAutomatically = true)
     @Query("delete from PostReaction r where r.post.id=:postId and r.user.id=:userId and r.type=:type")
     int deleteReaction(@Param("postId") Long postId, @Param("userId") Long userId, @Param("type") ReactionType type);

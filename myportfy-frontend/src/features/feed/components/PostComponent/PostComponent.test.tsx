@@ -83,6 +83,7 @@ describe('Post reactions', () => {
       reactionCount: 1,
       reactedByMe: true,
       type: 'LIKE',
+      reactionTypes: ['LIKE'],
     });
     vi.mocked(getPostReactions).mockResolvedValue({
       items: [

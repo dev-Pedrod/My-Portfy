@@ -2,6 +2,7 @@ import axios from 'axios';
 
 import { api, UPLOAD_TIMEOUT_MS } from '../../../shared/api/client';
 import type {
+  CommentReactionResponse,
   CursorPage,
   PostComment,
   ReactionResponse,
@@ -112,24 +113,19 @@ export async function reactToComment(
   type: ReactionType = 'LIKE',
 ) {
   return withTransientRetry(async () => {
-    const response = await api.put<{
-      commentId: number;
-      reactionCount: number;
-      reactedByMe: boolean;
-      type: ReactionType;
-    }>(`/posts/${postId}/comments/${commentId}/reactions/me`, { type });
+    const response = await api.put<CommentReactionResponse>(
+      `/posts/${postId}/comments/${commentId}/reactions/me`,
+      { type },
+    );
     return response.data;
   });
 }
 
 export async function unreactToComment(postId: number, commentId: number) {
   return withTransientRetry(async () => {
-    const response = await api.delete<{
-      commentId: number;
-      reactionCount: number;
-      reactedByMe: boolean;
-      type: ReactionType;
-    }>(`/posts/${postId}/comments/${commentId}/reactions/me`);
+    const response = await api.delete<CommentReactionResponse>(
+      `/posts/${postId}/comments/${commentId}/reactions/me`,
+    );
     return response.data;
   });
 }

@@ -24,6 +24,17 @@ export type ReactionResponse = {
   reactionCount: number;
   reactedByMe: boolean;
   type: ReactionType;
+  /** Tipos presentes após a mutação, na ordem da bandeja (autoritativo). */
+  reactionTypes: ReactionType[];
+};
+
+export type CommentReactionResponse = {
+  commentId: number;
+  reactionCount: number;
+  reactedByMe: boolean;
+  type: ReactionType;
+  /** Tipos presentes após a mutação, na ordem da bandeja (autoritativo). */
+  reactionTypes: ReactionType[];
 };
 
 export type PostComment = {
@@ -49,17 +60,21 @@ export type PostComment = {
 };
 
 /**
- * Tipos presentes após reagir/remover (otimista): garante o meu tipo
- * na lista e limpa quando o contador zera. Se eu era o único do meu
- * tipo antigo, o ícone dele some no próximo refetch.
+ * Tipos presentes após reagir/remover (otimista): tira o meu tipo
+ * antigo (removido ou trocado), garante o novo e limpa quando o
+ * contador zera. É só a estimativa otimista: quem decide é o
+ * `reactionTypes` da resposta do servidor, que corrige o caso de
+ * outra pessoa ter o mesmo tipo que eu tirei.
  */
 export function nextReactionTypes(
   current: ReactionType[] | undefined,
+  previousMine: ReactionType | null,
   mine: ReactionType | null,
   count: number,
 ): ReactionType[] {
   if (count <= 0) return [];
   const present = new Set(current ?? []);
+  if (previousMine && previousMine !== mine) present.delete(previousMine);
   if (mine) present.add(mine);
   return REACTION_OPTIONS.map((option) => option.type).filter((type) =>
     present.has(type),
