@@ -85,4 +85,37 @@ class DataRetentionIntegrationTest extends IntegrationTestSupport {
         // Idempotente: segunda rodada não anonimiza de novo.
         assertThat(retention.purge(now).anonymizedUsers()).isZero();
     }
+
+    @Test
+    void duasExclusoesSeguidasNaoColidemNoUsernameAnonimizado()
+            throws Exception {
+        registerUser("purgeone", "purgeone@example.com");
+        confirmAccount("purgeone");
+        registerUser("purgetwo", "purgetwo@example.com");
+        confirmAccount("purgetwo");
+        long oneId = userId("purgeone");
+        long twoId = userId("purgetwo");
+        Instant now = Instant.now();
+        nativeUpdate("update _user set disabled_at = ?1"
+                        + " where id in (?2, ?3)",
+                java.sql.Timestamp.from(now.minus(31, ChronoUnit.DAYS)),
+                oneId, twoId);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(retention.purge(now).anonymizedUsers()).isEqualTo(2);
+        entityManager.clear();
+        // Username anonimizado é único por conta (deleted-<id>):
+        // a segunda exclusão não colide com a primeira.
+        assertThat(count("select count(*) from _user"
+                + " where username in (?1, ?2)",
+                "deleted-" + oneId, "deleted-" + twoId)).isEqualTo(2);
+        assertThat(count("select count(*) from _user where id in (?1, ?2)"
+                        + " and (full_name <> 'Usuário excluído'"
+                        + " or birth_date is not null or gender is not null"
+                        + " or profile_pictureurl is not null)",
+                oneId, twoId)).isZero();
+        // Reexecução após o purge não quebra nem reanonimiza.
+        assertThat(retention.purge(now).anonymizedUsers()).isZero();
+    }
 }
