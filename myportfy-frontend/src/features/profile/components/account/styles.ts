@@ -257,7 +257,6 @@ export const Avatar = styled.img`
     height: 8rem;
     border-radius: 50%;
     object-fit: cover;
-    border: 0.3rem solid ${theme.colors.mint};
     background: ${theme.colors.mintSoft};
   `}
 `;

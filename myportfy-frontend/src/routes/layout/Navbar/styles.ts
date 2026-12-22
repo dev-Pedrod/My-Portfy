@@ -230,7 +230,6 @@ export const ProfileButton = styled.button`
       height: 3.8rem;
       border-radius: 50%;
       object-fit: cover;
-      border: 0.2rem solid ${theme.colors.mintStrong};
     }
 
     span {
