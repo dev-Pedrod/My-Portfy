@@ -13,7 +13,7 @@ import com.myportfy.content.application.ManagePostImage;
 import com.myportfy.content.application.PostService;
 import com.myportfy.content.application.PublishPost;
 import com.myportfy.content.domain.Post;
-import com.myportfy.media.application.ImageUtils;
+import com.myportfy.media.application.ImageConversion;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -109,7 +109,7 @@ public class PostController {
             @RequestParam(name = "file") MultipartFile image, @PathVariable Long postId) {
         String fileName = "POST-" + UUID.randomUUID();
         URI uri = postImage.uploadImage(
-                ImageUtils.getJpgImageFromFile(image), postService.findById(postId), fileName, currentUser.id());
+                ImageConversion.getJpgImageFromFile(image), postService.findById(postId), fileName, currentUser.id());
         return ResponseEntity.created(uri).build();
     }
 

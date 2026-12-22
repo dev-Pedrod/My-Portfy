@@ -7,8 +7,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
-import java.util.regex.Pattern;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -52,134 +50,14 @@ import org.w3c.dom.NodeList;
  */
 public final class SvgSanitizer {
 
+    private static final java.util.regex.Pattern CSS_URL = java.util.regex.Pattern.compile(
+            "url\\(\\s*['\"]?([^'\")]+)['\"]?\\s*\\)", java.util.regex.Pattern.CASE_INSENSITIVE);
+
     /** Teto do SVG: logo vetorial legítima é pequena; acima disso é abuso. */
     public static final long MAX_SVG_SIZE_BYTES = 512L * 1024;
 
     /** Teto de <use>: acima disso é amplificação, não logo. */
     static final int MAX_USE_ELEMENTS = 32;
-
-    private static final Set<String> ALLOWED_ELEMENTS = Set.of(
-            "svg",
-            "g",
-            "defs",
-            "title",
-            "desc",
-            "path",
-            "rect",
-            "circle",
-            "ellipse",
-            "line",
-            "polyline",
-            "polygon",
-            "text",
-            "tspan",
-            "textpath",
-            "lineargradient",
-            "radialgradient",
-            "stop",
-            "clippath",
-            "mask",
-            "pattern",
-            "use",
-            "image",
-            "symbol",
-            "marker");
-
-    /** Atributos gráficos/geométricos seguros (comparados em minúsculas). */
-    private static final Set<String> ALLOWED_ATTRIBUTES = Set.of(
-            "id",
-            "class",
-            "transform",
-            "opacity",
-            "color",
-            "visibility",
-            "display",
-            "overflow",
-            "x",
-            "y",
-            "x1",
-            "y1",
-            "x2",
-            "y2",
-            "cx",
-            "cy",
-            "r",
-            "rx",
-            "ry",
-            "width",
-            "height",
-            "viewbox",
-            "preserveaspectratio",
-            "xmlns",
-            "xmlns:xlink",
-            "version",
-            "d",
-            "points",
-            "pathlength",
-            "fill",
-            "fill-opacity",
-            "fill-rule",
-            "stroke",
-            "stroke-width",
-            "stroke-opacity",
-            "stroke-linecap",
-            "stroke-linejoin",
-            "stroke-miterlimit",
-            "stroke-dasharray",
-            "stroke-dashoffset",
-            "clip-path",
-            "clip-rule",
-            "mask",
-            "filter",
-            "flood-color",
-            "flood-opacity",
-            "stop-color",
-            "stop-opacity",
-            "offset",
-            "gradientunits",
-            "gradienttransform",
-            "spreadmethod",
-            "patternunits",
-            "patterntransform",
-            "patterncontentunits",
-            "maskunits",
-            "maskcontentunits",
-            "clippathunits",
-            "font-family",
-            "font-size",
-            "font-weight",
-            "font-style",
-            "letter-spacing",
-            "text-anchor",
-            "dominant-baseline",
-            "alignment-baseline",
-            "baseline-shift",
-            "textlength",
-            "lengthadjust",
-            "startoffset",
-            "side",
-            "method",
-            "spacing",
-            "marker-start",
-            "marker-mid",
-            "marker-end",
-            "markerwidth",
-            "markerheight",
-            "markerunits",
-            "refx",
-            "refy",
-            "orient",
-            "href",
-            "xlink:href",
-            "aria-label",
-            "role",
-            "focusable",
-            "tabindex");
-
-    private static final Pattern CSS_URL =
-            Pattern.compile("url\\(\\s*['\"]?([^'\")]+)['\"]?\\s*\\)", Pattern.CASE_INSENSITIVE);
-
-    private SvgSanitizer() {}
 
     /** Valida e devolve os bytes do SVG já sanitizado (UTF-8). */
     public static byte[] sanitize(byte[] bytes) {
@@ -234,7 +112,8 @@ public final class SvgSanitizer {
             Node child = children.item(i);
             if (child.getNodeType() == Node.ELEMENT_NODE) {
                 Element childElement = (Element) child;
-                if (!ALLOWED_ELEMENTS.contains(localName(childElement).toLowerCase(Locale.ROOT))) {
+                if (!SvgAllowlist.ALLOWED_ELEMENTS.contains(
+                        localName(childElement).toLowerCase(Locale.ROOT))) {
                     toRemove.add(child);
                 } else {
                     cleanElement(childElement, useCount);
@@ -254,8 +133,9 @@ public final class SvgSanitizer {
             Attr attr = (Attr) attributes.item(i);
             String name = attr.getName().toLowerCase(Locale.ROOT);
             String value = attr.getValue() == null ? "" : attr.getValue().trim();
-            boolean keep =
-                    ALLOWED_ATTRIBUTES.contains(name) && !name.startsWith("on") && isSafeAttributeValue(name, value);
+            boolean keep = SvgAllowlist.ALLOWED_ATTRIBUTES.contains(name)
+                    && !name.startsWith("on")
+                    && isSafeAttributeValue(name, value);
             if (!keep) {
                 toRemove.add(attr.getName());
             }

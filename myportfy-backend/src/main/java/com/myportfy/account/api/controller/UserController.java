@@ -15,7 +15,7 @@ import com.myportfy.account.application.SearchUsers;
 import com.myportfy.account.application.UserService;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
-import com.myportfy.media.application.ImageUtils;
+import com.myportfy.media.application.ImageConversion;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -147,7 +147,8 @@ public class UserController {
         User user = userService.findById(currentUser.id());
         String fileName = "USER-" + UUID.randomUUID();
         URI uri = profilePicture.upload(
-                ImageUtils.resize(ImageUtils.cropSquare(ImageUtils.getJpgImageFromFile(multipartFile)), 612),
+                ImageConversion.resize(
+                        ImageConversion.cropSquare(ImageConversion.getJpgImageFromFile(multipartFile)), 612),
                 fileName,
                 user);
         return ResponseEntity.created(uri).body(Map.of("profilePictureURL", uri.toString()));

@@ -5,8 +5,8 @@ import static org.springframework.transaction.annotation.Propagation.REQUIRED;
 import com.myportfy.account.domain.User;
 import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.media.application.ImageCleanupService;
+import com.myportfy.media.application.ImageConversion;
 import com.myportfy.media.application.ImageStorageService;
-import com.myportfy.media.application.ImageUtils;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import java.awt.image.BufferedImage;
 import java.net.URI;
@@ -41,7 +41,7 @@ public class ManageProfilePicture {
 
     @Transactional(propagation = REQUIRED)
     public URI upload(BufferedImage jpgImage, String fileName, User user) {
-        URI uri = imageStorageService.uploadFile(ImageUtils.getInputStream(jpgImage, "JPG"), fileName, "image");
+        URI uri = imageStorageService.uploadFile(ImageConversion.getInputStream(jpgImage, "JPG"), fileName, "image");
         String previous = user.getProfilePictureURL();
         user.setProfilePictureURL(uri.toString());
         log.info("Profile picture added to user: {}", user.getUsername());

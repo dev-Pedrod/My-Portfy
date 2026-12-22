@@ -6,8 +6,8 @@ import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.media.application.ImageCleanupService;
+import com.myportfy.media.application.ImageConversion;
 import com.myportfy.media.application.ImageStorageService;
-import com.myportfy.media.application.ImageUtils;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import com.myportfy.shared.domain.AuthorizationException;
 import java.awt.image.BufferedImage;
@@ -51,7 +51,7 @@ public class ManagePostImage {
             log.error("Authorization exception for user {} on delete post", userLoggedInId);
             throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
-        URI uri = imageStorageService.uploadFile(ImageUtils.getInputStream(image, "jpg"), fileName, "image");
+        URI uri = imageStorageService.uploadFile(ImageConversion.getInputStream(image, "jpg"), fileName, "image");
 
         String previous = post.getImageURL();
         post.setImageURL(uri.toString());

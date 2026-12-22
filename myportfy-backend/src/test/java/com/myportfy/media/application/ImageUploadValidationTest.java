@@ -12,17 +12,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 
-class ImageUtilsTest {
+class ImageUploadValidationTest {
 
     @Test
     void pngPequenoComDimensoesEnormesEhRejeitadoSemDecodificar() {
         MockMultipartFile bomb = new MockMultipartFile("file", "bomb.png", "image/png", pngHeader(100_000, 100_000));
 
-        assertThatThrownBy(() -> ImageUtils.validateImageUpload(bomb))
+        assertThatThrownBy(() -> ImageUploadValidation.validateImageUpload(bomb))
                 .isInstanceOf(FileException.class)
                 .extracting("status", "code")
                 .containsExactly(HttpStatus.UNPROCESSABLE_ENTITY, "IMAGE_TOO_MANY_PIXELS");
-        assertThatThrownBy(() -> ImageUtils.getJpgImageFromFile(bomb)).isInstanceOf(FileException.class);
+        assertThatThrownBy(() -> ImageConversion.getJpgImageFromFile(bomb)).isInstanceOf(FileException.class);
     }
 
     @Test
@@ -31,8 +31,10 @@ class ImageUtilsTest {
         MockMultipartFile webp =
                 new MockMultipartFile("file", "bomb.webp", "image/webp", webpVp8xHeader(20_000, 20_000));
 
-        assertThatThrownBy(() -> ImageUtils.validateImageUpload(jpeg)).isInstanceOf(FileException.class);
-        assertThatThrownBy(() -> ImageUtils.validateImageUpload(webp)).isInstanceOf(FileException.class);
+        assertThatThrownBy(() -> ImageUploadValidation.validateImageUpload(jpeg))
+                .isInstanceOf(FileException.class);
+        assertThatThrownBy(() -> ImageUploadValidation.validateImageUpload(webp))
+                .isInstanceOf(FileException.class);
     }
 
     @Test
@@ -42,8 +44,8 @@ class ImageUtilsTest {
         ImageIO.write(image, "png", out);
         MockMultipartFile file = new MockMultipartFile("file", "foto.png", "image/png", out.toByteArray());
 
-        assertThat(ImageUtils.validateImageUpload(file)).isEqualTo(out.toByteArray());
-        assertThat(ImageUtils.getJpgImageFromFile(file).getWidth()).isEqualTo(4);
+        assertThat(ImageUploadValidation.validateImageUpload(file)).isEqualTo(out.toByteArray());
+        assertThat(ImageConversion.getJpgImageFromFile(file).getWidth()).isEqualTo(4);
     }
 
     @Test
@@ -64,14 +66,14 @@ class ImageUtilsTest {
         dirty.write(jpeg.toByteArray(), 2, jpeg.size() - 2);
         MockMultipartFile file = new MockMultipartFile("file", "foto.jpg", "image/jpeg", dirty.toByteArray());
 
-        String validated =
-                new String(ImageUtils.validateImageUpload(file), java.nio.charset.StandardCharsets.ISO_8859_1);
-        String logo =
-                new String(ImageUtils.validateLogoUpload(file).bytes(), java.nio.charset.StandardCharsets.ISO_8859_1);
+        String validated = new String(
+                ImageUploadValidation.validateImageUpload(file), java.nio.charset.StandardCharsets.ISO_8859_1);
+        String logo = new String(
+                ImageUploadValidation.validateLogoUpload(file).bytes(), java.nio.charset.StandardCharsets.ISO_8859_1);
 
         assertThat(validated).doesNotContain("Exif").doesNotContain("GPSLatitude");
         assertThat(logo).doesNotContain("Exif").doesNotContain("GPSLatitude");
-        assertThat(ImageUtils.getJpgImageFromFile(file).getWidth()).isEqualTo(4);
+        assertThat(ImageConversion.getJpgImageFromFile(file).getWidth()).isEqualTo(4);
     }
 
     private static byte[] pngHeader(int width, int height) {

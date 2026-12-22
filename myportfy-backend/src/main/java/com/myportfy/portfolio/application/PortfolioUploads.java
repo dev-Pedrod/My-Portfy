@@ -3,7 +3,7 @@ package com.myportfy.portfolio.application;
 import com.myportfy.account.application.UserService;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.media.application.ImageStorageService;
-import com.myportfy.media.application.ImageUtils;
+import com.myportfy.media.application.ImageUploadValidation;
 import com.myportfy.shared.domain.AuthorizationException;
 import java.io.ByteArrayInputStream;
 import java.util.Locale;
@@ -43,7 +43,7 @@ public class PortfolioUploads {
      */
     public String uploadPhoto(MultipartFile file) {
         requireAuthenticated();
-        byte[] bytes = ImageUtils.validateImageUpload(file);
+        byte[] bytes = ImageUploadValidation.validateImageUpload(file);
         String contentType = file.getContentType().toLowerCase(Locale.ROOT);
         String extension =
                 switch (contentType) {
@@ -68,7 +68,7 @@ public class PortfolioUploads {
      */
     public String uploadLogo(MultipartFile file) {
         requireAuthenticated();
-        ImageUtils.LogoUpload logo = ImageUtils.validateLogoUpload(file);
+        ImageUploadValidation.LogoUpload logo = ImageUploadValidation.validateLogoUpload(file);
         return imageStorageService
                 .uploadFile(
                         new ByteArrayInputStream(logo.bytes()),

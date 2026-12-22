@@ -1,6 +1,6 @@
 package com.myportfy.media.infrastructure.storage;
 
-import com.myportfy.media.application.ImageUtils;
+import com.myportfy.media.application.ImageUploadValidation;
 import com.myportfy.shared.domain.FileException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -24,7 +24,7 @@ final class ImageBytes {
         if (bytes.length == 0) {
             throw new FileException("Nenhum arquivo de imagem foi enviado.");
         }
-        if (bytes.length > ImageUtils.MAX_IMAGE_SIZE_BYTES) {
+        if (bytes.length > ImageUploadValidation.MAX_IMAGE_SIZE_BYTES) {
             throw new FileException("A imagem deve ter no máximo 5MB.");
         }
         return bytes;
