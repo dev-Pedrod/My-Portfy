@@ -2,14 +2,13 @@ package com.myportfy.identity.infrastructure;
 
 import com.myportfy.identity.domain.RefreshToken;
 import jakarta.persistence.LockModeType;
+import java.time.LocalDateTime;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-
-import java.time.LocalDateTime;
-import java.util.Optional;
 
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
 
@@ -33,7 +32,8 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
      * para a deteccao de reuso continuar enxergando a replay.
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("""
+    @Query(
+            """
             delete from RefreshToken t
             where t.expiresAt < :cutoff
                or (t.replacedAt is not null and t.replacedAt < :cutoff)

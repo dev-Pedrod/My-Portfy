@@ -1,24 +1,19 @@
 package com.myportfy.identity.application;
 
-import com.myportfy.identity.domain.ConfirmationToken;
-import com.myportfy.identity.domain.TokenPurpose;
+import static java.time.LocalDateTime.now;
+
 import com.myportfy.identity.api.CurrentUserProvider;
 import com.myportfy.identity.api.PasswordDto;
-import com.myportfy.shared.api.DtoDomain;
+import com.myportfy.identity.domain.ConfirmationToken;
+import com.myportfy.identity.domain.TokenPurpose;
 import com.myportfy.identity.infrastructure.ConfirmationTokenRepository;
-import com.myportfy.identity.application.UserService;
 import com.myportfy.shared.domain.ConfirmationTokenException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.Objects;
 import java.util.Optional;
-
-import static java.time.LocalDateTime.now;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Slf4j
@@ -30,15 +25,14 @@ public class ConfirmationTokenService {
     private final UserService userService;
     private final CurrentUserProvider currentUser;
 
-    public ConfirmationTokenService(ConfirmationTokenRepository confirmationTokenRepository, UserService userService,
-                                    CurrentUserProvider currentUser) {
+    public ConfirmationTokenService(
+            ConfirmationTokenRepository confirmationTokenRepository,
+            UserService userService,
+            CurrentUserProvider currentUser) {
         this.confirmationTokenRepository = confirmationTokenRepository;
         this.userService = userService;
         this.currentUser = currentUser;
     }
-
-
-
 
     @Transactional
     public boolean create(ConfirmationToken object) {
@@ -48,15 +42,12 @@ public class ConfirmationTokenService {
         return true;
     }
 
-
     @Transactional
     public ConfirmationToken update(ConfirmationToken object) {
         object.setUpdatedAt(now());
         log.info("Updated confirmation token id: {}", object.getId());
         return confirmationTokenRepository.saveAndFlush(object);
     }
-
-
 
     @Transactional(readOnly = true)
     public ConfirmationToken findByToken(String token) {
@@ -85,10 +76,8 @@ public class ConfirmationTokenService {
             // Titularidade: o token precisa ser do usuário autenticado.
             // Divergência recebe o mesmo erro genérico de token inválido,
             // sem consumir o token nem revelar de quem ele é.
-            if (cToken.getUser() == null
-                    || !Objects.equals(cToken.getUser().getId(), currentUser.id())) {
-                log.error("Confirmation token id: {} does not belong to the authenticated user",
-                        cToken.getId());
+            if (cToken.getUser() == null || !Objects.equals(cToken.getUser().getId(), currentUser.id())) {
+                log.error("Confirmation token id: {} does not belong to the authenticated user", cToken.getId());
                 throw new ConfirmationTokenException(TOKEN_EXCEPTION_MESSAGE);
             }
             // Captura antes de invalidar: a invalidação limpa o contexto
@@ -128,9 +117,7 @@ public class ConfirmationTokenService {
     }
 
     public boolean isValidToken(ConfirmationToken token, TokenPurpose purpose) {
-        if (token.getPurpose() != purpose
-                || token.getExpiresAt().isBefore(now())
-                || token.getConfirmedAt() != null) {
+        if (token.getPurpose() != purpose || token.getExpiresAt().isBefore(now()) || token.getConfirmedAt() != null) {
             log.error("Invalid confirmation token id: {}", token.getId());
             throw new ConfirmationTokenException(TOKEN_EXCEPTION_MESSAGE);
         }
@@ -139,8 +126,7 @@ public class ConfirmationTokenService {
 
     private void invalidatePending(ConfirmationToken used) {
         if (used.getUser() != null) {
-            confirmationTokenRepository.invalidatePendingForUser(
-                    used.getUser().getId(), used.getId(), now());
+            confirmationTokenRepository.invalidatePendingForUser(used.getUser().getId(), used.getId(), now());
         }
     }
 }

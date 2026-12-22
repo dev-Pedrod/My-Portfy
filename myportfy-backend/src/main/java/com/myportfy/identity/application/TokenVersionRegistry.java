@@ -1,9 +1,8 @@
 package com.myportfy.identity.application;
 
 import com.myportfy.identity.infrastructure.UserRepository;
-import org.springframework.stereotype.Component;
-
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.stereotype.Component;
 
 /**
  * Versao atual de token por usuario, para revogar access JWTs ja

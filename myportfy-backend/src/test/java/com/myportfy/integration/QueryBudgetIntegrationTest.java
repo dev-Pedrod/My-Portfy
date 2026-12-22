@@ -1,5 +1,10 @@
 package com.myportfy.integration;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.myportfy.content.domain.Category;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.CategoryRepository;
@@ -21,22 +26,16 @@ import com.myportfy.portfolio.domain.PortfolioSection;
 import com.myportfy.portfolio.domain.SectionType;
 import com.myportfy.portfolio.domain.Template;
 import com.myportfy.portfolio.infrastructure.TemplateRepository;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Orcamento de statements por endpoint quente (Hibernate Statistics,
@@ -47,13 +46,26 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class QueryBudgetIntegrationTest extends IntegrationTestSupport {
 
-    @Autowired private PostRepository postRepository;
-    @Autowired private CategoryRepository categoryRepository;
-    @Autowired private PostCommentRepository commentRepository;
-    @Autowired private PostReactionRepository reactionRepository;
-    @Autowired private CommentReactionRepository commentReactionRepository;
-    @Autowired private NotificationRepository notificationRepository;
-    @Autowired private TemplateRepository templateRepository;
+    @Autowired
+    private PostRepository postRepository;
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    @Autowired
+    private PostCommentRepository commentRepository;
+
+    @Autowired
+    private PostReactionRepository reactionRepository;
+
+    @Autowired
+    private CommentReactionRepository commentReactionRepository;
+
+    @Autowired
+    private NotificationRepository notificationRepository;
+
+    @Autowired
+    private TemplateRepository templateRepository;
 
     private LoginResult viewer;
     private User viewerUser;
@@ -103,8 +115,8 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
 
         // Raizes com respostas e minha reacao em comentario.
         for (int i = 0; i < 5; i++) {
-            PostComment root = comment(mainPost, authors.get(i), null,
-                    "Raiz " + i, Instant.now().plusSeconds(i * 60L));
+            PostComment root = comment(
+                    mainPost, authors.get(i), null, "Raiz " + i, Instant.now().plusSeconds(i * 60L));
             commentRepository.saveAndFlush(root);
             root.setPath(String.format("%012d", root.getId()));
             commentRepository.saveAndFlush(root);
@@ -112,15 +124,17 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
                 firstRoot = root;
             }
             for (int j = 0; j < 3; j++) {
-                PostComment reply = comment(mainPost, authors.get(j), root,
+                PostComment reply = comment(
+                        mainPost,
+                        authors.get(j),
+                        root,
                         "Resposta " + i + "-" + j,
                         Instant.now().plusSeconds(i * 60L + j + 1));
                 commentRepository.saveAndFlush(reply);
                 reply.setPath(root.getPath() + "." + String.format("%012d", reply.getId()));
                 commentRepository.saveAndFlush(reply);
             }
-            commentReactionRepository.saveAndFlush(
-                    new CommentReaction(root, viewerUser, ReactionType.IDEA));
+            commentReactionRepository.saveAndFlush(new CommentReaction(root, viewerUser, ReactionType.IDEA));
         }
 
         // Notificacoes nao lidas para o viewer.
@@ -140,29 +154,23 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
         template.setOwner(authors.get(authors.size() - 1));
         template.setDisplayName("Budget Author Dev");
         template.setHeadline("Headline budget");
-        PortfolioSection projects = new PortfolioSection(
-                SectionType.PROJECTS, "Projetos", null, true, 0);
+        PortfolioSection projects = new PortfolioSection(SectionType.PROJECTS, "Projetos", null, true, 0);
         projects.setTemplate(template);
-        projects.getItems().add(new PortfolioItem(
-                "Projeto budget", null, "Descricao", null, null, 0,
-                null, null, "CARD"));
-        PortfolioSection featured = new PortfolioSection(
-                SectionType.POSTS, "Publicacoes", null, true, 1);
+        projects.getItems()
+                .add(new PortfolioItem("Projeto budget", null, "Descricao", null, null, 0, null, null, "CARD"));
+        PortfolioSection featured = new PortfolioSection(SectionType.POSTS, "Publicacoes", null, true, 1);
         featured.setTemplate(template);
-        featured.getItems().add(new PortfolioItem(
-                null, null, null, null, null, 0, mainPost.getId(), null, null));
+        featured.getItems().add(new PortfolioItem(null, null, null, null, null, 0, mainPost.getId(), null, null));
         template.getSections().addAll(List.of(projects, featured));
         templateRepository.saveAndFlush(template);
 
         // Portfolio do viewer (editor): cria o padrao fora da medicao.
-        mockMvc.perform(get("/templates/me").cookie(viewer.cookie()))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/templates/me").cookie(viewer.cookie())).andExpect(status().isOk());
         entityManager.flush();
         entityManager.clear();
     }
 
-    private PostComment comment(Post post, User author, PostComment parent,
-                                String content, Instant createdAt) {
+    private PostComment comment(Post post, User author, PostComment parent, String content, Instant createdAt) {
         PostComment comment = new PostComment();
         comment.setPost(post);
         comment.setAuthor(author);
@@ -176,8 +184,10 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
 
     /** Executa a requisicao contando statements preparados pelo Hibernate. */
     private long statements(MockHttpServletRequestBuilder request) throws Exception {
-        Statistics statistics = entityManager.getEntityManagerFactory()
-                .unwrap(SessionFactory.class).getStatistics();
+        Statistics statistics = entityManager
+                .getEntityManagerFactory()
+                .unwrap(SessionFactory.class)
+                .getStatistics();
         statistics.setStatisticsEnabled(true);
         statistics.clear();
         try {
@@ -188,8 +198,7 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
         }
     }
 
-    private void budget(String endpoint, long max,
-                        MockHttpServletRequestBuilder request) throws Exception {
+    private void budget(String endpoint, long max, MockHttpServletRequestBuilder request) throws Exception {
         // Statistics e global da SessionFactory: tarefa assincrona de
         // outro teste (listener de e-mail, limpeza agendada) pode
         // preparar um statement durante a medicao e inflar a conta.
@@ -199,11 +208,8 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
         for (int attempt = 0; attempt < 3 && measured > max; attempt++) {
             measured = Math.min(measured, statements(request));
         }
-        System.out.println("QUERY_BUDGET " + endpoint + "=" + measured
-                + " (max " + max + ")");
-        assertThat(measured)
-                .as("%s estourou o orcamento de queries", endpoint)
-                .isLessThanOrEqualTo(max);
+        System.out.println("QUERY_BUDGET " + endpoint + "=" + measured + " (max " + max + ")");
+        assertThat(measured).as("%s estourou o orcamento de queries", endpoint).isLessThanOrEqualTo(max);
     }
 
     @Test
@@ -213,89 +219,91 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void feedLogadoUmaQuery() throws Exception {
-        budget("feed-logado", 1,
-                get("/posts").param("size", "20").cookie(viewer.cookie()));
+        budget("feed-logado", 1, get("/posts").param("size", "20").cookie(viewer.cookie()));
     }
 
     @Test
     void feedSeguindoUmaQuery() throws Exception {
-        budget("feed-seguindo", 1,
-                get("/posts").param("scope", "following").param("size", "20")
-                        .cookie(viewer.cookie()));
+        budget(
+                "feed-seguindo",
+                1,
+                get("/posts").param("scope", "following").param("size", "20").cookie(viewer.cookie()));
     }
 
     @Test
     void listaSeguidoresUmaQuery() throws Exception {
-        budget("seguidores", 1,
-                get("/users/budgetauthor9/followers").param("size", "20")
-                        .cookie(viewer.cookie()));
+        budget(
+                "seguidores",
+                1,
+                get("/users/budgetauthor9/followers").param("size", "20").cookie(viewer.cookie()));
     }
 
     @Test
     void listaSeguindoUmaQuery() throws Exception {
-        budget("seguindo", 1,
-                get("/users/budgetviewer/following").param("size", "20")
-                        .cookie(viewer.cookie()));
+        budget(
+                "seguindo",
+                1,
+                get("/users/budgetviewer/following").param("size", "20").cookie(viewer.cookie()));
     }
 
     @Test
     void listaSilenciadosUmaQuery() throws Exception {
-        budget("silenciados", 1,
-                get("/users/me/muted").param("size", "20")
-                        .cookie(viewer.cookie()));
+        budget("silenciados", 1, get("/users/me/muted").param("size", "20").cookie(viewer.cookie()));
     }
 
     @Test
     void listaBloqueadosUmaQuery() throws Exception {
-        budget("bloqueados", 1,
-                get("/users/me/blocked").param("size", "20")
-                        .cookie(viewer.cookie()));
+        budget("bloqueados", 1, get("/users/me/blocked").param("size", "20").cookie(viewer.cookie()));
     }
 
     @Test
     void comentariosDuasQueries() throws Exception {
-        budget("comentarios", 2,
+        budget(
+                "comentarios",
+                2,
                 get("/posts/" + mainPost.getId() + "/comments")
-                        .param("limit", "20").cookie(viewer.cookie()));
+                        .param("limit", "20")
+                        .cookie(viewer.cookie()));
     }
 
     @Test
     void respostasUmaQuery() throws Exception {
-        budget("respostas", 1,
-                get("/posts/" + mainPost.getId() + "/comments/"
-                        + firstRoot.getId() + "/replies")
-                        .param("limit", "20").cookie(viewer.cookie()));
+        budget(
+                "respostas",
+                1,
+                get("/posts/" + mainPost.getId() + "/comments/" + firstRoot.getId() + "/replies")
+                        .param("limit", "20")
+                        .cookie(viewer.cookie()));
     }
 
     @Test
     void quemReagiuUmaQuery() throws Exception {
-        budget("quem-reagiu", 1,
+        budget(
+                "quem-reagiu",
+                1,
                 get("/posts/" + mainPost.getId() + "/reactions")
-                        .param("limit", "20").cookie(viewer.cookie()));
+                        .param("limit", "20")
+                        .cookie(viewer.cookie()));
     }
 
     @Test
     void notificacoesListaUmaQuery() throws Exception {
-        budget("notificacoes", 1,
-                get("/notifications").param("limit", "20").cookie(viewer.cookie()));
+        budget("notificacoes", 1, get("/notifications").param("limit", "20").cookie(viewer.cookie()));
     }
 
     @Test
     void unreadCountNoMaximoUmaQuery() throws Exception {
-        budget("unread-count", 1,
-                get("/notifications/unread-count").cookie(viewer.cookie()));
+        budget("unread-count", 1, get("/notifications/unread-count").cookie(viewer.cookie()));
     }
 
     @Test
     void buscaGlobalNoMaximoQuatroQueries() throws Exception {
-        budget("busca", 4,
-                get("/search").param("q", "budget").cookie(viewer.cookie()));
+        budget("busca", 4, get("/search").param("q", "budget").cookie(viewer.cookie()));
     }
 
     @Test
     void portfolioPublicoDuasQueries() throws Exception {
-        budget("portfolio-publico", 2,
-                get("/templates/by-username/budgetauthor9"));
+        budget("portfolio-publico", 2, get("/templates/by-username/budgetauthor9"));
     }
 
     @Test
@@ -304,42 +312,41 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
         // biblioteca etapa 2 (blocos internos da secao).
         mockMvc.perform(get("/templates/by-username/budgetauthor9"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.sections[0].items[0].kind")
-                        .value("CARD"));
+                .andExpect(jsonPath("$.sections[0].items[0].kind").value("CARD"));
     }
 
     @Test
     void perfilPublicoDuasQueries() throws Exception {
-        budget("perfil-publico", 2,
-                get("/users/budgetauthor9/profile").cookie(viewer.cookie()));
+        budget("perfil-publico", 2, get("/users/budgetauthor9/profile").cookie(viewer.cookie()));
     }
 
     @Test
     void postsDoPerfilUmaQuery() throws Exception {
-        budget("perfil-posts", 1,
-                get("/users/budgetauthor9/posts").param("size", "20")
-                        .cookie(viewer.cookie()));
+        budget(
+                "perfil-posts",
+                1,
+                get("/users/budgetauthor9/posts").param("size", "20").cookie(viewer.cookie()));
     }
 
     @Test
     void interacoesDoPerfilUmaQuery() throws Exception {
-        budget("perfil-interacoes", 1,
-                get("/users/budgetauthor9/activity").param("size", "20")
-                        .cookie(viewer.cookie()));
+        budget(
+                "perfil-interacoes",
+                1,
+                get("/users/budgetauthor9/activity").param("size", "20").cookie(viewer.cookie()));
     }
 
     @Test
     void salvosUmaQuery() throws Exception {
-        budget("salvos", 1,
-                get("/posts/favorites").param("size", "20")
-                        .cookie(viewer.cookie()));
+        budget("salvos", 1, get("/posts/favorites").param("size", "20").cookie(viewer.cookie()));
     }
 
     @Test
     void feedRelevanciaUmaQuery() throws Exception {
-        budget("feed-relevancia", 1,
-                get("/posts").param("sort", "relevant").param("size", "20")
-                        .cookie(viewer.cookie()));
+        budget(
+                "feed-relevancia",
+                1,
+                get("/posts").param("sort", "relevant").param("size", "20").cookie(viewer.cookie()));
     }
 
     @Test

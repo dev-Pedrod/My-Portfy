@@ -1,12 +1,12 @@
 package com.myportfy.integration;
 
-import com.myportfy.identity.domain.User;
-import org.junit.jupiter.api.Test;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.myportfy.identity.domain.User;
+import org.junit.jupiter.api.Test;
 
 /**
  * Enumeração de contas: as rotas legadas de listagem geral e de busca
@@ -34,13 +34,13 @@ class UserEnumerationIntegrationTest extends IntegrationTestSupport {
 
         // O path /users continua existindo para o POST de cadastro,
         // então a listagem removida responde 405, não 404.
-        mockMvc.perform(get("/users").cookie(login.cookie()))
-                .andExpect(status().isMethodNotAllowed());
+        mockMvc.perform(get("/users").cookie(login.cookie())).andExpect(status().isMethodNotAllowed());
 
-        String body = mockMvc.perform(get("/users/by-email/alvo00@example.com")
-                        .cookie(login.cookie()))
+        String body = mockMvc.perform(get("/users/by-email/alvo00@example.com").cookie(login.cookie()))
                 .andExpect(status().isNotFound())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         // Nem a identidade do dono do e-mail vaza na resposta.
         assertThat(body).doesNotContain("Alvo Numero").doesNotContain("alvo00\"");
     }
@@ -50,8 +50,7 @@ class UserEnumerationIntegrationTest extends IntegrationTestSupport {
         seedUsers(25);
         LoginResult login = registerConfirmAndLogin("comum", "comum@example.com");
 
-        mockMvc.perform(get("/users/by-username/alvo")
-                        .param("size", "100").cookie(login.cookie()))
+        mockMvc.perform(get("/users/by-username/alvo").param("size", "100").cookie(login.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(20))
                 .andExpect(jsonPath("$.content[0].username").value("alvo00"))
@@ -60,7 +59,9 @@ class UserEnumerationIntegrationTest extends IntegrationTestSupport {
 
         // O restante só vem na página seguinte, também limitada.
         mockMvc.perform(get("/users/by-username/alvo")
-                        .param("page", "1").param("size", "100").cookie(login.cookie()))
+                        .param("page", "1")
+                        .param("size", "100")
+                        .cookie(login.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(5));
     }
@@ -70,8 +71,7 @@ class UserEnumerationIntegrationTest extends IntegrationTestSupport {
         seedUsers(25);
         LoginResult login = registerConfirmAndLogin("comum", "comum@example.com");
 
-        mockMvc.perform(get("/users/by-name/Alvo")
-                        .param("size", "100").cookie(login.cookie()))
+        mockMvc.perform(get("/users/by-name/Alvo").param("size", "100").cookie(login.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(20))
                 .andExpect(jsonPath("$.content[0].email").doesNotExist())

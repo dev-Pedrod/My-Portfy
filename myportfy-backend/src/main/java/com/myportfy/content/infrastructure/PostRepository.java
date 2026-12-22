@@ -1,16 +1,15 @@
 package com.myportfy.content.infrastructure;
 
 import com.myportfy.content.domain.Post;
+import jakarta.persistence.LockModeType;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-import org.springframework.data.jpa.repository.Modifying;
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-
-import java.util.List;
 
 @Repository
 public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificationExecutor<Post> {
@@ -24,9 +23,11 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
             + " OR lower(obj.title) LIKE :pattern ESCAPE '\\'"
             + " OR lower(obj.content) LIKE :pattern ESCAPE '\\')"
             + " ORDER BY obj.createdAt DESC NULLS LAST, obj.id DESC")
-    List<Post> findMine(@org.springframework.data.repository.query.Param("authorId") Long authorId,
-                        @org.springframework.data.repository.query.Param("pattern") String pattern,
-                        org.springframework.data.domain.Pageable pageable);
+    List<Post> findMine(
+            @org.springframework.data.repository.query.Param("authorId") Long authorId,
+            @org.springframework.data.repository.query.Param("pattern") String pattern,
+            org.springframework.data.domain.Pageable pageable);
+
     long countByAuthorIdAndCreatedAtAfter(Long authorId, java.time.LocalDateTime since);
 
     // Inicializa as categorias da página em 1 query. LEFT: post sem
@@ -35,10 +36,14 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     @Query("SELECT obj FROM _post obj LEFT JOIN FETCH obj.categories WHERE obj IN :posts")
     List<Post> findAllPosts(List<Post> posts);
 
-    @Modifying(clearAutomatically=true) @Query("update _post p set p.reactionCount = p.reactionCount + :delta where p.id = :id and p.reactionCount + :delta >= 0")
+    @Modifying(clearAutomatically = true)
+    @Query(
+            "update _post p set p.reactionCount = p.reactionCount + :delta where p.id = :id and p.reactionCount + :delta >= 0")
     int addReactionCount(@Param("id") Long id, @Param("delta") int delta);
 
-    @Modifying(clearAutomatically=true) @Query("update _post p set p.commentCount = p.commentCount + :delta where p.id = :id and p.commentCount + :delta >= 0")
+    @Modifying(clearAutomatically = true)
+    @Query(
+            "update _post p set p.commentCount = p.commentCount + :delta where p.id = :id and p.commentCount + :delta >= 0")
     int addCommentCount(@Param("id") Long id, @Param("delta") int delta);
 
     @Query("select p.reactionCount from _post p where p.id = :id")

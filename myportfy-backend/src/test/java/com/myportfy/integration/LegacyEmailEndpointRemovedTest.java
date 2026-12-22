@@ -1,10 +1,10 @@
 package com.myportfy.integration;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 
 class LegacyEmailEndpointRemovedTest extends IntegrationTestSupport {
 
@@ -15,10 +15,10 @@ class LegacyEmailEndpointRemovedTest extends IntegrationTestSupport {
         LoginResult login = login("maria");
 
         // Endpoint legado permitia HTML cru com o remetente oficial.
-        mockMvc.perform(post("/emails/send").cookie(login.cookie())
+        mockMvc.perform(post("/emails/send")
+                        .cookie(login.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"emailTo\":\"maria@example.com\","
-                                + "\"subject\":\"x\",\"content\":\"<b>x</b>\"}"))
+                        .content("{\"emailTo\":\"maria@example.com\"," + "\"subject\":\"x\",\"content\":\"<b>x</b>\"}"))
                 .andExpect(status().isNotFound());
     }
 }

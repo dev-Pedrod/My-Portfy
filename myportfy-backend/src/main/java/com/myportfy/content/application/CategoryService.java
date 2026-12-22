@@ -1,26 +1,24 @@
 package com.myportfy.content.application;
 
-import com.myportfy.content.api.CategoryMapper;
+import static java.time.LocalDateTime.now;
 
-import com.myportfy.content.domain.Category;
-import com.myportfy.content.api.CategoryDto;
-import com.myportfy.content.infrastructure.CategoryRepository;
 import com.myportfy.content.api.CachedCategoryPage;
-import com.myportfy.shared.infrastructure.cache.DistributedCache;
-import java.time.Duration;
-import org.springframework.data.domain.PageImpl;
+import com.myportfy.content.api.CategoryDto;
+import com.myportfy.content.api.CategoryMapper;
+import com.myportfy.content.domain.Category;
+import com.myportfy.content.infrastructure.CategoryRepository;
 import com.myportfy.shared.domain.DataIntegrityException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
+import com.myportfy.shared.infrastructure.cache.DistributedCache;
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Optional;
-
-import static java.time.LocalDateTime.now;
 
 @Service
 @Slf4j
@@ -40,13 +38,12 @@ public class CategoryService {
     @Transactional(readOnly = true)
     public Page<CategoryDto> findAll(Pageable pageable) {
         log.info("Returning all categories");
-        String key = "content:categories:" + pageable.getPageNumber() + ":" + pageable.getPageSize()
-                + ":" + pageable.getSort();
-        CachedCategoryPage cached = cache.getOrLoad(key, Duration.ofHours(1), CachedCategoryPage.class,
-                () -> {
-                    Page<CategoryDto> page = categoryRepository.findAll(pageable).map(CategoryMapper::toDto);
-                    return new CachedCategoryPage(page.getContent(), page.getTotalElements());
-                });
+        String key = "content:categories:" + pageable.getPageNumber() + ":" + pageable.getPageSize() + ":"
+                + pageable.getSort();
+        CachedCategoryPage cached = cache.getOrLoad(key, Duration.ofHours(1), CachedCategoryPage.class, () -> {
+            Page<CategoryDto> page = categoryRepository.findAll(pageable).map(CategoryMapper::toDto);
+            return new CachedCategoryPage(page.getContent(), page.getTotalElements());
+        });
         return new PageImpl<>(cached.content(), pageable, cached.totalElements());
     }
 
@@ -54,16 +51,16 @@ public class CategoryService {
         cache.evictByPrefix("content:categories:");
     }
 
-
-
     @Transactional(readOnly = true)
-    public CategoryDto findDtoById(Long id) { return CategoryMapper.toDto(findById(id)); }
+    public CategoryDto findDtoById(Long id) {
+        return CategoryMapper.toDto(findById(id));
+    }
 
     @Transactional(readOnly = true)
     public Category findById(Long id) {
         Optional<Category> object = categoryRepository.findById(id);
         log.info("Fetching category by id: {}", id);
-        return object.orElseThrow(()  -> {
+        return object.orElseThrow(() -> {
             log.error("Category with id: {} not found", id);
             return new ObjectNotFoundException(CATEGORY_NOT_FOUND_MESSAGE);
         });
@@ -79,7 +76,6 @@ public class CategoryService {
         return true;
     }
 
-
     @Transactional
     public Category update(Category object) {
         Category updateObject = findById(object.getId());
@@ -92,11 +88,10 @@ public class CategoryService {
         return saved;
     }
 
-
     @Transactional
     public void delete(Long id) {
         Category category = findById(id);
-        if(!category.getPosts().isEmpty()) {
+        if (!category.getPosts().isEmpty()) {
             log.error("Data integrity violation when trying to delete category by id: {}", id);
             throw new DataIntegrityException(DATA_INTEGRITY_MESSAGE);
         }
@@ -108,7 +103,7 @@ public class CategoryService {
     @Transactional(readOnly = true)
     public List<Category> findByName(String name) {
         List<Category> object = categoryRepository.findByNameStartsWithIgnoreCase(name);
-        if(object.isEmpty()) {
+        if (object.isEmpty()) {
             log.error("Not found category with name: {}", name);
             throw new ObjectNotFoundException(CATEGORY_NOT_FOUND_MESSAGE);
         }
@@ -132,8 +127,8 @@ public class CategoryService {
                 .map(com.myportfy.shared.mentions.TextTags::normalize)
                 .collect(java.util.stream.Collectors.toSet());
         return categoryRepository.findAll().stream()
-                .filter(category -> wanted.contains(
-                        com.myportfy.shared.mentions.TextTags.normalize(category.getName())))
+                .filter(category ->
+                        wanted.contains(com.myportfy.shared.mentions.TextTags.normalize(category.getName())))
                 .toList();
     }
 
@@ -141,13 +136,12 @@ public class CategoryService {
 
     @Transactional
     public Category findOrCreateBaseCategory() {
-        return categoryRepository.findFirstByNameIgnoreCase(BASE_CATEGORY_NAME)
-                .orElseGet(() -> {
-                    log.info("Base category not found, creating '{}'", BASE_CATEGORY_NAME);
-                    Category base = new Category(BASE_CATEGORY_NAME);
-                    base.setCreatedAt(now());
-                    return categoryRepository.saveAndFlush(base);
-                });
+        return categoryRepository.findFirstByNameIgnoreCase(BASE_CATEGORY_NAME).orElseGet(() -> {
+            log.info("Base category not found, creating '{}'", BASE_CATEGORY_NAME);
+            Category base = new Category(BASE_CATEGORY_NAME);
+            base.setCreatedAt(now());
+            return categoryRepository.saveAndFlush(base);
+        });
     }
 
     @Transactional()

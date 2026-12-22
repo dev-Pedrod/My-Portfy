@@ -5,13 +5,12 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
 import jakarta.persistence.Table;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-
 import java.io.Serializable;
 import java.time.Instant;
 import java.util.Objects;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /**
  * Post salvo por IDs, sem associação JPA: escrita e leitura são SQL
@@ -41,8 +40,7 @@ public class PostFavorite {
         private Long userId;
         private Long postId;
 
-        public Key() {
-        }
+        public Key() {}
 
         public Key(Long userId, Long postId) {
             this.userId = userId;
@@ -53,8 +51,7 @@ public class PostFavorite {
         public boolean equals(Object other) {
             if (this == other) return true;
             if (!(other instanceof Key key)) return false;
-            return Objects.equals(userId, key.userId)
-                    && Objects.equals(postId, key.postId);
+            return Objects.equals(userId, key.userId) && Objects.equals(postId, key.postId);
         }
 
         @Override

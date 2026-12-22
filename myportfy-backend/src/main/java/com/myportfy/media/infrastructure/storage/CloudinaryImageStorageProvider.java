@@ -1,18 +1,8 @@
 package com.myportfy.media.infrastructure.storage;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.myportfy.shared.domain.FileException;
-import lombok.extern.slf4j.Slf4j;
 import com.myportfy.media.infrastructure.CloudinaryProperties;
-import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
-import org.springframework.util.StringUtils;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientResponseException;
-
+import com.myportfy.shared.domain.FileException;
 import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -23,6 +13,15 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.TreeMap;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.util.StringUtils;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 /**
  * Provedor Cloudinary de imagens: upload (plano free) pela API HTTP assinada,
@@ -50,8 +49,8 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
     private final String apiKey;
     private final String apiSecret;
 
-    public CloudinaryImageStorageProvider(@Qualifier("uploadRestClient") RestClient restClient,
-                                          CloudinaryProperties cloudinary) {
+    public CloudinaryImageStorageProvider(
+            @Qualifier("uploadRestClient") RestClient restClient, CloudinaryProperties cloudinary) {
         this.restClient = restClient.mutate().baseUrl(cloudinary.baseUrl()).build();
         this.cloudName = cloudinary.cloudName();
         this.apiKey = cloudinary.apiKey();
@@ -71,9 +70,7 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
 
     @Override
     public boolean isConfigured() {
-        return StringUtils.hasText(cloudName)
-                && StringUtils.hasText(apiKey)
-                && StringUtils.hasText(apiSecret);
+        return StringUtils.hasText(cloudName) && StringUtils.hasText(apiKey) && StringUtils.hasText(apiSecret);
     }
 
     @Override
@@ -95,10 +92,8 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
 
         // As imagens chegam processadas em JPG; contentType pode vir
         // genérico ("image"), então só usa se for um mime de verdade.
-        String mime = contentType != null && contentType.startsWith("image/")
-                ? contentType : "image/jpeg";
-        String dataUri = "data:" + mime + ";base64,"
-                + Base64.getEncoder().encodeToString(bytes);
+        String mime = contentType != null && contentType.startsWith("image/") ? contentType : "image/jpeg";
+        String dataUri = "data:" + mime + ";base64," + Base64.getEncoder().encodeToString(bytes);
 
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("file", dataUri);
@@ -110,7 +105,8 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
 
         try {
             log.info("Upload started for file: {} (Cloudinary)", fileName);
-            UploadResponse response = restClient.post()
+            UploadResponse response = restClient
+                    .post()
                     .uri("/{cloud}/image/upload", cloudName)
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .body(form)
@@ -125,8 +121,11 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
             throw e;
         } catch (RestClientResponseException e) {
             // Sem segredos no log: só status e corpo de erro da API.
-            log.error("Cloudinary rejected upload of {}: status {} body {}",
-                    fileName, e.getStatusCode(), e.getResponseBodyAsString());
+            log.error(
+                    "Cloudinary rejected upload of {}: status {} body {}",
+                    fileName,
+                    e.getStatusCode(),
+                    e.getResponseBodyAsString());
             throw new FileException("Erro ao enviar arquivo para o Cloudinary.");
         } catch (Exception e) {
             log.error("Erro no upload para o Cloudinary: {}", fileName, e);
@@ -166,8 +165,7 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
             String publicId = extractPublicId(urlOrKey);
             // Só apaga asset da pasta do app: public_id fora dela
             // (outro produto/pasta da mesma conta) nunca é nosso.
-            if (!StringUtils.hasText(publicId)
-                    || !publicId.startsWith(FOLDER + "/")) {
+            if (!StringUtils.hasText(publicId) || !publicId.startsWith(FOLDER + "/")) {
                 log.warn("Não foi possível extrair public_id de: {}", urlOrKey);
                 return;
             }
@@ -181,7 +179,8 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
             form.add("api_key", apiKey);
             form.add("signature", signature(signedParams, apiSecret));
 
-            restClient.post()
+            restClient
+                    .post()
                     .uri("/{cloud}/image/destroy", cloudName)
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .body(form)
@@ -189,8 +188,7 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
                     .toBodilessEntity();
             log.info("Image deleted from Cloudinary: {}", publicId);
         } catch (Exception e) {
-            log.warn("Falha ao remover imagem do Cloudinary ({}): {}",
-                    urlOrKey, e.getMessage());
+            log.warn("Falha ao remover imagem do Cloudinary ({}): {}", urlOrKey, e.getMessage());
         }
     }
 
@@ -205,8 +203,8 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
         });
         toSign.append(apiSecret);
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-1")
-                    .digest(toSign.toString().getBytes(StandardCharsets.UTF_8));
+            byte[] digest =
+                    MessageDigest.getInstance("SHA-1").digest(toSign.toString().getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-1 indisponível", e);
@@ -221,9 +219,7 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
             return secureUrl;
         }
         int insertAt = index + marker.length();
-        return secureUrl.substring(0, insertAt)
-                + DELIVERY_TRANSFORMATION + "/"
-                + secureUrl.substring(insertAt);
+        return secureUrl.substring(0, insertAt) + DELIVERY_TRANSFORMATION + "/" + secureUrl.substring(insertAt);
     }
 
     /**
@@ -285,6 +281,5 @@ public class CloudinaryImageStorageProvider implements ImageStorageProvider {
         return dot > slash ? fileName.substring(0, dot) : fileName;
     }
 
-    private record UploadResponse(@JsonProperty("secure_url") String secureUrl) {
-    }
+    private record UploadResponse(@JsonProperty("secure_url") String secureUrl) {}
 }

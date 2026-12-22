@@ -1,5 +1,10 @@
 package com.myportfy.integration;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.domain.PostComment;
@@ -13,6 +18,10 @@ import com.myportfy.identity.domain.User;
 import com.myportfy.notification.domain.Notification;
 import com.myportfy.notification.domain.NotificationType;
 import com.myportfy.notification.infrastructure.NotificationRepository;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 import org.hibernate.Hibernate;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
@@ -23,16 +32,6 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
-
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Roles são LAZY: listagens com usuário (quem reagiu, notificações,
@@ -45,14 +44,19 @@ class LazyRolesIntegrationTest extends IntegrationTestSupport {
 
     @Autowired
     private PostRepository postRepository;
+
     @Autowired
     private PostReactionRepository reactionRepository;
+
     @Autowired
     private PostCommentRepository commentRepository;
+
     @Autowired
     private NotificationRepository notificationRepository;
+
     @Autowired
     private UserService userService;
+
     @Autowired
     private BCryptPasswordEncoder passwordEncoder;
 
@@ -113,24 +117,29 @@ class LazyRolesIntegrationTest extends IntegrationTestSupport {
     }
 
     private Statistics statistics() {
-        return entityManager.getEntityManagerFactory()
-                .unwrap(SessionFactory.class).getStatistics();
+        return entityManager
+                .getEntityManagerFactory()
+                .unwrap(SessionFactory.class)
+                .getStatistics();
     }
 
     @Test
     void listagensNaoBuscamRolesDosUsuariosListados() throws Exception {
         org.assertj.core.api.SoftAssertions softly = new org.assertj.core.api.SoftAssertions();
-        for (String[] listing : new String[][]{
-                {"quem-reagiu", "/posts/" + postId + "/reactions"},
-                {"notificacoes", "/notifications"},
-                {"comentarios", "/posts/" + postId + "/comments"}}) {
+        for (String[] listing : new String[][] {
+            {"quem-reagiu", "/posts/" + postId + "/reactions"},
+            {"notificacoes", "/notifications"},
+            {"comentarios", "/posts/" + postId + "/comments"}
+        }) {
             entityManager.clear();
             Statistics stats = statistics();
             stats.clear();
-            mockMvc.perform(get(listing[1]).cookie(author.cookie()))
-                    .andExpect(status().isOk());
-            System.out.printf("[lazy-roles] %s statements=%d queries=%d collectionFetches=%d%n",
-                    listing[0], stats.getPrepareStatementCount(), stats.getQueryExecutionCount(),
+            mockMvc.perform(get(listing[1]).cookie(author.cookie())).andExpect(status().isOk());
+            System.out.printf(
+                    "[lazy-roles] %s statements=%d queries=%d collectionFetches=%d%n",
+                    listing[0],
+                    stats.getPrepareStatementCount(),
+                    stats.getQueryExecutionCount(),
                     stats.getCollectionFetchCount());
             softly.assertThat(stats.getCollectionFetchCount())
                     .as("%s nao deve buscar roles dos usuarios listados", listing[0])
@@ -164,9 +173,7 @@ class LazyRolesIntegrationTest extends IntegrationTestSupport {
 
         // UserPrincipal nasce com as authorities (login e filtro JWT).
         UserDetails admin = userService.loadUserByUsername("admin98");
-        assertThat(admin.getAuthorities())
-                .extracting(Object::toString)
-                .contains("ROLE_USER", "ROLE_ADMIN");
+        assertThat(admin.getAuthorities()).extracting(Object::toString).contains("ROLE_USER", "ROLE_ADMIN");
         UserDetails byEmail = userService.loadUserByUsername("ADMIN98@EXAMPLE.COM");
         assertThat(byEmail.getUsername()).isEqualTo("admin98");
 
@@ -176,21 +183,23 @@ class LazyRolesIntegrationTest extends IntegrationTestSupport {
         userRepository.saveAndFlush(disabled);
         entityManager.flush();
         entityManager.clear();
-        org.assertj.core.api.Assertions.assertThatThrownBy(
-                        () -> userService.loadUserByUsername("desativado98"))
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> userService.loadUserByUsername("desativado98"))
                 .isInstanceOf(org.springframework.security.core.userdetails.UsernameNotFoundException.class);
 
         // @PreAuthorize hasRole('ADMIN'): admin cria categoria...
         LoginResult adminLogin = login("admin98");
-        mockMvc.perform(post("/categories").cookie(adminLogin.cookie())
+        mockMvc.perform(post("/categories")
+                        .cookie(adminLogin.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Categoria98\"}"))
                 .andExpect(status().isCreated());
         // ...usuário comum não cria.
-        mockMvc.perform(post("/categories").cookie(author.cookie())
+        mockMvc.perform(post("/categories")
+                        .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Categoria98Comum\"}"))
-                .andExpect(result -> assertThat(result.getResponse().getStatus()).isNotEqualTo(201));
+                .andExpect(
+                        result -> assertThat(result.getResponse().getStatus()).isNotEqualTo(201));
         // findByName sem resultado responde 404: a categoria nao foi criada.
         mockMvc.perform(get("/categories/by-name/Categoria98Comum").cookie(author.cookie()))
                 .andExpect(status().isNotFound());

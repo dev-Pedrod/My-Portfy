@@ -1,17 +1,4 @@
 package com.myportfy.media.infrastructure.storage;
-import com.myportfy.media.infrastructure.storage.CloudinaryImageStorageProvider;
-
-import com.myportfy.media.infrastructure.CloudinaryProperties;
-import com.myportfy.shared.domain.FileException;
-import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestClient;
-
-import java.io.ByteArrayInputStream;
-import java.net.URI;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -23,20 +10,35 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.myportfy.media.infrastructure.CloudinaryProperties;
+import com.myportfy.shared.domain.FileException;
+import java.io.ByteArrayInputStream;
+import java.net.URI;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+
 class CloudinaryImageStorageProviderTest {
 
     private CloudinaryImageStorageProvider service(RestClient.Builder builder) {
-        return new CloudinaryImageStorageProvider(builder.build(), new CloudinaryProperties("demo-cloud", "123456", "test-secret", "https://api.cloudinary.com/v1_1"));
+        return new CloudinaryImageStorageProvider(
+                builder.build(),
+                new CloudinaryProperties("demo-cloud", "123456", "test-secret", "https://api.cloudinary.com/v1_1"));
     }
 
     @Test
     void assinaturaSegueVetorConhecido() {
         // SHA-1 de "folder=myportfy&public_id=POST-123&timestamp=1700000000"
         // + "test-secret" (parâmetros ordenados alfabeticamente).
-        String signature = CloudinaryImageStorageProvider.signature(Map.of(
-                "timestamp", "1700000000",
-                "public_id", "POST-123",
-                "folder", "myportfy"), "test-secret");
+        String signature = CloudinaryImageStorageProvider.signature(
+                Map.of(
+                        "timestamp", "1700000000",
+                        "public_id", "POST-123",
+                        "folder", "myportfy"),
+                "test-secret");
 
         assertThat(signature).isEqualTo("fcb2938c0fb8b2970925c7a37c303aab4be66067");
     }
@@ -45,12 +47,18 @@ class CloudinaryImageStorageProviderTest {
     void isConfiguredExigeAsTresCredenciais() {
         RestClient.Builder builder = RestClient.builder();
         assertThat(service(builder).isConfigured()).isTrue();
-        assertThat(new CloudinaryImageStorageProvider(builder.build(), new CloudinaryProperties("", "k", "s", "https://x"))
-                .isConfigured()).isFalse();
-        assertThat(new CloudinaryImageStorageProvider(builder.build(), new CloudinaryProperties("c", "", "s", "https://x"))
-                .isConfigured()).isFalse();
-        assertThat(new CloudinaryImageStorageProvider(builder.build(), new CloudinaryProperties("c", "k", " ", "https://x"))
-                .isConfigured()).isFalse();
+        assertThat(new CloudinaryImageStorageProvider(
+                                builder.build(), new CloudinaryProperties("", "k", "s", "https://x"))
+                        .isConfigured())
+                .isFalse();
+        assertThat(new CloudinaryImageStorageProvider(
+                                builder.build(), new CloudinaryProperties("c", "", "s", "https://x"))
+                        .isConfigured())
+                .isFalse();
+        assertThat(new CloudinaryImageStorageProvider(
+                                builder.build(), new CloudinaryProperties("c", "k", " ", "https://x"))
+                        .isConfigured())
+                .isFalse();
     }
 
     @Test
@@ -68,22 +76,20 @@ class CloudinaryImageStorageProviderTest {
                         "{\"secure_url\":\"https://res.cloudinary.com/demo-cloud/image/upload/v1700000000/myportfy/POST-abc.jpg\"}",
                         MediaType.APPLICATION_JSON));
 
-        URI uri = service(builder).uploadFile(
-                new ByteArrayInputStream(new byte[]{1, 2, 3}), "POST-abc.jpg", "image");
+        URI uri = service(builder).uploadFile(new ByteArrayInputStream(new byte[] {1, 2, 3}), "POST-abc.jpg", "image");
 
-        assertThat(uri.toString()).isEqualTo(
-                "https://res.cloudinary.com/demo-cloud/image/upload/"
+        assertThat(uri.toString())
+                .isEqualTo("https://res.cloudinary.com/demo-cloud/image/upload/"
                         + "f_auto,q_auto,w_1600,c_limit/v1700000000/myportfy/POST-abc.jpg");
         server.verify();
     }
 
     @Test
     void uploadSemConfigRetornaErroClaro() {
-        CloudinaryImageStorageProvider service = new CloudinaryImageStorageProvider(RestClient.builder().build(),
-                new CloudinaryProperties("", "", "", "https://api.cloudinary.com/v1_1"));
+        CloudinaryImageStorageProvider service = new CloudinaryImageStorageProvider(
+                RestClient.builder().build(), new CloudinaryProperties("", "", "", "https://api.cloudinary.com/v1_1"));
 
-        assertThatThrownBy(() -> service.uploadFile(
-                new ByteArrayInputStream(new byte[]{1}), "POST-x", "image"))
+        assertThatThrownBy(() -> service.uploadFile(new ByteArrayInputStream(new byte[] {1}), "POST-x", "image"))
                 .isInstanceOf(FileException.class)
                 .extracting("code")
                 .isEqualTo(FileException.IMAGE_STORAGE_NOT_CONFIGURED);
@@ -93,19 +99,20 @@ class CloudinaryImageStorageProviderTest {
     void uploadAcimaDe5MbEhRejeitadoAntesDaRede() {
         byte[] big = new byte[5 * 1024 * 1024 + 1];
 
-        assertThatThrownBy(() -> service(RestClient.builder()).uploadFile(
-                new ByteArrayInputStream(big), "POST-x", "image/jpeg"))
+        assertThatThrownBy(() ->
+                        service(RestClient.builder()).uploadFile(new ByteArrayInputStream(big), "POST-x", "image/jpeg"))
                 .isInstanceOf(FileException.class)
                 .hasMessageContaining("5MB");
     }
 
     @Test
     void extractPublicIdPulaTransformacaoEVersao() {
-        assertThat(CloudinaryImageStorageProvider.extractPublicId(
-                "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_1600,c_limit/v123/myportfy/POST-x.jpg"))
+        assertThat(
+                        CloudinaryImageStorageProvider.extractPublicId(
+                                "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_1600,c_limit/v123/myportfy/POST-x.jpg"))
                 .isEqualTo("myportfy/POST-x");
         assertThat(CloudinaryImageStorageProvider.extractPublicId(
-                "https://res.cloudinary.com/demo/image/upload/v123/myportfy/USER-y.png"))
+                        "https://res.cloudinary.com/demo/image/upload/v123/myportfy/USER-y.png"))
                 .isEqualTo("myportfy/USER-y");
         assertThat(CloudinaryImageStorageProvider.extractPublicId("POST-legado"))
                 .isEqualTo("myportfy/POST-legado");
@@ -115,12 +122,13 @@ class CloudinaryImageStorageProviderTest {
     @Test
     void ownsExigeHostECloudExatos() {
         CloudinaryImageStorageProvider service = service(RestClient.builder());
+        assertThat(service.owns("https://res.cloudinary.com/demo-cloud/image/upload/v1/myportfy/POST-x.jpg"))
+                .isTrue();
         assertThat(service.owns(
-                "https://res.cloudinary.com/demo-cloud/image/upload/v1/myportfy/POST-x.jpg")).isTrue();
-        assertThat(service.owns(
-                "https://evil.example/res.cloudinary.com/demo-cloud/image/upload/v1/myportfy/POST-x.jpg")).isFalse();
-        assertThat(service.owns(
-                "https://res.cloudinary.com/outra-cloud/image/upload/v1/myportfy/POST-x.jpg")).isFalse();
+                        "https://evil.example/res.cloudinary.com/demo-cloud/image/upload/v1/myportfy/POST-x.jpg"))
+                .isFalse();
+        assertThat(service.owns("https://res.cloudinary.com/outra-cloud/image/upload/v1/myportfy/POST-x.jpg"))
+                .isFalse();
         assertThat(service.owns(null)).isFalse();
     }
 
@@ -130,8 +138,8 @@ class CloudinaryImageStorageProviderTest {
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
         // Nenhuma expectativa registrada: qualquer chamada falharia.
 
-        assertThatCode(() -> service(builder).deletePicture(
-                "https://res.cloudinary.com/demo-cloud/image/upload/v1/outra-pasta/POST-x.jpg"))
+        assertThatCode(() -> service(builder)
+                        .deletePicture("https://res.cloudinary.com/demo-cloud/image/upload/v1/outra-pasta/POST-x.jpg"))
                 .doesNotThrowAnyException();
         server.verify();
     }
@@ -144,8 +152,10 @@ class CloudinaryImageStorageProviderTest {
                 .andExpect(content().string(containsString("public_id=myportfy%2FPOST-x")))
                 .andRespond(withServerError());
 
-        assertThatCode(() -> service(builder).deletePicture(
-                "https://res.cloudinary.com/demo-cloud/image/upload/f_auto,q_auto,w_1600,c_limit/v1/myportfy/POST-x.jpg"))
+        assertThatCode(
+                        () -> service(builder)
+                                .deletePicture(
+                                        "https://res.cloudinary.com/demo-cloud/image/upload/f_auto,q_auto,w_1600,c_limit/v1/myportfy/POST-x.jpg"))
                 .doesNotThrowAnyException();
         server.verify();
     }

@@ -12,17 +12,16 @@ import com.myportfy.moderation.api.ModerationDtos.ReportRequest;
 import com.myportfy.moderation.infrastructure.ModerationRepository;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.shared.infrastructure.cache.DistributedCache;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Denúncia e moderação.
@@ -47,9 +46,8 @@ import java.util.Set;
 @Service
 public class ModerationService {
 
-    private static final Set<String> REASONS = Set.of(
-            "SPAM", "HARASSMENT", "HATE", "SEXUAL", "VIOLENCE",
-            "MISINFORMATION", "COPYRIGHT", "OTHER");
+    private static final Set<String> REASONS =
+            Set.of("SPAM", "HARASSMENT", "HATE", "SEXUAL", "VIOLENCE", "MISINFORMATION", "COPYRIGHT", "OTHER");
 
     private final ConfirmedUser confirmedUser;
     private final CurrentUserProvider currentUser;
@@ -58,12 +56,13 @@ public class ModerationService {
     private final ModerationNotifier notifier;
     private final DistributedCache cache;
 
-    public ModerationService(ConfirmedUser confirmedUser,
-                             CurrentUserProvider currentUser,
-                             ModerationRepository moderation,
-                             ModerationProperties properties,
-                             ModerationNotifier notifier,
-                             DistributedCache cache) {
+    public ModerationService(
+            ConfirmedUser confirmedUser,
+            CurrentUserProvider currentUser,
+            ModerationRepository moderation,
+            ModerationProperties properties,
+            ModerationNotifier notifier,
+            DistributedCache cache) {
         this.confirmedUser = confirmedUser;
         this.currentUser = currentUser;
         this.moderation = moderation;
@@ -80,36 +79,39 @@ public class ModerationService {
         String details = sanitize(request.details());
         long targetId = request.targetId();
         ModerationRepository.Target target = ("POST".equals(targetType)
-                ? moderation.postTarget(targetId)
-                : moderation.commentTarget(targetId))
-                .orElseThrow(() -> InteractionException.notFound(
-                        "TARGET_NOT_FOUND", "Conteúdo não encontrado."));
+                        ? moderation.postTarget(targetId)
+                        : moderation.commentTarget(targetId))
+                .orElseThrow(() -> InteractionException.notFound("TARGET_NOT_FOUND", "Conteúdo não encontrado."));
         if (target.authorId() == reporter.getId()) {
             throw InteractionException.unprocessable(
-                    "CANNOT_REPORT_OWN_CONTENT",
-                    "Você não pode denunciar o próprio conteúdo.");
+                    "CANNOT_REPORT_OWN_CONTENT", "Você não pode denunciar o próprio conteúdo.");
         }
         // Denúncia repetida é idempotente: mesma resposta da primeira,
         // sem revelar estado interno nem distinguir nova de repetida.
-        var existing = moderation.openReportId(
-                reporter.getId(), targetType, targetId);
+        var existing = moderation.openReportId(reporter.getId(), targetType, targetId);
         if (existing.isPresent()) {
             return new ReportReceipt(existing.get(), "OPEN");
         }
         Instant now = Instant.now();
-        long caseId = moderation.openCaseId(targetType, targetId)
-                .orElseGet(() -> moderation.insertCase(
-                        targetType, targetId, target.authorId(), now));
+        long caseId = moderation
+                .openCaseId(targetType, targetId)
+                .orElseGet(() -> moderation.insertCase(targetType, targetId, target.authorId(), now));
         long reportId;
         try {
             reportId = moderation.insertReport(
-                    reporter.getId(), caseId, targetType, targetId,
-                    target.authorId(), reason, details,
-                    truncate(target.snapshot(), 4000), now);
+                    reporter.getId(),
+                    caseId,
+                    targetType,
+                    targetId,
+                    target.authorId(),
+                    reason,
+                    details,
+                    truncate(target.snapshot(), 4000),
+                    now);
         } catch (DataIntegrityViolationException e) {
             // Corrida com a mesma denúncia: devolve a existente.
-            return moderation.openReportId(
-                            reporter.getId(), targetType, targetId)
+            return moderation
+                    .openReportId(reporter.getId(), targetType, targetId)
                     .map(id -> new ReportReceipt(id, "OPEN"))
                     .orElseThrow(() -> e);
         }
@@ -122,22 +124,19 @@ public class ModerationService {
     public void withdraw(long reportId) {
         User reporter = confirmedUser.require();
         Instant now = Instant.now();
-        int updated = moderation.withdrawReport(
-                reportId, reporter.getId(), now);
+        int updated = moderation.withdrawReport(reportId, reporter.getId(), now);
         if (updated == 0) {
-            throw InteractionException.notFound(
-                    "REPORT_NOT_FOUND", "Denúncia não encontrada.");
+            throw InteractionException.notFound("REPORT_NOT_FOUND", "Denúncia não encontrada.");
         }
         moderation.reportCaseId(reportId).ifPresent(caseId -> {
             if (moderation.openReportsInCase(caseId) == 0) {
                 // Caso auto-ocultado sem denúncia aberta não pode
                 // ficar oculto para sempre: restaura e notifica.
-                moderation.caseById(caseId, now)
+                moderation
+                        .caseById(caseId, now)
                         .filter(ModerationCaseDto::targetHidden)
                         .ifPresent(current -> {
-                            moderation.unhideTarget(
-                                    current.targetType(),
-                                    current.targetId());
+                            moderation.unhideTarget(current.targetType(), current.targetId());
                             moderation.clearAutoHidden(caseId);
                             notifier.notifyAuthor(current, false);
                             evictFeed();
@@ -157,8 +156,7 @@ public class ModerationService {
      * resolvidos cujo alvo continua oculto (restauráveis).
      */
     @Transactional(readOnly = true)
-    public ModerationCasePage queue(String cursorRaw, Integer sizeRaw,
-                                    boolean resolvedHidden) {
+    public ModerationCasePage queue(String cursorRaw, Integer sizeRaw, boolean resolvedHidden) {
         requireAdmin();
         int size = sizeRaw == null ? 20 : Math.max(1, Math.min(sizeRaw, 50));
         QueueCursor cursor = QueueCursor.decode(cursorRaw);
@@ -167,12 +165,12 @@ public class ModerationService {
                 cursor == null ? Double.MAX_VALUE : cursor.score(),
                 cursor == null ? Instant.EPOCH : cursor.first(),
                 cursor == null ? Long.MAX_VALUE : cursor.id(),
-                size + 1, now, resolvedHidden);
+                size + 1,
+                now,
+                resolvedHidden);
         boolean hasNext = rows.size() > size;
-        List<ModerationCaseDto> items = hasNext
-                ? rows.subList(0, size) : rows;
-        String nextCursor = hasNext && !items.isEmpty()
-                ? QueueCursor.encode(items.get(items.size() - 1)) : null;
+        List<ModerationCaseDto> items = hasNext ? rows.subList(0, size) : rows;
+        String nextCursor = hasNext && !items.isEmpty() ? QueueCursor.encode(items.get(items.size() - 1)) : null;
         return new ModerationCasePage(items, nextCursor);
     }
 
@@ -193,14 +191,11 @@ public class ModerationService {
         ModerationCaseDto current = openCase(caseId);
         Instant now = Instant.now();
         if (current.targetHidden()) {
-            moderation.unhideTarget(
-                    current.targetType(), current.targetId());
+            moderation.unhideTarget(current.targetType(), current.targetId());
             moderation.clearAutoHidden(caseId);
         }
-        moderation.resolveCase(caseId, "DISMISSED", "DISMISSED",
-                "DISMISSED", adminId, now);
-        moderation.log(caseId, adminId, "DISMISS", sanitize(reason),
-                current.scoreComponents(), now);
+        moderation.resolveCase(caseId, "DISMISSED", "DISMISSED", "DISMISSED", adminId, now);
+        moderation.log(caseId, adminId, "DISMISS", sanitize(reason), current.scoreComponents(), now);
         learnTrust(caseId, false, now);
         if (current.targetHidden()) {
             notifier.notifyAuthor(current, false);
@@ -216,10 +211,8 @@ public class ModerationService {
         ModerationCaseDto current = openCase(caseId);
         Instant now = Instant.now();
         moderation.hideTarget(current.targetType(), current.targetId(), now);
-        moderation.resolveCase(caseId, "ACTIONED", "ACTIONED",
-                "HIDDEN", adminId, now);
-        moderation.log(caseId, adminId, "HIDE", sanitize(reason),
-                current.scoreComponents(), now);
+        moderation.resolveCase(caseId, "ACTIONED", "ACTIONED", "HIDDEN", adminId, now);
+        moderation.log(caseId, adminId, "HIDE", sanitize(reason), current.scoreComponents(), now);
         learnTrust(caseId, true, now);
         notifier.notifyAuthor(current, true);
         evictFeed();
@@ -233,10 +226,8 @@ public class ModerationService {
         ModerationCaseDto current = openCase(caseId);
         Instant now = Instant.now();
         notifier.removeTarget(current);
-        moderation.resolveCase(caseId, "ACTIONED", "ACTIONED",
-                "REMOVED", adminId, now);
-        moderation.log(caseId, adminId, "REMOVE", sanitize(reason),
-                current.scoreComponents(), now);
+        moderation.resolveCase(caseId, "ACTIONED", "ACTIONED", "REMOVED", adminId, now);
+        moderation.log(caseId, adminId, "REMOVE", sanitize(reason), current.scoreComponents(), now);
         learnTrust(caseId, true, now);
         notifier.notifyAuthor(current, true);
         evictFeed();
@@ -255,21 +246,16 @@ public class ModerationService {
         long adminId = requireAdmin();
         ModerationCaseDto current = moderation
                 .caseById(caseId, Instant.now())
-                .orElseThrow(() -> InteractionException.notFound(
-                        "CASE_NOT_FOUND", "Caso não encontrado."));
-        boolean open = "OPEN".equals(current.status())
-                || "UNDER_REVIEW".equals(current.status());
+                .orElseThrow(() -> InteractionException.notFound("CASE_NOT_FOUND", "Caso não encontrado."));
+        boolean open = "OPEN".equals(current.status()) || "UNDER_REVIEW".equals(current.status());
         if (!open && !current.targetHidden()) {
-            throw new InteractionException(HttpStatus.CONFLICT,
-                    "CASE_ALREADY_RESOLVED", "Este caso já foi resolvido.");
+            throw new InteractionException(HttpStatus.CONFLICT, "CASE_ALREADY_RESOLVED", "Este caso já foi resolvido.");
         }
         Instant now = Instant.now();
         moderation.unhideTarget(current.targetType(), current.targetId());
         moderation.clearAutoHidden(caseId);
-        moderation.resolveCase(caseId, "DISMISSED", "DISMISSED",
-                "RESTORED", adminId, now);
-        moderation.log(caseId, adminId, "RESTORE", sanitize(reason),
-                current.scoreComponents(), now);
+        moderation.resolveCase(caseId, "DISMISSED", "DISMISSED", "RESTORED", adminId, now);
+        moderation.log(caseId, adminId, "RESTORE", sanitize(reason), current.scoreComponents(), now);
         notifier.notifyAuthor(current, false);
         evictFeed();
         return moderation.caseById(caseId, now).orElseThrow();
@@ -282,17 +268,14 @@ public class ModerationService {
     @Transactional
     public int runMaintenance(Instant now) {
         int restored = 0;
-        for (Object[] row : moderation.expiredAutoHides(
-                now.minusSeconds(24 * 3600))) {
+        for (Object[] row : moderation.expiredAutoHides(now.minusSeconds(24 * 3600))) {
             long caseId = ((Number) row[0]).longValue();
             String targetType = (String) row[1];
             long targetId = ((Number) row[2]).longValue();
             moderation.unhideTarget(targetType, targetId);
             moderation.clearAutoHidden(caseId);
-            moderation.log(caseId, null, "AUTO_RESTORE_24H", null,
-                    null, now);
-            moderation.caseById(caseId, now)
-                    .ifPresent(dto -> notifier.notifyAuthor(dto, false));
+            moderation.log(caseId, null, "AUTO_RESTORE_24H", null, null, now);
+            moderation.caseById(caseId, now).ifPresent(dto -> notifier.notifyAuthor(dto, false));
             restored++;
         }
         moderation.closeDeletedTargets(now);
@@ -303,16 +286,13 @@ public class ModerationService {
         return restored;
     }
 
-    private void recalculate(long caseId, String targetType, long targetId,
-                             long authorId, Instant now) {
-        ModerationRepository.CaseAggregates agg = moderation.aggregates(
-                caseId, targetType, targetId, authorId, now);
+    private void recalculate(long caseId, String targetType, long targetId, long authorId, Instant now) {
+        ModerationRepository.CaseAggregates agg = moderation.aggregates(caseId, targetType, targetId, authorId, now);
         double velocityFactor = 1 + Math.log(1 + agg.reportsLastHour());
         double reachFactor = 1 + Math.log(1 + agg.reach()) / 4;
         double historyFactor = 1 + 0.5 * Math.min(agg.priorActionedCases(), 4);
         double trustFactor = 0.5 + agg.averageTrust();
-        double score = agg.maxSeverity() * trustFactor * velocityFactor
-                * reachFactor * historyFactor;
+        double score = agg.maxSeverity() * trustFactor * velocityFactor * reachFactor * historyFactor;
         String components = "{"
                 + "\"severity\":" + agg.maxSeverity()
                 + ",\"averageTrust\":" + round(agg.averageTrust())
@@ -328,27 +308,22 @@ public class ModerationService {
                 + "}";
         boolean extreme = agg.maxSeverity() >= 4
                 && score >= properties.autoHideScoreThreshold()
-                && agg.trustedReporters()
-                        >= properties.autoHideMinTrustedReporters()
-                && agg.reportsLastHour()
-                        >= properties.autoHideVelocityPerHour();
+                && agg.trustedReporters() >= properties.autoHideMinTrustedReporters()
+                && agg.reportsLastHour() >= properties.autoHideVelocityPerHour();
         Instant sla = now.plusSeconds(slaSeconds(score, extreme));
-        moderation.updateCaseScore(caseId, score, components,
-                agg.distinctReporters(), now, sla,
-                extreme && !properties.autoHideEnabled());
+        moderation.updateCaseScore(
+                caseId, score, components, agg.distinctReporters(), now, sla, extreme && !properties.autoHideEnabled());
         if (!extreme) {
             return;
         }
         if (!properties.autoHideEnabled()) {
-            moderation.log(caseId, null, "SHADOW_WOULD_HIDE", null,
-                    components, now);
+            moderation.log(caseId, null, "SHADOW_WOULD_HIDE", null, components, now);
             return;
         }
         moderation.hideTarget(targetType, targetId, now);
         moderation.markAutoHidden(caseId, now);
         moderation.log(caseId, null, "AUTO_HIDE", null, components, now);
-        moderation.caseById(caseId, now)
-                .ifPresent(dto -> notifier.notifyAuthor(dto, true));
+        moderation.caseById(caseId, now).ifPresent(dto -> notifier.notifyAuthor(dto, true));
         evictFeed();
     }
 
@@ -360,13 +335,11 @@ public class ModerationService {
     }
 
     private ModerationCaseDto openCase(long caseId) {
-        ModerationCaseDto current = moderation.caseById(caseId, Instant.now())
-                .orElseThrow(() -> InteractionException.notFound(
-                        "CASE_NOT_FOUND", "Caso não encontrado."));
-        if (!"OPEN".equals(current.status())
-                && !"UNDER_REVIEW".equals(current.status())) {
-            throw new InteractionException(HttpStatus.CONFLICT,
-                    "CASE_ALREADY_RESOLVED", "Este caso já foi resolvido.");
+        ModerationCaseDto current = moderation
+                .caseById(caseId, Instant.now())
+                .orElseThrow(() -> InteractionException.notFound("CASE_NOT_FOUND", "Caso não encontrado."));
+        if (!"OPEN".equals(current.status()) && !"UNDER_REVIEW".equals(current.status())) {
+            throw new InteractionException(HttpStatus.CONFLICT, "CASE_ALREADY_RESOLVED", "Este caso já foi resolvido.");
         }
         return current;
     }
@@ -380,13 +353,11 @@ public class ModerationService {
     private long requireAdmin() {
         Long id = currentUser.id();
         if (id == null) {
-            throw new InteractionException(HttpStatus.UNAUTHORIZED,
-                    "UNAUTHORIZED", "Você precisa estar logado.");
+            throw new InteractionException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Você precisa estar logado.");
         }
         if (!currentUser.hasRole(Role.ADMIN)) {
             throw InteractionException.forbidden(
-                    "MODERATION_FORBIDDEN",
-                    "A fila de moderação é só para administradores.");
+                    "MODERATION_FORBIDDEN", "A fila de moderação é só para administradores.");
         }
         return id;
     }
@@ -396,21 +367,17 @@ public class ModerationService {
     }
 
     private String normalizeTargetType(String value) {
-        String normalized = value == null ? ""
-                : value.trim().toUpperCase(Locale.ROOT);
+        String normalized = value == null ? "" : value.trim().toUpperCase(Locale.ROOT);
         if (!normalized.equals("POST") && !normalized.equals("COMMENT")) {
-            throw InteractionException.unprocessable(
-                    "REPORT_TARGET_INVALID", "Tipo de conteúdo inválido.");
+            throw InteractionException.unprocessable("REPORT_TARGET_INVALID", "Tipo de conteúdo inválido.");
         }
         return normalized;
     }
 
     private String normalizeReason(String value) {
-        String normalized = value == null ? ""
-                : value.trim().toUpperCase(Locale.ROOT);
+        String normalized = value == null ? "" : value.trim().toUpperCase(Locale.ROOT);
         if (!REASONS.contains(normalized)) {
-            throw InteractionException.unprocessable(
-                    "REPORT_REASON_INVALID", "Motivo de denúncia inválido.");
+            throw InteractionException.unprocessable("REPORT_REASON_INVALID", "Motivo de denúncia inválido.");
         }
         return normalized;
     }
@@ -438,10 +405,8 @@ public class ModerationService {
     /** Cursor opaco da fila (score desc, first asc, id asc). */
     private record QueueCursor(double score, Instant first, long id) {
         static String encode(ModerationCaseDto last) {
-            String raw = last.riskScore() + "|" + last.firstReportedAt()
-                    + "|" + last.id();
-            return Base64.getUrlEncoder().withoutPadding()
-                    .encodeToString(raw.getBytes(StandardCharsets.UTF_8));
+            String raw = last.riskScore() + "|" + last.firstReportedAt() + "|" + last.id();
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
         }
 
         static QueueCursor decode(String raw) {
@@ -449,17 +414,11 @@ public class ModerationService {
                 return null;
             }
             try {
-                String decoded = new String(
-                        Base64.getUrlDecoder().decode(raw),
-                        StandardCharsets.UTF_8);
+                String decoded = new String(Base64.getUrlDecoder().decode(raw), StandardCharsets.UTF_8);
                 String[] parts = decoded.split("\\|");
-                return new QueueCursor(
-                        Double.parseDouble(parts[0]),
-                        Instant.parse(parts[1]),
-                        Long.parseLong(parts[2]));
+                return new QueueCursor(Double.parseDouble(parts[0]), Instant.parse(parts[1]), Long.parseLong(parts[2]));
             } catch (Exception e) {
-                throw InteractionException.unprocessable(
-                        "INVALID_CURSOR", "Cursor de paginação inválido.");
+                throw InteractionException.unprocessable("INVALID_CURSOR", "Cursor de paginação inválido.");
             }
         }
     }

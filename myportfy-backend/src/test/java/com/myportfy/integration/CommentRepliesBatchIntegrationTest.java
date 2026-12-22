@@ -1,10 +1,5 @@
 package com.myportfy.integration;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.web.servlet.MvcResult;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -12,24 +7,31 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MvcResult;
+
 /**
  * Página de comentários-raiz não pode custar 1 query de respostas (mais
  * contadores e minhas reações) por raiz: o nº de statements tem que ser o
  * mesmo com 2 ou com 10 raízes, preservando limite/ordem das primeiras
  * respostas, replyCount e myReactionType de raízes e respostas.
  */
-@TestPropertySource(properties =
-        "spring.jpa.properties.hibernate.session_factory.statement_inspector="
+@TestPropertySource(
+        properties = "spring.jpa.properties.hibernate.session_factory.statement_inspector="
                 + "com.myportfy.integration.CountingStatementInspector")
 class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
 
     private LoginResult author;
 
     private long createPost() throws Exception {
-        MvcResult result = mockMvc.perform(post("/posts").cookie(author.cookie())
+        MvcResult result = mockMvc.perform(post("/posts")
+                        .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Post\",\"content\":\"Conteudo\"}"))
-                .andExpect(status().isCreated()).andReturn();
+                .andExpect(status().isCreated())
+                .andReturn();
         return Long.parseLong(result.getResponse().getContentAsString());
     }
 
@@ -37,9 +39,12 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
         String body = parentId == null
                 ? "{\"content\":\"" + content + "\"}"
                 : "{\"content\":\"" + content + "\",\"parentId\":" + parentId + "}";
-        MvcResult result = mockMvc.perform(post("/posts/" + postId + "/comments").cookie(author.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isCreated()).andReturn();
+        MvcResult result = mockMvc.perform(post("/posts/" + postId + "/comments")
+                        .cookie(author.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andReturn();
         String json = result.getResponse().getContentAsString();
         int start = json.indexOf("\"id\":") + 5;
         return Long.parseLong(json.substring(start, json.indexOf(',', start)).trim());
@@ -56,11 +61,13 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
                     // Resposta aninhada: replyCount da primeira resposta = 1.
                     comment(postId, "aninhada", replyId);
                     mockMvc.perform(put("/posts/" + postId + "/comments/" + rootId + "/reactions/me")
-                                    .cookie(author.cookie()).contentType(MediaType.APPLICATION_JSON)
+                                    .cookie(author.cookie())
+                                    .contentType(MediaType.APPLICATION_JSON)
                                     .content("{\"type\":\"CLAP\"}"))
                             .andExpect(status().isOk());
                     mockMvc.perform(put("/posts/" + postId + "/comments/" + replyId + "/reactions/me")
-                                    .cookie(author.cookie()).contentType(MediaType.APPLICATION_JSON)
+                                    .cookie(author.cookie())
+                                    .contentType(MediaType.APPLICATION_JSON)
                                     .content("{\"type\":\"IDEA\"}"))
                             .andExpect(status().isOk());
                 }
@@ -73,7 +80,9 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
         entityManager.flush();
         entityManager.clear();
         CountingStatementInspector.reset();
-        mockMvc.perform(get("/posts/" + postId + "/comments").param("limit", "20").cookie(author.cookie()))
+        mockMvc.perform(get("/posts/" + postId + "/comments")
+                        .param("limit", "20")
+                        .cookie(author.cookie()))
                 .andExpect(status().isOk());
         int count = CountingStatementInspector.COUNT.get();
         System.out.println("[perf] GET comments post=" + postId + " statements=" + count);
@@ -90,7 +99,9 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
         // Conteúdo preservado: limite de 5, ordem, contadores e minhas reações.
         entityManager.flush();
         entityManager.clear();
-        mockMvc.perform(get("/posts/" + bigPost + "/comments").param("limit", "20").cookie(author.cookie()))
+        mockMvc.perform(get("/posts/" + bigPost + "/comments")
+                        .param("limit", "20")
+                        .cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(10))
                 .andExpect(jsonPath("$.items[0].content").value("raiz-0"))
@@ -107,16 +118,20 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
 
         int small = statementsForCommentsPage(smallPost);
         int big = statementsForCommentsPage(bigPost);
-        assertEquals(small, big,
-                "statements da página não podem crescer com o nº de raízes (2 raízes=" + small
-                        + ", 10 raízes=" + big + ")");
+        assertEquals(
+                small,
+                big,
+                "statements da página não podem crescer com o nº de raízes (2 raízes=" + small + ", 10 raízes=" + big
+                        + ")");
 
         // Relevância paginada: raiz reagida primeiro, respostas em lote e
         // cursor de score continua a página sem repetir raiz.
         entityManager.flush();
         entityManager.clear();
         MvcResult relevant = mockMvc.perform(get("/posts/" + bigPost + "/comments")
-                        .param("sort", "relevant").param("limit", "2").cookie(author.cookie()))
+                        .param("sort", "relevant")
+                        .param("limit", "2")
+                        .cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].content").value("raiz-0"))
@@ -127,13 +142,15 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
         int cursorStart = body.indexOf("\"nextCursor\":\"") + 14;
         String cursor = body.substring(cursorStart, body.indexOf('"', cursorStart));
         mockMvc.perform(get("/posts/" + bigPost + "/comments")
-                        .param("sort", "relevant").param("limit", "2").param("cursor", cursor)
+                        .param("sort", "relevant")
+                        .param("limit", "2")
+                        .param("cursor", cursor)
                         .cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
-                .andExpect(jsonPath("$.items[0].content").value(
-                        org.hamcrest.Matchers.not("raiz-0")));
+                .andExpect(jsonPath("$.items[0].content").value(org.hamcrest.Matchers.not("raiz-0")));
     }
+
     @Test
     void topCommentsEmLoteTrazOMaisRelevantePorPost() throws Exception {
         author = registerConfirmAndLogin("topautor", "topautor@example.com");
@@ -143,13 +160,15 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
         long relevante = comment(postA, "mais relevante", null);
         comment(postB, "unico do B", null);
         mockMvc.perform(put("/posts/" + postA + "/comments/" + relevante + "/reactions/me")
-                        .cookie(author.cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .cookie(author.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"LIKE\"}"))
                 .andExpect(status().isOk());
         entityManager.flush();
         entityManager.clear();
         mockMvc.perform(get("/posts/top-comments")
-                        .param("ids", postA + "," + postB).cookie(author.cookie()))
+                        .param("ids", postA + "," + postB)
+                        .cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$['" + postA + "'].content").value("mais relevante"))
                 .andExpect(jsonPath("$['" + postA + "'].myReactionType").value("LIKE"))

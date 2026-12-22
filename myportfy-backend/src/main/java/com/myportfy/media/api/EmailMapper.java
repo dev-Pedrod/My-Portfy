@@ -1,14 +1,12 @@
 package com.myportfy.media.api;
-import com.myportfy.identity.api.UserMapper;
 
+import com.myportfy.identity.api.UserMapper;
 import com.myportfy.media.domain.Email;
-import com.myportfy.media.api.EmailDto;
 
 /** Conversão explícita Email ↔ DTO; ver {@link UserMapper}. */
 public final class EmailMapper {
 
-    private EmailMapper() {
-    }
+    private EmailMapper() {}
 
     public static EmailDto toDto(Email email) {
         if (email == null) {

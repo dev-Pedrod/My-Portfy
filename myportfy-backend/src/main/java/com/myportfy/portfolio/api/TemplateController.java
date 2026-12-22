@@ -1,15 +1,13 @@
 package com.myportfy.portfolio.api;
 
-import com.myportfy.portfolio.domain.NavbarDto;
-import com.myportfy.portfolio.api.PortfolioDto;
 import com.myportfy.portfolio.application.PortfolioPresetService;
 import com.myportfy.portfolio.application.TemplateService;
+import com.myportfy.portfolio.domain.NavbarDto;
 import jakarta.validation.Valid;
+import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("/templates")
@@ -18,8 +16,7 @@ public class TemplateController {
     private final TemplateService templateService;
     private final PortfolioPresetService presetService;
 
-    public TemplateController(TemplateService templateService,
-                              PortfolioPresetService presetService) {
+    public TemplateController(TemplateService templateService, PortfolioPresetService presetService) {
         this.templateService = templateService;
         this.presetService = presetService;
     }
@@ -42,8 +39,7 @@ public class TemplateController {
      * via PUT /templates/me junto dos ajustes de zoom/posição/tamanho.
      */
     @PostMapping("/me/photo")
-    public ResponseEntity<Map<String, String>> uploadPhoto(
-            @RequestParam(name = "file") MultipartFile file) {
+    public ResponseEntity<Map<String, String>> uploadPhoto(@RequestParam(name = "file") MultipartFile file) {
         return ResponseEntity.ok(Map.of("photoUrl", templateService.uploadPhoto(file)));
     }
 
@@ -53,8 +49,7 @@ public class TemplateController {
      * no portfólio; o front persiste via PUT /templates/me.
      */
     @PostMapping("/me/logo")
-    public ResponseEntity<Map<String, String>> uploadLogo(
-            @RequestParam(name = "file") MultipartFile file) {
+    public ResponseEntity<Map<String, String>> uploadLogo(@RequestParam(name = "file") MultipartFile file) {
         return ResponseEntity.ok(Map.of("logoImageUrl", templateService.uploadLogo(file)));
     }
 
@@ -65,8 +60,7 @@ public class TemplateController {
     }
 
     @PostMapping("/me/presets")
-    public ResponseEntity<PortfolioPresetDto> createPreset(
-            @Valid @RequestBody PortfolioPresetDto preset) {
+    public ResponseEntity<PortfolioPresetDto> createPreset(@Valid @RequestBody PortfolioPresetDto preset) {
         return ResponseEntity.status(201).body(presetService.create(preset));
     }
 
@@ -87,5 +81,4 @@ public class TemplateController {
         templateService.saveNavbar(object);
         return ResponseEntity.ok().build();
     }
-
 }

@@ -1,12 +1,6 @@
 package com.myportfy.media.application;
 
 import com.myportfy.shared.domain.FileException;
-import org.apache.commons.io.FilenameUtils;
-import org.imgscalr.Scalr;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.multipart.MultipartFile;
-
-import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
@@ -16,6 +10,11 @@ import java.io.InputStream;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import javax.imageio.ImageIO;
+import org.apache.commons.io.FilenameUtils;
+import org.imgscalr.Scalr;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.multipart.MultipartFile;
 
 public class ImageUtils {
 
@@ -30,8 +29,7 @@ public class ImageUtils {
      */
     public static final long MAX_IMAGE_PIXELS = 25_000_000L;
 
-    private static final Set<String> ALLOWED_CONTENT_TYPES =
-            Set.of("image/png", "image/jpeg", "image/webp");
+    private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of("image/png", "image/jpeg", "image/webp");
 
     private static final Map<String, String> EXTENSION_TO_CONTENT_TYPE = Map.of(
             "png", "image/png",
@@ -59,8 +57,8 @@ public class ImageUtils {
         }
 
         String filename = uploadedFile.getOriginalFilename();
-        String ext = filename == null ? ""
-                : FilenameUtils.getExtension(filename).toLowerCase(Locale.ROOT);
+        String ext =
+                filename == null ? "" : FilenameUtils.getExtension(filename).toLowerCase(Locale.ROOT);
         String expectedContentType = EXTENSION_TO_CONTENT_TYPE.get(ext);
         if (expectedContentType == null || !expectedContentType.equals(contentType.toLowerCase(Locale.ROOT))) {
             throw new FileException("A extensão do arquivo não corresponde a uma imagem PNG, JPG ou WebP.");
@@ -83,8 +81,7 @@ public class ImageUtils {
     }
 
     /** Arquivo de logo já validado (e, no SVG, sanitizado). */
-    public record LogoUpload(byte[] bytes, String contentType, String extension) {
-    }
+    public record LogoUpload(byte[] bytes, String contentType, String extension) {}
 
     /**
      * Valida o upload da logo do portfólio: PNG/JPG/WebP com a mesma
@@ -98,15 +95,19 @@ public class ImageUtils {
             throw new FileException("Nenhum arquivo de logo foi enviado.");
         }
         String filename = uploadedFile.getOriginalFilename();
-        String ext = filename == null ? ""
-                : FilenameUtils.getExtension(filename).toLowerCase(Locale.ROOT);
-        String contentType = uploadedFile.getContentType() == null ? ""
-                : uploadedFile.getContentType().toLowerCase(Locale.ROOT).split(";")[0].trim();
+        String ext =
+                filename == null ? "" : FilenameUtils.getExtension(filename).toLowerCase(Locale.ROOT);
+        String contentType = uploadedFile.getContentType() == null
+                ? ""
+                : uploadedFile
+                        .getContentType()
+                        .toLowerCase(Locale.ROOT)
+                        .split(";")[0]
+                        .trim();
 
         if ("svg".equals(ext) || "image/svg+xml".equals(contentType)) {
             if (!"svg".equals(ext) || !"image/svg+xml".equals(contentType)) {
-                throw new FileException(
-                        "A extensão do arquivo não corresponde a um SVG válido.");
+                throw new FileException("A extensão do arquivo não corresponde a um SVG válido.");
             }
             if (uploadedFile.getSize() > SvgSanitizer.MAX_SVG_SIZE_BYTES) {
                 throw new FileException("O SVG da logo deve ter no máximo 512KB.");
@@ -121,40 +122,55 @@ public class ImageUtils {
         }
 
         byte[] bytes = validateImageUpload(uploadedFile);
-        String extension = switch (contentType) {
-            case "image/png" -> "png";
-            case "image/webp" -> "webp";
-            default -> "jpg";
-        };
+        String extension =
+                switch (contentType) {
+                    case "image/png" -> "png";
+                    case "image/webp" -> "webp";
+                    default -> "jpg";
+                };
         return new LogoUpload(bytes, contentType, extension);
     }
 
     private static boolean hasExpectedMagicBytes(byte[] bytes, String contentType) {
         return switch (contentType) {
-            // PNG: 89 50 4E 47 0D 0A 1A 0A
+                // PNG: 89 50 4E 47 0D 0A 1A 0A
             case "image/png" -> bytes.length >= 8
-                    && (bytes[0] & 0xFF) == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G'
-                    && (bytes[4] & 0xFF) == 0x0D && (bytes[5] & 0xFF) == 0x0A
-                    && (bytes[6] & 0xFF) == 0x1A && (bytes[7] & 0xFF) == 0x0A;
-            // JPEG: FF D8 FF
+                    && (bytes[0] & 0xFF) == 0x89
+                    && bytes[1] == 'P'
+                    && bytes[2] == 'N'
+                    && bytes[3] == 'G'
+                    && (bytes[4] & 0xFF) == 0x0D
+                    && (bytes[5] & 0xFF) == 0x0A
+                    && (bytes[6] & 0xFF) == 0x1A
+                    && (bytes[7] & 0xFF) == 0x0A;
+                // JPEG: FF D8 FF
             case "image/jpeg" -> bytes.length >= 3
-                    && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF;
-            // WebP: "RIFF" .... "WEBP"
+                    && (bytes[0] & 0xFF) == 0xFF
+                    && (bytes[1] & 0xFF) == 0xD8
+                    && (bytes[2] & 0xFF) == 0xFF;
+                // WebP: "RIFF" .... "WEBP"
             case "image/webp" -> bytes.length >= 12
-                    && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
-                    && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P';
+                    && bytes[0] == 'R'
+                    && bytes[1] == 'I'
+                    && bytes[2] == 'F'
+                    && bytes[3] == 'F'
+                    && bytes[8] == 'W'
+                    && bytes[9] == 'E'
+                    && bytes[10] == 'B'
+                    && bytes[11] == 'P';
             default -> false;
         };
     }
 
     /** Rejeita imagem acima do teto de pixels sem decodificar o raster. */
     private static void assertPixelLimit(byte[] bytes, String contentType) {
-        long[] dimensions = switch (contentType) {
-            case "image/png" -> pngDimensions(bytes);
-            case "image/jpeg" -> jpegDimensions(bytes);
-            case "image/webp" -> webpDimensions(bytes);
-            default -> null;
-        };
+        long[] dimensions =
+                switch (contentType) {
+                    case "image/png" -> pngDimensions(bytes);
+                    case "image/jpeg" -> jpegDimensions(bytes);
+                    case "image/webp" -> webpDimensions(bytes);
+                    default -> null;
+                };
         if (dimensions == null || dimensions[0] <= 0 || dimensions[1] <= 0) {
             throw new FileException("Não foi possível decodificar a imagem enviada.");
         }
@@ -171,7 +187,7 @@ public class ImageUtils {
         if (b.length < 24 || b[12] != 'I' || b[13] != 'H' || b[14] != 'D' || b[15] != 'R') {
             return null;
         }
-        return new long[]{uint32be(b, 16), uint32be(b, 20)};
+        return new long[] {uint32be(b, 16), uint32be(b, 20)};
     }
 
     private static long[] jpegDimensions(byte[] b) {
@@ -189,10 +205,10 @@ public class ImageUtils {
             if (length < 2 || i + 2 + length > b.length) {
                 return null;
             }
-            boolean startOfFrame = marker >= 0xC0 && marker <= 0xCF
-                    && marker != 0xC4 && marker != 0xC8 && marker != 0xCC;
+            boolean startOfFrame =
+                    marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC;
             if (startOfFrame) {
-                return new long[]{uint16be(b, i + 7), uint16be(b, i + 5)};
+                return new long[] {uint16be(b, i + 7), uint16be(b, i + 5)};
             }
             if (marker == 0xDA) {
                 return null;
@@ -208,19 +224,15 @@ public class ImageUtils {
         }
         String chunk = new String(b, 12, 4, java.nio.charset.StandardCharsets.US_ASCII);
         return switch (chunk) {
-            case "VP8X" -> b.length >= 30
-                    ? new long[]{uint24le(b, 24) + 1, uint24le(b, 27) + 1}
-                    : null;
+            case "VP8X" -> b.length >= 30 ? new long[] {uint24le(b, 24) + 1, uint24le(b, 27) + 1} : null;
             case "VP8L" -> b.length >= 25 && (b[20] & 0xFF) == 0x2F
-                    ? new long[]{
-                            ((b[21] & 0xFF) | ((b[22] & 0x3F) << 8)) + 1L,
-                            (((b[22] & 0xC0) >> 6) | ((b[23] & 0xFF) << 2)
-                                    | ((b[24] & 0x0F) << 10)) + 1L}
+                    ? new long[] {
+                        ((b[21] & 0xFF) | ((b[22] & 0x3F) << 8)) + 1L,
+                        (((b[22] & 0xC0) >> 6) | ((b[23] & 0xFF) << 2) | ((b[24] & 0x0F) << 10)) + 1L
+                    }
                     : null;
-            case "VP8 " -> b.length >= 30
-                    && (b[23] & 0xFF) == 0x9D && (b[24] & 0xFF) == 0x01
-                    && (b[25] & 0xFF) == 0x2A
-                    ? new long[]{uint16le(b, 26) & 0x3FFF, uint16le(b, 28) & 0x3FFF}
+            case "VP8 " -> b.length >= 30 && (b[23] & 0xFF) == 0x9D && (b[24] & 0xFF) == 0x01 && (b[25] & 0xFF) == 0x2A
+                    ? new long[] {uint16le(b, 26) & 0x3FFF, uint16le(b, 28) & 0x3FFF}
                     : null;
             default -> null;
         };
@@ -242,9 +254,7 @@ public class ImageUtils {
     }
 
     private static long uint24le(byte[] b, int offset) {
-        return (b[offset] & 0xFF)
-                | ((long) (b[offset + 1] & 0xFF) << 8)
-                | ((long) (b[offset + 2] & 0xFF) << 16);
+        return (b[offset] & 0xFF) | ((long) (b[offset + 1] & 0xFF) << 8) | ((long) (b[offset + 2] & 0xFF) << 16);
     }
 
     public static BufferedImage getJpgImageFromFile(MultipartFile uploadedFile) {
@@ -283,11 +293,7 @@ public class ImageUtils {
     public static BufferedImage cropSquare(BufferedImage sourceImg) {
         int min = Math.min(sourceImg.getHeight(), sourceImg.getWidth());
         return Scalr.crop(
-                sourceImg,
-                (sourceImg.getWidth() / 2) - (min / 2),
-                (sourceImg.getHeight() / 2) - (min / 2),
-                min,
-                min);
+                sourceImg, (sourceImg.getWidth() / 2) - (min / 2), (sourceImg.getHeight() / 2) - (min / 2), min, min);
     }
 
     public static BufferedImage resize(BufferedImage sourceImg, int size) {

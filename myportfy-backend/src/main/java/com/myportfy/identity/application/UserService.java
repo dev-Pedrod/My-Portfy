@@ -1,49 +1,43 @@
 package com.myportfy.identity.application;
-import com.myportfy.identity.api.Password;
 
-import com.myportfy.identity.domain.User;
-import com.myportfy.identity.domain.Role;
-import com.myportfy.identity.api.PasswordDto;
-import com.myportfy.identity.api.UserPrincipal;
+import static com.myportfy.identity.domain.Role.ADMIN;
+import static java.time.LocalDateTime.now;
+import static org.springframework.transaction.annotation.Propagation.REQUIRED;
+
+import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.identity.api.ChangePasswordDto;
+import com.myportfy.identity.api.CurrentUserProvider;
+import com.myportfy.identity.api.PasswordDto;
 import com.myportfy.identity.api.UserGetDto;
 import com.myportfy.identity.api.UserMeDto;
 import com.myportfy.identity.api.UserMeUpdateDto;
-import com.myportfy.content.infrastructure.PostRepository;
-import com.myportfy.identity.infrastructure.UserRepository;
+import com.myportfy.identity.api.UserPrincipal;
+import com.myportfy.identity.domain.User;
 import com.myportfy.identity.domain.UserRegisteredEvent;
-import org.springframework.context.ApplicationEventPublisher;
+import com.myportfy.identity.infrastructure.UserRepository;
 import com.myportfy.media.application.ImageCleanupService;
 import com.myportfy.media.application.ImageStorageService;
+import com.myportfy.media.application.ImageUtils;
 import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.InvalidCredentialsException;
 import com.myportfy.shared.domain.InvalidPasswordException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
-import com.myportfy.identity.application.PasswordValidator;
-import com.myportfy.media.application.ImageUtils;
+import com.myportfy.shared.infrastructure.cache.DistributedCache;
+import java.awt.image.BufferedImage;
+import java.net.URI;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import com.myportfy.identity.api.CurrentUserProvider;
-import com.myportfy.shared.infrastructure.cache.DistributedCache;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.awt.image.BufferedImage;
-import java.net.URI;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
-
-import static com.myportfy.identity.domain.Role.ADMIN;
-import static java.time.LocalDateTime.now;
-import static org.springframework.transaction.annotation.Propagation.REQUIRED;
 
 @Service
 @Slf4j
@@ -52,6 +46,7 @@ public class UserService implements org.springframework.security.core.userdetail
     private final String USER_NOT_FOUND_MESSAGE = "Não encontrei nenhum usuário..";
     /** Teto de página das buscas por prefixo: nunca mais de 20 por vez. */
     private static final int MAX_SEARCH_PAGE_SIZE = 20;
+
     private final String AUTHORIZARTION_EXCEPTION_MESSAGE = "Acesso não autorizado.";
     /** Avatar fixo gravado em cadastros antigos; não é mais aplicado
      *  a novos usuários (foto fica null e o front escolhe pelo gênero).
@@ -70,7 +65,17 @@ public class UserService implements org.springframework.security.core.userdetail
     private final RefreshTokenService refreshTokens;
     private final TokenVersionRegistry tokenVersions;
 
-    public UserService(UserRepository userRepository, PostRepository postRepository, BCryptPasswordEncoder bCryptPasswordEncoder, ImageStorageService imageStorageService, ImageCleanupService imageCleanup, ApplicationEventPublisher eventPublisher, CurrentUserProvider currentUser, DistributedCache cache, RefreshTokenService refreshTokens, TokenVersionRegistry tokenVersions) {
+    public UserService(
+            UserRepository userRepository,
+            PostRepository postRepository,
+            BCryptPasswordEncoder bCryptPasswordEncoder,
+            ImageStorageService imageStorageService,
+            ImageCleanupService imageCleanup,
+            ApplicationEventPublisher eventPublisher,
+            CurrentUserProvider currentUser,
+            DistributedCache cache,
+            RefreshTokenService refreshTokens,
+            TokenVersionRegistry tokenVersions) {
         this.tokenVersions = tokenVersions;
         this.refreshTokens = refreshTokens;
         this.cache = cache;
@@ -87,8 +92,7 @@ public class UserService implements org.springframework.security.core.userdetail
     @Transactional(readOnly = true)
     public UserMeDto me() {
         Long id = currentUser.id();
-        return userRepository.findMeById(id).orElseThrow(() ->
-                new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE));
+        return userRepository.findMeById(id).orElseThrow(() -> new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE));
     }
 
     /**
@@ -101,11 +105,9 @@ public class UserService implements org.springframework.security.core.userdetail
     @Transactional(readOnly = true)
     public Object getByIdDto(Long id) {
         UserPrincipal principal = currentUser.principal();
-        boolean ownOrAdmin = principal != null
-                && (id.equals(principal.getId()) || principal.hasRole(ADMIN));
+        boolean ownOrAdmin = principal != null && (id.equals(principal.getId()) || principal.hasRole(ADMIN));
         if (ownOrAdmin) {
-            return userRepository.findMeById(id).orElseThrow(() ->
-                    new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE));
+            return userRepository.findMeById(id).orElseThrow(() -> new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE));
         }
         return userRepository.findAuthorProjections(List.of(id)).stream()
                 .findFirst()
@@ -120,8 +122,9 @@ public class UserService implements org.springframework.security.core.userdetail
      */
     @Transactional
     public User findByIdForUpdate(Long id) {
-        return userRepository.findByIdForUpdate(id).orElseThrow(() ->
-                new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE));
+        return userRepository
+                .findByIdForUpdate(id)
+                .orElseThrow(() -> new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE));
     }
 
     @Transactional(readOnly = true)
@@ -156,7 +159,6 @@ public class UserService implements org.springframework.security.core.userdetail
         return event.isConfirmationEmailSent();
     }
 
-
     /**
      * Projeções públicas dos autores de uma página, em 1 query (sem N+1
      * de autor nas listagens). Substitui a antiga projeção singular
@@ -167,20 +169,17 @@ public class UserService implements org.springframework.security.core.userdetail
         String term = q == null ? "" : q.trim().replace("%", "").replace("_", "");
         // Termo vazio (só "@") sugere as primeiras pessoas, limite 8.
         long viewerId = currentUser.id() == null ? -1L : currentUser.id();
-        return userRepository.findSuggestions(term, viewerId,
-                java.time.Instant.now(),
-                org.springframework.data.domain.PageRequest.of(0, 8));
+        return userRepository.findSuggestions(
+                term, viewerId, java.time.Instant.now(), org.springframework.data.domain.PageRequest.of(0, 8));
     }
 
     @Transactional(readOnly = true)
-    public java.util.Map<Long, UserGetDto> authorProjections(
-            java.util.Collection<Long> userIds) {
+    public java.util.Map<Long, UserGetDto> authorProjections(java.util.Collection<Long> userIds) {
         if (userIds == null || userIds.isEmpty()) {
             return java.util.Map.of();
         }
         return userRepository.findAuthorProjections(userIds).stream()
-                .collect(java.util.stream.Collectors.toMap(
-                        UserGetDto::getId, dto -> dto));
+                .collect(java.util.stream.Collectors.toMap(UserGetDto::getId, dto -> dto));
     }
 
     private void evictAuthor(User user) {
@@ -195,7 +194,7 @@ public class UserService implements org.springframework.security.core.userdetail
     @Transactional(propagation = REQUIRED)
     public void delete(Long id) {
         UserPrincipal userPrincipal = currentUser.principal();
-        if(!userPrincipal.hasRole(ADMIN) && !id.equals(userPrincipal.getId())){
+        if (!userPrincipal.hasRole(ADMIN) && !id.equals(userPrincipal.getId())) {
             log.error("Authorization exception for user {} on delete user by id {}", userPrincipal.getUsername(), id);
             throw new AuthorizationException(AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
@@ -232,8 +231,7 @@ public class UserService implements org.springframework.security.core.userdetail
         if (term.isEmpty()) {
             throw new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE);
         }
-        Page<UserGetDto> page = userRepository.findPublicByFullNamePrefix(
-                term, cappedSearchPage(pageable));
+        Page<UserGetDto> page = userRepository.findPublicByFullNamePrefix(term, cappedSearchPage(pageable));
         if (page.getTotalElements() == 0) {
             throw new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE);
         }
@@ -244,7 +242,7 @@ public class UserService implements org.springframework.security.core.userdetail
     public User findByEmailIgnoreCase(String email) {
         log.info("Fetching user by email");
         User user = userRepository.findByEmailIgnoreCase(email);
-        if(user == null){
+        if (user == null) {
             log.error("User by email not found");
             throw new ObjectNotFoundException("Não encontrei nenhum usuário com este e-mail");
         }
@@ -258,17 +256,15 @@ public class UserService implements org.springframework.security.core.userdetail
         if (term.isEmpty()) {
             throw new ObjectNotFoundException("Não encontrei nenhum usuário com este nome de usuário");
         }
-        Page<UserGetDto> page = userRepository.findPublicByUsernamePrefix(
-                term, cappedSearchPage(pageable));
+        Page<UserGetDto> page = userRepository.findPublicByUsernamePrefix(term, cappedSearchPage(pageable));
         if (page.getTotalElements() == 0) {
             throw new ObjectNotFoundException("Não encontrei nenhum usuário com este nome de usuário");
         }
         return page;
     }
 
-
     public void isCurrentUserLoggedIn(Long id) {
-        if (currentUser.principal() == null){
+        if (currentUser.principal() == null) {
             throw new AuthorizationException(AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
     }
@@ -311,19 +307,16 @@ public class UserService implements org.springframework.security.core.userdetail
         User user = findById(currentUser.id());
         if (!bCryptPasswordEncoder.matches(object.getCurrentPassword(), user.getPassword())) {
             log.error("Wrong current password on password change for user {}", user.getUsername());
-            throw new InvalidCredentialsException(
-                    "INVALID_CURRENT_PASSWORD", "A senha atual está incorreta.");
+            throw new InvalidCredentialsException("INVALID_CURRENT_PASSWORD", "A senha atual está incorreta.");
         }
         if (!PasswordValidator.validatePassword(object.getNewPassword())) {
-            throw new InvalidPasswordException(
-                    "A senha deve conter letras maiúsculas, minúsculas e números.");
+            throw new InvalidPasswordException("A senha deve conter letras maiúsculas, minúsculas e números.");
         }
         if (!object.getConfirmPassword().equals(object.getNewPassword())) {
             throw new InvalidPasswordException("As senhas devem ser iguais.");
         }
         if (object.getNewPassword().equals(object.getCurrentPassword())) {
-            throw new InvalidPasswordException(
-                    "A nova senha deve ser diferente da senha atual.");
+            throw new InvalidPasswordException("A nova senha deve ser diferente da senha atual.");
         }
         user.setPassword(bCryptPasswordEncoder.encode(object.getNewPassword()));
         user.setTokenVersion(user.getTokenVersion() + 1);
@@ -358,10 +351,7 @@ public class UserService implements org.springframework.security.core.userdetail
 
     @Transactional(propagation = REQUIRED)
     public URI uploadProfilePicture(BufferedImage jpgImage, String fileName, User user) {
-        URI uri = imageStorageService.uploadFile(
-                ImageUtils.getInputStream(jpgImage, "JPG"),
-                fileName,
-                "image");
+        URI uri = imageStorageService.uploadFile(ImageUtils.getInputStream(jpgImage, "JPG"), fileName, "image");
         String previous = user.getProfilePictureURL();
         user.setProfilePictureURL(uri.toString());
         log.info("Profile picture added to user: {}", user.getUsername());
@@ -378,7 +368,7 @@ public class UserService implements org.springframework.security.core.userdetail
     @Transactional
     public void deleteProfilePicture(User user) {
         String urlPicture = user.getProfilePictureURL();
-        if(urlPicture == null) {
+        if (urlPicture == null) {
             log.error("User profile picture not found, user: {}", user.getUsername());
             throw new ObjectNotFoundException("Você não possui foto de perfil.");
         }
@@ -415,10 +405,11 @@ public class UserService implements org.springframework.security.core.userdetail
         if (user == null) {
             user = userRepository.findWithRolesByEmailIgnoreCase(identifier);
         }
-        if(user == null){
+        if (user == null) {
             log.error("Username not found");
             throw new UsernameNotFoundException("Username não encontrado: " + identifier);
         }
-        return new UserPrincipal(user.getId(), user.getUsername(), user.getPassword(), user.getRoles(), user.getTokenVersion());
+        return new UserPrincipal(
+                user.getId(), user.getUsername(), user.getPassword(), user.getRoles(), user.getTokenVersion());
     }
 }

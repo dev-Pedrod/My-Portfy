@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-
 /**
  * Seguidores: seguir/deixar de seguir (autenticado, e-mail
  * confirmado, rate limit por conta) e listas públicas keyset.

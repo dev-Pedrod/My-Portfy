@@ -1,10 +1,9 @@
 package com.myportfy.shared.infrastructure.observability;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * Exportação para o Grafana Cloud (OTLP), opcional e plug-and-play
@@ -34,9 +33,14 @@ import java.util.Base64;
  * </ul>
  */
 @ConfigurationProperties("grafana")
-public record GrafanaProperties(String otlpEndpoint, String instanceId, String apiToken,
-                                String tracesEndpoint, String logsEndpoint,
-                                Double samplingRatio, Long slowThresholdMs) {
+public record GrafanaProperties(
+        String otlpEndpoint,
+        String instanceId,
+        String apiToken,
+        String tracesEndpoint,
+        String logsEndpoint,
+        Double samplingRatio,
+        Long slowThresholdMs) {
 
     /** Amostragem base padrão: 10% do tráfego normal. */
     static final double DEFAULT_SAMPLING_RATIO = 0.10;
@@ -54,14 +58,12 @@ public record GrafanaProperties(String otlpEndpoint, String instanceId, String a
 
     /** Endpoint OTLP de traces: explícito ou derivado do de métricas. */
     public String resolvedTracesEndpoint() {
-        return present(tracesEndpoint) ? tracesEndpoint.trim()
-                : deriveSignalEndpoint(otlpEndpoint, "traces");
+        return present(tracesEndpoint) ? tracesEndpoint.trim() : deriveSignalEndpoint(otlpEndpoint, "traces");
     }
 
     /** Endpoint OTLP de logs: explícito ou derivado do de métricas. */
     public String resolvedLogsEndpoint() {
-        return present(logsEndpoint) ? logsEndpoint.trim()
-                : deriveSignalEndpoint(otlpEndpoint, "logs");
+        return present(logsEndpoint) ? logsEndpoint.trim() : deriveSignalEndpoint(otlpEndpoint, "logs");
     }
 
     /**
@@ -105,8 +107,7 @@ public record GrafanaProperties(String otlpEndpoint, String instanceId, String a
     /** Header {@code Authorization: Basic base64(instanceId:token)} do Grafana Cloud. */
     String authorizationHeader() {
         String credentials = instanceId.trim() + ":" + apiToken.trim();
-        return "Basic " + Base64.getEncoder()
-                .encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
+        return "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
     }
 
     /** Token nunca aparece em log/toString. */

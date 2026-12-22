@@ -1,17 +1,14 @@
 package com.myportfy.media.infrastructure;
 
-import com.myportfy.media.infrastructure.AwsProperties;
-import com.myportfy.media.infrastructure.S3Properties;
+import java.time.Duration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
-import software.amazon.awssdk.regions.Region;
-import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.http.apache.ApacheHttpClient;
-
-import java.time.Duration;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
 
 /**
  * Cliente S3 do AWS SDK v2. Mantém compatibilidade com as properties atuais
@@ -35,7 +32,8 @@ public class S3Config {
 
     @Bean
     public S3Client s3Client() {
-        var builder = S3Client.builder().region(Region.of(region))
+        var builder = S3Client.builder()
+                .region(Region.of(region))
                 // Provedor mudo não segura a thread: conectar em 3s,
                 // chamada inteira em 30s (upload de até 5MB).
                 .httpClientBuilder(ApacheHttpClient.builder()
@@ -46,8 +44,7 @@ public class S3Config {
                         .apiCallAttemptTimeout(Duration.ofSeconds(30))
                         .build());
         if (awsId != null && !awsId.isBlank() && awsKey != null && !awsKey.isBlank()) {
-            builder.credentialsProvider(StaticCredentialsProvider.create(
-                    AwsBasicCredentials.create(awsId, awsKey)));
+            builder.credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(awsId, awsKey)));
         }
         return builder.build();
     }

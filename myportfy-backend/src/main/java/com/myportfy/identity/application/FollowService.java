@@ -8,15 +8,14 @@ import com.myportfy.identity.domain.User;
 import com.myportfy.identity.domain.UserFollowedEvent;
 import com.myportfy.identity.infrastructure.FollowRepository;
 import com.myportfy.shared.domain.InteractionException;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Seguir/deixar de seguir e listas de seguidores/seguindo.
@@ -40,12 +39,13 @@ public class FollowService {
     private final UserActivityService activities;
     private final ApplicationEventPublisher events;
 
-    public FollowService(ConfirmedUser confirmedUser,
-                         CurrentUserProvider currentUser,
-                         FollowRepository follows,
-                         BlockMuteService blockMutes,
-                         UserActivityService activities,
-                         ApplicationEventPublisher events) {
+    public FollowService(
+            ConfirmedUser confirmedUser,
+            CurrentUserProvider currentUser,
+            FollowRepository follows,
+            BlockMuteService blockMutes,
+            UserActivityService activities,
+            ApplicationEventPublisher events) {
         this.confirmedUser = confirmedUser;
         this.currentUser = currentUser;
         this.follows = follows;
@@ -60,8 +60,7 @@ public class FollowService {
         User me = confirmedUser.require();
         long targetId = targetId(username);
         if (targetId == me.getId()) {
-            throw InteractionException.unprocessable(
-                    "CANNOT_FOLLOW_SELF", "Você não pode seguir a si mesmo.");
+            throw InteractionException.unprocessable("CANNOT_FOLLOW_SELF", "Você não pode seguir a si mesmo.");
         }
         // Bloqueio em qualquer direção impede seguir (API, não só UI).
         blockMutes.requireInteractionAllowed(me.getId(), targetId);
@@ -86,24 +85,28 @@ public class FollowService {
 
     @Transactional(readOnly = true)
     public FollowPage followers(String username, String cursorRaw, Integer sizeRaw) {
-        return page(username, cursorRaw, sizeRaw, (cursor, limit) ->
-                follows.followers(username, viewerId(), cursor.at(), cursor.id(), limit));
+        return page(
+                username,
+                cursorRaw,
+                sizeRaw,
+                (cursor, limit) -> follows.followers(username, viewerId(), cursor.at(), cursor.id(), limit));
     }
 
     @Transactional(readOnly = true)
     public FollowPage following(String username, String cursorRaw, Integer sizeRaw) {
-        return page(username, cursorRaw, sizeRaw, (cursor, limit) ->
-                follows.following(username, viewerId(), cursor.at(), cursor.id(), limit));
+        return page(
+                username,
+                cursorRaw,
+                sizeRaw,
+                (cursor, limit) -> follows.following(username, viewerId(), cursor.at(), cursor.id(), limit));
     }
 
     private long targetId(String username) {
         if (username == null || username.isBlank() || username.length() > 64) {
-            throw InteractionException.notFound(
-                    "USER_NOT_FOUND", "Usuário não encontrado.");
+            throw InteractionException.notFound("USER_NOT_FOUND", "Usuário não encontrado.");
         }
-        return follows.findActiveUserId(username.trim()).orElseThrow(() ->
-                InteractionException.notFound(
-                        "USER_NOT_FOUND", "Usuário não encontrado."));
+        return follows.findActiveUserId(username.trim())
+                .orElseThrow(() -> InteractionException.notFound("USER_NOT_FOUND", "Usuário não encontrado."));
     }
 
     private long viewerId() {
@@ -115,25 +118,19 @@ public class FollowService {
         FollowRepository.FollowList run(FollowCursor cursor, int limit);
     }
 
-    private FollowPage page(String username, String cursorRaw, Integer sizeRaw,
-                            PageQuery query) {
+    private FollowPage page(String username, String cursorRaw, Integer sizeRaw, PageQuery query) {
         if (username == null || username.isBlank() || username.length() > 64) {
-            throw InteractionException.notFound(
-                    "USER_NOT_FOUND", "Usuário não encontrado.");
+            throw InteractionException.notFound("USER_NOT_FOUND", "Usuário não encontrado.");
         }
         int size = sizeRaw == null ? 20 : Math.max(1, Math.min(sizeRaw, 50));
-        FollowRepository.FollowList result =
-                query.run(FollowCursor.decode(cursorRaw), size + 1);
+        FollowRepository.FollowList result = query.run(FollowCursor.decode(cursorRaw), size + 1);
         if (!result.userExists()) {
-            throw InteractionException.notFound(
-                    "USER_NOT_FOUND", "Usuário não encontrado.");
+            throw InteractionException.notFound("USER_NOT_FOUND", "Usuário não encontrado.");
         }
         List<FollowUserDto> rows = result.items();
         boolean hasNext = rows.size() > size;
-        List<FollowUserDto> items = hasNext
-                ? new ArrayList<>(rows.subList(0, size)) : rows;
-        String nextCursor = hasNext && !items.isEmpty()
-                ? FollowCursor.encode(items.get(items.size() - 1)) : null;
+        List<FollowUserDto> items = hasNext ? new ArrayList<>(rows.subList(0, size)) : rows;
+        String nextCursor = hasNext && !items.isEmpty() ? FollowCursor.encode(items.get(items.size() - 1)) : null;
         return new FollowPage(items, nextCursor);
     }
 
@@ -143,13 +140,11 @@ public class FollowService {
      * milissegundo, como no feed.
      */
     private record FollowCursor(Instant at, long id) {
-        static final FollowCursor FIRST =
-                new FollowCursor(Instant.parse("9999-12-31T23:59:59Z"), Long.MAX_VALUE);
+        static final FollowCursor FIRST = new FollowCursor(Instant.parse("9999-12-31T23:59:59Z"), Long.MAX_VALUE);
 
         static String encode(FollowUserDto last) {
             String raw = last.followedAt() + "|" + last.id();
-            return Base64.getUrlEncoder().withoutPadding()
-                    .encodeToString(raw.getBytes(StandardCharsets.UTF_8));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
         }
 
         static FollowCursor decode(String raw) {
@@ -157,15 +152,13 @@ public class FollowService {
                 return FIRST;
             }
             try {
-                String decoded = new String(
-                        Base64.getUrlDecoder().decode(raw), StandardCharsets.UTF_8);
+                String decoded = new String(Base64.getUrlDecoder().decode(raw), StandardCharsets.UTF_8);
                 int separator = decoded.lastIndexOf('|');
                 return new FollowCursor(
                         Instant.parse(decoded.substring(0, separator)),
                         Long.parseLong(decoded.substring(separator + 1)));
             } catch (Exception e) {
-                throw InteractionException.unprocessable(
-                        "INVALID_CURSOR", "Cursor de paginação inválido.");
+                throw InteractionException.unprocessable("INVALID_CURSOR", "Cursor de paginação inválido.");
             }
         }
     }

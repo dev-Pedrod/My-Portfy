@@ -1,9 +1,8 @@
 package com.myportfy.identity.application;
 
 import com.myportfy.identity.infrastructure.UserActivityRepository;
-import org.springframework.stereotype.Service;
-
 import java.time.Instant;
+import org.springframework.stereotype.Service;
 
 /**
  * Atividade pública do perfil, gravada no momento da ação e removida

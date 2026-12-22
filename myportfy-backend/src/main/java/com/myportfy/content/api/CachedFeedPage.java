@@ -7,5 +7,4 @@ import java.util.List;
  * base SEM dado pessoal (reactedByMe sempre falso), valendo para
  * anonimo e logado. O cursor da proxima pagina viaja junto.
  */
-public record CachedFeedPage(List<PostGetDto> content, String nextCursor) {
-}
+public record CachedFeedPage(List<PostGetDto> content, String nextCursor) {}

@@ -1,13 +1,12 @@
 package com.myportfy.identity.api;
 
 import com.myportfy.identity.domain.Role;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
-
 import java.util.Collection;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 
 public class UserPrincipal implements UserDetails {
     private Long id;
@@ -17,15 +16,16 @@ public class UserPrincipal implements UserDetails {
     private long tokenVersion;
     private Collection<? extends GrantedAuthority> authorities;
 
-    public UserPrincipal() {
-    }
+    public UserPrincipal() {}
 
     public UserPrincipal(Long id, String username, String password, Set<Role> roles) {
         this.id = id;
         this.username = username;
         this.password = password;
         this.roles = roles == null ? Set.of() : Set.copyOf(roles);
-        authorities = this.roles.stream().map(x -> new SimpleGrantedAuthority(x.getDescription())).collect(Collectors.toList());
+        authorities = this.roles.stream()
+                .map(x -> new SimpleGrantedAuthority(x.getDescription()))
+                .collect(Collectors.toList());
     }
 
     /** Principal montado das claims do JWT, sem senha e sem ir ao banco. */
@@ -33,8 +33,7 @@ public class UserPrincipal implements UserDetails {
         this(id, username, null, roles);
     }
 
-    public UserPrincipal(Long id, String username, String password,
-                         Set<Role> roles, long tokenVersion) {
+    public UserPrincipal(Long id, String username, String password, Set<Role> roles, long tokenVersion) {
         this(id, username, password, roles);
         this.tokenVersion = tokenVersion;
     }
@@ -47,11 +46,11 @@ public class UserPrincipal implements UserDetails {
         return roles;
     }
 
-    public Long getId(){
+    public Long getId() {
         return id;
     }
 
-    public boolean hasRole(Role role){
+    public boolean hasRole(Role role) {
         return getAuthorities().contains(new SimpleGrantedAuthority(role.getDescription()));
     }
 

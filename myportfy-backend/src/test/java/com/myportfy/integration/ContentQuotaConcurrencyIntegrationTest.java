@@ -1,5 +1,7 @@
 package com.myportfy.integration;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.myportfy.content.application.PostService;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
@@ -11,15 +13,6 @@ import com.myportfy.identity.api.UserPrincipal;
 import com.myportfy.identity.domain.Role;
 import com.myportfy.identity.domain.User;
 import com.myportfy.shared.domain.ContentQuotaExceededException;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -31,8 +24,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Cotas de conteúdo sob concorrência: autor a 1 do teto dispara N
@@ -42,20 +41,20 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Fora de transação de teste de propósito: cada thread precisa da
  * própria transação de verdade.
  */
-@TestPropertySource(properties = {
-        "content-quota.posts-per-day=2",
-        "content-quota.comments-per-minute=2"
-})
+@TestPropertySource(properties = {"content-quota.posts-per-day=2", "content-quota.comments-per-minute=2"})
 class ContentQuotaConcurrencyIntegrationTest extends IntegrationTestSupport {
 
     private static final int THREADS = 8;
 
     @Autowired
     private PostService postService;
+
     @Autowired
     private PostCommentService commentService;
+
     @Autowired
     private PostRepository postRepository;
+
     @Autowired
     private PostCommentRepository commentRepository;
 
@@ -87,11 +86,11 @@ class ContentQuotaConcurrencyIntegrationTest extends IntegrationTestSupport {
             List<Future<String>> futures = new java.util.ArrayList<>();
             for (int i = 0; i < THREADS; i++) {
                 futures.add(pool.submit(() -> {
-                    SecurityContextHolder.getContext().setAuthentication(
-                            new UsernamePasswordAuthenticationToken(
-                                    new UserPrincipal(author.getId(), author.getUsername(),
-                                            Set.of(Role.USER)),
-                                    null, List.of()));
+                    SecurityContextHolder.getContext()
+                            .setAuthentication(new UsernamePasswordAuthenticationToken(
+                                    new UserPrincipal(author.getId(), author.getUsername(), Set.of(Role.USER)),
+                                    null,
+                                    List.of()));
                     ready.countDown();
                     go.await(10, TimeUnit.SECONDS);
                     try {
@@ -113,7 +112,7 @@ class ContentQuotaConcurrencyIntegrationTest extends IntegrationTestSupport {
                 if ("ok".equals(result)) ok++;
                 else quota++;
             }
-            return new long[]{ok, quota};
+            return new long[] {ok, quota};
         } finally {
             pool.shutdownNow();
         }
@@ -136,10 +135,12 @@ class ContentQuotaConcurrencyIntegrationTest extends IntegrationTestSupport {
             assertThat(result[0]).isEqualTo(1);
             assertThat(result[1]).isEqualTo(THREADS - 1);
             assertThat(postRepository.countByAuthorIdAndCreatedAtAfter(
-                    author.getId(), LocalDateTime.now().minusDays(1))).isEqualTo(2);
+                            author.getId(), LocalDateTime.now().minusDays(1)))
+                    .isEqualTo(2);
         } finally {
             postRepository.deleteAll(postRepository.findAll().stream()
-                    .filter(p -> p.getAuthor().getId().equals(author.getId())).toList());
+                    .filter(p -> p.getAuthor().getId().equals(author.getId()))
+                    .toList());
             userRepository.deleteById(author.getId());
         }
     }
@@ -161,17 +162,18 @@ class ContentQuotaConcurrencyIntegrationTest extends IntegrationTestSupport {
             commentRepository.saveAndFlush(seed); // 1 de 2 no minuto
 
             long[] result = runConcurrently(author, () -> {
-                commentService.create(post.getId(),
-                        new CommentRequest("Concorrente", null, null));
+                commentService.create(post.getId(), new CommentRequest("Concorrente", null, null));
                 return null;
             });
             assertThat(result[0]).isEqualTo(1);
             assertThat(result[1]).isEqualTo(THREADS - 1);
             assertThat(commentRepository.countByAuthorIdAndCreatedAtAfter(
-                    author.getId(), Instant.now().minusSeconds(60))).isEqualTo(2);
+                            author.getId(), Instant.now().minusSeconds(60)))
+                    .isEqualTo(2);
         } finally {
             commentRepository.deleteAll(commentRepository.findAll().stream()
-                    .filter(c -> c.getAuthor().getId().equals(author.getId())).toList());
+                    .filter(c -> c.getAuthor().getId().equals(author.getId()))
+                    .toList());
             postRepository.deleteById(post.getId());
             userRepository.deleteById(author.getId());
         }

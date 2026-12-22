@@ -1,5 +1,4 @@
 package com.myportfy.media.infrastructure.storage;
-import com.myportfy.media.application.ImageStorageService;
 
 import java.io.InputStream;
 import java.net.URI;

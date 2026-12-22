@@ -1,20 +1,19 @@
 package com.myportfy.integration;
 
-import com.myportfy.content.domain.Category;
-import com.myportfy.content.infrastructure.CategoryRepository;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
-import org.springframework.test.context.transaction.TestTransaction;
-import org.springframework.test.web.servlet.MvcResult;
-
-import java.time.LocalDateTime;
-
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.myportfy.content.domain.Category;
+import com.myportfy.content.infrastructure.CategoryRepository;
+import java.time.LocalDateTime;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.transaction.TestTransaction;
+import org.springframework.test.web.servlet.MvcResult;
 
 class HashtagMentionIntegrationTest extends IntegrationTestSupport {
 
@@ -29,10 +28,14 @@ class HashtagMentionIntegrationTest extends IntegrationTestSupport {
         LoginResult author = registerConfirmAndLogin("autora3", "autora3@example.com");
         LoginResult mentioned = registerConfirmAndLogin("mencionada", "mencionada@example.com");
 
-        MvcResult created = mockMvc.perform(post("/posts").cookie(author.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"Oi\",\"content\":\"rich:v1:<p>Oi @mencionada #Tecnologia #Inventada</p>\"}"))
-                .andExpect(status().isCreated()).andReturn();
+        MvcResult created = mockMvc.perform(
+                        post("/posts")
+                                .cookie(author.cookie())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"title\":\"Oi\",\"content\":\"rich:v1:<p>Oi @mencionada #Tecnologia #Inventada</p>\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
         long postId = Long.parseLong(created.getResponse().getContentAsString());
 
         mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
@@ -40,13 +43,13 @@ class HashtagMentionIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.categories.length()").value(1))
                 .andExpect(jsonPath("$.categories[0].name").value("Tecnologia"));
 
-        mockMvc.perform(get("/users/suggestions").param("q", "menc")
-                        .cookie(author.cookie()))
+        mockMvc.perform(get("/users/suggestions").param("q", "menc").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].username").value("mencionada"));
 
         // Reeditar com a mesma menção não duplica a notificação.
-        mockMvc.perform(put("/posts/" + postId).cookie(author.cookie())
+        mockMvc.perform(put("/posts/" + postId)
+                        .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Oi\",\"content\":\"rich:v1:<p>Oi @mencionada #Tecnologia</p>\"}"))
                 .andExpect(status().isOk());
@@ -67,8 +70,8 @@ class HashtagMentionIntegrationTest extends IntegrationTestSupport {
             entityManager.createNativeQuery("delete from _category").executeUpdate();
             entityManager.createNativeQuery("delete from _confirmation_token").executeUpdate();
             entityManager.createNativeQuery("delete from _user_roles").executeUpdate();
-            entityManager.createNativeQuery(
-                    "delete from _user where username in ('autora3','mencionada')")
+            entityManager
+                    .createNativeQuery("delete from _user where username in ('autora3','mencionada')")
                     .executeUpdate();
             TestTransaction.flagForCommit();
             TestTransaction.end();

@@ -5,14 +5,13 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
 import jakarta.persistence.Table;
+import java.io.Serializable;
+import java.time.Instant;
+import java.util.Objects;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.Check;
-
-import java.io.Serializable;
-import java.time.Instant;
-import java.util.Objects;
 
 /**
  * Relação seguidor -> seguido por IDs, sem associação JPA: escrita e
@@ -44,8 +43,7 @@ public class UserFollow {
         private Long followerId;
         private Long followingId;
 
-        public Key() {
-        }
+        public Key() {}
 
         public Key(Long followerId, Long followingId) {
             this.followerId = followerId;
@@ -56,8 +54,7 @@ public class UserFollow {
         public boolean equals(Object other) {
             if (this == other) return true;
             if (!(other instanceof Key key)) return false;
-            return Objects.equals(followerId, key.followerId)
-                    && Objects.equals(followingId, key.followingId);
+            return Objects.equals(followerId, key.followerId) && Objects.equals(followingId, key.followingId);
         }
 
         @Override

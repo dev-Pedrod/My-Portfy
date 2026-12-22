@@ -1,24 +1,22 @@
 package com.myportfy.identity.infrastructure;
 
+import static org.springframework.transaction.annotation.Propagation.REQUIRED;
+
 import com.myportfy.identity.api.UserGetDto;
 import com.myportfy.identity.api.UserMeDto;
 import com.myportfy.identity.domain.User;
+import jakarta.persistence.LockModeType;
+import java.util.Collection;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.repository.query.Param;
-
-import java.util.Collection;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-import jakarta.persistence.LockModeType;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-
-import static org.springframework.transaction.annotation.Propagation.REQUIRED;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
@@ -26,23 +24,25 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * Busca pública por prefixo do nome: projeção DTO (sem entidade,
      * e-mail ou roles), paginada pelo chamador com teto de 20.
      */
-    @Query(value = "select new com.myportfy.identity.api.UserGetDto(u.id, u.createdAt, "
-            + "u.updatedAt, u.disabledAt, u.username, u.fullName, "
-            + "u.profilePictureURL, u.gender) from _user u "
-            + "where u.disabledAt is null "
-            + "and lower(u.fullName) like lower(concat(:name, '%')) "
-            + "order by u.username",
+    @Query(
+            value = "select new com.myportfy.identity.api.UserGetDto(u.id, u.createdAt, "
+                    + "u.updatedAt, u.disabledAt, u.username, u.fullName, "
+                    + "u.profilePictureURL, u.gender) from _user u "
+                    + "where u.disabledAt is null "
+                    + "and lower(u.fullName) like lower(concat(:name, '%')) "
+                    + "order by u.username",
             countQuery = "select count(u) from _user u where u.disabledAt is null "
                     + "and lower(u.fullName) like lower(concat(:name, '%'))")
     Page<UserGetDto> findPublicByFullNamePrefix(@Param("name") String name, Pageable pageable);
 
     /** Idem findPublicByFullNamePrefix, por prefixo do username. */
-    @Query(value = "select new com.myportfy.identity.api.UserGetDto(u.id, u.createdAt, "
-            + "u.updatedAt, u.disabledAt, u.username, u.fullName, "
-            + "u.profilePictureURL, u.gender) from _user u "
-            + "where u.disabledAt is null "
-            + "and lower(u.username) like lower(concat(:username, '%')) "
-            + "order by u.username",
+    @Query(
+            value = "select new com.myportfy.identity.api.UserGetDto(u.id, u.createdAt, "
+                    + "u.updatedAt, u.disabledAt, u.username, u.fullName, "
+                    + "u.profilePictureURL, u.gender) from _user u "
+                    + "where u.disabledAt is null "
+                    + "and lower(u.username) like lower(concat(:username, '%')) "
+                    + "order by u.username",
             countQuery = "select count(u) from _user u where u.disabledAt is null "
                     + "and lower(u.username) like lower(concat(:username, '%'))")
     Page<UserGetDto> findPublicByUsernamePrefix(@Param("username") String username, Pageable pageable);
@@ -50,7 +50,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from _user u where u.id = :id")
     java.util.Optional<User> findByIdForUpdate(@Param("id") Long id);
+
     User findByEmailIgnoreCase(String email);
+
     User findByUsernameIgnoreCase(String username);
 
     /** Sugestões de @menção: projeção enxuta, 1 query, sem entidade. */
@@ -66,13 +68,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + "or (ub.blockerId = u.id and ub.blockedId = :viewer)) "
             + "order by u.username")
     List<com.myportfy.identity.api.UserSuggestionDto> findSuggestions(
-            @Param("q") String q, @Param("viewer") long viewerId,
+            @Param("q") String q,
+            @Param("viewer") long viewerId,
             @Param("now") java.time.Instant now,
             org.springframework.data.domain.Pageable pageable);
 
     /** Ids dos @usernames mencionados, 1 query para todos. */
-    @Query("select u.id from _user u where u.disabledAt is null "
-            + "and lower(u.username) in :usernames")
+    @Query("select u.id from _user u where u.disabledAt is null " + "and lower(u.username) in :usernames")
     List<Long> findIdsByUsernames(@Param("usernames") java.util.Collection<String> usernames);
 
     /**
@@ -108,8 +110,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Transactional(propagation = REQUIRED)
     @Modifying
-    @Query("UPDATE _user x SET x.disabledAt = null WHERE x.email =?1"
-            + " AND x.username NOT LIKE 'deleted-%'")
+    @Query("UPDATE _user x SET x.disabledAt = null WHERE x.email =?1" + " AND x.username NOT LIKE 'deleted-%'")
     void reactivateUser(String email);
 
     /** Versao de token vigente (revogacao de access JWT pos-troca de senha). */
@@ -121,8 +122,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * porque o @SQLRestriction da entidade esconde desativados das
      * queries JPQL/derivadas.
      */
-    @Query(value = "select count(*) > 0 from _user "
-            + "where lower(email) = lower(?1) and disabled_at is not null",
+    @Query(
+            value = "select count(*) > 0 from _user " + "where lower(email) = lower(?1) and disabled_at is not null",
             nativeQuery = true)
     boolean existsDisabledByEmailIgnoreCase(String email);
 }

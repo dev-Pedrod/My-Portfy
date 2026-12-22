@@ -7,10 +7,9 @@ import com.myportfy.identity.domain.Gender;
 import com.myportfy.identity.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import org.springframework.stereotype.Repository;
-
 import java.time.Instant;
 import java.util.List;
+import org.springframework.stereotype.Repository;
 
 /**
  * Lista de notificacoes em 1 query de projecao: notificacao + ator +
@@ -24,14 +23,18 @@ public class NotificationQueryRepository {
     @PersistenceContext
     private EntityManager em;
 
-    public record NotificationRow(Long id, String type, UserGetDto actor,
-                                  int actorCount, Long postId, String postTitle,
-                                  Long commentId, boolean read,
-                                  Instant createdAt) {
-    }
+    public record NotificationRow(
+            Long id,
+            String type,
+            UserGetDto actor,
+            int actorCount,
+            Long postId,
+            String postTitle,
+            Long commentId,
+            boolean read,
+            Instant createdAt) {}
 
-    public List<NotificationRow> page(long recipientId, Instant cursorAt,
-                                      long cursorId, int limit) {
+    public List<NotificationRow> page(long recipientId, Instant cursorAt, long cursorId, int limit) {
         String sql = "select n.id, n.type, n.actor_count, n.post_id, p.title,"
                 + " n.comment_id, n.read_at, n.created_at,"
                 + " a.id, a.created_at, a.updated_at, a.disabled_at,"
@@ -41,8 +44,7 @@ public class NotificationQueryRepository {
                 + " left join _post p on p.id = n.post_id"
                 + " where n.recipient_id = :recipientId"
                 // Ator silenciado/bloqueado some das notificacoes.
-                + " and " + BlockMuteSql.authorVisible(
-                        "n.actor_id", ":recipientId")
+                + " and " + BlockMuteSql.authorVisible("n.actor_id", ":recipientId")
                 + " and (n.created_at < :cursorAt"
                 + " or (n.created_at = :cursorAt and n.id < :cursorId))"
                 + " order by n.created_at desc, n.id desc limit :limit";
@@ -53,32 +55,34 @@ public class NotificationQueryRepository {
                 .setParameter("cursorId", cursorId)
                 .setParameter("limit", limit)
                 .getResultList();
-        return rows.stream().map(row -> new NotificationRow(
-                ((Number) row[0]).longValue(),
-                (String) row[1],
-                new UserGetDto(
-                        ((Number) row[8]).longValue(),
-                        FeedQueryRepository.toLocalDateTime(row[9]),
-                        FeedQueryRepository.toLocalDateTime(row[10]),
-                        FeedQueryRepository.toLocalDateTime(row[11]),
-                        (String) row[12], (String) row[13], (String) row[14],
-                        row[15] == null ? null : Gender.valueOf((String) row[15])),
-                ((Number) row[2]).intValue(),
-                row[3] == null ? null : ((Number) row[3]).longValue(),
-                (String) row[4],
-                row[5] == null ? null : ((Number) row[5]).longValue(),
-                row[6] != null,
-                EngagementQueryRepository.toInstant(row[7]))).toList();
+        return rows.stream()
+                .map(row -> new NotificationRow(
+                        ((Number) row[0]).longValue(),
+                        (String) row[1],
+                        new UserGetDto(
+                                ((Number) row[8]).longValue(),
+                                FeedQueryRepository.toLocalDateTime(row[9]),
+                                FeedQueryRepository.toLocalDateTime(row[10]),
+                                FeedQueryRepository.toLocalDateTime(row[11]),
+                                (String) row[12],
+                                (String) row[13],
+                                (String) row[14],
+                                row[15] == null ? null : Gender.valueOf((String) row[15])),
+                        ((Number) row[2]).intValue(),
+                        row[3] == null ? null : ((Number) row[3]).longValue(),
+                        (String) row[4],
+                        row[5] == null ? null : ((Number) row[5]).longValue(),
+                        row[6] != null,
+                        EngagementQueryRepository.toInstant(row[7])))
+                .toList();
     }
 
     /** Nao lidas visiveis (sem ator silenciado/bloqueado), 1 query. */
     public long countUnreadVisible(long recipientId) {
-        Number count = (Number) em.createNativeQuery(
-                        "select count(*) from notifications n"
-                                + " where n.recipient_id = :recipientId"
-                                + " and n.read_at is null and "
-                                + BlockMuteSql.authorVisible(
-                                        "n.actor_id", ":recipientId"))
+        Number count = (Number) em.createNativeQuery("select count(*) from notifications n"
+                        + " where n.recipient_id = :recipientId"
+                        + " and n.read_at is null and "
+                        + BlockMuteSql.authorVisible("n.actor_id", ":recipientId"))
                 .setParameter("recipientId", recipientId)
                 .getSingleResult();
         return count.longValue();
@@ -86,12 +90,10 @@ public class NotificationQueryRepository {
 
     /** Notificacao existe e o ator esta visivel para o destinatario. */
     public boolean isVisible(long recipientId, long notificationId) {
-        Number count = (Number) em.createNativeQuery(
-                        "select count(*) from notifications n"
-                                + " where n.id = :notificationId"
-                                + " and n.recipient_id = :recipientId and "
-                                + BlockMuteSql.authorVisible(
-                                        "n.actor_id", ":recipientId"))
+        Number count = (Number) em.createNativeQuery("select count(*) from notifications n"
+                        + " where n.id = :notificationId"
+                        + " and n.recipient_id = :recipientId and "
+                        + BlockMuteSql.authorVisible("n.actor_id", ":recipientId"))
                 .setParameter("recipientId", recipientId)
                 .setParameter("notificationId", notificationId)
                 .getSingleResult();
@@ -100,12 +102,10 @@ public class NotificationQueryRepository {
 
     /** Marca lidas so as visiveis: escondida volta nao lida ao desfazer. */
     public int markAllVisibleRead(long recipientId, Instant now) {
-        return em.createNativeQuery(
-                        "update notifications set read_at = :now"
-                                + " where recipient_id = :recipientId"
-                                + " and read_at is null and "
-                                + BlockMuteSql.authorVisible(
-                                        "actor_id", ":recipientId"))
+        return em.createNativeQuery("update notifications set read_at = :now"
+                        + " where recipient_id = :recipientId"
+                        + " and read_at is null and "
+                        + BlockMuteSql.authorVisible("actor_id", ":recipientId"))
                 .setParameter("recipientId", recipientId)
                 .setParameter("now", now)
                 .executeUpdate();

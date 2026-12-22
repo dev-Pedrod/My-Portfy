@@ -6,20 +6,19 @@ import com.myportfy.identity.api.BlockMuteDtos.BlockState;
 import com.myportfy.identity.api.BlockMuteDtos.MuteDuration;
 import com.myportfy.identity.api.BlockMuteDtos.MuteState;
 import com.myportfy.identity.api.CurrentUserProvider;
-import org.springframework.http.HttpStatus;
 import com.myportfy.identity.infrastructure.BlockMuteRepository;
 import com.myportfy.identity.infrastructure.FollowRepository;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.shared.infrastructure.cache.DistributedCache;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Bloquear e silenciar.
@@ -51,11 +50,12 @@ public class BlockMuteService {
     private final UserActivityService activities;
     private final DistributedCache cache;
 
-    public BlockMuteService(CurrentUserProvider currentUser,
-                            FollowRepository follows,
-                            BlockMuteRepository blockMutes,
-                            UserActivityService activities,
-                            DistributedCache cache) {
+    public BlockMuteService(
+            CurrentUserProvider currentUser,
+            FollowRepository follows,
+            BlockMuteRepository blockMutes,
+            UserActivityService activities,
+            DistributedCache cache) {
         this.currentUser = currentUser;
         this.follows = follows;
         this.blockMutes = blockMutes;
@@ -69,13 +69,11 @@ public class BlockMuteService {
         long me = meId();
         long targetId = targetId(username);
         if (targetId == me) {
-            throw InteractionException.unprocessable(
-                    "CANNOT_MUTE_SELF", "Você não pode silenciar a si mesmo.");
+            throw InteractionException.unprocessable("CANNOT_MUTE_SELF", "Você não pode silenciar a si mesmo.");
         }
         Instant now = Instant.now();
-        Instant expiresAt = duration == null || duration.days() == null
-                ? null
-                : now.plus(duration.days(), ChronoUnit.DAYS);
+        Instant expiresAt =
+                duration == null || duration.days() == null ? null : now.plus(duration.days(), ChronoUnit.DAYS);
         blockMutes.upsertMute(me, targetId, now, expiresAt);
         evictUnread(me);
         return new MuteState(username, true, expiresAt);
@@ -97,8 +95,7 @@ public class BlockMuteService {
         long me = meId();
         long targetId = targetId(username);
         if (targetId == me) {
-            throw InteractionException.unprocessable(
-                    "CANNOT_BLOCK_SELF", "Você não pode bloquear a si mesmo.");
+            throw InteractionException.unprocessable("CANNOT_BLOCK_SELF", "Você não pode bloquear a si mesmo.");
         }
         blockMutes.insertBlock(me, targetId, Instant.now());
         activities.followsRemovedBothWays(me, targetId);
@@ -121,15 +118,13 @@ public class BlockMuteService {
     @Transactional(readOnly = true)
     public BlockMutePage muted(String cursorRaw, Integer sizeRaw) {
         long me = meId();
-        return page(cursorRaw, sizeRaw, (cursor, limit) ->
-                blockMutes.muted(me, cursor.at(), cursor.id(), limit));
+        return page(cursorRaw, sizeRaw, (cursor, limit) -> blockMutes.muted(me, cursor.at(), cursor.id(), limit));
     }
 
     @Transactional(readOnly = true)
     public BlockMutePage blocked(String cursorRaw, Integer sizeRaw) {
         long me = meId();
-        return page(cursorRaw, sizeRaw, (cursor, limit) ->
-                blockMutes.blocked(me, cursor.at(), cursor.id(), limit));
+        return page(cursorRaw, sizeRaw, (cursor, limit) -> blockMutes.blocked(me, cursor.at(), cursor.id(), limit));
     }
 
     /**
@@ -144,16 +139,14 @@ public class BlockMuteService {
         }
         if (blockMutes.blockExistsEitherWay(userId, otherId)) {
             throw InteractionException.forbidden(
-                    "INTERACTION_NOT_ALLOWED",
-                    "Você não pode interagir com este usuário.");
+                    "INTERACTION_NOT_ALLOWED", "Você não pode interagir com este usuário.");
         }
     }
 
     private long meId() {
         Long id = currentUser.id();
         if (id == null) {
-            throw new InteractionException(HttpStatus.UNAUTHORIZED,
-                    "UNAUTHORIZED", "Você precisa estar logado.");
+            throw new InteractionException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Você precisa estar logado.");
         }
         return id;
     }
@@ -166,40 +159,32 @@ public class BlockMuteService {
 
     private long targetId(String username) {
         if (username == null || username.isBlank() || username.length() > 64) {
-            throw InteractionException.notFound(
-                    "USER_NOT_FOUND", "Usuário não encontrado.");
+            throw InteractionException.notFound("USER_NOT_FOUND", "Usuário não encontrado.");
         }
-        return follows.findActiveUserId(username.trim()).orElseThrow(() ->
-                InteractionException.notFound(
-                        "USER_NOT_FOUND", "Usuário não encontrado."));
+        return follows.findActiveUserId(username.trim())
+                .orElseThrow(() -> InteractionException.notFound("USER_NOT_FOUND", "Usuário não encontrado."));
     }
 
     private interface PageQuery {
         List<BlockMuteUserDto> run(BlockMuteCursor cursor, int limit);
     }
 
-    private BlockMutePage page(String cursorRaw, Integer sizeRaw,
-                               PageQuery query) {
+    private BlockMutePage page(String cursorRaw, Integer sizeRaw, PageQuery query) {
         int size = sizeRaw == null ? 20 : Math.max(1, Math.min(sizeRaw, 50));
-        List<BlockMuteUserDto> rows =
-                query.run(BlockMuteCursor.decode(cursorRaw), size + 1);
+        List<BlockMuteUserDto> rows = query.run(BlockMuteCursor.decode(cursorRaw), size + 1);
         boolean hasNext = rows.size() > size;
-        List<BlockMuteUserDto> items = hasNext
-                ? new ArrayList<>(rows.subList(0, size)) : rows;
-        String nextCursor = hasNext && !items.isEmpty()
-                ? BlockMuteCursor.encode(items.get(items.size() - 1)) : null;
+        List<BlockMuteUserDto> items = hasNext ? new ArrayList<>(rows.subList(0, size)) : rows;
+        String nextCursor = hasNext && !items.isEmpty() ? BlockMuteCursor.encode(items.get(items.size() - 1)) : null;
         return new BlockMutePage(items, nextCursor);
     }
 
     /** Cursor opaco (since com precisão total, id), como no follow. */
     private record BlockMuteCursor(Instant at, long id) {
-        static final BlockMuteCursor FIRST = new BlockMuteCursor(
-                Instant.parse("9999-12-31T23:59:59Z"), Long.MAX_VALUE);
+        static final BlockMuteCursor FIRST = new BlockMuteCursor(Instant.parse("9999-12-31T23:59:59Z"), Long.MAX_VALUE);
 
         static String encode(BlockMuteUserDto last) {
             String raw = last.since() + "|" + last.id();
-            return Base64.getUrlEncoder().withoutPadding()
-                    .encodeToString(raw.getBytes(StandardCharsets.UTF_8));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
         }
 
         static BlockMuteCursor decode(String raw) {
@@ -207,16 +192,13 @@ public class BlockMuteService {
                 return FIRST;
             }
             try {
-                String decoded = new String(
-                        Base64.getUrlDecoder().decode(raw),
-                        StandardCharsets.UTF_8);
+                String decoded = new String(Base64.getUrlDecoder().decode(raw), StandardCharsets.UTF_8);
                 int separator = decoded.lastIndexOf('|');
                 return new BlockMuteCursor(
                         Instant.parse(decoded.substring(0, separator)),
                         Long.parseLong(decoded.substring(separator + 1)));
             } catch (Exception e) {
-                throw InteractionException.unprocessable(
-                        "INVALID_CURSOR", "Cursor de paginação inválido.");
+                throw InteractionException.unprocessable("INVALID_CURSOR", "Cursor de paginação inválido.");
             }
         }
     }

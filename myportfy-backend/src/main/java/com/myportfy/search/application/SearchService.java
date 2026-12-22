@@ -14,13 +14,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SearchService {
 
-    public enum Type { ALL, USERS, POSTS, PORTFOLIOS }
+    public enum Type {
+        ALL,
+        USERS,
+        POSTS,
+        PORTFOLIOS
+    }
 
     private final SearchRepository repository;
     private final com.myportfy.identity.api.CurrentUserProvider currentUser;
 
-    public SearchService(SearchRepository repository,
-                         com.myportfy.identity.api.CurrentUserProvider currentUser) {
+    public SearchService(SearchRepository repository, com.myportfy.identity.api.CurrentUserProvider currentUser) {
         this.repository = repository;
         this.currentUser = currentUser;
     }
@@ -31,16 +35,23 @@ public class SearchService {
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), 50);
         if (query.length() < 2) {
-            return new SearchResponse(query, PageDto.empty(safePage, safeSize),
-                    PageDto.empty(safePage, safeSize), PageDto.empty(safePage, safeSize));
+            return new SearchResponse(
+                    query,
+                    PageDto.empty(safePage, safeSize),
+                    PageDto.empty(safePage, safeSize),
+                    PageDto.empty(safePage, safeSize));
         }
         long viewerId = currentUser.id() == null ? -1L : currentUser.id();
-        return new SearchResponse(query,
+        return new SearchResponse(
+                query,
                 type == Type.ALL || type == Type.USERS
-                        ? repository.searchUsers(query, safePage, safeSize, viewerId) : PageDto.empty(safePage, safeSize),
+                        ? repository.searchUsers(query, safePage, safeSize, viewerId)
+                        : PageDto.empty(safePage, safeSize),
                 type == Type.ALL || type == Type.POSTS
-                        ? repository.searchPosts(query, safePage, safeSize, viewerId) : PageDto.empty(safePage, safeSize),
+                        ? repository.searchPosts(query, safePage, safeSize, viewerId)
+                        : PageDto.empty(safePage, safeSize),
                 type == Type.ALL || type == Type.PORTFOLIOS
-                        ? repository.searchPortfolios(query, safePage, safeSize, viewerId) : PageDto.empty(safePage, safeSize));
+                        ? repository.searchPortfolios(query, safePage, safeSize, viewerId)
+                        : PageDto.empty(safePage, safeSize));
     }
 }

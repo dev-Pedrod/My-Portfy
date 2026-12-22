@@ -1,25 +1,23 @@
 package com.myportfy.identity.infrastructure.security;
 
-import com.myportfy.shared.domain.ServiceBusyException;
-import com.myportfy.shared.application.ratelimit.RateLimitProperties;
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.myportfy.shared.application.ratelimit.RateLimitProperties;
+import com.myportfy.shared.domain.ServiceBusyException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.Test;
 
 class PasswordHashBulkheadTest {
 
     @Test
     void excedenteEhRecusadoSemEnfileirar() throws Exception {
-        PasswordHashBulkhead bulkhead = new PasswordHashBulkhead(
-                new RateLimitProperties(2, 10_000, 5, 20, 5, 20,
-                        120, 30, 60, 20, 10, 1));
+        PasswordHashBulkhead bulkhead =
+                new PasswordHashBulkhead(new RateLimitProperties(2, 10_000, 5, 20, 5, 20, 120, 30, 60, 20, 10, 1));
         CountDownLatch hashStarted = new CountDownLatch(1);
         CountDownLatch releaseHash = new CountDownLatch(1);
         ExecutorService executor = Executors.newSingleThreadExecutor();

@@ -1,9 +1,8 @@
 package com.myportfy.moderation.application;
 
+import java.time.Instant;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-
-import java.time.Instant;
 
 /**
  * Manutenção da moderação: restaura auto-ocultado em 24h sem revisão,
@@ -19,7 +18,8 @@ public class ModerationMaintenanceJob {
         this.moderation = moderation;
     }
 
-    @Scheduled(fixedDelayString = "${moderation.maintenance-delay-ms:3600000}",
+    @Scheduled(
+            fixedDelayString = "${moderation.maintenance-delay-ms:3600000}",
             initialDelayString = "${moderation.maintenance-initial-delay-ms:300000}")
     public void run() {
         moderation.runMaintenance(Instant.now());

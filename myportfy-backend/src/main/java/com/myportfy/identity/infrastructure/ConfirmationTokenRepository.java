@@ -1,15 +1,13 @@
 package com.myportfy.identity.infrastructure;
 
 import com.myportfy.identity.domain.ConfirmationToken;
+import java.time.LocalDateTime;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-
-import java.time.LocalDateTime;
-
-import java.util.Optional;
 
 @Repository
 public interface ConfirmationTokenRepository extends JpaRepository<ConfirmationToken, Long> {
@@ -24,7 +22,6 @@ public interface ConfirmationTokenRepository extends JpaRepository<ConfirmationT
             + "where t.user.id = :userId and t.confirmedAt is null and t.id <> :exceptId "
             + "and t.purpose in (com.myportfy.identity.domain.TokenPurpose.PASSWORD_RESET, "
             + "com.myportfy.identity.domain.TokenPurpose.PASSWORD_UPDATE)")
-    int invalidatePendingForUser(@Param("userId") Long userId,
-                                 @Param("exceptId") Long exceptId,
-                                 @Param("now") LocalDateTime now);
+    int invalidatePendingForUser(
+            @Param("userId") Long userId, @Param("exceptId") Long exceptId, @Param("now") LocalDateTime now);
 }

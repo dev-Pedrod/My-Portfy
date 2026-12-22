@@ -1,6 +1,4 @@
 package com.myportfy.media.infrastructure.email;
-import com.myportfy.media.application.EmailService;
-import com.myportfy.shared.domain.EmailException;
 
 /**
  * Um provedor de envio de e-mail (Brevo, Resend, SMTP, ...).

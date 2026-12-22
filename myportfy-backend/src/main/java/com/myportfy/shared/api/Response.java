@@ -1,14 +1,13 @@
 package com.myportfy.shared.api;
 
+import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
+
 import com.fasterxml.jackson.annotation.JsonInclude;
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.experimental.SuperBuilder;
 import org.springframework.http.HttpStatus;
-
-import java.time.LocalDateTime;
-
-import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 
 @Data
 @SuperBuilder
@@ -25,6 +24,7 @@ public class Response {
      * do texto da mensagem. Omitido (NON_NULL) nos demais erros.
      */
     private String code;
+
     private String message;
     private String path;
 }

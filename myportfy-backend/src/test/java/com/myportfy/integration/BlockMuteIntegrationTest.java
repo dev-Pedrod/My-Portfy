@@ -1,21 +1,5 @@
 package com.myportfy.integration;
 
-import com.myportfy.content.domain.Post;
-import com.myportfy.content.infrastructure.PostRepository;
-import com.myportfy.engagement.domain.PostComment;
-import com.myportfy.engagement.infrastructure.PostCommentRepository;
-import com.myportfy.identity.domain.User;
-import com.myportfy.notification.domain.Notification;
-import com.myportfy.notification.domain.NotificationType;
-import com.myportfy.notification.infrastructure.NotificationRepository;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
-
-import java.time.Instant;
-import java.time.LocalDateTime;
-
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -26,6 +10,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.myportfy.content.domain.Post;
+import com.myportfy.content.infrastructure.PostRepository;
+import com.myportfy.engagement.domain.PostComment;
+import com.myportfy.engagement.infrastructure.PostCommentRepository;
+import com.myportfy.identity.domain.User;
+import com.myportfy.notification.domain.Notification;
+import com.myportfy.notification.domain.NotificationType;
+import com.myportfy.notification.infrastructure.NotificationRepository;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+
 /**
  * Bloquear/silenciar (#264): silêncio unilateral e invisível com
  * expiração na query; bloqueio bilateral removendo follows, cortando
@@ -33,9 +32,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class BlockMuteIntegrationTest extends IntegrationTestSupport {
 
-    @Autowired private PostRepository postRepository;
-    @Autowired private PostCommentRepository commentRepository;
-    @Autowired private NotificationRepository notificationRepository;
+    @Autowired
+    private PostRepository postRepository;
+
+    @Autowired
+    private PostCommentRepository commentRepository;
+
+    @Autowired
+    private NotificationRepository notificationRepository;
 
     private LoginResult ana;
     private LoginResult bruno;
@@ -80,8 +84,7 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
 
     private void notification(String recipient, String actor) {
         Notification notification = new Notification();
-        notification.setRecipient(
-                userRepository.findByUsernameIgnoreCase(recipient));
+        notification.setRecipient(userRepository.findByUsernameIgnoreCase(recipient));
         notification.setActor(userRepository.findByUsernameIgnoreCase(actor));
         notification.setType(NotificationType.POST_REACTION);
         notification.setPost(anaPost);
@@ -93,56 +96,53 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
     @Test
     void silenciarEscondeFeedBuscaThreadENotificacaoSemAvisar() throws Exception {
         // Ana segue Bruno: silenciar não desfaz o follow.
-        mockMvc.perform(put("/users/mutebruno/follow").cookie(ana.cookie()))
-                .andExpect(status().isOk());
+        mockMvc.perform(put("/users/mutebruno/follow").cookie(ana.cookie())).andExpect(status().isOk());
         notification("muteana", "mutebruno");
 
-        mockMvc.perform(put("/users/mutebruno/mute").cookie(ana.cookie())
+        mockMvc.perform(put("/users/mutebruno/mute")
+                        .cookie(ana.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"duration\":\"SEVEN_DAYS\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mutedByMe").value(true))
                 .andExpect(jsonPath("$.muteExpiresAt").isNotEmpty());
         // Idempotente e renova a duração.
-        mockMvc.perform(put("/users/mutebruno/mute").cookie(ana.cookie())
+        mockMvc.perform(put("/users/mutebruno/mute")
+                        .cookie(ana.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"duration\":\"PERMANENT\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.muteExpiresAt").value(
-                        org.hamcrest.Matchers.nullValue()));
+                .andExpect(jsonPath("$.muteExpiresAt").value(org.hamcrest.Matchers.nullValue()));
 
         // Feed geral e Seguindo da Ana sem Bruno; Carla continua.
         mockMvc.perform(get("/posts").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Post do Bruno mute"))))
                 .andExpect(content().string(containsString("Post da Carla mute")));
-        mockMvc.perform(get("/posts").param("scope", "following")
-                        .cookie(ana.cookie()))
+        mockMvc.perform(get("/posts").param("scope", "following").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Post do Bruno mute"))))
                 .andExpect(content().string(containsString("Post da Ana mute")));
         // Anônimo e o próprio Bruno continuam vendo (invisível).
-        mockMvc.perform(get("/posts"))
-                .andExpect(content().string(containsString("Post do Bruno mute")));
+        mockMvc.perform(get("/posts")).andExpect(content().string(containsString("Post do Bruno mute")));
         mockMvc.perform(get("/posts").cookie(bruno.cookie()))
                 .andExpect(content().string(containsString("Post da Ana mute")));
 
         // Busca da Ana sem usuário/post/portfólio do Bruno.
-        mockMvc.perform(get("/search").param("q", "mutebruno")
-                        .cookie(ana.cookie()))
+        mockMvc.perform(get("/search").param("q", "mutebruno").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.users.content.length()").value(0));
-        mockMvc.perform(get("/search").param("q", "Bruno mute")
-                        .param("type", "posts").cookie(ana.cookie()))
+        mockMvc.perform(get("/search")
+                        .param("q", "Bruno mute")
+                        .param("type", "posts")
+                        .cookie(ana.cookie()))
                 .andExpect(jsonPath("$.posts.content.length()").value(0));
 
         // Thread da Ana sem o comentário do Bruno; detalhe direto do
         // post dele continua acessível, com o estado de quem olha.
-        mockMvc.perform(get("/posts/" + anaPost.getId() + "/comments")
-                        .cookie(ana.cookie()))
+        mockMvc.perform(get("/posts/" + anaPost.getId() + "/comments").cookie(ana.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(
-                        not(containsString("Bruno na thread da Ana"))));
+                .andExpect(content().string(not(containsString("Bruno na thread da Ana"))));
         mockMvc.perform(get("/posts/" + brunoPost.getId()).cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.author.mutedByMe").value(true))
@@ -156,13 +156,11 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.unread").value(0));
 
         // Portfólio direto continua visível, com estado só de quem olha.
-        mockMvc.perform(get("/templates/by-username/mutebruno")
-                        .cookie(ana.cookie()))
+        mockMvc.perform(get("/templates/by-username/mutebruno").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mutedByMe").value(true))
                 .andExpect(jsonPath("$.followerCount").value(1));
-        mockMvc.perform(get("/templates/by-username/muteana")
-                        .cookie(bruno.cookie()))
+        mockMvc.perform(get("/templates/by-username/muteana").cookie(bruno.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mutedByMe").value(false));
 
@@ -173,8 +171,7 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(delete("/users/mutebruno/mute").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mutedByMe").value(false));
-        mockMvc.perform(delete("/users/mutebruno/mute").cookie(ana.cookie()))
-                .andExpect(status().isOk());
+        mockMvc.perform(delete("/users/mutebruno/mute").cookie(ana.cookie())).andExpect(status().isOk());
         mockMvc.perform(get("/posts").cookie(ana.cookie()))
                 .andExpect(content().string(containsString("Post do Bruno mute")));
         mockMvc.perform(get("/notifications/unread-count").cookie(ana.cookie()))
@@ -183,13 +180,14 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void silencioExpiradoVoltaSozinho() throws Exception {
-        mockMvc.perform(put("/users/mutebruno/mute").cookie(ana.cookie())
+        mockMvc.perform(put("/users/mutebruno/mute")
+                        .cookie(ana.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"duration\":\"SEVEN_DAYS\"}"))
                 .andExpect(status().isOk());
         // Expira no banco: a query resolve, sem job de limpeza.
-        entityManager.createNativeQuery(
-                        "update user_mute set expires_at = timestamp '2020-01-01 00:00:00'")
+        entityManager
+                .createNativeQuery("update user_mute set expires_at = timestamp '2020-01-01 00:00:00'")
                 .executeUpdate();
         entityManager.flush();
         entityManager.clear();
@@ -201,21 +199,17 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void bloquearRemoveFollowsCortaInteracaoEMantemPortfolio() throws Exception {
-        mockMvc.perform(put("/users/mutebruno/follow").cookie(ana.cookie()))
-                .andExpect(status().isOk());
-        mockMvc.perform(put("/users/muteana/follow").cookie(bruno.cookie()))
-                .andExpect(status().isOk());
+        mockMvc.perform(put("/users/mutebruno/follow").cookie(ana.cookie())).andExpect(status().isOk());
+        mockMvc.perform(put("/users/muteana/follow").cookie(bruno.cookie())).andExpect(status().isOk());
         notification("muteana", "mutebruno");
 
         mockMvc.perform(put("/users/mutebruno/block").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.blockedByMe").value(true));
-        mockMvc.perform(put("/users/mutebruno/block").cookie(ana.cookie()))
-                .andExpect(status().isOk());
+        mockMvc.perform(put("/users/mutebruno/block").cookie(ana.cookie())).andExpect(status().isOk());
 
         // Follows dos dois lados removidos; contadores acompanham.
-        mockMvc.perform(get("/templates/by-username/mutebruno")
-                        .cookie(ana.cookie()))
+        mockMvc.perform(get("/templates/by-username/mutebruno").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.blockedByMe").value(true))
                 .andExpect(jsonPath("$.followedByMe").value(false))
@@ -223,8 +217,7 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.followingCount").value(0));
         // Portfólio continua visível para o bloqueado logado, sem
         // revelar o estado inverso.
-        mockMvc.perform(get("/templates/by-username/muteana")
-                        .cookie(bruno.cookie()))
+        mockMvc.perform(get("/templates/by-username/muteana").cookie(bruno.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.blockedByMe").value(false))
                 .andExpect(jsonPath("$.followerCount").value(0));
@@ -234,15 +227,11 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
                 .andExpect(content().string(not(containsString("Post do Bruno mute"))));
         mockMvc.perform(get("/posts").cookie(bruno.cookie()))
                 .andExpect(content().string(not(containsString("Post da Ana mute"))));
-        mockMvc.perform(get("/posts/" + brunoPost.getId()).cookie(ana.cookie()))
+        mockMvc.perform(get("/posts/" + brunoPost.getId()).cookie(ana.cookie())).andExpect(status().isNotFound());
+        mockMvc.perform(get("/posts/" + anaPost.getId()).cookie(bruno.cookie())).andExpect(status().isNotFound());
+        mockMvc.perform(get("/posts/" + anaPost.getId() + "/comments").cookie(bruno.cookie()))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/posts/" + anaPost.getId()).cookie(bruno.cookie()))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(get("/posts/" + anaPost.getId() + "/comments")
-                        .cookie(bruno.cookie()))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(get("/search").param("q", "mutebruno")
-                        .cookie(ana.cookie()))
+        mockMvc.perform(get("/search").param("q", "mutebruno").cookie(ana.cookie()))
                 .andExpect(jsonPath("$.users.content.length()").value(0));
         mockMvc.perform(get("/notifications").cookie(ana.cookie()))
                 .andExpect(jsonPath("$.items.length()").value(0));
@@ -251,8 +240,7 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(put("/users/muteana/follow").cookie(bruno.cookie()))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("INTERACTION_NOT_ALLOWED"));
-        mockMvc.perform(put("/users/mutebruno/follow").cookie(ana.cookie()))
-                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/users/mutebruno/follow").cookie(ana.cookie())).andExpect(status().isForbidden());
         mockMvc.perform(post("/posts/" + anaPost.getId() + "/comments")
                         .cookie(bruno.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -282,8 +270,7 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(delete("/users/mutebruno/block").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.blockedByMe").value(false));
-        mockMvc.perform(get("/templates/by-username/mutebruno")
-                        .cookie(ana.cookie()))
+        mockMvc.perform(get("/templates/by-username/mutebruno").cookie(ana.cookie()))
                 .andExpect(jsonPath("$.followerCount").value(0))
                 .andExpect(jsonPath("$.followedByMe").value(false));
         mockMvc.perform(get("/posts").cookie(ana.cookie()))
@@ -298,16 +285,11 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(put("/users/muteana/block").cookie(ana.cookie()))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("CANNOT_BLOCK_SELF"));
-        mockMvc.perform(put("/users/naoexiste/mute").cookie(ana.cookie()))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(put("/users/naoexiste/block").cookie(ana.cookie()))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(put("/users/naoexiste/mute").cookie(ana.cookie())).andExpect(status().isNotFound());
+        mockMvc.perform(put("/users/naoexiste/block").cookie(ana.cookie())).andExpect(status().isNotFound());
         // Sem login não bloqueia/silencia nem lista.
-        mockMvc.perform(put("/users/mutebruno/block"))
-                .andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/users/me/blocked"))
-                .andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/users/me/muted"))
-                .andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/users/mutebruno/block")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/users/me/blocked")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/users/me/muted")).andExpect(status().isUnauthorized());
     }
 }

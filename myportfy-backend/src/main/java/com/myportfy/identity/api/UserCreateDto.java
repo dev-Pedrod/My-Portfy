@@ -2,18 +2,15 @@ package com.myportfy.identity.api;
 
 import com.myportfy.identity.domain.Gender;
 import com.myportfy.shared.api.DtoDomain;
-import com.myportfy.identity.api.PasswordDto;
-import com.myportfy.identity.api.UserCreate;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
-import org.hibernate.validator.constraints.Length;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.Date;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.validator.constraints.Length;
 
 @Getter
 @Setter
@@ -38,6 +35,7 @@ public class UserCreateDto extends DtoDomain {
 
     @Valid
     private PasswordDto password;
+
     private Date birthDate;
     private Gender gender;
 }

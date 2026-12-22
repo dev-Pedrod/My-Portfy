@@ -1,8 +1,5 @@
 package com.myportfy.integration;
 
-import com.myportfy.identity.domain.User;
-import org.junit.jupiter.api.Test;
-
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
@@ -13,6 +10,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.myportfy.identity.domain.User;
+import org.junit.jupiter.api.Test;
+
 /**
  * Envio de e-mail nunca é GET: mutação em GET autenticado era
  * acionável por navegação cross-site (SameSite=Lax) e, sem teto,
@@ -22,16 +22,13 @@ class EmailEndpointsSecurityIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void getDeEnvioDeEmailNaoExisteMais() throws Exception {
-        LoginResult login = registerConfirmAndLogin(
-                "email-get", "email-get@example.com");
+        LoginResult login = registerConfirmAndLogin("email-get", "email-get@example.com");
         clearInvocations(emailService);
 
         // Confirmação de conta é POST /auth/resend-confirmation.
-        mockMvc.perform(get("/emails/send-account-confirmation")
-                        .cookie(login.cookie()))
+        mockMvc.perform(get("/emails/send-account-confirmation").cookie(login.cookie()))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/emails/send-password-change")
-                        .cookie(login.cookie()))
+        mockMvc.perform(get("/emails/send-password-change").cookie(login.cookie()))
                 .andExpect(status().isMethodNotAllowed());
         mockMvc.perform(get("/emails/send-reactivate-user")
                         .cookie(login.cookie())
@@ -45,17 +42,14 @@ class EmailEndpointsSecurityIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void postPasswordChangeTemTetoDeTresPorHora() throws Exception {
-        LoginResult login = registerConfirmAndLogin(
-                "email-pwd", "email-pwd@example.com");
+        LoginResult login = registerConfirmAndLogin("email-pwd", "email-pwd@example.com");
         clearInvocations(emailService);
 
         for (int i = 0; i < 3; i++) {
-            mockMvc.perform(post("/emails/send-password-change")
-                            .cookie(login.cookie()))
+            mockMvc.perform(post("/emails/send-password-change").cookie(login.cookie()))
                     .andExpect(status().isOk());
         }
-        mockMvc.perform(post("/emails/send-password-change")
-                        .cookie(login.cookie()))
+        mockMvc.perform(post("/emails/send-password-change").cookie(login.cookie()))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"));
         verify(emailService, times(3)).sendPasswordUpdateConfirmation(any(User.class));
@@ -67,8 +61,7 @@ class EmailEndpointsSecurityIntegrationTest extends IntegrationTestSupport {
         LoginResult login = login("email-unconf");
         clearInvocations(emailService);
 
-        mockMvc.perform(post("/emails/send-password-change")
-                        .cookie(login.cookie()))
+        mockMvc.perform(post("/emails/send-password-change").cookie(login.cookie()))
                 .andExpect(status().isForbidden());
         verify(emailService, never()).sendPasswordUpdateConfirmation(any(User.class));
     }

@@ -1,5 +1,7 @@
 package com.myportfy.identity.domain;
 
+import static jakarta.persistence.GenerationType.IDENTITY;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -8,14 +10,11 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import org.hibernate.annotations.OnDelete;
-import org.hibernate.annotations.OnDeleteAction;
+import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.Setter;
-
-import java.time.LocalDateTime;
-
-import static jakarta.persistence.GenerationType.IDENTITY;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 /**
  * Refresh token persistido somente como hash SHA-256. O valor cru existe
@@ -65,11 +64,16 @@ public class RefreshToken {
     @Column(name = "revoked_at")
     private LocalDateTime revokedAt;
 
-    public RefreshToken() {
-    }
+    public RefreshToken() {}
 
-    public RefreshToken(User user, String familyId, String tokenHash, String userAgent,
-                        LocalDateTime createdAt, LocalDateTime expiresAt, LocalDateTime familyExpiresAt) {
+    public RefreshToken(
+            User user,
+            String familyId,
+            String tokenHash,
+            String userAgent,
+            LocalDateTime createdAt,
+            LocalDateTime expiresAt,
+            LocalDateTime familyExpiresAt) {
         this.user = user;
         this.familyId = familyId;
         this.tokenHash = tokenHash;

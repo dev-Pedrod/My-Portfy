@@ -1,11 +1,10 @@
 package com.myportfy.media.infrastructure;
 
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestClient;
-
-import java.time.Duration;
 
 /**
  * RestClients dos provedores externos, ja com timeout curto.
@@ -21,8 +20,7 @@ public class ProviderRestClientConfig {
     @Qualifier("emailRestClient")
     RestClient emailRestClient(RestClient.Builder builder) {
         return builder.clone()
-                .requestFactory(HttpTimeouts.factory(
-                        Duration.ofSeconds(3), Duration.ofSeconds(10)))
+                .requestFactory(HttpTimeouts.factory(Duration.ofSeconds(3), Duration.ofSeconds(10)))
                 .build();
     }
 
@@ -30,8 +28,7 @@ public class ProviderRestClientConfig {
     @Qualifier("uploadRestClient")
     RestClient uploadRestClient(RestClient.Builder builder) {
         return builder.clone()
-                .requestFactory(HttpTimeouts.factory(
-                        Duration.ofSeconds(3), Duration.ofSeconds(30)))
+                .requestFactory(HttpTimeouts.factory(Duration.ofSeconds(3), Duration.ofSeconds(30)))
                 .build();
     }
 }

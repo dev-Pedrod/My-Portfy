@@ -10,7 +10,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * proxy do Netlify, para o navegador so envia-lo onde ele e usado.
  */
 @ConfigurationProperties("cookie")
-public record CookieProperties(@DefaultValue("false") boolean secure,
-                               @DefaultValue("Lax") String samesite,
-                               @DefaultValue("/auth") String refreshPath) {
-}
+public record CookieProperties(
+        @DefaultValue("false") boolean secure,
+        @DefaultValue("Lax") String samesite,
+        @DefaultValue("/auth") String refreshPath) {}

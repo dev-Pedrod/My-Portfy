@@ -1,5 +1,10 @@
 package com.myportfy.integration;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.registry.otlp.OtlpMeterRegistry;
 import org.junit.jupiter.api.Test;
@@ -8,11 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ApplicationContext;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * Etapas 1+2 da observabilidade sem envs do Grafana: aplicação sobe,
@@ -25,6 +25,7 @@ class ObservabilityIntegrationTest extends IntegrationTestSupport {
 
     @Autowired
     ApplicationContext context;
+
     @Autowired
     MeterRegistry meters;
 
@@ -44,11 +45,15 @@ class ObservabilityIntegrationTest extends IntegrationTestSupport {
         // Não expostos: 404 (endpoint inexistente) ou 401 (security).
         // Nunca 200 com métricas.
         int prometheus = mockMvc.perform(get("/actuator/prometheus"))
-                .andReturn().getResponse().getStatus();
+                .andReturn()
+                .getResponse()
+                .getStatus();
         int metrics = mockMvc.perform(get("/actuator/metrics"))
-                .andReturn().getResponse().getStatus();
-        int env = mockMvc.perform(get("/actuator/env"))
-                .andReturn().getResponse().getStatus();
+                .andReturn()
+                .getResponse()
+                .getStatus();
+        int env =
+                mockMvc.perform(get("/actuator/env")).andReturn().getResponse().getStatus();
         assertThat(prometheus).isIn(401, 403, 404);
         assertThat(metrics).isIn(401, 403, 404);
         assertThat(env).isIn(401, 403, 404);
@@ -65,26 +70,24 @@ class ObservabilityIntegrationTest extends IntegrationTestSupport {
         // do Boot (localhost:4318) podem existir sem as envs. O único
         // SpanProcessor tolerado é o batch vazio que o Boot cria como
         // bean, fora do provider (ver TracingConfig).
-        assertThat(context.getBeansOfType(
-                io.opentelemetry.sdk.trace.SpanProcessor.class).values())
-                .allMatch(p -> p instanceof
-                        io.opentelemetry.sdk.trace.export.BatchSpanProcessor);
-        assertThat(context.getBeansOfType(
-                io.opentelemetry.sdk.trace.export.SpanExporter.class)).isEmpty();
-        assertThat(context.getBeansOfType(
-                io.opentelemetry.sdk.logs.LogRecordProcessor.class).values())
-                .allMatch(p -> p instanceof
-                        io.opentelemetry.sdk.logs.export.BatchLogRecordProcessor);
-        assertThat(context.getBeansOfType(
-                io.opentelemetry.sdk.logs.export.LogRecordExporter.class)).isEmpty();
+        assertThat(context.getBeansOfType(io.opentelemetry.sdk.trace.SpanProcessor.class)
+                        .values())
+                .allMatch(p -> p instanceof io.opentelemetry.sdk.trace.export.BatchSpanProcessor);
+        assertThat(context.getBeansOfType(io.opentelemetry.sdk.trace.export.SpanExporter.class))
+                .isEmpty();
+        assertThat(context.getBeansOfType(io.opentelemetry.sdk.logs.LogRecordProcessor.class)
+                        .values())
+                .allMatch(p -> p instanceof io.opentelemetry.sdk.logs.export.BatchLogRecordProcessor);
+        assertThat(context.getBeansOfType(io.opentelemetry.sdk.logs.export.LogRecordExporter.class))
+                .isEmpty();
     }
 
     @Test
-    void logDeRequestEstruturadoComTemplateStatusETraceId(CapturedOutput output)
-            throws Exception {
+    void logDeRequestEstruturadoComTemplateStatusETraceId(CapturedOutput output) throws Exception {
         mockMvc.perform(get("/posts/987654")).andExpect(status().isNotFound());
 
-        var requestLines = output.getOut().lines()
+        var requestLines = output.getOut()
+                .lines()
                 .filter(line -> line.contains("http_request"))
                 .toList();
         assertThat(requestLines).isNotEmpty();
@@ -108,10 +111,9 @@ class ObservabilityIntegrationTest extends IntegrationTestSupport {
         assertThat(uris).contains("/posts/{id}");
         assertThat(uris).doesNotContain("/posts/987654");
         // Nenhuma métrica customizada carrega label proibida.
-        meters.getMeters().forEach(meter -> meter.getId().getTags().forEach(tag ->
-                assertThat(tag.getKey().toLowerCase()).isNotIn(
-                        "userid", "user_id", "postid", "post_id", "username",
-                        "email", "ip", "url", "token")));
+        meters.getMeters().forEach(meter -> meter.getId().getTags().forEach(tag -> assertThat(
+                        tag.getKey().toLowerCase())
+                .isNotIn("userid", "user_id", "postid", "post_id", "username", "email", "ip", "url", "token")));
     }
 
     @Test

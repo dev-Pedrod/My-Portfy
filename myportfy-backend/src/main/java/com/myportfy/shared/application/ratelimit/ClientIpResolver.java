@@ -1,12 +1,11 @@
 package com.myportfy.shared.application.ratelimit;
 
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.stereotype.Component;
-
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.stereotype.Component;
 
 /**
  * Resolve o IP do cliente para chave de rate limit sem confiar no
@@ -43,8 +42,7 @@ public class ClientIpResolver {
     }
 
     public String resolve(HttpServletRequest request) {
-        return resolve(request.getHeader("X-Forwarded-For"),
-                request.getRemoteAddr());
+        return resolve(request.getHeader("X-Forwarded-For"), request.getRemoteAddr());
     }
 
     String resolve(String forwardedFor, String remoteAddr) {
@@ -70,8 +68,7 @@ public class ClientIpResolver {
         }
         String value = ip.trim();
         // IPv4 mapeado em IPv6 (::ffff:1.2.3.4) conta como o IPv4.
-        if (value.regionMatches(true, 0, "::ffff:", 0, 7)
-                && isIpv4(value.substring(7))) {
+        if (value.regionMatches(true, 0, "::ffff:", 0, 7) && isIpv4(value.substring(7))) {
             return value.substring(7);
         }
         if (!value.contains(":")) {
@@ -87,8 +84,7 @@ public class ClientIpResolver {
                 if (i > 0) {
                     prefix.append(':');
                 }
-                prefix.append(Integer.toHexString(
-                        ((bytes[i] & 0xff) << 8) | (bytes[i + 1] & 0xff)));
+                prefix.append(Integer.toHexString(((bytes[i] & 0xff) << 8) | (bytes[i + 1] & 0xff)));
             }
             return prefix + "::/64";
         } catch (UnknownHostException e) {
@@ -118,7 +114,8 @@ public class ClientIpResolver {
             return false;
         }
         for (String octet : octets) {
-            if (octet.isEmpty() || octet.length() > 3
+            if (octet.isEmpty()
+                    || octet.length() > 3
                     || !octet.chars().allMatch(Character::isDigit)
                     || Integer.parseInt(octet) > 255) {
                 return false;

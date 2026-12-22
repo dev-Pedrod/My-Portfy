@@ -6,7 +6,6 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public enum Role {
-
     ADMIN(1, "ROLE_ADMIN"),
     USER(2, "ROLE_USER");
 

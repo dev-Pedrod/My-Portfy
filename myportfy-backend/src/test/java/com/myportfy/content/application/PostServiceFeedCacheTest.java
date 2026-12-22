@@ -1,27 +1,25 @@
 package com.myportfy.content.application;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import com.myportfy.content.api.CachedFeedPage;
 import com.myportfy.content.api.PostGetDto;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.content.infrastructure.PostRepository;
-import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
 import com.myportfy.identity.api.CurrentUserProvider;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.shared.infrastructure.cache.DistributedCache;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Pagina base do feed e cacheada uma vez, sem dado pessoal, e so o
@@ -52,8 +50,7 @@ class PostServiceFeedCacheTest {
         projected.setReactionCount(1);
         projected.setReactedByMe(true);
         projected.setMyReactionType("LIKE");
-        com.myportfy.identity.api.UserGetDto author =
-                new com.myportfy.identity.api.UserGetDto();
+        com.myportfy.identity.api.UserGetDto author = new com.myportfy.identity.api.UserGetDto();
         author.setId(9L);
         author.setUsername("autor");
         author.setFollowedByMe(true);
@@ -66,8 +63,7 @@ class PostServiceFeedCacheTest {
         anonymousProjected.setContent("Conteudo");
         anonymousProjected.setCreatedAt(LocalDateTime.of(2026, 12, 20, 10, 0));
         anonymousProjected.setReactionCount(1);
-        com.myportfy.identity.api.UserGetDto anonymousAuthor =
-                new com.myportfy.identity.api.UserGetDto();
+        com.myportfy.identity.api.UserGetDto anonymousAuthor = new com.myportfy.identity.api.UserGetDto();
         anonymousAuthor.setId(9L);
         anonymousAuthor.setUsername("autor");
         anonymousProjected.setAuthor(anonymousAuthor);
@@ -79,8 +75,7 @@ class PostServiceFeedCacheTest {
         otherProjected.setContent("Conteudo");
         otherProjected.setCreatedAt(LocalDateTime.of(2026, 12, 20, 10, 0));
         otherProjected.setReactionCount(1);
-        com.myportfy.identity.api.UserGetDto otherAuthor =
-                new com.myportfy.identity.api.UserGetDto();
+        com.myportfy.identity.api.UserGetDto otherAuthor = new com.myportfy.identity.api.UserGetDto();
         otherAuthor.setId(9L);
         otherAuthor.setUsername("autor");
         otherProjected.setAuthor(otherAuthor);
@@ -93,15 +88,26 @@ class PostServiceFeedCacheTest {
         when(cache.get(anyString(), eq(CachedFeedPage.class)))
                 .thenAnswer(invocation -> Optional.ofNullable(stored.get()));
         doAnswer(invocation -> {
-            stored.set(invocation.getArgument(1));
-            return null;
-        }).when(cache).put(anyString(), any(), any(Duration.class));
+                    stored.set(invocation.getArgument(1));
+                    return null;
+                })
+                .when(cache)
+                .put(anyString(), any(), any(Duration.class));
 
-        service = new PostService(mock(PostRepository.class), reactionRepository,
-                mock(UserService.class), mock(CategoryService.class),
-                mock(ImageStorageService.class), mock(com.myportfy.media.application.ImageCleanupService.class), currentUser, cache, feedQuery,
+        service = new PostService(
+                mock(PostRepository.class),
+                reactionRepository,
+                mock(UserService.class),
+                mock(CategoryService.class),
+                mock(ImageStorageService.class),
+                mock(com.myportfy.media.application.ImageCleanupService.class),
+                currentUser,
+                cache,
+                feedQuery,
                 mock(com.myportfy.identity.application.MentionResolver.class),
-                mock(org.springframework.context.ApplicationEventPublisher.class), new com.myportfy.shared.application.ContentQuotaProperties(50,10,262144), mock(com.myportfy.identity.application.UserActivityService.class));
+                mock(org.springframework.context.ApplicationEventPublisher.class),
+                new com.myportfy.shared.application.ContentQuotaProperties(50, 10, 262144),
+                mock(com.myportfy.identity.application.UserActivityService.class));
     }
 
     @Test
@@ -115,7 +121,8 @@ class PostServiceFeedCacheTest {
 
         // Anonimo aquece e depois le do cache, sem dado pessoal.
         when(currentUser.id()).thenReturn(null);
-        PostGetDto anonymous = service.feed(null, 20, null, null, null).content().get(0);
+        PostGetDto anonymous =
+                service.feed(null, 20, null, null, null).content().get(0);
         assertFalse(anonymous.isReactedByMe());
         assertNull(anonymous.getMyReactionType());
         assertFalse(anonymous.getAuthor().isFollowedByMe());
@@ -130,7 +137,6 @@ class PostServiceFeedCacheTest {
 
         // 1 projecao por logado + 1 do anonimo em cache frio; a
         // segunda leitura anonima veio do cache.
-        verify(feedQuery, times(3))
-                .feed(anyLong(), any(), anyLong(), anyInt(), any(), any(), any(), anyBoolean());
+        verify(feedQuery, times(3)).feed(anyLong(), any(), anyLong(), anyInt(), any(), any(), any(), anyBoolean());
     }
 }

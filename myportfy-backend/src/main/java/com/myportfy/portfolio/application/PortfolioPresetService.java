@@ -13,10 +13,9 @@ import com.myportfy.portfolio.infrastructure.PortfolioPresetRepository;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import com.myportfy.shared.richtext.RichTextSanitizer;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 /**
  * Presets próprios da biblioteca: a seção é guardada como JSON
@@ -34,10 +33,11 @@ public class PortfolioPresetService {
     private final UserService userService;
     private final ObjectMapper objectMapper;
 
-    public PortfolioPresetService(PortfolioPresetRepository repository,
-                                  CurrentUserProvider currentUser,
-                                  UserService userService,
-                                  ObjectMapper objectMapper) {
+    public PortfolioPresetService(
+            PortfolioPresetRepository repository,
+            CurrentUserProvider currentUser,
+            UserService userService,
+            ObjectMapper objectMapper) {
         this.repository = repository;
         this.currentUser = currentUser;
         this.userService = userService;
@@ -54,14 +54,14 @@ public class PortfolioPresetService {
     @Transactional
     public PortfolioPresetDto create(PortfolioPresetDto dto) {
         if (repository.countByOwnerId(currentUser.id()) >= MAX_PRESETS) {
-            throw InteractionException.unprocessable("PRESET_LIMIT",
-                    "Você já tem " + MAX_PRESETS + " presets. Remova um para salvar outro.");
+            throw InteractionException.unprocessable(
+                    "PRESET_LIMIT", "Você já tem " + MAX_PRESETS + " presets. Remova um para salvar outro.");
         }
         PortfolioSectionDto section = sanitize(dto.getSection());
         String payload = write(section);
         if (payload.length() > MAX_PAYLOAD) {
-            throw InteractionException.unprocessable("PRESET_TOO_LARGE",
-                    "Essa seção é grande demais para virar preset.");
+            throw InteractionException.unprocessable(
+                    "PRESET_TOO_LARGE", "Essa seção é grande demais para virar preset.");
         }
         PortfolioPreset saved = repository.save(new PortfolioPreset(
                 userService.findById(currentUser.id()), dto.getName().trim(), payload));
@@ -70,7 +70,8 @@ public class PortfolioPresetService {
 
     @Transactional
     public void delete(Long id) {
-        PortfolioPreset preset = repository.findByIdAndOwnerId(id, currentUser.id())
+        PortfolioPreset preset = repository
+                .findByIdAndOwnerId(id, currentUser.id())
                 .orElseThrow(() -> new ObjectNotFoundException("Preset não encontrado."));
         repository.delete(preset);
     }
@@ -78,13 +79,11 @@ public class PortfolioPresetService {
     /** Limpa ids/vínculos e sanitiza textos ricos antes de guardar. */
     private PortfolioSectionDto sanitize(PortfolioSectionDto section) {
         if (section.getType() == SectionType.HERO || section.getType() == SectionType.POSTS) {
-            throw InteractionException.unprocessable("PRESET_TYPE",
-                    "Seções de início e publicações não viram preset.");
+            throw InteractionException.unprocessable("PRESET_TYPE", "Seções de início e publicações não viram preset.");
         }
         section.setId(null);
         section.setSortOrder(null);
-        section.setText(section.getText() == null ? null
-                : RichTextSanitizer.sanitize(section.getText()));
+        section.setText(section.getText() == null ? null : RichTextSanitizer.sanitize(section.getText()));
         List<PortfolioItemDto> items = section.getItems() == null ? List.of() : section.getItems();
         for (PortfolioItemDto item : items) {
             item.setPostId(null);
@@ -100,7 +99,9 @@ public class PortfolioPresetService {
 
     private PortfolioPresetDto toDto(PortfolioPreset preset) {
         try {
-            return new PortfolioPresetDto(preset.getId(), preset.getName(),
+            return new PortfolioPresetDto(
+                    preset.getId(),
+                    preset.getName(),
                     objectMapper.readValue(preset.getPayload(), PortfolioSectionDto.class));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Preset salvo ilegível.", e);

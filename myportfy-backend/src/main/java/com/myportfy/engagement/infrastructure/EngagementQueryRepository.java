@@ -7,14 +7,13 @@ import com.myportfy.identity.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
-import org.springframework.stereotype.Repository;
-
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
+import org.springframework.stereotype.Repository;
 
 /**
  * Leituras de engagement em projecao, 1 query por pagina:
@@ -30,40 +29,43 @@ public class EngagementQueryRepository {
     @PersistenceContext
     private EntityManager em;
 
-    public record CommentRow(Long id, Long postId, Long parentId, int depth,
-                             String content, String imageUrl, UserGetDto author,
-                             Instant createdAt, Instant editedAt, Instant deletedAt,
-                             long replyCount, int reactionCount,
-                             String myReactionType,
-                             List<String> reactionTypes, double score,
-                             Instant hiddenAt) {
-    }
+    public record CommentRow(
+            Long id,
+            Long postId,
+            Long parentId,
+            int depth,
+            String content,
+            String imageUrl,
+            UserGetDto author,
+            Instant createdAt,
+            Instant editedAt,
+            Instant deletedAt,
+            long replyCount,
+            int reactionCount,
+            String myReactionType,
+            List<String> reactionTypes,
+            double score,
+            Instant hiddenAt) {}
 
-    public record ReactionRow(Long id, UserGetDto user, String type,
-                              Instant createdAt) {
-    }
+    public record ReactionRow(Long id, UserGetDto user, String type, Instant createdAt) {}
 
-    private static final String COMMENT_COLUMNS =
-            "c.id, c.post_id, c.parent_id, c.depth, c.content, c.image_url,"
-                    + " c.created_at, c.edited_at, c.deleted_at, c.reaction_count,"
-                    + " a.id, a.created_at, a.updated_at, a.disabled_at,"
-                    + " a.username, a.full_name, a.profile_pictureurl, a.gender,"
-                    + " (select count(*) from post_comments r where r.parent_id = c.id),"
-                    + " mr.type,"
-                    + FeedQueryRepository.reactionTypesExpr(
-                            "comment_reactions", "comment_id", "c.id")
-                    + ", " + BlockMuteSql.mutedByMeExpr("c.author_id")
-                    + ", " + BlockMuteSql.blockedByMeExpr("c.author_id")
-                    + ", c.hidden_at";
+    private static final String COMMENT_COLUMNS = "c.id, c.post_id, c.parent_id, c.depth, c.content, c.image_url,"
+            + " c.created_at, c.edited_at, c.deleted_at, c.reaction_count,"
+            + " a.id, a.created_at, a.updated_at, a.disabled_at,"
+            + " a.username, a.full_name, a.profile_pictureurl, a.gender,"
+            + " (select count(*) from post_comments r where r.parent_id = c.id),"
+            + " mr.type,"
+            + FeedQueryRepository.reactionTypesExpr("comment_reactions", "comment_id", "c.id")
+            + ", " + BlockMuteSql.mutedByMeExpr("c.author_id")
+            + ", " + BlockMuteSql.blockedByMeExpr("c.author_id")
+            + ", c.hidden_at";
 
-    private static final String COMMENT_JOINS =
-            " left join _user a on a.id = c.author_id and a.disabled_at is null"
-                    + " left join comment_reactions mr"
-                    + " on mr.comment_id = c.id and mr.user_id = :me";
+    private static final String COMMENT_JOINS = " left join _user a on a.id = c.author_id and a.disabled_at is null"
+            + " left join comment_reactions mr"
+            + " on mr.comment_id = c.id and mr.user_id = :me";
 
     /** Raizes recentes-primeiro (keyset asc). Null = post inexistente. */
-    public List<CommentRow> roots(long me, long postId, Instant cursorAt,
-                                  long cursorId, int limit) {
+    public List<CommentRow> roots(long me, long postId, Instant cursorAt, long cursorId, int limit) {
         String sql = "select " + COMMENT_COLUMNS + ", 0"
                 + " from _post p"
                 + " left join post_comments c on c.post_id = p.id"
@@ -89,9 +91,7 @@ public class EngagementQueryRepository {
     }
 
     /** Raizes por relevancia: reacoes decaindo com a idade (score/hora). */
-    public List<CommentRow> rootsByRelevance(long me, long postId,
-                                             double cursorScore, long cursorId,
-                                             int limit) {
+    public List<CommentRow> rootsByRelevance(long me, long postId, double cursorScore, long cursorId, int limit) {
         String score = "(c.reaction_count * 1.0 / power("
                 + "(extract(epoch from now()) - extract(epoch from c.created_at))"
                 + " / 3600.0 + 2, 1.5))";
@@ -117,8 +117,7 @@ public class EngagementQueryRepository {
     }
 
     /** Respostas de um pai (keyset asc). Null = pai/post inexistente. */
-    public List<CommentRow> replies(long me, long postId, long parentId,
-                                    Instant cursorAt, long cursorId, int limit) {
+    public List<CommentRow> replies(long me, long postId, long parentId, Instant cursorAt, long cursorId, int limit) {
         String sql = "select " + COMMENT_COLUMNS + ", 0"
                 + " from post_comments parent"
                 + " join _post p on p.id = parent.post_id"
@@ -149,8 +148,7 @@ public class EngagementQueryRepository {
      * a window function corta por pai no banco (Postgres e H2), e o
      * join externo ja traz autor/contador/minha reacao de cada uma.
      */
-    public List<CommentRow> firstReplies(long me, Collection<Long> rootIds,
-                                         int perRoot) {
+    public List<CommentRow> firstReplies(long me, Collection<Long> rootIds, int perRoot) {
         String sql = "select " + COMMENT_COLUMNS + ", 0"
                 + " from (select id, row_number() over ("
                 + " partition by parent_id order by created_at asc, id asc) as rn"
@@ -184,8 +182,7 @@ public class EngagementQueryRepository {
         String sql = "select " + COMMENT_COLUMNS + ", 0"
                 + " from (select c2.id, row_number() over ("
                 + " partition by c2.post_id order by "
-                + score.replace("reaction_count", "c2.reaction_count")
-                        .replace("created_at", "c2.created_at")
+                + score.replace("reaction_count", "c2.reaction_count").replace("created_at", "c2.created_at")
                 + " desc, c2.id asc) as rn"
                 + " from post_comments c2 join _post p on p.id = c2.post_id"
                 + " where c2.post_id in (:postIds) and c2.parent_id is null"
@@ -198,15 +195,13 @@ public class EngagementQueryRepository {
                 + " join post_comments c on c.id = ranked.id"
                 + COMMENT_JOINS
                 + " where ranked.rn = 1";
-        List<CommentRow> rows = commentRows(em.createNativeQuery(sql)
-                .setParameter("me", me)
-                .setParameter("postIds", postIds));
+        List<CommentRow> rows =
+                commentRows(em.createNativeQuery(sql).setParameter("me", me).setParameter("postIds", postIds));
         return rows == null ? List.of() : rows;
     }
 
     /** Quem reagiu (keyset desc). Null = post inexistente. */
-    public List<ReactionRow> reactions(long me, long postId, Instant cursorAt,
-                                       long cursorId, int limit) {
+    public List<ReactionRow> reactions(long me, long postId, Instant cursorAt, long cursorId, int limit) {
         String sql = "select r.id, r.type, r.created_at,"
                 + " u.id, u.created_at, u.updated_at, u.disabled_at,"
                 + " u.username, u.full_name, u.profile_pictureurl, u.gender,"
@@ -236,10 +231,7 @@ public class EngagementQueryRepository {
         return rows.stream()
                 .filter(row -> row[0] != null)
                 .map(row -> new ReactionRow(
-                        ((Number) row[0]).longValue(),
-                        author(row, 3, 11, 12),
-                        (String) row[1],
-                        toInstant(row[2])))
+                        ((Number) row[0]).longValue(), author(row, 3, 11, 12), (String) row[1], toInstant(row[2])))
                 .toList();
     }
 
@@ -275,8 +267,7 @@ public class EngagementQueryRepository {
                 toInstant(row[23]));
     }
 
-    private static UserGetDto author(Object[] row, int offset,
-                                     int mutedIndex, int blockedIndex) {
+    private static UserGetDto author(Object[] row, int offset, int mutedIndex, int blockedIndex) {
         if (row[offset] == null) {
             return null;
         }
@@ -288,8 +279,7 @@ public class EngagementQueryRepository {
                 (String) row[offset + 4],
                 (String) row[offset + 5],
                 (String) row[offset + 6],
-                row[offset + 7] == null ? null
-                        : Gender.valueOf((String) row[offset + 7]));
+                row[offset + 7] == null ? null : Gender.valueOf((String) row[offset + 7]));
         dto.setMutedByMe(Boolean.TRUE.equals(row[mutedIndex]));
         dto.setBlockedByMe(Boolean.TRUE.equals(row[blockedIndex]));
         return dto;

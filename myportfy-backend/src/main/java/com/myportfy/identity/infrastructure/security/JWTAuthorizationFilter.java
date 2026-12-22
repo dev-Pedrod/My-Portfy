@@ -1,22 +1,21 @@
 package com.myportfy.identity.infrastructure.security;
-import com.myportfy.identity.application.JwtUtil;
 
+import com.myportfy.identity.api.UserPrincipal;
+import com.myportfy.identity.application.JwtUtil;
 import com.myportfy.identity.application.TokenVersionRegistry;
 import com.myportfy.identity.application.UserService;
-import com.myportfy.identity.api.UserPrincipal;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.Arrays;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.filter.OncePerRequestFilter;
-
-import java.io.IOException;
-import java.util.Arrays;
 
 /**
  * Autentica a requisição a partir do JWT, aceitando tanto o header
@@ -29,8 +28,7 @@ public class JWTAuthorizationFilter extends OncePerRequestFilter {
     private final UserService userService;
     private final TokenVersionRegistry tokenVersions;
 
-    public JWTAuthorizationFilter(JwtUtil jwtUtil, UserService userService,
-                                  TokenVersionRegistry tokenVersions) {
+    public JWTAuthorizationFilter(JwtUtil jwtUtil, UserService userService, TokenVersionRegistry tokenVersions) {
         this.jwtUtil = jwtUtil;
         this.userService = userService;
         this.tokenVersions = tokenVersions;
@@ -74,12 +72,10 @@ public class JWTAuthorizationFilter extends OncePerRequestFilter {
         if (principal != null) {
             // Senha trocada/resetada depois da emissao revoga o access:
             // a claim tv precisa ser a versao vigente do usuario.
-            if (!tokenVersions.isCurrent(principal.getId(),
-                    principal.getTokenVersion())) {
+            if (!tokenVersions.isCurrent(principal.getId(), principal.getTokenVersion())) {
                 return null;
             }
-            return new UsernamePasswordAuthenticationToken(
-                    principal, null, principal.getAuthorities());
+            return new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
         }
         // Token antigo, sem claims: valida e le o usuario uma vez,
         // como antes. Some sozinho quando esses tokens expirarem.

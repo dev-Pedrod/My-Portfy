@@ -1,14 +1,12 @@
 package com.myportfy.identity.api;
 
 import com.myportfy.content.api.PostGetDto;
-
 import java.time.Instant;
 import java.util.List;
 
 /** Perfil público social (/u/:username) e suas listas keyset. */
 public final class UserProfileDtos {
-    private UserProfileDtos() {
-    }
+    private UserProfileDtos() {}
 
     /**
      * Cabeçalho do perfil. {@code postsVisible} falso quando há
@@ -36,12 +34,10 @@ public final class UserProfileDtos {
             boolean isMe,
             String portfolioSlug,
             List<PostGetDto> recentPosts,
-            boolean hasMorePosts) {
-    }
+            boolean hasMorePosts) {}
 
     /** Página keyset de posts do perfil (sem COUNT, size+1). */
-    public record ProfilePostPage(List<PostGetDto> items, String nextCursor) {
-    }
+    public record ProfilePostPage(List<PostGetDto> items, String nextCursor) {}
 
     /** Uma interação pública: reagiu/comentou em post ou seguiu alguém. */
     public record ActivityDto(
@@ -54,10 +50,8 @@ public final class UserProfileDtos {
             Long targetUserId,
             String targetUsername,
             String targetFullName,
-            String targetProfilePictureURL) {
-    }
+            String targetProfilePictureURL) {}
 
     /** Página keyset de interações (created_at, id). */
-    public record ActivityPage(List<ActivityDto> items, String nextCursor) {
-    }
+    public record ActivityPage(List<ActivityDto> items, String nextCursor) {}
 }

@@ -5,5 +5,4 @@ package com.myportfy.content.domain;
  * Quem reage (hoje: métricas de negócio) é um listener — o
  * PostService não conhece observabilidade.
  */
-public record PostCreatedEvent(Long postId, Long authorId) {
-}
+public record PostCreatedEvent(Long postId, Long authorId) {}

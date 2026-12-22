@@ -21,8 +21,7 @@ public class RefreshRequestGuard {
     }
 
     public void assertAllowed(String requestedWith, String origin) {
-        if (requestedWith == null
-                || (origin != null && !origin.equals(allowedOrigin))) {
+        if (requestedWith == null || (origin != null && !origin.equals(allowedOrigin))) {
             throw new SessionExpiredException();
         }
     }

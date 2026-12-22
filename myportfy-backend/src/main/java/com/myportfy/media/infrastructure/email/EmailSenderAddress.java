@@ -28,8 +28,8 @@ public record EmailSenderAddress(String name, String email) {
         int open = value.indexOf('<');
         int close = value.indexOf('>', open + 1);
         if (open >= 0 && close > open) {
-            String parsedName = value.substring(0, open).trim()
-                    .replaceAll("^\"|\"$", "").trim();
+            String parsedName =
+                    value.substring(0, open).trim().replaceAll("^\"|\"$", "").trim();
             if (StringUtils.hasText(parsedName)) {
                 name = parsedName;
             }
@@ -52,7 +52,6 @@ public record EmailSenderAddress(String name, String email) {
     }
 
     private static boolean isValidEmail(String email) {
-        return StringUtils.hasText(email)
-                && email.matches("^[^@\\s<>]+@[^@\\s<>]+\\.[^@\\s<>]+$");
+        return StringUtils.hasText(email) && email.matches("^[^@\\s<>]+@[^@\\s<>]+\\.[^@\\s<>]+$");
     }
 }

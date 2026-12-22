@@ -1,14 +1,13 @@
 package com.myportfy.integration;
-import com.myportfy.content.domain.Post;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.transaction.TestTransaction;
 import org.springframework.test.web.servlet.MvcResult;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class FeedInteractionIntegrationTest extends IntegrationTestSupport {
 
@@ -20,23 +19,29 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
     void setUp() throws Exception {
         author = registerConfirmAndLogin("autora2", "autora2@example.com");
         other = registerConfirmAndLogin("outro2", "outro2@example.com");
-        MvcResult result = mockMvc.perform(post("/posts").cookie(author.cookie())
+        MvcResult result = mockMvc.perform(post("/posts")
+                        .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Post\",\"content\":\"Conteudo\"}"))
-                .andExpect(status().isCreated()).andReturn();
+                .andExpect(status().isCreated())
+                .andReturn();
         postId = Long.parseLong(result.getResponse().getContentAsString());
     }
 
     @Test
     void reacaoPersisteIdempotenteEContabiliza() throws Exception {
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me").cookie(other.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"LIGHTNING\"}"))
+        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
+                        .cookie(other.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"LIGHTNING\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reactionCount").value(1))
                 .andExpect(jsonPath("$.reactedByMe").value(true));
         // Repetir PUT não duplica nem soma.
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me").cookie(other.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"LIGHTNING\"}"))
+        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
+                        .cookie(other.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"LIGHTNING\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reactionCount").value(1));
         mockMvc.perform(get("/posts").cookie(other.cookie()))
@@ -53,8 +58,10 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/posts/" + postId + "/reactions").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].user.username").value("outro2"));
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me").cookie(other.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"NOPE\"}"))
+        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
+                        .cookie(other.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"NOPE\"}"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("INVALID_REACTION_TYPE"));
         mockMvc.perform(delete("/posts/" + postId + "/reactions/me").cookie(other.cookie()))
@@ -67,14 +74,16 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void comentariosComRespostasSoftDeleteEContador() throws Exception {
-        MvcResult created = mockMvc.perform(post("/posts/" + postId + "/comments").cookie(other.cookie())
+        MvcResult created = mockMvc.perform(post("/posts/" + postId + "/comments")
+                        .cookie(other.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"Primeiro!\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.depth").value(0))
                 .andReturn();
         long rootId = extractId(created);
-        MvcResult reply = mockMvc.perform(post("/posts/" + postId + "/comments").cookie(author.cookie())
+        MvcResult reply = mockMvc.perform(post("/posts/" + postId + "/comments")
+                        .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"Resposta\",\"parentId\":" + rootId + "}"))
                 .andExpect(status().isCreated())
@@ -90,11 +99,15 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.content[0].commentCount").value(2));
 
         // Editar comentário alheio é proibido; o próprio edita.
-        mockMvc.perform(put("/posts/" + postId + "/comments/" + rootId).cookie(author.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"hack\"}"))
+        mockMvc.perform(put("/posts/" + postId + "/comments/" + rootId)
+                        .cookie(author.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"hack\"}"))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(put("/posts/" + postId + "/comments/" + rootId).cookie(other.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"Editado\"}"))
+        mockMvc.perform(put("/posts/" + postId + "/comments/" + rootId)
+                        .cookie(other.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Editado\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").value("Editado"));
 
@@ -116,9 +129,12 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                     ? "{\"content\":\"Nivel 0\"}"
                     : "{\"content\":\"Nivel " + depth + "\",\"parentId\":" + parentId + "}";
             MvcResult created = mockMvc.perform(post("/posts/" + postId + "/comments")
-                            .cookie(other.cookie()).contentType(MediaType.APPLICATION_JSON).content(body))
+                            .cookie(other.cookie())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
                     .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.depth").value(depth)).andReturn();
+                    .andExpect(jsonPath("$.depth").value(depth))
+                    .andReturn();
             parentId = extractId(created);
         }
         // replyCount conta só filhos diretos: numa cadeia cada nível tem 1,
@@ -134,15 +150,21 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void notificacoesDeReacaoEComentarioSemNotificarSiMesmo() throws Exception {
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me").cookie(other.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
+                        .cookie(other.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isOk());
-        mockMvc.perform(post("/posts/" + postId + "/comments").cookie(other.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"Oi\"}"))
+        mockMvc.perform(post("/posts/" + postId + "/comments")
+                        .cookie(other.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Oi\"}"))
                 .andExpect(status().isCreated());
         // Autor reage no próprio post: não gera para si.
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me").cookie(author.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
+                        .cookie(author.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isOk());
 
         // Listener é AFTER_COMMIT: commita a tx do teste para ele disparar
@@ -177,7 +199,9 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
             entityManager.createNativeQuery("delete from _post").executeUpdate();
             entityManager.createNativeQuery("delete from _confirmation_token").executeUpdate();
             entityManager.createNativeQuery("delete from _user_roles").executeUpdate();
-            entityManager.createNativeQuery("delete from _user where username in ('autora2','outro2')").executeUpdate();
+            entityManager
+                    .createNativeQuery("delete from _user where username in ('autora2','outro2')")
+                    .executeUpdate();
             TestTransaction.flagForCommit();
             TestTransaction.end();
             TestTransaction.start();
@@ -197,7 +221,8 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void comentarioTemReacaoRelevanciaEImagemEAutorDoPostApaga() throws Exception {
-        MvcResult created = mockMvc.perform(post("/posts/" + postId + "/comments").cookie(other.cookie())
+        MvcResult created = mockMvc.perform(post("/posts/" + postId + "/comments")
+                        .cookie(other.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"Com imagem\",\"imageUrl\":\"https://example.com/a.gif\"}"))
                 .andExpect(status().isCreated())
@@ -205,12 +230,14 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
         long commentId = extractId(created);
         mockMvc.perform(put("/posts/" + postId + "/comments/" + commentId + "/reactions/me")
-                        .cookie(author.cookie()).contentType(MediaType.APPLICATION_JSON)
+                        .cookie(author.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"CLAP\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reactionCount").value(1))
                 .andExpect(jsonPath("$.type").value("CLAP"));
-        mockMvc.perform(get("/posts/" + postId + "/comments").param("sort", "relevant")
+        mockMvc.perform(get("/posts/" + postId + "/comments")
+                        .param("sort", "relevant")
                         .cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].reactionCount").value(1))

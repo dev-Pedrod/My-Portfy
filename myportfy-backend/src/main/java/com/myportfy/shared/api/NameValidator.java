@@ -15,13 +15,10 @@ import java.util.regex.Pattern;
  */
 public final class NameValidator {
 
-    private static final Pattern USERNAME =
-            Pattern.compile("^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$");
-    private static final Pattern NAME =
-            Pattern.compile("^[a-zA-ZÀ-ú]+(?:[ '][a-zA-ZÀ-ú]+)*$");
+    private static final Pattern USERNAME = Pattern.compile("^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$");
+    private static final Pattern NAME = Pattern.compile("^[a-zA-ZÀ-ú]+(?:[ '][a-zA-ZÀ-ú]+)*$");
 
-    private NameValidator() {
-    }
+    private NameValidator() {}
 
     public static boolean validateUsername(String userName) {
         return userName != null

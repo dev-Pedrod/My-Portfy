@@ -21,8 +21,7 @@ public abstract class DomainException extends RuntimeException {
         this(status, code, message, 0);
     }
 
-    protected DomainException(HttpStatus status, String code, String message,
-                              long retryAfterSeconds) {
+    protected DomainException(HttpStatus status, String code, String message, long retryAfterSeconds) {
         super(message);
         this.status = status;
         this.code = code;

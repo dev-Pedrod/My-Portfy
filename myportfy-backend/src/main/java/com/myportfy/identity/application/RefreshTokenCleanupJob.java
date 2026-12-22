@@ -1,11 +1,10 @@
 package com.myportfy.identity.application;
 
+import java.time.LocalDateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-
-import java.time.LocalDateTime;
 
 /**
  * Limpeza periodica dos refresh tokens mortos (expirados, substituidos
@@ -24,7 +23,8 @@ public class RefreshTokenCleanupJob {
         this.refreshTokens = refreshTokens;
     }
 
-    @Scheduled(fixedDelayString = "${auth.refresh-cleanup-delay-ms:21600000}",
+    @Scheduled(
+            fixedDelayString = "${auth.refresh-cleanup-delay-ms:21600000}",
             initialDelayString = "${auth.refresh-cleanup-initial-delay-ms:300000}")
     public void cleanUp() {
         int removed = refreshTokens.cleanUpDeadTokens(LocalDateTime.now());

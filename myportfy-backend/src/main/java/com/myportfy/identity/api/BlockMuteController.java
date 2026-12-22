@@ -31,10 +31,8 @@ public class BlockMuteController {
 
     @PutMapping("/users/{username}/mute")
     public ResponseEntity<MuteState> mute(
-            @PathVariable String username,
-            @RequestBody(required = false) MuteRequest request) {
-        return ResponseEntity.ok(blockMutes.mute(
-                username, request == null ? null : request.duration()));
+            @PathVariable String username, @RequestBody(required = false) MuteRequest request) {
+        return ResponseEntity.ok(blockMutes.mute(username, request == null ? null : request.duration()));
     }
 
     @DeleteMapping("/users/{username}/mute")
@@ -54,8 +52,7 @@ public class BlockMuteController {
 
     @GetMapping("/users/me/muted")
     public ResponseEntity<BlockMutePage> muted(
-            @RequestParam(required = false) String cursor,
-            @RequestParam(required = false) Integer size) {
+            @RequestParam(required = false) String cursor, @RequestParam(required = false) Integer size) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noCache().cachePrivate())
                 .body(blockMutes.muted(cursor, size));
@@ -63,8 +60,7 @@ public class BlockMuteController {
 
     @GetMapping("/users/me/blocked")
     public ResponseEntity<BlockMutePage> blocked(
-            @RequestParam(required = false) String cursor,
-            @RequestParam(required = false) Integer size) {
+            @RequestParam(required = false) String cursor, @RequestParam(required = false) Integer size) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noCache().cachePrivate())
                 .body(blockMutes.blocked(cursor, size));

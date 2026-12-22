@@ -1,9 +1,5 @@
 package com.myportfy.integration;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -11,6 +7,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 
 class PortfolioIntegrationTest extends IntegrationTestSupport {
 
@@ -57,7 +57,8 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                     {"type": "CUSTOM", "title": "Oculta", "text": "Segredo", "visible": false, "sortOrder": 3, "items": []}
                   ]
                 }
-                """.formatted(displayName, displayName, displayName);
+                """
+                .formatted(displayName, displayName, displayName);
     }
 
     @Test
@@ -74,7 +75,8 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void salvarERelerPortfolioDoDono() throws Exception {
-        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(portfolioJson("Maria Dev")))
                 .andExpect(status().isOk())
@@ -111,20 +113,21 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.sections", hasSize(3)))
                 .andExpect(jsonPath("$.sections[1].titleWidthPercent").value(55))
                 .andExpect(jsonPath("$.sections[1].textWidthPercent").value(70))
-                .andExpect(jsonPath("$.sections[*].title",
-                        org.hamcrest.Matchers.not(
-                                org.hamcrest.Matchers.hasItem("Oculta"))));
+                .andExpect(jsonPath(
+                        "$.sections[*].title", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("Oculta"))));
     }
 
     @Test
     void usuarioNaoAlteraPortfolioDeOutro() throws Exception {
-        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(portfolioJson("Maria Dev")))
                 .andExpect(status().isOk());
 
         // O outro usuário salva o dele; o da Maria continua intacto.
-        mockMvc.perform(put("/templates/me").cookie(otherUser.cookie())
+        mockMvc.perform(put("/templates/me")
+                        .cookie(otherUser.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(portfolioJson("João Dev")))
                 .andExpect(status().isOk())
@@ -140,16 +143,14 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void byUsernamePublicoSemLoginE404ParaInexistente() throws Exception {
-        mockMvc.perform(get("/templates/me").cookie(owner.cookie()))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/templates/me").cookie(owner.cookie())).andExpect(status().isOk());
 
         mockMvc.perform(get("/templates/by-username/MARIA"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("maria"))
                 .andExpect(jsonPath("$.displayName").value("Maria Silva"));
 
-        mockMvc.perform(get("/templates/by-username/ninguem"))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/templates/by-username/ninguem")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -164,7 +165,8 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void salvarPersonalizacaoAvancadaEReler() throws Exception {
-        String json = """
+        String json =
+                """
                 {
                   "displayName": "Maria Dev",
                   "accentColor": "#5CEBAE",
@@ -187,8 +189,10 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                   "sections": []
                 }
                 """;
-        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content(json))
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.backgroundColor").value("#FFF8E7"))
                 .andExpect(jsonPath("$.logoText").value("MD"))
@@ -204,7 +208,8 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void personalizacaoInvalidaRetorna422() throws Exception {
-        String json = """
+        String json =
+                """
                 {"displayName": "Maria Dev", "backgroundColor": "vermelho",
                  "heroAlignment": "right", "photoShape": "triangulo",
                  "photoRotation": 270,
@@ -212,15 +217,16 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                                "textAlignment": "diagonal",
                                "titleWidthPercent": 30, "items": []}]}
                 """;
-        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content(json))
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
                 .andExpect(status().isUnprocessableEntity());
     }
 
     @Test
     void meExigeAutenticacao() throws Exception {
-        mockMvc.perform(get("/templates/me"))
-                .andExpect(status().is4xxClientError());
+        mockMvc.perform(get("/templates/me")).andExpect(status().is4xxClientError());
         mockMvc.perform(put("/templates/me")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(portfolioJson("Invasor")))
@@ -230,11 +236,16 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
     private long createPost(LoginResult login, String title) throws Exception {
         String body = """
                 {"title": "%s", "content": "Conteudo", "categoriesId": []}
-                """.formatted(title);
-        String response = mockMvc.perform(post("/posts").cookie(login.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                """
+                .formatted(title);
+        String response = mockMvc.perform(post("/posts")
+                        .cookie(login.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         return Long.parseLong(response);
     }
 
@@ -242,14 +253,18 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
         StringBuilder items = new StringBuilder();
         for (int i = 0; i < postIds.length; i++) {
             if (i > 0) items.append(",");
-            items.append("{\"postId\": ").append(postIds[i])
-                    .append(", \"sortOrder\": ").append(i).append("}");
+            items.append("{\"postId\": ")
+                    .append(postIds[i])
+                    .append(", \"sortOrder\": ")
+                    .append(i)
+                    .append("}");
         }
         return """
                 {"displayName": "Maria Dev", "sections": [
                   {"type": "POSTS", "title": "Publicações", "visible": true,
                    "sortOrder": 0, "items": [%s]}]}
-                """.formatted(items);
+                """
+                .formatted(items);
     }
 
     @Test
@@ -257,7 +272,8 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
         long first = createPost(owner, "Primeiro post");
         long second = createPost(owner, "Segundo post");
 
-        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(featuredJson(second, first)))
                 .andExpect(status().isOk())
@@ -283,14 +299,16 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
     @Test
     void secaoPublicacoesRejeitaPostDeOutroELimite() throws Exception {
         long othersPost = createPost(otherUser, "Post do outro");
-        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(featuredJson(othersPost)))
                 .andExpect(status().isUnprocessableEntity());
 
         long[] many = new long[7];
         for (int i = 0; i < many.length; i++) many[i] = createPost(owner, "Post " + i);
-        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(featuredJson(many)))
                 .andExpect(status().isUnprocessableEntity());
@@ -299,14 +317,14 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
     @Test
     void postApagadoSomeDaSecaoSemQuebrar() throws Exception {
         long postId = createPost(owner, "Vai sumir");
-        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(featuredJson(postId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sections[0].items", hasSize(1)));
 
-        mockMvc.perform(delete("/posts/" + postId).cookie(owner.cookie()))
-                .andExpect(status().isNoContent());
+        mockMvc.perform(delete("/posts/" + postId).cookie(owner.cookie())).andExpect(status().isNoContent());
         entityManager.flush();
         entityManager.clear();
 
@@ -320,15 +338,19 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
         // Post com conteúdo bem acima do limite de descrição de item:
         // destacar na seção Publicações não pode quebrar o salvar.
         String longContent = "texto ".repeat(200);
-        String body = "{\"title\": \"Post longo\", \"content\": \"" + longContent
-                + "\", \"categoriesId\": []}";
-        String response = mockMvc.perform(post("/posts").cookie(owner.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content(body))
+        String body = "{\"title\": \"Post longo\", \"content\": \"" + longContent + "\", \"categoriesId\": []}";
+        String response = mockMvc.perform(post("/posts")
+                        .cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         long postId = Long.parseLong(response);
 
-        String json = """
+        String json =
+                """
                 {"displayName": "Maria Dev",
                  "photoUrl": "https://example.com/foto.png",
                  "photoZoom": 1.8, "photoPositionX": 35.0,
@@ -340,20 +362,24 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                     "sortOrder": 1, "items": [
                       {"title": "GitHub", "linkUrl": "https://github.com/maria",
                        "sortOrder": 0, "icon": "github"}]}]}
-                """.formatted(postId);
+                """
+                        .formatted(postId);
 
-        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content(json))
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.photoUrl").value("https://example.com/foto.png"))
                 .andExpect(jsonPath("$.sections[0].items[0].postId").value((int) postId))
                 .andExpect(jsonPath("$.sections[0].items[0].title").value("Post longo"))
-                .andExpect(jsonPath("$.sections[1].items[0].linkUrl")
-                        .value("https://github.com/maria"));
+                .andExpect(jsonPath("$.sections[1].items[0].linkUrl").value("https://github.com/maria"));
 
         // Salvar de novo sem tocar em nada não apaga foto nem contatos.
-        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content(json))
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
                 .andExpect(status().isOk());
 
         mockMvc.perform(get("/templates/me").cookie(owner.cookie()))
@@ -362,25 +388,25 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.photoZoom").value(1.8))
                 .andExpect(jsonPath("$.sections[0].items", hasSize(1)))
                 .andExpect(jsonPath("$.sections[1].items[0].icon").value("github"))
-                .andExpect(jsonPath("$.sections[1].items[0].linkUrl")
-                        .value("https://github.com/maria"));
+                .andExpect(jsonPath("$.sections[1].items[0].linkUrl").value("https://github.com/maria"));
     }
 
     @Test
     void postTemplatesLegadoNaoSobrescrevePortfolioAlheio() throws Exception {
-        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(portfolioJson("Maria Dev")))
                 .andExpect(status().isOk());
 
         // Endpoint legado removido: postar entidade com id da vítima
         // não pode fazer merge nem trocar o dono/seções dela.
-        mockMvc.perform(post("/templates").cookie(otherUser.cookie())
+        mockMvc.perform(post("/templates")
+                        .cookie(otherUser.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"id\":1,\"displayName\":\"Invadido\",\"sections\":[]}"))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(get("/templates/1").cookie(otherUser.cookie()))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/templates/1").cookie(otherUser.cookie())).andExpect(status().isNotFound());
 
         mockMvc.perform(get("/templates/by-username/maria"))
                 .andExpect(status().isOk())
@@ -390,7 +416,8 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void blocosInternosEPresetProprioRoundTrip() throws Exception {
-        String json = """
+        String json =
+                """
                 {"displayName":"Maria","sections":[
                   {"type":"CUSTOM","title":"Montagem","visible":true,"sortOrder":0,"items":[
                     {"kind":"TEXT","title":"Bloco","description":"<p>Oi <strong>mundo</strong></p>","sortOrder":0},
@@ -398,24 +425,33 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                     {"kind":"DIVIDER","sortOrder":2}
                   ]}]}
                 """;
-        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content(json))
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sections[0].items[0].kind").value("TEXT"))
                 .andExpect(jsonPath("$.sections[0].items[1].kind").value("CTA"));
 
-        String preset = """
+        String preset =
+                """
                 {"name":"Minha montagem","section":{"id":99,"type":"CUSTOM","title":"Montagem",
                  "visible":true,"items":[{"kind":"CARD","title":"Card","postId":42,"sortOrder":0}]}}
                 """;
-        String created = mockMvc.perform(post("/templates/me/presets").cookie(owner.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content(preset))
+        String created = mockMvc.perform(post("/templates/me/presets")
+                        .cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(preset))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Minha montagem"))
                 .andExpect(jsonPath("$.section.id").doesNotExist())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         long presetId = new com.fasterxml.jackson.databind.ObjectMapper()
-                .readTree(created).get("id").asLong();
+                .readTree(created)
+                .get("id")
+                .asLong();
 
         mockMvc.perform(get("/templates/me/presets").cookie(owner.cookie()))
                 .andExpect(status().isOk())
@@ -423,7 +459,8 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$[0].section.items[0].kind").value("CARD"));
         // Preset é do dono: outro usuário não vê nem apaga.
         mockMvc.perform(get("/templates/me/presets").cookie(otherUser.cookie()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
         mockMvc.perform(delete("/templates/me/presets/" + presetId).cookie(otherUser.cookie()))
                 .andExpect(status().isNotFound());
         mockMvc.perform(delete("/templates/me/presets/" + presetId).cookie(owner.cookie()))
@@ -433,25 +470,33 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
     @Test
     void navbarInvalidaEFonteInventadaSaoRejeitadas() throws Exception {
         // @Valid no PUT /templates/navbar: logoText acima do limite.
-        mockMvc.perform(put("/templates/navbar").cookie(owner.cookie())
+        mockMvc.perform(put("/templates/navbar")
+                        .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"logoText\": \"12345678901234567\"}"))
                 .andExpect(status().isUnprocessableEntity());
         // Fonte fora do catalogo do editor, na navbar e no portfolio.
-        mockMvc.perform(put("/templates/navbar").cookie(owner.cookie())
+        mockMvc.perform(put("/templates/navbar")
+                        .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"linkFont\": \"Fonte Inventada\"}"))
                 .andExpect(status().isUnprocessableEntity());
-        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"displayName\": \"Maria\", \"headingFont\": \"Fonte Inventada\", \"sections\": []}"))
+                        .content(
+                                "{\"displayName\": \"Maria\", \"headingFont\": \"Fonte Inventada\", \"sections\": []}"))
                 .andExpect(status().isUnprocessableEntity());
-        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"displayName\": \"Maria\", \"bodyFont\": \"x; } body { display:none\", \"sections\": []}"))
+        mockMvc.perform(
+                        put("/templates/me")
+                                .cookie(owner.cookie())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"displayName\": \"Maria\", \"bodyFont\": \"x; } body { display:none\", \"sections\": []}"))
                 .andExpect(status().isUnprocessableEntity());
         // Fontes que so o editor da navbar oferece continuam aceitas.
-        mockMvc.perform(put("/templates/navbar").cookie(owner.cookie())
+        mockMvc.perform(put("/templates/navbar")
+                        .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"logoText\": \"MD\", \"logoFont\": \"Ubuntu\", \"linkFont\": \"Source Code Pro\"}"))
                 .andExpect(status().isOk());
@@ -459,14 +504,17 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void textoDeSecaoComHtmlPerigosoEhSanitizado() throws Exception {
-        String json = """
+        String json =
+                """
                 {"displayName": "Maria Dev", "sections": [
                   {"type": "ABOUT", "title": "Sobre", "visible": true, "sortOrder": 0,
                    "text": "rich:v1:<p>Oi</p><script>alert(1)</script><a href='javascript:alert(1)' onclick='alert(2)'>clique</a>",
                    "items": []}]}
                 """;
-        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
-                        .contentType(MediaType.APPLICATION_JSON).content(json))
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sections[0].text").value("rich:v1:<p>Oi</p>clique"));
         mockMvc.perform(get("/templates/by-username/maria"))
@@ -476,14 +524,15 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void portfolioAntigoComFonteForaDoCatalogoContinuaAbrindo() throws Exception {
-        mockMvc.perform(put("/templates/me").cookie(owner.cookie())
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(portfolioJson("Maria Dev")))
                 .andExpect(status().isOk());
         // Simula registro antigo, salvo antes da allowlist.
         entityManager.flush();
-        entityManager.createNativeQuery(
-                        "update _template set heading_font = 'Fonte Antiga', body_font = 'Outra Antiga'")
+        entityManager
+                .createNativeQuery("update _template set heading_font = 'Fonte Antiga', body_font = 'Outra Antiga'")
                 .executeUpdate();
         entityManager.clear();
         // Leitura nao quebra: o front cai no padrao (safeFont no theme).

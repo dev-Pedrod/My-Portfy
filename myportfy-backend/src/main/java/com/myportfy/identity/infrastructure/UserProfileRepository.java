@@ -6,8 +6,6 @@ import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.identity.api.UserProfileDtos.ActivityDto;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import org.springframework.stereotype.Repository;
-
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -16,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.stereotype.Repository;
 
 /**
  * Perfil público social em SQL nativo de projeção, sem entidade nem
@@ -33,40 +32,47 @@ public class UserProfileRepository {
 
     /** Cabeçalho sem os posts recentes (montados pelo service). */
     public record ProfileHeader(
-            Long id, String username, String fullName,
-            String profilePictureURL, String gender, String headline,
-            long followerCount, long followingCount, long postCount,
-            boolean followedByMe, boolean mutedByMe, boolean blockedByMe,
-            boolean postsVisible, boolean showInteractions) {
-    }
+            Long id,
+            String username,
+            String fullName,
+            String profilePictureURL,
+            String gender,
+            String headline,
+            long followerCount,
+            long followingCount,
+            long postCount,
+            boolean followedByMe,
+            boolean mutedByMe,
+            boolean blockedByMe,
+            boolean postsVisible,
+            boolean showInteractions) {}
 
     /** 1 query: usuário + headline do portfólio + contadores + estados. */
     public Optional<ProfileHeader> header(String username, long viewerId) {
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = em.createNativeQuery(
-                        "select u.id, u.username, u.full_name,"
-                                + " u.profile_pictureurl, u.gender, t.headline,"
-                                + " (select count(*) from user_follow f"
-                                + " where f.following_id = u.id),"
-                                + " (select count(*) from user_follow f"
-                                + " where f.follower_id = u.id),"
-                                + " (select count(*) from _post p"
-                                + " where p.user_id = u.id"
-                                + " and (p.hidden_at is null"
-                                + " or u.id = :viewer)),"
-                                + " case when exists (select 1 from user_follow f"
-                                + " where f.follower_id = :viewer"
-                                + " and f.following_id = u.id)"
-                                + " then true else false end,"
-                                + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + ","
-                                + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer") + ","
-                                + " case when " + BlockMuteSql.noBlockEitherWay("u.id", ":viewer")
-                                + " then true else false end,"
-                                + " u.show_interactions"
-                                + " from _user u"
-                                + " left join _template t on t.owner_id = u.id"
-                                + " where lower(u.username) = lower(:username)"
-                                + " and u.disabled_at is null")
+        List<Object[]> rows = em.createNativeQuery("select u.id, u.username, u.full_name,"
+                        + " u.profile_pictureurl, u.gender, t.headline,"
+                        + " (select count(*) from user_follow f"
+                        + " where f.following_id = u.id),"
+                        + " (select count(*) from user_follow f"
+                        + " where f.follower_id = u.id),"
+                        + " (select count(*) from _post p"
+                        + " where p.user_id = u.id"
+                        + " and (p.hidden_at is null"
+                        + " or u.id = :viewer)),"
+                        + " case when exists (select 1 from user_follow f"
+                        + " where f.follower_id = :viewer"
+                        + " and f.following_id = u.id)"
+                        + " then true else false end,"
+                        + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + ","
+                        + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer") + ","
+                        + " case when " + BlockMuteSql.noBlockEitherWay("u.id", ":viewer")
+                        + " then true else false end,"
+                        + " u.show_interactions"
+                        + " from _user u"
+                        + " left join _template t on t.owner_id = u.id"
+                        + " where lower(u.username) = lower(:username)"
+                        + " and u.disabled_at is null")
                 .setParameter("username", username)
                 .setParameter("viewer", viewerId)
                 .getResultList();
@@ -92,8 +98,7 @@ public class UserProfileRepository {
     }
 
     /** Resultado distingue 404 (sem dono) de vazio/escondido. */
-    public record PostList(boolean userExists, List<PostGetDto> items) {
-    }
+    public record PostList(boolean userExists, List<PostGetDto> items) {}
 
     /**
      * Posts do dono, recentes primeiro, keyset (created_at, id) pelo
@@ -101,8 +106,7 @@ public class UserProfileRepository {
      * esconde a lista (silenciado vê tudo ao entrar direto); a mesma
      * projeção do feed traz autor, categorias e minha reação.
      */
-    public PostList posts(String username, long viewerId,
-                          LocalDateTime cursorAt, long cursorId, int limit) {
+    public PostList posts(String username, long viewerId, LocalDateTime cursorAt, long cursorId, int limit) {
         String inner = "select p.id from _post p"
                 + " join _user owner on owner.id = p.user_id"
                 + " where lower(owner.username) = lower(:username)"
@@ -120,8 +124,7 @@ public class UserProfileRepository {
                 + " a.username, a.full_name, a.profile_pictureurl, a.gender,"
                 + " mr.type,"
                 + " c.id, c.created_at, c.updated_at, c.disabled_at, c.name,"
-                + FeedQueryRepository.reactionTypesExpr(
-                        "post_reactions", "post_id", "p.id")
+                + FeedQueryRepository.reactionTypesExpr("post_reactions", "post_id", "p.id")
                 + ", case when mf.follower_id is null then false else true end"
                 + ", " + BlockMuteSql.mutedByMeExpr("p.user_id", ":viewer")
                 + ", " + BlockMuteSql.blockedByMeExpr("p.user_id", ":viewer")
@@ -160,17 +163,13 @@ public class UserProfileRepository {
                 continue;
             }
             Long postId = ((Number) row[1]).longValue();
-            PostGetDto dto = byId.computeIfAbsent(postId,
-                    id -> FeedQueryRepository.toDto(row, 1));
+            PostGetDto dto = byId.computeIfAbsent(postId, id -> FeedQueryRepository.toDto(row, 1));
             if (row[19] != null) {
                 CategoryDto category = new CategoryDto();
                 category.setId(((Number) row[19]).longValue());
-                category.setCreatedAt(
-                        FeedQueryRepository.toLocalDateTime(row[20]));
-                category.setUpdatedAt(
-                        FeedQueryRepository.toLocalDateTime(row[21]));
-                category.setDisabledAt(
-                        FeedQueryRepository.toLocalDateTime(row[22]));
+                category.setCreatedAt(FeedQueryRepository.toLocalDateTime(row[20]));
+                category.setUpdatedAt(FeedQueryRepository.toLocalDateTime(row[21]));
+                category.setDisabledAt(FeedQueryRepository.toLocalDateTime(row[22]));
                 category.setName((String) row[23]);
                 dto.getCategories().add(category);
             }
@@ -179,8 +178,7 @@ public class UserProfileRepository {
     }
 
     /** Resultado distingue 404 (sem dono) de vazio/escondido. */
-    public record ActivityList(boolean userExists, List<ActivityDto> items) {
-    }
+    public record ActivityList(boolean userExists, List<ActivityDto> items) {}
 
     /**
      * Interações do dono, recentes primeiro, keyset (created_at, id)
@@ -190,8 +188,7 @@ public class UserProfileRepository {
      * em qualquer direção esconde. Post excluído ou autor desativado
      * some da lista sem erro.
      */
-    public ActivityList activity(String username, long viewerId,
-                                 Instant cursorAt, long cursorId, int limit) {
+    public ActivityList activity(String username, long viewerId, Instant cursorAt, long cursorId, int limit) {
         String inner = "select a.id from user_activity a"
                 + " join _user owner on owner.id = a.actor_id"
                 + " where lower(owner.username) = lower(:username)"
@@ -265,7 +262,6 @@ public class UserProfileRepository {
         if (value instanceof LocalDateTime local) {
             return local.toInstant(java.time.ZoneOffset.UTC);
         }
-        throw new IllegalStateException(
-                "Tipo de timestamp inesperado: " + value.getClass());
+        throw new IllegalStateException("Tipo de timestamp inesperado: " + value.getClass());
     }
 }

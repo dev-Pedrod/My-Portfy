@@ -1,15 +1,5 @@
 package com.myportfy.shared.infrastructure.observability;
 
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.web.servlet.HandlerMapping;
-
-import java.util.Map;
-import java.util.Set;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -18,6 +8,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.web.servlet.HandlerMapping;
+
 /**
  * Log de request: campos fechados, rota pelo template (nunca URL
  * crua) e nenhuma chave com dado pessoal/SQL. Health check fora.
@@ -25,18 +24,31 @@ import static org.mockito.Mockito.when;
 class StructuredRequestLoggerTest {
 
     private static final Set<String> FORBIDDEN_KEYS = Set.of(
-            "userid", "user_id", "postid", "post_id", "commentid", "comment_id",
-            "username", "email", "ip", "url", "path", "token", "sql",
-            "query", "authorization", "cookie", "body");
+            "userid",
+            "user_id",
+            "postid",
+            "post_id",
+            "commentid",
+            "comment_id",
+            "username",
+            "email",
+            "ip",
+            "url",
+            "path",
+            "token",
+            "sql",
+            "query",
+            "authorization",
+            "cookie",
+            "body");
 
     @Test
     void camposFechadosSemDadoPessoal() {
         Map<String, Object> fields = StructuredRequestLogger.fields(
-                "GET", "/posts/{id}", 200, 42,
-                "0123456789abcdef0123456789abcdef", "0123456789abcdef");
+                "GET", "/posts/{id}", 200, 42, "0123456789abcdef0123456789abcdef", "0123456789abcdef");
 
-        assertThat(fields.keySet()).containsExactly(
-                "event", "method", "route", "status", "duration_ms", "trace_id", "span_id");
+        assertThat(fields.keySet())
+                .containsExactly("event", "method", "route", "status", "duration_ms", "trace_id", "span_id");
         assertThat(fields.keySet()).noneMatch(FORBIDDEN_KEYS::contains);
         assertThat(fields)
                 .containsEntry("event", "http_request")
@@ -51,8 +63,7 @@ class StructuredRequestLoggerTest {
         assertThat(StructuredRequestLogger.fields("GET", null, 401, 3, null, null))
                 .containsEntry("route", "unmatched")
                 .doesNotContainKeys("trace_id", "span_id");
-        assertThat(StructuredRequestLogger.fields("GET", " ", 404, 3, "", ""))
-                .containsEntry("route", "unmatched");
+        assertThat(StructuredRequestLogger.fields("GET", " ", 404, 3, "", "")).containsEntry("route", "unmatched");
     }
 
     @Test
@@ -75,8 +86,7 @@ class StructuredRequestLoggerTest {
         filter.doFilter(request, response, chain);
 
         verify(chain).doFilter(request, response);
-        verify(logger).logRequest(eq("GET"), eq("/posts/{id}"), eq(404),
-                anyLong(), isNull(), isNull());
+        verify(logger).logRequest(eq("GET"), eq("/posts/{id}"), eq(404), anyLong(), isNull(), isNull());
     }
 
     @Test
@@ -97,8 +107,7 @@ class StructuredRequestLoggerTest {
 
     @Test
     void statusEDuracaoSaoNumericosParaConsulta() {
-        Map<String, Object> fields = StructuredRequestLogger.fields(
-                "POST", "/login", 500, 1500, "abc", "def");
+        Map<String, Object> fields = StructuredRequestLogger.fields("POST", "/login", 500, 1500, "abc", "def");
         assertThat(fields.get("status")).isInstanceOf(Integer.class);
         assertThat(fields.get("duration_ms")).isInstanceOf(Long.class);
     }

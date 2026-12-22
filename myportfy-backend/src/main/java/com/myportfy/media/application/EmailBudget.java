@@ -1,14 +1,13 @@
 package com.myportfy.media.application;
 
 import com.myportfy.media.infrastructure.EmailProperties;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
-
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 /**
  * Orçamento diário de e-mail do plano gratuito. A reserva dos últimos
@@ -19,7 +18,10 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 @Component
 public class EmailBudget {
-    public enum Priority { ESSENTIAL, NON_ESSENTIAL }
+    public enum Priority {
+        ESSENTIAL,
+        NON_ESSENTIAL
+    }
 
     private static final ZoneId ZONE = ZoneId.of("America/Sao_Paulo");
     private final int dailyLimit;
@@ -44,9 +46,7 @@ public class EmailBudget {
             day.set(today);
             used.set(0);
         }
-        int ceiling = priority == Priority.ESSENTIAL
-                ? dailyLimit
-                : (int) Math.floor(dailyLimit * 0.8);
+        int ceiling = priority == Priority.ESSENTIAL ? dailyLimit : (int) Math.floor(dailyLimit * 0.8);
         if (used.get() >= ceiling) {
             return false;
         }

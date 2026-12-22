@@ -9,12 +9,18 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class PortfolioPresetDto {
     private Long id;
+
     @NotBlank(message = "Dê um nome ao preset.")
     @Size(max = 80, message = "O nome do preset deve ter no máximo 80 caracteres.")
     private String name;
-    @Valid @NotNull(message = "A seção do preset é obrigatória.")
+
+    @Valid
+    @NotNull(message = "A seção do preset é obrigatória.")
     private PortfolioSectionDto section;
 }

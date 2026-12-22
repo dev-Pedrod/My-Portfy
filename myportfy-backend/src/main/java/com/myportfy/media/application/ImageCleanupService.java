@@ -1,14 +1,13 @@
 package com.myportfy.media.application;
 
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-
-import java.util.Collection;
-import java.util.LinkedHashSet;
-import java.util.Set;
 
 /**
  * Exclui do provedor a imagem anterior quando ela deixa de ser
@@ -28,7 +27,8 @@ public class ImageCleanupService {
     // query ou extensão) aponta para o mesmo asset no provedor, então
     // apagar pela variante destruiria a imagem ainda referenciada pela
     // URL canônica de outro usuário. LIKE com escape cobre as duas.
-    private static final String REFERENCE_SQL = """
+    private static final String REFERENCE_SQL =
+            """
             select exists(select 1 from _user where profile_pictureurl like ? escape '\\')
                 or exists(select 1 from _post where imageurl like ? escape '\\')
                 or exists(select 1 from post_comments where image_url like ? escape '\\')
@@ -63,13 +63,12 @@ public class ImageCleanupService {
             return;
         }
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(
-                    new TransactionSynchronization() {
-                        @Override
-                        public void afterCommit() {
-                            candidates.forEach(ImageCleanupService.this::deleteNow);
-                        }
-                    });
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    candidates.forEach(ImageCleanupService.this::deleteNow);
+                }
+            });
         } else {
             candidates.forEach(this::deleteNow);
         }
@@ -104,8 +103,8 @@ public class ImageCleanupService {
     private void deleteNow(String url) {
         try {
             String pattern = "%" + escapeLike(assetKey(url)) + "%";
-            Boolean referenced = jdbc.queryForObject(REFERENCE_SQL, Boolean.class,
-                    pattern, pattern, pattern, pattern, pattern, pattern, pattern);
+            Boolean referenced = jdbc.queryForObject(
+                    REFERENCE_SQL, Boolean.class, pattern, pattern, pattern, pattern, pattern, pattern, pattern);
             if (Boolean.TRUE.equals(referenced)) {
                 log.debug("Imagem ainda referenciada, mantida no provedor: {}", url);
                 return;

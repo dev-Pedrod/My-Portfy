@@ -28,8 +28,7 @@ public class UserProfileController {
     }
 
     @GetMapping("/profile")
-    public ResponseEntity<UserProfileDto> profile(
-            @PathVariable String username) {
+    public ResponseEntity<UserProfileDto> profile(@PathVariable String username) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noCache().cachePrivate())
                 .body(profiles.profile(username));
