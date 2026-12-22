@@ -18,7 +18,6 @@ import com.myportfy.portfolio.infrastructure.PortfolioQueryRepository;
 import com.myportfy.portfolio.infrastructure.TemplateRepository;
 import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.ContentQuotaExceededException;
-import com.myportfy.shared.domain.ObjectNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -103,7 +102,9 @@ public class TemplateService {
         // provedor depois do commit, se ninguém mais referenciar.
         previousImages.removeAll(portfolioImageUrls(template));
         imageCleanup.deleteIfUnreferenced(previousImages);
-        cache.evict(PublicPortfolioReader.publicKey(saved.getUsername()), PublicPortfolioReader.publicKey(saved.getUsername()) + ":missing");
+        cache.evict(
+                PublicPortfolioReader.publicKey(saved.getUsername()),
+                PublicPortfolioReader.publicKey(saved.getUsername()) + ":missing");
         return saved;
     }
 
