@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Loading } from '../../../../shared/ui/Loading';
@@ -93,6 +93,28 @@ export const FeedPage = () => {
     scope === 'general' || Boolean(user),
     sort,
   );
+  // Scroll infinito igual ao das notificações e dos Salvos: a
+  // sentinela no fim da lista busca a próxima página sozinha; o
+  // botão "Carregar mais" fica como reserva.
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasNextPage) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (
+          entries.some((entry) => entry.isIntersecting) &&
+          !isFetchingNextPage
+        ) {
+          void fetchNextPage();
+        }
+      },
+      { rootMargin: '320px' },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
   // Sugestões só para o feed Seguindo vazio: autores recentes do Geral.
   const followingEmpty =
     scope === 'following' &&
@@ -240,6 +262,7 @@ export const FeedPage = () => {
                 />
               ))}
             </Styled.Grid>
+            <div ref={sentinelRef} />
             {hasNextPage && (
               <Styled.FeedMessage>
                 <button
