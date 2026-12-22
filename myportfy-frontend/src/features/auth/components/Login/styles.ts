@@ -1,8 +1,8 @@
-import { iconButtonStyles } from "../../../../shared/ui/styles/button-styles";
-import styled, { css } from "styled-components";
-import { Link as LinkR } from "react-router-dom";
-import { IoPersonCircle } from "react-icons/io5";
-import { IoMdKey } from "react-icons/io";
+import { iconButtonStyles } from '../../../../shared/ui/styles/button-styles';
+import styled, { css } from 'styled-components';
+import { Link as LinkR } from 'react-router-dom';
+import { IoPersonCircle } from 'react-icons/io5';
+import { IoMdKey } from 'react-icons/io';
 
 import {
   divInputStyles,
@@ -11,7 +11,7 @@ import {
   formIconStyles,
   formInputStyles,
   formLabelStyles,
-} from "../../../../shared/ui/styles/form-styles";
+} from '../../../../shared/ui/styles/form-styles';
 
 export const LoginContainer = styled.div``;
 
@@ -51,7 +51,7 @@ export const FormInput = styled.input`
 `;
 
 export const TogglePassword = styled.button`
-  ${iconButtonStyles("small")}
+  ${iconButtonStyles('small')}
   font-size: 1.9rem;
 `;
 

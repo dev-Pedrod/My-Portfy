@@ -1,6 +1,6 @@
-import { css } from "styled-components";
+import { css } from 'styled-components';
 
-import { primaryButtonStyles } from "./button-styles";
+import { primaryButtonStyles } from './button-styles';
 
 /**
  * Peças compartilhadas dos formulários (login, cadastro, esqueci a
@@ -31,9 +31,9 @@ export const divInputStyles = css<{
     min-height: 5.2rem;
     padding: 1.2rem 1.4rem;
     border: 0.2rem solid
-      ${$hasError
-        ? theme.colors.crimson
-        : ($borderColor ?? theme.colors.border)};
+      ${
+        $hasError ? theme.colors.crimson : ($borderColor ?? theme.colors.border)
+      };
     border-radius: 1.2rem;
     width: 100%;
     transition: ${theme.transitions.fast};
@@ -75,7 +75,7 @@ export const formInputStyles = css`
   `}
 `;
 
-export const formButtonStyles = primaryButtonStyles("large");
+export const formButtonStyles = primaryButtonStyles('large');
 
 export const errorMessageStyles = css`
   ${({ theme }) => css`

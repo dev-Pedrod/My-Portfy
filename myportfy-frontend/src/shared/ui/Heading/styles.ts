@@ -33,7 +33,7 @@ const titleCase = ($uppercase: boolean) => css`
 `;
 
 export const Title = styled.h1<TitleProps>`
-  ${({ theme, $colorDark = true, $size = "huge", $uppercase = false }) => css`
+  ${({ theme, $colorDark = true, $size = 'huge', $uppercase = false }) => css`
     color: ${$colorDark ? theme.colors.navy : theme.colors.white};
     font-family: ${theme.font.family.heading};
     ${titleSize[$size](theme)};

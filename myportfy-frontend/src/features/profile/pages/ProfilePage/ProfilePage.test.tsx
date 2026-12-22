@@ -1,30 +1,30 @@
-import { configure, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { configure, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.setConfig({ testTimeout: 20000 });
 configure({ asyncUtilTimeout: 10000 });
-import { type AuthState } from "../../../auth/store";
-import { ToastProvider } from "../../../../shared/ui/toast";
-import { resendConfirmationEmail } from "../../../auth/api/auth";
+import { type AuthState } from '../../../auth/store';
+import { ToastProvider } from '../../../../shared/ui/toast';
+import { resendConfirmationEmail } from '../../../auth/api/auth';
 import {
   deleteProfilePicture,
   getCurrentUser,
   updateCurrentUser,
   uploadProfilePicture,
-} from "../../api/user";
-import { renderWithProviders, seedAuth } from "../../../../test/render";
-import type { User } from "../../../../shared/types/user";
-import { ProfilePage } from ".";
+} from '../../api/user';
+import { renderWithProviders, seedAuth } from '../../../../test/render';
+import type { User } from '../../../../shared/types/user';
+import { ProfilePage } from '.';
 
-vi.mock("../../api/user", () => ({
+vi.mock('../../api/user', () => ({
   getCurrentUser: vi.fn(),
   updateCurrentUser: vi.fn(),
   changePassword: vi.fn(),
   uploadProfilePicture: vi.fn(),
   deleteProfilePicture: vi.fn(),
 }));
-vi.mock("../../../auth/api/auth", () => ({
+vi.mock('../../../auth/api/auth', () => ({
   resendConfirmationEmail: vi.fn(),
 }));
 
@@ -36,10 +36,10 @@ const deletePhotoMock = vi.mocked(deleteProfilePicture);
 
 const me: User = {
   id: 1,
-  username: "joao",
-  fullName: "João Pedro",
-  email: "joao@example.com",
-  birthDate: "1998-05-10",
+  username: 'joao',
+  fullName: 'João Pedro',
+  email: 'joao@example.com',
+  birthDate: '1998-05-10',
   emailConfirmed: false,
 };
 
@@ -55,53 +55,68 @@ function renderProfile() {
   };
   return renderWithProviders(
     <ToastProvider>
-      <>{seedAuth(value)}
+      <>
+        {seedAuth(value)}
         <ProfilePage />
       </>
     </ToastProvider>,
-    "/profile",
+    '/profile',
   );
 }
 
-describe("ProfilePage", () => {
+describe('ProfilePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getCurrentUserMock.mockResolvedValue(me);
   });
 
-  it("carrega GET /users/me, mostra username/e-mail e status de confirmação", async () => {
+  it('carrega GET /users/me, mostra username/e-mail e status de confirmação', async () => {
     renderProfile();
 
-    expect(await screen.findByRole("heading", { name: "Perfil" })).toBeInTheDocument();
-    expect(await screen.findByDisplayValue("João Pedro")).toBeInTheDocument();
-    expect(screen.getByText("joao@example.com")).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Perfil' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('João Pedro')).toBeInTheDocument();
+    expect(screen.getByText('joao@example.com')).toBeInTheDocument();
     expect(screen.getByText(/e-mail não confirmado/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/data de nascimento/i)).toHaveValue("1998-05-10");
+    expect(screen.getByLabelText(/data de nascimento/i)).toHaveValue(
+      '1998-05-10',
+    );
   });
 
-  it("salva nome completo via PUT /users/me com feedback", async () => {
-    updateCurrentUserMock.mockResolvedValue({ ...me, fullName: "João Pedro Silva" });
+  it('salva nome completo via PUT /users/me com feedback', async () => {
+    updateCurrentUserMock.mockResolvedValue({
+      ...me,
+      fullName: 'João Pedro Silva',
+    });
     renderProfile();
 
-    const name = await screen.findByDisplayValue("João Pedro");
+    const name = await screen.findByDisplayValue('João Pedro');
     await userEvent.clear(name);
-    await userEvent.type(name, "João Pedro Silva");
-    await userEvent.click(screen.getByRole("button", { name: /salvar alterações/i }));
+    await userEvent.type(name, 'João Pedro Silva');
+    await userEvent.click(
+      screen.getByRole('button', { name: /salvar alterações/i }),
+    );
 
     expect(updateCurrentUserMock).toHaveBeenCalledWith(
-      expect.objectContaining({ fullName: "João Pedro Silva", birthDate: "1998-05-10" }),
+      expect.objectContaining({
+        fullName: 'João Pedro Silva',
+        birthDate: '1998-05-10',
+      }),
     );
     expect(
       await screen.findByText(/perfil atualizado com sucesso/i),
     ).toBeInTheDocument();
   });
 
-  it("reenvia o e-mail de confirmação", async () => {
+  it('reenvia o e-mail de confirmação', async () => {
     resendMock.mockResolvedValue({ status: 200 } as never);
     renderProfile();
 
     await userEvent.click(
-      await screen.findByRole("button", { name: /reenviar e-mail de confirmação/i }),
+      await screen.findByRole('button', {
+        name: /reenviar e-mail de confirmação/i,
+      }),
     );
 
     expect(resendMock).toHaveBeenCalled();
@@ -110,40 +125,40 @@ describe("ProfilePage", () => {
     ).toBeInTheDocument();
   });
 
-  it("troca a foto de perfil com preview e confirmação", async () => {
-    uploadPhotoMock.mockResolvedValue("https://cdn.example.com/nova.jpg");
+  it('troca a foto de perfil com preview e confirmação', async () => {
+    uploadPhotoMock.mockResolvedValue('https://cdn.example.com/nova.jpg');
     renderProfile();
 
     expect(
-      await screen.findByRole("button", { name: /trocar foto de perfil/i }),
+      await screen.findByRole('button', { name: /trocar foto de perfil/i }),
     ).toBeInTheDocument();
     const input = screen.getByLabelText(/escolher nova foto de perfil/i);
-    const file = new File(["fake"], "foto.png", { type: "image/png" });
+    const file = new File(['fake'], 'foto.png', { type: 'image/png' });
     await userEvent.upload(input, file);
 
     expect(
       await screen.findByAltText(/pré-visualização da nova foto/i),
     ).toBeInTheDocument();
     await userEvent.click(
-      screen.getByRole("button", { name: /usar esta foto/i }),
+      screen.getByRole('button', { name: /usar esta foto/i }),
     );
 
     expect(uploadPhotoMock).toHaveBeenCalledWith(file);
     expect(
       await screen.findByText(/foto de perfil atualizada/i),
     ).toBeInTheDocument();
-    expect(screen.getByAltText("Foto de perfil")).toHaveAttribute(
-      "src",
-      "https://cdn.example.com/nova.jpg",
+    expect(screen.getByAltText('Foto de perfil')).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/nova.jpg',
     );
   });
 
-  it("recusa arquivo inválido mantendo a foto atual", async () => {
+  it('recusa arquivo inválido mantendo a foto atual', async () => {
     renderProfile();
-    await screen.findByDisplayValue("João Pedro");
+    await screen.findByDisplayValue('João Pedro');
 
     const input = screen.getByLabelText(/escolher nova foto de perfil/i);
-    const gif = new File(["fake"], "foto.gif", { type: "image/gif" });
+    const gif = new File(['fake'], 'foto.gif', { type: 'image/gif' });
     // applyAccept desligado: simula arquivo fora do accept do input.
     await userEvent.upload(input, gif, { applyAccept: false });
 
@@ -153,16 +168,16 @@ describe("ProfilePage", () => {
     expect(uploadPhotoMock).not.toHaveBeenCalled();
   });
 
-  it("remove a foto e volta ao avatar padrão", async () => {
+  it('remove a foto e volta ao avatar padrão', async () => {
     getCurrentUserMock.mockResolvedValue({
       ...me,
-      profilePictureURL: "https://cdn.example.com/foto.jpg",
+      profilePictureURL: 'https://cdn.example.com/foto.jpg',
     });
     deletePhotoMock.mockResolvedValue(undefined);
     renderProfile();
 
     await userEvent.click(
-      await screen.findByRole("button", { name: /remover foto/i }),
+      await screen.findByRole('button', { name: /remover foto/i }),
     );
 
     expect(deletePhotoMock).toHaveBeenCalled();
@@ -170,18 +185,20 @@ describe("ProfilePage", () => {
       await screen.findByText(/voltamos ao avatar padrão/i),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /remover foto/i }),
+      screen.queryByRole('button', { name: /remover foto/i }),
     ).not.toBeInTheDocument();
   });
 
-  it("mostra erro de carregamento com opção de tentar de novo", async () => {
-    getCurrentUserMock.mockRejectedValueOnce(new Error("offline"));
+  it('mostra erro de carregamento com opção de tentar de novo', async () => {
+    getCurrentUserMock.mockRejectedValueOnce(new Error('offline'));
     renderProfile();
 
     expect(
       await screen.findByText(/não foi possível carregar seu perfil/i),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /tentar novamente/i }));
-    expect(await screen.findByDisplayValue("João Pedro")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: /tentar novamente/i }),
+    );
+    expect(await screen.findByDisplayValue('João Pedro')).toBeInTheDocument();
   });
 });

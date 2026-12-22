@@ -1,26 +1,26 @@
-import styled, {css} from 'styled-components';
+import styled, { css } from 'styled-components';
 
 // icons
-import {BiAddToQueue} from 'react-icons/bi'
+import { BiAddToQueue } from 'react-icons/bi';
 
 // components
-import { Container as Text } from "../../../../../shared/ui/TextComponent/styles";
+import { Container as Text } from '../../../../../shared/ui/TextComponent/styles';
 
 export const Container = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     display: flex;
     flex-direction: column;
     color: ${theme.colors.darkGray};
     height: 10rem;
     background-color: ${theme.colors.white};
     width: 100%;
-    border: .2rem dashed ${theme.colors.Gray};
+    border: 0.2rem dashed ${theme.colors.Gray};
     transition: 0.3s ease-in-out;
   `}
 `;
 
 export const Wrapper = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     max-width: 120rem;
     height: 100%;
     display: flex;
@@ -31,7 +31,7 @@ export const Wrapper = styled.div`
 `;
 
 export const IconDiv = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -47,7 +47,7 @@ export const IconDiv = styled.div`
       font-size: ${theme.font.sizes.xsmall};
     }
 
-    &:hover{
+    &:hover {
       color: ${theme.colors.darkGray};
       font-size: 4.5rem;
     }
@@ -55,7 +55,7 @@ export const IconDiv = styled.div`
     @media ${theme.media.lteMedium} {
       font-size: 3rem;
 
-      &:hover{
+      &:hover {
         color: ${theme.colors.darkGray};
         font-size: 3.5rem;
       }
@@ -64,7 +64,7 @@ export const IconDiv = styled.div`
 `;
 
 export const IconAdd = styled(BiAddToQueue)`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     color: inherit;
     font-size: inherit;
   `}

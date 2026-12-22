@@ -1,10 +1,10 @@
-import styled, { css } from "styled-components";
+import styled, { css } from 'styled-components';
 
 // icons
-import { IoCloseCircle } from "react-icons/io5";
-import { AiFillCheckCircle } from "react-icons/ai"
-import { MdCancel } from "react-icons/md"
-import { iconButtonStyles } from "../styles/button-styles";
+import { IoCloseCircle } from 'react-icons/io5';
+import { AiFillCheckCircle } from 'react-icons/ai';
+import { MdCancel } from 'react-icons/md';
+import { iconButtonStyles } from '../styles/button-styles';
 
 export const Overlay = styled.div`
   ${({ theme }) => css`
@@ -13,7 +13,7 @@ export const Overlay = styled.div`
     align-items: center;
     justify-content: center;
     padding: 1.6rem;
-    background: rgba(0,0,0,.6);
+    background: rgba(0, 0, 0, 0.6);
     position: fixed;
     bottom: 0;
     left: 0;
@@ -44,7 +44,7 @@ export const ContainerModal = styled.div`
 export const Header = styled.header`
   ${({ theme }) => css`
     align-items: center;
-    border-bottom: .1rem solid ${theme.colors.Gray};
+    border-bottom: 0.1rem solid ${theme.colors.Gray};
     display: flex;
     min-height: 5.6rem;
     justify-content: space-between;
@@ -53,7 +53,7 @@ export const Header = styled.header`
 `;
 
 export const HeaderBtn = styled.button`
-  ${iconButtonStyles("medium")}
+  ${iconButtonStyles('medium')}
 `;
 
 export const CloseIcon = styled(IoCloseCircle)`
@@ -86,7 +86,7 @@ export const Footer = styled.div`
   ${({ theme }) => css`
     padding: 1rem 1.6rem;
     gap: 0.8rem;
-    border-top: .1rem solid ${theme.colors.Gray};
+    border-top: 0.1rem solid ${theme.colors.Gray};
     align-items: center;
     display: flex;
     justify-content: flex-end;
@@ -109,7 +109,7 @@ export const Cancel = styled(MdCancel)`
     color: ${theme.colors.secondaryColor};
     height: 100%;
     width: 2.8rem;
-    margin: 0 .5rem;
+    margin: 0 0.5rem;
     cursor: pointer;
   `}
 `;

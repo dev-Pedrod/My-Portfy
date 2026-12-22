@@ -1,12 +1,12 @@
-import { create } from "zustand";
+import { create } from 'zustand';
 
-import type { User } from "../../shared/types/user";
+import type { User } from '../../shared/types/user';
 
 /** Chave com os dados públicos do usuário logado (nunca o token). */
-export const CURRENT_USER_KEY = "my-portfy:_current";
+export const CURRENT_USER_KEY = 'my-portfy:_current';
 
 /** Rascunho do editor (features/portfolio/store). */
-export const PORTFOLIO_DRAFT_KEY = "my-portfy:_portfolio-draft";
+export const PORTFOLIO_DRAFT_KEY = 'my-portfy:_portfolio-draft';
 
 /**
  * Chaves com dado da conta: somem no logout/expiração. Só
@@ -26,7 +26,11 @@ export type AuthState = {
   user: User | null;
   authenticated: boolean;
   loading: boolean;
-  login: (username: string, password: string, redirectTo?: string) => Promise<void>;
+  login: (
+    username: string,
+    password: string,
+    redirectTo?: string,
+  ) => Promise<void>;
   logout: () => Promise<void>;
   setUser: (user: User | null) => void;
   restore: () => void;

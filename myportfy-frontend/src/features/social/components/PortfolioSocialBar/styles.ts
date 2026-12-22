@@ -1,4 +1,4 @@
-import styled, { css } from "styled-components";
+import styled, { css } from 'styled-components';
 
 /** Barra social flutuante do portfólio público (menta/navy). */
 export const Bar = styled.div`

@@ -1,5 +1,5 @@
-import { api } from "../../../shared/api/client";
-import type { FollowListKind, FollowPage, FollowState } from "../types";
+import { api } from '../../../shared/api/client';
+import type { FollowListKind, FollowPage, FollowState } from '../types';
 
 /** Seguir é idempotente no servidor (PUT/DELETE). */
 export async function followUser(username: string) {

@@ -1,12 +1,12 @@
-import { useEffect } from "react";
+import { useEffect } from 'react';
 
-import { AuthLayout } from "../../components/AuthLayout";
-import { Login } from "../../components/Login";
-import login from "../../../../assets/images/Login.svg";
+import { AuthLayout } from '../../components/AuthLayout';
+import { Login } from '../../components/Login';
+import login from '../../../../assets/images/Login.svg';
 
 export const LoginPage = () => {
   useEffect(() => {
-    document.title = "Login | MyPortfy";
+    document.title = 'Login | MyPortfy';
     window.scrollTo(0, 0);
   }, []);
 

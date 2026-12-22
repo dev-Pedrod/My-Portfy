@@ -1,12 +1,12 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation } from '@tanstack/react-query';
 
-import type { Password, User } from "../../../shared/types/user";
+import type { Password, User } from '../../../shared/types/user';
 import {
   createUser,
   forgotPassword,
   resendConfirmationEmail,
   resetPassword,
-} from "../api/auth";
+} from '../api/auth';
 
 export function useSignup() {
   return useMutation({

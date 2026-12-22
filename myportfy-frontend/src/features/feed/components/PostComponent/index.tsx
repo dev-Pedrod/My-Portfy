@@ -1,12 +1,12 @@
-import { useEffect, useState, type KeyboardEvent } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { BsThreeDotsVertical, BsTrashFill } from "react-icons/bs";
-import { MdEdit, MdReport } from "react-icons/md";
-import { FaRegComment } from "react-icons/fa";
+import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { BsThreeDotsVertical, BsTrashFill } from 'react-icons/bs';
+import { MdEdit, MdReport } from 'react-icons/md';
+import { FaRegComment } from 'react-icons/fa';
 
-import { useAuth } from "../../../auth";
-import { useToast } from "../../../../shared/ui/toast";
-import { useDeletePost } from "../../hooks/usePostMutations";
+import { useAuth } from '../../../auth';
+import { useToast } from '../../../../shared/ui/toast';
+import { useDeletePost } from '../../hooks/usePostMutations';
 import {
   PostComments,
   TopCommentPreview,
@@ -17,37 +17,43 @@ import {
   useToggleReaction,
   type PostComment,
   type ReactionType,
-} from "../../../engagement";
-import type { Post as PostType } from "../../types/post";
-import { getApiErrorMessage } from "../../../../shared/api/api-error";
-import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
-import { imageSrcSet } from "../../../../shared/lib/image-variants";
-import { timeDifference } from "../../../../shared/lib/time-difference";
-import { useCloseOnOutside } from "../../../../shared/ui/useCloseOnOutside";
-import { ConfirmAction } from "../../../../shared/ui/ConfirmAction";
-import { ProfileLink } from "../../../../shared/ui/ProfileLink";
-import { PostModal } from "../PostModal";
-import { FavoriteButton } from "../FavoriteButton";
-import { BlockMuteMenuItems } from "../../../social";
-import { ReportDialog } from "../../../moderation";
-import { RichText } from "../../../../shared/rich-text/RichText";
-import { richTextPlainText } from "../../../../shared/rich-text/rich-text";
-import * as Styled from "./styles";
+} from '../../../engagement';
+import type { Post as PostType } from '../../types/post';
+import { getApiErrorMessage } from '../../../../shared/api/api-error';
+import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
+import { imageSrcSet } from '../../../../shared/lib/image-variants';
+import { timeDifference } from '../../../../shared/lib/time-difference';
+import { useCloseOnOutside } from '../../../../shared/ui/useCloseOnOutside';
+import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
+import { ProfileLink } from '../../../../shared/ui/ProfileLink';
+import { PostModal } from '../PostModal';
+import { FavoriteButton } from '../FavoriteButton';
+import { BlockMuteMenuItems } from '../../../social';
+import { ReportDialog } from '../../../moderation';
+import { RichText } from '../../../../shared/rich-text/RichText';
+import { richTextPlainText } from '../../../../shared/rich-text/rich-text';
+import * as Styled from './styles';
 
 type PostProps = {
   props: PostType;
   toggleUpdated: () => void;
   /** "detail" = dentro do modal: texto completo e comentários abertos. */
-  variant?: "card" | "detail";
+  variant?: 'card' | 'detail';
   highlightCommentId?: number;
   /** Comentário mais relevante pré-carregado (feed). */
   topComment?: PostComment | null;
 };
 
-export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentId, topComment }: PostProps) => {
+export const Post = ({
+  props,
+  toggleUpdated,
+  variant = 'card',
+  highlightCommentId,
+  topComment,
+}: PostProps) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const isDetail = variant === "detail";
+  const isDetail = variant === 'detail';
   // Abre o modal sobre a tela atual: a URL vira /post/:id
   // (compartilhável) e o fundo continua montado, preservando a rolagem.
   const openDetail = () => {
@@ -61,7 +67,9 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
   const [showOptions, setShowOptions] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [showUpdate, setShowUpdate] = useState(false);
-  const [showMore, setShowMore] = useState(isDetail || richTextPlainText(props.content).length < 100);
+  const [showMore, setShowMore] = useState(
+    isDetail || richTextPlainText(props.content).length < 100,
+  );
   const [commentCount, setCommentCount] = useState(props.commentCount ?? 0);
   const [showComments, setShowComments] = useState(isDetail);
   const [isDeleted, setDeleted] = useState(false);
@@ -86,24 +94,27 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
       showToast(
         getApiErrorMessage(
           reactorsQuery.error,
-          "Não foi possível listar quem reagiu.",
+          'Não foi possível listar quem reagiu.',
         ),
         false,
       );
     }
   }, [reactorsQuery.isError, reactorsQuery.error, showToast]);
 
-  const toggleReaction = async (type: ReactionType = "LIKE") => {
+  const toggleReaction = async (type: ReactionType = 'LIKE') => {
     if (props.id === undefined || reacting) return;
     if (!user) {
-      navigate("/signin");
+      navigate('/signin');
       return;
     }
     try {
       await toggleReactionMutation(type);
     } catch (reactionError) {
       showToast(
-        getApiErrorMessage(reactionError, "Não foi possível registrar a reação."),
+        getApiErrorMessage(
+          reactionError,
+          'Não foi possível registrar a reação.',
+        ),
         false,
       );
     }
@@ -132,7 +143,11 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
       >
         <BsThreeDotsVertical aria-hidden="true" />
       </Styled.PostOptionsButton>
-      <Styled.PostOptionsWrapper $isOpen={showOptions} role="menu" aria-label="Opções da publicação">
+      <Styled.PostOptionsWrapper
+        $isOpen={showOptions}
+        role="menu"
+        aria-label="Opções da publicação"
+      >
         {!isAuthor && (
           <Styled.DivOptions
             type="button"
@@ -141,13 +156,15 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
             onClick={() => {
               setShowOptions(false);
               if (!user) {
-                navigate("/signin");
+                navigate('/signin');
                 return;
               }
               setShowReport(true);
             }}
           >
-            <Styled.DivIcon><MdReport aria-hidden="true" /></Styled.DivIcon>
+            <Styled.DivIcon>
+              <MdReport aria-hidden="true" />
+            </Styled.DivIcon>
             <Styled.DivText>Denunciar</Styled.DivText>
           </Styled.DivOptions>
         )}
@@ -170,7 +187,9 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
                 setShowUpdate(true);
               }}
             >
-              <Styled.DivIcon><MdEdit aria-hidden="true" /></Styled.DivIcon>
+              <Styled.DivIcon>
+                <MdEdit aria-hidden="true" />
+              </Styled.DivIcon>
               <Styled.DivText>Editar</Styled.DivText>
             </Styled.DivOptions>
             <Styled.DivOptions
@@ -181,7 +200,9 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
                 setShowDelete(true);
               }}
             >
-              <Styled.DivIcon><BsTrashFill aria-hidden="true" /></Styled.DivIcon>
+              <Styled.DivIcon>
+                <BsTrashFill aria-hidden="true" />
+              </Styled.DivIcon>
               <Styled.DivText>Excluir</Styled.DivText>
             </Styled.DivOptions>
           </>
@@ -199,14 +220,17 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
       if (response.status === 204) {
         setDeleted(true);
         setShowDelete(false);
-        showToast("Publicação removida.", true);
+        showToast('Publicação removida.', true);
         toggleUpdated();
       }
     } catch (deleteError) {
       // 403 é falta de permissão (ex.: e-mail não confirmado) e não
       // derruba a sessão; 401 é tratado pelo cliente HTTP (#50).
       setError(
-        getApiErrorMessage(deleteError, "Ops! Não foi possível excluir a publicação."),
+        getApiErrorMessage(
+          deleteError,
+          'Ops! Não foi possível excluir a publicação.',
+        ),
       );
     }
   };
@@ -246,9 +270,8 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
       <Styled.Container id={props.id ? `post-${props.id}` : undefined}>
         {props.hidden && (
           <Styled.HiddenNotice role="status">
-            Esta publicação foi ocultada pela moderação e só você a vê.
-            Se achar que foi engano, responda ao e-mail de aviso para
-            contestar.
+            Esta publicação foi ocultada pela moderação e só você a vê. Se achar
+            que foi engano, responda ao e-mail de aviso para contestar.
           </Styled.HiddenNotice>
         )}
         {showUpdate && (
@@ -260,26 +283,30 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
           />
         )}
 
-
         <Styled.AuthorRow>
-          <ProfileLink username={props.author?.username} ariaLabel={props.author ? `Ver perfil de ${props.author.fullName}` : undefined}>
-            <Styled.AuthorImage
-              src={resolveAvatarUrl(props.author)}
-              alt=""
-            />
+          <ProfileLink
+            username={props.author?.username}
+            ariaLabel={
+              props.author
+                ? `Ver perfil de ${props.author.fullName}`
+                : undefined
+            }
+          >
+            <Styled.AuthorImage src={resolveAvatarUrl(props.author)} alt="" />
           </ProfileLink>
           <Styled.AuthorContentDiv>
             <Styled.AuthorName>
               <ProfileLink username={props.author?.username}>
                 {props.author?.fullName}
               </ProfileLink>
-              {isAuthor && " • Você"}
+              {isAuthor && ' • Você'}
             </Styled.AuthorName>
             <Styled.Texts $fontSmall>
               <ProfileLink username={props.author?.username}>
                 @{props.author?.username}
               </ProfileLink>
-              {props.createdAt ? ` • ${timeDifference(props.createdAt)}` : ""}{props.updatedAt && " • Editado"}
+              {props.createdAt ? ` • ${timeDifference(props.createdAt)}` : ''}
+              {props.updatedAt && ' • Editado'}
             </Styled.Texts>
           </Styled.AuthorContentDiv>
           {postOptions}
@@ -301,10 +328,10 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
                 showMore
                   ? undefined
                   : {
-                      display: "-webkit-box",
+                      display: '-webkit-box',
                       WebkitLineClamp: 4,
-                      WebkitBoxOrient: "vertical",
-                      overflow: "hidden",
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
                     }
               }
             >
@@ -318,7 +345,7 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
                 type="button"
                 onClick={() => setShowMore((value) => !value)}
               >
-                {!showMore ? "Ver mais" : "Ocultar"}
+                {!showMore ? 'Ver mais' : 'Ocultar'}
               </Styled.ShowMore>
             )}
           </Styled.Texts>
@@ -329,12 +356,12 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
             $detail={isDetail}
             {...(!isDetail && props.id !== undefined
               ? {
-                  role: "button",
+                  role: 'button',
                   tabIndex: 0,
-                  "aria-label": `Abrir publicação ${props.title ?? ""}`.trim(),
+                  'aria-label': `Abrir publicação ${props.title ?? ''}`.trim(),
                   onClick: openDetail,
                   onKeyDown: (event: KeyboardEvent) => {
-                    if (event.key === "Enter" || event.key === " ") {
+                    if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
                       openDetail();
                     }
@@ -345,9 +372,16 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
             <Styled.PostImage
               $detail={isDetail}
               src={props.imageURL}
-              srcSet={imageSrcSet(props.imageURL, isDetail ? [800, 1200, 1600, 2048] : [480, 800, 1200])}
-              sizes={isDetail ? "(max-width: 768px) 95vw, 900px" : "(max-width: 768px) 95vw, 640px"}
-              loading={isDetail ? "eager" : "lazy"}
+              srcSet={imageSrcSet(
+                props.imageURL,
+                isDetail ? [800, 1200, 1600, 2048] : [480, 800, 1200],
+              )}
+              sizes={
+                isDetail
+                  ? '(max-width: 768px) 95vw, 900px'
+                  : '(max-width: 768px) 95vw, 640px'
+              }
+              loading={isDetail ? 'eager' : 'lazy'}
               decoding="async"
               alt=""
             />
@@ -355,7 +389,6 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
         ) : null}
 
         <Styled.BottomDiv>
-
           <Styled.MetaRow>
             <Styled.ReactionWrap>
               <ReactionButton
@@ -381,8 +414,10 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
                     <Styled.ReactorItem>Carregando...</Styled.ReactorItem>
                   ) : (
                     reactors.map((reactor, index) => (
-                      <Styled.ReactorItem key={`${reactor.user?.id ?? index}-${reactor.type}`}>
-                        <ReactionIcon type={reactor.type} size={14} />{" "}
+                      <Styled.ReactorItem
+                        key={`${reactor.user?.id ?? index}-${reactor.type}`}
+                      >
+                        <ReactionIcon type={reactor.type} size={14} />{' '}
                         <ProfileLink username={reactor.user?.username}>
                           {reactor.user?.fullName} (@{reactor.user?.username})
                         </ProfileLink>
@@ -398,7 +433,8 @@ export const Post = ({ props, toggleUpdated, variant = "card", highlightCommentI
               aria-label={`Comentários, ${commentCount}`}
               onClick={() => setShowComments((value) => !value)}
             >
-              <FaRegComment aria-hidden="true" size={18} />{commentCount > 0 && <Styled.Count>{commentCount}</Styled.Count>}
+              <FaRegComment aria-hidden="true" size={18} />
+              {commentCount > 0 && <Styled.Count>{commentCount}</Styled.Count>}
             </Styled.CommentButton>
             {props.id !== undefined && (
               <FavoriteButton

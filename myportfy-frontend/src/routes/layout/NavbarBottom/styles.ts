@@ -1,9 +1,9 @@
-import { Link } from "react-router-dom";
-import styled, { css } from "styled-components";
+import { Link } from 'react-router-dom';
+import styled, { css } from 'styled-components';
 
 // icons
-import { FaHome, FaUserFriends } from "react-icons/fa";
-import { IoIosAddCircle, IoMdNotifications } from "react-icons/io";
+import { FaHome, FaUserFriends } from 'react-icons/fa';
+import { IoIosAddCircle, IoMdNotifications } from 'react-icons/io';
 
 export const Nav = styled.nav`
   ${({ theme }) => css`
@@ -18,7 +18,7 @@ export const Nav = styled.nav`
 
     @media ${theme.media.lteMedium} {
       transition: 0.8s all ease;
-      border-top: .1rem solid ${theme.colors.Gray};
+      border-top: 0.1rem solid ${theme.colors.Gray};
       bottom: 0;
       display: flex;
       flex-direction: column;
@@ -35,7 +35,7 @@ export const NavbarContainer = styled.ol`
 `;
 
 export const NavLinks = styled(Link)`
-${({ theme }) => css`
+  ${({ theme }) => css`
     display: block;
     text-decoration: none;
     font-weight: ${theme.font.weight.medium};
@@ -121,7 +121,7 @@ export const NavP = styled.p`
   ${({ theme }) => css`
     @media ${theme.media.lteMedium} {
       font-size: 1.2rem;
-      margin-top: -.5rem;
+      margin-top: -0.5rem;
     }
   `}
 `;

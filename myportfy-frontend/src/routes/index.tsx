@@ -1,69 +1,83 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from 'react';
 import {
   BrowserRouter as Router,
   Navigate,
   Route,
   Routes,
   useLocation,
-} from "react-router-dom";
+} from 'react-router-dom';
 
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from '@tanstack/react-query';
 
-import { Loading } from "../shared/ui/Loading";
-import { AuthProvider } from "../features/auth/components/AuthProvider";
-import { useAuth } from "../features/auth/hooks/useAuth";
-import { ToastProvider } from "../shared/ui/toast";
-import { queryClient } from "../shared/api/query-client";
-import { HomePage } from "./HomePage";
+import { Loading } from '../shared/ui/Loading';
+import { AuthProvider } from '../features/auth/components/AuthProvider';
+import { useAuth } from '../features/auth/hooks/useAuth';
+import { ToastProvider } from '../shared/ui/toast';
+import { queryClient } from '../shared/api/query-client';
+import { HomePage } from './HomePage';
 // Páginas fora da home são baixadas sob demanda.
 const ForgotPage = lazy(() =>
-  import("../features/auth/pages/ForgotPage").then((module) => ({ default: module.ForgotPage })),
+  import('../features/auth/pages/ForgotPage').then((module) => ({
+    default: module.ForgotPage,
+  })),
 );
 const LoginPage = lazy(() =>
-  import("../features/auth/pages/LoginPage").then((module) => ({ default: module.LoginPage })),
+  import('../features/auth/pages/LoginPage').then((module) => ({
+    default: module.LoginPage,
+  })),
 );
 const ProfilePage = lazy(() =>
-  import("../features/profile/pages/ProfilePage").then((module) => ({ default: module.ProfilePage })),
+  import('../features/profile/pages/ProfilePage').then((module) => ({
+    default: module.ProfilePage,
+  })),
 );
 const SettingsPage = lazy(() =>
-  import("../features/profile/pages/SettingsPage").then((module) => ({ default: module.SettingsPage })),
+  import('../features/profile/pages/SettingsPage').then((module) => ({
+    default: module.SettingsPage,
+  })),
 );
 const SignupPage = lazy(() =>
-  import("../features/auth/pages/SignupPage").then((module) => ({ default: module.SignupPage })),
+  import('../features/auth/pages/SignupPage').then((module) => ({
+    default: module.SignupPage,
+  })),
 );
 const UpdatePasswordPage = lazy(() =>
-  import("../features/auth/pages/UpdatePasswordPage").then((module) => ({ default: module.UpdatePasswordPage })),
+  import('../features/auth/pages/UpdatePasswordPage').then((module) => ({
+    default: module.UpdatePasswordPage,
+  })),
 );
 const FeedPage = lazy(() =>
-  import("../features/feed/pages/FeedPage").then((module) => ({ default: module.FeedPage })),
+  import('../features/feed/pages/FeedPage').then((module) => ({
+    default: module.FeedPage,
+  })),
 );
 const SearchPage = lazy(() =>
-  import("../features/search/pages/SearchPage").then((module) => ({
+  import('../features/search/pages/SearchPage').then((module) => ({
     default: module.SearchPage,
   })),
 );
 const PostDetailModal = lazy(() =>
-  import("../features/feed/components/PostDetailModal").then((module) => ({
+  import('../features/feed/components/PostDetailModal').then((module) => ({
     default: module.PostDetailModal,
   })),
 );
 const SavedPage = lazy(() =>
-  import("../features/feed/pages/SavedPage").then((module) => ({
+  import('../features/feed/pages/SavedPage').then((module) => ({
     default: module.SavedPage,
   })),
 );
 const PublicProfilePage = lazy(() =>
-  import("../features/social/pages/PublicProfilePage").then((module) => ({
+  import('../features/social/pages/PublicProfilePage').then((module) => ({
     default: module.PublicProfilePage,
   })),
 );
 const ModerationPage = lazy(() =>
-  import("../features/moderation/pages/ModerationPage").then((module) => ({
+  import('../features/moderation/pages/ModerationPage').then((module) => ({
     default: module.ModerationPage,
   })),
 );
 const GenericTemplate = lazy(() =>
-  import("../features/portfolio/templates/generic").then((module) => ({
+  import('../features/portfolio/templates/generic').then((module) => ({
     default: module.GenericTemplate,
   })),
 );
@@ -85,7 +99,7 @@ const Private = ({ children }: { children: ReactNode }) => {
         replace
         state={{
           from: `${location.pathname}${location.search}`,
-          message: "Faça login para continuar.",
+          message: 'Faça login para continuar.',
         }}
       />
     );
@@ -98,144 +112,180 @@ const AppRoutes = () => {
   // Modal de publicação: /post/:id abre sobre a tela de fundo, que
   // continua montada (rolagem preservada). Sem fundo (URL direta), o
   // fundo é o feed.
-  const background = (
-    location.state as { background?: typeof location } | null
-  )?.background;
+  const background = (location.state as { background?: typeof location } | null)
+    ?.background;
   const isPostDetail = /^\/post\/\d+$/.test(location.pathname);
   return (
     <>
-          <Routes location={background ?? (isPostDetail ? { ...location, pathname: "/feed" } : location)}>
-            {/* Rotas públicas */}
-            <Route path="/" element={<HomePage />} />
-            <Route path="/signin" element={<Suspense fallback={<Loading />}><LoginPage /></Suspense>} />
-            <Route path="/signup" element={<Suspense fallback={<Loading />}><SignupPage /></Suspense>} />
-            <Route path="/forgot" element={<Suspense fallback={<Loading />}><ForgotPage /></Suspense>} />
-            <Route
-              path="/reset-password/:token"
-              element={<Suspense fallback={<Loading />}><UpdatePasswordPage /></Suspense>}
-            />
+      <Routes
+        location={
+          background ??
+          (isPostDetail ? { ...location, pathname: '/feed' } : location)
+        }
+      >
+        {/* Rotas públicas */}
+        <Route path="/" element={<HomePage />} />
+        <Route
+          path="/signin"
+          element={
+            <Suspense fallback={<Loading />}>
+              <LoginPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/signup"
+          element={
+            <Suspense fallback={<Loading />}>
+              <SignupPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/forgot"
+          element={
+            <Suspense fallback={<Loading />}>
+              <ForgotPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/reset-password/:token"
+          element={
+            <Suspense fallback={<Loading />}>
+              <UpdatePasswordPage />
+            </Suspense>
+          }
+        />
 
-            {/* Feed público: leitura sem login; interagir exige login. */}
-            <Route
-              path="/feed"
-              element={
-                <Suspense fallback={<Loading />}>
-                  <FeedPage />
-                </Suspense>
-              }
-            />
+        {/* Feed público: leitura sem login; interagir exige login. */}
+        <Route
+          path="/feed"
+          element={
+            <Suspense fallback={<Loading />}>
+              <FeedPage />
+            </Suspense>
+          }
+        />
 
-            {/* Busca global: antes da rota dinâmica /:username */}
-            <Route
-              path="/busca"
-              element={
-                <Private>
-                  <Suspense fallback={<Loading />}>
-                    <SearchPage />
-                  </Suspense>
-                </Private>
-              }
-            />
+        {/* Busca global: antes da rota dinâmica /:username */}
+        <Route
+          path="/busca"
+          element={
+            <Private>
+              <Suspense fallback={<Loading />}>
+                <SearchPage />
+              </Suspense>
+            </Private>
+          }
+        />
 
-            {/* Conta: antes da rota dinâmica /:username */}
-            <Route
-              path="/profile"
-              element={
-                <Private>
-                  <Suspense fallback={<Loading />}>
-                  <ProfilePage />
-                </Suspense>
-                </Private>
-              }
-            />
-            <Route
-              path="/settings"
-              element={
-                <Private>
-                  <Suspense fallback={<Loading />}>
-                  <SettingsPage />
-                </Suspense>
-                </Private>
-              }
-            />
+        {/* Conta: antes da rota dinâmica /:username */}
+        <Route
+          path="/profile"
+          element={
+            <Private>
+              <Suspense fallback={<Loading />}>
+                <ProfilePage />
+              </Suspense>
+            </Private>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <Private>
+              <Suspense fallback={<Loading />}>
+                <SettingsPage />
+              </Suspense>
+            </Private>
+          }
+        />
 
-            {/* Editor do portfólio do usuário logado (/test é alias legado) */}
-            <Route
-              path="/editor"
-              element={
-                <Private>
-                  <Suspense fallback={<Loading />}>
-                    <GenericTemplate editable />
-                  </Suspense>
-                </Private>
-              }
-            />
-            <Route
-              path="/test"
-              element={
-                <Private>
-                  <Suspense fallback={<Loading />}>
-                    <GenericTemplate editable />
-                  </Suspense>
-                </Private>
-              }
-            />
+        {/* Editor do portfólio do usuário logado (/test é alias legado) */}
+        <Route
+          path="/editor"
+          element={
+            <Private>
+              <Suspense fallback={<Loading />}>
+                <GenericTemplate editable />
+              </Suspense>
+            </Private>
+          }
+        />
+        <Route
+          path="/test"
+          element={
+            <Private>
+              <Suspense fallback={<Loading />}>
+                <GenericTemplate editable />
+              </Suspense>
+            </Private>
+          }
+        />
 
-            {/* Salvos: posts favoritados, só do dono */}
-            <Route
-              path="/salvos"
-              element={
-                <Private>
-                  <Suspense fallback={<Loading />}>
-                    <SavedPage />
-                  </Suspense>
-                </Private>
-              }
-            />
+        {/* Salvos: posts favoritados, só do dono */}
+        <Route
+          path="/salvos"
+          element={
+            <Private>
+              <Suspense fallback={<Loading />}>
+                <SavedPage />
+              </Suspense>
+            </Private>
+          }
+        />
 
-            {/* Moderação: fila de denúncias, só admin (back rejeita os demais) */}
-            <Route
-              path="/moderacao"
-              element={
-                <Private>
-                  <Suspense fallback={<Loading />}>
-                    <ModerationPage />
-                  </Suspense>
-                </Private>
-              }
-            />
+        {/* Moderação: fila de denúncias, só admin (back rejeita os demais) */}
+        <Route
+          path="/moderacao"
+          element={
+            <Private>
+              <Suspense fallback={<Loading />}>
+                <ModerationPage />
+              </Suspense>
+            </Private>
+          }
+        />
 
-            {/* Perfil público social: /u/:username (posts e interações) */}
-            <Route
-              path="/u/:username"
-              element={
-                <Suspense fallback={<Loading />}>
-                  <PublicProfilePage />
-                </Suspense>
-              }
-            />
+        {/* Perfil público social: /u/:username (posts e interações) */}
+        <Route
+          path="/u/:username"
+          element={
+            <Suspense fallback={<Loading />}>
+              <PublicProfilePage />
+            </Suspense>
+          }
+        />
 
-            {/*
+        {/*
               Portfólio público: /:username, somente leitura, com os
               dados daquele usuário (GET /templates/by-username/:username).
               Fica depois das rotas estáticas para não capturá-las.
             */}
-            <Route path="/:username" element={<Suspense fallback={<Loading />}><GenericTemplate /></Suspense>} />
+        <Route
+          path="/:username"
+          element={
+            <Suspense fallback={<Loading />}>
+              <GenericTemplate />
+            </Suspense>
+          }
+        />
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-          {isPostDetail && (
-            <Routes>
-              <Route
-                path="/post/:id"
-                element={
-                  <Suspense fallback={<Loading />}>
-                    <PostDetailModal />
-                  </Suspense>
-                }
-              />
-            </Routes>
-          )}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      {isPostDetail && (
+        <Routes>
+          <Route
+            path="/post/:id"
+            element={
+              <Suspense fallback={<Loading />}>
+                <PostDetailModal />
+              </Suspense>
+            }
+          />
+        </Routes>
+      )}
     </>
   );
 };
@@ -243,13 +293,13 @@ const AppRoutes = () => {
 export const MyRoutes = () => {
   return (
     <QueryClientProvider client={queryClient}>
-    <Router>
-      <ToastProvider>
-        <AuthProvider>
-          <AppRoutes />
-        </AuthProvider>
-      </ToastProvider>
-    </Router>
+      <Router>
+        <ToastProvider>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </ToastProvider>
+      </Router>
     </QueryClientProvider>
   );
 };

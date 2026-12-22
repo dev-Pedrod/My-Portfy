@@ -1,17 +1,17 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 
-import { useToast } from "../../../../shared/ui/toast";
-import { useResetPassword } from "../../hooks/useAuthMutations";
-import type { Password } from "../../../../shared/types/user";
+import { useToast } from '../../../../shared/ui/toast';
+import { useResetPassword } from '../../hooks/useAuthMutations';
+import type { Password } from '../../../../shared/types/user';
 import {
   getApiErrorMessage,
   getApiFieldErrors,
   getApiStatus,
-} from "../../../../shared/api/api-error";
-import { PWDRequisite } from "../PWDRequisite";
-import { ErrorMessage, PWDRequisiteDiv } from "../SignupComponent/styles";
-import * as Styled from "./styles";
+} from '../../../../shared/api/api-error';
+import { PWDRequisite } from '../PWDRequisite';
+import { ErrorMessage, PWDRequisiteDiv } from '../SignupComponent/styles';
+import * as Styled from './styles';
 
 export const UpdatePassword = () => {
   const resetPasswordMutation = useResetPassword();
@@ -21,8 +21,8 @@ export const UpdatePassword = () => {
   const [errors, setErrors] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [data, setData] = useState<Password>({
-    password: "",
-    confirmPassword: "",
+    password: '',
+    confirmPassword: '',
   });
   const [pwdRequisite, setPWDRequisite] = useState(false);
   const [checks, setChecks] = useState({
@@ -54,20 +54,23 @@ export const UpdatePassword = () => {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!token) {
-      setErrors("Link de recuperação inválido ou expirado.");
+      setErrors('Link de recuperação inválido ou expirado.');
       return;
     }
     setSubmitting(true);
     try {
       await resetPasswordMutation.mutateAsync({ token, data });
-      showToast("Senha alterada com sucesso!", true);
-      navigate("/signin");
+      showToast('Senha alterada com sucesso!', true);
+      navigate('/signin');
     } catch (resetError) {
       const fieldErrors = getApiFieldErrors(resetError);
       setErrors(
         getApiStatus(resetError) === 422 && fieldErrors.length > 0
           ? fieldErrors[0].message
-          : getApiErrorMessage(resetError, "Ops! Houve um problema ao alterar a senha."),
+          : getApiErrorMessage(
+              resetError,
+              'Ops! Houve um problema ao alterar a senha.',
+            ),
       );
     } finally {
       setSubmitting(false);
@@ -85,9 +88,9 @@ export const UpdatePassword = () => {
               $hasError={errors != null}
               $borderColor={
                 checks.isValidPassword
-                  ? "#0E7A4F"
-                  : data.password !== ""
-                    ? "#DC143C"
+                  ? '#0E7A4F'
+                  : data.password !== ''
+                    ? '#DC143C'
                     : undefined
               }
             >
@@ -125,11 +128,10 @@ export const UpdatePassword = () => {
             <Styled.DivInput
               $hasError={errors != null}
               $borderColor={
-                checks.isValidPassword &&
-                data.password === data.confirmPassword
-                  ? "#0E7A4F"
-                  : data.confirmPassword !== ""
-                    ? "#DC143C"
+                checks.isValidPassword && data.password === data.confirmPassword
+                  ? '#0E7A4F'
+                  : data.confirmPassword !== ''
+                    ? '#DC143C'
                     : undefined
               }
             >
@@ -148,7 +150,7 @@ export const UpdatePassword = () => {
               />
             </Styled.DivInput>
 
-            <ErrorMessage role={errors ? "alert" : undefined}>
+            <ErrorMessage role={errors ? 'alert' : undefined}>
               {errors}
             </ErrorMessage>
 
@@ -157,7 +159,7 @@ export const UpdatePassword = () => {
               disabled={submitting}
               aria-busy={submitting || undefined}
             >
-              {submitting ? "Enviando..." : "Enviar"}
+              {submitting ? 'Enviando...' : 'Enviar'}
             </Styled.FormButton>
           </Styled.Form>
         </Styled.FormContent>

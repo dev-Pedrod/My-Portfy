@@ -1,7 +1,7 @@
 import styled, { css } from 'styled-components';
 
 // icons
-import { FaTrash } from "react-icons/fa";
+import { FaTrash } from 'react-icons/fa';
 
 export const Overlay = styled.div`
   ${({ theme }) => css`
@@ -29,11 +29,11 @@ export const OptionsDiv = styled.div`
     top: 7rem;
     left: 33%;
     z-index: 100;
-    box-shadow: 0 0 1em rgba(0,0,0,.3);
+    box-shadow: 0 0 1em rgba(0, 0, 0, 0.3);
 
     @media screen and (max-width: 968px) {
-        width: 100%;
-        left: 0;
+      width: 100%;
+      left: 0;
     }
   `}
 `;
@@ -41,7 +41,7 @@ export const OptionsDiv = styled.div`
 export const Options = styled.div`
   ${({ theme }) => css`
     background: ${theme.colors.white};
-    padding: .5rem 1rem;
+    padding: 0.5rem 1rem;
     height: auto;
     max-height: 40rem;
     width: auto;
@@ -53,7 +53,7 @@ export const Options = styled.div`
     font-size: 1rem;
 
     @media ${theme.media.lteMedium} {
-        gap: .5rem;
+      gap: 0.5rem;
     }
   `}
 `;
@@ -68,8 +68,8 @@ export const PropsContainer = styled.div`
     overflow-y: scroll;
 
     @media screen and (max-width: 968px) {
-        width: 100%;
-        left: 0;
+      width: 100%;
+      left: 0;
     }
   `}
 `;
@@ -88,12 +88,12 @@ export const DivProps = styled.div`
     display: flex;
     align-items: center;
     width: 20rem;
-    gap: .5rem;
+    gap: 0.5rem;
     justify-content: space-between;
 
-    @media ${theme.media.lteMedium}{
-        padding-top: 1rem;
-        width: 18rem;
+    @media ${theme.media.lteMedium} {
+      padding-top: 1rem;
+      width: 18rem;
     }
   `}
 `;
@@ -104,13 +104,13 @@ export const ColorPicker = styled.div`
     display: flex;
     max-width: 20rem;
     height: 30.5rem;
-    padding: .5rem 1rem;
+    padding: 0.5rem 1rem;
 
-    @media screen and (max-width: 968px){
-        max-width: none;
-        padding-left: .5rem;
-        width: auto;
-        height: auto;
+    @media screen and (max-width: 968px) {
+      max-width: none;
+      padding-left: 0.5rem;
+      width: auto;
+      height: auto;
     }
   `}
 `;
@@ -128,8 +128,8 @@ export const Color = styled.div<{ $color?: string }>`
     width: 1.8rem;
     height: 1.8rem;
     background-color: ${$color};
-    border: .1rem solid ${theme.colors.Gray};
-    border-radius: .2rem;
+    border: 0.1rem solid ${theme.colors.Gray};
+    border-radius: 0.2rem;
   `}
 `;
 
@@ -141,7 +141,7 @@ export const Labels = styled.label`
     font-weight: bold;
 
     @media ${theme.media.lteMedium} {
-        font-size: ${theme.font.sizes.xxsmall};
+      font-size: ${theme.font.sizes.xxsmall};
     }
   `}
 `;
@@ -156,14 +156,14 @@ export const CheckboxDiv = styled.div`
   `}
 `;
 
-export const Inputs = styled.input<{$widthAuto?: boolean}>`
+export const Inputs = styled.input<{ $widthAuto?: boolean }>`
   ${({ theme, $widthAuto }) => css`
     outline: none;
     display: flex;
     border: none;
     font-size: ${theme.font.sizes.small};
     color: ${theme.colors.darkGray};
-    width: ${$widthAuto? 'auto' : '100%'};
+    width: ${$widthAuto ? 'auto' : '100%'};
     height: auto;
 
     &:focus,
@@ -175,14 +175,14 @@ export const Inputs = styled.input<{$widthAuto?: boolean}>`
   `}
 `;
 
-export const Select = styled.select<{$widthAuto?: boolean}>`
+export const Select = styled.select<{ $widthAuto?: boolean }>`
   ${({ theme, $widthAuto }) => css`
     outline: none;
     display: flex;
     border: none;
     font-size: ${theme.font.sizes.xsmall};
     color: ${theme.colors.darkGray};
-    width: ${$widthAuto? 'auto' : '100%'};
+    width: ${$widthAuto ? 'auto' : '100%'};
     height: auto;
 
     &:focus,
@@ -205,7 +205,7 @@ export const Footer = styled.div`
   ${({ theme }) => css`
     z-index: 10;
     align-items: center;
-    padding: .5rem 1rem;
+    padding: 0.5rem 1rem;
     border-top: 1px solid ${theme.colors.Gray};
     display: flex;
     justify-content: flex-end;
@@ -224,8 +224,8 @@ export const InputButton = styled.button`
     font-family: ${theme.font.family.heading};
     font-size: ${theme.font.sizes.xsmall};
     height: 100%;
-    padding: .6rem 1rem;
-    transition: all .5s;
+    padding: 0.6rem 1rem;
+    transition: all 0.5s;
     width: auto;
 
     &:hover:not(:disabled) {
@@ -240,14 +240,17 @@ export const InputButton = styled.button`
   `}
 `;
 
-export const Header = styled.header<{$borderTop?: boolean, $secondHeader?: boolean}>`
+export const Header = styled.header<{
+  $borderTop?: boolean;
+  $secondHeader?: boolean;
+}>`
   ${({ theme, $borderTop, $secondHeader }) => css`
     align-items: center;
-    border-top: ${$borderTop? `.1rem solid ${theme.colors.Gray}`: 'none' };
-    border-bottom: .1rem solid ${theme.colors.Gray};
+    border-top: ${$borderTop ? `.1rem solid ${theme.colors.Gray}` : 'none'};
+    border-bottom: 0.1rem solid ${theme.colors.Gray};
     display: flex;
-    height: ${$secondHeader? '3rem' : '5rem'};
-    justify-content: ${$secondHeader? 'center' : 'space-between'};
+    height: ${$secondHeader ? '3rem' : '5rem'};
+    justify-content: ${$secondHeader ? 'center' : 'space-between'};
     padding: 1rem;
   `}
 `;
@@ -258,11 +261,11 @@ export const AddImageInput = styled.input`
     font-size: ${theme.font.sizes.xxsmall};
     color: ${theme.colors.darkGray};
 
-    ::before{
+    ::before {
       content: 'Definir logo';
       text-decoration: underline;
       display: inline-block;
-      padding: .5rem .8rem;
+      padding: 0.5rem 0.8rem;
       outline: none;
       white-space: nowrap;
       -webkit-user-select: none;
@@ -288,8 +291,8 @@ export const ImageTrash = styled(FaTrash)`
   ${({ theme }) => css`
     height: auto;
     width: auto;
-    transition: all .5s;
-    opacity: .5;
+    transition: all 0.5s;
+    opacity: 0.5;
 
     &:hover {
       opacity: 1;

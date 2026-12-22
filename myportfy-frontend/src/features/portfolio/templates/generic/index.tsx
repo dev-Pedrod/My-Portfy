@@ -9,8 +9,8 @@ import {
   type DragEvent as ReactDragEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
-} from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+} from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   FaArrowDown,
   FaArrowLeft,
@@ -38,21 +38,21 @@ import {
   FaTrashAlt,
   FaUndoAlt,
   FaUpload,
-} from "react-icons/fa";
+} from 'react-icons/fa';
 
-import customization from "../../../../assets/images/customization.svg";
-import logo from "../../../../assets/images/logo.svg";
-import personalData from "../../../../assets/images/personal-data.svg";
-import portfolioImg from "../../../../assets/images/portfolio.svg";
-import { Loading } from "../../../../shared/ui/Loading";
-import { useToast } from "../../../../shared/ui/toast";
+import customization from '../../../../assets/images/customization.svg';
+import logo from '../../../../assets/images/logo.svg';
+import personalData from '../../../../assets/images/personal-data.svg';
+import portfolioImg from '../../../../assets/images/portfolio.svg';
+import { Loading } from '../../../../shared/ui/Loading';
+import { useToast } from '../../../../shared/ui/toast';
 import {
   useMyPortfolio,
   usePublicPortfolio,
   useSavePortfolio,
-} from "../../hooks/usePortfolio";
-import { useAuthStore } from "../../../auth";
-import { usePortfolioDraftStore } from "../../store";
+} from '../../hooks/usePortfolio';
+import { useAuthStore } from '../../../auth';
+import { usePortfolioDraftStore } from '../../store';
 import {
   createMyPreset,
   deleteMyPreset,
@@ -63,7 +63,7 @@ import {
   uploadPortfolioPhoto,
   type MyPost,
   type MyPreset,
-} from "../../api/portfolio";
+} from '../../api/portfolio';
 import {
   PHOTO_LIMITS,
   PHOTO_SHAPES,
@@ -74,48 +74,46 @@ import {
   resolvePhotoAdjustment,
   resolvePhotoRotation,
   resolvePhotoShape,
-} from "../../photo";
-import { imageSrcSet } from "../../../../shared/lib/image-variants";
+} from '../../photo';
+import { imageSrcSet } from '../../../../shared/lib/image-variants';
 
 // Editor de foto (recorte/formas/remover fundo) só entra no bundle
 // quando aberto: quem só visita o portfólio não baixa esse código.
-const PhotoEditor = lazy(() => import("../../components/PhotoEditor"));
+const PhotoEditor = lazy(() => import('../../components/PhotoEditor'));
 // Biblioteca de seções prontas sob demanda: só o editor baixa, e só
 // quando a aba Biblioteca é aberta.
-const SectionLibrary = lazy(
-  () => import("../../components/SectionLibrary"),
-);
+const SectionLibrary = lazy(() => import('../../components/SectionLibrary'));
 import type {
   Portfolio,
   PortfolioItem,
   PortfolioSection,
   SectionType,
-} from "../../types";
+} from '../../types';
 import {
   getApiErrorMessage,
   getApiFieldErrors,
-} from "../../../../shared/api/api-error";
+} from '../../../../shared/api/api-error';
 import {
   PALETTE_PRESETS,
   PORTFOLIO_FONTS,
   loadPortfolioFonts,
   portfolioCssVars,
   resolvePortfolioTheme,
-} from "../../theme";
+} from '../../theme';
 import {
   PORTFOLIO_LIMITS,
   hasPortfolioFieldErrors,
   isHttpUrl,
   safeHttpUrl,
   validatePortfolioFields,
-} from "../../validation";
+} from '../../validation';
 import {
   SOCIAL_NETWORKS,
   isValidSocialUrl,
   normalizeSocialUrl,
   socialNetwork,
-} from "../../social";
-import { InlineEditableText } from "../../components/InlineEditableText";
+} from '../../social';
+import { InlineEditableText } from '../../components/InlineEditableText';
 import {
   BLOCK_DRAG_TYPE,
   MAX_ITEMS,
@@ -129,13 +127,13 @@ import {
   presetById,
   type BlockPreset,
   type SectionPreset,
-} from "../../library";
-import { RichText } from "../../../../shared/rich-text/RichText";
-import { richTextPlainText } from "../../../../shared/rich-text/rich-text";
-import * as Styled from "./styles";
+} from '../../library';
+import { RichText } from '../../../../shared/rich-text/RichText';
+import { richTextPlainText } from '../../../../shared/rich-text/rich-text';
+import * as Styled from './styles';
 
 const RichTextEditor = lazy(
-  () => import("../../../../shared/rich-text/RichTextEditor"),
+  () => import('../../../../shared/rich-text/RichTextEditor'),
 );
 
 type GenericTemplateProps = {
@@ -148,23 +146,23 @@ type GenericTemplateProps = {
 };
 
 const SECTION_LABELS: Record<SectionType, string> = {
-  HERO: "Início",
-  ABOUT: "Sobre",
-  PROJECTS: "Projetos",
-  SKILLS: "Habilidades",
-  EXPERIENCE: "Experiência",
-  CONTACT: "Contato",
-  POSTS: "Publicações",
-  CUSTOM: "Nova seção",
+  HERO: 'Início',
+  ABOUT: 'Sobre',
+  PROJECTS: 'Projetos',
+  SKILLS: 'Habilidades',
+  EXPERIENCE: 'Experiência',
+  CONTACT: 'Contato',
+  POSTS: 'Publicações',
+  CUSTOM: 'Nova seção',
 };
 
 const ACCENTS = [
-  { name: "Verde-menta", value: "#5CEBAE" },
-  { name: "Menta claro", value: "#A0F3D0" },
-  { name: "Navy", value: "#101522" },
-  { name: "Carmesim", value: "#DC143C" },
-  { name: "Coral", value: "#FF8A7A" },
-  { name: "Ardósia", value: "#2F2E41" },
+  { name: 'Verde-menta', value: '#5CEBAE' },
+  { name: 'Menta claro', value: '#A0F3D0' },
+  { name: 'Navy', value: '#101522' },
+  { name: 'Carmesim', value: '#DC143C' },
+  { name: 'Coral', value: '#FF8A7A' },
+  { name: 'Ardósia', value: '#2F2E41' },
 ];
 
 const FONTS = PORTFOLIO_FONTS;
@@ -189,17 +187,17 @@ const sectionAnchorId = (
     : `pf-${section.type.toLowerCase()}`;
 
 const initials = (name: string | null) =>
-  (name ?? "?")
-    .split(" ")
+  (name ?? '?')
+    .split(' ')
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
-    .join("") || "?";
+    .join('') || '?';
 
 const isNotFound = (error: unknown) =>
-  typeof error === "object" &&
+  typeof error === 'object' &&
   error !== null &&
-  "response" in error &&
+  'response' in error &&
   (error as { response?: { status?: number } }).response?.status === 404;
 
 export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
@@ -216,7 +214,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const [preview, setPreview] = useState(false);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<string | null>(null);
-  const [iconSearch, setIconSearch] = useState("");
+  const [iconSearch, setIconSearch] = useState('');
   const dragItem = useRef<{ section: number; item: number } | null>(null);
   const [dirty, setDirty] = useState(false);
   // Último estado confirmado pelo servidor: é para ele que o
@@ -235,7 +233,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   );
   const logoInputRef = useRef<HTMLInputElement>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
-  const [postSearch, setPostSearch] = useState("");
+  const [postSearch, setPostSearch] = useState('');
   const [myPosts, setMyPosts] = useState<MyPost[]>([]);
   const [postsLoading, setPostsLoading] = useState(false);
   const photoDrag = useRef<{
@@ -260,7 +258,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const [historyVersion, setHistoryVersion] = useState(0);
 
   const myQuery = useMyPortfolio(editable);
-  const publicQuery = usePublicPortfolio(editable ? "" : (username ?? ""));
+  const publicQuery = usePublicPortfolio(editable ? '' : (username ?? ''));
   const query = editable ? myQuery : publicQuery;
   const saveMutation = useSavePortfolio();
   const saving = saveMutation.isPending;
@@ -275,7 +273,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   useEffect(() => {
     const data = query.data;
     if (!data) return;
-    const key = `${editable ? "me" : username}:${data.id ?? data.username ?? ""}`;
+    const key = `${editable ? 'me' : username}:${data.id ?? data.username ?? ''}`;
     if (initializedFor.current === key) return;
     initializedFor.current = key;
     savedSnapshot.current = data;
@@ -283,8 +281,12 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     historyFuture.current = [];
     setHistoryVersion((version) => version + 1);
     if (editable) {
-      const { owner, draft, base, dirty: draftDirty } =
-        usePortfolioDraftStore.getState();
+      const {
+        owner,
+        draft,
+        base,
+        dirty: draftDirty,
+      } = usePortfolioDraftStore.getState();
       if (draft && draftDirty && owner === data.username) {
         // Rascunho só vale se partiu do estado atual do servidor.
         // Se o servidor mudou desde então (salvou em outra aba ou
@@ -306,13 +308,15 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
 
   useEffect(() => {
     if (!editable || !libraryOpen) return;
-    getMyPresets().then(setMyPresets).catch(() => setMyPresets([]));
+    getMyPresets()
+      .then(setMyPresets)
+      .catch(() => setMyPresets([]));
   }, [editable, libraryOpen]);
 
   useEffect(() => {
     document.title = portfolio?.displayName
       ? `${portfolio.displayName} | MyPortfy`
-      : "Portfólio | MyPortfy";
+      : 'Portfólio | MyPortfy';
   }, [portfolio?.displayName]);
 
   useEffect(() => {
@@ -369,23 +373,23 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       const target = event.target as HTMLElement | null;
       if (
         target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
           target.isContentEditable)
       ) {
         return;
       }
       const key = event.key.toLowerCase();
-      if (key === "z" && !event.shiftKey) {
+      if (key === 'z' && !event.shiftKey) {
         event.preventDefault();
         undo();
-      } else if (key === "y" || (key === "z" && event.shiftKey)) {
+      } else if (key === 'y' || (key === 'z' && event.shiftKey)) {
         event.preventDefault();
         redo();
       }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [editable, undo, redo]);
 
   const update = (patch: Partial<Portfolio>, forceHistory = false) => {
@@ -393,7 +397,11 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     // contínua num passo só (janela de 800 ms).
     const previous = portfolioRef.current;
     const now = Date.now();
-    if (editable && previous && (forceHistory || now - lastHistoryAt.current > 800)) {
+    if (
+      editable &&
+      previous &&
+      (forceHistory || now - lastHistoryAt.current > 800)
+    ) {
       historyPast.current = [...historyPast.current.slice(-49), previous];
       historyFuture.current = [];
       lastHistoryAt.current = now;
@@ -412,10 +420,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     setDirty(true);
   };
 
-  const updateSections = (
-    sections: PortfolioSection[],
-    structural = false,
-  ) =>
+  const updateSections = (sections: PortfolioSection[], structural = false) =>
     update(
       {
         sections: sections.map((section, index) => ({
@@ -464,29 +469,33 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
 
   const addSection = () => {
     if (!portfolio) return;
-    updateSections([
-      ...portfolio.sections,
-      {
-        id: null,
-        type: "CUSTOM",
-        title: "Nova seção",
-        text: "Conte aqui um pouco mais sobre você, seus projetos ou o que quiser destacar.",
-        visible: true,
-        sortOrder: portfolio.sections.length,
-        items: [],
-      },
-    ], true);
+    updateSections(
+      [
+        ...portfolio.sections,
+        {
+          id: null,
+          type: 'CUSTOM',
+          title: 'Nova seção',
+          text: 'Conte aqui um pouco mais sobre você, seus projetos ou o que quiser destacar.',
+          visible: true,
+          sortOrder: portfolio.sections.length,
+          items: [],
+        },
+      ],
+      true,
+    );
   };
 
   const addPostsSection = () => {
-    if (!portfolio || portfolio.sections.some((s) => s.type === "POSTS")) return;
+    if (!portfolio || portfolio.sections.some((s) => s.type === 'POSTS'))
+      return;
     const contactIndex = portfolio.sections.findIndex(
-      (section) => section.type === "CONTACT",
+      (section) => section.type === 'CONTACT',
     );
     const section: PortfolioSection = {
       id: null,
-      type: "POSTS",
-      title: "Publicações",
+      type: 'POSTS',
+      title: 'Publicações',
       text: null,
       visible: true,
       sortOrder: portfolio.sections.length,
@@ -511,7 +520,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       return;
     }
     if (section.items.length >= 6) {
-      showToast("A seção de publicações aceita no máximo 6 posts.", false);
+      showToast('A seção de publicações aceita no máximo 6 posts.', false);
       return;
     }
     patchSection(sectionIndex, {
@@ -550,7 +559,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       preset.uniqueType &&
       portfolio.sections.some((section) => section.type === preset.uniqueType)
     ) {
-      return "Já existe no seu portfólio.";
+      return 'Já existe no seu portfólio.';
     }
     return null;
   };
@@ -563,7 +572,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const addPresetSection = (preset: SectionPreset, atIndex?: number) => {
     if (!portfolio || presetDisabledReason(preset)) return;
     const contactIndex = portfolio.sections.findIndex(
-      (section) => section.type === "CONTACT",
+      (section) => section.type === 'CONTACT',
     );
     const index =
       atIndex ?? (contactIndex >= 0 ? contactIndex : portfolio.sections.length);
@@ -571,7 +580,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       insertSectionAt(portfolio.sections, preset.build(), index),
       true,
     );
-    showToast(`Seção "${preset.name}" adicionada. Clique nela para editar.`, true);
+    showToast(
+      `Seção "${preset.name}" adicionada. Clique nela para editar.`,
+      true,
+    );
   };
 
   const duplicateSectionAt = (index: number) => {
@@ -590,8 +602,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     );
   };
 
-
-  const BLOCK_SECTION_TYPES: SectionType[] = ["CUSTOM", "ABOUT"];
+  const BLOCK_SECTION_TYPES: SectionType[] = ['CUSTOM', 'ABOUT'];
 
   /** Adiciona bloco interno numa seção de texto (ativa, indicada ou nova). */
   const addBlock = (block: BlockPreset, sectionIndex?: number) => {
@@ -601,18 +612,29 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       const active = portfolio.sections.findIndex(
         (section, i) => sectionKey(section, i) === activeKey,
       );
-      target = active >= 0 && BLOCK_SECTION_TYPES.includes(portfolio.sections[active].type)
-        ? active
-        : portfolio.sections.findIndex((section) => BLOCK_SECTION_TYPES.includes(section.type));
+      target =
+        active >= 0 &&
+        BLOCK_SECTION_TYPES.includes(portfolio.sections[active].type)
+          ? active
+          : portfolio.sections.findIndex((section) =>
+              BLOCK_SECTION_TYPES.includes(section.type),
+            );
     }
-    if (target < 0 || !BLOCK_SECTION_TYPES.includes(portfolio.sections[target].type)) {
+    if (
+      target < 0 ||
+      !BLOCK_SECTION_TYPES.includes(portfolio.sections[target].type)
+    ) {
       if (portfolio.sections.length >= MAX_SECTIONS) {
         showToast(`Limite de ${MAX_SECTIONS} seções atingido.`, false);
         return;
       }
       const section: PortfolioSection = {
-        id: null, type: "CUSTOM", title: "Nova seção", text: null,
-        visible: true, sortOrder: portfolio.sections.length,
+        id: null,
+        type: 'CUSTOM',
+        title: 'Nova seção',
+        text: null,
+        visible: true,
+        sortOrder: portfolio.sections.length,
         items: [{ ...block.build(), sortOrder: 0 }],
       };
       updateSections([...portfolio.sections, section], true);
@@ -625,11 +647,17 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       return;
     }
     patchSection(target, {
-      items: [...section.items, { ...block.build(), sortOrder: section.items.length }],
+      items: [
+        ...section.items,
+        { ...block.build(), sortOrder: section.items.length },
+      ],
     });
     setActiveKey(sectionKey(section, target));
     setEditingItem(itemKey(target, section.items.length));
-    showToast(`Bloco "${block.name}" adicionado. Clique no lápis para editar.`, true);
+    showToast(
+      `Bloco "${block.name}" adicionado. Clique no lápis para editar.`,
+      true,
+    );
   };
 
   const addMyPresetSection = (preset: MyPreset, atIndex?: number) => {
@@ -640,21 +668,34 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     }
     const section = sectionAsPreset(structuredClone(preset.section));
     section.visible = true;
-    const contactIndex = portfolio.sections.findIndex((s) => s.type === "CONTACT");
-    const index = atIndex ?? (contactIndex >= 0 ? contactIndex : portfolio.sections.length);
+    const contactIndex = portfolio.sections.findIndex(
+      (s) => s.type === 'CONTACT',
+    );
+    const index =
+      atIndex ?? (contactIndex >= 0 ? contactIndex : portfolio.sections.length);
     updateSections(insertSectionAt(portfolio.sections, section, index), true);
     showToast(`Preset "${preset.name}" adicionado.`, true);
   };
 
   const saveSectionAsPreset = async (section: PortfolioSection) => {
-    const name = window.prompt("Nome do preset", section.title || "Meu preset")?.trim();
+    const name = window
+      .prompt('Nome do preset', section.title || 'Meu preset')
+      ?.trim();
     if (!name) return;
     try {
-      const created = await createMyPreset(name, sectionAsPreset(structuredClone(section)));
-      setMyPresets((current) => [...current, created].sort((a, b) => a.name.localeCompare(b.name)));
+      const created = await createMyPreset(
+        name,
+        sectionAsPreset(structuredClone(section)),
+      );
+      setMyPresets((current) =>
+        [...current, created].sort((a, b) => a.name.localeCompare(b.name)),
+      );
       showToast(`Preset "${created.name}" salvo na biblioteca.`, true);
     } catch (error) {
-      showToast(getApiErrorMessage(error, "Não foi possível salvar o preset."), false);
+      showToast(
+        getApiErrorMessage(error, 'Não foi possível salvar o preset.'),
+        false,
+      );
     }
   };
 
@@ -663,25 +704,35 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     try {
       await deleteMyPreset(preset.id);
       setMyPresets((current) => current.filter((p) => p.id !== preset.id));
-      showToast("Preset removido.", true);
+      showToast('Preset removido.', true);
     } catch (error) {
-      showToast(getApiErrorMessage(error, "Não foi possível remover o preset."), false);
+      showToast(
+        getApiErrorMessage(error, 'Não foi possível remover o preset.'),
+        false,
+      );
     }
   };
 
   /** Arrastar por toque da biblioteca: resolve seção/posição pelo ponto solto. */
-  const handleTouchDrop = (kind: "preset" | "block" | "my-preset", id: string, x: number, y: number) => {
+  const handleTouchDrop = (
+    kind: 'preset' | 'block' | 'my-preset',
+    id: string,
+    x: number,
+    y: number,
+  ) => {
     if (!portfolio) return;
     const el = document.elementFromPoint(x, y) as HTMLElement | null;
-    const sectionEl = el?.closest<HTMLElement>("[data-section-index]");
-    const listEl = el?.closest<HTMLElement>("[data-section-item]");
+    const sectionEl = el?.closest<HTMLElement>('[data-section-index]');
+    const listEl = el?.closest<HTMLElement>('[data-section-item]');
     const index = sectionEl
       ? Number(sectionEl.dataset.sectionIndex)
-      : listEl ? Number(listEl.dataset.sectionItem) : undefined;
-    if (kind === "block") {
+      : listEl
+        ? Number(listEl.dataset.sectionItem)
+        : undefined;
+    if (kind === 'block') {
       const block = blockById(id);
       if (block) addBlock(block, index);
-    } else if (kind === "my-preset") {
+    } else if (kind === 'my-preset') {
       const preset = myPresets.find((p) => String(p.id) === id);
       if (preset) addMyPresetSection(preset, index);
     } else {
@@ -691,27 +742,31 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   };
 
   /** Soltar sobre a lista de seções: preset novo ou reordenar arrastando. */
-  const handleSectionDrop = (targetIndex: number) => (event: ReactDragEvent) => {
-    event.preventDefault();
-    setDropIndex(null);
-    if (!portfolio) return;
-    const presetId = event.dataTransfer.getData(PRESET_DRAG_TYPE);
-    if (presetId) {
-      if (presetId.startsWith("mine:")) {
-        const mine = myPresets.find((p) => `mine:${p.id}` === presetId);
-        if (mine) addMyPresetSection(mine, targetIndex);
-      } else {
-        const preset = presetById(presetId);
-        if (preset) addPresetSection(preset, targetIndex);
+  const handleSectionDrop =
+    (targetIndex: number) => (event: ReactDragEvent) => {
+      event.preventDefault();
+      setDropIndex(null);
+      if (!portfolio) return;
+      const presetId = event.dataTransfer.getData(PRESET_DRAG_TYPE);
+      if (presetId) {
+        if (presetId.startsWith('mine:')) {
+          const mine = myPresets.find((p) => `mine:${p.id}` === presetId);
+          if (mine) addMyPresetSection(mine, targetIndex);
+        } else {
+          const preset = presetById(presetId);
+          if (preset) addPresetSection(preset, targetIndex);
+        }
+        return;
       }
-      return;
-    }
-    const from = dragSectionIndex.current;
-    dragSectionIndex.current = null;
-    if (from !== null && from !== targetIndex) {
-      updateSections(moveSectionTo(portfolio.sections, from, targetIndex), true);
-    }
-  };
+      const from = dragSectionIndex.current;
+      dragSectionIndex.current = null;
+      if (from !== null && from !== targetIndex) {
+        updateSections(
+          moveSectionTo(portfolio.sections, from, targetIndex),
+          true,
+        );
+      }
+    };
 
   const handleSectionDragOver = (index: number) => (event: ReactDragEvent) => {
     if (
@@ -720,7 +775,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     ) {
       event.preventDefault();
       event.dataTransfer.dropEffect =
-        dragSectionIndex.current !== null ? "move" : "copy";
+        dragSectionIndex.current !== null ? 'move' : 'copy';
       setDropIndex(index);
     }
   };
@@ -729,7 +784,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     const target =
       canvasRef.current?.querySelector(`#${anchorId}`) ??
       document.getElementById(anchorId);
-    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const scrollToSection = (section: PortfolioSection, index: number) => {
@@ -757,8 +812,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
 
   /** Clique numa âncora do portfólio: rola suave sem recarregar nem trocar de rota. */
   const handleAnchorClick =
-    (type: SectionType) =>
-    (event: ReactMouseEvent<HTMLAnchorElement>) => {
+    (type: SectionType) => (event: ReactMouseEvent<HTMLAnchorElement>) => {
       event.preventDefault();
       scrollToType(type);
     };
@@ -769,9 +823,9 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       : window.location.href;
     try {
       await navigator.clipboard.writeText(url);
-      showToast("Link do portfólio copiado!", true);
+      showToast('Link do portfólio copiado!', true);
     } catch {
-      showToast("Não foi possível copiar o link.", false);
+      showToast('Não foi possível copiar o link.', false);
     }
   };
 
@@ -786,26 +840,33 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     try {
       const photoUrl = await uploadPortfolioPhoto(file);
       update({ photoUrl, ...clearedPhotoAdjustment });
-      showToast("Foto enviada! Ajuste e salve para publicar.", true);
+      showToast('Foto enviada! Ajuste e salve para publicar.', true);
     } catch (error) {
       showToast(
         getApiErrorMessage(
           error,
-          "Não foi possível enviar a foto. Use PNG, JPG ou WebP de até 5MB.",
+          'Não foi possível enviar a foto. Use PNG, JPG ou WebP de até 5MB.',
         ),
         false,
       );
     } finally {
       setUploadingPhoto(false);
-      if (photoInputRef.current) photoInputRef.current.value = "";
+      if (photoInputRef.current) photoInputRef.current.value = '';
     }
   };
 
   /** Foto editada no editor visual: sobe e entra no rascunho. */
   const handleEditedPhoto = async (file: File) => {
     const photoUrl = await uploadPortfolioPhoto(file);
-    update({ photoUrl, photoZoom: null, photoPositionX: null, photoPositionY: null, photoSize: null, photoRotation: null });
-    showToast("Foto editada! Salve para publicar.", true);
+    update({
+      photoUrl,
+      photoZoom: null,
+      photoPositionX: null,
+      photoPositionY: null,
+      photoSize: null,
+      photoRotation: null,
+    });
+    showToast('Foto editada! Salve para publicar.', true);
   };
 
   /**
@@ -820,19 +881,19 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     try {
       const imageUrl = await uploadPortfolioCardImage(file);
       patchItem(target.section, target.item, { imageUrl });
-      showToast("Foto do card enviada! Salve para publicar.", true);
+      showToast('Foto do card enviada! Salve para publicar.', true);
     } catch (error) {
       showToast(
         getApiErrorMessage(
           error,
-          "Não foi possível enviar a foto do card. Use PNG, JPG ou WebP de até 5MB.",
+          'Não foi possível enviar a foto do card. Use PNG, JPG ou WebP de até 5MB.',
         ),
         false,
       );
     } finally {
       setUploadingCardImage(null);
       cardImageTarget.current = null;
-      if (cardImageInputRef.current) cardImageInputRef.current.value = "";
+      if (cardImageInputRef.current) cardImageInputRef.current.value = '';
     }
   };
 
@@ -852,18 +913,18 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     try {
       const logoImageUrl = await uploadPortfolioLogo(file);
       update({ logoImageUrl });
-      showToast("Logo enviada! Salve para publicar.", true);
+      showToast('Logo enviada! Salve para publicar.', true);
     } catch (error) {
       showToast(
         getApiErrorMessage(
           error,
-          "Não foi possível enviar a logo. Use PNG, JPG, WebP de até 5MB ou SVG de até 512KB.",
+          'Não foi possível enviar a logo. Use PNG, JPG, WebP de até 5MB ou SVG de até 512KB.',
         ),
         false,
       );
     } finally {
       setUploadingLogo(false);
-      if (logoInputRef.current) logoInputRef.current.value = "";
+      if (logoInputRef.current) logoInputRef.current.value = '';
     }
   };
 
@@ -909,7 +970,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   };
 
   const hasPostsSection = portfolio?.sections.some(
-    (section) => section.type === "POSTS",
+    (section) => section.type === 'POSTS',
   );
   const editingPosts = editable && !preview && hasPostsSection;
   useEffect(() => {
@@ -938,7 +999,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const hasInvalidProjectLink =
     portfolio?.sections.some(
       (section) =>
-        section.type === "PROJECTS" &&
+        section.type === 'PROJECTS' &&
         section.items.some(
           (item) => item.linkUrl?.trim() && !isHttpUrl(item.linkUrl),
         ),
@@ -946,18 +1007,23 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const hasInvalidSocialLink =
     portfolio?.sections.some(
       (section) =>
-        section.type === "CONTACT" &&
+        section.type === 'CONTACT' &&
         section.items.some(
-          (item) => item.linkUrl?.trim() && !isValidSocialUrl(item.icon, item.linkUrl),
+          (item) =>
+            item.linkUrl?.trim() && !isValidSocialUrl(item.icon, item.linkUrl),
         ),
     ) ?? false;
 
   const save = async () => {
     if (!portfolio || saving) return;
     // Não salva inválido: os erros já estão inline nos campos (#53).
-    if (hasPortfolioFieldErrors(fieldErrors) || hasInvalidProjectLink || hasInvalidSocialLink) {
+    if (
+      hasPortfolioFieldErrors(fieldErrors) ||
+      hasInvalidProjectLink ||
+      hasInvalidSocialLink
+    ) {
       showToast(
-        "Confira os campos destacados antes de salvar o portfólio.",
+        'Confira os campos destacados antes de salvar o portfólio.',
         false,
       );
       return;
@@ -970,7 +1036,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         bio: portfolio.bio?.trim() || null,
         photoUrl: portfolio.photoUrl?.trim() || null,
         sections: portfolio.sections.map((section) => {
-          if (section.type === "CONTACT") {
+          if (section.type === 'CONTACT') {
             return {
               ...section,
               // Item ainda sem link é preservado: salvar sem tocar
@@ -984,7 +1050,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               })),
             };
           }
-          if (section.type === "POSTS") {
+          if (section.type === 'POSTS') {
             return {
               ...section,
               // Só o postId vai para o servidor: título/descrição/
@@ -1013,14 +1079,14 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       setHistoryVersion((version) => version + 1);
       setDirty(false);
       usePortfolioDraftStore.getState().clearDraft();
-      showToast("Portfólio salvo com sucesso!", true);
+      showToast('Portfólio salvo com sucesso!', true);
     } catch (error) {
       const [firstFieldError] = getApiFieldErrors(error);
       showToast(
         firstFieldError?.message ??
           getApiErrorMessage(
             error,
-            "Não foi possível salvar o portfólio. Tente de novo.",
+            'Não foi possível salvar o portfólio. Tente de novo.',
           ),
         false,
       );
@@ -1032,7 +1098,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     if (!dirty || saving) return;
     if (
       !window.confirm(
-        "Descartar as alterações não salvas e voltar ao portfólio salvo?",
+        'Descartar as alterações não salvas e voltar ao portfólio salvo?',
       )
     ) {
       return;
@@ -1046,7 +1112,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     setHistoryVersion((version) => version + 1);
     setEditingItem(null);
     usePortfolioDraftStore.getState().clearDraft();
-    showToast("Alterações descartadas.", true);
+    showToast('Alterações descartadas.', true);
   };
 
   if (loading) {
@@ -1087,15 +1153,12 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const renderAlignmentToolbar = (section: PortfolioSection, index: number) => {
     if (!editing) return null;
     const options = [
-      ["left", "À esquerda", FaAlignLeft],
-      ["center", "Centralizado", FaAlignCenter],
-      ["right", "À direita", FaAlignRight],
-      ["justify", "Justificado", FaAlignJustify],
+      ['left', 'À esquerda', FaAlignLeft],
+      ['center', 'Centralizado', FaAlignCenter],
+      ['right', 'À direita', FaAlignRight],
+      ['justify', 'Justificado', FaAlignJustify],
     ] as const;
-    const row = (
-      field: "titleAlignment" | "textAlignment",
-      label: string,
-    ) => (
+    const row = (field: 'titleAlignment' | 'textAlignment', label: string) => (
       <>
         <span>{label}</span>
         <button
@@ -1122,7 +1185,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       </>
     );
     const widthRow = (
-      field: "titleWidthPercent" | "textWidthPercent",
+      field: 'titleWidthPercent' | 'textWidthPercent',
       label: string,
     ) => (
       <span className="pf-width-row">
@@ -1138,7 +1201,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             patchSection(index, { [field]: Number(event.target.value) })
           }
         />
-        <output>{section[field] ? `${section[field]}%` : "Padrão"}</output>
+        <output>{section[field] ? `${section[field]}%` : 'Padrão'}</output>
         <button
           type="button"
           aria-label={`Largura ${label.toLowerCase()} da seção ${SECTION_LABELS[section.type]}: padrão`}
@@ -1154,10 +1217,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         role="group"
         aria-label={`Alinhamento da seção ${SECTION_LABELS[section.type]}`}
       >
-        {row("titleAlignment", "Título")}
-        {widthRow("titleWidthPercent", "Título")}
-        {row("textAlignment", "Texto")}
-        {widthRow("textWidthPercent", "Texto")}
+        {row('titleAlignment', 'Título')}
+        {widthRow('titleWidthPercent', 'Título')}
+        {row('textAlignment', 'Texto')}
+        {widthRow('textWidthPercent', 'Texto')}
       </Styled.AlignmentBar>
     );
   };
@@ -1180,14 +1243,14 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     );
 
   const sectionAlignmentProps = (section: PortfolioSection) => ({
-    "data-text-alignment": section.textAlignment ?? undefined,
-    "data-title-alignment": section.titleAlignment ?? undefined,
+    'data-text-alignment': section.textAlignment ?? undefined,
+    'data-title-alignment': section.titleAlignment ?? undefined,
     style: {
       ...(section.titleWidthPercent
-        ? { "--pf-title-width": `${section.titleWidthPercent}%` }
+        ? { '--pf-title-width': `${section.titleWidthPercent}%` }
         : {}),
       ...(section.textWidthPercent
-        ? { "--pf-text-width": `${section.textWidthPercent}%` }
+        ? { '--pf-text-width': `${section.textWidthPercent}%` }
         : {}),
     } as CSSProperties,
   });
@@ -1197,51 +1260,60 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
 
   const defaultLayout = (section: PortfolioSection) =>
     section.itemLayout ??
-    (section.type === "SKILLS"
-      ? "chips"
-      : section.type === "PROJECTS"
-        ? "cards"
-        : "list");
+    (section.type === 'SKILLS'
+      ? 'chips'
+      : section.type === 'PROJECTS'
+        ? 'cards'
+        : 'list');
 
   const itemStyleVars = (section: PortfolioSection): CSSProperties =>
     ({
       ...(section.itemBackgroundColor
-        ? { "--pf-item-bg": section.itemBackgroundColor }
+        ? { '--pf-item-bg': section.itemBackgroundColor }
         : {}),
       ...(section.itemTextColor
-        ? { "--pf-item-text": section.itemTextColor }
+        ? { '--pf-item-text': section.itemTextColor }
         : {}),
       ...(section.itemBorderColor
-        ? { "--pf-item-border": section.itemBorderColor }
+        ? { '--pf-item-border': section.itemBorderColor }
         : {}),
-      "--pf-item-gap":
-        section.itemSpacing === "compact"
-          ? "0.6rem"
-          : section.itemSpacing === "spacious"
-            ? "2rem"
-            : "1rem",
-      "--pf-item-font":
-        section.itemSize === "small"
-          ? "1.25rem"
-          : section.itemSize === "large"
-            ? "1.65rem"
-            : "1.4rem",
-      "--pf-item-pad":
-        section.itemSize === "small"
-          ? "0.4rem 1.1rem"
-          : section.itemSize === "large"
-            ? "1rem 2rem"
-            : "0.7rem 1.6rem",
+      '--pf-item-gap':
+        section.itemSpacing === 'compact'
+          ? '0.6rem'
+          : section.itemSpacing === 'spacious'
+            ? '2rem'
+            : '1rem',
+      '--pf-item-font':
+        section.itemSize === 'small'
+          ? '1.25rem'
+          : section.itemSize === 'large'
+            ? '1.65rem'
+            : '1.4rem',
+      '--pf-item-pad':
+        section.itemSize === 'small'
+          ? '0.4rem 1.1rem'
+          : section.itemSize === 'large'
+            ? '1rem 2rem'
+            : '0.7rem 1.6rem',
     }) as CSSProperties;
 
-  const removeItem = (section: PortfolioSection, sectionIndex: number, itemIndex: number) => {
+  const removeItem = (
+    section: PortfolioSection,
+    sectionIndex: number,
+    itemIndex: number,
+  ) => {
     setEditingItem(null);
     patchSection(sectionIndex, {
       items: section.items.filter((_, i) => i !== itemIndex),
     });
   };
 
-  const moveItem = (section: PortfolioSection, sectionIndex: number, from: number, to: number) => {
+  const moveItem = (
+    section: PortfolioSection,
+    sectionIndex: number,
+    from: number,
+    to: number,
+  ) => {
     if (from === to || to < 0 || to >= section.items.length) return;
     const items = [...section.items];
     const [moved] = items.splice(from, 1);
@@ -1265,7 +1337,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           title="Arraste para reordenar"
           onDragStart={(event: ReactDragEvent) => {
             dragItem.current = { section: sectionIndex, item: itemIndex };
-            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.effectAllowed = 'move';
           }}
           onDragEnd={() => {
             dragItem.current = null;
@@ -1273,21 +1345,21 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         >
           <FaGripVertical aria-hidden="true" />
         </button>
-        {section.type !== "POSTS" && (
-        <button
-          type="button"
-          aria-label={`Editar item ${item.title ?? itemIndex + 1}`}
-          aria-expanded={editingItem === itemKey(sectionIndex, itemIndex)}
-          onClick={() =>
-            setEditingItem((current) =>
-              current === itemKey(sectionIndex, itemIndex)
-                ? null
-                : itemKey(sectionIndex, itemIndex),
-            )
-          }
-        >
-          <FaPencilAlt aria-hidden="true" />
-        </button>
+        {section.type !== 'POSTS' && (
+          <button
+            type="button"
+            aria-label={`Editar item ${item.title ?? itemIndex + 1}`}
+            aria-expanded={editingItem === itemKey(sectionIndex, itemIndex)}
+            onClick={() =>
+              setEditingItem((current) =>
+                current === itemKey(sectionIndex, itemIndex)
+                  ? null
+                  : itemKey(sectionIndex, itemIndex),
+              )
+            }
+          >
+            <FaPencilAlt aria-hidden="true" />
+          </button>
         )}
         <button
           type="button"
@@ -1299,7 +1371,11 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       </Styled.ItemActions>
     ) : null;
 
-  const itemDropProps = (section: PortfolioSection, sectionIndex: number, itemIndex: number) =>
+  const itemDropProps = (
+    section: PortfolioSection,
+    sectionIndex: number,
+    itemIndex: number,
+  ) =>
     editing
       ? {
           onDragOver: (event: ReactDragEvent) => event.preventDefault(),
@@ -1315,13 +1391,16 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       : {};
 
   /** Editor inline do item aberto pelo lápis (um por vez). */
-  const renderItemEditor = (section: PortfolioSection, sectionIndex: number) => {
+  const renderItemEditor = (
+    section: PortfolioSection,
+    sectionIndex: number,
+  ) => {
     if (!editing || !editingItem) return null;
-    const [openSection, openItem] = editingItem.split(":").map(Number);
+    const [openSection, openItem] = editingItem.split(':').map(Number);
     if (openSection !== sectionIndex) return null;
     const item = section.items[openItem];
     if (!item) return null;
-    if (section.type === "CONTACT") {
+    if (section.type === 'CONTACT') {
       const network = socialNetwork(item.icon);
       const query = iconSearch.trim().toLowerCase();
       const options = SOCIAL_NETWORKS.filter(
@@ -1330,7 +1409,9 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           option.label.toLowerCase().includes(query) ||
           option.id.includes(query),
       );
-      const invalid = Boolean(item.linkUrl?.trim()) && !isValidSocialUrl(item.icon, item.linkUrl);
+      const invalid =
+        Boolean(item.linkUrl?.trim()) &&
+        !isValidSocialUrl(item.icon, item.linkUrl);
       return (
         <Styled.ItemEdit>
           <Styled.IconPicker>
@@ -1340,7 +1421,11 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               placeholder="Buscar rede (ex.: github, instagram...)"
               onChange={(event) => setIconSearch(event.target.value)}
             />
-            <div className="grid" role="group" aria-label="Ícone da rede social">
+            <div
+              className="grid"
+              role="group"
+              aria-label="Ícone da rede social"
+            >
               {options.map((option) => (
                 <button
                   key={option.id}
@@ -1364,7 +1449,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           </Styled.IconPicker>
           <input
             aria-label={`Texto do link ${openItem + 1}`}
-            value={item.title ?? ""}
+            value={item.title ?? ''}
             placeholder={`Texto exibido (ex.: ${network.label})`}
             onChange={(event) =>
               patchItem(sectionIndex, openItem, { title: event.target.value })
@@ -1373,10 +1458,12 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           <input
             aria-label={`URL do link ${openItem + 1}`}
             aria-invalid={invalid || undefined}
-            value={item.linkUrl ?? ""}
+            value={item.linkUrl ?? ''}
             placeholder={network.placeholder}
             onChange={(event) =>
-              patchItem(sectionIndex, openItem, { linkUrl: event.target.value || null })
+              patchItem(sectionIndex, openItem, {
+                linkUrl: event.target.value || null,
+              })
             }
           />
           {invalid && (
@@ -1384,7 +1471,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               Informe um link válido para {network.label} — ou remova o item.
             </Styled.FieldError>
           )}
-          <Styled.SmallButton type="button" onClick={() => setEditingItem(null)}>
+          <Styled.SmallButton
+            type="button"
+            onClick={() => setEditingItem(null)}
+          >
             <FaCheck aria-hidden="true" /> Concluir
           </Styled.SmallButton>
         </Styled.ItemEdit>
@@ -1394,29 +1484,31 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       <Styled.ItemEdit>
         <input
           aria-label={`Título do item ${openItem + 1}`}
-          value={item.title ?? ""}
+          value={item.title ?? ''}
           placeholder="Título"
           autoFocus
           onChange={(event) =>
             patchItem(sectionIndex, openItem, { title: event.target.value })
           }
         />
-        {section.type === "EXPERIENCE" && (
+        {section.type === 'EXPERIENCE' && (
           <input
             aria-label={`Período do item ${openItem + 1}`}
-            value={item.subtitle ?? ""}
+            value={item.subtitle ?? ''}
             placeholder="Período (ex.: 2023 — hoje)"
             onChange={(event) =>
-              patchItem(sectionIndex, openItem, { subtitle: event.target.value })
+              patchItem(sectionIndex, openItem, {
+                subtitle: event.target.value,
+              })
             }
           />
         )}
-        {section.type !== "SKILLS" && (
+        {section.type !== 'SKILLS' && (
           <Suspense fallback={null}>
             <RichTextEditor
               ariaLabel={`Descrição do item ${openItem + 1}`}
               rows={2}
-              value={item.description ?? ""}
+              value={item.description ?? ''}
               placeholder="Descrição"
               maxLength={1000}
               allowHeadings={false}
@@ -1426,46 +1518,60 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             />
           </Suspense>
         )}
-        { (section.type === "PROJECTS" || item.kind === "CTA" || item.kind === "CARD" || item.kind === "IMAGE") && (
+        {(section.type === 'PROJECTS' ||
+          item.kind === 'CTA' ||
+          item.kind === 'CARD' ||
+          item.kind === 'IMAGE') && (
           <>
             <input
               aria-label={`Link do projeto ${openItem + 1}`}
-              aria-invalid={item.linkUrl?.trim() ? !isHttpUrl(item.linkUrl) : undefined}
-              value={item.linkUrl ?? ""}
+              aria-invalid={
+                item.linkUrl?.trim() ? !isHttpUrl(item.linkUrl) : undefined
+              }
+              value={item.linkUrl ?? ''}
               placeholder="Link do projeto (https://..., opcional)"
               onChange={(event) =>
-                patchItem(sectionIndex, openItem, { linkUrl: event.target.value || null })
+                patchItem(sectionIndex, openItem, {
+                  linkUrl: event.target.value || null,
+                })
               }
             />
             {item.linkUrl?.trim() && !isHttpUrl(item.linkUrl) && (
               <Styled.FieldError role="alert">
-                Use um link válido começando com http:// ou https:// — ou deixe o campo vazio.
+                Use um link válido começando com http:// ou https:// — ou deixe
+                o campo vazio.
               </Styled.FieldError>
             )}
-            {(section.type === "PROJECTS" || item.kind === "IMAGE" || item.kind === "CARD") && (<Styled.PhotoActions>
-              <Styled.SmallButton
-                type="button"
-                disabled={uploadingCardImage === `${sectionIndex}-${openItem}`}
-                onClick={() => openCardImagePicker(sectionIndex, openItem)}
-              >
-                <FaCamera aria-hidden="true" />
-                {uploadingCardImage === `${sectionIndex}-${openItem}`
-                  ? "Enviando foto..."
-                  : item.imageUrl
-                    ? "Trocar foto do card"
-                    : "Adicionar foto do card"}
-              </Styled.SmallButton>
-              {item.imageUrl && (
+            {(section.type === 'PROJECTS' ||
+              item.kind === 'IMAGE' ||
+              item.kind === 'CARD') && (
+              <Styled.PhotoActions>
                 <Styled.SmallButton
                   type="button"
-                  onClick={() =>
-                    patchItem(sectionIndex, openItem, { imageUrl: null })
+                  disabled={
+                    uploadingCardImage === `${sectionIndex}-${openItem}`
                   }
+                  onClick={() => openCardImagePicker(sectionIndex, openItem)}
                 >
-                  <FaTrashAlt aria-hidden="true" /> Remover foto do card
+                  <FaCamera aria-hidden="true" />
+                  {uploadingCardImage === `${sectionIndex}-${openItem}`
+                    ? 'Enviando foto...'
+                    : item.imageUrl
+                      ? 'Trocar foto do card'
+                      : 'Adicionar foto do card'}
                 </Styled.SmallButton>
-              )}
-            </Styled.PhotoActions>)}
+                {item.imageUrl && (
+                  <Styled.SmallButton
+                    type="button"
+                    onClick={() =>
+                      patchItem(sectionIndex, openItem, { imageUrl: null })
+                    }
+                  >
+                    <FaTrashAlt aria-hidden="true" /> Remover foto do card
+                  </Styled.SmallButton>
+                )}
+              </Styled.PhotoActions>
+            )}
           </>
         )}
         <Styled.SmallButton type="button" onClick={() => setEditingItem(null)}>
@@ -1479,7 +1585,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     section: PortfolioSection,
     sectionIndex: number,
     label: string,
-    field: "itemBackgroundColor" | "itemTextColor" | "itemBorderColor",
+    field: 'itemBackgroundColor' | 'itemTextColor' | 'itemBorderColor',
     fallback: string,
   ) => (
     <label>
@@ -1488,13 +1594,18 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         type="color"
         aria-label={`${label} dos itens`}
         value={section[field] ?? fallback}
-        onChange={(event) => patchSection(sectionIndex, { [field]: event.target.value })}
+        onChange={(event) =>
+          patchSection(sectionIndex, { [field]: event.target.value })
+        }
       />
     </label>
   );
 
   /** Barra compacta de estilo da seção + adicionar item. */
-  const renderItemsToolbar = (section: PortfolioSection, sectionIndex: number) =>
+  const renderItemsToolbar = (
+    section: PortfolioSection,
+    sectionIndex: number,
+  ) =>
     editing ? (
       <>
         <Styled.ItemStyleBar aria-label="Estilo de exibição dos itens">
@@ -1505,7 +1616,8 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               value={defaultLayout(section)}
               onChange={(event) =>
                 patchSection(sectionIndex, {
-                  itemLayout: event.target.value as PortfolioSection["itemLayout"],
+                  itemLayout: event.target
+                    .value as PortfolioSection['itemLayout'],
                 })
               }
             >
@@ -1518,10 +1630,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             Tamanho
             <select
               aria-label="Tamanho dos itens"
-              value={section.itemSize ?? "normal"}
+              value={section.itemSize ?? 'normal'}
               onChange={(event) =>
                 patchSection(sectionIndex, {
-                  itemSize: event.target.value as PortfolioSection["itemSize"],
+                  itemSize: event.target.value as PortfolioSection['itemSize'],
                 })
               }
             >
@@ -1534,10 +1646,11 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             Espaçamento
             <select
               aria-label="Espaçamento dos itens"
-              value={section.itemSpacing ?? "normal"}
+              value={section.itemSpacing ?? 'normal'}
               onChange={(event) =>
                 patchSection(sectionIndex, {
-                  itemSpacing: event.target.value as PortfolioSection["itemSpacing"],
+                  itemSpacing: event.target
+                    .value as PortfolioSection['itemSpacing'],
                 })
               }
             >
@@ -1546,10 +1659,30 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               <option value="spacious">Amplo</option>
             </select>
           </label>
-          {styleColor(section, sectionIndex, "Fundo", "itemBackgroundColor", "#A0F3D0")}
-          {styleColor(section, sectionIndex, "Texto", "itemTextColor", "#101522")}
-          {styleColor(section, sectionIndex, "Borda", "itemBorderColor", "#5CEBAE")}
-          {(section.itemBackgroundColor || section.itemTextColor || section.itemBorderColor) && (
+          {styleColor(
+            section,
+            sectionIndex,
+            'Fundo',
+            'itemBackgroundColor',
+            '#A0F3D0',
+          )}
+          {styleColor(
+            section,
+            sectionIndex,
+            'Texto',
+            'itemTextColor',
+            '#101522',
+          )}
+          {styleColor(
+            section,
+            sectionIndex,
+            'Borda',
+            'itemBorderColor',
+            '#5CEBAE',
+          )}
+          {(section.itemBackgroundColor ||
+            section.itemTextColor ||
+            section.itemBorderColor) && (
             <button
               type="button"
               onClick={() =>
@@ -1572,9 +1705,9 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               items: [
                 ...section.items,
                 {
-                  title: "Novo item",
+                  title: 'Novo item',
                   subtitle: null,
-                  description: "",
+                  description: '',
                   imageUrl: null,
                   linkUrl: null,
                   sortOrder: section.items.length,
@@ -1593,11 +1726,14 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const renderItems = (section: PortfolioSection, sectionIndex: number) => {
     const layout = defaultLayout(section);
     const style = itemStyleVars(section);
-    if (layout === "chips") {
+    if (layout === 'chips') {
       return (
         <Styled.SkillsList className="pf-align-flex" style={style}>
           {section.items.map((item, itemIndex) => (
-            <li key={itemIndex} {...itemDropProps(section, sectionIndex, itemIndex)}>
+            <li
+              key={itemIndex}
+              {...itemDropProps(section, sectionIndex, itemIndex)}
+            >
               {item.title}
               {renderItemActions(section, sectionIndex, item, itemIndex)}
             </li>
@@ -1605,11 +1741,14 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         </Styled.SkillsList>
       );
     }
-    if (layout === "cards") {
+    if (layout === 'cards') {
       return (
         <Styled.ItemCards style={style}>
           {section.items.map((item, itemIndex) => (
-            <li key={itemIndex} {...itemDropProps(section, sectionIndex, itemIndex)}>
+            <li
+              key={itemIndex}
+              {...itemDropProps(section, sectionIndex, itemIndex)}
+            >
               <strong>{item.title}</strong>
               {item.subtitle && <span>{item.subtitle}</span>}
               {item.description && <RichText value={item.description} />}
@@ -1622,7 +1761,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     return (
       <Styled.Timeline style={style}>
         {section.items.map((item, itemIndex) => (
-          <li key={itemIndex} {...itemDropProps(section, sectionIndex, itemIndex)}>
+          <li
+            key={itemIndex}
+            {...itemDropProps(section, sectionIndex, itemIndex)}
+          >
             <strong>{item.title}</strong>
             {item.subtitle && <span>{item.subtitle}</span>}
             {item.description && <RichText value={item.description} />}
@@ -1634,12 +1776,15 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   };
 
   /** Links sociais da seção de contatos, clicáveis no público. */
-  const renderSocialLinks = (section: PortfolioSection, sectionIndex: number) => {
+  const renderSocialLinks = (
+    section: PortfolioSection,
+    sectionIndex: number,
+  ) => {
     const links = section.items.filter(
       (item) => editing || normalizeSocialUrl(item.icon, item.linkUrl),
     );
     if (links.length === 0) return null;
-    const showText = section.socialDisplay === "icon-text";
+    const showText = section.socialDisplay === 'icon-text';
     return (
       <Styled.SocialList className="pf-align-flex" aria-label="Redes sociais">
         {section.items.map((item, itemIndex) => {
@@ -1654,12 +1799,15 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             </>
           );
           return (
-            <li key={itemIndex} {...itemDropProps(section, sectionIndex, itemIndex)}>
+            <li
+              key={itemIndex}
+              {...itemDropProps(section, sectionIndex, itemIndex)}
+            >
               {href && !editing ? (
                 <a
                   href={href}
-                  {...(href.startsWith("http")
-                    ? { target: "_blank", rel: "noopener noreferrer" }
+                  {...(href.startsWith('http')
+                    ? { target: '_blank', rel: 'noopener noreferrer' }
                     : {})}
                   aria-label={`${label} (abre em nova aba)`}
                   title={label}
@@ -1667,7 +1815,12 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   {content}
                 </a>
               ) : (
-                <a href={href ?? "#"} onClick={(event) => event.preventDefault()} title={label} aria-label={label}>
+                <a
+                  href={href ?? '#'}
+                  onClick={(event) => event.preventDefault()}
+                  title={label}
+                  aria-label={label}
+                >
                   {content}
                 </a>
               )}
@@ -1680,7 +1833,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   };
 
   /** Barra do editor de contatos: exibição + adicionar link. */
-  const renderSocialToolbar = (section: PortfolioSection, sectionIndex: number) =>
+  const renderSocialToolbar = (
+    section: PortfolioSection,
+    sectionIndex: number,
+  ) =>
     editing ? (
       <>
         <Styled.ItemStyleBar aria-label="Exibição dos links sociais">
@@ -1688,10 +1844,11 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             Exibição
             <select
               aria-label="Exibição dos links sociais"
-              value={section.socialDisplay ?? "icon"}
+              value={section.socialDisplay ?? 'icon'}
               onChange={(event) =>
                 patchSection(sectionIndex, {
-                  socialDisplay: event.target.value as PortfolioSection["socialDisplay"],
+                  socialDisplay: event.target
+                    .value as PortfolioSection['socialDisplay'],
                 })
               }
             >
@@ -1708,17 +1865,17 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               items: [
                 ...section.items,
                 {
-                  title: "GitHub",
+                  title: 'GitHub',
                   subtitle: null,
                   description: null,
                   imageUrl: null,
                   linkUrl: null,
                   sortOrder: section.items.length,
-                  icon: "github",
+                  icon: 'github',
                 },
               ],
             });
-            setIconSearch("");
+            setIconSearch('');
             setEditingItem(itemKey(sectionIndex, section.items.length));
           }}
         >
@@ -1726,7 +1883,6 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         </Styled.SmallButton>
       </>
     ) : null;
-
 
   /** Blocos internos (biblioteca etapa 2) de uma seção de texto. */
   const renderBlocks = (section: PortfolioSection, sectionIndex: number) => {
@@ -1737,36 +1893,54 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     return (
       <Styled.BlockList>
         {blocks.map(({ item, itemIndex }) => {
-          const actions = renderItemActions(section, sectionIndex, item, itemIndex);
+          const actions = renderItemActions(
+            section,
+            sectionIndex,
+            item,
+            itemIndex,
+          );
           const drop = itemDropProps(section, sectionIndex, itemIndex);
           const imageUrl = safeHttpUrl(item.imageUrl);
           const linkUrl = safeHttpUrl(item.linkUrl);
           switch (item.kind) {
-            case "DIVIDER":
+            case 'DIVIDER':
               return (
                 <Styled.BlockDivider key={itemIndex} {...drop}>
-                  <hr />{actions}
+                  <hr />
+                  {actions}
                 </Styled.BlockDivider>
               );
-            case "CTA":
+            case 'CTA':
               return (
                 <Styled.BlockCta key={itemIndex} {...drop}>
                   {linkUrl && !editing ? (
-                    <a href={linkUrl} target="_blank" rel="noopener noreferrer">{item.title || "Saiba mais"}</a>
+                    <a href={linkUrl} target="_blank" rel="noopener noreferrer">
+                      {item.title || 'Saiba mais'}
+                    </a>
                   ) : (
-                    <span>{item.title || "Saiba mais"}</span>
+                    <span>{item.title || 'Saiba mais'}</span>
                   )}
                   {actions}
                 </Styled.BlockCta>
               );
-            case "IMAGE":
+            case 'IMAGE':
               return (
                 <Styled.BlockImage key={itemIndex} {...drop}>
                   {imageUrl ? (
-                    <img src={imageUrl} srcSet={imageSrcSet(imageUrl, [480, 800, 1200, 1600])}
-                      sizes="(max-width: 768px) 90vw, 720px" alt={item.title ?? ""} loading="lazy" />
+                    <img
+                      src={imageUrl}
+                      srcSet={imageSrcSet(imageUrl, [480, 800, 1200, 1600])}
+                      sizes="(max-width: 768px) 90vw, 720px"
+                      alt={item.title ?? ''}
+                      loading="lazy"
+                    />
                   ) : editing ? (
-                    <button type="button" onClick={() => openCardImagePicker(sectionIndex, itemIndex)}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openCardImagePicker(sectionIndex, itemIndex)
+                      }
+                    >
                       <FaCamera aria-hidden="true" /> Adicionar imagem
                     </button>
                   ) : null}
@@ -1774,19 +1948,22 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   {actions}
                 </Styled.BlockImage>
               );
-            case "LIST":
+            case 'LIST':
               return (
                 <Styled.BlockText key={itemIndex} {...drop}>
                   {item.title && <h3>{item.title}</h3>}
                   <ul>
-                    {(item.description ?? "").split("\n").filter(Boolean).map((line, i) => (
-                      <li key={i}>{line}</li>
-                    ))}
+                    {(item.description ?? '')
+                      .split('\n')
+                      .filter(Boolean)
+                      .map((line, i) => (
+                        <li key={i}>{line}</li>
+                      ))}
                   </ul>
                   {actions}
                 </Styled.BlockText>
               );
-            case "CARD":
+            case 'CARD':
               return (
                 <Styled.BlockCard key={itemIndex} {...drop}>
                   {imageUrl && <img src={imageUrl} alt="" loading="lazy" />}
@@ -1794,7 +1971,13 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                     {item.title && <h3>{item.title}</h3>}
                     {item.description && <RichText value={item.description} />}
                     {linkUrl && !editing && (
-                      <a href={linkUrl} target="_blank" rel="noopener noreferrer">Ver mais</a>
+                      <a
+                        href={linkUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Ver mais
+                      </a>
                     )}
                   </div>
                   {actions}
@@ -1821,44 +2004,51 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     const anchorId = sectionAnchorId(portfolio.sections, section, index);
 
     switch (section.type) {
-      case "HERO": {
+      case 'HERO': {
         // Foto legada com esquema inválido (ex.: javascript:) nunca
         // vai para o <img>: cai na ilustração padrão (#53).
         const photoUrl = safeHttpUrl(portfolio.photoUrl);
         return (
-          <Styled.PortfolioSection key={key} id={anchorId} className="pf-hero" {...sectionAlignmentProps(section)}>
+          <Styled.PortfolioSection
+            key={key}
+            id={anchorId}
+            className="pf-hero"
+            {...sectionAlignmentProps(section)}
+          >
             <Styled.HeroGrid className="pf-hero-grid">
               <div>
                 <Styled.HeroTitle>
                   {editing ? (
                     <InlineEditableText
                       value={portfolio.headline}
-                      fallback={portfolio.displayName ?? "Meu portfólio"}
+                      fallback={portfolio.displayName ?? 'Meu portfólio'}
                       label="Título principal"
                       maxLength={PORTFOLIO_LIMITS.headline}
                       onCommit={(headline) => update({ headline })}
                     />
                   ) : (
-                    portfolio.headline ?? portfolio.displayName
+                    (portfolio.headline ?? portfolio.displayName)
                   )}
                 </Styled.HeroTitle>
-                <Styled.HeroText as="div" className="pf-text-box"><RichText value={portfolio.bio} /></Styled.HeroText>
-                {(hasVisibleSection("PROJECTS") ||
-                  hasVisibleSection("CONTACT")) && (
+                <Styled.HeroText as="div" className="pf-text-box">
+                  <RichText value={portfolio.bio} />
+                </Styled.HeroText>
+                {(hasVisibleSection('PROJECTS') ||
+                  hasVisibleSection('CONTACT')) && (
                   <Styled.HeroActions className="pf-hero-actions">
-                    {hasVisibleSection("PROJECTS") && (
+                    {hasVisibleSection('PROJECTS') && (
                       <Styled.AccentLink
                         className="pf-cta"
                         href="#pf-projects"
-                        onClick={handleAnchorClick("PROJECTS")}
+                        onClick={handleAnchorClick('PROJECTS')}
                       >
                         Ver meu trabalho
                       </Styled.AccentLink>
                     )}
-                    {hasVisibleSection("CONTACT") && (
+                    {hasVisibleSection('CONTACT') && (
                       <Styled.GhostLink
                         href="#pf-contact"
-                        onClick={handleAnchorClick("CONTACT")}
+                        onClick={handleAnchorClick('CONTACT')}
                       >
                         Falar comigo
                       </Styled.GhostLink>
@@ -1867,11 +2057,12 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 )}
                 {renderAlignmentToolbar(section, index)}
               </div>
-              <Styled.HeroArt className="pf-hero-art" data-shape={resolvePhotoShape(portfolio)}>
+              <Styled.HeroArt
+                className="pf-hero-art"
+                data-shape={resolvePhotoShape(portfolio)}
+              >
                 <img
-                  style={
-                    photoUrl ? photoAdjustmentStyle(portfolio) : undefined
-                  }
+                  style={photoUrl ? photoAdjustmentStyle(portfolio) : undefined}
                   src={photoUrl ?? customization}
                   srcSet={
                     photoUrl
@@ -1881,8 +2072,8 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   sizes="(max-width: 768px) 90vw, 560px"
                   alt={
                     photoUrl
-                      ? `Foto de ${portfolio.displayName ?? "portfólio"}`
-                      : "Ilustração do portfólio"
+                      ? `Foto de ${portfolio.displayName ?? 'portfólio'}`
+                      : 'Ilustração do portfólio'
                   }
                 />
               </Styled.HeroArt>
@@ -1890,152 +2081,181 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           </Styled.PortfolioSection>
         );
       }
-      case "ABOUT":
-      case "CUSTOM":
+      case 'ABOUT':
+      case 'CUSTOM':
         return (
-          <Styled.PortfolioSection key={key} id={anchorId} data-section-index={index} {...sectionAlignmentProps(section)}>
+          <Styled.PortfolioSection
+            key={key}
+            id={anchorId}
+            data-section-index={index}
+            {...sectionAlignmentProps(section)}
+          >
             <Styled.SectionHeading>
               {renderSectionTitle(
                 section,
                 index,
-                section.type === "ABOUT" ? "Sobre mim" : "Nova seção",
+                section.type === 'ABOUT' ? 'Sobre mim' : 'Nova seção',
               )}
             </Styled.SectionHeading>
             {editing ? (
               <Styled.CustomSectionText
                 aria-label="Texto da seção"
                 rows={3}
-                value={section.text ?? ""}
+                value={section.text ?? ''}
                 onChange={(event) =>
                   patchSection(index, { text: event.target.value })
                 }
               />
             ) : (
-              <Styled.SectionLead className="pf-text-box">{section.text}</Styled.SectionLead>
+              <Styled.SectionLead className="pf-text-box">
+                {section.text}
+              </Styled.SectionLead>
             )}
             {renderBlocks(section, index)}
             {renderAlignmentToolbar(section, index)}
           </Styled.PortfolioSection>
         );
-      case "PROJECTS":
+      case 'PROJECTS':
         return (
-          <Styled.PortfolioSection key={key} id={anchorId} {...sectionAlignmentProps(section)}>
+          <Styled.PortfolioSection
+            key={key}
+            id={anchorId}
+            {...sectionAlignmentProps(section)}
+          >
             <Styled.SectionHeading>
-              {renderSectionTitle(section, index, "Projetos em destaque")}
+              {renderSectionTitle(section, index, 'Projetos em destaque')}
             </Styled.SectionHeading>
             {renderAlignmentToolbar(section, index)}
-            {defaultLayout(section) !== "cards" ? (
+            {defaultLayout(section) !== 'cards' ? (
               renderItems(section, index)
             ) : (
-            <Styled.ProjectsGrid style={itemStyleVars(section)}>
-              {section.items.map((item, itemIndex) => {
-                const linkUrl = safeHttpUrl(item.linkUrl);
-                const imageUrl =
-                  safeHttpUrl(item.imageUrl) ??
-                  PROJECT_ART[itemIndex % PROJECT_ART.length];
-                const cardImage = editing ? (
-                  <Styled.CardImageButton
-                    type="button"
-                    disabled={uploadingCardImage === `${index}-${itemIndex}`}
-                    aria-label={`Trocar foto do card ${item.title ?? itemIndex + 1}`}
-                    onClick={() => openCardImagePicker(index, itemIndex)}
-                  >
+              <Styled.ProjectsGrid style={itemStyleVars(section)}>
+                {section.items.map((item, itemIndex) => {
+                  const linkUrl = safeHttpUrl(item.linkUrl);
+                  const imageUrl =
+                    safeHttpUrl(item.imageUrl) ??
+                    PROJECT_ART[itemIndex % PROJECT_ART.length];
+                  const cardImage = editing ? (
+                    <Styled.CardImageButton
+                      type="button"
+                      disabled={uploadingCardImage === `${index}-${itemIndex}`}
+                      aria-label={`Trocar foto do card ${item.title ?? itemIndex + 1}`}
+                      onClick={() => openCardImagePicker(index, itemIndex)}
+                    >
+                      <img
+                        src={imageUrl}
+                        srcSet={imageSrcSet(
+                          safeHttpUrl(item.imageUrl),
+                          [480, 800, 1200, 1600],
+                        )}
+                        sizes="(max-width: 768px) 90vw, 400px"
+                        alt=""
+                      />
+                      <span>
+                        <FaCamera aria-hidden="true" />
+                        {uploadingCardImage === `${index}-${itemIndex}`
+                          ? 'Enviando...'
+                          : 'Trocar foto'}
+                      </span>
+                    </Styled.CardImageButton>
+                  ) : (
                     <img
                       src={imageUrl}
-                      srcSet={imageSrcSet(safeHttpUrl(item.imageUrl), [480, 800, 1200, 1600])}
+                      srcSet={imageSrcSet(
+                        safeHttpUrl(item.imageUrl),
+                        [480, 800, 1200, 1600],
+                      )}
                       sizes="(max-width: 768px) 90vw, 400px"
                       alt=""
                     />
-                    <span>
-                      <FaCamera aria-hidden="true" />
-                      {uploadingCardImage === `${index}-${itemIndex}`
-                        ? "Enviando..."
-                        : "Trocar foto"}
-                    </span>
-                  </Styled.CardImageButton>
-                ) : (
-                  <img
-                    src={imageUrl}
-                    srcSet={imageSrcSet(safeHttpUrl(item.imageUrl), [480, 800, 1200, 1600])}
-                    sizes="(max-width: 768px) 90vw, 400px"
-                    alt=""
-                  />
-                );
-                const cardContent = (
-                  <>
-                    {cardImage}
-                    <div>
-                      <h3>{item.title}</h3>
-                      <RichText value={item.description} />
-                      {linkUrl && (
-                        <Styled.ProjectCardCta>
-                          Ver projeto
-                        </Styled.ProjectCardCta>
-                      )}
-                    </div>
-                  </>
-                );
-                // Com link http/https válido o card inteiro é clicável;
-                // sem link é só um card, sem parecer botão morto (#58).
-                if (editing) {
-                  return (
-                    <Styled.ProjectCard
+                  );
+                  const cardContent = (
+                    <>
+                      {cardImage}
+                      <div>
+                        <h3>{item.title}</h3>
+                        <RichText value={item.description} />
+                        {linkUrl && (
+                          <Styled.ProjectCardCta>
+                            Ver projeto
+                          </Styled.ProjectCardCta>
+                        )}
+                      </div>
+                    </>
+                  );
+                  // Com link http/https válido o card inteiro é clicável;
+                  // sem link é só um card, sem parecer botão morto (#58).
+                  if (editing) {
+                    return (
+                      <Styled.ProjectCard
+                        key={itemIndex}
+                        {...itemDropProps(section, index, itemIndex)}
+                      >
+                        {cardContent}
+                        {renderItemActions(section, index, item, itemIndex)}
+                      </Styled.ProjectCard>
+                    );
+                  }
+                  return linkUrl ? (
+                    <Styled.ProjectCardLink
                       key={itemIndex}
-                      {...itemDropProps(section, index, itemIndex)}
+                      href={linkUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Ver projeto ${item.title ?? ''} (abre em nova aba)`}
                     >
                       {cardContent}
-                      {renderItemActions(section, index, item, itemIndex)}
+                    </Styled.ProjectCardLink>
+                  ) : (
+                    <Styled.ProjectCard key={itemIndex}>
+                      {cardContent}
                     </Styled.ProjectCard>
                   );
-                }
-                return linkUrl ? (
-                  <Styled.ProjectCardLink
-                    key={itemIndex}
-                    href={linkUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Ver projeto ${item.title ?? ""} (abre em nova aba)`}
-                  >
-                    {cardContent}
-                  </Styled.ProjectCardLink>
-                ) : (
-                  <Styled.ProjectCard key={itemIndex}>
-                    {cardContent}
-                  </Styled.ProjectCard>
-                );
-              })}
-            </Styled.ProjectsGrid>
+                })}
+              </Styled.ProjectsGrid>
             )}
             {renderItemsToolbar(section, index)}
           </Styled.PortfolioSection>
         );
-      case "SKILLS":
+      case 'SKILLS':
         return (
-          <Styled.PortfolioSection key={key} id={anchorId} {...sectionAlignmentProps(section)}>
+          <Styled.PortfolioSection
+            key={key}
+            id={anchorId}
+            {...sectionAlignmentProps(section)}
+          >
             <Styled.SectionHeading>
-              {renderSectionTitle(section, index, "Habilidades")}
+              {renderSectionTitle(section, index, 'Habilidades')}
             </Styled.SectionHeading>
             {renderAlignmentToolbar(section, index)}
             {renderItems(section, index)}
             {renderItemsToolbar(section, index)}
           </Styled.PortfolioSection>
         );
-      case "EXPERIENCE":
+      case 'EXPERIENCE':
         return (
-          <Styled.PortfolioSection key={key} id={anchorId} {...sectionAlignmentProps(section)}>
+          <Styled.PortfolioSection
+            key={key}
+            id={anchorId}
+            {...sectionAlignmentProps(section)}
+          >
             <Styled.SectionHeading>
-              {renderSectionTitle(section, index, "Experiência")}
+              {renderSectionTitle(section, index, 'Experiência')}
             </Styled.SectionHeading>
             {renderAlignmentToolbar(section, index)}
             {renderItems(section, index)}
             {renderItemsToolbar(section, index)}
           </Styled.PortfolioSection>
         );
-      case "POSTS":
+      case 'POSTS':
         return (
-          <Styled.PortfolioSection key={key} id={anchorId} {...sectionAlignmentProps(section)}>
+          <Styled.PortfolioSection
+            key={key}
+            id={anchorId}
+            {...sectionAlignmentProps(section)}
+          >
             <Styled.SectionHeading>
-              {renderSectionTitle(section, index, "Publicações")}
+              {renderSectionTitle(section, index, 'Publicações')}
             </Styled.SectionHeading>
             {renderAlignmentToolbar(section, index)}
             {section.items.length === 0 && !editing && (
@@ -2051,7 +2271,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 const heading =
                   item.title?.trim() ||
                   richTextPlainText(item.description) ||
-                  "Publicação sem título";
+                  'Publicação sem título';
                 const card = (
                   <>
                     {imageUrl && (
@@ -2064,15 +2284,18 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                     )}
                     <div>
                       <h3>{heading}</h3>
-                      {item.description && richTextPlainText(item.description) !== heading && (
-                        <RichText value={item.description} />
-                      )}
+                      {item.description &&
+                        richTextPlainText(item.description) !== heading && (
+                          <RichText value={item.description} />
+                        )}
                       <Styled.PostCardMeta>
                         <span>
-                          <FaBolt aria-hidden="true" /> {item.reactionCount ?? 0}
+                          <FaBolt aria-hidden="true" />{' '}
+                          {item.reactionCount ?? 0}
                         </span>
                         <span>
-                          <FaComment aria-hidden="true" /> {item.commentCount ?? 0}
+                          <FaComment aria-hidden="true" />{' '}
+                          {item.commentCount ?? 0}
                         </span>
                       </Styled.PostCardMeta>
                     </div>
@@ -2152,18 +2375,22 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             )}
           </Styled.PortfolioSection>
         );
-      case "CONTACT":
+      case 'CONTACT':
         return (
-          <Styled.PortfolioSection key={key} id={anchorId} {...sectionAlignmentProps(section)}>
+          <Styled.PortfolioSection
+            key={key}
+            id={anchorId}
+            {...sectionAlignmentProps(section)}
+          >
             <Styled.ContactBox>
               <h2>
-                {renderSectionTitle(section, index, "Vamos trabalhar juntos?")}
+                {renderSectionTitle(section, index, 'Vamos trabalhar juntos?')}
               </h2>
               {editing ? (
                 <Styled.CustomSectionText
                   aria-label="Texto da seção de contato"
                   rows={2}
-                  value={section.text ?? ""}
+                  value={section.text ?? ''}
                   onChange={(event) =>
                     patchSection(index, { text: event.target.value })
                   }
@@ -2174,7 +2401,11 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               {renderAlignmentToolbar(section, index)}
               {renderSocialLinks(section, index)}
               {renderSocialToolbar(section, index)}
-              <Styled.AccentButton className="pf-cta" type="button" onClick={share}>
+              <Styled.AccentButton
+                className="pf-cta"
+                type="button"
+                onClick={share}
+              >
                 Compartilhar este portfólio
               </Styled.AccentButton>
             </Styled.ContactBox>
@@ -2188,15 +2419,15 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const portfolioView = (
     <Styled.Portfolio
       ref={canvasRef}
-      data-landing={!editable || preview ? "true" : undefined}
+      data-landing={!editable || preview ? 'true' : undefined}
       data-hero-align={theme.heroAlignment}
       data-button-style={theme.buttonStyle}
       style={portfolioCssVars(theme)}
     >
       {portfolio.showNavbar !== false && (
         <Styled.PortfolioNav
-          data-logo-align={portfolio.logoAlignment ?? "left"}
-          data-editing={editing ? "true" : undefined}
+          data-logo-align={portfolio.logoAlignment ?? 'left'}
+          data-editing={editing ? 'true' : undefined}
         >
           <span className="brand">
             {safeHttpUrl(portfolio.logoImageUrl) ? (
@@ -2204,7 +2435,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 src={safeHttpUrl(portfolio.logoImageUrl) ?? undefined}
                 alt={
                   portfolio.logoImageAlt?.trim() ||
-                  `Logo de ${portfolio.displayName ?? "portfólio"}`
+                  `Logo de ${portfolio.displayName ?? 'portfólio'}`
                 }
                 style={{
                   height: `${portfolio.logoImageHeight ?? 40}px`,
@@ -2243,10 +2474,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           <span className="links">
             {(
               [
-                ["PROJECTS", "navProjectsLabel", "Projetos", "#pf-projects"],
-                ["POSTS", "navPostsLabel", "Publicações", "#pf-posts"],
-                ["ABOUT", "navAboutLabel", "Sobre", "#pf-about"],
-                ["CONTACT", "navContactLabel", "Contato", "#pf-contact"],
+                ['PROJECTS', 'navProjectsLabel', 'Projetos', '#pf-projects'],
+                ['POSTS', 'navPostsLabel', 'Publicações', '#pf-posts'],
+                ['ABOUT', 'navAboutLabel', 'Sobre', '#pf-about'],
+                ['CONTACT', 'navContactLabel', 'Contato', '#pf-contact'],
               ] as const
             ).map(([type, field, fallback, href]) =>
               hasVisibleSection(type) ? (
@@ -2260,18 +2491,14 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                     onCommit={(label) => update({ [field]: label })}
                   />
                 ) : (
-                  <a
-                    key={field}
-                    href={href}
-                    onClick={handleAnchorClick(type)}
-                  >
+                  <a key={field} href={href} onClick={handleAnchorClick(type)}>
                     {portfolio[field]?.trim() || fallback}
                   </a>
                 )
               ) : null,
             )}
           </span>
-          {hasVisibleSection("CONTACT") &&
+          {hasVisibleSection('CONTACT') &&
             (editing ? (
               <Styled.HireButton as="div" className="pf-cta">
                 <InlineEditableText
@@ -2286,9 +2513,9 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               <Styled.HireLink
                 className="pf-cta"
                 href="#pf-contact"
-                onClick={handleAnchorClick("CONTACT")}
+                onClick={handleAnchorClick('CONTACT')}
               >
-                {portfolio.ctaText?.trim() || "Contrate-me"}
+                {portfolio.ctaText?.trim() || 'Contrate-me'}
               </Styled.HireLink>
             ))}
         </Styled.PortfolioNav>
@@ -2310,17 +2537,16 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     );
   }
 
-
   const colorControl = (
     label: string,
     field:
-      | "accentColor"
-      | "backgroundColor"
-      | "textColor"
-      | "headingColor"
-      | "buttonColor"
-      | "buttonTextColor"
-      | "logoColor",
+      | 'accentColor'
+      | 'backgroundColor'
+      | 'textColor'
+      | 'headingColor'
+      | 'buttonColor'
+      | 'buttonTextColor'
+      | 'logoColor',
     value: string,
   ) => (
     <Styled.ColorField key={field}>
@@ -2401,11 +2627,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           <FaPencilAlt aria-hidden="true" /> Meu portfólio
         </Styled.PortfolioName>
         <Styled.SavedStatus>
-          {saving
-            ? "Salvando..."
-            : dirty
-              ? "Alterações pendentes"
-              : "Salvo"}
+          {saving ? 'Salvando...' : dirty ? 'Alterações pendentes' : 'Salvo'}
         </Styled.SavedStatus>
         <Styled.ToolbarActions>
           <Styled.ToolbarButton
@@ -2415,7 +2637,8 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             disabled={historyVersion >= 0 && historyPast.current.length === 0}
             onClick={undo}
           >
-            <FaUndoAlt aria-hidden="true" /> <span className="toolbar-label">Desfazer</span>
+            <FaUndoAlt aria-hidden="true" />{' '}
+            <span className="toolbar-label">Desfazer</span>
           </Styled.ToolbarButton>
           <Styled.ToolbarButton
             type="button"
@@ -2424,18 +2647,27 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             disabled={historyFuture.current.length === 0}
             onClick={redo}
           >
-            <FaRedoAlt aria-hidden="true" /> <span className="toolbar-label">Refazer</span>
+            <FaRedoAlt aria-hidden="true" />{' '}
+            <span className="toolbar-label">Refazer</span>
           </Styled.ToolbarButton>
           <Styled.ToolbarButton
             type="button"
-            aria-label={preview ? "Editar" : "Pré-visualizar"}
+            aria-label={preview ? 'Editar' : 'Pré-visualizar'}
             aria-pressed={preview}
             onClick={() => setPreview((value) => !value)}
           >
-            <FaEye aria-hidden="true" /> <span className="toolbar-label">{preview ? "Editar" : "Pré-visualizar"}</span>
+            <FaEye aria-hidden="true" />{' '}
+            <span className="toolbar-label">
+              {preview ? 'Editar' : 'Pré-visualizar'}
+            </span>
           </Styled.ToolbarButton>
-          <Styled.ToolbarButton type="button" aria-label="Compartilhar" onClick={share}>
-            <FaShareAlt aria-hidden="true" /> <span className="toolbar-label">Compartilhar</span>
+          <Styled.ToolbarButton
+            type="button"
+            aria-label="Compartilhar"
+            onClick={share}
+          >
+            <FaShareAlt aria-hidden="true" />{' '}
+            <span className="toolbar-label">Compartilhar</span>
           </Styled.ToolbarButton>
           <Styled.ToolbarButton
             type="button"
@@ -2443,7 +2675,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             disabled={saving || !dirty}
             onClick={() => void save()}
           >
-            <FaSave aria-hidden="true" /> {saving ? "Salvando..." : "Salvar"}
+            <FaSave aria-hidden="true" /> {saving ? 'Salvando...' : 'Salvar'}
           </Styled.ToolbarButton>
         </Styled.ToolbarActions>
       </Styled.Toolbar>
@@ -2483,146 +2715,169 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               </Suspense>
             ) : (
               <>
-            <Styled.SectionList>
-              {portfolio.sections.map((section, index) => {
-                const key = sectionKey(section, index);
-                const label =
-                  section.type === "CUSTOM"
-                    ? section.title || SECTION_LABELS.CUSTOM
-                    : SECTION_LABELS[section.type];
-                return (
-                  <Styled.SectionItem
-                    key={key}
-                    data-section-item={index}
-                    $active={activeKey === key}
-                    $hidden={!section.visible}
-                    $dropTarget={dropIndex === index}
-                    onDragOver={handleSectionDragOver(index)}
-                    onDragLeave={() => setDropIndex(null)}
-                    onDrop={handleSectionDrop(index)}
+                <Styled.SectionList>
+                  {portfolio.sections.map((section, index) => {
+                    const key = sectionKey(section, index);
+                    const label =
+                      section.type === 'CUSTOM'
+                        ? section.title || SECTION_LABELS.CUSTOM
+                        : SECTION_LABELS[section.type];
+                    return (
+                      <Styled.SectionItem
+                        key={key}
+                        data-section-item={index}
+                        $active={activeKey === key}
+                        $hidden={!section.visible}
+                        $dropTarget={dropIndex === index}
+                        onDragOver={handleSectionDragOver(index)}
+                        onDragLeave={() => setDropIndex(null)}
+                        onDrop={handleSectionDrop(index)}
+                      >
+                        <span
+                          className="section-grip"
+                          draggable
+                          aria-hidden="true"
+                          title="Arraste para reordenar"
+                          onDragStart={(event) => {
+                            dragSectionIndex.current = index;
+                            event.dataTransfer.effectAllowed = 'move';
+                            event.dataTransfer.setData('text/plain', label);
+                          }}
+                          onDragEnd={() => {
+                            dragSectionIndex.current = null;
+                            setDropIndex(null);
+                          }}
+                          style={{ touchAction: 'none' }}
+                          onPointerDown={(event) => {
+                            if (event.pointerType === 'mouse') return;
+                            touchSectionDrag.current = index;
+                            (event.target as HTMLElement).setPointerCapture?.(
+                              event.pointerId,
+                            );
+                          }}
+                          onPointerUp={(event) => {
+                            const from = touchSectionDrag.current;
+                            touchSectionDrag.current = null;
+                            if (from === null || event.pointerType === 'mouse')
+                              return;
+                            const el = document.elementFromPoint(
+                              event.clientX,
+                              event.clientY,
+                            ) as HTMLElement | null;
+                            const target = el?.closest<HTMLElement>(
+                              '[data-section-item]',
+                            );
+                            if (target) {
+                              const to = Number(target.dataset.sectionItem);
+                              if (to !== from)
+                                updateSections(
+                                  moveSectionTo(portfolio.sections, from, to),
+                                  true,
+                                );
+                            }
+                          }}
+                          onPointerCancel={() => {
+                            touchSectionDrag.current = null;
+                          }}
+                        >
+                          <FaGripVertical aria-hidden="true" />
+                        </span>
+                        <button
+                          type="button"
+                          className="section-name"
+                          onClick={() => scrollToSection(section, index)}
+                        >
+                          {label}
+                        </button>
+                        <Styled.SectionActions>
+                          <button
+                            type="button"
+                            aria-label={`Mover seção ${label} para cima`}
+                            disabled={index === 0}
+                            onClick={() => moveSection(index, -1)}
+                          >
+                            <FaArrowUp aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Mover seção ${label} para baixo`}
+                            disabled={index === portfolio.sections.length - 1}
+                            onClick={() => moveSection(index, 1)}
+                          >
+                            <FaArrowDown aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={
+                              section.visible
+                                ? `Ocultar seção ${label}`
+                                : `Mostrar seção ${label}`
+                            }
+                            aria-pressed={!section.visible}
+                            onClick={() =>
+                              patchSection(index, { visible: !section.visible })
+                            }
+                          >
+                            {section.visible ? <FaEye /> : <FaEyeSlash />}
+                          </button>
+                          {section.type !== 'HERO' &&
+                            section.type !== 'POSTS' && (
+                              <button
+                                type="button"
+                                aria-label={`Duplicar seção ${label}`}
+                                title="Duplicar seção"
+                                onClick={() => duplicateSectionAt(index)}
+                              >
+                                <FaCopy aria-hidden="true" />
+                              </button>
+                            )}
+                          {section.type !== 'HERO' &&
+                            section.type !== 'POSTS' && (
+                              <button
+                                type="button"
+                                aria-label={`Salvar seção ${label} como preset`}
+                                title="Salvar como preset na biblioteca"
+                                onClick={() =>
+                                  void saveSectionAsPreset(section)
+                                }
+                              >
+                                <FaBookmark aria-hidden="true" />
+                              </button>
+                            )}
+                          {section.type !== 'HERO' && (
+                            <button
+                              type="button"
+                              aria-label={`Remover seção ${label}`}
+                              title="Remover seção (dá para desfazer)"
+                              onClick={() => removeSection(index)}
+                            >
+                              <FaTrashAlt aria-hidden="true" />
+                            </button>
+                          )}
+                        </Styled.SectionActions>
+                      </Styled.SectionItem>
+                    );
+                  })}
+                </Styled.SectionList>
+                <Styled.AddSectionButton type="button" onClick={addSection}>
+                  <FaPlus aria-hidden="true" /> Adicionar seção
+                </Styled.AddSectionButton>
+                {!portfolio.sections.some(
+                  (section) => section.type === 'POSTS',
+                ) && (
+                  <Styled.AddSectionButton
+                    type="button"
+                    onClick={addPostsSection}
                   >
-                    <span
-                      className="section-grip"
-                      draggable
-                      aria-hidden="true"
-                      title="Arraste para reordenar"
-                      onDragStart={(event) => {
-                        dragSectionIndex.current = index;
-                        event.dataTransfer.effectAllowed = "move";
-                        event.dataTransfer.setData("text/plain", label);
-                      }}
-                      onDragEnd={() => {
-                        dragSectionIndex.current = null;
-                        setDropIndex(null);
-                      }}
-                      style={{ touchAction: "none" }}
-                      onPointerDown={(event) => {
-                        if (event.pointerType === "mouse") return;
-                        touchSectionDrag.current = index;
-                        (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
-                      }}
-                      onPointerUp={(event) => {
-                        const from = touchSectionDrag.current;
-                        touchSectionDrag.current = null;
-                        if (from === null || event.pointerType === "mouse") return;
-                        const el = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null;
-                        const target = el?.closest<HTMLElement>("[data-section-item]");
-                        if (target) {
-                          const to = Number(target.dataset.sectionItem);
-                          if (to !== from) updateSections(moveSectionTo(portfolio.sections, from, to), true);
-                        }
-                      }}
-                      onPointerCancel={() => { touchSectionDrag.current = null; }}
-                    >
-                      <FaGripVertical aria-hidden="true" />
-                    </span>
-                    <button
-                      type="button"
-                      className="section-name"
-                      onClick={() => scrollToSection(section, index)}
-                    >
-                      {label}
-                    </button>
-                    <Styled.SectionActions>
-                      <button
-                        type="button"
-                        aria-label={`Mover seção ${label} para cima`}
-                        disabled={index === 0}
-                        onClick={() => moveSection(index, -1)}
-                      >
-                        <FaArrowUp aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Mover seção ${label} para baixo`}
-                        disabled={index === portfolio.sections.length - 1}
-                        onClick={() => moveSection(index, 1)}
-                      >
-                        <FaArrowDown aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={
-                          section.visible
-                            ? `Ocultar seção ${label}`
-                            : `Mostrar seção ${label}`
-                        }
-                        aria-pressed={!section.visible}
-                        onClick={() =>
-                          patchSection(index, { visible: !section.visible })
-                        }
-                      >
-                        {section.visible ? <FaEye /> : <FaEyeSlash />}
-                      </button>
-                      {section.type !== "HERO" && section.type !== "POSTS" && (
-                        <button
-                          type="button"
-                          aria-label={`Duplicar seção ${label}`}
-                          title="Duplicar seção"
-                          onClick={() => duplicateSectionAt(index)}
-                        >
-                          <FaCopy aria-hidden="true" />
-                        </button>
-                      )}
-                      {section.type !== "HERO" && section.type !== "POSTS" && (
-                        <button
-                          type="button"
-                          aria-label={`Salvar seção ${label} como preset`}
-                          title="Salvar como preset na biblioteca"
-                          onClick={() => void saveSectionAsPreset(section)}
-                        >
-                          <FaBookmark aria-hidden="true" />
-                        </button>
-                      )}
-                      {section.type !== "HERO" && (
-                        <button
-                          type="button"
-                          aria-label={`Remover seção ${label}`}
-                          title="Remover seção (dá para desfazer)"
-                          onClick={() => removeSection(index)}
-                        >
-                          <FaTrashAlt aria-hidden="true" />
-                        </button>
-                      )}
-                    </Styled.SectionActions>
-                  </Styled.SectionItem>
-                );
-              })}
-            </Styled.SectionList>
-            <Styled.AddSectionButton type="button" onClick={addSection}>
-              <FaPlus aria-hidden="true" /> Adicionar seção
-            </Styled.AddSectionButton>
-            {!portfolio.sections.some((section) => section.type === "POSTS") && (
-              <Styled.AddSectionButton type="button" onClick={addPostsSection}>
-                <FaPlus aria-hidden="true" /> Adicionar publicações
-              </Styled.AddSectionButton>
-            )}
-            <Styled.AddSectionButton
-              type="button"
-              onClick={() => setLibraryOpen(true)}
-            >
-              <FaPlus aria-hidden="true" /> Seções prontas da biblioteca
-            </Styled.AddSectionButton>
+                    <FaPlus aria-hidden="true" /> Adicionar publicações
+                  </Styled.AddSectionButton>
+                )}
+                <Styled.AddSectionButton
+                  type="button"
+                  onClick={() => setLibraryOpen(true)}
+                >
+                  <FaPlus aria-hidden="true" /> Seções prontas da biblioteca
+                </Styled.AddSectionButton>
               </>
             )}
           </Styled.SectionsPanel>
@@ -2635,13 +2890,17 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               event.dataTransfer.types.includes(BLOCK_DRAG_TYPE)
             ) {
               event.preventDefault();
-              event.dataTransfer.dropEffect = "copy";
+              event.dataTransfer.dropEffect = 'copy';
             }
           }}
           onDrop={(event) => {
             const blockId = event.dataTransfer.getData(BLOCK_DRAG_TYPE);
-            const sectionEl = (event.target as HTMLElement).closest<HTMLElement>("[data-section-index]");
-            const sectionIndex = sectionEl ? Number(sectionEl.dataset.sectionIndex) : undefined;
+            const sectionEl = (
+              event.target as HTMLElement
+            ).closest<HTMLElement>('[data-section-index]');
+            const sectionIndex = sectionEl
+              ? Number(sectionEl.dataset.sectionIndex)
+              : undefined;
             if (blockId) {
               event.preventDefault();
               const block = blockById(blockId);
@@ -2651,7 +2910,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             const presetId = event.dataTransfer.getData(PRESET_DRAG_TYPE);
             if (!presetId) return;
             event.preventDefault();
-            if (presetId.startsWith("mine:")) {
+            if (presetId.startsWith('mine:')) {
               const mine = myPresets.find((p) => `mine:${p.id}` === presetId);
               if (mine) addMyPresetSection(mine, sectionIndex);
               return;
@@ -2671,13 +2930,11 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             <Styled.EditorField>
               Nome exibido
               <input
-                value={portfolio.displayName ?? ""}
+                value={portfolio.displayName ?? ''}
                 maxLength={PORTFOLIO_LIMITS.displayName}
                 aria-invalid={fieldErrors.displayName ? true : undefined}
                 aria-describedby={
-                  fieldErrors.displayName
-                    ? "pf-display-name-error"
-                    : undefined
+                  fieldErrors.displayName ? 'pf-display-name-error' : undefined
                 }
                 onChange={(event) =>
                   update({ displayName: event.target.value })
@@ -2693,17 +2950,17 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               Headline
               <textarea
                 rows={2}
-                value={portfolio.headline ?? ""}
+                value={portfolio.headline ?? ''}
                 maxLength={PORTFOLIO_LIMITS.headline}
                 aria-invalid={fieldErrors.headline ? true : undefined}
                 aria-describedby={
-                  fieldErrors.headline ? "pf-headline-error" : undefined
+                  fieldErrors.headline ? 'pf-headline-error' : undefined
                 }
                 onChange={(event) => update({ headline: event.target.value })}
               />
               <Styled.FieldHint>
-                {(portfolio.headline ?? "").length}/
-                {PORTFOLIO_LIMITS.headline} caracteres
+                {(portfolio.headline ?? '').length}/{PORTFOLIO_LIMITS.headline}{' '}
+                caracteres
               </Styled.FieldHint>
               {fieldErrors.headline && (
                 <Styled.FieldError id="pf-headline-error" role="alert">
@@ -2717,14 +2974,14 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 <RichTextEditor
                   ariaLabel="Bio"
                   rows={3}
-                  value={portfolio.bio ?? ""}
+                  value={portfolio.bio ?? ''}
                   placeholder="Conte um pouco sobre você"
                   maxLength={PORTFOLIO_LIMITS.bio}
                   onChange={(bio) => update({ bio })}
                 />
               </Suspense>
               <Styled.FieldHint>
-                {richTextPlainText(portfolio.bio).length}/{PORTFOLIO_LIMITS.bio}{" "}
+                {richTextPlainText(portfolio.bio).length}/{PORTFOLIO_LIMITS.bio}{' '}
                 caracteres
               </Styled.FieldHint>
               {fieldErrors.bio && (
@@ -2736,12 +2993,12 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             <Styled.EditorField>
               URL da foto
               <input
-                value={portfolio.photoUrl ?? ""}
+                value={portfolio.photoUrl ?? ''}
                 placeholder="https://..."
                 maxLength={PORTFOLIO_LIMITS.photoUrl}
                 aria-invalid={fieldErrors.photoUrl ? true : undefined}
                 aria-describedby={
-                  fieldErrors.photoUrl ? "pf-photo-url-error" : undefined
+                  fieldErrors.photoUrl ? 'pf-photo-url-error' : undefined
                 }
                 onChange={(event) =>
                   update({ photoUrl: event.target.value || null })
@@ -2770,10 +3027,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   draggable={false}
                   style={
                     photoAdjustmentStyle(portfolio) ?? {
-                      width: "104%",
-                      left: "50%",
-                      top: "13%",
-                      transform: "translateX(-50%)",
+                      width: '104%',
+                      left: '50%',
+                      top: '13%',
+                      transform: 'translateX(-50%)',
                     }
                   }
                 />
@@ -2787,10 +3044,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               >
                 <FaUpload aria-hidden="true" />
                 {uploadingPhoto
-                  ? "Enviando foto..."
+                  ? 'Enviando foto...'
                   : portfolio.photoUrl
-                    ? "Trocar foto"
-                    : "Enviar foto"}
+                    ? 'Trocar foto'
+                    : 'Enviar foto'}
               </Styled.SmallButton>
               {portfolio.photoUrl && (
                 <Styled.SmallButton
@@ -2834,15 +3091,15 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   Arraste a foto na pré-visualização ou use os controles.
                 </Styled.FieldHint>
                 {photoSlider(
-                  "Zoom da foto",
+                  'Zoom da foto',
                   resolvePhotoAdjustment(portfolio).zoom,
                   PHOTO_LIMITS.zoom,
                   0.05,
                   (value) => update({ photoZoom: value }),
-                  (value) => `${value.toFixed(2).replace(".", ",")}x`,
+                  (value) => `${value.toFixed(2).replace('.', ',')}x`,
                 )}
                 {photoSlider(
-                  "Tamanho da foto",
+                  'Tamanho da foto',
                   resolvePhotoAdjustment(portfolio).size,
                   PHOTO_LIMITS.size,
                   1,
@@ -2850,7 +3107,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   (value) => `${Math.round(value)}%`,
                 )}
                 {photoSlider(
-                  "Posição horizontal da foto",
+                  'Posição horizontal da foto',
                   resolvePhotoAdjustment(portfolio).positionX,
                   PHOTO_LIMITS.positionX,
                   1,
@@ -2858,7 +3115,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   (value) => `${Math.round(value)}%`,
                 )}
                 {photoSlider(
-                  "Posição vertical da foto",
+                  'Posição vertical da foto',
                   resolvePhotoAdjustment(portfolio).positionY,
                   PHOTO_LIMITS.positionY,
                   1,
@@ -2866,7 +3123,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   (value) => `${Math.round(value)}%`,
                 )}
                 {photoSlider(
-                  "Rotação da foto",
+                  'Rotação da foto',
                   resolvePhotoRotation(portfolio),
                   PHOTO_LIMITS.rotation,
                   1,
@@ -2879,7 +3136,9 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                     <button
                       key={option.value}
                       type="button"
-                      aria-pressed={resolvePhotoShape(portfolio) === option.value}
+                      aria-pressed={
+                        resolvePhotoShape(portfolio) === option.value
+                      }
                       onClick={() => update({ photoShape: option.value })}
                     >
                       {option.label}
@@ -2932,23 +3191,31 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 </Styled.Swatch>
               ))}
             </Styled.Swatches>
-            {colorControl("Destaque", "accentColor", theme.accent)}
-            {colorControl("Fundo da página", "backgroundColor", theme.background)}
-            {colorControl("Texto", "textColor", theme.text)}
-            {colorControl("Títulos", "headingColor", theme.heading)}
-            {colorControl("Botões", "buttonColor", theme.button)}
-            {colorControl("Texto dos botões", "buttonTextColor", theme.buttonText)}
-            {colorControl("Logo", "logoColor", theme.logo)}
+            {colorControl('Destaque', 'accentColor', theme.accent)}
+            {colorControl(
+              'Fundo da página',
+              'backgroundColor',
+              theme.background,
+            )}
+            {colorControl('Texto', 'textColor', theme.text)}
+            {colorControl('Títulos', 'headingColor', theme.heading)}
+            {colorControl('Botões', 'buttonColor', theme.button)}
+            {colorControl(
+              'Texto dos botões',
+              'buttonTextColor',
+              theme.buttonText,
+            )}
+            {colorControl('Logo', 'logoColor', theme.logo)}
 
             <h3>Fontes</h3>
             {selectControl(
-              "Fonte dos títulos",
+              'Fonte dos títulos',
               headingFont,
               FONTS.map((font) => ({ value: font, label: font })),
               (value) => update({ headingFont: value }),
             )}
             {selectControl(
-              "Fonte do texto",
+              'Fonte do texto',
               bodyFont,
               FONTS.map((font) => ({ value: font, label: font })),
               (value) => update({ bodyFont: value }),
@@ -2958,7 +3225,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             <Styled.EditorField>
               Texto da logo (iniciais)
               <input
-                value={portfolio.logoText ?? ""}
+                value={portfolio.logoText ?? ''}
                 placeholder={initials(portfolio.displayName)}
                 maxLength={30}
                 onChange={(event) =>
@@ -2972,7 +3239,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   src={safeHttpUrl(portfolio.logoImageUrl) ?? undefined}
                   alt={
                     portfolio.logoImageAlt?.trim() ||
-                    `Logo de ${portfolio.displayName ?? "portfólio"}`
+                    `Logo de ${portfolio.displayName ?? 'portfólio'}`
                   }
                   style={{
                     height: `${portfolio.logoImageHeight ?? 40}px`,
@@ -2988,10 +3255,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               >
                 <FaUpload aria-hidden="true" />
                 {uploadingLogo
-                  ? "Enviando logo..."
+                  ? 'Enviando logo...'
                   : portfolio.logoImageUrl
-                    ? "Trocar logo"
-                    : "Enviar logo"}
+                    ? 'Trocar logo'
+                    : 'Enviar logo'}
               </Styled.SmallButton>
               {portfolio.logoImageUrl && (
                 <Styled.SmallButton
@@ -3019,16 +3286,16 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               />
             </Styled.PhotoActions>
             <Styled.FieldHint>
-              PNG, JPG ou WebP de até 5MB, ou SVG de até 512KB. Sem logo
-              em imagem, vale o texto/iniciais acima.
+              PNG, JPG ou WebP de até 5MB, ou SVG de até 512KB. Sem logo em
+              imagem, vale o texto/iniciais acima.
             </Styled.FieldHint>
             {portfolio.logoImageUrl && (
               <>
                 <Styled.EditorField>
                   Texto alternativo da logo
                   <input
-                    value={portfolio.logoImageAlt ?? ""}
-                    placeholder={`Logo de ${portfolio.displayName ?? "portfólio"}`}
+                    value={portfolio.logoImageAlt ?? ''}
+                    placeholder={`Logo de ${portfolio.displayName ?? 'portfólio'}`}
                     maxLength={80}
                     onChange={(event) =>
                       update({ logoImageAlt: event.target.value || null })
@@ -3036,7 +3303,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   />
                 </Styled.EditorField>
                 {photoSlider(
-                  "Altura da logo",
+                  'Altura da logo',
                   portfolio.logoImageHeight ?? 40,
                   { min: 24, max: 96 },
                   2,
@@ -3044,15 +3311,15 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   (value) => `${Math.round(value)}px`,
                 )}
                 {selectControl(
-                  "Alinhamento da logo",
-                  portfolio.logoAlignment ?? "left",
+                  'Alinhamento da logo',
+                  portfolio.logoAlignment ?? 'left',
                   [
-                    { value: "left", label: "À esquerda" },
-                    { value: "center", label: "Centralizada" },
+                    { value: 'left', label: 'À esquerda' },
+                    { value: 'center', label: 'Centralizada' },
                   ],
                   (value) =>
                     update({
-                      logoAlignment: value as "left" | "center",
+                      logoAlignment: value as 'left' | 'center',
                     }),
                 )}
               </>
@@ -3060,7 +3327,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             <Styled.EditorField>
               Texto do botão de contato
               <input
-                value={portfolio.ctaText ?? ""}
+                value={portfolio.ctaText ?? ''}
                 placeholder="Contrate-me"
                 maxLength={40}
                 onChange={(event) =>
@@ -3070,16 +3337,32 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             </Styled.EditorField>
             {(
               [
-                ["navProjectsLabel", "Rótulo Projetos da barra de navegação", "Projetos"],
-                ["navPostsLabel", "Rótulo Publicações da barra de navegação", "Publicações"],
-                ["navAboutLabel", "Rótulo Sobre da barra de navegação", "Sobre"],
-                ["navContactLabel", "Rótulo Contato da barra de navegação", "Contato"],
+                [
+                  'navProjectsLabel',
+                  'Rótulo Projetos da barra de navegação',
+                  'Projetos',
+                ],
+                [
+                  'navPostsLabel',
+                  'Rótulo Publicações da barra de navegação',
+                  'Publicações',
+                ],
+                [
+                  'navAboutLabel',
+                  'Rótulo Sobre da barra de navegação',
+                  'Sobre',
+                ],
+                [
+                  'navContactLabel',
+                  'Rótulo Contato da barra de navegação',
+                  'Contato',
+                ],
               ] as const
             ).map(([field, label, placeholder]) => (
               <Styled.EditorField key={field}>
                 {label}
                 <input
-                  value={portfolio[field] ?? ""}
+                  value={portfolio[field] ?? ''}
                   placeholder={placeholder}
                   maxLength={40}
                   onChange={(event) =>
@@ -3101,63 +3384,62 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
 
             <h3>Layout</h3>
             {selectControl(
-              "Alinhamento do hero",
+              'Alinhamento do hero',
               theme.heroAlignment,
               [
-                { value: "left", label: "À esquerda" },
-                { value: "center", label: "Centralizado" },
+                { value: 'left', label: 'À esquerda' },
+                { value: 'center', label: 'Centralizado' },
               ],
-              (value) =>
-                update({ heroAlignment: value as "left" | "center" }),
+              (value) => update({ heroAlignment: value as 'left' | 'center' }),
             )}
             {selectControl(
-              "Largura do conteúdo",
-              portfolio.containerWidth ?? "normal",
+              'Largura do conteúdo',
+              portfolio.containerWidth ?? 'normal',
               [
-                { value: "narrow", label: "Estreita" },
-                { value: "normal", label: "Normal" },
-                { value: "wide", label: "Larga" },
-                { value: "full", label: "Tela inteira" },
+                { value: 'narrow', label: 'Estreita' },
+                { value: 'normal', label: 'Normal' },
+                { value: 'wide', label: 'Larga' },
+                { value: 'full', label: 'Tela inteira' },
               ],
               (value) =>
                 update({
-                  containerWidth: value as Portfolio["containerWidth"],
+                  containerWidth: value as Portfolio['containerWidth'],
                 }),
             )}
             {selectControl(
-              "Espaçamento das seções",
-              portfolio.sectionSpacing ?? "normal",
+              'Espaçamento das seções',
+              portfolio.sectionSpacing ?? 'normal',
               [
-                { value: "compact", label: "Compacto" },
-                { value: "normal", label: "Normal" },
-                { value: "spacious", label: "Espaçoso" },
+                { value: 'compact', label: 'Compacto' },
+                { value: 'normal', label: 'Normal' },
+                { value: 'spacious', label: 'Espaçoso' },
               ],
               (value) =>
                 update({
-                  sectionSpacing: value as Portfolio["sectionSpacing"],
+                  sectionSpacing: value as Portfolio['sectionSpacing'],
                 }),
             )}
             {selectControl(
-              "Raio das bordas",
-              portfolio.borderRadius ?? "rounded",
+              'Raio das bordas',
+              portfolio.borderRadius ?? 'rounded',
               [
-                { value: "square", label: "Quadrado" },
-                { value: "rounded", label: "Arredondado" },
-                { value: "pill", label: "Pill (redondo)" },
+                { value: 'square', label: 'Quadrado' },
+                { value: 'rounded', label: 'Arredondado' },
+                { value: 'pill', label: 'Pill (redondo)' },
               ],
               (value) =>
-                update({ borderRadius: value as Portfolio["borderRadius"] }),
+                update({ borderRadius: value as Portfolio['borderRadius'] }),
             )}
             {selectControl(
-              "Estilo dos botões",
+              'Estilo dos botões',
               theme.buttonStyle,
               [
-                { value: "solid", label: "Preenchido" },
-                { value: "outline", label: "Contorno" },
-                { value: "soft", label: "Suave" },
+                { value: 'solid', label: 'Preenchido' },
+                { value: 'outline', label: 'Contorno' },
+                { value: 'soft', label: 'Suave' },
               ],
               (value) =>
-                update({ buttonStyle: value as Portfolio["buttonStyle"] }),
+                update({ buttonStyle: value as Portfolio['buttonStyle'] }),
             )}
 
             <Styled.PanelActions>
@@ -3174,13 +3456,13 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                 disabled={saving || !dirty}
                 onClick={() => void save()}
               >
-                {saving ? "Salvando..." : "Salvar"}
+                {saving ? 'Salvando...' : 'Salvar'}
               </Styled.PanelButton>
             </Styled.PanelActions>
             <Styled.PanelNote>
-              As alterações são salvas no servidor e aparecem no seu
-              portfólio público
-              {portfolio.username ? ` em /${portfolio.username}` : ""}.
+              As alterações são salvas no servidor e aparecem no seu portfólio
+              público
+              {portfolio.username ? ` em /${portfolio.username}` : ''}.
             </Styled.PanelNote>
           </Styled.CustomizePanel>
         )}
@@ -3190,9 +3472,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
         type="file"
         accept="image/png,image/jpeg,image/webp"
         aria-label="Enviar foto do card"
-        onChange={(event) =>
-          void handleCardImageFile(event.target.files?.[0])
-        }
+        onChange={(event) => void handleCardImageFile(event.target.files?.[0])}
       />
       {photoEditorOpen && safeHttpUrl(portfolio.photoUrl) && (
         <Suspense fallback={null}>

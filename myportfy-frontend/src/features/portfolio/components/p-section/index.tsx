@@ -1,18 +1,18 @@
-import React, {useState} from "react";
+import React, { useState } from 'react';
 
 // styles
-import * as Styled from "./styles";
+import * as Styled from './styles';
 
 // components
-import {SectionEdit} from "./edit";
+import { SectionEdit } from './edit';
 
 type PSectionProps = {
-  id?: string | undefined,
-  children: React.ReactNode,
-  editActive: boolean,
-}
+  id?: string | undefined;
+  children: React.ReactNode;
+  editActive: boolean;
+};
 
-export const PSection = ({id, children, editActive}: PSectionProps) => {
+export const PSection = ({ id, children, editActive }: PSectionProps) => {
   const [showConfigs, setShowConfigs] = useState<boolean>(false);
 
   const toggleConfigs = () => {
@@ -21,7 +21,7 @@ export const PSection = ({id, children, editActive}: PSectionProps) => {
 
   return (
     <>
-      <SectionEdit isOpen={showConfigs} toggle={toggleConfigs}/>
+      <SectionEdit isOpen={showConfigs} toggle={toggleConfigs} />
       <Styled.Container id={id} $isOpen={showConfigs}>
         <Styled.Wrapper>{children}</Styled.Wrapper>
         {editActive && (
@@ -29,7 +29,8 @@ export const PSection = ({id, children, editActive}: PSectionProps) => {
             size="2.5rem"
             onClick={() => {
               toggleConfigs();
-            }}/>
+            }}
+          />
         )}
       </Styled.Container>
     </>

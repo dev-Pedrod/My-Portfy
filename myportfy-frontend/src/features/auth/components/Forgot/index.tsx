@@ -1,35 +1,38 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from 'react';
 
-import { useForgotPassword } from "../../hooks/useAuthMutations";
-import { getApiErrorMessage } from "../../../../shared/api/api-error";
-import { Link } from "react-router-dom";
-import { TextComponent } from "../../../../shared/ui/TextComponent";
-import * as Styled from "./styles";
+import { useForgotPassword } from '../../hooks/useAuthMutations';
+import { getApiErrorMessage } from '../../../../shared/api/api-error';
+import { Link } from 'react-router-dom';
+import { TextComponent } from '../../../../shared/ui/TextComponent';
+import * as Styled from './styles';
 
 export const Forgot = () => {
   const forgotPasswordMutation = useForgotPassword();
-  const defaultH1 = "Digite seu email para recuperar sua conta";
+  const defaultH1 = 'Digite seu email para recuperar sua conta';
   const [error, setError] = useState<string | null>(null);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState('');
   const [h1, setH1] = useState(defaultH1);
   const [btnDisabled, setBtnDisabled] = useState(false);
   const [showMessage, setShowMessage] = useState(false);
   const [seconds, setSeconds] = useState(45);
-  const [btnPlaceHolder, setBtnPlaceHolder] = useState("Enviar");
+  const [btnPlaceHolder, setBtnPlaceHolder] = useState('Enviar');
   const [showTimer, setShowTimer] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBtnDisabled(true);
     setError(null);
-    setH1("Enviando email...");
+    setH1('Enviando email...');
     try {
       await forgotPasswordMutation.mutateAsync(email.trim());
-      setH1("Verifique seu email");
+      setH1('Verifique seu email');
       setShowTimer(true);
     } catch (forgotError) {
       setError(
-        getApiErrorMessage(forgotError, "Ops! Houve um problema ao enviar o e-mail."),
+        getApiErrorMessage(
+          forgotError,
+          'Ops! Houve um problema ao enviar o e-mail.',
+        ),
       );
       setBtnDisabled(false);
       setH1(defaultH1);
@@ -51,8 +54,8 @@ export const Forgot = () => {
         setBtnDisabled(false);
         setSeconds(45);
         setShowMessage(false);
-        setH1("Você pode solicitar outro e-mail!");
-        setBtnPlaceHolder("Solicitar outro");
+        setH1('Você pode solicitar outro e-mail!');
+        setBtnPlaceHolder('Solicitar outro');
       }
     }, 1000);
     return () => clearTimeout(timer);
@@ -83,7 +86,7 @@ export const Forgot = () => {
               />
             </Styled.DivInput>
 
-            <Styled.ErrorMessage role={error ? "alert" : undefined}>
+            <Styled.ErrorMessage role={error ? 'alert' : undefined}>
               {error}
             </Styled.ErrorMessage>
 
@@ -101,7 +104,7 @@ export const Forgot = () => {
                 <Styled.TextTimer>
                   {seconds !== 0
                     ? `Solicite outro em: ${seconds} segundos`
-                    : "Você já pode solicitar outro email!"}
+                    : 'Você já pode solicitar outro email!'}
                 </Styled.TextTimer>
               </>
             )}

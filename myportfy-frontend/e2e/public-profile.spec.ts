@@ -1,10 +1,10 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from '@playwright/test';
 import {
   applySession,
   createConfirmedUser,
   createPostViaApi,
   ensurePortfolioViaApi,
-} from "./helpers";
+} from './helpers';
 
 /**
  * Jornada do perfil público (#265): clicar no autor no feed leva a
@@ -12,32 +12,34 @@ import {
  * a /:username; seção Interações na mesma página reflete seguir/reagir e o
  * interruptor das configurações esconde a seção de terceiros.
  */
-test.describe("perfil público", () => {
-  test("autor no feed abre perfil, interações e portfólio @smoke", async ({
+test.describe('perfil público', () => {
+  test('autor no feed abre perfil, interações e portfólio @smoke', async ({
     page,
   }) => {
-    const author = await createConfirmedUser("autor");
-    const visitor = await createConfirmedUser("visitante");
+    const author = await createConfirmedUser('autor');
+    const visitor = await createConfirmedUser('visitante');
     await ensurePortfolioViaApi(author);
     const title = `Post do perfil ${author.username}`;
     await createPostViaApi(author, {
       title,
-      content: "Conteúdo para o perfil público.",
+      content: 'Conteúdo para o perfil público.',
     });
 
     await applySession(page, visitor);
-    await page.goto("/feed?scope=general");
-    const card = page.locator("article").filter({ hasText: title }).first();
+    await page.goto('/feed?scope=general');
+    const card = page.locator('article').filter({ hasText: title }).first();
     await expect(card).toBeVisible({ timeout: 20_000 });
 
     // Nome do autor leva ao perfil, não direto ao portfólio.
     await card
-      .getByRole("link", { name: new RegExp(`Ver perfil de ${author.fullName}`) })
+      .getByRole('link', {
+        name: new RegExp(`Ver perfil de ${author.fullName}`),
+      })
       .first()
       .click();
     await expect(page).toHaveURL(new RegExp(`/u/${author.username}$`));
     await expect(
-      page.getByRole("heading", { name: author.fullName }),
+      page.getByRole('heading', { name: author.fullName }),
     ).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText(`@${author.username}`).first()).toBeVisible();
     await expect(page.getByText(title)).toBeVisible({ timeout: 20_000 });
@@ -45,53 +47,51 @@ test.describe("perfil público", () => {
     // Seguir pelo perfil e reagir ao post geram interações do visitante.
     const profileHeader = page.getByLabel(`Perfil de ${author.fullName}`);
     await profileHeader
-      .getByRole("button", { name: new RegExp(`^Seguir ${author.fullName}`) })
+      .getByRole('button', { name: new RegExp(`^Seguir ${author.fullName}`) })
       .click();
     await expect(
-      profileHeader.getByRole("button", {
+      profileHeader.getByRole('button', {
         name: new RegExp(`Deixar de seguir ${author.fullName}`),
       }),
     ).toBeVisible({ timeout: 20_000 });
 
     await page.goto(`/u/${visitor.username}`);
     // Navbar e voltar presentes; Posts e Interações na mesma página.
-    await expect(page.getByRole("button", { name: /Voltar/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Voltar/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Posts' })).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Posts" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Interações" }),
+      page.getByRole('heading', { name: 'Interações' }),
     ).toBeVisible();
     await expect(page.getByText(/começou a seguir/i)).toBeVisible({
       timeout: 20_000,
     });
     await expect(
-      page.getByRole("link", { name: author.fullName }),
+      page.getByRole('link', { name: author.fullName }),
     ).toBeVisible();
 
     // Ver portfólio leva a /:username (link antigo intacto).
     await page.goto(`/u/${author.username}`);
-    await page.getByRole("link", { name: "Ver portfólio" }).click();
+    await page.getByRole('link', { name: 'Ver portfólio' }).click();
     await expect(page).toHaveURL(new RegExp(`/${author.username}$`));
     await expect(page.getByText(author.fullName).first()).toBeVisible({
       timeout: 20_000,
     });
   });
 
-  test("interruptor esconde interações de terceiros @smoke", async ({
+  test('interruptor esconde interações de terceiros @smoke', async ({
     page,
   }) => {
-    const owner = await createConfirmedUser("dono");
-    const visitor = await createConfirmedUser("visitante");
+    const owner = await createConfirmedUser('dono');
+    const visitor = await createConfirmedUser('visitante');
     await ensurePortfolioViaApi(owner);
     await createPostViaApi(owner, {
       title: `Post privacidade ${owner.username}`,
-      content: "Conteúdo.",
+      content: 'Conteúdo.',
     });
 
     // Dono desliga a exibição nas configurações.
     await applySession(page, owner);
-    await page.goto("/settings");
+    await page.goto('/settings');
     const toggle = page.getByLabel(/mostrar minhas interações no perfil/i);
     await expect(toggle).toBeChecked({ timeout: 20_000 });
     await toggle.uncheck();
@@ -103,24 +103,22 @@ test.describe("perfil público", () => {
     await applySession(page, visitor);
     await page.goto(`/u/${owner.username}`);
     await expect(
-      page.getByRole("heading", { name: owner.fullName }),
+      page.getByRole('heading', { name: owner.fullName }),
     ).toBeVisible({ timeout: 20_000 });
-    await expect(
-      page.getByRole("heading", { name: "Posts" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Interações" }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Posts' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Interações' })).toHaveCount(
+      0,
+    );
   });
-  test("perfil inexistente mostra não existe, sem erro genérico", async ({
+  test('perfil inexistente mostra não existe, sem erro genérico', async ({
     page,
   }) => {
-    await page.goto("/u/usuario-que-nao-existe-e2e");
+    await page.goto('/u/usuario-que-nao-existe-e2e');
+    await expect(page.getByText(/não existe um perfil público/i)).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(
-      page.getByText(/não existe um perfil público/i),
-    ).toBeVisible({ timeout: 20_000 });
-    await expect(
-      page.getByRole("button", { name: "Tentar novamente" }),
+      page.getByRole('button', { name: 'Tentar novamente' }),
     ).toHaveCount(0);
   });
 });

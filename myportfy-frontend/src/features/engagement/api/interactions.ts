@@ -1,13 +1,13 @@
-import axios from "axios";
+import axios from 'axios';
 
-import { api, UPLOAD_TIMEOUT_MS } from "../../../shared/api/client";
+import { api, UPLOAD_TIMEOUT_MS } from '../../../shared/api/client';
 import type {
   CursorPage,
   PostComment,
   ReactionResponse,
   ReactionType,
   ReactionUser,
-} from "../types";
+} from '../types';
 
 const TRANSIENT_STATUSES = new Set([500, 502, 503, 504]);
 
@@ -34,10 +34,7 @@ async function withTransientRetry<T>(operation: () => Promise<T>): Promise<T> {
   }
 }
 
-export async function reactToPost(
-  postId: number,
-  type: ReactionType = "LIKE",
-) {
+export async function reactToPost(postId: number, type: ReactionType = 'LIKE') {
   return withTransientRetry(async () => {
     const response = await api.put<ReactionResponse>(
       `/posts/${postId}/reactions/me`,
@@ -67,8 +64,8 @@ export async function unreactToPost(postId: number) {
 export async function getTopComments(postIds: number[]) {
   if (postIds.length === 0) return {} as Record<string, PostComment>;
   const response = await api.get<Record<string, PostComment>>(
-    "/posts/top-comments",
-    { params: { ids: postIds.join(",") } },
+    '/posts/top-comments',
+    { params: { ids: postIds.join(',') } },
   );
   return response.data;
 }
@@ -76,7 +73,7 @@ export async function getTopComments(postIds: number[]) {
 export async function getComments(
   postId: number,
   cursor?: string | null,
-  sort: "recent" | "relevant" = "recent",
+  sort: 'recent' | 'relevant' = 'recent',
 ) {
   const response = await api.get<CursorPage<PostComment>>(
     `/posts/${postId}/comments`,
@@ -86,9 +83,8 @@ export async function getComments(
 }
 
 export async function uploadCommentImage(postId: number, image: File) {
-  const { assertGifWithinLimits, compressImage } = await import(
-    "../../../shared/lib/image-compression"
-  );
+  const { assertGifWithinLimits, compressImage } =
+    await import('../../../shared/lib/image-compression');
   // Comentário exibe a imagem em no máximo ~360px CSS; 800px cobre
   // retina com margem e economiza banda/armazenamento. GIF animado
   // não é reencodado, mas precisa caber nos limites de peso/tamanho.
@@ -98,11 +94,14 @@ export async function uploadCommentImage(postId: number, image: File) {
     skipMaxBytes: 150 * 1024,
   });
   const formData = new FormData();
-  formData.append("file", prepared);
+  formData.append('file', prepared);
   const response = await api.post<{ url: string }>(
     `/posts/${postId}/comments/upload-image`,
     formData,
-    { headers: { "Content-Type": "multipart/form-data" }, timeout: UPLOAD_TIMEOUT_MS },
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: UPLOAD_TIMEOUT_MS,
+    },
   );
   return response.data.url;
 }
@@ -110,7 +109,7 @@ export async function uploadCommentImage(postId: number, image: File) {
 export async function reactToComment(
   postId: number,
   commentId: number,
-  type: ReactionType = "LIKE",
+  type: ReactionType = 'LIKE',
 ) {
   return withTransientRetry(async () => {
     const response = await api.put<{
@@ -176,4 +175,3 @@ export async function updateComment(
 export async function deleteComment(postId: number, commentId: number) {
   await api.delete(`/posts/${postId}/comments/${commentId}`);
 }
-

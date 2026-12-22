@@ -1,16 +1,16 @@
-import { useState } from "react";
-import styled, { css } from "styled-components";
+import { useState } from 'react';
+import styled, { css } from 'styled-components';
 
-import { useAuth } from "../../../auth";
-import { useToast } from "../../../../shared/ui/toast";
-import { getApiErrorMessage } from "../../../../shared/api/api-error";
-import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
-import { timeDifference } from "../../../../shared/lib/time-difference";
-import { ProfileLink } from "../../../../shared/ui/ProfileLink";
-import { LinkifiedText } from "../../../../shared/mentions/LinkifiedText";
-import { reactToComment, unreactToComment } from "../../api/interactions";
-import type { PostComment, ReactionType } from "../../types";
-import { ReactionButton } from "../ReactionButton";
+import { useAuth } from '../../../auth';
+import { useToast } from '../../../../shared/ui/toast';
+import { getApiErrorMessage } from '../../../../shared/api/api-error';
+import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
+import { timeDifference } from '../../../../shared/lib/time-difference';
+import { ProfileLink } from '../../../../shared/ui/ProfileLink';
+import { LinkifiedText } from '../../../../shared/mentions/LinkifiedText';
+import { reactToComment, unreactToComment } from '../../api/interactions';
+import type { PostComment, ReactionType } from '../../types';
+import { ReactionButton } from '../ReactionButton';
 
 /**
  * Comentário mais relevante pré-carregado sob a publicação: seção
@@ -48,7 +48,7 @@ export const TopCommentPreview = ({
       setMyReaction(result.reactedByMe ? result.type : null);
     } catch (error) {
       showToast(
-        getApiErrorMessage(error, "Não foi possível reagir ao comentário."),
+        getApiErrorMessage(error, 'Não foi possível reagir ao comentário.'),
         false,
       );
     } finally {
@@ -82,7 +82,7 @@ export const TopCommentPreview = ({
               </ProfileLink>
               {comment.createdAt
                 ? ` • ${timeDifference(comment.createdAt)}`
-                : ""}
+                : ''}
             </Meta>
           </Header>
           {comment.content && (
@@ -102,7 +102,7 @@ export const TopCommentPreview = ({
             {reactionCount > 0 && <Count>{reactionCount}</Count>}
             <ActionButton type="button" onClick={onOpenThread}>
               Responder
-              {comment.replyCount > 0 ? ` (${comment.replyCount})` : ""}
+              {comment.replyCount > 0 ? ` (${comment.replyCount})` : ''}
             </ActionButton>
           </Actions>
         </Body>

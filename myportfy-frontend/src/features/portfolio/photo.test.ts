@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from 'vitest';
 
 import {
   PHOTO_DEFAULTS,
@@ -8,10 +8,10 @@ import {
   resolvePhotoAdjustment,
   resolvePhotoRotation,
   resolvePhotoShape,
-} from "./photo";
+} from './photo';
 
-describe("ajuste da foto do portfólio", () => {
-  it("sem ajuste salvo não gera estilo inline (visual padrão)", () => {
+describe('ajuste da foto do portfólio', () => {
+  it('sem ajuste salvo não gera estilo inline (visual padrão)', () => {
     expect(hasPhotoAdjustment({})).toBe(false);
     expect(
       photoAdjustmentStyle({
@@ -23,7 +23,7 @@ describe("ajuste da foto do portfólio", () => {
     ).toBeUndefined();
   });
 
-  it("aplica zoom, posição e tamanho salvos", () => {
+  it('aplica zoom, posição e tamanho salvos', () => {
     expect(
       photoAdjustmentStyle({
         photoZoom: 1.8,
@@ -32,15 +32,15 @@ describe("ajuste da foto do portfólio", () => {
         photoSize: 90,
       }),
     ).toEqual({
-      width: "90%",
-      left: "35.5%",
-      top: "20%",
-      transform: "translateX(-50%) scale(1.8)",
-      transformOrigin: "center top",
+      width: '90%',
+      left: '35.5%',
+      top: '20%',
+      transform: 'translateX(-50%) scale(1.8)',
+      transformOrigin: 'center top',
     });
   });
 
-  it("campo null usa o padrão e valor fora da faixa é limitado", () => {
+  it('campo null usa o padrão e valor fora da faixa é limitado', () => {
     expect(resolvePhotoAdjustment({ photoZoom: 9 })).toEqual({
       zoom: 3,
       positionX: PHOTO_DEFAULTS.positionX,
@@ -50,20 +50,20 @@ describe("ajuste da foto do portfólio", () => {
     expect(resolvePhotoAdjustment({ photoSize: 10 }).size).toBe(40);
   });
 
-  it("forma padrão é blob e forma inválida cai no padrão", () => {
-    expect(resolvePhotoShape({})).toBe("blob");
-    expect(resolvePhotoShape({ photoShape: "arch" })).toBe("arch");
-    expect(
-      resolvePhotoShape({ photoShape: "triangulo" as never }),
-    ).toBe("blob");
+  it('forma padrão é blob e forma inválida cai no padrão', () => {
+    expect(resolvePhotoShape({})).toBe('blob');
+    expect(resolvePhotoShape({ photoShape: 'arch' })).toBe('arch');
+    expect(resolvePhotoShape({ photoShape: 'triangulo' as never })).toBe(
+      'blob',
+    );
   });
 
-  it("rotação entra no transform e é limitada a -180..180", () => {
+  it('rotação entra no transform e é limitada a -180..180', () => {
     expect(resolvePhotoRotation({ photoRotation: 270 })).toBe(180);
     expect(photoAdjustmentStyle({ photoRotation: -90 })?.transform).toContain(
-      "rotate(-90deg)",
+      'rotate(-90deg)',
     );
-    expect(hasPhotoAdjustment({ photoShape: "circle" })).toBe(true);
+    expect(hasPhotoAdjustment({ photoShape: 'circle' })).toBe(true);
     expect(clearedPhotoAdjustment.photoShape).toBeNull();
     expect(clearedPhotoAdjustment.photoRotation).toBeNull();
   });

@@ -1,4 +1,4 @@
-import styled, { css } from "styled-components";
+import styled, { css } from 'styled-components';
 
 export const LogoDiv = styled.div`
   ${({ theme }) => css`
@@ -10,7 +10,7 @@ export const LogoDiv = styled.div`
 
     @media ${theme.media.lteMedium} {
       height: 3rem;
-      margin-top: -.5rem;
+      margin-top: -0.5rem;
       margin-bottom: -3rem;
     }
   `}

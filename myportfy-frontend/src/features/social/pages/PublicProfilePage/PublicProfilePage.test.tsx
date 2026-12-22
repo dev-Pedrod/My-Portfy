@@ -1,27 +1,27 @@
-import { screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { AxiosError } from "axios";
-import { Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { AxiosError } from 'axios';
+import { Route, Routes } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderWithProviders, seedAuth } from "../../../../test/render";
-import type { AuthState } from "../../../auth/store";
+import { renderWithProviders, seedAuth } from '../../../../test/render';
+import type { AuthState } from '../../../auth/store';
 import {
   getProfileActivity,
   getProfilePosts,
   getUserProfile,
-} from "../../api/profile";
-import type { UserProfile } from "../../types";
-import { PublicProfilePage } from ".";
+} from '../../api/profile';
+import type { UserProfile } from '../../types';
+import { PublicProfilePage } from '.';
 
-vi.mock("../../api/profile", () => ({
+vi.mock('../../api/profile', () => ({
   getUserProfile: vi.fn(),
   getProfilePosts: vi.fn(),
   getProfileActivity: vi.fn(),
 }));
 
 const authValue: AuthState = {
-  user: { id: 1, username: "visitante" } as AuthState["user"],
+  user: { id: 1, username: 'visitante' } as AuthState['user'],
   authenticated: true,
   loading: false,
   login: vi.fn(async () => undefined),
@@ -32,9 +32,9 @@ const authValue: AuthState = {
 
 const profile: UserProfile = {
   id: 2,
-  username: "ana",
-  fullName: "Ana Souza",
-  headline: "Desenvolvedora front-end",
+  username: 'ana',
+  fullName: 'Ana Souza',
+  headline: 'Desenvolvedora front-end',
   followerCount: 3,
   followingCount: 2,
   postCount: 1,
@@ -44,13 +44,13 @@ const profile: UserProfile = {
   postsVisible: true,
   showInteractions: true,
   isMe: false,
-  portfolioSlug: "ana",
+  portfolioSlug: 'ana',
   recentPosts: [
     {
       id: 10,
-      title: "Post da Ana",
-      content: "Conteúdo",
-          author: { id: 2, username: "ana", fullName: "Ana Souza", email: "" },
+      title: 'Post da Ana',
+      content: 'Conteúdo',
+      author: { id: 2, username: 'ana', fullName: 'Ana Souza', email: '' },
       reactionCount: 0,
       commentCount: 0,
       categories: [],
@@ -67,11 +67,11 @@ function renderPage() {
         <Route path="/u/:username" element={<PublicProfilePage />} />
       </Routes>
     </>,
-    "/u/ana",
+    '/u/ana',
   );
 }
 
-describe("PublicProfilePage", () => {
+describe('PublicProfilePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getProfileActivity).mockResolvedValue({
@@ -84,81 +84,79 @@ describe("PublicProfilePage", () => {
     });
   });
 
-  it("mostra cabeçalho, contadores, Ver portfólio e posts recentes", async () => {
+  it('mostra cabeçalho, contadores, Ver portfólio e posts recentes', async () => {
     vi.mocked(getUserProfile).mockResolvedValue(profile);
     renderPage();
 
     expect(
-      await screen.findByRole("heading", { name: "Ana Souza" }),
+      await screen.findByRole('heading', { name: 'Ana Souza' }),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("@ana").length).toBeGreaterThan(0);
-    expect(screen.getByText("Desenvolvedora front-end")).toBeInTheDocument();
-    expect(screen.getByText("seguidores")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ver portfólio" })).toHaveAttribute(
-      "href",
-      "/ana",
+    expect(screen.getAllByText('@ana').length).toBeGreaterThan(0);
+    expect(screen.getByText('Desenvolvedora front-end')).toBeInTheDocument();
+    expect(screen.getByText('seguidores')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver portfólio' })).toHaveAttribute(
+      'href',
+      '/ana',
     );
-    expect(screen.getByText("Post da Ana")).toBeInTheDocument();
+    expect(screen.getByText('Post da Ana')).toBeInTheDocument();
     expect(
-      screen.getAllByRole("button", { name: /seguir ana souza/i }).length,
+      screen.getAllByRole('button', { name: /seguir ana souza/i }).length,
     ).toBeGreaterThan(0);
   });
 
-  it("seção Interações na mesma página lista atividade pública", async () => {
+  it('seção Interações na mesma página lista atividade pública', async () => {
     vi.mocked(getUserProfile).mockResolvedValue(profile);
     vi.mocked(getProfileActivity).mockResolvedValue({
       items: [
         {
           id: 1,
-          type: "FOLLOW",
+          type: 'FOLLOW',
           createdAt: new Date().toISOString(),
-          targetUsername: "bruno",
-          targetFullName: "Bruno Lima",
+          targetUsername: 'bruno',
+          targetFullName: 'Bruno Lima',
         },
         {
           id: 2,
-          type: "REACTION",
+          type: 'REACTION',
           createdAt: new Date().toISOString(),
           postId: 10,
-          postTitle: "Post da Ana",
+          postTitle: 'Post da Ana',
         },
       ],
       nextCursor: null,
     });
     renderPage();
 
-    await screen.findByRole("heading", { name: "Ana Souza" });
+    await screen.findByRole('heading', { name: 'Ana Souza' });
+    expect(screen.getByRole('heading', { name: 'Posts' })).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Posts" }),
+      screen.getByRole('heading', { name: 'Interações' }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Interações" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Voltar/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Voltar/ })).toBeInTheDocument();
 
     expect(await screen.findByText(/começou a seguir/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Bruno Lima" })).toHaveAttribute(
-      "href",
-      "/u/bruno",
+    expect(screen.getByRole('link', { name: 'Bruno Lima' })).toHaveAttribute(
+      'href',
+      '/u/bruno',
     );
     expect(screen.getByText(/reagiu a/i)).toBeInTheDocument();
   });
 
-  it("interações desligadas escondem a seção de terceiros", async () => {
+  it('interações desligadas escondem a seção de terceiros', async () => {
     vi.mocked(getUserProfile).mockResolvedValue({
       ...profile,
       showInteractions: false,
     });
     renderPage();
 
-    await screen.findByRole("heading", { name: "Ana Souza" });
+    await screen.findByRole('heading', { name: 'Ana Souza' });
     expect(
-      screen.queryByRole("heading", { name: "Interações" }),
+      screen.queryByRole('heading', { name: 'Interações' }),
     ).not.toBeInTheDocument();
     expect(getProfilePosts).not.toHaveBeenCalled();
   });
 
-  it("bloqueado vê cabeçalho e portfólio, sem posts", async () => {
+  it('bloqueado vê cabeçalho e portfólio, sem posts', async () => {
     vi.mocked(getUserProfile).mockResolvedValue({
       ...profile,
       postsVisible: false,
@@ -166,15 +164,19 @@ describe("PublicProfilePage", () => {
     });
     renderPage();
 
-    await screen.findByRole("heading", { name: "Ana Souza" });
-    expect(screen.getByRole("link", { name: "Ver portfólio" })).toBeInTheDocument();
-    expect(screen.queryByText("Post da Ana")).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Posts" })).not.toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Ana Souza' });
+    expect(
+      screen.getByRole('link', { name: 'Ver portfólio' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Post da Ana')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Posts' }),
+    ).not.toBeInTheDocument();
   });
 
-  it("404 mostra perfil inexistente; 5xx mostra erro com retry", async () => {
+  it('404 mostra perfil inexistente; 5xx mostra erro com retry', async () => {
     vi.mocked(getUserProfile).mockRejectedValueOnce(
-      new AxiosError("404", "ERR_BAD_REQUEST", undefined, undefined, {
+      new AxiosError('404', 'ERR_BAD_REQUEST', undefined, undefined, {
         status: 404,
       } as never),
     );
@@ -186,7 +188,7 @@ describe("PublicProfilePage", () => {
 
     vi.mocked(getUserProfile)
       .mockRejectedValueOnce(
-        new AxiosError("503", "ERR_BAD_RESPONSE", undefined, undefined, {
+        new AxiosError('503', 'ERR_BAD_RESPONSE', undefined, undefined, {
           status: 503,
         } as never),
       )
@@ -195,14 +197,12 @@ describe("PublicProfilePage", () => {
     expect(
       await screen.findByText(/não foi possível carregar o perfil/i),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/não existe um perfil público/i),
-    ).toBeNull();
+    expect(screen.queryByText(/não existe um perfil público/i)).toBeNull();
     await userEvent.click(
-      screen.getByRole("button", { name: "Tentar novamente" }),
+      screen.getByRole('button', { name: 'Tentar novamente' }),
     );
     expect(
-      await screen.findByRole("heading", { name: "Ana Souza" }),
+      await screen.findByRole('heading', { name: 'Ana Souza' }),
     ).toBeInTheDocument();
   });
 });

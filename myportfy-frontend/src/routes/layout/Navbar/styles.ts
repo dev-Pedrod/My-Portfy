@@ -1,11 +1,11 @@
-import styled, { css } from "styled-components";
-import { Link } from "react-router-dom";
+import styled, { css } from 'styled-components';
+import { Link } from 'react-router-dom';
 
 import {
   ghostButtonStyles,
   iconButtonStyles,
   secondaryButtonStyles,
-} from "../../../shared/ui/styles/button-styles";
+} from '../../../shared/ui/styles/button-styles';
 
 export const Nav = styled.header`
   ${({ theme }) => css`
@@ -97,7 +97,7 @@ const navItemStyles = css<{ $active?: boolean }>`
     transition: ${theme.transitions.fast};
 
     &::after {
-      content: "";
+      content: '';
       position: absolute;
       left: 1.2rem;
       right: 1.2rem;
@@ -188,7 +188,7 @@ export const Actions = styled.div`
 `;
 
 const primaryStyles = css`
-  ${secondaryButtonStyles("medium")}
+  ${secondaryButtonStyles('medium')}
 
   ${({ theme }) => css`
     @media ${theme.media.lteMedium} {
@@ -206,7 +206,7 @@ export const PrimaryButton = styled.button`
 `;
 
 export const LoginLink = styled(Link)`
-  ${ghostButtonStyles("medium")}
+  ${ghostButtonStyles('medium')}
   padding: 0 1rem;
 
   ${({ theme }) => css`
@@ -255,7 +255,7 @@ export const ProfileButton = styled.button`
 `;
 
 export const MobileButton = styled.button`
-  ${iconButtonStyles("medium")}
+  ${iconButtonStyles('medium')}
   display: none;
   border-radius: 1.2rem;
   font-size: 2.2rem;

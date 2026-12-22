@@ -1,5 +1,5 @@
-import { api } from "../../../shared/api/client";
-import type { Post } from "../types/post";
+import { api } from '../../../shared/api/client';
+import type { Post } from '../types/post';
 
 export type FavoriteState = {
   postId: number;
@@ -24,7 +24,7 @@ export async function unfavoritePost(postId: number) {
 
 /** Salvos keyset pela data do favorito (sem total, só nextCursor). */
 export async function getFavorites(cursor?: string) {
-  const response = await api.get<FavoritePage>("/posts/favorites", {
+  const response = await api.get<FavoritePage>('/posts/favorites', {
     params: { size: 10, ...(cursor ? { cursor } : {}) },
   });
   return response.data;

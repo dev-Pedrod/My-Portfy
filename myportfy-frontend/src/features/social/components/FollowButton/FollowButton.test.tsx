@@ -1,22 +1,22 @@
-import { screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { AuthState } from "../../../auth/store";
-import { renderWithProviders, seedAuth } from "../../../../test/render";
-import { ToastProvider } from "../../../../shared/ui/toast";
-import { followUser, unfollowUser } from "../../api/follow";
-import { useFollowUiStore } from "../../store";
-import { FollowButton } from ".";
+import type { AuthState } from '../../../auth/store';
+import { renderWithProviders, seedAuth } from '../../../../test/render';
+import { ToastProvider } from '../../../../shared/ui/toast';
+import { followUser, unfollowUser } from '../../api/follow';
+import { useFollowUiStore } from '../../store';
+import { FollowButton } from '.';
 
-vi.mock("../../api/follow", () => ({
+vi.mock('../../api/follow', () => ({
   followUser: vi.fn(),
   unfollowUser: vi.fn(),
   getFollowList: vi.fn(),
 }));
 
 const authValue: AuthState = {
-  user: { id: 1, username: "maria" } as AuthState["user"],
+  user: { id: 1, username: 'maria' } as AuthState['user'],
   authenticated: true,
   loading: false,
   login: vi.fn(async () => undefined),
@@ -30,69 +30,73 @@ function renderButton(followedByMe = false) {
     <>
       {seedAuth(authValue)}
       <ToastProvider>
-        <FollowButton username="joao" displayName="João" followedByMe={followedByMe} />
+        <FollowButton
+          username="joao"
+          displayName="João"
+          followedByMe={followedByMe}
+        />
       </ToastProvider>
     </>,
-    "/feed",
+    '/feed',
   );
 }
 
-describe("FollowButton", () => {
+describe('FollowButton', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useFollowUiStore.setState({ overrides: {} });
   });
 
-  it("segue de forma otimista e reconcilia com a API", async () => {
+  it('segue de forma otimista e reconcilia com a API', async () => {
     vi.mocked(followUser).mockResolvedValue({
-      username: "joao",
+      username: 'joao',
       followedByMe: true,
       followerCount: 3,
     });
     renderButton();
 
-    const button = screen.getByRole("button", { name: "Seguir João" });
+    const button = screen.getByRole('button', { name: 'Seguir João' });
     await userEvent.click(button);
 
-    expect(followUser).toHaveBeenCalledWith("joao");
+    expect(followUser).toHaveBeenCalledWith('joao');
     expect(
-      await screen.findByRole("button", { name: "Deixar de seguir João" }),
-    ).toHaveTextContent("Seguindo");
+      await screen.findByRole('button', { name: 'Deixar de seguir João' }),
+    ).toHaveTextContent('Seguindo');
   });
 
-  it("deixa de seguir e volta para Seguir", async () => {
+  it('deixa de seguir e volta para Seguir', async () => {
     vi.mocked(unfollowUser).mockResolvedValue({
-      username: "joao",
+      username: 'joao',
       followedByMe: false,
       followerCount: 2,
     });
     renderButton(true);
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Deixar de seguir João" }),
+      screen.getByRole('button', { name: 'Deixar de seguir João' }),
     );
 
-    expect(unfollowUser).toHaveBeenCalledWith("joao");
+    expect(unfollowUser).toHaveBeenCalledWith('joao');
     expect(
-      await screen.findByRole("button", { name: "Seguir João" }),
-    ).toHaveTextContent("Seguir");
+      await screen.findByRole('button', { name: 'Seguir João' }),
+    ).toHaveTextContent('Seguir');
   });
 
-  it("falha da API desfaz o estado otimista (rollback)", async () => {
-    vi.mocked(followUser).mockRejectedValue(new Error("rede"));
+  it('falha da API desfaz o estado otimista (rollback)', async () => {
+    vi.mocked(followUser).mockRejectedValue(new Error('rede'));
     renderButton();
 
-    await userEvent.click(screen.getByRole("button", { name: "Seguir João" }));
+    await userEvent.click(screen.getByRole('button', { name: 'Seguir João' }));
 
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Seguir João" }),
+        screen.getByRole('button', { name: 'Seguir João' }),
       ).toBeInTheDocument(),
     );
-    expect(screen.queryByText("Seguindo")).not.toBeInTheDocument();
+    expect(screen.queryByText('Seguindo')).not.toBeInTheDocument();
   });
 
-  it("não aparece para o próprio usuário", () => {
+  it('não aparece para o próprio usuário', () => {
     renderWithProviders(
       <>
         {seedAuth(authValue)}
@@ -100,8 +104,8 @@ describe("FollowButton", () => {
           <FollowButton username="maria" displayName="Maria" />
         </ToastProvider>
       </>,
-      "/maria",
+      '/maria',
     );
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

@@ -1,7 +1,13 @@
-import { useMemo, useRef, useState, type DragEvent, type PointerEvent } from "react";
-import { FaGripVertical, FaPlus, FaSearch, FaTrashAlt } from "react-icons/fa";
+import {
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type PointerEvent,
+} from 'react';
+import { FaGripVertical, FaPlus, FaSearch, FaTrashAlt } from 'react-icons/fa';
 
-import type { MyPreset } from "../../api/portfolio";
+import type { MyPreset } from '../../api/portfolio';
 import {
   BLOCK_DRAG_TYPE,
   BLOCK_PRESETS,
@@ -11,9 +17,9 @@ import {
   type BlockPreset,
   type LibraryCategory,
   type SectionPreset,
-} from "../../library";
-import type { PortfolioSection } from "../../types";
-import * as Styled from "./styles";
+} from '../../library';
+import type { PortfolioSection } from '../../types';
+import * as Styled from './styles';
 
 type SectionLibraryProps = {
   onAdd: (preset: SectionPreset) => void;
@@ -24,7 +30,12 @@ type SectionLibraryProps = {
   onAddMyPreset?: (preset: MyPreset) => void;
   onDeleteMyPreset?: (preset: MyPreset) => void;
   /** Soltou arrastando por toque: pai resolve a posição pelo ponto. */
-  onTouchDrop?: (kind: "preset" | "block" | "my-preset", id: string, x: number, y: number) => void;
+  onTouchDrop?: (
+    kind: 'preset' | 'block' | 'my-preset',
+    id: string,
+    x: number,
+    y: number,
+  ) => void;
 };
 
 /**
@@ -33,21 +44,29 @@ type SectionLibraryProps = {
  */
 const SectionThumb = ({ section }: { section: PortfolioSection }) => (
   <Styled.Thumb aria-hidden="true">
-    <strong>{section.title || "Seção"}</strong>
+    <strong>{section.title || 'Seção'}</strong>
     {section.text && <p>{section.text}</p>}
     {section.items.slice(0, 3).map((item, index) => (
-      <span key={index}>{item.title || item.description || "Item"}</span>
+      <span key={index}>{item.title || item.description || 'Item'}</span>
     ))}
   </Styled.Thumb>
 );
 
 export const SectionLibrary = ({
-  onAdd, disabledReason, onAddBlock, myPresets = [], onAddMyPreset,
-  onDeleteMyPreset, onTouchDrop,
+  onAdd,
+  disabledReason,
+  onAddBlock,
+  myPresets = [],
+  onAddMyPreset,
+  onDeleteMyPreset,
+  onTouchDrop,
 }: SectionLibraryProps) => {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState('');
   const [category, setCategory] = useState<LibraryCategory | null>(null);
-  const touchDrag = useRef<{ kind: "preset" | "block" | "my-preset"; id: string } | null>(null);
+  const touchDrag = useRef<{
+    kind: 'preset' | 'block' | 'my-preset';
+    id: string;
+  } | null>(null);
 
   const presets = useMemo(() => {
     const found = searchPresets(query);
@@ -64,27 +83,29 @@ export const SectionLibrary = ({
 
   const dragStart = (type: string, id: string) => (event: DragEvent) => {
     event.dataTransfer.setData(type, id);
-    event.dataTransfer.setData("text/plain", id);
-    event.dataTransfer.effectAllowed = "copy";
+    event.dataTransfer.setData('text/plain', id);
+    event.dataTransfer.effectAllowed = 'copy';
   };
 
   // Arrastar por toque: pointer events no grip (touch-action none),
   // soltando sobre a página o pai decide a posição. Toque simples no
   // botão + continua sendo a alternativa sempre disponível.
-  const touchProps = (kind: "preset" | "block" | "my-preset", id: string) => ({
+  const touchProps = (kind: 'preset' | 'block' | 'my-preset', id: string) => ({
     onPointerDown: (event: PointerEvent) => {
-      if (event.pointerType === "mouse") return;
+      if (event.pointerType === 'mouse') return;
       touchDrag.current = { kind, id };
       (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
     },
     onPointerUp: (event: PointerEvent) => {
       const drag = touchDrag.current;
       touchDrag.current = null;
-      if (drag && event.pointerType !== "mouse") {
+      if (drag && event.pointerType !== 'mouse') {
         onTouchDrop?.(drag.kind, drag.id, event.clientX, event.clientY);
       }
     },
-    onPointerCancel: () => { touchDrag.current = null; },
+    onPointerCancel: () => {
+      touchDrag.current = null;
+    },
   });
 
   return (
@@ -101,12 +122,18 @@ export const SectionLibrary = ({
       </Styled.Search>
 
       <Styled.Categories aria-label="Categorias da biblioteca">
-        <button type="button" aria-pressed={category === null} onClick={() => setCategory(null)}>
+        <button
+          type="button"
+          aria-pressed={category === null}
+          onClick={() => setCategory(null)}
+        >
           Todas
         </button>
         {LIBRARY_CATEGORIES.map((name) => (
           <button
-            key={name} type="button" aria-pressed={category === name}
+            key={name}
+            type="button"
+            aria-pressed={category === name}
             onClick={() => setCategory(category === name ? null : name)}
           >
             {name}
@@ -116,8 +143,8 @@ export const SectionLibrary = ({
 
       <Styled.Hint>
         Arraste para a página ou toque em adicionar. Blocos entram na seção
-        selecionada. O conteúdo de exemplo é editável e herda as cores e
-        fontes do seu portfólio.
+        selecionada. O conteúdo de exemplo é editável e herda as cores e fontes
+        do seu portfólio.
       </Styled.Hint>
 
       {mine.length > 0 && (
@@ -135,7 +162,7 @@ export const SectionLibrary = ({
                 <Styled.PresetInfo>
                   <strong>{preset.name}</strong>
                   <small>Meu preset</small>
-                  <p>{preset.section.title || "Seção salva por você"}</p>
+                  <p>{preset.section.title || 'Seção salva por você'}</p>
                 </Styled.PresetInfo>
                 <Styled.AddButton
                   type="button"
@@ -151,7 +178,10 @@ export const SectionLibrary = ({
                 >
                   <FaTrashAlt aria-hidden="true" />
                 </Styled.AddButton>
-                <span className="grip touch-grip" {...touchProps("my-preset", String(preset.id))}>
+                <span
+                  className="grip touch-grip"
+                  {...touchProps('my-preset', String(preset.id))}
+                >
                   <FaGripVertical aria-hidden="true" />
                 </span>
               </Styled.PresetCard>
@@ -188,7 +218,10 @@ export const SectionLibrary = ({
               >
                 <FaPlus aria-hidden="true" />
               </Styled.AddButton>
-              <span className="grip touch-grip" {...touchProps("block", block.id)}>
+              <span
+                className="grip touch-grip"
+                {...touchProps('block', block.id)}
+              >
                 <FaGripVertical aria-hidden="true" />
               </span>
             </Styled.PresetCard>
@@ -226,7 +259,10 @@ export const SectionLibrary = ({
                 >
                   <FaPlus aria-hidden="true" />
                 </Styled.AddButton>
-                <span className="grip touch-grip" {...touchProps("preset", preset.id)}>
+                <span
+                  className="grip touch-grip"
+                  {...touchProps('preset', preset.id)}
+                >
                   <FaGripVertical aria-hidden="true" />
                 </span>
               </Styled.PresetCard>

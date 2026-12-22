@@ -5,32 +5,32 @@ import {
   useState,
   type ChangeEvent,
   type FormEvent,
-} from "react";
-import { createPortal } from "react-dom";
+} from 'react';
+import { createPortal } from 'react-dom';
 
-import { useAuth, useResendConfirmationEmail } from "../../../auth";
-import { useToast } from "../../../../shared/ui/toast";
-import { useCategories } from "../../hooks/useFeed";
+import { useAuth, useResendConfirmationEmail } from '../../../auth';
+import { useToast } from '../../../../shared/ui/toast';
+import { useCategories } from '../../hooks/useFeed';
 import {
   useCreatePost,
   useDeletePostImage,
   useUpdatePost,
   useUploadPostImage,
-} from "../../hooks/usePostMutations";
-import type { Post } from "../../types/post";
+} from '../../hooks/usePostMutations';
+import type { Post } from '../../types/post';
 import {
   getApiErrorCode,
   getApiErrorMessage,
   getApiFieldErrors,
   getApiStatus,
-} from "../../../../shared/api/api-error";
-import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
-import { TextComponent } from "../../../../shared/ui/TextComponent";
-import { useDialogFocus } from "../../../../shared/ui/useDialogFocus";
-import * as Styled from "./styles";
+} from '../../../../shared/api/api-error';
+import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
+import { TextComponent } from '../../../../shared/ui/TextComponent';
+import { useDialogFocus } from '../../../../shared/ui/useDialogFocus';
+import * as Styled from './styles';
 
 const RichTextEditor = lazy(
-  () => import("../../../../shared/rich-text/RichTextEditor"),
+  () => import('../../../../shared/rich-text/RichTextEditor'),
 );
 
 type PostModalProps = {
@@ -41,15 +41,15 @@ type PostModalProps = {
 };
 
 const MESSAGES = {
-  update: "Publicação editada com sucesso!",
-  create: "Publicação bem-sucedida!",
-  error: "Ops! Não foi possível finalizar a ação..",
+  update: 'Publicação editada com sucesso!',
+  create: 'Publicação bem-sucedida!',
+  error: 'Ops! Não foi possível finalizar a ação..',
   emailConfirmation:
-    "Você precisa confirmar seu e-mail para fazer postagens. Confira sua caixa de entrada ou reenvie o e-mail de confirmação.",
+    'Você precisa confirmar seu e-mail para fazer postagens. Confira sua caixa de entrada ou reenvie o e-mail de confirmação.',
   imageFailedAfterCreate:
-    "Publicação criada, mas não foi possível enviar a imagem. Ela foi publicada sem imagem.",
+    'Publicação criada, mas não foi possível enviar a imagem. Ela foi publicada sem imagem.',
   imageFailedAfterUpdate:
-    "Alterações salvas, mas não foi possível enviar a imagem.",
+    'Alterações salvas, mas não foi possível enviar a imagem.',
 } as const;
 
 /**
@@ -60,10 +60,10 @@ const MESSAGES = {
  */
 function isEmailConfirmationError(error: unknown): boolean {
   if (getApiStatus(error) !== 403) return false;
-  if (getApiErrorCode(error) === "EMAIL_NOT_CONFIRMED") return true;
-  const message = getApiErrorMessage(error, "").toLowerCase();
+  if (getApiErrorCode(error) === 'EMAIL_NOT_CONFIRMED') return true;
+  const message = getApiErrorMessage(error, '').toLowerCase();
   // "confirmar seu e-mail", "confirme o e-mail", "email not confirmed"...
-  return message.includes("confirm");
+  return message.includes('confirm');
 }
 
 export const PostModal = ({
@@ -83,19 +83,19 @@ export const PostModal = ({
   const [errors, setErrors] = useState<string | null>(null);
   const [emailConfirmationPending, setEmailConfirmationPending] =
     useState(false);
-  const [resendState, setResendState] = useState<
-    "idle" | "sending" | "sent"
-  >("idle");
+  const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent'>(
+    'idle',
+  );
   const [isLoading, setLoading] = useState(false);
-  const [loadingText, setLoadingText] = useState("processando");
+  const [loadingText, setLoadingText] = useState('processando');
   const [fileName, setFileName] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
   const [image, setImage] = useState<File | null>(null);
   const { data: categories = [] } = useCategories();
   const [post, setPost] = useState<Post>({
-    title: "",
-    content: "",
+    title: '',
+    content: '',
   });
 
   // Categorias vêm das #hashtags do texto; sem hashtag válida o
@@ -116,7 +116,7 @@ export const PostModal = ({
   ) {
     const { name, value } = event.target;
     setPost((current) => ({ ...current, [name]: value }));
-    if (name === "content" && !emailConfirmationPending) {
+    if (name === 'content' && !emailConfirmationPending) {
       setErrors(null);
     }
   }
@@ -130,7 +130,7 @@ export const PostModal = ({
     setImage(file);
     const reader = new FileReader();
     reader.onload = () => {
-      if (reader.readyState === 2 && typeof reader.result === "string") {
+      if (reader.readyState === 2 && typeof reader.result === 'string') {
         setImagePreview(reader.result);
       }
     };
@@ -145,7 +145,7 @@ export const PostModal = ({
       // logado, mostra o aviso no modal e oferece o reenvio (#50).
       setErrors(getApiErrorMessage(error, MESSAGES.emailConfirmation));
       setEmailConfirmationPending(true);
-      setResendState("idle");
+      setResendState('idle');
     } else if (status === 422 && fieldErrors.length > 0) {
       setErrors(fieldErrors[0].message);
     } else if (status === 401) {
@@ -161,21 +161,21 @@ export const PostModal = ({
   }
 
   async function handleResendConfirmation() {
-    if (resendState !== "idle") return;
-    setResendState("sending");
+    if (resendState !== 'idle') return;
+    setResendState('sending');
     try {
       await resendConfirmationMutation.mutateAsync();
-      setResendState("sent");
+      setResendState('sent');
       showToast(
-        "E-mail de confirmação reenviado. Confira sua caixa de entrada.",
+        'E-mail de confirmação reenviado. Confira sua caixa de entrada.',
         true,
       );
     } catch (error) {
-      setResendState("idle");
+      setResendState('idle');
       showToast(
         getApiErrorMessage(
           error,
-          "Não foi possível reenviar o e-mail de confirmação. Tente de novo.",
+          'Não foi possível reenviar o e-mail de confirmação. Tente de novo.',
         ),
         false,
       );
@@ -194,8 +194,8 @@ export const PostModal = ({
     const fromBody = Number(response.data);
     if (Number.isInteger(fromBody) && fromBody > 0) return fromBody;
     const location = response.headers?.location;
-    if (typeof location === "string") {
-      const fromLocation = Number(location.split("/").filter(Boolean).pop());
+    if (typeof location === 'string') {
+      const fromLocation = Number(location.split('/').filter(Boolean).pop());
       if (Number.isInteger(fromLocation) && fromLocation > 0) {
         return fromLocation;
       }
@@ -207,11 +207,11 @@ export const PostModal = ({
     if (!image) {
       return;
     }
-    setLoadingText("Processando imagem");
+    setLoadingText('Processando imagem');
     try {
       const response = await uploadPostImageMutation.mutateAsync({ id, image });
       if (response.status !== 201) {
-        throw new Error("Upload de imagem não confirmado.");
+        throw new Error('Upload de imagem não confirmado.');
       }
       showToast(updating ? MESSAGES.update : MESSAGES.create, true);
     } catch {
@@ -236,7 +236,7 @@ export const PostModal = ({
       if (isUpdate) {
         const id = postProps?.id;
         if (id === undefined) {
-          throw new Error("Publicação sem id para edição.");
+          throw new Error('Publicação sem id para edição.');
         }
         const response = await updatePostMutation.mutateAsync({
           id,
@@ -290,27 +290,28 @@ export const PostModal = ({
   return createPortal(
     <>
       <Styled.Overlay onClick={toggle} />
-      <Styled.ContainerModal ref={dialogRef} role="dialog" aria-modal="true" aria-label={isUpdate ? "Editar publicação" : "Criar publicação"}>
+      <Styled.ContainerModal
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={isUpdate ? 'Editar publicação' : 'Criar publicação'}
+      >
         <Styled.Header>
           <TextComponent>
-            {isUpdate ? "Editar publicação" : "Criar publicação"}
+            {isUpdate ? 'Editar publicação' : 'Criar publicação'}
           </TextComponent>
-          <Styled.HeaderBtn
-            type="button"
-            aria-label="Fechar"
-            onClick={toggle}
-          >
+          <Styled.HeaderBtn type="button" aria-label="Fechar" onClick={toggle}>
             <Styled.CloseIcon />
           </Styled.HeaderBtn>
         </Styled.Header>
 
         <Styled.TopDiv>
           <Styled.UserDiv>
-            <Styled.AuthorImage
-              src={resolveAvatarUrl(user)}
-              alt=""
-            />
-            <span><strong>{user?.fullName}</strong><small>@{user?.username}</small></span>
+            <Styled.AuthorImage src={resolveAvatarUrl(user)} alt="" />
+            <span>
+              <strong>{user?.fullName}</strong>
+              <small>@{user?.username}</small>
+            </span>
           </Styled.UserDiv>
 
           <Styled.PostTopDiv>
@@ -332,7 +333,7 @@ export const PostModal = ({
         <Styled.PostForm
           onSubmit={handleSubmit}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
               event.preventDefault();
               event.currentTarget.requestSubmit();
             }
@@ -359,14 +360,14 @@ export const PostModal = ({
               {emailConfirmationPending && (
                 <Styled.ResendButton
                   type="button"
-                  disabled={resendState !== "idle"}
+                  disabled={resendState !== 'idle'}
                   onClick={() => void handleResendConfirmation()}
                 >
-                  {resendState === "sending"
-                    ? "Reenviando..."
-                    : resendState === "sent"
-                      ? "E-mail de confirmação reenviado"
-                      : "Reenviar e-mail de confirmação"}
+                  {resendState === 'sending'
+                    ? 'Reenviando...'
+                    : resendState === 'sent'
+                      ? 'E-mail de confirmação reenviado'
+                      : 'Reenviar e-mail de confirmação'}
                 </Styled.ResendButton>
               )}
             </Styled.ErrorBox>
@@ -405,7 +406,7 @@ export const PostModal = ({
                 aria-label="Adicionar imagem"
                 onChange={imageHandler}
                 onClick={(event) => {
-                  event.currentTarget.value = "";
+                  event.currentTarget.value = '';
                 }}
               />
             </Styled.AddImageBtn>
@@ -417,7 +418,7 @@ export const PostModal = ({
               </Styled.LoadingDiv>
             ) : (
               <Styled.InputButton type="submit">
-                {isUpdate ? "Salvar" : "Publicar"}
+                {isUpdate ? 'Salvar' : 'Publicar'}
               </Styled.InputButton>
             )}
           </Styled.Footer>

@@ -1,5 +1,5 @@
-import styled, { css } from "styled-components";
-import { Link } from "react-router-dom";
+import styled, { css } from 'styled-components';
+import { Link } from 'react-router-dom';
 
 import {
   divInputStyles,
@@ -7,11 +7,11 @@ import {
   formButtonStyles,
   formInputStyles,
   formLabelStyles,
-} from "../../../../shared/ui/styles/form-styles";
+} from '../../../../shared/ui/styles/form-styles';
 import {
   iconButtonStyles,
   secondaryButtonStyles,
-} from "../../../../shared/ui/styles/button-styles";
+} from '../../../../shared/ui/styles/button-styles';
 
 export const Page = styled.main`
   ${({ theme }) => css`
@@ -142,7 +142,7 @@ export const FormSelect = styled.select`
 `;
 
 export const TogglePassword = styled.button`
-  ${iconButtonStyles("small")}
+  ${iconButtonStyles('small')}
   font-size: 1.9rem;
 `;
 
@@ -197,7 +197,7 @@ export const PrimaryButton = styled.button`
 `;
 
 export const SecondaryButton = styled.button`
-  ${secondaryButtonStyles("large")}
+  ${secondaryButtonStyles('large')}
 `;
 
 export const ReadOnlyGrid = styled.dl`
@@ -236,7 +236,7 @@ export const StatusBadge = styled.span<{ $confirmed: boolean }>`
     display: inline-block;
     padding: 0.4rem 1.2rem;
     border-radius: ${theme.radii.pill};
-    background: ${$confirmed ? theme.colors.mint : "#FFF3CD"};
+    background: ${$confirmed ? theme.colors.mint : '#FFF3CD'};
     color: ${theme.colors.navy};
     font-size: ${theme.font.sizes.xxsmall};
     font-weight: ${theme.font.weight.bold};
@@ -314,7 +314,8 @@ export const PhotoActionButton = styled.button<{ $danger?: boolean }>`
     min-height: 3.6rem;
     padding: 0 1.4rem;
     border-radius: ${theme.radii.pill};
-    border: 0.15rem solid ${$danger ? theme.colors.crimson : theme.colors.mintStrong};
+    border: 0.15rem solid
+      ${$danger ? theme.colors.crimson : theme.colors.mintStrong};
     background: ${theme.colors.surface};
     color: ${$danger ? theme.colors.crimsonDark : theme.colors.mintDark};
     font-family: ${theme.font.family.heading};
@@ -374,8 +375,8 @@ export const SkeletonCard = styled.div`
 
 export const SkeletonBar = styled.div<{ $width?: string; $height?: string }>`
   ${({ theme, $width, $height }) => css`
-    width: ${$width ?? "100%"};
-    height: ${$height ?? "1.6rem"};
+    width: ${$width ?? '100%'};
+    height: ${$height ?? '1.6rem'};
     border-radius: ${theme.radii.pill};
     background: ${theme.colors.mintSoft};
   `}

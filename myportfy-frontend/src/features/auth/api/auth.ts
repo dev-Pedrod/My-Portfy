@@ -1,5 +1,5 @@
-import { api } from "../../../shared/api/client";
-import type { Password, User } from "../../../shared/types/user";
+import { api } from '../../../shared/api/client';
+import type { Password, User } from '../../../shared/types/user';
 
 export type LoginCredentials = {
   username: string;
@@ -12,16 +12,16 @@ export type LoginCredentials = {
  * no header `user_id` (contrato atual da API).
  */
 export async function authenticate(credentials: LoginCredentials) {
-  return api.post("/login", credentials);
+  return api.post('/login', credentials);
 }
 
 /** Encerra a sessão no back-end (limpa o cookie httpOnly). */
 export async function logoutSession() {
-  return api.post("/auth/logout");
+  return api.post('/auth/logout');
 }
 
 export async function forgotPassword(email: string) {
-  return api.post("/auth/forgot-password", null, { params: { email } });
+  return api.post('/auth/forgot-password', null, { params: { email } });
 }
 
 /**
@@ -30,9 +30,8 @@ export async function forgotPassword(email: string) {
  * e-mail ainda não confirmado — a sessão continua válida.
  */
 export async function resendConfirmationEmail() {
-  return api.post("/auth/resend-confirmation");
+  return api.post('/auth/resend-confirmation');
 }
-
 
 /**
  * Resposta do cadastro (POST /users). `emailConfirmationSent` diz se o
@@ -44,15 +43,14 @@ export type CreateUserResponse = {
 };
 
 export async function createUser(data: User) {
-  return api.post<CreateUserResponse>("/users", data);
+  return api.post<CreateUserResponse>('/users', data);
 }
 
 export async function resetPassword(token: string, data: Password) {
-  return api.put("/users/reset-password", data, { params: { token } });
+  return api.put('/users/reset-password', data, { params: { token } });
 }
 
 export async function getUserById(id: string | number) {
   const response = await api.get<User>(`/users/${id}`);
   return response.data;
 }
-

@@ -1,8 +1,8 @@
-import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 
-import type { Portfolio } from "./types";
-import { PORTFOLIO_DRAFT_KEY } from "../auth/store";
+import type { Portfolio } from './types';
+import { PORTFOLIO_DRAFT_KEY } from '../auth/store';
 
 type PortfolioDraftState = {
   /** Dono do rascunho; rascunho de outro usuário nunca é restaurado. */

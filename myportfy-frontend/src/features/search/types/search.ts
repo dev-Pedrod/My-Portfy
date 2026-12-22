@@ -1,4 +1,4 @@
-export type SearchType = "all" | "users" | "posts" | "portfolios";
+export type SearchType = 'all' | 'users' | 'posts' | 'portfolios';
 
 export type SearchPage<T> = {
   content: T[];

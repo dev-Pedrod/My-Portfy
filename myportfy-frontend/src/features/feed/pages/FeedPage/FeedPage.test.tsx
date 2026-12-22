@@ -1,78 +1,79 @@
-import { screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type AuthState } from "../../../auth/store";
-import { ToastProvider } from "../../../../shared/ui/toast";
-import { getAllPosts } from "../../api/posts";
-import { renderWithProviders, seedAuth } from "../../../../test/render";
-import type { Post } from "../../types/post";
-import { FeedPage } from ".";
+import { type AuthState } from '../../../auth/store';
+import { ToastProvider } from '../../../../shared/ui/toast';
+import { getAllPosts } from '../../api/posts';
+import { renderWithProviders, seedAuth } from '../../../../test/render';
+import type { Post } from '../../types/post';
+import { FeedPage } from '.';
 
-vi.mock("../../api/posts", () => ({
+vi.mock('../../api/posts', () => ({
   getAllPosts: vi.fn(),
   deletePost: vi.fn(),
 }));
 
 // Navbar/Sidebar/PostInput fora do escopo: dublês mínimos.
-vi.mock("../../../../routes/layout/Navbar", () => ({
+vi.mock('../../../../routes/layout/Navbar', () => ({
   Navbar: () => null,
 }));
 
-vi.mock("../../../../routes/layout/Sidebar", () => ({
+vi.mock('../../../../routes/layout/Sidebar', () => ({
   Sidebar: () => null,
 }));
 
-vi.mock("../../components/PostInput", () => ({
+vi.mock('../../components/PostInput', () => ({
   PostInputComponent: () => null,
 }));
 
 const authValue: AuthState = {
-  user: { id: 1, username: "maria" } as AuthState["user"],
+  user: { id: 1, username: 'maria' } as AuthState['user'],
   authenticated: true,
   loading: false,
   login: vi.fn(async () => undefined),
   logout: vi.fn(async () => undefined),
   setUser: vi.fn(),
-    restore: vi.fn(),
+  restore: vi.fn(),
 };
 
 const posts: Post[] = [
   {
     id: 1,
-    title: "Meu projeto em React",
-    content: "Lancei um projeto novo com React e TypeScript.",
-      author: { id: 2, username: "joao", fullName: "João" } as Post["author"],
+    title: 'Meu projeto em React',
+    content: 'Lancei um projeto novo com React e TypeScript.',
+    author: { id: 2, username: 'joao', fullName: 'João' } as Post['author'],
     categories: [],
   },
   {
     id: 2,
-    title: "Projeto em Vue",
-    content: "Outro projeto, agora com Vue.",
-      author: { id: 3, username: "ana", fullName: "Ana" } as Post["author"],
+    title: 'Projeto em Vue',
+    content: 'Outro projeto, agora com Vue.',
+    author: { id: 3, username: 'ana', fullName: 'Ana' } as Post['author'],
     categories: [],
   },
   {
     id: 3,
-    title: "Feedback do meu React",
-    content: "Quero feedback sobre este layout em React.",
-      author: { id: 4, username: "bia", fullName: "Bia" } as Post["author"],
+    title: 'Feedback do meu React',
+    content: 'Quero feedback sobre este layout em React.',
+    author: { id: 4, username: 'bia', fullName: 'Bia' } as Post['author'],
     categories: [],
   },
 ];
 
 function renderFeed() {
   return renderWithProviders(
-    <>{seedAuth(authValue)}
+    <>
+      {seedAuth(authValue)}
       <ToastProvider>
         <FeedPage />
       </ToastProvider>
     </>,
-    "/feed",
+    '/feed',
   );
 }
 
-describe("FeedPage - filtros", () => {
+describe('FeedPage - filtros', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
@@ -81,122 +82,126 @@ describe("FeedPage - filtros", () => {
     } as never);
   });
 
-  it("sem chips de tipo; só escopo e ordenação minimalistas", async () => {
+  it('sem chips de tipo; só escopo e ordenação minimalistas', async () => {
     renderFeed();
 
-    expect(await screen.findByText("Meu projeto em React")).toBeInTheDocument();
+    expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
     for (const label of [
-      "Todos",
-      "Portfólio",
-      "Feedback",
-      "Inspiração",
-      "Projetos",
+      'Todos',
+      'Portfólio',
+      'Feedback',
+      'Inspiração',
+      'Projetos',
     ]) {
       expect(
-        screen.queryByRole("button", { name: label }),
+        screen.queryByRole('button', { name: label }),
       ).not.toBeInTheDocument();
     }
-    expect(screen.getByRole("button", { name: "Geral" })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Geral' })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Mais recentes" }),
+      screen.getByRole('button', { name: 'Mais recentes' }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Feedback do meu React")).toBeInTheDocument();
+    expect(screen.getByText('Feedback do meu React')).toBeInTheDocument();
   });
 
-  it("layout em 3 colunas: perfil, posts e criadores sugeridos", async () => {
+  it('layout em 3 colunas: perfil, posts e criadores sugeridos', async () => {
     renderFeed();
-    expect(await screen.findByText("Meu projeto em React")).toBeInTheDocument();
-    expect(screen.getByLabelText("Seu perfil")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Meu portfólio" })).toHaveAttribute(
-      "href",
-      "/maria",
+    expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
+    expect(screen.getByLabelText('Seu perfil')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Meu portfólio' })).toHaveAttribute(
+      'href',
+      '/maria',
     );
     expect(
-      screen.getByRole("link", { name: "Editar portfólio" }),
-    ).toHaveAttribute("href", "/editor");
-    expect(screen.getByText("Criadores para conhecer")).toBeInTheDocument();
+      screen.getByRole('link', { name: 'Editar portfólio' }),
+    ).toHaveAttribute('href', '/editor');
+    expect(screen.getByText('Criadores para conhecer')).toBeInTheDocument();
     // Sem cabeçalho da página: nada de título/subtítulo/botão da faixa.
     expect(
-      screen.queryByRole("heading", { name: "Comunidade" }),
+      screen.queryByRole('heading', { name: 'Comunidade' }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText(/Compartilhe seu trabalho/)).not.toBeInTheDocument();
-    expect(screen.getAllByText("@joao").length).toBeGreaterThan(1);
+    expect(
+      screen.queryByText(/Compartilhe seu trabalho/),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByText('@joao').length).toBeGreaterThan(1);
     // Seguir fora da publicação: só nas sugestões, nunca no artigo.
-    for (const article of screen.getAllByRole("article")) {
-      expect(article.textContent).not.toContain("Seguir");
+    for (const article of screen.getAllByRole('article')) {
+      expect(article.textContent).not.toContain('Seguir');
     }
-    expect(screen.getAllByText("Seguir").length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Seguir').length).toBeGreaterThan(0);
   });
 
-  it("visitante sem login lê o feed e é convidado a entrar", async () => {
+  it('visitante sem login lê o feed e é convidado a entrar', async () => {
     renderWithProviders(
-      <>{seedAuth({ ...authValue, user: null, authenticated: false })}
+      <>
+        {seedAuth({ ...authValue, user: null, authenticated: false })}
         <ToastProvider>
           <FeedPage />
         </ToastProvider>
       </>,
-      "/feed",
+      '/feed',
     );
 
-    expect(await screen.findByText("Meu projeto em React")).toBeInTheDocument();
-    expect(screen.getByLabelText("Visitante")).toBeInTheDocument();
+    expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
+    expect(screen.getByLabelText('Visitante')).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Entrar para interagir" }),
-    ).toHaveAttribute("href", "/signin");
+      screen.getByRole('link', { name: 'Entrar para interagir' }),
+    ).toHaveAttribute('href', '/signin');
     expect(
-      screen.queryByRole("link", { name: "Editar portfólio" }),
+      screen.queryByRole('link', { name: 'Editar portfólio' }),
     ).not.toBeInTheDocument();
   });
 
-  it("segmentado Geral | Seguindo troca o escopo e lembra a preferência", async () => {
+  it('segmentado Geral | Seguindo troca o escopo e lembra a preferência', async () => {
     renderFeed();
-    expect(await screen.findByText("Meu projeto em React")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Geral" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
+    expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Geral' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Seguindo" }));
+    await userEvent.click(screen.getByRole('button', { name: 'Seguindo' }));
 
-    expect(screen.getByRole("button", { name: "Seguindo" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
+    expect(screen.getByRole('button', { name: 'Seguindo' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
     );
-    expect(window.localStorage.getItem("my-portfy:feed-scope")).toBe(
-      "following",
+    expect(window.localStorage.getItem('my-portfy:feed-scope')).toBe(
+      'following',
     );
     expect(vi.mocked(getAllPosts)).toHaveBeenCalledWith(
-      expect.objectContaining({ scope: "following" }),
+      expect.objectContaining({ scope: 'following' }),
     );
   });
 
-  it("feed Seguindo vazio sugere pessoas para seguir", async () => {
+  it('feed Seguindo vazio sugere pessoas para seguir', async () => {
     vi.mocked(getAllPosts).mockImplementation(async (params) =>
-      params?.scope === "following"
+      params?.scope === 'following'
         ? ({ content: [] } as never)
         : ({ content: posts } as never),
     );
     renderWithProviders(
-      <>{seedAuth(authValue)}
+      <>
+        {seedAuth(authValue)}
         <ToastProvider>
           <FeedPage />
         </ToastProvider>
       </>,
-      "/feed?scope=following",
+      '/feed?scope=following',
     );
 
     expect(
-      await screen.findByText("Seu feed Seguindo está vazio"),
+      await screen.findByText('Seu feed Seguindo está vazio'),
     ).toBeInTheDocument();
     expect(
-      (await screen.findAllByRole("button", { name: /^Seguir / })).length,
+      (await screen.findAllByRole('button', { name: /^Seguir / })).length,
     ).toBeGreaterThan(0);
   });
 
-  it("403 ao carregar o feed nao desloga (#50)", async () => {
+  it('403 ao carregar o feed nao desloga (#50)', async () => {
     vi.mocked(getAllPosts).mockRejectedValue({
       isAxiosError: true,
-      response: { status: 403, data: { message: "Sem permissão." } },
+      response: { status: 403, data: { message: 'Sem permissão.' } },
     });
 
     renderFeed();

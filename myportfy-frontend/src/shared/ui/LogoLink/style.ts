@@ -1,8 +1,8 @@
-import styled, {css} from 'styled-components';
-import {Link} from "react-router-dom";
+import styled, { css } from 'styled-components';
+import { Link } from 'react-router-dom';
 
 export const Container = styled(Link)`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     display: flex;
     align-items: center;
     padding: 4% 0 0 0;
@@ -14,7 +14,7 @@ export const Container = styled(Link)`
     }
 
     @media ${theme.media.lteMedium} {
-      -webkit-transform: scale(.9)
+      -webkit-transform: scale(0.9);
     }
   `}
 `;

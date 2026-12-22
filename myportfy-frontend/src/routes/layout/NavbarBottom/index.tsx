@@ -1,5 +1,5 @@
 // styles
-import * as Styled from "./styles";
+import * as Styled from './styles';
 
 export const NavbarBottom = () => {
   return (
@@ -7,35 +7,34 @@ export const NavbarBottom = () => {
       <Styled.Nav>
         <Styled.NavbarContainer>
           <Styled.NavMenu>
-            <Styled.NavLinks to={"/feed"} onClick={() => window.scrollTo(0, 0)}>
+            <Styled.NavLinks to={'/feed'} onClick={() => window.scrollTo(0, 0)}>
               <Styled.DivItens>
-                <Styled.FaHomeI/>
+                <Styled.FaHomeI />
                 <Styled.NavP>Início</Styled.NavP>
               </Styled.DivItens>
             </Styled.NavLinks>
 
-            <Styled.NavLinks to={"/"} onClick={() => window.scrollTo(0, 0)}>
+            <Styled.NavLinks to={'/'} onClick={() => window.scrollTo(0, 0)}>
               <Styled.DivItens>
-                <Styled.CreateI/>
+                <Styled.CreateI />
                 <Styled.NavP>Publicar</Styled.NavP>
               </Styled.DivItens>
             </Styled.NavLinks>
 
-            <Styled.NavLinks to={"/"} onClick={() => window.scrollTo(0, 0)}>
+            <Styled.NavLinks to={'/'} onClick={() => window.scrollTo(0, 0)}>
               <Styled.DivItens>
-                <Styled.NotificationsI/>
+                <Styled.NotificationsI />
                 <Styled.NavP>Notificações</Styled.NavP>
               </Styled.DivItens>
             </Styled.NavLinks>
 
-            <Styled.NavLinks to={"/"} onClick={() => window.scrollTo(0, 0)}>
+            <Styled.NavLinks to={'/'} onClick={() => window.scrollTo(0, 0)}>
               <Styled.DivItens>
-                <Styled.FriendsI/>
+                <Styled.FriendsI />
                 <Styled.NavP>Amigos</Styled.NavP>
               </Styled.DivItens>
             </Styled.NavLinks>
           </Styled.NavMenu>
-
         </Styled.NavbarContainer>
       </Styled.Nav>
     </>

@@ -1,11 +1,15 @@
-import styled, { css } from "styled-components";
-import { Link } from "react-router-dom";
+import styled, { css } from 'styled-components';
+import { Link } from 'react-router-dom';
 
 export const Page = styled.main`
   ${({ theme }) => css`
     min-height: 100vh;
     background:
-      radial-gradient(70rem 46rem at 12% 0%, ${theme.colors.mintSoft} 0%, transparent 55%),
+      radial-gradient(
+        70rem 46rem at 12% 0%,
+        ${theme.colors.mintSoft} 0%,
+        transparent 55%
+      ),
       ${theme.colors.background};
   `}
 `;
@@ -81,11 +85,15 @@ export const WelcomeArt = styled.div`
     padding: 3.2rem;
 
     &::before {
-      content: "";
+      content: '';
       position: absolute;
       inset: 0;
       border-radius: 46% 54% 52% 48% / 44% 46% 54% 56%;
-      background: linear-gradient(135deg, ${theme.colors.mintSoft}, ${theme.colors.mint});
+      background: linear-gradient(
+        135deg,
+        ${theme.colors.mintSoft},
+        ${theme.colors.mint}
+      );
       opacity: 0.8;
     }
 
@@ -161,7 +169,7 @@ export const Tab = styled(Link)<{ $active?: boolean }>`
     min-height: 4.4rem;
     padding: 0 1.1rem;
     border-radius: 1rem;
-    background: ${$active ? theme.colors.mint : "transparent"};
+    background: ${$active ? theme.colors.mint : 'transparent'};
     color: ${theme.colors.navy};
     font-family: ${theme.font.family.heading};
     font-size: 1.5rem;

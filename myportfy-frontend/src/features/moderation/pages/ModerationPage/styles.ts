@@ -1,4 +1,4 @@
-import styled, { css } from "styled-components";
+import styled, { css } from 'styled-components';
 
 export const Page = styled.main`
   ${({ theme }) => css`
@@ -128,7 +128,7 @@ export const ActionButton = styled.button<{ $danger?: boolean }>`
 
     &:hover:not(:disabled),
     &:focus-visible:not(:disabled) {
-      background: ${$danger ? "#FDECEC" : theme.colors.mintSoft};
+      background: ${$danger ? '#FDECEC' : theme.colors.mintSoft};
     }
 
     &:disabled {

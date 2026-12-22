@@ -1,13 +1,17 @@
-import { screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 
-import { renderWithProviders } from "../../../../test/render";
-import { PWDRequisite } from ".";
+import { renderWithProviders } from '../../../../test/render';
+import { PWDRequisite } from '.';
 
-describe("PWDRequisite", () => {
-  it("lista os três requisitos da senha", () => {
+describe('PWDRequisite', () => {
+  it('lista os três requisitos da senha', () => {
     renderWithProviders(
-      <PWDRequisite capsLetterFlag={false} numberFlag={false} lengthFlag={false} />,
+      <PWDRequisite
+        capsLetterFlag={false}
+        numberFlag={false}
+        lengthFlag={false}
+      />,
     );
 
     expect(screen.getByText(/pelo menos um número/i)).toBeInTheDocument();
@@ -17,15 +21,15 @@ describe("PWDRequisite", () => {
     ).toBeInTheDocument();
   });
 
-  it("marca requisito atendido com a cor de sucesso do tema", () => {
+  it('marca requisito atendido com a cor de sucesso do tema', () => {
     renderWithProviders(
       <PWDRequisite capsLetterFlag numberFlag={false} lengthFlag />,
     );
 
     // mintDark (#0E7A4F): contraste AA sobre fundo claro
     expect(screen.getByText(/letra maiúscula/i)).toHaveStyle({
-      color: "#0E7A4F",
+      color: '#0E7A4F',
     });
-    expect(screen.getByText(/um número/i)).toHaveStyle({ color: "#DC143C" });
+    expect(screen.getByText(/um número/i)).toHaveStyle({ color: '#DC143C' });
   });
 });

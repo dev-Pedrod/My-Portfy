@@ -78,8 +78,8 @@ export function shouldSkipCompression(
   options: CompressOptions = {},
 ): boolean {
   const type = info.type.toLowerCase();
-  if (!type.startsWith("image/")) return true;
-  if (type === "image/gif" || type === "image/svg+xml") return true;
+  if (!type.startsWith('image/')) return true;
+  if (type === 'image/gif' || type === 'image/svg+xml') return true;
   return (
     info.size <= (options.skipMaxBytes ?? SKIP_COMPRESSION_MAX_BYTES) &&
     Math.max(info.width, info.height) <=
@@ -96,9 +96,9 @@ export const GIF_MAX_DIMENSION = 1600;
  * razoáveis para exibição, com mensagem clara para o usuário.
  */
 export async function assertGifWithinLimits(file: File): Promise<void> {
-  if (file.type.toLowerCase() !== "image/gif") return;
+  if (file.type.toLowerCase() !== 'image/gif') return;
   if (file.size > GIF_MAX_BYTES) {
-    throw new Error("O GIF deve ter no máximo 5MB.");
+    throw new Error('O GIF deve ter no máximo 5MB.');
   }
   let decoded: DecodedImage | undefined;
   try {
@@ -109,7 +109,8 @@ export async function assertGifWithinLimits(file: File): Promise<void> {
       );
     }
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith("O GIF")) throw error;
+    if (error instanceof Error && error.message.startsWith('O GIF'))
+      throw error;
     // Sem conseguir decodificar, o back valida o arquivo.
   } finally {
     decoded?.cleanup();
@@ -124,10 +125,10 @@ type DecodedImage = {
 };
 
 async function decodeImage(file: File): Promise<DecodedImage> {
-  if (typeof createImageBitmap === "function") {
+  if (typeof createImageBitmap === 'function') {
     // "from-image" respeita a orientação EXIF de fotos de celular.
     const bitmap = await createImageBitmap(file, {
-      imageOrientation: "from-image",
+      imageOrientation: 'from-image',
     }).catch(() => createImageBitmap(file));
     return {
       source: bitmap,
@@ -142,7 +143,7 @@ async function decodeImage(file: File): Promise<DecodedImage> {
     const image = new Image();
     await new Promise<void>((resolve, reject) => {
       image.onload = () => resolve();
-      image.onerror = () => reject(new Error("Falha ao decodificar imagem."));
+      image.onerror = () => reject(new Error('Falha ao decodificar imagem.'));
       image.src = url;
     });
     return {
@@ -169,12 +170,12 @@ function canvasToBlob(
 
 function renamedFile(file: File, blob: Blob): File {
   const extension =
-    blob.type === "image/webp"
-      ? "webp"
-      : blob.type === "image/png"
-        ? "png"
-        : "jpg";
-  const base = file.name.replace(/\.[^.]+$/, "") || "imagem";
+    blob.type === 'image/webp'
+      ? 'webp'
+      : blob.type === 'image/png'
+        ? 'png'
+        : 'jpg';
+  const base = file.name.replace(/\.[^.]+$/, '') || 'imagem';
   return new File([blob], `${base}.${extension}`, {
     type: blob.type,
     lastModified: Date.now(),
@@ -192,9 +193,9 @@ export async function compressImage(
   const type = file.type.toLowerCase();
   // Sem decodificar: GIF animado, SVG e não-imagens sobem como estão.
   if (
-    !type.startsWith("image/") ||
-    type === "image/gif" ||
-    type === "image/svg+xml"
+    !type.startsWith('image/') ||
+    type === 'image/gif' ||
+    type === 'image/svg+xml'
   ) {
     return file;
   }
@@ -221,31 +222,31 @@ export async function compressImage(
       decoded.height,
       options.maxDimension ?? MAX_IMAGE_DIMENSION,
     );
-    const canvas = document.createElement("canvas");
+    const canvas = document.createElement('canvas');
     canvas.width = target.width;
     canvas.height = target.height;
-    const context = canvas.getContext("2d");
+    const context = canvas.getContext('2d');
     if (!context) {
       return file;
     }
     context.imageSmoothingEnabled = true;
-    context.imageSmoothingQuality = "high";
+    context.imageSmoothingQuality = 'high';
     context.drawImage(decoded.source, 0, 0, target.width, target.height);
 
     const quality = options.quality ?? IMAGE_QUALITY;
-    let blob = await canvasToBlob(canvas, "image/webp", quality);
-    if (!blob || blob.type !== "image/webp") {
+    let blob = await canvasToBlob(canvas, 'image/webp', quality);
+    if (!blob || blob.type !== 'image/webp') {
       // Navegador sem exportação WebP (ex.: Safari antigo): JPEG para
       // fotos; PNG quando a origem é PNG, para manter a transparência.
-      if (type === "image/png") {
-        blob = await canvasToBlob(canvas, "image/png", quality);
+      if (type === 'image/png') {
+        blob = await canvasToBlob(canvas, 'image/png', quality);
       } else {
         // Fundo branco atrás da imagem: JPEG não tem alpha e a
         // transparência viraria preto sem ele.
-        context.globalCompositeOperation = "destination-over";
-        context.fillStyle = "#ffffff";
+        context.globalCompositeOperation = 'destination-over';
+        context.fillStyle = '#ffffff';
         context.fillRect(0, 0, target.width, target.height);
-        blob = await canvasToBlob(canvas, "image/jpeg", quality);
+        blob = await canvasToBlob(canvas, 'image/jpeg', quality);
       }
     }
     if (!blob) {

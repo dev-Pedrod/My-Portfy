@@ -4,25 +4,25 @@ import {
   useState,
   type ChangeEvent,
   type FormEvent,
-} from "react";
-import { FaEye, FaEyeSlash } from "react-icons/fa";
+} from 'react';
+import { FaEye, FaEyeSlash } from 'react-icons/fa';
 
-import { useAuth } from "../../../auth";
-import { useToast } from "../../../../shared/ui/toast";
+import { useAuth } from '../../../auth';
+import { useToast } from '../../../../shared/ui/toast';
 import {
   useChangePassword,
   useCurrentUser,
   useUpdateCurrentUser,
-} from "../../hooks/useProfile";
-import type { User } from "../../../../shared/types/user";
-import { getApiErrorMessage } from "../../../../shared/api/api-error";
+} from '../../hooks/useProfile';
+import type { User } from '../../../../shared/types/user';
+import { getApiErrorMessage } from '../../../../shared/api/api-error';
 import {
   validatePassword,
   validatePasswordConfirmation,
-} from "../../../../shared/lib/validation";
-import { BlockMuteSettings } from "../../../social";
-import { AccountShell } from "../../components/account/AccountShell";
-import * as Styled from "../../components/account/styles";
+} from '../../../../shared/lib/validation';
+import { BlockMuteSettings } from '../../../social';
+import { AccountShell } from '../../components/account/AccountShell';
+import * as Styled from '../../components/account/styles';
 
 type PasswordForm = {
   currentPassword: string;
@@ -33,9 +33,9 @@ type PasswordForm = {
 type PasswordErrors = Partial<Record<keyof PasswordForm, string>>;
 
 const emptyForm: PasswordForm = {
-  currentPassword: "",
-  newPassword: "",
-  confirmPassword: "",
+  currentPassword: '',
+  newPassword: '',
+  confirmPassword: '',
 };
 
 function formatMemberSince(createdAt?: string): string | null {
@@ -43,9 +43,7 @@ function formatMemberSince(createdAt?: string): string | null {
     return null;
   }
   const date = new Date(createdAt);
-  return Number.isNaN(date.getTime())
-    ? null
-    : date.toLocaleDateString("pt-BR");
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString('pt-BR');
 }
 
 export const SettingsPage = () => {
@@ -79,8 +77,8 @@ export const SettingsPage = () => {
       setAccount(updated);
       showToast(
         next
-          ? "Interações visíveis no seu perfil."
-          : "Interações escondidas no seu perfil.",
+          ? 'Interações visíveis no seu perfil.'
+          : 'Interações escondidas no seu perfil.',
         true,
       );
     } catch (error) {
@@ -88,7 +86,7 @@ export const SettingsPage = () => {
       showToast(
         getApiErrorMessage(
           error,
-          "Não foi possível salvar a preferência de interações.",
+          'Não foi possível salvar a preferência de interações.',
         ),
         false,
       );
@@ -97,7 +95,7 @@ export const SettingsPage = () => {
   const saving = changePasswordMutation.isPending;
 
   useEffect(() => {
-    document.title = "Configurações | MyPortfy";
+    document.title = 'Configurações | MyPortfy';
     window.scrollTo(0, 0);
   }, []);
 
@@ -121,13 +119,13 @@ export const SettingsPage = () => {
 
     const validation: PasswordErrors = {};
     if (!form.currentPassword) {
-      validation.currentPassword = "Informe sua senha atual.";
+      validation.currentPassword = 'Informe sua senha atual.';
     }
     const newPasswordError = validatePassword(form.newPassword);
     if (newPasswordError) {
       validation.newPassword = newPasswordError;
     } else if (form.newPassword === form.currentPassword) {
-      validation.newPassword = "A nova senha deve ser diferente da atual.";
+      validation.newPassword = 'A nova senha deve ser diferente da atual.';
     }
     const confirmError = validatePasswordConfirmation(
       form.newPassword,
@@ -145,12 +143,12 @@ export const SettingsPage = () => {
     try {
       await changePasswordMutation.mutateAsync(form);
       setForm(emptyForm);
-      showToast("Senha alterada com sucesso!", true);
+      showToast('Senha alterada com sucesso!', true);
     } catch (error) {
       setFormError(
         getApiErrorMessage(
           error,
-          "Não foi possível trocar a senha. Confira a senha atual e tente novamente.",
+          'Não foi possível trocar a senha. Confira a senha atual e tente novamente.',
         ),
       );
     }
@@ -169,7 +167,7 @@ export const SettingsPage = () => {
         <Styled.FormInput
           id={name}
           name={name}
-          type={visible[name] ? "text" : "password"}
+          type={visible[name] ? 'text' : 'password'}
           autoComplete={autoComplete}
           value={form[name]}
           aria-invalid={Boolean(errors[name]) || undefined}
@@ -182,16 +180,22 @@ export const SettingsPage = () => {
             setVisible((current) => ({ ...current, [name]: !current[name] }))
           }
           aria-label={
-            visible[name] ? `Ocultar ${label.toLowerCase()}` : `Mostrar ${label.toLowerCase()}`
+            visible[name]
+              ? `Ocultar ${label.toLowerCase()}`
+              : `Mostrar ${label.toLowerCase()}`
           }
           aria-pressed={visible[name]}
         >
-          {visible[name] ? <FaEyeSlash aria-hidden="true" /> : <FaEye aria-hidden="true" />}
+          {visible[name] ? (
+            <FaEyeSlash aria-hidden="true" />
+          ) : (
+            <FaEye aria-hidden="true" />
+          )}
         </Styled.TogglePassword>
       </Styled.DivInput>
       <Styled.ErrorMessage
         id={`${name}-error`}
-        role={errors[name] ? "alert" : undefined}
+        role={errors[name] ? 'alert' : undefined}
       >
         {errors[name]}
       </Styled.ErrorMessage>
@@ -207,20 +211,21 @@ export const SettingsPage = () => {
         <Styled.CardTitle>Conta</Styled.CardTitle>
         <Styled.CardText>
           Dados básicos da sua conta. Para editar nome, nascimento e foto,
-          acesse o <Styled.AccountLink to="/profile">Perfil</Styled.AccountLink>.
+          acesse o <Styled.AccountLink to="/profile">Perfil</Styled.AccountLink>
+          .
         </Styled.CardText>
         <Styled.ReadOnlyGrid>
           <Styled.ReadOnlyItem>
             <dt>Nome completo</dt>
-            <dd>{account?.fullName ?? "—"}</dd>
+            <dd>{account?.fullName ?? '—'}</dd>
           </Styled.ReadOnlyItem>
           <Styled.ReadOnlyItem>
             <dt>Nome de usuário</dt>
-            <dd>{account?.username ?? "—"}</dd>
+            <dd>{account?.username ?? '—'}</dd>
           </Styled.ReadOnlyItem>
           <Styled.ReadOnlyItem>
             <dt>E-mail</dt>
-            <dd>{account?.email ?? "—"}</dd>
+            <dd>{account?.email ?? '—'}</dd>
           </Styled.ReadOnlyItem>
           {memberSince && (
             <Styled.ReadOnlyItem>
@@ -234,9 +239,9 @@ export const SettingsPage = () => {
       <Styled.Card>
         <Styled.CardTitle>Perfil público</Styled.CardTitle>
         <Styled.CardText>
-          As interações (reagiu, comentou, começou a seguir) aparecem na
-          aba Interações do seu perfil público. Desligue para esconder de
-          outras pessoas; você continua vendo as suas.
+          As interações (reagiu, comentou, começou a seguir) aparecem na aba
+          Interações do seu perfil público. Desligue para esconder de outras
+          pessoas; você continua vendo as suas.
         </Styled.CardText>
         <label>
           <input
@@ -244,7 +249,7 @@ export const SettingsPage = () => {
             checked={showInteractions}
             disabled={updateUserMutation.isPending || !account?.fullName}
             onChange={(event) => void onToggleInteractions(event)}
-          />{" "}
+          />{' '}
           Mostrar minhas interações no perfil
         </label>
       </Styled.Card>
@@ -252,8 +257,8 @@ export const SettingsPage = () => {
       <Styled.Card>
         <Styled.CardTitle>Silenciados e bloqueados</Styled.CardTitle>
         <Styled.CardText>
-          Gerencie quem você silenciou ou bloqueou. Desfazer vale na
-          hora; desbloquear não restaura quem seguia quem.
+          Gerencie quem você silenciou ou bloqueou. Desfazer vale na hora;
+          desbloquear não restaura quem seguia quem.
         </Styled.CardText>
         <BlockMuteSettings />
       </Styled.Card>
@@ -261,22 +266,26 @@ export const SettingsPage = () => {
       <Styled.Card>
         <Styled.CardTitle>Trocar senha</Styled.CardTitle>
         <Styled.CardText>
-          Use de 8 a 32 caracteres, com letras maiúsculas, minúsculas e
-          números, sem espaços.
+          Use de 8 a 32 caracteres, com letras maiúsculas, minúsculas e números,
+          sem espaços.
         </Styled.CardText>
         <Styled.Form onSubmit={handleSubmit} noValidate>
           {formError && (
             <Styled.FormError role="alert">{formError}</Styled.FormError>
           )}
-          {passwordField("currentPassword", "Senha atual", "current-password")}
-          {passwordField("newPassword", "Nova senha", "new-password")}
-          {passwordField("confirmPassword", "Confirme a nova senha", "new-password")}
+          {passwordField('currentPassword', 'Senha atual', 'current-password')}
+          {passwordField('newPassword', 'Nova senha', 'new-password')}
+          {passwordField(
+            'confirmPassword',
+            'Confirme a nova senha',
+            'new-password',
+          )}
           <Styled.PrimaryButton
             type="submit"
             disabled={saving}
             aria-busy={saving || undefined}
           >
-            {saving ? "Alterando..." : "Alterar senha"}
+            {saving ? 'Alterando...' : 'Alterar senha'}
           </Styled.PrimaryButton>
         </Styled.Form>
       </Styled.Card>

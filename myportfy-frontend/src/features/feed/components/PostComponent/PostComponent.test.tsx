@@ -1,18 +1,18 @@
-import { cleanup, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type AuthState } from "../../../auth/store";
-import { ToastProvider } from "../../../../shared/ui/toast";
+import { type AuthState } from '../../../auth/store';
+import { ToastProvider } from '../../../../shared/ui/toast';
 import {
   getPostReactions,
   reactToPost,
-} from "../../../engagement/api/interactions";
-import { renderWithProviders, seedAuth } from "../../../../test/render";
-import type { Post as PostType } from "../../types/post";
-import { Post } from ".";
+} from '../../../engagement/api/interactions';
+import { renderWithProviders, seedAuth } from '../../../../test/render';
+import type { Post as PostType } from '../../types/post';
+import { Post } from '.';
 
-vi.mock("../../../engagement/api/interactions", () => ({
+vi.mock('../../../engagement/api/interactions', () => ({
   reactToPost: vi.fn(),
   unreactToPost: vi.fn(),
   getPostReactions: vi.fn(),
@@ -23,28 +23,28 @@ vi.mock("../../../engagement/api/interactions", () => ({
   deleteComment: vi.fn(),
 }));
 
-vi.mock("../../api/posts", () => ({
+vi.mock('../../api/posts', () => ({
   deletePost: vi.fn(),
 }));
 
 const navigateMock = vi.fn();
-vi.mock("react-router-dom", async (importOriginal) => {
-  const original = await importOriginal<typeof import("react-router-dom")>();
+vi.mock('react-router-dom', async (importOriginal) => {
+  const original = await importOriginal<typeof import('react-router-dom')>();
   return { ...original, useNavigate: () => navigateMock };
 });
 
 const post: PostType = {
   id: 7,
-  title: "Meu projeto",
-  content: "Conteúdo do post",
-  author: { id: 2, username: "joao", fullName: "João" } as PostType["author"],
+  title: 'Meu projeto',
+  content: 'Conteúdo do post',
+  author: { id: 2, username: 'joao', fullName: 'João' } as PostType['author'],
   categories: [],
   reactionCount: 0,
   reactedByMe: false,
   commentCount: 0,
 };
 
-function auth(user: AuthState["user"]): AuthState {
+function auth(user: AuthState['user']): AuthState {
   return {
     user,
     authenticated: user !== null,
@@ -57,33 +57,38 @@ function auth(user: AuthState["user"]): AuthState {
 }
 
 function renderPost(
-  user: AuthState["user"],
+  user: AuthState['user'],
   overrides: Partial<PostType> = {},
-  variant?: "card" | "detail",
+  variant?: 'card' | 'detail',
 ) {
   return renderWithProviders(
-    <>{seedAuth(auth(user))}
+    <>
+      {seedAuth(auth(user))}
       <ToastProvider>
-        <Post props={{ ...post, ...overrides }} toggleUpdated={vi.fn()} variant={variant} />
+        <Post
+          props={{ ...post, ...overrides }}
+          toggleUpdated={vi.fn()}
+          variant={variant}
+        />
       </ToastProvider>
     </>,
   );
 }
 
-describe("Post reactions", () => {
+describe('Post reactions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(reactToPost).mockResolvedValue({
       postId: 7,
       reactionCount: 1,
       reactedByMe: true,
-      type: "LIKE",
+      type: 'LIKE',
     });
     vi.mocked(getPostReactions).mockResolvedValue({
       items: [
         {
-          user: { id: 3, username: "maria", fullName: "Maria" } as never,
-          type: "LIGHTNING",
+          user: { id: 3, username: 'maria', fullName: 'Maria' } as never,
+          type: 'LIGHTNING',
           createdAt: new Date().toISOString(),
         },
       ],
@@ -91,27 +96,27 @@ describe("Post reactions", () => {
     });
   });
 
-  it("esconde contador zero e visitante vai para o login", async () => {
+  it('esconde contador zero e visitante vai para o login', async () => {
     renderPost(null);
     expect(screen.queryByLabelText(/Ver quem reagiu/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByLabelText(/Reagir à publicação/));
-    expect(navigateMock).toHaveBeenCalledWith("/signin");
+    expect(navigateMock).toHaveBeenCalledWith('/signin');
     expect(reactToPost).not.toHaveBeenCalled();
   });
 
-  it("hover abre as reações, sem setinha, e mostra quem reagiu", async () => {
-    renderPost({ id: 1, username: "eu" } as AuthState["user"], {
+  it('hover abre as reações, sem setinha, e mostra quem reagiu', async () => {
+    renderPost({ id: 1, username: 'eu' } as AuthState['user'], {
       reactionCount: 1,
     });
     expect(
-      screen.queryByLabelText("Escolher tipo de reação"),
+      screen.queryByLabelText('Escolher tipo de reação'),
     ).not.toBeInTheDocument();
     await userEvent.hover(screen.getByLabelText(/Reagir à publicação/));
     await userEvent.click(
-      await screen.findByRole("menuitem", { name: /Impulsionar/ }),
+      await screen.findByRole('menuitem', { name: /Impulsionar/ }),
     );
     await waitFor(() =>
-      expect(reactToPost).toHaveBeenCalledWith(7, "LIGHTNING"),
+      expect(reactToPost).toHaveBeenCalledWith(7, 'LIGHTNING'),
     );
 
     await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
@@ -119,60 +124,59 @@ describe("Post reactions", () => {
   });
 });
 
-describe("Post (reação padrão)", () => {
-  it("mostra ícones dos tipos de reação presentes ao lado do contador", () => {
+describe('Post (reação padrão)', () => {
+  it('mostra ícones dos tipos de reação presentes ao lado do contador', () => {
     renderPost(null, {
       reactionCount: 3,
-      reactionTypes: ["LIKE", "IDEA", "LIGHTNING"],
+      reactionTypes: ['LIKE', 'IDEA', 'LIGHTNING'],
     });
     expect(
-      screen.getByRole("img", { name: "Reações: Curtir, Impulsionar, Ideia" }),
+      screen.getByRole('img', { name: 'Reações: Curtir, Impulsionar, Ideia' }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText(/Ver quem reagiu, 3 reações/)).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(/Ver quem reagiu, 3 reações/),
+    ).toBeInTheDocument();
   });
 
-  it("clique direto curte com coração (LIKE)", async () => {
-    renderPost({ id: 1, username: "eu" } as AuthState["user"]);
+  it('clique direto curte com coração (LIKE)', async () => {
+    renderPost({ id: 1, username: 'eu' } as AuthState['user']);
     await userEvent.click(screen.getByLabelText(/Reagir à publicação/));
-    await waitFor(() =>
-      expect(reactToPost).toHaveBeenCalledWith(7, "LIKE"),
-    );
+    await waitFor(() => expect(reactToPost).toHaveBeenCalledWith(7, 'LIKE'));
   });
 });
 
-describe("Post (abrir detalhe)", () => {
-  it("clicar no título navega para /post/:id com fundo", async () => {
+describe('Post (abrir detalhe)', () => {
+  it('clicar no título navega para /post/:id com fundo', async () => {
     const user = userEvent.setup();
     navigateMock.mockClear();
     renderPost(null);
-    await user.click(screen.getByRole("button", { name: "Meu projeto" }));
+    await user.click(screen.getByRole('button', { name: 'Meu projeto' }));
     expect(navigateMock).toHaveBeenCalledWith(
-      "/post/7",
+      '/post/7',
       expect.objectContaining({ state: expect.anything() }),
     );
   });
 });
 
-
-describe("Post sem foto (#137)", () => {
-  it("card e detalhe mostram só texto, sem capa nem imagem da publicação", () => {
+describe('Post sem foto (#137)', () => {
+  it('card e detalhe mostram só texto, sem capa nem imagem da publicação', () => {
     const { container } = renderPost(null, {
-      categories: [{ id: 1, name: "Geral" }] as PostType["categories"],
+      categories: [{ id: 1, name: 'Geral' }] as PostType['categories'],
     });
     // Categoria oculta na exibição (#300): sem badge.
-    expect(screen.queryByText("Geral")).not.toBeInTheDocument();
-    expect(screen.getByText("Conteúdo do post")).toBeInTheDocument();
+    expect(screen.queryByText('Geral')).not.toBeInTheDocument();
+    expect(screen.getByText('Conteúdo do post')).toBeInTheDocument();
     // Só o avatar do autor é imagem; nenhuma capa/fallback é renderizada.
-    expect(container.querySelectorAll("img")).toHaveLength(1);
-    expect(screen.queryByText("M")).not.toBeInTheDocument();
+    expect(container.querySelectorAll('img')).toHaveLength(1);
+    expect(screen.queryByText('M')).not.toBeInTheDocument();
     cleanup();
-    const detail = renderPost(null, {}, "detail");
-    expect(detail.container.querySelectorAll("img")).toHaveLength(1);
+    const detail = renderPost(null, {}, 'detail');
+    expect(detail.container.querySelectorAll('img')).toHaveLength(1);
   });
 
-  it("com foto mantém a capa", () => {
+  it('com foto mantém a capa', () => {
     const { container } = renderPost(null, {
-      imageURL: "https://exemplo.com/foto.png",
+      imageURL: 'https://exemplo.com/foto.png',
     });
     expect(
       container.querySelector('img[src="https://exemplo.com/foto.png"]'),

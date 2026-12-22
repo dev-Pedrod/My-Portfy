@@ -1,6 +1,6 @@
-import { test, expect } from "@playwright/test";
-import { PNG } from "pngjs";
-import { applySession, createConfirmedUser } from "./helpers";
+import { test, expect } from '@playwright/test';
+import { PNG } from 'pngjs';
+import { applySession, createConfirmedUser } from './helpers';
 
 /**
  * PNG válido gerado na hora (64x64, cor sólida). O clássico 1x1 em
@@ -25,32 +25,32 @@ function solidPng(red: number, green: number, blue: number): Buffer {
  * de integração; aqui a UI precisa concluir sem erro nas duas trocas
  * e na remoção.
  */
-test.describe("foto de perfil", () => {
-  test("trocar duas vezes e remover @smoke", async ({ page }) => {
-    const user = await createConfirmedUser("foto");
+test.describe('foto de perfil', () => {
+  test('trocar duas vezes e remover @smoke', async ({ page }) => {
+    const user = await createConfirmedUser('foto');
     await applySession(page, user);
-    await page.goto("/profile");
+    await page.goto('/profile');
     await expect(
-      page.getByRole("button", { name: /trocar foto de perfil/i }),
+      page.getByRole('button', { name: /trocar foto de perfil/i }),
     ).toBeVisible();
 
     const uploads = [
-      { name: "foto-um.png", buffer: solidPng(92, 235, 174) },
-      { name: "foto-dois.png", buffer: solidPng(16, 21, 34) },
+      { name: 'foto-um.png', buffer: solidPng(92, 235, 174) },
+      { name: 'foto-dois.png', buffer: solidPng(16, 21, 34) },
     ];
     for (const upload of uploads) {
       await page
         .getByLabel(/escolher nova foto de perfil/i)
-        .setInputFiles({ ...upload, mimeType: "image/png" });
+        .setInputFiles({ ...upload, mimeType: 'image/png' });
       await expect(
         page.getByAltText(/pré-visualização da nova foto/i),
       ).toBeVisible();
       const uploaded = page.waitForResponse(
         (response) =>
-          response.url().includes("/users/picture") &&
-          response.request().method() === "POST",
+          response.url().includes('/users/picture') &&
+          response.request().method() === 'POST',
       );
-      await page.getByRole("button", { name: /usar esta foto/i }).click();
+      await page.getByRole('button', { name: /usar esta foto/i }).click();
       expect((await uploaded).status()).toBe(201);
       // O toast da primeira troca pode ainda estar na tela na segunda.
       await expect(
@@ -59,17 +59,17 @@ test.describe("foto de perfil", () => {
     }
 
     await page.reload();
-    await expect(page.getByAltText("Foto de perfil")).toBeVisible();
+    await expect(page.getByAltText('Foto de perfil')).toBeVisible();
 
     const removed = page.waitForResponse(
       (response) =>
-        response.url().includes("/users/delete-profile-picture") &&
-        response.request().method() === "DELETE",
+        response.url().includes('/users/delete-profile-picture') &&
+        response.request().method() === 'DELETE',
     );
-    await page.getByRole("button", { name: /remover foto/i }).click();
+    await page.getByRole('button', { name: /remover foto/i }).click();
     expect((await removed).status()).toBe(204);
     await expect(
-      page.getByRole("button", { name: /remover foto/i }),
+      page.getByRole('button', { name: /remover foto/i }),
     ).toHaveCount(0);
   });
 });

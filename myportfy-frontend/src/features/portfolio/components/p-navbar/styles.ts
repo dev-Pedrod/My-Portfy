@@ -1,12 +1,16 @@
-import {Link as LinkS} from 'react-scroll';
-import styled, {css} from 'styled-components';
+import { Link as LinkS } from 'react-scroll';
+import styled, { css } from 'styled-components';
 
 // icons
-import {BsGear} from "react-icons/bs";
-import {FaBars} from "react-icons/fa";
+import { BsGear } from 'react-icons/bs';
+import { FaBars } from 'react-icons/fa';
 
-export const Nav = styled.nav<{$background: string, $border: boolean, $shadow: boolean}>`
-  ${({$background, $border, $shadow}) => css`
+export const Nav = styled.nav<{
+  $background: string;
+  $border: boolean;
+  $shadow: boolean;
+}>`
+  ${({ $background, $border, $shadow }) => css`
     background: ${$background};
     height: 6rem;
     display: flex;
@@ -25,8 +29,8 @@ export const Nav = styled.nav<{$background: string, $border: boolean, $shadow: b
   `}
 `;
 
-export const NavbarContainer = styled.div<{$justifyContent: string}>`
-  ${({$justifyContent}) => css`
+export const NavbarContainer = styled.div<{ $justifyContent: string }>`
+  ${({ $justifyContent }) => css`
     display: flex;
     justify-content: ${$justifyContent};
     height: 6rem;
@@ -42,14 +46,27 @@ export const NavbarContainer = styled.div<{$justifyContent: string}>`
   `}
 `;
 
-export const Logo = styled.p<{$textColor: string, $logoSize: string, $fontFamily: string, $logoBold:boolean, $logoItalic: boolean}>`
-  ${({theme, $textColor, $logoSize, $fontFamily, $logoBold, $logoItalic}) => css`
+export const Logo = styled.p<{
+  $textColor: string;
+  $logoSize: string;
+  $fontFamily: string;
+  $logoBold: boolean;
+  $logoItalic: boolean;
+}>`
+  ${({
+    theme,
+    $textColor,
+    $logoSize,
+    $fontFamily,
+    $logoBold,
+    $logoItalic,
+  }) => css`
     font-family: ${$fontFamily ? $fontFamily : theme.font.family.default};
     color: ${$textColor};
     font-size: ${$logoSize};
     font-weight: ${$logoBold && '700'};
     font-style: ${$logoItalic && 'italic'};
-    letter-spacing: .2rem;
+    letter-spacing: 0.2rem;
     padding: 0 3rem;
     align-items: center;
     justify-content: center;
@@ -61,14 +78,14 @@ export const Logo = styled.p<{$textColor: string, $logoSize: string, $fontFamily
   `}
 `;
 
-export const LogoDiv = styled.div<{$height: string}>`
-  ${({theme, $height}) => css`
+export const LogoDiv = styled.div<{ $height: string }>`
+  ${({ theme, $height }) => css`
     display: flex;
     align-items: center;
     justify-content: center;
     width: 20rem;
     height: ${$height};
-    padding: .3rem 0;
+    padding: 0.3rem 0;
 
     @media ${theme.media.lteMedium} {
       margin-right: 1rem;
@@ -79,7 +96,7 @@ export const LogoDiv = styled.div<{$height: string}>`
 `;
 
 export const LogoImage = styled.img`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     display: flex;
     align-items: center;
     justify-content: center;
@@ -97,7 +114,7 @@ export const LogoImage = styled.img`
 `;
 
 export const EditIcon = styled(BsGear)`
-  ${({theme, size}) => css`
+  ${({ theme, size }) => css`
     display: flex;
     z-index: 99;
     background: ${theme.colors.ligthGray};
@@ -113,7 +130,7 @@ export const EditIcon = styled(BsGear)`
 `;
 
 export const FaBarsI = styled(FaBars)`
-  ${({theme, color}) => css`
+  ${({ theme, color }) => css`
     display: none;
 
     @media ${theme.media.lteMedium} {
@@ -129,7 +146,7 @@ export const FaBarsI = styled(FaBars)`
 `;
 
 export const MobileIcon = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     display: none;
 
     @media ${theme.media.lteMedium} {
@@ -144,7 +161,7 @@ export const MobileIcon = styled.div`
 `;
 
 export const NavMenu = styled.ul`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     display: flex;
     align-items: center;
     list-style: none;
@@ -159,10 +176,25 @@ export const NavMenu = styled.ul`
 
 export const NavItem = styled.li`
   height: 6rem;
-`
+`;
 
-export const NavLinks = styled(LinkS)<{$textColor: string, $linkBorderColor: string, $fontFamily: string, $linkBold: boolean, $linkItalic: boolean, $linkSize: string}>`
-  ${({theme, $textColor, $linkBorderColor, $fontFamily, $linkBold, $linkItalic, $linkSize}) => css`
+export const NavLinks = styled(LinkS)<{
+  $textColor: string;
+  $linkBorderColor: string;
+  $fontFamily: string;
+  $linkBold: boolean;
+  $linkItalic: boolean;
+  $linkSize: string;
+}>`
+  ${({
+    theme,
+    $textColor,
+    $linkBorderColor,
+    $fontFamily,
+    $linkBold,
+    $linkItalic,
+    $linkSize,
+  }) => css`
     font-size: ${$linkSize};
     font-family: ${$fontFamily ? $fontFamily : theme.font.family.secondary};
     color: ${$textColor};
@@ -177,13 +209,14 @@ export const NavLinks = styled(LinkS)<{$textColor: string, $linkBorderColor: str
     cursor: pointer;
 
     &:hover {
-      border-bottom: .3rem solid ${$linkBorderColor ? $linkBorderColor : 'transparent'};
+      border-bottom: 0.3rem solid
+        ${$linkBorderColor ? $linkBorderColor : 'transparent'};
       transition: all 0.1s ease-in-out;
     }
 
     &:focus-visible {
-      outline: .3rem solid ${theme.colors.focusRing};
-      outline-offset: -.3rem;
+      outline: 0.3rem solid ${theme.colors.focusRing};
+      outline-offset: -0.3rem;
     }
   `}
 `;
@@ -195,4 +228,3 @@ export const Link = styled(LinkS)`
   cursor: pointer;
   text-decoration: none;
 `;
-

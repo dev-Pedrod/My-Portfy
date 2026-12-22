@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 
-import logo from "../../../../assets/images/logo.svg";
-import * as Styled from "./styles";
+import logo from '../../../../assets/images/logo.svg';
+import * as Styled from './styles';
 
 type AuthLayoutProps = {
   illustration: string;
@@ -48,15 +48,23 @@ export const AuthLayout = ({
 );
 
 type AuthTabsProps = {
-  active: "signin" | "signup";
+  active: 'signin' | 'signup';
 };
 
 export const AuthTabs = ({ active }: AuthTabsProps) => (
   <Styled.Tabs aria-label="Entrar ou cadastrar">
-    <Styled.Tab to="/signin" $active={active === "signin"} aria-current={active === "signin" ? "page" : undefined}>
+    <Styled.Tab
+      to="/signin"
+      $active={active === 'signin'}
+      aria-current={active === 'signin' ? 'page' : undefined}
+    >
       Entrar
     </Styled.Tab>
-    <Styled.Tab to="/signup" $active={active === "signup"} aria-current={active === "signup" ? "page" : undefined}>
+    <Styled.Tab
+      to="/signup"
+      $active={active === 'signup'}
+      aria-current={active === 'signup' ? 'page' : undefined}
+    >
       Cadastrar
     </Styled.Tab>
   </Styled.Tabs>

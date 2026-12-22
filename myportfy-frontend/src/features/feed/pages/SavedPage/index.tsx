@@ -1,14 +1,14 @@
-import { useEffect, useRef } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useEffect, useRef } from 'react';
+import { useInfiniteQuery } from '@tanstack/react-query';
 
-import { getFavorites } from "../../api/favorites";
-import { Post as PostComponent } from "../../components/PostComponent";
-import * as Styled from "./styles";
+import { getFavorites } from '../../api/favorites';
+import { Post as PostComponent } from '../../components/PostComponent';
+import * as Styled from './styles';
 
 /** Salvos: posts favoritados, privados, paginados por scroll. */
 export const SavedPage = () => {
   const query = useInfiniteQuery({
-    queryKey: ["favorites"],
+    queryKey: ['favorites'],
     queryFn: ({ pageParam }) => getFavorites(pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
@@ -18,7 +18,7 @@ export const SavedPage = () => {
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
 
   useEffect(() => {
-    document.title = "Salvos | MyPortfy";
+    document.title = 'Salvos | MyPortfy';
   }, []);
 
   useEffect(() => {
@@ -26,11 +26,14 @@ export const SavedPage = () => {
     if (!sentinel || !hasNextPage) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting) && !isFetchingNextPage) {
+        if (
+          entries.some((entry) => entry.isIntersecting) &&
+          !isFetchingNextPage
+        ) {
           void fetchNextPage();
         }
       },
-      { rootMargin: "320px" },
+      { rootMargin: '320px' },
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
@@ -68,7 +71,9 @@ export const SavedPage = () => {
               disabled={query.isFetchingNextPage}
               onClick={() => void query.fetchNextPage()}
             >
-              {query.isFetchingNextPage ? "Carregando..." : "Carregar mais salvos"}
+              {query.isFetchingNextPage
+                ? 'Carregando...'
+                : 'Carregar mais salvos'}
             </Styled.LoadMore>
           )}
         </Styled.List>

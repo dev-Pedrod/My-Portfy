@@ -1,4 +1,4 @@
-import styled, { css } from "styled-components";
+import styled, { css } from 'styled-components';
 
 export const Wrapper = styled.div`
   position: relative;
@@ -17,7 +17,9 @@ export const BellButton = styled.button`
     color: ${theme.colors.navy};
     font-size: 2rem;
     cursor: pointer;
-    &:hover { background: ${theme.colors.mintSoft}; }
+    &:hover {
+      background: ${theme.colors.mintSoft};
+    }
   `}
 `;
 export const Badge = styled.span`
@@ -92,7 +94,9 @@ export const Ghost = styled.button`
     font-size: 1.3rem;
     font-weight: ${theme.font.weight.bold};
     cursor: pointer;
-    &:hover { background: ${theme.colors.mintSoft}; }
+    &:hover {
+      background: ${theme.colors.mintSoft};
+    }
   `}
 `;
 export const Item = styled.div<{ $read: boolean }>`
@@ -103,11 +107,19 @@ export const Item = styled.div<{ $read: boolean }>`
     padding: 1rem;
     border: none;
     border-radius: 1.2rem;
-    background: ${$read ? "transparent" : theme.colors.mintSoft};
+    background: ${$read ? 'transparent' : theme.colors.mintSoft};
     text-align: left;
     cursor: pointer;
-    &:hover { background: ${theme.colors.mintSoft}; }
-    img { width: 4rem; height: 4rem; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    &:hover {
+      background: ${theme.colors.mintSoft};
+    }
+    img {
+      width: 4rem;
+      height: 4rem;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
   `}
 `;
 export const ItemText = styled.span`
@@ -115,7 +127,11 @@ export const ItemText = styled.span`
     font-size: 1.4rem;
     line-height: 1.45;
     color: ${theme.colors.navy};
-    small { display: block; color: ${theme.colors.textMuted}; margin-top: 0.2rem; }
+    small {
+      display: block;
+      color: ${theme.colors.textMuted};
+      margin-top: 0.2rem;
+    }
   `}
 `;
 export const Message = styled.p`
@@ -137,6 +153,9 @@ export const ItemAction = styled.button`
     text-align: left;
     cursor: pointer;
     border-radius: 0.4rem;
-    &:focus-visible { outline: 0.2rem solid ${theme.colors.mintDark}; outline-offset: 0.2rem; }
+    &:focus-visible {
+      outline: 0.2rem solid ${theme.colors.mintDark};
+      outline-offset: 0.2rem;
+    }
   `}
 `;

@@ -1,4 +1,4 @@
-import { createGlobalStyle, css } from "styled-components";
+import { createGlobalStyle, css } from 'styled-components';
 
 export const GlobalStyles = createGlobalStyle`
   ${({ theme }) => css`
@@ -75,7 +75,6 @@ export const GlobalStyles = createGlobalStyle`
       background: ${theme.colors.mintStrong};
     }
 
-
     /* Toasts (Sonner) na identidade menta/navy, canto inferior. */
     [data-sonner-toaster] {
       --width: min(38rem, calc(100vw - 3.2rem));
@@ -97,7 +96,7 @@ export const GlobalStyles = createGlobalStyle`
       line-height: 1.45;
     }
 
-    [data-sonner-toast][data-type="error"] {
+    [data-sonner-toast][data-type='error'] {
       border-left-color: ${theme.colors.crimson};
     }
 
@@ -105,7 +104,7 @@ export const GlobalStyles = createGlobalStyle`
       color: ${theme.colors.mintDark};
     }
 
-    [data-sonner-toast][data-type="error"] [data-icon] {
+    [data-sonner-toast][data-type='error'] [data-icon] {
       color: ${theme.colors.crimson};
     }
 

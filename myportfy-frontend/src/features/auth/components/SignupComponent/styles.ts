@@ -1,9 +1,9 @@
-import { iconButtonStyles } from "../../../../shared/ui/styles/button-styles";
-import styled, { css } from "styled-components";
-import { Link as LinkR } from "react-router-dom";
-import { IoPersonCircle, IoMailOutline } from "react-icons/io5";
-import { IoMdKey, IoMdPerson, IoMdCalendar } from "react-icons/io";
-import { GiPerson } from "react-icons/gi";
+import { iconButtonStyles } from '../../../../shared/ui/styles/button-styles';
+import styled, { css } from 'styled-components';
+import { Link as LinkR } from 'react-router-dom';
+import { IoPersonCircle, IoMailOutline } from 'react-icons/io5';
+import { IoMdKey, IoMdPerson, IoMdCalendar } from 'react-icons/io';
+import { GiPerson } from 'react-icons/gi';
 
 import {
   divInputStyles,
@@ -12,7 +12,7 @@ import {
   formIconStyles,
   formInputStyles,
   formLabelStyles,
-} from "../../../../shared/ui/styles/form-styles";
+} from '../../../../shared/ui/styles/form-styles';
 
 export const SignupContainer = styled.div``;
 
@@ -133,6 +133,6 @@ export const PWDRequisiteDiv = styled.div`
 `;
 
 export const TogglePassword = styled.button`
-  ${iconButtonStyles("small")}
+  ${iconButtonStyles('small')}
   font-size: 1.9rem;
 `;

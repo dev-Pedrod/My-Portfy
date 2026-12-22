@@ -1,27 +1,27 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from '@playwright/test';
 import {
   confirmationLinkFromMailpit,
   createConfirmedUser,
   loginViaUi,
   logoutViaUi,
   newUser,
-} from "./helpers";
+} from './helpers';
 
 // Jornadas de autenticação partem deslogadas, sem o estado salvo.
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test.describe("autenticação", () => {
-  test("cadastro pela tela, confirmação pelo e-mail do stub e publicação liberada @smoke", async ({
+test.describe('autenticação', () => {
+  test('cadastro pela tela, confirmação pelo e-mail do stub e publicação liberada @smoke', async ({
     page,
   }) => {
-    const user = newUser("cadastro");
-    await page.goto("/signup");
+    const user = newUser('cadastro');
+    await page.goto('/signup');
     await page.getByLabel(/e-mail/i).fill(user.email);
     await page.getByLabel(/^nome\*$/i).fill(user.fullName);
     await page.getByLabel(/nome de usuário/i).fill(user.username);
     await page.getByLabel(/^senha\*$/i).fill(user.password);
     await page.getByLabel(/confirme a senha/i).fill(user.password);
-    await page.getByRole("button", { name: /^cadastrar$/i }).click();
+    await page.getByRole('button', { name: /^cadastrar$/i }).click();
 
     // Cadastro loga direto e cai no feed.
     await expect(page).toHaveURL(/\/feed/);
@@ -31,41 +31,48 @@ test.describe("autenticação", () => {
     const link = await confirmationLinkFromMailpit(user.email);
     const confirmPage = await page.context().newPage();
     await confirmPage.goto(link);
-    await expect(confirmPage.getByText("Confirmed!")).toBeVisible();
+    await expect(confirmPage.getByText('Confirmed!')).toBeVisible();
     await confirmPage.close();
 
     // E-mail confirmado libera publicar (sem confirmar seria 403).
-    await page.goto("/feed");
-    await page.getByRole("button", { name: /criar publicação/i }).first().click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByLabel(/título \(opcional\)/i).fill(`Post de ${user.username}`);
+    await page.goto('/feed');
+    await page
+      .getByRole('button', { name: /criar publicação/i })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog');
     await dialog
-      .getByRole("textbox", { name: /conteúdo da publicação/i })
-      .fill("Primeira publicação após confirmar o e-mail.");
-    await dialog.getByRole("button", { name: /^publicar$/i }).click();
+      .getByLabel(/título \(opcional\)/i)
+      .fill(`Post de ${user.username}`);
+    await dialog
+      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .fill('Primeira publicação após confirmar o e-mail.');
+    await dialog.getByRole('button', { name: /^publicar$/i }).click();
     await expect(page.getByText(`Post de ${user.username}`)).toBeVisible();
   });
 
-  test("login, logout e volta para a tela de entrada", async ({ page }) => {
-    const user = await createConfirmedUser("login");
+  test('login, logout e volta para a tela de entrada', async ({ page }) => {
+    const user = await createConfirmedUser('login');
     await loginViaUi(page, user);
     await page.evaluate(() =>
-      localStorage.setItem("my-portfy:_portfolio-draft", "{\"draft\":1}"),
+      localStorage.setItem('my-portfy:_portfolio-draft', '{"draft":1}'),
     );
     await logoutViaUi(page, user.username);
     // Logout não deixa dado da conta no navegador compartilhado.
     const stored = await page.evaluate(() => ({
-      current: localStorage.getItem("my-portfy:_current"),
-      draft: localStorage.getItem("my-portfy:_portfolio-draft"),
+      current: localStorage.getItem('my-portfy:_current'),
+      draft: localStorage.getItem('my-portfy:_portfolio-draft'),
     }));
     expect(stored).toEqual({ current: null, draft: null });
     // Área privada sem sessão volta para o login.
-    await page.goto("/profile");
+    await page.goto('/profile');
     await expect(page).toHaveURL(/\/signin/);
   });
 
-  test("sessão renova pelo refresh quando o access expira", async ({ page }) => {
-    const user = await createConfirmedUser("refresh");
+  test('sessão renova pelo refresh quando o access expira', async ({
+    page,
+  }) => {
+    const user = await createConfirmedUser('refresh');
     await loginViaUi(page, user);
 
     // Simula o access token expirado: só o cookie de refresh fica.
@@ -73,21 +80,21 @@ test.describe("autenticação", () => {
     await page.context().clearCookies();
     await page
       .context()
-      .addCookies(cookies.filter((cookie) => cookie.name !== "myportfy_token"));
+      .addCookies(cookies.filter((cookie) => cookie.name !== 'myportfy_token'));
 
-    await page.goto("/profile");
+    await page.goto('/profile');
     // Continua logado: o front renova de forma transparente.
     await expect(page).toHaveURL(/\/profile/);
     await expect(page.getByText(user.fullName).first()).toBeVisible();
   });
 
-  test("credencial errada não entra e não vaza o campo", async ({ page }) => {
-    const user = await createConfirmedUser("errada");
-    await page.goto("/signin");
+  test('credencial errada não entra e não vaza o campo', async ({ page }) => {
+    const user = await createConfirmedUser('errada');
+    await page.goto('/signin');
     await page.getByLabel(/nome de usuário ou e-mail/i).fill(user.username);
-    await page.getByLabel(/^senha$/i).fill("SenhaErrada123");
-    await page.getByRole("button", { name: /^entrar$/i }).click();
+    await page.getByLabel(/^senha$/i).fill('SenhaErrada123');
+    await page.getByRole('button', { name: /^entrar$/i }).click();
     await expect(page).toHaveURL(/\/signin/);
-    await expect(page.getByRole("button", { name: /^entrar$/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^entrar$/i })).toBeVisible();
   });
 });

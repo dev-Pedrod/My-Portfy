@@ -1,11 +1,11 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
-import { queryKeys } from "../../../shared/api/query-keys";
+import { queryKeys } from '../../../shared/api/query-keys';
 import {
   getProfileActivity,
   getProfilePosts,
   getUserProfile,
-} from "../api/profile";
+} from '../api/profile';
 
 export function usePublicProfile(username: string) {
   return useQuery({
@@ -19,7 +19,7 @@ export function usePublicProfile(username: string) {
 /** Lista completa de posts (Ver todos), paginada por scroll. */
 export function useProfilePosts(username: string, enabled: boolean) {
   return useInfiniteQuery({
-    queryKey: ["public-profile-posts", username.toLowerCase()],
+    queryKey: ['public-profile-posts', username.toLowerCase()],
     queryFn: ({ pageParam }) => getProfilePosts(username, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
@@ -31,7 +31,7 @@ export function useProfilePosts(username: string, enabled: boolean) {
 /** Interações públicas, paginadas por scroll. */
 export function useProfileActivity(username: string, enabled: boolean) {
   return useInfiniteQuery({
-    queryKey: ["public-profile-activity", username.toLowerCase()],
+    queryKey: ['public-profile-activity', username.toLowerCase()],
     queryFn: ({ pageParam }) => getProfileActivity(username, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,

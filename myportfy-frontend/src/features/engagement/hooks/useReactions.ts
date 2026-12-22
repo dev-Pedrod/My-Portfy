@@ -3,18 +3,18 @@ import {
   useQuery,
   useQueryClient,
   type InfiniteData,
-} from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+} from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 
-import { queryKeys } from "../../../shared/api/query-keys";
-import type { FeedPage } from "../../../shared/types/feed-page";
-import type { Post } from "../../feed/types/post";
+import { queryKeys } from '../../../shared/api/query-keys';
+import type { FeedPage } from '../../../shared/types/feed-page';
+import type { Post } from '../../feed/types/post';
 import {
   getPostReactions,
   reactToPost,
   unreactToPost,
-} from "../api/interactions";
-import { nextReactionTypes, type ReactionType } from "../types";
+} from '../api/interactions';
+import { nextReactionTypes, type ReactionType } from '../types';
 
 /**
  * Atualiza o post em todas as páginas do feed em cache. O feed é
@@ -31,7 +31,7 @@ function patchFeedPost(
   patch: Partial<Post>,
 ) {
   queryClient.setQueriesData<InfiniteData<FeedPage<Post>>>(
-    { queryKey: ["feed"] },
+    { queryKey: ['feed'] },
     (data) =>
       data && Array.isArray(data.pages)
         ? {
@@ -56,7 +56,7 @@ export function useToggleReaction(post: Post) {
   const queryClient = useQueryClient();
   const [isLiked, setLike] = useState(Boolean(post.reactedByMe));
   const [myReaction, setMyReaction] = useState<ReactionType | null>(
-    post.myReactionType ?? (post.reactedByMe ? "LIKE" : null),
+    post.myReactionType ?? (post.reactedByMe ? 'LIKE' : null),
   );
   const [reactionCount, setReactionCount] = useState(post.reactionCount ?? 0);
   const [reactionTypes, setReactionTypes] = useState<ReactionType[]>(
@@ -65,26 +65,34 @@ export function useToggleReaction(post: Post) {
 
   useEffect(() => {
     setLike(Boolean(post.reactedByMe));
-    setMyReaction(
-      post.myReactionType ?? (post.reactedByMe ? "LIKE" : null),
-    );
+    setMyReaction(post.myReactionType ?? (post.reactedByMe ? 'LIKE' : null));
     setReactionCount(post.reactionCount ?? 0);
     setReactionTypes(post.reactionTypes ?? []);
     // reactionTypes é array novo a cada render do pai; comparar conteúdo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [post.reactedByMe, post.myReactionType, post.reactionCount, (post.reactionTypes ?? []).join(",")]);
+  }, [
+    post.reactedByMe,
+    post.myReactionType,
+    post.reactionCount,
+    (post.reactionTypes ?? []).join(','),
+  ]);
 
   const mutation = useMutation({
     // A intenção (remover ou reagir) é capturada no clique: o
     // estado otimista muda myReaction antes da mutation executar.
     mutationFn: async (input: { type: ReactionType; removing: boolean }) => {
-      if (post.id === undefined) throw new Error("Post sem id.");
+      if (post.id === undefined) throw new Error('Post sem id.');
       return input.removing
         ? unreactToPost(post.id)
         : reactToPost(post.id, input.type);
     },
     onMutate: async ({ type }) => {
-      const previous = { liked: isLiked, count: reactionCount, mine: myReaction, types: reactionTypes };
+      const previous = {
+        liked: isLiked,
+        count: reactionCount,
+        mine: myReaction,
+        types: reactionTypes,
+      };
       const removing = previous.mine === type;
       const next = {
         reactedByMe: !removing,
@@ -107,13 +115,16 @@ export function useToggleReaction(post: Post) {
         [readonly unknown[], InfiniteData<FeedPage<Post>> | undefined]
       > = [];
       if (post.id !== undefined) {
-        await queryClient.cancelQueries({ queryKey: ["feed"] });
-        previousFeed = queryClient.getQueriesData<
-          InfiniteData<FeedPage<Post>>
-        >({
-          queryKey: ["feed"],
+        await queryClient.cancelQueries({ queryKey: ['feed'] });
+        previousFeed = queryClient.getQueriesData<InfiniteData<FeedPage<Post>>>(
+          {
+            queryKey: ['feed'],
+          },
+        );
+        patchFeedPost(queryClient, post.id, {
+          ...next,
+          reactionTypes: nextTypes,
         });
-        patchFeedPost(queryClient, post.id, { ...next, reactionTypes: nextTypes });
       }
       return { previous, previousFeed };
     },
@@ -162,7 +173,7 @@ export function useToggleReaction(post: Post) {
     reactionCount,
     reactionTypes,
     isPending: mutation.isPending,
-    toggle: (type: ReactionType = "LIKE") =>
+    toggle: (type: ReactionType = 'LIKE') =>
       mutation.mutateAsync({ type, removing: myReaction === type }),
   };
 }

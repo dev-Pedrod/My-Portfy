@@ -1,12 +1,15 @@
-import type { MouseEvent, ReactNode } from "react";
-import { Link } from "react-router-dom";
-import styled from "styled-components";
+import type { MouseEvent, ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import styled from 'styled-components';
 
 const StyledLink = styled(Link)`
   color: inherit;
   text-decoration: none;
   border-radius: 0.4rem;
-  &:hover { text-decoration: underline; text-underline-offset: 0.2rem; }
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2rem;
+  }
   &:focus-visible {
     outline: 0.2rem solid ${({ theme }) => theme.colors.mintDark};
     outline-offset: 0.2rem;
@@ -27,7 +30,13 @@ type Props = {
  * stopPropagation evita abrir o card/modal pai ao clicar na pessoa.
  * Sem username, renderiza só o conteúdo (nada de link quebrado).
  */
-export const ProfileLink = ({ username, children, ariaLabel, className, onNavigate }: Props) => {
+export const ProfileLink = ({
+  username,
+  children,
+  ariaLabel,
+  className,
+  onNavigate,
+}: Props) => {
   if (!username) return <span className={className}>{children}</span>;
   const handleClick = (event: MouseEvent) => {
     event.stopPropagation();

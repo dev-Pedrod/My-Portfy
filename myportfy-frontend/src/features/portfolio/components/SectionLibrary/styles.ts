@@ -1,4 +1,4 @@
-import styled, { css } from "styled-components";
+import styled, { css } from 'styled-components';
 
 export const Library = styled.div`
   ${({ theme }) => css`
@@ -63,7 +63,7 @@ export const Categories = styled.div`
       font-weight: ${theme.font.weight.semibold};
       cursor: pointer;
 
-      &[aria-pressed="true"] {
+      &[aria-pressed='true'] {
         background: ${theme.colors.mint};
         border-color: ${theme.colors.mintStrong};
       }
@@ -113,7 +113,7 @@ export const PresetCard = styled.li<{ $disabled?: boolean }>`
     border-radius: 1.6rem;
     background: ${theme.colors.surface};
     opacity: ${$disabled ? 0.55 : 1};
-    cursor: ${$disabled ? "default" : "grab"};
+    cursor: ${$disabled ? 'default' : 'grab'};
 
     &:hover {
       border-color: ${theme.colors.mintStrong};
@@ -148,19 +148,25 @@ export const Preview = styled.div`
       background: ${theme.colors.mintStrong};
     }
 
-    &[data-preview="text"] span {
+    &[data-preview='text'] span {
       height: 0.7rem;
       &:nth-child(1) {
         width: 55%;
         height: 1rem;
         background: ${theme.colors.navy};
       }
-      &:nth-child(2) { width: 100%; }
-      &:nth-child(3) { width: 85%; }
-      &:nth-child(4) { width: 65%; }
+      &:nth-child(2) {
+        width: 100%;
+      }
+      &:nth-child(3) {
+        width: 85%;
+      }
+      &:nth-child(4) {
+        width: 65%;
+      }
     }
 
-    &[data-preview="cards"] {
+    &[data-preview='cards'] {
       grid-template-columns: 1fr 1fr;
       span {
         height: 2.2rem;
@@ -170,11 +176,13 @@ export const Preview = styled.div`
           width: 55%;
           background: ${theme.colors.navy};
         }
-        &:nth-child(4) { display: none; }
+        &:nth-child(4) {
+          display: none;
+        }
       }
     }
 
-    &[data-preview="chips"] {
+    &[data-preview='chips'] {
       grid-template-columns: repeat(3, 1fr);
       span {
         height: 1.4rem;
@@ -189,7 +197,7 @@ export const Preview = styled.div`
       }
     }
 
-    &[data-preview="list"] span {
+    &[data-preview='list'] span {
       height: 1.1rem;
       &:nth-child(1) {
         width: 55%;
@@ -198,7 +206,7 @@ export const Preview = styled.div`
       }
     }
 
-    &[data-preview="social"] {
+    &[data-preview='social'] {
       grid-template-columns: repeat(4, 1fr);
       span {
         height: 1.8rem;
@@ -333,8 +341,11 @@ export const Thumb = styled.div`
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    &[data-block="DIVIDER"] p { border-top: 0.2rem solid ${theme.colors.mintStrong}; padding-top: 0.4rem; }
-    &[data-block="CTA"] p {
+    &[data-block='DIVIDER'] p {
+      border-top: 0.2rem solid ${theme.colors.mintStrong};
+      padding-top: 0.4rem;
+    }
+    &[data-block='CTA'] p {
       background: ${theme.colors.mint};
       border-radius: 999px;
       text-align: center;

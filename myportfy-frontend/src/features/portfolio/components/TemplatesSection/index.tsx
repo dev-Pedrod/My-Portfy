@@ -1,17 +1,17 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { FaArrowRight, FaHeart } from "react-icons/fa";
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { FaArrowRight, FaHeart } from 'react-icons/fa';
 
-import personalData from "../../../../assets/images/personal-data.svg";
-import personalFile from "../../../../assets/images/personal-file.svg";
-import customization from "../../../../assets/images/customization.svg";
-import portfolio from "../../../../assets/images/portfolio.svg";
-import { useAuth } from "../../../auth";
-import { useToast } from "../../../../shared/ui/toast";
-import type { TemplatePreset } from "../../api/portfolio";
-import { useApplyTemplatePreset } from "../../hooks/usePortfolio";
-import { getApiErrorMessage } from "../../../../shared/api/api-error";
-import * as Styled from "./styles";
+import personalData from '../../../../assets/images/personal-data.svg';
+import personalFile from '../../../../assets/images/personal-file.svg';
+import customization from '../../../../assets/images/customization.svg';
+import portfolio from '../../../../assets/images/portfolio.svg';
+import { useAuth } from '../../../auth';
+import { useToast } from '../../../../shared/ui/toast';
+import type { TemplatePreset } from '../../api/portfolio';
+import { useApplyTemplatePreset } from '../../hooks/usePortfolio';
+import { getApiErrorMessage } from '../../../../shared/api/api-error';
+import * as Styled from './styles';
 
 /**
  * Cada template da home corresponde a um preset visual real do
@@ -27,51 +27,55 @@ const templates: Array<{
   preset: TemplatePreset;
 }> = [
   {
-    name: "Essencial",
-    description: "Direto ao ponto: quem você é, o que faz e como falar com você.",
-    tags: ["Currículo", "Minimalista"],
+    name: 'Essencial',
+    description:
+      'Direto ao ponto: quem você é, o que faz e como falar com você.',
+    tags: ['Currículo', 'Minimalista'],
     image: personalData,
-    alt: "Pré-visualização do template Essencial",
+    alt: 'Pré-visualização do template Essencial',
     preset: {
-      accentColor: "#5CEBAE",
-      headingFont: "Montserrat",
-      bodyFont: "Open Sans",
+      accentColor: '#5CEBAE',
+      headingFont: 'Montserrat',
+      bodyFont: 'Open Sans',
     },
   },
   {
-    name: "Criativo",
-    description: "Espaço de sobra para projetos, imagens e a sua personalidade.",
-    tags: ["Design", "Projetos"],
+    name: 'Criativo',
+    description:
+      'Espaço de sobra para projetos, imagens e a sua personalidade.',
+    tags: ['Design', 'Projetos'],
     image: portfolio,
-    alt: "Pré-visualização do template Criativo",
+    alt: 'Pré-visualização do template Criativo',
     preset: {
-      accentColor: "#FF8A7A",
-      headingFont: "Montserrat",
-      bodyFont: "Open Sans",
+      accentColor: '#FF8A7A',
+      headingFont: 'Montserrat',
+      bodyFont: 'Open Sans',
     },
   },
   {
-    name: "Profissional",
-    description: "Estrutura completa para experiência, habilidades e conquistas.",
-    tags: ["Carreira", "Experiência"],
+    name: 'Profissional',
+    description:
+      'Estrutura completa para experiência, habilidades e conquistas.',
+    tags: ['Carreira', 'Experiência'],
     image: personalFile,
-    alt: "Pré-visualização do template Profissional",
+    alt: 'Pré-visualização do template Profissional',
     preset: {
-      accentColor: "#A0F3D0",
-      headingFont: "Open Sans",
-      bodyFont: "Open Sans",
+      accentColor: '#A0F3D0',
+      headingFont: 'Open Sans',
+      bodyFont: 'Open Sans',
     },
   },
   {
-    name: "Personalizável",
-    description: "Cores, fontes e seções do seu jeito, com edição visual simples.",
-    tags: ["Cores", "Fontes"],
+    name: 'Personalizável',
+    description:
+      'Cores, fontes e seções do seu jeito, com edição visual simples.',
+    tags: ['Cores', 'Fontes'],
     image: customization,
-    alt: "Pré-visualização do template Personalizável",
+    alt: 'Pré-visualização do template Personalizável',
     preset: {
-      accentColor: "#5CEBAE",
-      headingFont: "Montserrat",
-      bodyFont: "Montserrat",
+      accentColor: '#5CEBAE',
+      headingFont: 'Montserrat',
+      bodyFont: 'Montserrat',
     },
   },
 ];
@@ -93,16 +97,13 @@ export const TemplatesSection = () => {
     setApplying(template.name);
     try {
       await applyPreset.mutateAsync(template.preset);
-      showToast(
-        `Template ${template.name} aplicado ao seu portfólio!`,
-        true,
-      );
-      navigate("/editor");
+      showToast(`Template ${template.name} aplicado ao seu portfólio!`, true);
+      navigate('/editor');
     } catch (error) {
       showToast(
         getApiErrorMessage(
           error,
-          "Não foi possível aplicar o template. Tente de novo.",
+          'Não foi possível aplicar o template. Tente de novo.',
         ),
         false,
       );
@@ -117,8 +118,8 @@ export const TemplatesSection = () => {
         <Styled.Eyebrow>Templates</Styled.Eyebrow>
         <Styled.Title>Comece com um template que você ama</Styled.Title>
         <Styled.Subtitle>
-          Modelos pensados para apresentar seu trabalho com clareza — escolha
-          um e personalize em minutos.
+          Modelos pensados para apresentar seu trabalho com clareza — escolha um
+          e personalize em minutos.
         </Styled.Subtitle>
 
         <Styled.Grid>
@@ -150,8 +151,8 @@ export const TemplatesSection = () => {
                     onClick={() => void handleUseTemplate(template)}
                   >
                     {applying === template.name
-                      ? "Aplicando..."
-                      : "Usar este template"}{" "}
+                      ? 'Aplicando...'
+                      : 'Usar este template'}{' '}
                     <FaArrowRight aria-hidden="true" />
                   </Styled.CardButton>
                 ) : (

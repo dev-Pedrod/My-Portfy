@@ -1,4 +1,4 @@
-import axios, { type InternalAxiosRequestConfig } from "axios";
+import axios, { type InternalAxiosRequestConfig } from 'axios';
 
 /**
  * Cliente HTTP único da API.
@@ -24,7 +24,7 @@ export const API_TIMEOUT_MS = 45_000;
 export const UPLOAD_TIMEOUT_MS = 180_000;
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080",
+  baseURL: import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080',
   withCredentials: true,
   timeout: API_TIMEOUT_MS,
 });
@@ -51,8 +51,8 @@ let refreshInFlight: Promise<void> | null = null;
  */
 export function refreshSession(): Promise<void> {
   refreshInFlight ??= api
-    .post("/auth/refresh-token", null, {
-      headers: { "X-Requested-With": "XMLHttpRequest" },
+    .post('/auth/refresh-token', null, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
       _skipAuthRefresh: true,
     } as unknown as RetriableConfig)
     .then(() => undefined)
@@ -64,9 +64,9 @@ export function refreshSession(): Promise<void> {
 
 function isAuthEndpoint(url: string): boolean {
   return (
-    url.includes("/login") ||
-    url.includes("/auth/refresh-token") ||
-    url.includes("/auth/logout")
+    url.includes('/login') ||
+    url.includes('/auth/refresh-token') ||
+    url.includes('/auth/logout')
   );
 }
 
@@ -77,7 +77,7 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
     const config = error.config as RetriableConfig | undefined;
-    const url = config?.url ?? "";
+    const url = config?.url ?? '';
     if (!config || config._skipAuthRefresh || isAuthEndpoint(url)) {
       // 401 no login é credencial inválida; no refresh/logout, quem
       // chamou trata. Nenhum dos dois entra no ciclo de renovação.
@@ -95,7 +95,10 @@ api.interceptors.response.use(
     } catch (refreshError) {
       // Só expira a sessão se o refresh foi recusado (401). Erro de
       // rede/5xx (ex.: cold start do servidor) não desloga ninguém.
-      if (axios.isAxiosError(refreshError) && refreshError.response?.status === 401) {
+      if (
+        axios.isAxiosError(refreshError) &&
+        refreshError.response?.status === 401
+      ) {
         unauthorizedHandler?.(url);
       }
       return Promise.reject(error);

@@ -1,10 +1,10 @@
-import { api, UPLOAD_TIMEOUT_MS } from "../../../shared/api/client";
-import type { FeedPage } from "../../../shared/types/feed-page";
-import type { Post } from "../types/post";
+import { api, UPLOAD_TIMEOUT_MS } from '../../../shared/api/client';
+import type { FeedPage } from '../../../shared/types/feed-page';
+import type { Post } from '../types/post';
 import {
   IMAGE_PRESETS,
   compressImage,
-} from "../../../shared/lib/image-compression";
+} from '../../../shared/lib/image-compression';
 
 export type GetPostsParams = {
   /** Termo de busca textual (título/conteúdo/descrição/autor). */
@@ -17,9 +17,9 @@ export type GetPostsParams = {
   cursor?: string;
   size?: number;
   /** Escopo do feed: geral (padrão) ou seguindo (exige login). */
-  scope?: "general" | "following";
+  scope?: 'general' | 'following';
   /** Ordenação: mais recentes (padrão) ou relevância. */
-  sort?: "recent" | "relevant";
+  sort?: 'recent' | 'relevant';
 };
 
 /**
@@ -29,7 +29,7 @@ export type GetPostsParams = {
  */
 export async function getAllPosts(params: GetPostsParams = {}) {
   const search = params.search?.trim();
-  const response = await api.get<FeedPage<Post>>("/posts", {
+  const response = await api.get<FeedPage<Post>>('/posts', {
     params: {
       ...(search ? { search } : {}),
       ...(params.categoryId !== undefined
@@ -66,16 +66,16 @@ export async function uploadPostImage(id: number, image: File) {
   // GIF animado ou falha de compressão sobem como estão.
   const compressed = await compressImage(image, IMAGE_PRESETS.post);
   const formData = new FormData();
-  formData.append("file", compressed);
+  formData.append('file', compressed);
   return api.post(`/posts/upload-image/${id}`, formData, {
-    headers: { "Content-Type": "multipart/form-data" },
+    headers: { 'Content-Type': 'multipart/form-data' },
     timeout: UPLOAD_TIMEOUT_MS,
   });
 }
 
 export async function createPost(data: Post) {
   // Contrato: 201 com o id criado no corpo e Location /posts/{id}.
-  return api.post<number>("/posts", data);
+  return api.post<number>('/posts', data);
 }
 
 export async function updatePost(id: number, data: Post) {

@@ -1,31 +1,31 @@
-import { useEffect, useRef } from "react";
-import styled from "styled-components";
+import { useEffect, useRef } from 'react';
+import styled from 'styled-components';
 import {
   FaBold,
   FaItalic,
   FaListOl,
   FaListUl,
   FaUnderline,
-} from "react-icons/fa";
+} from 'react-icons/fa';
 
 import {
   SuggestionList,
   useTagSuggestions,
   type TagProviders,
   type TagSuggestion,
-} from "../mentions";
+} from '../mentions';
 import {
   htmlToStoredRichText,
   richTextPlainText,
   richTextToHtml,
   sanitizeRichHtml,
-} from "./rich-text";
+} from './rich-text';
 
 const Wrap = styled.div<{ $plain?: boolean }>`
   position: relative;
   ${(props) =>
     props.$plain
-      ? "background: transparent;"
+      ? 'background: transparent;'
       : `border: 1px solid #d8dee9;
   border-radius: 12px;
   background: #fff;
@@ -39,7 +39,7 @@ const Toolbar = styled.div<{ $plain?: boolean }>`
   padding: 6px;
   ${(props) =>
     props.$plain
-      ? "border-top: 1px solid #edf1f5; padding: 6px 0 0;"
+      ? 'border-top: 1px solid #edf1f5; padding: 6px 0 0;'
       : `border-bottom: 1px solid #edf1f5;
   border-radius: 12px 12px 0 0;
   background: #fcfcfc;`}
@@ -59,7 +59,11 @@ const ToolButton = styled.button`
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
-  &:hover, &:focus-visible { background: #a0f3d0; outline: none; }
+  &:hover,
+  &:focus-visible {
+    background: #a0f3d0;
+    outline: none;
+  }
 `;
 
 const Editable = styled.div<{ $rows?: number }>`
@@ -74,12 +78,31 @@ const Editable = styled.div<{ $rows?: number }>`
     color: #8a93a6;
     pointer-events: none;
   }
-  p, ul, ol, blockquote { margin: 0 0 0.6em; }
-  h3 { font-size: 1.15em; margin: 0.7em 0 0.35em; }
-  h4 { font-size: 1.02em; margin: 0.7em 0 0.35em; }
-  ul, ol { padding-left: 1.4em; }
-  blockquote { border-left: 3px solid #5cebae; padding-left: 0.8em; }
-  a { color: #0e7a4f; }
+  p,
+  ul,
+  ol,
+  blockquote {
+    margin: 0 0 0.6em;
+  }
+  h3 {
+    font-size: 1.15em;
+    margin: 0.7em 0 0.35em;
+  }
+  h4 {
+    font-size: 1.02em;
+    margin: 0.7em 0 0.35em;
+  }
+  ul,
+  ol {
+    padding-left: 1.4em;
+  }
+  blockquote {
+    border-left: 3px solid #5cebae;
+    padding-left: 0.8em;
+  }
+  a {
+    color: #0e7a4f;
+  }
   .tag-chip {
     color: #0e7a4f;
     background: rgba(160, 243, 208, 0.55);
@@ -89,7 +112,6 @@ const Editable = styled.div<{ $rows?: number }>`
     white-space: nowrap;
   }
 `;
-
 
 /** Texto do editor até o cursor, atravessando nós/blocos. */
 function textBeforeCaret(editable: HTMLElement): string | null {
@@ -126,33 +148,37 @@ function positionAt(editable: HTMLElement, index: number) {
 function decorateTags(html: string, categories: { name: string }[]): string {
   if (!html) return html;
   const known = new Set(
-    categories.map((c) => c.name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()),
+    categories.map((c) =>
+      c.name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(),
+    ),
   );
-  const doc = new DOMParser().parseFromString(html, "text/html");
+  const doc = new DOMParser().parseFromString(html, 'text/html');
   const walker = document.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
   const texts: Text[] = [];
   let node = walker.nextNode() as Text | null;
   while (node) {
-    if (!node.parentElement?.closest("a")) texts.push(node);
+    if (!node.parentElement?.closest('a')) texts.push(node);
     node = walker.nextNode() as Text | null;
   }
   const pattern = /(^|\s)([#@][\p{L}\p{N}._-]+)/gu;
   texts.forEach((text) => {
-    const value = text.textContent ?? "";
+    const value = text.textContent ?? '';
     if (!/[#@]/.test(value)) return;
     const fragment = doc.createDocumentFragment();
     let last = 0;
     for (const match of value.matchAll(pattern)) {
       const tag = match[2];
       const isCategory =
-        tag.startsWith("#") &&
-        known.has(tag.slice(1).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase());
-      if (!isCategory && !tag.startsWith("@")) continue;
+        tag.startsWith('#') &&
+        known.has(
+          tag.slice(1).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(),
+        );
+      if (!isCategory && !tag.startsWith('@')) continue;
       const start = (match.index ?? 0) + match[1].length;
       fragment.append(value.slice(last, start));
-      const chip = doc.createElement("span");
-      chip.className = "tag-chip";
-      chip.contentEditable = "false";
+      const chip = doc.createElement('span');
+      chip.className = 'tag-chip';
+      chip.contentEditable = 'false';
       chip.textContent = tag;
       fragment.append(chip);
       last = start + tag.length;
@@ -177,7 +203,7 @@ type Props = {
   /** Autocomplete de #categoria e @pessoa enquanto digita. */
   tags?: TagProviders;
   /** Sem caixa: texto direto e barrinha separada por divisão (modal). */
-  variant?: "boxed" | "plain";
+  variant?: 'boxed' | 'plain';
 };
 
 /**
@@ -195,15 +221,15 @@ export default function RichTextEditor({
   rows = 4,
   allowHeadings = true,
   tags,
-  variant = "boxed",
+  variant = 'boxed',
 }: Props) {
   const suggestions = useTagSuggestions(tags);
   const editableRef = useRef<HTMLDivElement>(null);
   const lastEmittedRef = useRef<string | null>(null);
-  const decoratedWithRef = useRef<string>("");
+  const decoratedWithRef = useRef<string>('');
   const categoriesKey = (tags?.categories ?? [])
     .map((category) => category.name)
-    .join("|");
+    .join('|');
 
   // Sincroniza valor externo (abrir, descartar, trocar de item) sem
   // atropelar a digitação: só reaplica quando muda fora do editor.
@@ -241,18 +267,14 @@ export default function RichTextEditor({
     const match = /(^|\s)([#@][\p{L}\p{N}._-]+)(\s)$/u.exec(before);
     if (!match) return;
     const tag = match[2];
-    if (tag.startsWith("#")) {
+    if (tag.startsWith('#')) {
       const known = (tags?.categories ?? []).some(
         (category) =>
           category.name
-            .normalize("NFD")
-            .replace(/\p{M}/gu, "")
+            .normalize('NFD')
+            .replace(/\p{M}/gu, '')
             .toLowerCase() ===
-          tag
-            .slice(1)
-            .normalize("NFD")
-            .replace(/\p{M}/gu, "")
-            .toLowerCase(),
+          tag.slice(1).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(),
       );
       if (!known) return;
     }
@@ -260,14 +282,14 @@ export default function RichTextEditor({
     const start = positionAt(editable, tagStart);
     const end = positionAt(editable, tagStart + tag.length);
     if (!start || !end) return;
-    if (start.node.parentElement?.closest(".tag-chip")) return;
+    if (start.node.parentElement?.closest('.tag-chip')) return;
     const range = document.createRange();
     range.setStart(start.node, start.offset);
     range.setEnd(end.node, end.offset);
     range.deleteContents();
-    const chip = document.createElement("span");
-    chip.className = "tag-chip";
-    chip.contentEditable = "false";
+    const chip = document.createElement('span');
+    chip.className = 'tag-chip';
+    chip.contentEditable = 'false';
     chip.textContent = tag;
     range.insertNode(chip);
     // Cursor volta para depois do espaço que fechou a tag.
@@ -294,18 +316,18 @@ export default function RichTextEditor({
     if (before === null) return;
     const match = /(^|\s)(https?:\/\/[^\s<]+?)([\s])$/.exec(before);
     if (!match) return;
-    const url = match[2].replace(/[.,;:!?)]+$/, "");
+    const url = match[2].replace(/[.,;:!?)]+$/, '');
     if (!url) return;
     const startIndex = before.length - match[3].length - match[2].length;
     const start = positionAt(editable, startIndex);
     const end = positionAt(editable, startIndex + url.length);
     if (!start || !end) return;
-    if (start.node.parentElement?.closest("a")) return;
+    if (start.node.parentElement?.closest('a')) return;
     const range = document.createRange();
     range.setStart(start.node, start.offset);
     range.setEnd(end.node, end.offset);
     range.deleteContents();
-    const anchorEl = document.createElement("a");
+    const anchorEl = document.createElement('a');
     anchorEl.href = url;
     anchorEl.textContent = url;
     range.insertNode(anchorEl);
@@ -330,7 +352,7 @@ export default function RichTextEditor({
     if (maxLength && richTextPlainText(stored).length > maxLength) {
       // Volta ao último estado válido em vez de truncar no meio da tag.
       editable.innerHTML = decorateTags(
-        richTextToHtml(lastEmittedRef.current ?? ""),
+        richTextToHtml(lastEmittedRef.current ?? ''),
         tags?.categories ?? [],
       );
       return;
@@ -358,11 +380,11 @@ export default function RichTextEditor({
     range.setStart(start.node, start.offset);
     range.setEnd(end.node, end.offset);
     range.deleteContents();
-    const chip = document.createElement("span");
-    chip.className = "tag-chip";
-    chip.contentEditable = "false";
+    const chip = document.createElement('span');
+    chip.className = 'tag-chip';
+    chip.contentEditable = 'false';
     chip.textContent = item.insert.trim();
-    const space = document.createTextNode(" ");
+    const space = document.createTextNode(' ');
     range.insertNode(space);
     range.insertNode(chip);
     range.setStartAfter(space);
@@ -397,21 +419,35 @@ export default function RichTextEditor({
   );
 
   const toolbar = (
-      <Toolbar $plain={variant === "plain"} role="toolbar" aria-label="Formatação">
-        {tool("Negrito", () => run("bold"), <FaBold aria-hidden="true" />)}
-        {tool("Itálico", () => run("italic"), <FaItalic aria-hidden="true" />)}
-        {tool("Sublinhado", () => run("underline"), <FaUnderline aria-hidden="true" />)}
-        {allowHeadings &&
-          tool("Título", () => run("formatBlock", "h3"), "H")}
-        {allowHeadings &&
-          tool("Parágrafo", () => run("formatBlock", "p"), "P")}
-        {tool("Lista com marcadores", () => run("insertUnorderedList"), <FaListUl aria-hidden="true" />)}
-        {tool("Lista numerada", () => run("insertOrderedList"), <FaListOl aria-hidden="true" />)}
-      </Toolbar>
+    <Toolbar
+      $plain={variant === 'plain'}
+      role="toolbar"
+      aria-label="Formatação"
+    >
+      {tool('Negrito', () => run('bold'), <FaBold aria-hidden="true" />)}
+      {tool('Itálico', () => run('italic'), <FaItalic aria-hidden="true" />)}
+      {tool(
+        'Sublinhado',
+        () => run('underline'),
+        <FaUnderline aria-hidden="true" />,
+      )}
+      {allowHeadings && tool('Título', () => run('formatBlock', 'h3'), 'H')}
+      {allowHeadings && tool('Parágrafo', () => run('formatBlock', 'p'), 'P')}
+      {tool(
+        'Lista com marcadores',
+        () => run('insertUnorderedList'),
+        <FaListUl aria-hidden="true" />,
+      )}
+      {tool(
+        'Lista numerada',
+        () => run('insertOrderedList'),
+        <FaListOl aria-hidden="true" />,
+      )}
+    </Toolbar>
   );
   return (
-    <Wrap $plain={variant === "plain"}>
-      {variant !== "plain" && toolbar}
+    <Wrap $plain={variant === 'plain'}>
+      {variant !== 'plain' && toolbar}
       <Editable
         ref={editableRef}
         $rows={rows}
@@ -420,7 +456,7 @@ export default function RichTextEditor({
         role="textbox"
         aria-multiline="true"
         aria-label={ariaLabel}
-        data-placeholder={placeholder ?? ""}
+        data-placeholder={placeholder ?? ''}
         onInput={emit}
         onClick={() => {
           const before = editableRef.current
@@ -437,37 +473,34 @@ export default function RichTextEditor({
         onPaste={(event) => {
           // Colar entra sanitizado: nada de HTML/script de fora.
           event.preventDefault();
-          const html = event.clipboardData.getData("text/html");
-          const text = event.clipboardData.getData("text/plain");
+          const html = event.clipboardData.getData('text/html');
+          const text = event.clipboardData.getData('text/plain');
           if (html) {
-            document.execCommand("insertHTML", false, sanitizeRichHtml(html));
+            document.execCommand('insertHTML', false, sanitizeRichHtml(html));
           } else if (text) {
             const escaped = text
-              .replace(/&/g, "&amp;")
-              .replace(/</g, "&lt;")
-              .replace(/>/g, "&gt;");
-            const linked = escaped.replace(
-              /https?:\/\/[^\s<]+/g,
-              (url) => {
-                const clean = url.replace(/[.,;:!?)]+$/, "");
-                const tail = url.slice(clean.length);
-                return `<a href="${clean}">${clean}</a>${tail}`;
-              },
-            );
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;');
+            const linked = escaped.replace(/https?:\/\/[^\s<]+/g, (url) => {
+              const clean = url.replace(/[.,;:!?)]+$/, '');
+              const tail = url.slice(clean.length);
+              return `<a href="${clean}">${clean}</a>${tail}`;
+            });
             if (linked !== escaped) {
               document.execCommand(
-                "insertHTML",
+                'insertHTML',
                 false,
-                linked.replace(/\n/g, "<br>"),
+                linked.replace(/\n/g, '<br>'),
               );
             } else {
-              document.execCommand("insertText", false, text);
+              document.execCommand('insertText', false, text);
             }
           }
           emit();
         }}
       />
-      {variant === "plain" && toolbar}
+      {variant === 'plain' && toolbar}
       <SuggestionList
         items={suggestions.items}
         activeIndex={suggestions.activeIndex}

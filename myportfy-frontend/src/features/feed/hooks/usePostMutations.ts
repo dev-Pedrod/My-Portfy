@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   createPost,
@@ -6,13 +6,13 @@ import {
   deletePostImage,
   updatePost,
   uploadPostImage,
-} from "../api/posts";
-import type { Post } from "../types/post";
+} from '../api/posts';
+import type { Post } from '../types/post';
 
 function useInvalidateFeedOnSuccess() {
   const queryClient = useQueryClient();
   return () => {
-    void queryClient.invalidateQueries({ queryKey: ["feed"] });
+    void queryClient.invalidateQueries({ queryKey: ['feed'] });
   };
 }
 
@@ -53,4 +53,3 @@ export function useDeletePostImage() {
     mutationFn: (id: number) => deletePostImage(id),
   });
 }
-

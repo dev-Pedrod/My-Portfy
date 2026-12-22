@@ -1,6 +1,6 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties } from 'react';
 
-import type { Portfolio } from "./types";
+import type { Portfolio } from './types';
 
 /**
  * Ajuste da foto do hero (zoom, posição e tamanho de exibição).
@@ -25,28 +25,27 @@ export const PHOTO_LIMITS = {
 } as const;
 
 /** Formas da máscara da foto do hero (null/ausente = blob orgânico). */
-export type PhotoShape = NonNullable<Portfolio["photoShape"]>;
+export type PhotoShape = NonNullable<Portfolio['photoShape']>;
 
 export const PHOTO_SHAPES: Array<{ value: PhotoShape; label: string }> = [
-  { value: "blob", label: "Orgânica" },
-  { value: "circle", label: "Círculo" },
-  { value: "rounded", label: "Quadrado arredondado" },
-  { value: "arch", label: "Arco" },
-  { value: "rectangle", label: "Retângulo" },
-  { value: "none", label: "Sem máscara" },
+  { value: 'blob', label: 'Orgânica' },
+  { value: 'circle', label: 'Círculo' },
+  { value: 'rounded', label: 'Quadrado arredondado' },
+  { value: 'arch', label: 'Arco' },
+  { value: 'rectangle', label: 'Retângulo' },
+  { value: 'none', label: 'Sem máscara' },
 ];
 
 export const resolvePhotoShape = (
-  portfolio: Pick<Portfolio, "photoShape">,
+  portfolio: Pick<Portfolio, 'photoShape'>,
 ): PhotoShape =>
   PHOTO_SHAPES.some((shape) => shape.value === portfolio.photoShape)
     ? (portfolio.photoShape as PhotoShape)
-    : "blob";
+    : 'blob';
 
 export const resolvePhotoRotation = (
-  portfolio: Pick<Portfolio, "photoRotation">,
-) =>
-  clampPhotoValue(portfolio.photoRotation ?? 0, PHOTO_LIMITS.rotation);
+  portfolio: Pick<Portfolio, 'photoRotation'>,
+) => clampPhotoValue(portfolio.photoRotation ?? 0, PHOTO_LIMITS.rotation);
 
 export const clampPhotoValue = (
   value: number,
@@ -55,12 +54,12 @@ export const clampPhotoValue = (
 
 type PhotoAdjustment = Pick<
   Portfolio,
-  | "photoZoom"
-  | "photoPositionX"
-  | "photoPositionY"
-  | "photoSize"
-  | "photoShape"
-  | "photoRotation"
+  | 'photoZoom'
+  | 'photoPositionX'
+  | 'photoPositionY'
+  | 'photoSize'
+  | 'photoShape'
+  | 'photoRotation'
 >;
 
 export const hasPhotoAdjustment = (portfolio: PhotoAdjustment) =>
@@ -110,7 +109,7 @@ export const photoAdjustmentStyle = (
       rotation === 0
         ? `translateX(-50%) scale(${zoom})`
         : `translateX(-50%) scale(${zoom}) rotate(${rotation}deg)`,
-    transformOrigin: "center top",
+    transformOrigin: 'center top',
   };
 };
 

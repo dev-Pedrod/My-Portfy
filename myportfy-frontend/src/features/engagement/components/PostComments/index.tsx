@@ -1,22 +1,22 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { BsCardImage } from "react-icons/bs";
-import { IoClose } from "react-icons/io5";
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { BsCardImage } from 'react-icons/bs';
+import { IoClose } from 'react-icons/io5';
 
-import { useAuth } from "../../../auth";
-import { useToast } from "../../../../shared/ui/toast";
-import { useComments, type CommentSort } from "../../hooks/useComments";
-import type { PostComment, ReactionType } from "../../types";
-import { getApiErrorMessage } from "../../../../shared/api/api-error";
-import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
-import { imageSrcSet } from "../../../../shared/lib/image-variants";
-import { ReactionButton } from "../ReactionButton";
-import { timeDifference } from "../../../../shared/lib/time-difference";
-import { ProfileLink } from "../../../../shared/ui/ProfileLink";
-import { MentionTextarea } from "../../../../shared/mentions";
-import { LinkifiedText } from "../../../../shared/mentions/LinkifiedText";
-import { ReportDialog } from "../../../moderation";
-import * as Styled from "./styles";
+import { useAuth } from '../../../auth';
+import { useToast } from '../../../../shared/ui/toast';
+import { useComments, type CommentSort } from '../../hooks/useComments';
+import type { PostComment, ReactionType } from '../../types';
+import { getApiErrorMessage } from '../../../../shared/api/api-error';
+import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
+import { imageSrcSet } from '../../../../shared/lib/image-variants';
+import { ReactionButton } from '../ReactionButton';
+import { timeDifference } from '../../../../shared/lib/time-difference';
+import { ProfileLink } from '../../../../shared/ui/ProfileLink';
+import { MentionTextarea } from '../../../../shared/mentions';
+import { LinkifiedText } from '../../../../shared/mentions/LinkifiedText';
+import { ReportDialog } from '../../../moderation';
+import * as Styled from './styles';
 
 type Props = {
   postId: number;
@@ -24,21 +24,29 @@ type Props = {
   onCountChange?: (delta: number) => void;
 };
 
-export const PostComments = ({ postId, onCountChange, highlightCommentId }: Props) => {
+export const PostComments = ({
+  postId,
+  onCountChange,
+  highlightCommentId,
+}: Props) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState<number | null>(null);
-  const [replyDraft, setReplyDraft] = useState("");
+  const [replyDraft, setReplyDraft] = useState('');
   const [editing, setEditing] = useState<number | null>(null);
-  const [editDraft, setEditDraft] = useState("");
-  const [sort, setSort] = useState<CommentSort>("recent");
+  const [editDraft, setEditDraft] = useState('');
+  const [sort, setSort] = useState<CommentSort>('recent');
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [replyImageFile, setReplyImageFile] = useState<File | null>(null);
-  const [replyImagePreview, setReplyImagePreview] = useState<string | null>(null);
-  const [expandedThreads, setExpandedThreads] = useState<Set<number>>(new Set());
+  const [replyImagePreview, setReplyImagePreview] = useState<string | null>(
+    null,
+  );
+  const [expandedThreads, setExpandedThreads] = useState<Set<number>>(
+    new Set(),
+  );
   const [reportCommentId, setReportCommentId] = useState<number | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
 
@@ -55,10 +63,12 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
   const nextCursor = query.data?.nextCursor ?? null;
   const loading = query.isPending;
   const error = query.isError
-    ? getApiErrorMessage(query.error, "Não foi possível carregar os comentários.")
+    ? getApiErrorMessage(
+        query.error,
+        'Não foi possível carregar os comentários.',
+      )
     : null;
-  const busy =
-    create.isPending || update.isPending || removeMutation.isPending;
+  const busy = create.isPending || update.isPending || removeMutation.isPending;
 
   useEffect(
     () => () => {
@@ -97,7 +107,7 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
           accept="image/jpeg,image/png,image/webp,image/gif"
           aria-label={label}
           onClick={(event) => {
-            event.currentTarget.value = "";
+            event.currentTarget.value = '';
           }}
           onChange={(event) => attach(event.target.files?.[0] ?? null)}
         />
@@ -124,7 +134,7 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
     // Erros locais de validação (ex.: GIF grande demais) já trazem
     // mensagem pronta; erros de API usam a mensagem validada.
     const localMessage =
-      actionError instanceof Error ? actionError.message : "";
+      actionError instanceof Error ? actionError.message : '';
     showToast(
       apiMessage !== fallback ? apiMessage : localMessage || fallback,
       false,
@@ -136,7 +146,7 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
     const timer = window.setTimeout(() => {
       sectionRef.current
         ?.querySelector(`[data-comment-id="${highlightCommentId}"]`)
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 150);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -146,7 +156,7 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
     requestAnimationFrame(() => {
       sectionRef.current
         ?.querySelector(`[data-comment-id="${id}"]`)
-        ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
   };
 
@@ -155,17 +165,19 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
     const preview = parentId ? replyImagePreview : imagePreview;
     if ((!content.trim() && !file) || busy || !user) return;
     const parent = parentId
-      ? comments.flatMap(function find(item: PostComment): PostComment[] {
-          return [item, ...item.replies.flatMap(find)];
-        }).find((item) => item.id === parentId) ?? null
+      ? (comments
+          .flatMap(function find(item: PostComment): PostComment[] {
+            return [item, ...item.replies.flatMap(find)];
+          })
+          .find((item) => item.id === parentId) ?? null)
       : null;
     const tempId = -Date.now();
     onCountChange?.(1);
     if (parentId) {
-      setReplyDraft("");
+      setReplyDraft('');
       setReplyTo(null);
     } else {
-      setDraft("");
+      setDraft('');
     }
     scrollToComment(tempId);
     try {
@@ -189,7 +201,7 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
       } else {
         setDraft(content);
       }
-      fail(actionError, "Não foi possível comentar.");
+      fail(actionError, 'Não foi possível comentar.');
     }
   };
 
@@ -199,7 +211,7 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
       await update.mutateAsync({ id: comment.id, content: editDraft.trim() });
       setEditing(null);
     } catch (actionError) {
-      fail(actionError, "Não foi possível editar o comentário.");
+      fail(actionError, 'Não foi possível editar o comentário.');
     }
   };
 
@@ -209,7 +221,7 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
       await removeMutation.mutateAsync(comment.id);
       onCountChange?.(-1);
     } catch (actionError) {
-      fail(actionError, "Não foi possível apagar o comentário.");
+      fail(actionError, 'Não foi possível apagar o comentário.');
     }
   };
 
@@ -217,7 +229,7 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
     try {
       await loadReplies.mutateAsync(comment);
     } catch (actionError) {
-      fail(actionError, "Não foi possível carregar as respostas.");
+      fail(actionError, 'Não foi possível carregar as respostas.');
     }
   };
 
@@ -226,13 +238,13 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
     type: ReactionType,
   ) => {
     if (!user) {
-      navigate("/signin");
+      navigate('/signin');
       return;
     }
     try {
       await toggleReaction.mutateAsync({ comment, type });
     } catch (actionError) {
-      fail(actionError, "Não foi possível registrar a reação.");
+      fail(actionError, 'Não foi possível registrar a reação.');
     }
   };
 
@@ -241,7 +253,7 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
     try {
       await loadMoreMutation.mutateAsync();
     } catch (actionError) {
-      fail(actionError, "Não foi possível carregar mais comentários.");
+      fail(actionError, 'Não foi possível carregar mais comentários.');
     }
   };
 
@@ -255,13 +267,32 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
       comment.replies.length > 0 &&
       !expandedThreads.has(comment.id);
     return (
-      <Styled.CommentItem key={comment.id} data-comment-id={comment.id} $highlight={comment.id === highlightCommentId}>
+      <Styled.CommentItem
+        key={comment.id}
+        data-comment-id={comment.id}
+        $highlight={comment.id === highlightCommentId}
+      >
         <Styled.AvatarColumn>
           {comment.deleted ? (
-            <Styled.Avatar $small={isReply} src={resolveAvatarUrl(comment.author)} alt="" />
+            <Styled.Avatar
+              $small={isReply}
+              src={resolveAvatarUrl(comment.author)}
+              alt=""
+            />
           ) : (
-            <ProfileLink username={comment.author?.username} ariaLabel={comment.author ? `Ver perfil de ${comment.author.fullName}` : undefined}>
-              <Styled.Avatar $small={isReply} src={resolveAvatarUrl(comment.author)} alt="" />
+            <ProfileLink
+              username={comment.author?.username}
+              ariaLabel={
+                comment.author
+                  ? `Ver perfil de ${comment.author.fullName}`
+                  : undefined
+              }
+            >
+              <Styled.Avatar
+                $small={isReply}
+                src={resolveAvatarUrl(comment.author)}
+                alt=""
+              />
             </ProfileLink>
           )}
           {comment.replies.length > 0 && !threadCollapsed && (
@@ -272,12 +303,12 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
           <Styled.Bubble>
             <Styled.Author>
               {comment.deleted ? (
-                "Comentário removido"
+                'Comentário removido'
               ) : (
                 <ProfileLink username={comment.author?.username}>
                   {comment.author?.fullName}
                 </ProfileLink>
-              )}{" "}
+              )}{' '}
               {!comment.deleted && (
                 <span>
                   <ProfileLink username={comment.author?.username}>
@@ -285,12 +316,12 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
                   </ProfileLink>
                 </span>
               )}
-              {" • "}
+              {' • '}
               <time
                 dateTime={comment.createdAt}
-                title={new Intl.DateTimeFormat("pt-BR", {
-                  dateStyle: "short",
-                  timeStyle: "short",
+                title={new Intl.DateTimeFormat('pt-BR', {
+                  dateStyle: 'short',
+                  timeStyle: 'short',
                 }).format(new Date(comment.createdAt))}
               >
                 {timeDifference(comment.createdAt)}
@@ -300,7 +331,7 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
             {comment.content && (
               <Styled.Body>
                 {comment.deleted ? (
-                  "Este comentário foi removido."
+                  'Este comentário foi removido.'
                 ) : (
                   <LinkifiedText value={comment.content} />
                 )}
@@ -308,9 +339,9 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
             )}
             {comment.hidden && (
               <Styled.HiddenNotice role="status">
-                Este comentário foi ocultado pela moderação e só você o
-                vê. Se achar que foi engano, responda ao e-mail de aviso
-                para contestar.
+                Este comentário foi ocultado pela moderação e só você o vê. Se
+                achar que foi engano, responda ao e-mail de aviso para
+                contestar.
               </Styled.HiddenNotice>
             )}
             {!comment.deleted && comment.imageUrl && (
@@ -333,16 +364,14 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
                 reactionCount={comment.reactionCount}
                 reactionTypes={comment.reactionTypes}
                 ariaLabel="Reagir ao comentário"
-                onToggle={(type) =>
-                  void toggleCommentReaction(comment, type)
-                }
+                onToggle={(type) => void toggleCommentReaction(comment, type)}
               />
               {user && (
                 <Styled.Ghost
                   type="button"
                   onClick={() => {
                     setReplyTo(replyTo === comment.id ? null : comment.id);
-                    setReplyDraft("");
+                    setReplyDraft('');
                   }}
                 >
                   Responder
@@ -363,12 +392,15 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
                     type="button"
                     onClick={() => {
                       setEditing(comment.id);
-                      setEditDraft(comment.content ?? "");
+                      setEditDraft(comment.content ?? '');
                     }}
                   >
                     Editar
                   </Styled.Ghost>
-                  <Styled.Ghost type="button" onClick={() => void remove(comment)}>
+                  <Styled.Ghost
+                    type="button"
+                    onClick={() => void remove(comment)}
+                  >
                     Apagar
                   </Styled.Ghost>
                 </>
@@ -389,7 +421,10 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
                 providers={{ categories: [] }}
                 onValueChange={setEditDraft}
               />
-              <Styled.Primary type="submit" disabled={busy || !editDraft.trim()}>
+              <Styled.Primary
+                type="submit"
+                disabled={busy || !editDraft.trim()}
+              >
                 Salvar
               </Styled.Primary>
             </Styled.Form>
@@ -410,7 +445,7 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
                 onValueChange={setReplyDraft}
               />
               {attachmentControl(
-                "Anexar imagem ou GIF à resposta",
+                'Anexar imagem ou GIF à resposta',
                 replyImageFile,
                 replyImagePreview,
                 attachReplyImage,
@@ -424,7 +459,10 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
             </Styled.Form>
           )}
           {comment.replyCount > comment.replies.length && (
-            <Styled.Ghost type="button" onClick={() => void loadMoreReplies(comment)}>
+            <Styled.Ghost
+              type="button"
+              onClick={() => void loadMoreReplies(comment)}
+            >
               Ver mais respostas ({comment.replyCount})
             </Styled.Ghost>
           )}
@@ -432,11 +470,13 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
             <Styled.Ghost
               type="button"
               onClick={() =>
-                setExpandedThreads((current) => new Set(current).add(comment.id))
+                setExpandedThreads((current) =>
+                  new Set(current).add(comment.id),
+                )
               }
             >
-              Continuar thread ({comment.replies.length}{" "}
-              {comment.replies.length === 1 ? "resposta" : "respostas"})
+              Continuar thread ({comment.replies.length}{' '}
+              {comment.replies.length === 1 ? 'resposta' : 'respostas'})
             </Styled.Ghost>
           ) : (
             comment.replies.length > 0 && (
@@ -464,15 +504,15 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
       <Styled.Actions role="group" aria-label="Ordenar comentários">
         <Styled.Ghost
           type="button"
-          aria-pressed={sort === "recent"}
-          onClick={() => setSort("recent")}
+          aria-pressed={sort === 'recent'}
+          onClick={() => setSort('recent')}
         >
           Mais recentes
         </Styled.Ghost>
         <Styled.Ghost
           type="button"
-          aria-pressed={sort === "relevant"}
-          onClick={() => setSort("relevant")}
+          aria-pressed={sort === 'relevant'}
+          onClick={() => setSort('relevant')}
         >
           Mais relevantes
         </Styled.Ghost>
@@ -493,7 +533,7 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
             onValueChange={setDraft}
           />
           {attachmentControl(
-            "Anexar imagem ou GIF ao comentário",
+            'Anexar imagem ou GIF ao comentário',
             imageFile,
             imagePreview,
             attachImage,
@@ -506,12 +546,16 @@ export const PostComments = ({ postId, onCountChange, highlightCommentId }: Prop
           </Styled.Primary>
         </Styled.Form>
       ) : (
-        <Styled.Message><Link to="/signin">Entre</Link> para comentar.</Styled.Message>
+        <Styled.Message>
+          <Link to="/signin">Entre</Link> para comentar.
+        </Styled.Message>
       )}
       {loading && <Styled.Message>Carregando comentários...</Styled.Message>}
       {error && <Styled.Message role="alert">{error}</Styled.Message>}
       {!loading && !error && comments.length === 0 && (
-        <Styled.Message>Nenhum comentário ainda. Seja o primeiro!</Styled.Message>
+        <Styled.Message>
+          Nenhum comentário ainda. Seja o primeiro!
+        </Styled.Message>
       )}
       {comments.map((comment) => renderComment(comment))}
       {nextCursor && (

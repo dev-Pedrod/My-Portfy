@@ -4,17 +4,17 @@ import {
   useQuery,
   useQueryClient,
   type InfiniteData,
-} from "@tanstack/react-query";
+} from '@tanstack/react-query';
 
-import { queryKeys } from "../../../shared/api/query-keys";
-import type { CursorPage } from "../../../shared/types/cursor-page";
+import { queryKeys } from '../../../shared/api/query-keys';
+import type { CursorPage } from '../../../shared/types/cursor-page';
 import {
   getNotifications,
   getUnreadCount,
   markAllNotificationsRead,
   markNotificationRead,
-} from "../api/notifications";
-import type { AppNotification } from "../types";
+} from '../api/notifications';
+import type { AppNotification } from '../types';
 
 const POLL_MS = 60_000;
 

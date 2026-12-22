@@ -1,12 +1,12 @@
-import axios from "axios";
+import axios from 'axios';
 
-import type { ApiErrorBody, ApiFieldError } from "../types/api";
+import type { ApiErrorBody, ApiFieldError } from '../types/api';
 
 export const SERVER_UNAVAILABLE_MESSAGE =
-  "O servidor está acordando ou indisponível no momento. Tente novamente em instantes.";
+  'O servidor está acordando ou indisponível no momento. Tente novamente em instantes.';
 
 export const REQUEST_TIMEOUT_MESSAGE =
-  "A requisição demorou demais e foi cancelada. Verifique sua conexão e tente novamente.";
+  'A requisição demorou demais e foi cancelada. Verifique sua conexão e tente novamente.';
 
 const UNAVAILABLE_STATUSES = new Set([502, 503, 504]);
 const MAX_SAFE_MESSAGE_LENGTH = 240;
@@ -14,11 +14,11 @@ const MAX_SAFE_FIELD_NAME_LENGTH = 80;
 const SAFE_CODE_PATTERN = /^[A-Z][A-Z0-9_]*$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function getSafeMessage(value: unknown): string | undefined {
-  if (typeof value !== "string") {
+  if (typeof value !== 'string') {
     return undefined;
   }
 
@@ -45,7 +45,7 @@ function getSafeFieldErrors(value: unknown): ApiFieldError[] {
     }
 
     const fieldName =
-      typeof item.fieldName === "string" ? item.fieldName.trim() : "";
+      typeof item.fieldName === 'string' ? item.fieldName.trim() : '';
     const message = getSafeMessage(item.message);
     if (
       !fieldName ||
@@ -65,9 +65,9 @@ function parseApiErrorBody(data: unknown): ApiErrorBody | undefined {
 
   // Axios normally parses JSON for us. If a proxy returns the JSON body as
   // text, accept it only after parsing and validating the expected shape.
-  if (typeof body === "string") {
+  if (typeof body === 'string') {
     const text = body.trim();
-    if (!text.startsWith("{") || text.length > 10_000) {
+    if (!text.startsWith('{') || text.length > 10_000) {
       return undefined;
     }
     try {
@@ -83,7 +83,7 @@ function parseApiErrorBody(data: unknown): ApiErrorBody | undefined {
 
   const message = getSafeMessage(body.message);
   const code =
-    typeof body.code === "string" && SAFE_CODE_PATTERN.test(body.code)
+    typeof body.code === 'string' && SAFE_CODE_PATTERN.test(body.code)
       ? body.code
       : undefined;
   const errors = getSafeFieldErrors(body.errors);
@@ -115,11 +115,14 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
     return fallback;
   }
 
-  if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
+  if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
     return REQUEST_TIMEOUT_MESSAGE;
   }
   const status = error.response?.status;
-  if (!error.response || (status !== undefined && UNAVAILABLE_STATUSES.has(status))) {
+  if (
+    !error.response ||
+    (status !== undefined && UNAVAILABLE_STATUSES.has(status))
+  ) {
     return SERVER_UNAVAILABLE_MESSAGE;
   }
 
@@ -132,7 +135,10 @@ export function getApiFieldErrors(error: unknown): ApiFieldError[] {
   }
 
   const status = error.response?.status;
-  if (!error.response || (status !== undefined && UNAVAILABLE_STATUSES.has(status))) {
+  if (
+    !error.response ||
+    (status !== undefined && UNAVAILABLE_STATUSES.has(status))
+  ) {
     return [];
   }
 

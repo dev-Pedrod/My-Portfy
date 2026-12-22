@@ -1,10 +1,5 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  type ReactNode,
-} from "react";
-import { Toaster, toast } from "sonner";
+import { createContext, useCallback, useContext, type ReactNode } from 'react';
+import { Toaster, toast } from 'sonner';
 
 type ToastContextValue = {
   showToast: (text: string, isSuccess?: boolean) => void;
@@ -57,7 +52,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
         offset={{ bottom: 24, right: 24 }}
         mobileOffset={{ bottom: 16, left: 16, right: 16 }}
         toastOptions={{
-          closeButtonAriaLabel: "Fechar mensagem",
+          closeButtonAriaLabel: 'Fechar mensagem',
         }}
       />
     </ToastContext.Provider>

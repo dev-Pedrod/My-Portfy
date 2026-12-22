@@ -1,4 +1,4 @@
-import styled, { css } from "styled-components";
+import styled, { css } from 'styled-components';
 
 export const Container = styled.div`
   ${({ theme }) => css`
@@ -16,13 +16,13 @@ export const Container = styled.div`
 
 export const ComponentCard = styled.div`
   ${({ theme }) => css`
-    padding: .8rem;
+    padding: 0.8rem;
     text-align: center;
     overflow: hidden;
-    margin-bottom: .8rem;
+    margin-bottom: 0.8rem;
     background-color: ${theme.colors.white};
-    border-radius: .5rem;
-    border: .1rem solid ${theme.colors.Gray};
+    border-radius: 0.5rem;
+    border: 0.1rem solid ${theme.colors.Gray};
   `}
 `;
 

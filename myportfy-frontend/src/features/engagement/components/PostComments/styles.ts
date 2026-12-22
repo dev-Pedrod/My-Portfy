@@ -1,4 +1,4 @@
-import styled, { css } from "styled-components";
+import styled, { css } from 'styled-components';
 
 export const Section = styled.section`
   ${({ theme }) => css`
@@ -31,7 +31,10 @@ export const Textarea = styled.textarea`
     color: ${theme.colors.navy};
     background: ${theme.colors.surface};
     resize: vertical;
-    &:focus { outline: 0.2rem solid ${theme.colors.focusRing}; outline-offset: 0.1rem; }
+    &:focus {
+      outline: 0.2rem solid ${theme.colors.focusRing};
+      outline-offset: 0.1rem;
+    }
   `}
 `;
 export const Primary = styled.button`
@@ -46,7 +49,10 @@ export const Primary = styled.button`
     font-weight: ${theme.font.weight.bold};
     font-size: 1.4rem;
     cursor: pointer;
-    &:disabled { opacity: 0.55; cursor: default; }
+    &:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
   `}
 `;
 export const Ghost = styled.button`
@@ -60,7 +66,9 @@ export const Ghost = styled.button`
     font-size: 1.35rem;
     font-weight: ${theme.font.weight.bold};
     cursor: pointer;
-    &:hover { background: ${theme.colors.mintSoft}; }
+    &:hover {
+      background: ${theme.colors.mintSoft};
+    }
   `}
 `;
 export const CommentItem = styled.div<{ $highlight?: boolean }>`
@@ -69,9 +77,11 @@ export const CommentItem = styled.div<{ $highlight?: boolean }>`
     gap: 0.8rem;
     min-width: 0;
     border-radius: 1.2rem;
-    ${$highlight
-      ? `background: ${theme.colors.mintSoft}; outline: 0.2rem solid ${theme.colors.mintStrong}; outline-offset: 0.4rem;`
-      : ""}
+    ${
+      $highlight
+        ? `background: ${theme.colors.mintSoft}; outline: 0.2rem solid ${theme.colors.mintStrong}; outline-offset: 0.4rem;`
+        : ''
+    }
   `}
 `;
 export const AvatarColumn = styled.div`
@@ -82,8 +92,8 @@ export const AvatarColumn = styled.div`
 `;
 export const Avatar = styled.img<{ $small?: boolean }>`
   ${({ theme, $small }) => css`
-    width: ${$small ? "3.2rem" : "4rem"};
-    height: ${$small ? "3.2rem" : "4rem"};
+    width: ${$small ? '3.2rem' : '4rem'};
+    height: ${$small ? '3.2rem' : '4rem'};
     border-radius: 50%;
     object-fit: cover;
     background: ${theme.colors.mintSoft};
@@ -133,8 +143,17 @@ export const Author = styled.p`
     font-size: 1.4rem;
     font-weight: ${theme.font.weight.bold};
     color: ${theme.colors.navy};
-    span { color: ${theme.colors.textMuted}; font-weight: 400; font-size: 1.25rem; }
-    time { color: ${theme.colors.textMuted}; font-weight: 400; font-size: 1.3rem; font-family: ${theme.font.family.body}; }
+    span {
+      color: ${theme.colors.textMuted};
+      font-weight: 400;
+      font-size: 1.25rem;
+    }
+    time {
+      color: ${theme.colors.textMuted};
+      font-weight: 400;
+      font-size: 1.3rem;
+      font-family: ${theme.font.family.body};
+    }
   `}
 `;
 export const Body = styled.p`
@@ -217,7 +236,9 @@ export const RemoveAttachment = styled.button`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    &:hover { background: ${theme.colors.mint}; }
+    &:hover {
+      background: ${theme.colors.mint};
+    }
   `}
 `;
 
@@ -232,8 +253,13 @@ export const FileLabel = styled.label`
     cursor: pointer;
     font-size: 1.8rem;
     color: ${theme.colors.textMuted};
-    &:hover { background: ${theme.colors.mintSoft}; color: ${theme.colors.mintDark}; }
-    input { display: none; }
+    &:hover {
+      background: ${theme.colors.mintSoft};
+      color: ${theme.colors.mintDark};
+    }
+    input {
+      display: none;
+    }
   `}
 `;
 

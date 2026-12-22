@@ -1,10 +1,10 @@
-import styled, {css} from "styled-components";
+import styled, { css } from 'styled-components';
 
 // components
-import {Title as Heading} from "../../../../../shared/ui/Heading/styles";
+import { Title as Heading } from '../../../../../shared/ui/Heading/styles';
 
 export const Container = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     grid-area: col3;
     cursor: default;
     position: fixed;
@@ -13,20 +13,20 @@ export const Container = styled.div`
 `;
 
 export const ComponentCard = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     text-align: center;
     overflow: hidden;
-    margin-bottom: .8rem;
+    margin-bottom: 0.8rem;
     background-color: ${theme.colors.white};
-    border-radius: .5rem;
+    border-radius: 0.5rem;
     position: relative;
-    border: .1rem solid ${theme.colors.Gray};
+    border: 0.1rem solid ${theme.colors.Gray};
     padding: ${theme.spacings.xxsmall};
   `}
 `;
 
 export const Title = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     display: inline-flex;
     align-items: center;
     justify-content: center;

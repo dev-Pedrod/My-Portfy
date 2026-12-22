@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { queryKeys } from "../../../shared/api/query-keys";
+import { queryKeys } from '../../../shared/api/query-keys';
 import {
   applyTemplatePreset,
   getMyPortfolio,
@@ -8,8 +8,8 @@ import {
   saveMyPortfolio,
   saveNavbar,
   type TemplatePreset,
-} from "../api/portfolio";
-import type { Navbar, Portfolio } from "../types";
+} from '../api/portfolio';
+import type { Navbar, Portfolio } from '../types';
 
 /** Portfólio público: cache longo, é a página mais compartilhada. */
 export function usePublicPortfolio(username: string) {

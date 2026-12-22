@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 
-import axios from "axios";
+import axios from 'axios';
 
-import { refreshSession, setUnauthorizedHandler } from "../../../shared/api/client";
-import { useToast } from "../../../shared/ui/toast";
-import { authenticate, getUserById, logoutSession } from "../api/auth";
-import { clearSessionStorage, useAuthStore } from "../store";
-import { usePortfolioDraftStore } from "../../portfolio/store";
+import {
+  refreshSession,
+  setUnauthorizedHandler,
+} from '../../../shared/api/client';
+import { useToast } from '../../../shared/ui/toast';
+import { authenticate, getUserById, logoutSession } from '../api/auth';
+import { clearSessionStorage, useAuthStore } from '../store';
+import { usePortfolioDraftStore } from '../../portfolio/store';
 
 /**
  * Liga a store de sessão ao Router, ao toast e ao cliente HTTP:
@@ -22,14 +25,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const { showToast } = useToast();
 
   const login = useCallback(
-    async (username: string, password: string, redirectTo = "/feed") => {
+    async (username: string, password: string, redirectTo = '/feed') => {
       const response = await authenticate({ username, password });
       const userId =
-        (response.headers["user_id"] as string | undefined) ??
+        (response.headers['user_id'] as string | undefined) ??
         (response.data as { id?: number } | undefined)?.id;
 
-      if (userId === undefined || userId === null || userId === "") {
-        throw new Error("Resposta de login sem o id do usuário.");
+      if (userId === undefined || userId === null || userId === '') {
+        throw new Error('Resposta de login sem o id do usuário.');
       }
 
       const currentUser = await getUserById(userId);
@@ -50,8 +53,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       usePortfolioDraftStore.getState().clearDraft();
       clearSessionStorage();
       queryClient.clear();
-      navigate("/signin", { replace: true });
-      showToast("Sessão encerrada. Até logo!", true);
+      navigate('/signin', { replace: true });
+      showToast('Sessão encerrada. Até logo!', true);
     }
   }, [navigate, queryClient, showToast]);
 
@@ -76,11 +79,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     usePortfolioDraftStore.getState().clearDraft();
     clearSessionStorage();
     queryClient.clear();
-    showToast("Sua sessão expirou. Faça login novamente.", false);
-    if (location.pathname !== "/signin") {
-      navigate("/signin", {
+    showToast('Sua sessão expirou. Faça login novamente.', false);
+    if (location.pathname !== '/signin') {
+      navigate('/signin', {
         replace: true,
-        state: { from, message: "Sua sessão expirou. Faça login novamente." },
+        state: { from, message: 'Sua sessão expirou. Faça login novamente.' },
       });
     }
   }, [location.pathname, location.search, navigate, queryClient, showToast]);

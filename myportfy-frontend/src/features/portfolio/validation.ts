@@ -1,5 +1,5 @@
-import type { Portfolio } from "./types";
-import { richTextPlainText } from "../../shared/rich-text/rich-text";
+import type { Portfolio } from './types';
+import { richTextPlainText } from '../../shared/rich-text/rich-text';
 
 /**
  * Limites dos campos do editor, espelhando a validação do back-end
@@ -19,7 +19,7 @@ export function isHttpUrl(value: string | null | undefined): boolean {
   try {
     const url = new URL(value.trim());
     return (
-      (url.protocol === "http:" || url.protocol === "https:") &&
+      (url.protocol === 'http:' || url.protocol === 'https:') &&
       url.hostname.length > 0
     );
   } catch {
@@ -28,24 +28,22 @@ export function isHttpUrl(value: string | null | undefined): boolean {
 }
 
 /** URL segura para renderizar (img/link); inválida vira `null` e cai no fallback visual. */
-export function safeHttpUrl(
-  value: string | null | undefined,
-): string | null {
+export function safeHttpUrl(value: string | null | undefined): string | null {
   return isHttpUrl(value) ? (value as string).trim() : null;
 }
 
 export type PortfolioFieldErrors = Partial<
-  Record<"displayName" | "headline" | "bio" | "photoUrl", string>
+  Record<'displayName' | 'headline' | 'bio' | 'photoUrl', string>
 >;
 
 export function validatePortfolioFields(
-  portfolio: Pick<Portfolio, "displayName" | "headline" | "bio" | "photoUrl">,
+  portfolio: Pick<Portfolio, 'displayName' | 'headline' | 'bio' | 'photoUrl'>,
 ): PortfolioFieldErrors {
   const errors: PortfolioFieldErrors = {};
 
-  const displayName = portfolio.displayName?.trim() ?? "";
+  const displayName = portfolio.displayName?.trim() ?? '';
   if (!displayName) {
-    errors.displayName = "Informe o nome exibido.";
+    errors.displayName = 'Informe o nome exibido.';
   } else if (displayName.length > PORTFOLIO_LIMITS.displayName) {
     errors.displayName = `O nome exibido deve ter no máximo ${PORTFOLIO_LIMITS.displayName} caracteres.`;
   }
@@ -58,10 +56,10 @@ export function validatePortfolioFields(
     errors.bio = `A bio deve ter no máximo ${PORTFOLIO_LIMITS.bio} caracteres.`;
   }
 
-  const photoUrl = portfolio.photoUrl?.trim() ?? "";
+  const photoUrl = portfolio.photoUrl?.trim() ?? '';
   if (photoUrl && !isHttpUrl(photoUrl)) {
     errors.photoUrl =
-      "Informe uma URL de foto válida, começando com http:// ou https:// — ou deixe o campo vazio.";
+      'Informe uma URL de foto válida, começando com http:// ou https:// — ou deixe o campo vazio.';
   } else if (photoUrl.length > PORTFOLIO_LIMITS.photoUrl) {
     errors.photoUrl = `A URL da foto deve ter no máximo ${PORTFOLIO_LIMITS.photoUrl} caracteres.`;
   }
@@ -69,8 +67,6 @@ export function validatePortfolioFields(
   return errors;
 }
 
-export function hasPortfolioFieldErrors(
-  errors: PortfolioFieldErrors,
-): boolean {
+export function hasPortfolioFieldErrors(errors: PortfolioFieldErrors): boolean {
   return Object.keys(errors).length > 0;
 }
