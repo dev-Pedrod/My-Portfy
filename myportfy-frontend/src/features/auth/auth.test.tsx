@@ -73,6 +73,24 @@ describe("logout", () => {
     expect(localStorage.getItem("my-portfy:_current")).toBeNull();
   });
 
+  it("logout apaga rascunho e sessão, mantém só preferência", async () => {
+    logoutSessionMock.mockResolvedValueOnce({ status: 204 } as never);
+    renderAuth();
+    await screen.findByText("logado:joao");
+    localStorage.setItem("my-portfy:_portfolio-draft", "{\"draft\":1}");
+    sessionStorage.setItem("my-portfy:_current", "{}");
+    localStorage.setItem("my-portfy:feed-sort", "relevant");
+
+    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+
+    expect(await screen.findByText("Tela de login")).toBeInTheDocument();
+    expect(localStorage.getItem("my-portfy:_current")).toBeNull();
+    expect(localStorage.getItem("my-portfy:_portfolio-draft")).toBeNull();
+    expect(sessionStorage.getItem("my-portfy:_current")).toBeNull();
+    // Preferência não sensível documentada permanece.
+    expect(localStorage.getItem("my-portfy:feed-sort")).toBe("relevant");
+  });
+
   it("encerra a sessão na API no caminho feliz", async () => {
     logoutSessionMock.mockResolvedValueOnce({ status: 204 } as never);
     renderAuth();

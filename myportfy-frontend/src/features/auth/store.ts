@@ -5,6 +5,23 @@ import type { User } from "../../shared/types/user";
 /** Chave com os dados públicos do usuário logado (nunca o token). */
 export const CURRENT_USER_KEY = "my-portfy:_current";
 
+/** Rascunho do editor (features/portfolio/store). */
+export const PORTFOLIO_DRAFT_KEY = "my-portfy:_portfolio-draft";
+
+/**
+ * Chaves com dado da conta: somem no logout/expiração. Só
+ * preferências não sensíveis ficam (my-portfy:feed-scope e
+ * my-portfy:feed-sort: ordenação/escopo do feed, sem dado pessoal).
+ */
+const SESSION_KEYS = [CURRENT_USER_KEY, PORTFOLIO_DRAFT_KEY];
+
+export function clearSessionStorage(): void {
+  for (const key of SESSION_KEYS) {
+    localStorage.removeItem(key);
+    sessionStorage.removeItem(key);
+  }
+}
+
 export type AuthState = {
   user: User | null;
   authenticated: boolean;
@@ -44,10 +61,13 @@ export const useAuthStore = create<AuthState>()((set) => ({
   logout: async () => undefined,
   setUser: (nextUser) => {
     if (nextUser) {
-      // Garante que nenhum token vá para o storage, mesmo que a API
-      // um dia devolva um no corpo do usuário.
-      const { password: _password, ...publicUser } = nextUser;
-      localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(publicUser));
+      // Allowlist: só o necessário para restaurar a UI. E-mail,
+      // nascimento, gênero e token nunca vão para o storage.
+      const { id, username, fullName, profilePictureURL } = nextUser;
+      localStorage.setItem(
+        CURRENT_USER_KEY,
+        JSON.stringify({ id, username, fullName, profilePictureURL }),
+      );
     } else {
       localStorage.removeItem(CURRENT_USER_KEY);
     }

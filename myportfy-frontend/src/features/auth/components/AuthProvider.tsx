@@ -7,7 +7,8 @@ import axios from "axios";
 import { refreshSession, setUnauthorizedHandler } from "../../../shared/api/client";
 import { useToast } from "../../../shared/ui/toast";
 import { authenticate, getUserById, logoutSession } from "../api/auth";
-import { useAuthStore } from "../store";
+import { clearSessionStorage, useAuthStore } from "../store";
+import { usePortfolioDraftStore } from "../../portfolio/store";
 
 /**
  * Liga a store de sessão ao Router, ao toast e ao cliente HTTP:
@@ -46,6 +47,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // cookie), o estado local é limpo e o usuário sai da área logada.
     } finally {
       useAuthStore.getState().setUser(null);
+      usePortfolioDraftStore.getState().clearDraft();
+      clearSessionStorage();
       queryClient.clear();
       navigate("/signin", { replace: true });
       showToast("Sessão encerrada. Até logo!", true);
@@ -70,6 +73,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (!useAuthStore.getState().user) return;
     const from = `${location.pathname}${location.search}`;
     useAuthStore.getState().setUser(null);
+    usePortfolioDraftStore.getState().clearDraft();
+    clearSessionStorage();
     queryClient.clear();
     showToast("Sua sessão expirou. Faça login novamente.", false);
     if (location.pathname !== "/signin") {
