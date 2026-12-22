@@ -24,14 +24,17 @@ public class ConfirmationTokenService {
     private final ConfirmationTokenRepository confirmationTokenRepository;
     private final UserService userService;
     private final CurrentUserProvider currentUser;
+    private final ChangePassword changePassword;
 
     public ConfirmationTokenService(
             ConfirmationTokenRepository confirmationTokenRepository,
             UserService userService,
-            CurrentUserProvider currentUser) {
+            CurrentUserProvider currentUser,
+            ChangePassword changePassword) {
         this.confirmationTokenRepository = confirmationTokenRepository;
         this.userService = userService;
         this.currentUser = currentUser;
+        this.changePassword = changePassword;
     }
 
     @Transactional
@@ -86,7 +89,7 @@ public class ConfirmationTokenService {
             cToken.setConfirmedAt(now());
             update(cToken);
             invalidatePending(cToken);
-            userService.updatePassword(password);
+            changePassword.updateCurrent(password);
             log.info("Confirmed token and confirmed update password for user: {}", username);
         }
     }
@@ -100,7 +103,7 @@ public class ConfirmationTokenService {
             cToken.setConfirmedAt(now());
             update(cToken);
             invalidatePending(cToken);
-            userService.resetPassword(password, userService.findByEmailIgnoreCase(email));
+            changePassword.reset(password, userService.findByEmailIgnoreCase(email));
             log.info("Confirmed token and confirmed password reset for user: {}", username);
         }
     }

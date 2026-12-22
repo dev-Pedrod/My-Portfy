@@ -8,7 +8,10 @@ import com.myportfy.account.api.response.UserMapper;
 import com.myportfy.account.api.response.UserMeResponse;
 import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.account.api.response.UserSuggestionResponse;
+import com.myportfy.account.application.ChangePassword;
 import com.myportfy.account.application.ConfirmationTokenService;
+import com.myportfy.account.application.ManageProfilePicture;
+import com.myportfy.account.application.SearchUsers;
 import com.myportfy.account.application.UserService;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
@@ -31,14 +34,24 @@ public class UserController {
 
     private final UserService userService;
     private final ConfirmationTokenService tokenService;
-
     private final CurrentUserProvider currentUser;
+    private final SearchUsers searchUsers;
+    private final ManageProfilePicture profilePicture;
+    private final ChangePassword changePassword;
 
     public UserController(
-            UserService userService, ConfirmationTokenService tokenService, CurrentUserProvider currentUser) {
+            UserService userService,
+            ConfirmationTokenService tokenService,
+            CurrentUserProvider currentUser,
+            SearchUsers searchUsers,
+            ManageProfilePicture profilePicture,
+            ChangePassword changePassword) {
         this.currentUser = currentUser;
         this.userService = userService;
         this.tokenService = tokenService;
+        this.searchUsers = searchUsers;
+        this.profilePicture = profilePicture;
+        this.changePassword = changePassword;
     }
     /** Dados da conta do usuário logado (Perfil/Configurações). */
     @GetMapping("/me")
@@ -55,19 +68,19 @@ public class UserController {
     /** Troca a própria senha conferindo a atual (401 se errada, 422 se inválida). */
     @PutMapping("/me/password")
     public ResponseEntity<Void> changeMyPassword(@Valid @RequestBody ChangePasswordRequest object) {
-        userService.changeCurrentUserPassword(object);
+        changePassword.changeCurrent(object);
         return ResponseEntity.noContent().build();
     }
 
     /** Sugestões de @menção: prefixo de username ou trecho do nome. */
     @GetMapping("/suggestions")
     public ResponseEntity<List<UserSuggestionResponse>> suggestions(@RequestParam(defaultValue = "") String q) {
-        return ResponseEntity.ok(userService.suggestions(q));
+        return ResponseEntity.ok(searchUsers.suggestions(q));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Object> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(userService.getByIdDto(id));
+        return ResponseEntity.ok(userService.getById(id));
     }
 
     /**
@@ -105,13 +118,13 @@ public class UserController {
     /** Busca por prefixo do nome: página com teto de 20, só DTO público. */
     @GetMapping("/by-name/{name}")
     public ResponseEntity<Page<UserResponse>> getByName(@PathVariable String name, Pageable pageable) {
-        return ResponseEntity.ok(userService.findDtoByName(name, pageable));
+        return ResponseEntity.ok(searchUsers.findByName(name, pageable));
     }
 
     /** Busca por prefixo do username: página com teto de 20, só DTO público. */
     @GetMapping("/by-username/{username}")
     public ResponseEntity<Page<UserResponse>> getByUsername(@PathVariable String username, Pageable pageable) {
-        return ResponseEntity.ok(userService.findDtoByUsername(username, pageable));
+        return ResponseEntity.ok(searchUsers.findByUsername(username, pageable));
     }
 
     @GetMapping("/confirm-account")
@@ -133,7 +146,7 @@ public class UserController {
             @RequestParam(name = "file") MultipartFile multipartFile) {
         User user = userService.findById(currentUser.id());
         String fileName = "USER-" + UUID.randomUUID();
-        URI uri = userService.uploadProfilePicture(
+        URI uri = profilePicture.upload(
                 ImageUtils.resize(ImageUtils.cropSquare(ImageUtils.getJpgImageFromFile(multipartFile)), 612),
                 fileName,
                 user);
@@ -148,7 +161,7 @@ public class UserController {
 
     @DeleteMapping("/delete-profile-picture")
     public ResponseEntity<Void> deleteProfilePicture() {
-        userService.deleteProfilePicture(userService.findById(currentUser.id()));
+        profilePicture.delete(userService.findById(currentUser.id()));
         return ResponseEntity.noContent().build();
     }
 }
