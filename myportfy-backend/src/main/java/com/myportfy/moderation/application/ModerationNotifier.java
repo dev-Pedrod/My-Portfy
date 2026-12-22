@@ -8,7 +8,7 @@ import com.myportfy.notification.application.NotificationService;
 import com.myportfy.notification.domain.Notification;
 import com.myportfy.notification.domain.NotificationType;
 import com.myportfy.notification.infrastructure.NotificationRepository;
-import com.myportfy.shared.infrastructure.cache.DistributedCache;
+import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import java.time.Instant;
 import org.springframework.stereotype.Component;
 

@@ -11,7 +11,7 @@ import com.myportfy.identity.infrastructure.UserRepository;
 import com.myportfy.notification.domain.Notification;
 import com.myportfy.notification.domain.NotificationType;
 import com.myportfy.notification.infrastructure.NotificationRepository;
-import com.myportfy.shared.infrastructure.cache.DistributedCache;
+import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.stereotype.Component;

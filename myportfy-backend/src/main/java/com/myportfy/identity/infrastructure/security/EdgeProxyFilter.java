@@ -2,7 +2,7 @@ package com.myportfy.identity.infrastructure.security;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.myportfy.shared.infrastructure.config.EdgeProxyProperties;
+import com.myportfy.platform.infrastructure.config.EdgeProxyProperties;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

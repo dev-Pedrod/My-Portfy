@@ -7,9 +7,9 @@ import com.myportfy.content.api.CategoryDto;
 import com.myportfy.content.api.CategoryMapper;
 import com.myportfy.content.domain.Category;
 import com.myportfy.content.infrastructure.CategoryRepository;
+import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import com.myportfy.shared.domain.DataIntegrityException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
-import com.myportfy.shared.infrastructure.cache.DistributedCache;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -124,11 +124,10 @@ public class CategoryService {
     public List<Category> resolveHashtags(java.util.Set<String> hashtags) {
         if (hashtags == null || hashtags.isEmpty()) return List.of();
         java.util.Set<String> wanted = hashtags.stream()
-                .map(com.myportfy.shared.mentions.TextTags::normalize)
+                .map(com.myportfy.content.domain.TextTags::normalize)
                 .collect(java.util.stream.Collectors.toSet());
         return categoryRepository.findAll().stream()
-                .filter(category ->
-                        wanted.contains(com.myportfy.shared.mentions.TextTags.normalize(category.getName())))
+                .filter(category -> wanted.contains(com.myportfy.content.domain.TextTags.normalize(category.getName())))
                 .toList();
     }
 

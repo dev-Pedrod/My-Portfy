@@ -1,7 +1,7 @@
 package com.myportfy.identity.application;
 
+import com.myportfy.platform.infrastructure.config.AppProperties;
 import com.myportfy.shared.domain.SessionExpiredException;
-import com.myportfy.shared.infrastructure.config.AppProperties;
 import org.springframework.stereotype.Component;
 
 /**

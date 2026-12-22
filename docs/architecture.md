@@ -8,7 +8,7 @@ este documento é a fonte da arquitetura vigente.
 
 ## Mapa de módulos por capacidade
 
-Mapa aprovado; a migração de `identity`/`shared` para ele
+Mapa aprovado; a migração de `identity` para ele
 acontece nos PRs seguintes desta sequência, sem mudar comportamento.
 
 | Módulo | Responsabilidade |

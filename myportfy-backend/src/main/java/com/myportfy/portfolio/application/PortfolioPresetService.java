@@ -2,6 +2,7 @@ package com.myportfy.portfolio.application;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.myportfy.content.domain.RichTextSanitizer;
 import com.myportfy.identity.api.CurrentUserProvider;
 import com.myportfy.identity.application.UserService;
 import com.myportfy.portfolio.api.PortfolioItemDto;
@@ -12,7 +13,6 @@ import com.myportfy.portfolio.domain.SectionType;
 import com.myportfy.portfolio.infrastructure.PortfolioPresetRepository;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
-import com.myportfy.shared.richtext.RichTextSanitizer;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

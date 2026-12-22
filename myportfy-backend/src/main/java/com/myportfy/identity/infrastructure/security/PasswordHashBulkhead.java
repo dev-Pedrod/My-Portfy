@@ -1,6 +1,6 @@
 package com.myportfy.identity.infrastructure.security;
 
-import com.myportfy.shared.application.ratelimit.RateLimitProperties;
+import com.myportfy.platform.application.ratelimit.RateLimitProperties;
 import com.myportfy.shared.domain.ServiceBusyException;
 import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;

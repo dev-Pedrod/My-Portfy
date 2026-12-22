@@ -1,7 +1,7 @@
 package com.myportfy.portfolio.api;
 
+import com.myportfy.platform.api.validation.HttpUrl;
 import com.myportfy.portfolio.domain.AllowedPortfolioFont;
-import com.myportfy.shared.api.HttpUrl;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;

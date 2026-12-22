@@ -2,9 +2,9 @@ package com.myportfy.identity.infrastructure.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.myportfy.identity.api.UserPrincipal;
-import com.myportfy.shared.application.ratelimit.ClientIpResolver;
-import com.myportfy.shared.application.ratelimit.RateLimitProperties;
-import com.myportfy.shared.application.ratelimit.RateLimiter;
+import com.myportfy.platform.application.ratelimit.ClientIpResolver;
+import com.myportfy.platform.application.ratelimit.RateLimitProperties;
+import com.myportfy.platform.application.ratelimit.RateLimiter;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.FilterChain;

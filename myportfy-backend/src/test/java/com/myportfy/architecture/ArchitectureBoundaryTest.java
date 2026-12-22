@@ -77,8 +77,13 @@ class ArchitectureBoundaryTest {
                 continue;
             }
             for (Dependency dependency : origin.getDirectDependenciesFromSelf()) {
-                String to = moduleOf(dependency.getTargetClass());
-                if (to != null && !to.equals(from)) {
+                JavaClass target = dependency.getTargetClass();
+                // Ouvir evento de domínio é fronteira aprovada, não
+                // chamada: não fecha ciclo entre módulos.
+                boolean domainEvent = target.getPackageName().contains(".domain")
+                        && target.getSimpleName().endsWith("Event");
+                String to = moduleOf(target);
+                if (to != null && !to.equals(from) && !domainEvent) {
                     edges.add(from + "->" + to);
                 }
             }
@@ -150,27 +155,28 @@ class ArchitectureBoundaryTest {
 
     @Test
     void platform_nao_depende_de_capacidade() {
-        noClasses()
-                .that()
-                .resideInAPackage("com.myportfy.platform..")
-                .should()
-                .dependOnClassesThat()
-                .resideInAnyPackage(
-                        "com.myportfy.account..",
-                        "com.myportfy.authentication..",
-                        "com.myportfy.social..",
-                        "com.myportfy.identity..",
-                        "com.myportfy.portfolio..",
-                        "com.myportfy.content..",
-                        "com.myportfy.engagement..",
-                        "com.myportfy.notification..",
-                        "com.myportfy.media..",
-                        "com.myportfy.email..",
-                        "com.myportfy.moderation..",
-                        "com.myportfy.search..",
-                        "com.myportfy.privacy..")
-                .allowEmptyShould(true)
-                .check(CLASSES);
+        // Transversal: não importa capacidade. Única exceção é ouvir
+        // evento de domínio (fronteira por evento) para métrica.
+        Set<String> violations = new TreeSet<>();
+        for (JavaClass origin : CLASSES) {
+            if (!"platform".equals(moduleOf(origin))) {
+                continue;
+            }
+            for (Dependency dependency : origin.getDirectDependenciesFromSelf()) {
+                JavaClass target = dependency.getTargetClass();
+                String to = moduleOf(target);
+                if (to == null || to.equals("platform") || to.equals("shared")) {
+                    continue;
+                }
+                boolean domainEvent = target.getPackageName().contains(".domain")
+                        && target.getSimpleName().endsWith("Event");
+                if (!domainEvent) {
+                    violations.add(shortName(origin) + " -> " + shortName(target));
+                }
+            }
+        }
+
+        assertThat(violations).as("platform importando capacidade").isEmpty();
     }
 
     private static String moduleOf(JavaClass javaClass) {

@@ -3,8 +3,8 @@ package com.myportfy.identity.application;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.myportfy.platform.infrastructure.config.AppProperties;
 import com.myportfy.shared.domain.SessionExpiredException;
-import com.myportfy.shared.infrastructure.config.AppProperties;
 import org.junit.jupiter.api.Test;
 
 class RefreshRequestGuardTest {

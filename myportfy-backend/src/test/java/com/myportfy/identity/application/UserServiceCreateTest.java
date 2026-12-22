@@ -43,8 +43,8 @@ class UserServiceCreateTest {
                 mock(com.myportfy.media.application.ImageCleanupService.class),
                 publisher,
                 new com.myportfy.identity.api.CurrentUserProvider(),
-                new com.myportfy.shared.infrastructure.cache.DistributedCache(
-                        new com.myportfy.shared.infrastructure.cache.CacheProperties(null),
+                new com.myportfy.platform.infrastructure.cache.DistributedCache(
+                        new com.myportfy.platform.infrastructure.cache.CacheProperties(null),
                         new com.fasterxml.jackson.databind.ObjectMapper(),
                         new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
                         io.micrometer.tracing.Tracer.NOOP),
