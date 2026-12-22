@@ -26,16 +26,6 @@ const LoginPage = lazy(() =>
     default: module.LoginPage,
   })),
 );
-const ProfilePage = lazy(() =>
-  import('../features/profile/pages/ProfilePage').then((module) => ({
-    default: module.ProfilePage,
-  })),
-);
-const SettingsPage = lazy(() =>
-  import('../features/profile/pages/SettingsPage').then((module) => ({
-    default: module.SettingsPage,
-  })),
-);
 const SignupPage = lazy(() =>
   import('../features/auth/pages/SignupPage').then((module) => ({
     default: module.SignupPage,
@@ -81,6 +71,23 @@ const GenericTemplate = lazy(() =>
     default: module.GenericTemplate,
   })),
 );
+
+const OwnProfileRedirect = ({ tab }: { tab?: string }) => {
+  const { user, loading } = useAuth();
+  if (loading) return <Loading />;
+  if (!user)
+    return (
+      <Navigate
+        to="/signin"
+        replace
+        state={{ message: 'Faça login para continuar.' }}
+      />
+    );
+  const suffix = tab ? `?aba=${tab}` : '';
+  return (
+    <Navigate to={`/u/${encodeURIComponent(user.username)}${suffix}`} replace />
+  );
+};
 
 const Private = ({ children }: { children: ReactNode }) => {
   const { authenticated, loading } = useAuth();
@@ -181,25 +188,10 @@ const AppRoutes = () => {
         />
 
         {/* Conta: antes da rota dinâmica /:username */}
-        <Route
-          path="/profile"
-          element={
-            <Private>
-              <Suspense fallback={<Loading />}>
-                <ProfilePage />
-              </Suspense>
-            </Private>
-          }
-        />
+        <Route path="/profile" element={<OwnProfileRedirect tab="editar" />} />
         <Route
           path="/settings"
-          element={
-            <Private>
-              <Suspense fallback={<Loading />}>
-                <SettingsPage />
-              </Suspense>
-            </Private>
-          }
+          element={<OwnProfileRedirect tab="configuracoes" />}
         />
 
         {/* Editor do portfólio do usuário logado (/test é alias legado) */}

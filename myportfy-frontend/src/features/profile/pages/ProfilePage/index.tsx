@@ -39,6 +39,9 @@ type ProfileForm = {
   fullName: string;
   birthDate: string;
   gender: Gender | '';
+  username: string;
+  email: string;
+  biography: string;
 };
 
 type ProfileErrors = Partial<Record<keyof ProfileForm, string>>;
@@ -66,7 +69,7 @@ function emailConfirmationStatus(user: User | null): boolean | null {
   return null;
 }
 
-export const ProfilePage = () => {
+export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
   const { user: contextUser, setUser } = useAuth();
   const { showToast } = useToast();
   const [account, setAccount] = useState<User | null>(null);
@@ -74,6 +77,9 @@ export const ProfilePage = () => {
     fullName: '',
     birthDate: '',
     gender: '',
+    username: '',
+    email: '',
+    biography: '',
   });
   const [errors, setErrors] = useState<ProfileErrors>({});
   const [resent, setResent] = useState(false);
@@ -89,6 +95,9 @@ export const ProfilePage = () => {
       fullName: me.fullName ?? '',
       birthDate: me.birthDate ? me.birthDate.slice(0, 10) : '',
       gender: normalizeGender(me.gender),
+      username: me.username ?? '',
+      email: me.email ?? '',
+      biography: me.biography ?? '',
     });
   }, []);
 
@@ -145,6 +154,9 @@ export const ProfilePage = () => {
         fullName: form.fullName.trim(),
         ...(form.birthDate ? { birthDate: form.birthDate } : {}),
         ...(form.gender ? { gender: form.gender } : {}),
+        username: form.username.trim(),
+        biography: form.biography.trim(),
+        ...(confirmed === false ? { email: form.email.trim() } : {}),
       });
       const merged: User = {
         ...contextUser,
@@ -278,11 +290,8 @@ export const ProfilePage = () => {
 
   const confirmed = emailConfirmationStatus(account);
 
-  return (
-    <AccountShell
-      title="Perfil"
-      subtitle="Veja e atualize os dados da sua conta."
-    >
+  const content = (
+    <>
       {loading ? (
         <Styled.SkeletonCard role="status" aria-label="Carregando perfil">
           <Styled.SkeletonBar $width="40%" $height="2.4rem" />
@@ -376,21 +385,49 @@ export const ProfilePage = () => {
               </div>
             </Styled.ProfileHead>
 
-            <Styled.ReadOnlyGrid>
-              <Styled.ReadOnlyItem>
-                <dt>Nome de usuário</dt>
-                <dd>{account?.username}</dd>
-              </Styled.ReadOnlyItem>
-              <Styled.ReadOnlyItem>
-                <dt>E-mail</dt>
-                <dd>{account?.email}</dd>
-              </Styled.ReadOnlyItem>
-            </Styled.ReadOnlyGrid>
-            <Styled.FieldHint>
-              Nome de usuário e e-mail não podem ser alterados por aqui.
-            </Styled.FieldHint>
-
             <Styled.Form onSubmit={handleSubmit} noValidate>
+              <Styled.FormLabel htmlFor="username">
+                Nome de usuário*
+              </Styled.FormLabel>
+              <Styled.DivInput>
+                <Styled.FormInput
+                  id="username"
+                  name="username"
+                  type="text"
+                  autoComplete="username"
+                  value={form.username}
+                  onChange={onChange}
+                />
+              </Styled.DivInput>
+              <Styled.ErrorMessage>{errors.username}</Styled.ErrorMessage>
+
+              <Styled.FormLabel htmlFor="email">E-mail*</Styled.FormLabel>
+              <Styled.DivInput>
+                <Styled.FormInput
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  value={form.email}
+                  disabled={confirmed === true}
+                  onChange={onChange}
+                />
+              </Styled.DivInput>
+              <Styled.ErrorMessage>{errors.email}</Styled.ErrorMessage>
+
+              <Styled.FormLabel htmlFor="biography">Biografia</Styled.FormLabel>
+              <Styled.DivInput>
+                <Styled.FormInput
+                  id="biography"
+                  name="biography"
+                  type="text"
+                  maxLength={160}
+                  value={form.biography}
+                  onChange={onChange}
+                />
+              </Styled.DivInput>
+              <Styled.ErrorMessage>{errors.biography}</Styled.ErrorMessage>
+
               <Styled.FormLabel htmlFor="fullName">
                 Nome completo*
               </Styled.FormLabel>
@@ -514,6 +551,15 @@ export const ProfilePage = () => {
           </Styled.Card>
         </>
       )}
+    </>
+  );
+  if (embedded) return content;
+  return (
+    <AccountShell
+      title="Perfil"
+      subtitle="Veja e atualize os dados da sua conta."
+    >
+      {content}
     </AccountShell>
   );
 };

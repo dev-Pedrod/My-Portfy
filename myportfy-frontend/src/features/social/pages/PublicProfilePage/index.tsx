@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { FaArrowLeft, FaBolt, FaCommentAlt, FaUserPlus } from 'react-icons/fa';
+import { FaBolt, FaCommentAlt, FaUserPlus } from 'react-icons/fa';
 
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { timeDifference } from '../../../../shared/lib/time-difference';
@@ -19,6 +24,8 @@ import {
   usePublicProfile,
 } from '../../hooks/usePublicProfile';
 import type { FollowListKind, UserActivity } from '../../types';
+import { ProfilePage } from '../../../profile/pages/ProfilePage';
+import { SettingsPage } from '../../../profile/pages/SettingsPage';
 import * as Styled from './styles';
 
 function activityText(activity: UserActivity) {
@@ -72,6 +79,8 @@ export const PublicProfilePage = () => {
   const [sidebar, setSidebar] = useState(false);
   const [showAllPosts, setShowAllPosts] = useState(false);
   const [listKind, setListKind] = useState<FollowListKind | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('aba') ?? 'publicacoes';
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const data = profile.data;
@@ -121,17 +130,7 @@ export const PublicProfilePage = () => {
         showSidebar={() => setSidebar((value) => !value)}
       />
       <Sidebar isOpen={sidebar} toggle={() => setSidebar((value) => !value)} />
-      <Styled.Page>
-        <Styled.BackButton
-          type="button"
-          onClick={() =>
-            window.history.length > 1 ? navigate(-1) : navigate('/feed')
-          }
-        >
-          <FaArrowLeft aria-hidden="true" /> Voltar
-        </Styled.BackButton>
-        {content}
-      </Styled.Page>
+      <Styled.Page>{content}</Styled.Page>
     </>
   );
 
@@ -206,8 +205,12 @@ export const PublicProfilePage = () => {
         <Styled.Actions>
           {data.isMe ? (
             <>
-              <Styled.GhostLink to="/profile">Editar perfil</Styled.GhostLink>
-              <Styled.GhostLink to="/settings">Configurações</Styled.GhostLink>
+              <Styled.GhostLink to="?aba=editar">
+                Editar perfil
+              </Styled.GhostLink>
+              <Styled.GhostLink to="?aba=configuracoes">
+                Configurações
+              </Styled.GhostLink>
             </>
           ) : (
             data.postsVisible && (
@@ -218,11 +221,17 @@ export const PublicProfilePage = () => {
               />
             )
           )}
-          <Styled.PortfolioLink
-            to={`/${encodeURIComponent(data.portfolioSlug)}`}
-          >
-            Ver portfólio
-          </Styled.PortfolioLink>
+          {data.isMe ? (
+            <Styled.PortfolioLink to="/editor">
+              Editar portfólio
+            </Styled.PortfolioLink>
+          ) : (
+            <Styled.PortfolioLink
+              to={`/${encodeURIComponent(data.portfolioSlug)}`}
+            >
+              Ver portfólio
+            </Styled.PortfolioLink>
+          )}
           {!data.isMe && (
             <AuthorMenu
               username={data.username}
@@ -235,7 +244,43 @@ export const PublicProfilePage = () => {
         </Styled.Actions>
       </Styled.Header>
 
-      {!data.postsVisible ? (
+      {data.isMe && (
+        <Styled.Tabs role="tablist" aria-label="Seções do perfil">
+          <Styled.TabButton
+            type="button"
+            role="tab"
+            aria-selected={tab === 'publicacoes'}
+            $active={tab === 'publicacoes'}
+            onClick={() => setSearchParams({})}
+          >
+            Publicações
+          </Styled.TabButton>
+          <Styled.TabButton
+            type="button"
+            role="tab"
+            aria-selected={tab === 'editar'}
+            $active={tab === 'editar'}
+            onClick={() => setSearchParams({ aba: 'editar' })}
+          >
+            Editar perfil
+          </Styled.TabButton>
+          <Styled.TabButton
+            type="button"
+            role="tab"
+            aria-selected={tab === 'configuracoes'}
+            $active={tab === 'configuracoes'}
+            onClick={() => setSearchParams({ aba: 'configuracoes' })}
+          >
+            Configurações
+          </Styled.TabButton>
+        </Styled.Tabs>
+      )}
+
+      {data.isMe && tab === 'editar' ? (
+        <ProfilePage embedded />
+      ) : data.isMe && tab === 'configuracoes' ? (
+        <SettingsPage embedded />
+      ) : !data.postsVisible ? (
         <Styled.Message>
           As publicações e interações deste perfil não estão visíveis para você.
           O portfólio público continua acessível pelo botão acima.

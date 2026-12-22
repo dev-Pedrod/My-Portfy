@@ -77,7 +77,8 @@ describe('ProfilePage', () => {
       await screen.findByRole('heading', { name: 'Perfil' }),
     ).toBeInTheDocument();
     expect(await screen.findByDisplayValue('João Pedro')).toBeInTheDocument();
-    expect(screen.getByText('joao@example.com')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('joao@example.com')).toBeInTheDocument();
+    expect(screen.getByLabelText(/biografia/i)).toBeInTheDocument();
     expect(screen.getByText(/e-mail não confirmado/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/data de nascimento/i)).toHaveValue(
       '1998-05-10',

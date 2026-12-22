@@ -50,7 +50,10 @@ export const Dropdown = ({
     >
       <Styled.DivArrow />
       <Styled.DivWrap>
-        <Styled.LinkOptions to="/profile" role="menuitem">
+        <Styled.LinkOptions
+          to={username ? `/u/${username}?aba=editar` : '/signin'}
+          role="menuitem"
+        >
           <Styled.DivOptions>
             <Styled.DivIcon>
               <IoPersonCircleOutline aria-hidden="true" />
@@ -75,7 +78,10 @@ export const Dropdown = ({
           </Styled.DivOptions>
         </Styled.LinkOptions>
 
-        <Styled.LinkOptions to="/settings" role="menuitem">
+        <Styled.LinkOptions
+          to={username ? `/u/${username}?aba=configuracoes` : '/signin'}
+          role="menuitem"
+        >
           <Styled.DivOptions>
             <Styled.DivIcon>
               <BsGear aria-hidden="true" />

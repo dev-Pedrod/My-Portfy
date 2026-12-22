@@ -13,11 +13,11 @@ describe('Dropdown do usuário', () => {
 
     expect(screen.getByRole('menuitem', { name: /perfil/i })).toHaveAttribute(
       'href',
-      '/profile',
+      '/u/joao?aba=editar',
     );
     expect(
       screen.getByRole('menuitem', { name: /configurações/i }),
-    ).toHaveAttribute('href', '/settings');
+    ).toHaveAttribute('href', '/u/joao?aba=configuracoes');
     expect(
       screen.getByRole('menuitem', { name: /portfólio/i }),
     ).toHaveAttribute('href', '/joao');

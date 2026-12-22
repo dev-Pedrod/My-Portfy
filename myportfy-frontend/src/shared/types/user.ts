@@ -22,6 +22,7 @@ export type User = {
   emailVerified?: boolean;
   /** Interações do perfil público visíveis (GET /users/me). */
   showInteractions?: boolean;
+  biography?: string;
 };
 
 export enum Gender {

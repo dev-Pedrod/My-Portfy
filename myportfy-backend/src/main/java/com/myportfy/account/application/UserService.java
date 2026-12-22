@@ -190,6 +190,34 @@ public class UserService implements org.springframework.security.core.userdetail
         if (object.getShowInteractions() != null) {
             user.setShowInteractions(object.getShowInteractions());
         }
+        if (object.getBiography() != null) {
+            user.setBiography(object.getBiography().trim());
+        }
+        if (object.getUsername() != null && !object.getUsername().equalsIgnoreCase(user.getUsername())) {
+            User taken =
+                    userRepository.findByUsernameIgnoreCase(object.getUsername().trim());
+            if (taken != null && !taken.getId().equals(user.getId())) {
+                throw new com.myportfy.shared.domain.ProfileUpdateException(
+                        org.springframework.http.HttpStatus.CONFLICT,
+                        "USERNAME_TAKEN",
+                        "Este nome de usuário já está em uso.");
+            }
+            user.setUsername(object.getUsername().trim());
+        }
+        if (object.getEmail() != null && !object.getEmail().equalsIgnoreCase(user.getEmail())) {
+            if (Boolean.TRUE.equals(user.getIsEmailEnabled())) {
+                throw new com.myportfy.shared.domain.ProfileUpdateException(
+                        org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
+                        "EMAIL_CONFIRMED_IMMUTABLE",
+                        "O e-mail confirmado não pode ser alterado.");
+            }
+            User taken = userRepository.findByEmailIgnoreCase(object.getEmail().trim());
+            if (taken != null && !taken.getId().equals(user.getId())) {
+                throw new com.myportfy.shared.domain.ProfileUpdateException(
+                        org.springframework.http.HttpStatus.CONFLICT, "EMAIL_TAKEN", "Este e-mail já está em uso.");
+            }
+            user.setEmail(object.getEmail().trim());
+        }
         user.setUpdatedAt(now());
         log.info("Updating own profile, id: {}", user.getId());
         User saved = userRepository.saveAndFlush(user);

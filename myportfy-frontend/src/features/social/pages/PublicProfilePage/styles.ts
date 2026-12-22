@@ -18,10 +18,36 @@ export const Header = styled.section`
     flex-wrap: wrap;
     gap: 2rem;
     align-items: center;
+    position: sticky;
+    top: 8rem;
+    z-index: 5;
     padding: 2.4rem;
     background: ${theme.colors.surface};
     border: 0.1rem solid ${theme.colors.border};
     border-radius: 1.6rem;
+  `}
+`;
+
+export const Tabs = styled.div`
+  display: flex;
+  gap: 1.6rem;
+  margin-top: 1.6rem;
+  border-bottom: 0.1rem solid ${({ theme }) => theme.colors.border};
+`;
+
+export const TabButton = styled.button<{ $active?: boolean }>`
+  ${({ theme, $active }) => css`
+    min-height: 4.4rem;
+    padding: 0.4rem 0.2rem;
+    border: none;
+    border-bottom: 0.25rem solid
+      ${$active ? theme.colors.mintStrong : 'transparent'};
+    background: none;
+    color: ${$active ? theme.colors.navy : theme.colors.textMuted};
+    font-family: ${theme.font.family.heading};
+    font-size: 1.45rem;
+    font-weight: ${$active ? 800 : 600};
+    cursor: pointer;
   `}
 `;
 
@@ -113,7 +139,8 @@ export const PortfolioLink = styled(Link)`
     min-height: 4rem;
     padding: 0.8rem 1.8rem;
     border-radius: 999px;
-    background: ${theme.colors.mintStrong};
+    border: 0.1rem solid ${theme.colors.navy};
+    background: transparent;
     color: ${theme.colors.navy};
     font-family: ${theme.font.family.heading};
     font-weight: 700;
@@ -122,7 +149,7 @@ export const PortfolioLink = styled(Link)`
 
     &:hover,
     &:focus-visible {
-      background: ${theme.colors.mint};
+      background: ${theme.colors.mintSoft};
       text-decoration: underline;
     }
   `}
