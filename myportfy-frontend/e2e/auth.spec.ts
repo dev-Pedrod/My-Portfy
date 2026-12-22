@@ -98,3 +98,19 @@ test.describe('autenticação', () => {
     await expect(page.getByRole('button', { name: /^entrar$/i })).toBeVisible();
   });
 });
+
+test.describe('navbar nas telas de autenticação (#367)', () => {
+  test('login mostra navbar com busca visível e logo para a Comunidade', async ({
+    page,
+  }) => {
+    await page.goto('/signin');
+    await expect(
+      page.getByRole('searchbox', {
+        name: /buscar usuários, postagens e portfólios/i,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: /comunidade/i }).first(),
+    ).toHaveAttribute('href', '/feed');
+  });
+});

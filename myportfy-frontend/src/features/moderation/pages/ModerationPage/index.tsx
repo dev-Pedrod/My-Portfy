@@ -16,6 +16,7 @@ import {
   type ModerationAction,
 } from '../../api/moderation';
 import { reasonLabel, type ModerationCase } from '../../types';
+import { Navbar } from '../../../../routes/layout/Navbar';
 import * as Styled from './styles';
 
 function componentsText(raw?: string | null): string | null {
@@ -197,6 +198,7 @@ export const ModerationPage = () => {
 
   return (
     <Styled.Page>
+      <Navbar />
       <h1>Moderação</h1>
       <Styled.Subtitle>
         Fila agrupada por conteúdo e ordenada por risco. Denunciante nunca é
