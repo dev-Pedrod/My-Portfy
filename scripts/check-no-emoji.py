@@ -11,6 +11,11 @@ for root in ROOTS:
         for name in files:
             if '.test.' in name or name.endswith(('.png', '.jpg', '.svg', '.ico')):
                 continue
+            # Exceção aprovada (#372): emojis só no componente de reação.
+            if os.path.join(dirpath, name).replace(os.sep, '/').endswith(
+                'features/engagement/components/ReactionIcon/index.tsx'
+            ):
+                continue
             path = os.path.join(dirpath, name)
             try:
                 lines = open(path, encoding='utf-8').readlines()

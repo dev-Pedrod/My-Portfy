@@ -2,28 +2,37 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { REACTION_OPTIONS } from '../../types';
-import { ReactionIcon } from './index';
+import { ReactionIcon, ReactionTypeIcons, reactionEmoji } from './index';
 
-describe('ReactionIcon', () => {
-  it('renderiza ícone svg para cada tipo, sem emoji', () => {
+describe('ReactionIcon (#372)', () => {
+  it('renderiza emoji para cada tipo, incluindo Engraçado', () => {
     for (const option of REACTION_OPTIONS) {
       const { container } = render(<ReactionIcon type={option.type} />);
-      expect(container.querySelector('svg')).not.toBeNull();
-      expect(container.textContent).toBe('');
+      expect(container.textContent).toBe(reactionEmoji(option.type));
+      expect(container.querySelector('svg')).toBeNull();
     }
-    // Curtir (coração) é a reação padrão e vem primeiro.
     expect(REACTION_OPTIONS.map((o) => o.label)).toEqual([
       'Curtir',
       'Impulsionar',
       'Aplaudir',
       'Ideia',
+      'Engraçado',
     ]);
+    expect(reactionEmoji('FUNNY')).toBe('😂');
   });
 
-  it('impulsionar é raio amarelo', () => {
-    const { container } = render(<ReactionIcon type="LIGHTNING" />);
-    expect(container.querySelector('svg')?.getAttribute('color')).toBe(
-      '#EAB308',
+  it('contador empilha os tipos com z-index crescente da esquerda para a direita', () => {
+    const { container } = render(
+      <ReactionTypeIcons types={['LIKE', 'FUNNY']} />,
     );
+    const stacked = container.querySelectorAll('span[style]');
+    const wrappers = [...container.querySelectorAll('span')].filter(
+      (el) => el.style.zIndex !== '',
+    );
+    expect(wrappers).toHaveLength(2);
+    expect(Number(wrappers[0].style.zIndex)).toBeLessThan(
+      Number(wrappers[1].style.zIndex),
+    );
+    void stacked;
   });
 });

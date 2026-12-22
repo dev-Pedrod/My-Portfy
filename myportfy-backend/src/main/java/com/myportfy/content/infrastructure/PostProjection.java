@@ -133,7 +133,7 @@ final class PostProjection {
      */
     public static String reactionTypesExpr(String table, String fk, String outerId) {
         StringBuilder expr = new StringBuilder("(select ");
-        String[] types = {"LIKE", "LIGHTNING", "CLAP", "IDEA"};
+        String[] types = {"LIKE", "LIGHTNING", "CLAP", "IDEA", "FUNNY"};
         for (int i = 0; i < types.length; i++) {
             if (i > 0) expr.append(" || ");
             expr.append("case when sum(case when type = '")

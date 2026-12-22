@@ -4,5 +4,6 @@ public enum ReactionType {
     LIGHTNING,
     LIKE,
     CLAP,
-    IDEA
+    IDEA,
+    FUNNY
 }
