@@ -184,3 +184,23 @@ describe('Post sem foto (#137)', () => {
     ).not.toBeNull();
   });
 });
+
+describe('Post com foto (opções do autor)', () => {
+  it('post próprio com imagem mostra o botão de opções e Editar/Excluir', async () => {
+    renderPost(
+      { id: 2, username: 'joao' } as AuthState['user'],
+      { imageURL: 'https://exemplo.com/foto.png' },
+    );
+    const optionsButton = screen.getByRole('button', {
+      name: 'Opções da publicação',
+    });
+    expect(optionsButton).toBeInTheDocument();
+    await userEvent.click(optionsButton);
+    expect(
+      screen.getByRole('menuitem', { name: 'Editar' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitem', { name: 'Excluir' }),
+    ).toBeInTheDocument();
+  });
+});

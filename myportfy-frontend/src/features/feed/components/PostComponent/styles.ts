@@ -73,19 +73,10 @@ export const PostImage = styled.img<{ $detail?: boolean }>`
         `}
 `;
 
-export const PostOptionsDiv = styled.div<{ $static?: boolean }>`
-  ${({ theme, $static }) => css`
-    position: ${$static ? 'relative' : 'absolute'};
-    ${
-      $static
-        ? css`
-            flex-shrink: 0;
-          `
-        : css`
-            top: 1.2rem;
-            right: 1.2rem;
-          `
-    }
+export const PostOptionsDiv = styled.div`
+  ${({ theme }) => css`
+    position: relative;
+    flex-shrink: 0;
     display: inline-flex;
     width: 4rem;
     height: 4rem;
