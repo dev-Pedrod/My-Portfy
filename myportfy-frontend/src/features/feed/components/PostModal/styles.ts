@@ -1,17 +1,17 @@
-import styled, { css } from "styled-components";
+import styled, { css } from 'styled-components';
 
 // components
-import { Container as Text } from "../../../../shared/ui/TextComponent/styles";
+import { Container as Text } from '../../../../shared/ui/TextComponent/styles';
 import {
   chipButtonStyles,
   iconButtonStyles,
   primaryButtonStyles,
   secondaryButtonStyles,
-} from "../../../../shared/ui/styles/button-styles";
+} from '../../../../shared/ui/styles/button-styles';
 
 // icons
-import { BsCardImage } from "react-icons/bs";
-import { FaTrash } from "react-icons/fa";
+import { BsCardImage } from 'react-icons/bs';
+import { FaTrash } from 'react-icons/fa';
 
 export const Overlay = styled.div`
   ${({ theme }) => css`
@@ -21,7 +21,7 @@ export const Overlay = styled.div`
     justify-content: center;
     padding: 1.6rem;
     overflow-y: auto;
-    background: rgba(0,0,0,.6);
+    background: rgba(0, 0, 0, 0.6);
     position: fixed;
     bottom: 0;
     left: 0;
@@ -51,7 +51,7 @@ export const ContainerModal = styled.div`
 export const Header = styled.header`
   ${({ theme }) => css`
     align-items: center;
-    border-bottom: .1rem solid ${theme.colors.Gray};
+    border-bottom: 0.1rem solid ${theme.colors.Gray};
     display: flex;
     min-height: 5.6rem;
     justify-content: space-between;
@@ -59,8 +59,6 @@ export const Header = styled.header`
     padding: 0.6rem 1.2rem 0.6rem 2rem;
   `}
 `;
-
-
 
 export const UserDiv = styled.div`
   ${({ theme }) => css`
@@ -82,7 +80,7 @@ export const UserDiv = styled.div`
     }
 
     ${Text} {
-      margin-top: .2rem;
+      margin-top: 0.2rem;
       color: ${theme.colors.black};
       font-size: ${theme.font.sizes.small};
     }
@@ -137,8 +135,8 @@ export const PostForm = styled.form`
 
 export const FormLabel = styled.label`
   ${({ theme }) => css`
-    margin-bottom: .1rem;
-    margin-top: .8rem;
+    margin-bottom: 0.1rem;
+    margin-top: 0.8rem;
     font-size: ${theme.font.sizes.xsmall};
     color: ${theme.colors.darkGray};
   `}
@@ -148,7 +146,7 @@ export const Inputs = styled.input`
   ${({ theme }) => css`
     /* Título discreto: só a linhazinha, sem caixa nem borda verde. */
     border: none;
-    border-bottom: .1rem solid ${theme.colors.border};
+    border-bottom: 0.1rem solid ${theme.colors.border};
     border-radius: 0;
     background: transparent;
     color: ${theme.colors.navy};
@@ -158,7 +156,7 @@ export const Inputs = styled.input`
     width: 100%;
     outline: none;
     padding: 0;
-    transition: .2s;
+    transition: 0.2s;
 
     &:focus,
     &:focus-visible {
@@ -172,15 +170,15 @@ export const Inputs = styled.input`
 export const TextArea = styled.textarea`
   ${({ theme }) => css`
     padding: 1rem;
-    border: .1rem solid ${theme.colors.Gray};
-    border-radius: .5rem;
+    border: 0.1rem solid ${theme.colors.Gray};
+    border-radius: 0.5rem;
     color: ${theme.colors.black};
     font-size: ${theme.font.sizes.xsmall};
     height: 18rem;
     outline: 0;
     resize: none;
     width: 100%;
-    transition: .2s;
+    transition: 0.2s;
 
     &:focus,
     &:focus-visible {
@@ -217,7 +215,7 @@ export const ErrorBox = styled.div`
 `;
 
 export const ResendButton = styled.button`
-  ${secondaryButtonStyles("medium")}
+  ${secondaryButtonStyles('medium')}
 `;
 
 export const Footer = styled.div`
@@ -229,7 +227,7 @@ export const Footer = styled.div`
     justify-content: space-between;
     margin-top: 1.2rem;
     padding-top: 1.2rem;
-    border-top: .1rem solid ${theme.colors.border};
+    border-top: 0.1rem solid ${theme.colors.border};
   `}
 `;
 
@@ -274,7 +272,7 @@ export const AddImage = styled(BsCardImage)`
 `;
 
 export const InputButton = styled.button`
-  ${primaryButtonStyles("medium")}
+  ${primaryButtonStyles('medium')}
   margin-left: auto;
 `;
 
@@ -283,13 +281,13 @@ export const ImagePreviewDiv = styled.div`
     display: flex;
     cursor: default;
     height: 5rem;
-    padding: .5rem;
+    padding: 0.5rem;
     gap: 1rem;
     align-items: center;
     justify-content: flex-start;
     width: 100%;
     border: 1px dashed gray;
-    margin-bottom: .5rem;
+    margin-bottom: 0.5rem;
 
     ${Text} {
       @media ${theme.media.lteMedium} {
@@ -322,18 +320,15 @@ export const ImageTrash = styled(FaTrash)`
   ${({ theme }) => css`
     height: 2rem;
     width: 2rem;
-    transition: all .5s;
+    transition: all 0.5s;
     cursor: pointer;
-    opacity: .5;
+    opacity: 0.5;
 
     &:hover {
       opacity: 1;
     }
   `}
 `;
-
-
-
 
 export const CategoryFieldset = styled.fieldset`
   border: 0;
@@ -346,7 +341,7 @@ export const CategoryLegend = styled.legend`
   ${({ theme }) => css`
     color: ${theme.colors.textMuted};
     font-size: ${theme.font.sizes.small};
-    margin-bottom: .5rem;
+    margin-bottom: 0.5rem;
     padding: 0;
   `}
 `;
@@ -354,7 +349,7 @@ export const CategoryLegend = styled.legend`
 export const CategoryChips = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: .5rem;
+  gap: 0.5rem;
 `;
 
 export const CategoryChip = styled.button<{ $selected: boolean }>`
@@ -367,4 +362,4 @@ export {
   Loading,
   LoadingDiv,
   LoadingText,
-} from "../../../../shared/ui/styles/modal-styles";
+} from '../../../../shared/ui/styles/modal-styles';

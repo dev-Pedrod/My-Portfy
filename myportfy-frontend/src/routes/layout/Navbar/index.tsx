@@ -1,14 +1,14 @@
-import { useState, type FormEvent } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { FaBars, FaPlus, FaSearch } from "react-icons/fa";
-import { FiHome, FiInfo, FiLayout, FiUsers } from "react-icons/fi";
+import { useState, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { FaBars, FaPlus, FaSearch } from 'react-icons/fa';
+import { FiHome, FiInfo, FiLayout, FiUsers } from 'react-icons/fi';
 
-import { useAuth } from "../../../features/auth/hooks/useAuth";
-import LogoMP from "../../../assets/images/logo.svg";
-import { Dropdown } from "../../../shared/ui/Dropdown";
-import { NotificationBell } from "../../../features/notifications/components/NotificationBell";
-import { resolveAvatarUrl } from "../../../shared/lib/avatar";
-import * as Styled from "./styles";
+import { useAuth } from '../../../features/auth/hooks/useAuth';
+import LogoMP from '../../../assets/images/logo.svg';
+import { Dropdown } from '../../../shared/ui/Dropdown';
+import { NotificationBell } from '../../../features/notifications/components/NotificationBell';
+import { resolveAvatarUrl } from '../../../shared/lib/avatar';
+import * as Styled from './styles';
 
 type NavbarProps = {
   toggle: () => void;
@@ -26,14 +26,14 @@ export const Navbar = ({
   const { logout, user } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const [searchDraft, setSearchDraft] = useState("");
+  const [searchDraft, setSearchDraft] = useState('');
 
   // A busca é feita no servidor, na tela /busca — a navbar só leva
   // o termo para lá, sem filtrar nada localmente.
   const submitSearch = (event: FormEvent) => {
     event.preventDefault();
     const term = searchDraft.trim();
-    navigate(term ? `/busca?q=${encodeURIComponent(term)}` : "/busca");
+    navigate(term ? `/busca?q=${encodeURIComponent(term)}` : '/busca');
   };
 
   return (
@@ -57,22 +57,30 @@ export const Navbar = ({
         )}
 
         <Styled.NavMenu aria-label="Principal">
-          <Styled.NavLinkItem to="/" $active={pathname === "/"} aria-current={pathname === "/" ? "page" : undefined}>
-            <FiHome aria-hidden="true" /><span>Início</span>
+          <Styled.NavLinkItem
+            to="/"
+            $active={pathname === '/'}
+            aria-current={pathname === '/' ? 'page' : undefined}
+          >
+            <FiHome aria-hidden="true" />
+            <span>Início</span>
           </Styled.NavLinkItem>
           <Styled.NavAnchor href="/#templates">
-            <FiLayout aria-hidden="true" /><span>Templates</span>
+            <FiLayout aria-hidden="true" />
+            <span>Templates</span>
           </Styled.NavAnchor>
           <Styled.NavLinkItem
             to="/feed"
-           
-            $active={pathname === "/feed"}
-            aria-current={pathname === "/feed" ? "page" : undefined}
+
+            $active={pathname === '/feed'}
+            aria-current={pathname === '/feed' ? 'page' : undefined}
           >
-            <FiUsers aria-hidden="true" /><span>Comunidade</span>
+            <FiUsers aria-hidden="true" />
+            <span>Comunidade</span>
           </Styled.NavLinkItem>
           <Styled.NavAnchor href="/#sobre">
-            <FiInfo aria-hidden="true" /><span>Sobre</span>
+            <FiInfo aria-hidden="true" />
+            <span>Sobre</span>
           </Styled.NavAnchor>
         </Styled.NavMenu>
 
@@ -86,7 +94,6 @@ export const Navbar = ({
               )}
               <NotificationBell />
               <Styled.ProfileButton
-               
                 type="button"
                 onClick={toggle}
                 aria-haspopup="menu"
@@ -104,17 +111,16 @@ export const Navbar = ({
             </>
           ) : (
             <>
-              <Styled.LoginLink to="/signin">
-                Entrar
-              </Styled.LoginLink>
-              <Styled.PrimaryLink to="/signup">Começar grátis</Styled.PrimaryLink>
+              <Styled.LoginLink to="/signin">Entrar</Styled.LoginLink>
+              <Styled.PrimaryLink to="/signup">
+                Começar grátis
+              </Styled.PrimaryLink>
             </>
           )}
           <Styled.MobileButton
             type="button"
             onClick={showSidebar}
             aria-label="Abrir menu"
-           
           >
             <FaBars aria-hidden="true" />
           </Styled.MobileButton>

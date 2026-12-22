@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import styled from "styled-components";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import styled from 'styled-components';
 
 type InlineEditableTextProps = {
   /** Valor salvo/editável; null usa o texto padrão exibido. */
@@ -61,7 +61,7 @@ export const InlineEditableText = ({
     if (finishedRef.current) return;
     const next = draft.trim();
     if (!next) {
-      setError("O texto não pode ficar vazio.");
+      setError('O texto não pode ficar vazio.');
       inputRef.current?.focus();
       return;
     }
@@ -72,10 +72,10 @@ export const InlineEditableText = ({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
+    if (event.key === 'Enter') {
       event.preventDefault();
       commit();
-    } else if (event.key === "Escape") {
+    } else if (event.key === 'Escape') {
       event.preventDefault();
       cancel();
     }
@@ -172,13 +172,13 @@ const InlineInput = styled.input`
     outline-offset: 0.15rem;
   }
 
-  &[aria-invalid="true"] {
+  &[aria-invalid='true'] {
     border-color: #dc143c;
   }
 `;
 
 const InlineError = styled.span`
-  font-family: "Open Sans", sans-serif;
+  font-family: 'Open Sans', sans-serif;
   font-size: 1.3rem;
   font-weight: 600;
   line-height: 1.4;

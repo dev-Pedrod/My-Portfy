@@ -1,6 +1,6 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient } from '@tanstack/react-query';
 
-import { getApiStatus } from "./api-error";
+import { getApiStatus } from './api-error';
 
 /**
  * Cache do estado do servidor. Leitura pode repetir uma vez em erro

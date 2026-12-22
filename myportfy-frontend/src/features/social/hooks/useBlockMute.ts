@@ -2,19 +2,19 @@ import {
   useInfiniteQuery,
   useMutation,
   useQueryClient,
-} from "@tanstack/react-query";
-import { useCallback } from "react";
+} from '@tanstack/react-query';
+import { useCallback } from 'react';
 
-import { queryKeys } from "../../../shared/api/query-keys";
+import { queryKeys } from '../../../shared/api/query-keys';
 import {
   blockUser,
   getBlockMuteList,
   muteUser,
   unblockUser,
   unmuteUser,
-} from "../api/block-mute";
-import { useBlockMuteUiStore, useFollowUiStore } from "../store";
-import type { BlockMuteKind, MuteDuration } from "../types";
+} from '../api/block-mute';
+import { useBlockMuteUiStore, useFollowUiStore } from '../store';
+import type { BlockMuteKind, MuteDuration } from '../types';
 
 /**
  * Estado de silêncio/bloqueio de uma pessoa para quem olha, com
@@ -37,13 +37,13 @@ export function useBlockMute(
   const blocked = override?.blocked ?? initialBlocked;
 
   const invalidate = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: ["feed"] });
-    void queryClient.invalidateQueries({ queryKey: ["search"] });
+    void queryClient.invalidateQueries({ queryKey: ['feed'] });
+    void queryClient.invalidateQueries({ queryKey: ['search'] });
     void queryClient.invalidateQueries({
       queryKey: queryKeys.notifications,
     });
-    void queryClient.invalidateQueries({ queryKey: ["block-mute"] });
-    void queryClient.invalidateQueries({ queryKey: ["follow-list"] });
+    void queryClient.invalidateQueries({ queryKey: ['block-mute'] });
+    void queryClient.invalidateQueries({ queryKey: ['follow-list'] });
     void queryClient.invalidateQueries({
       queryKey: queryKeys.publicPortfolio(username),
     });

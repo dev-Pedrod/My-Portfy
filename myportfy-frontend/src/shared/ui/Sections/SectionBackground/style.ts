@@ -5,7 +5,7 @@ const containerBackgroundActivate = (theme: DefaultTheme) => css`
   color: ${theme.colors.text};
 `;
 
-export const Container = styled.div<{$background: boolean}>`
+export const Container = styled.div<{ $background: boolean }>`
   ${({ theme, $background }) => css`
     color: ${theme.colors.text};
     ${$background && containerBackgroundActivate(theme)};

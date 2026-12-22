@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
-import styled, { css } from "styled-components";
+import { Link } from 'react-router-dom';
+import styled, { css } from 'styled-components';
 
 export const Main = styled.main`
   max-width: 96rem;
@@ -72,7 +72,8 @@ export const Tab = styled.button<{ $active?: boolean }>`
     height: ${theme.controls.medium};
     padding: 0 1.8rem;
     border-radius: ${theme.radii.pill};
-    border: 0.1rem solid ${$active ? theme.colors.mintDark : theme.colors.border};
+    border: 0.1rem solid
+      ${$active ? theme.colors.mintDark : theme.colors.border};
     background: ${$active ? theme.colors.mint : theme.colors.surface};
     color: ${theme.colors.navy};
     font-weight: ${$active ? 700 : 500};
@@ -153,7 +154,7 @@ export const PostCard = styled(Card)`
     }
 
     h3 a::after {
-      content: "";
+      content: '';
       position: absolute;
       inset: 0;
       border-radius: 2rem;

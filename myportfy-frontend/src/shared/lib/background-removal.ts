@@ -52,10 +52,7 @@ export function sampleBackgroundColor(
  * maior, mais cores próximas do fundo entram no recorte.
  * Devolve quantos pixels foram apagados (0 = nada mudou).
  */
-export function removeBackground(
-  image: PixelBuffer,
-  tolerance = 32,
-): number {
+export function removeBackground(image: PixelBuffer, tolerance = 32): number {
   const { data, width, height } = image;
   if (width <= 0 || height <= 0) return 0;
   const background = sampleBackgroundColor(image);

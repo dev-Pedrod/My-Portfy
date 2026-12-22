@@ -11,12 +11,12 @@ export const Container = styled.a`
     position: relative;
 
     &:hover {
-        border-bottom: 3px solid ${theme.colors.primaryColor};
-        transition: all 0.1s ease-in-out;
+      border-bottom: 3px solid ${theme.colors.primaryColor};
+      transition: all 0.1s ease-in-out;
     }
 
     &:focus {
-        border-bottom: 3px solid ${theme.colors.primaryColor};
+      border-bottom: 3px solid ${theme.colors.primaryColor};
     }
   `}
 `;

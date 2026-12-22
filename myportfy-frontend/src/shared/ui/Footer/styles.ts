@@ -1,17 +1,15 @@
-import styled, {css} from "styled-components";
-import {Link} from "react-router-dom";
+import styled, { css } from 'styled-components';
+import { Link } from 'react-router-dom';
 
 export const FooterContainer = styled.footer`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     background-color: ${theme.colors.darkBlue};
     cursor: default;
-
-
   `}
 `;
 
 export const FooterWrap = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     padding: ${theme.spacings.xxlarge} ${theme.spacings.medium};
 
     @media screen and (max-width: 42rem) {
@@ -27,7 +25,7 @@ export const FooterWrap = styled.div`
 `;
 
 export const FooterLinksContainer = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     display: flex;
     justify-content: center;
 
@@ -38,7 +36,7 @@ export const FooterLinksContainer = styled.div`
 `;
 
 export const FooterLinksWrapper = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     display: flex;
 
     @media screen and (max-width: 82rem) {
@@ -55,7 +53,7 @@ export const FooterLinksWrapper = styled.div`
 `;
 
 export const FooterLinksItems = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -74,7 +72,7 @@ export const FooterLinksItems = styled.div`
 `;
 
 export const FooterLinkTitle = styled.h2`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     /* O h2 global e navy; sem isto o titulo some no fundo escuro. */
     color: ${theme.colors.mint};
     font-size: 1.4rem;
@@ -83,7 +81,7 @@ export const FooterLinkTitle = styled.h2`
 `;
 
 export const FooterLink = styled.a`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     color: ${theme.colors.white};
     text-decoration: none;
     display: inline-flex;
@@ -100,14 +98,14 @@ export const FooterLink = styled.a`
 `;
 
 export const SocialMedia = styled.section`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     max-width: 100rem;
     width: 100%;
   `}
 `;
 
 export const SocialMediaWrap = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -123,7 +121,7 @@ export const SocialMediaWrap = styled.div`
 `;
 
 export const SocialLogo = styled(Link)`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     color: ${theme.colors.white};
     justify-self: start;
     cursor: pointer;
@@ -142,7 +140,7 @@ export const SocialLogo = styled(Link)`
 `;
 
 export const WebsiteRights = styled.p`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     color: ${theme.colors.white};
     margin-bottom: ${theme.spacings.xsmall};
     font-size: ${theme.font.sizes.xxsmall};
@@ -151,7 +149,7 @@ export const WebsiteRights = styled.p`
 `;
 
 export const SocailIcons = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     display: flex;
     justify-content: flex-end;
     align-items: center;
@@ -160,7 +158,7 @@ export const SocailIcons = styled.div`
 `;
 
 export const SocailIconLink = styled.a`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     display: inline-flex;
     align-items: center;
     justify-content: center;

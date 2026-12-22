@@ -5,15 +5,15 @@ import { Heading } from '../Heading';
 import * as Styled from './style';
 
 type LogoLinkProps = {
-  text: string
-  srcImg?: string,
+  text: string;
+  srcImg?: string;
   link?: string;
-}
+};
 
 export const LogoLink = ({ text, srcImg, link }: LogoLinkProps) => {
   return (
     <Heading size="small" uppercase>
-      <Styled.Container to={link ?? "/"} onClick={() => window.scrollTo(0, 0)}>
+      <Styled.Container to={link ?? '/'} onClick={() => window.scrollTo(0, 0)}>
         {!!srcImg && <img src={srcImg} alt={text} />}
         {!srcImg && text}
       </Styled.Container>

@@ -1,10 +1,10 @@
-import styled, { css } from "styled-components";
+import styled, { css } from 'styled-components';
 
 // icons
-import { BsCardImage } from "react-icons/bs";
+import { BsCardImage } from 'react-icons/bs';
 
 // components
-import { Container as Text} from "../../../../shared/ui/TextComponent/styles"
+import { Container as Text } from '../../../../shared/ui/TextComponent/styles';
 
 export const Container = styled.div`
   ${({ theme }) => css`
@@ -12,7 +12,7 @@ export const Container = styled.div`
     display: flex;
     justify-content: center;
     align-items: center;
-    border-bottom: .1rem solid ${theme.colors.border};
+    border-bottom: 0.1rem solid ${theme.colors.border};
     max-height: 15rem;
     width: 100%;
     padding: 0.8rem 2rem 1.6rem;
@@ -38,13 +38,13 @@ export const DivInput = styled.div`
 
 export const InputButton = styled.button`
   ${({ theme }) => css`
-    border: .1rem solid ${theme.colors.border};
+    border: 0.1rem solid ${theme.colors.border};
     border-radius: 5rem;
     cursor: pointer;
     background: ${theme.colors.white};
     height: 100%;
     padding: 0 1.5rem;
-    transition: all .5s;
+    transition: all 0.5s;
     width: 100%;
     text-align: start;
 
@@ -54,8 +54,8 @@ export const InputButton = styled.button`
     }
 
     &:focus-visible {
-      outline: .3rem solid ${theme.colors.focusRing};
-      outline-offset: .2rem;
+      outline: 0.3rem solid ${theme.colors.focusRing};
+      outline-offset: 0.2rem;
     }
   `}
 `;
@@ -67,15 +67,21 @@ export const ImageButton = styled.button`
     cursor: pointer;
     background: ${theme.colors.white};
     height: 100%;
-    transition: all .5s;
+    transition: all 0.5s;
     width: 5.2rem;
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     color: ${theme.colors.textMuted};
-    &:hover { background: ${theme.colors.mintSoft}; color: ${theme.colors.mintDark}; }
-    &:focus-visible { outline: .3rem solid ${theme.colors.focusRing}; outline-offset: .2rem; }
+    &:hover {
+      background: ${theme.colors.mintSoft};
+      color: ${theme.colors.mintDark};
+    }
+    &:focus-visible {
+      outline: 0.3rem solid ${theme.colors.focusRing};
+      outline-offset: 0.2rem;
+    }
   `}
 `;
 

@@ -1,4 +1,4 @@
-import styled, { css } from "styled-components";
+import styled, { css } from 'styled-components';
 
 export const Container = styled.article`
   ${({ theme }) => css`
@@ -25,26 +25,28 @@ export const Cover = styled.div<{ $detail?: boolean }>`
     overflow: hidden;
     margin: 1.6rem 2rem 0;
     border-radius: 1.2rem;
-    &[role="button"] {
+    &[role='button'] {
       cursor: pointer;
     }
-    ${$detail
-      ? css`
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          max-height: min(72vh, 64rem);
-          background: ${theme.colors.navy};
-        `
-      : css`
-          aspect-ratio: 16 / 9;
-          max-height: 42rem;
-          background: linear-gradient(
-            135deg,
-            ${theme.colors.mintSoft},
-            ${theme.colors.mint}
-          );
-        `}
+    ${
+      $detail
+        ? css`
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            max-height: min(72vh, 64rem);
+            background: ${theme.colors.navy};
+          `
+        : css`
+            aspect-ratio: 16 / 9;
+            max-height: 42rem;
+            background: linear-gradient(
+              135deg,
+              ${theme.colors.mintSoft},
+              ${theme.colors.mint}
+            );
+          `
+    }
   `}
 `;
 
@@ -72,15 +74,17 @@ export const PostImage = styled.img<{ $detail?: boolean }>`
 
 export const PostOptionsDiv = styled.div<{ $static?: boolean }>`
   ${({ theme, $static }) => css`
-    position: ${$static ? "relative" : "absolute"};
-    ${$static
-      ? css`
-          flex-shrink: 0;
-        `
-      : css`
-          top: 1.2rem;
-          right: 1.2rem;
-        `}
+    position: ${$static ? 'relative' : 'absolute'};
+    ${
+      $static
+        ? css`
+            flex-shrink: 0;
+          `
+        : css`
+            top: 1.2rem;
+            right: 1.2rem;
+          `
+    }
     display: inline-flex;
     width: 4rem;
     height: 4rem;
@@ -114,7 +118,7 @@ export const PostOptionsWrapper = styled.div<{ $isOpen: boolean }>`
     top: 4.8rem;
     right: 0;
     z-index: 99;
-    display: ${$isOpen ? "flex" : "none"};
+    display: ${$isOpen ? 'flex' : 'none'};
     flex-direction: column;
     min-width: 18rem;
     padding: 0.6rem;
@@ -184,8 +188,8 @@ export const H2 = styled.h2`
 
 export const Texts = styled.p<{ $fontSmall?: boolean }>`
   ${({ theme, $fontSmall }) => css`
-    margin-top: ${$fontSmall ? "0" : "0.8rem"};
-    font-size: ${$fontSmall ? "1.3rem" : "1.5rem"};
+    margin-top: ${$fontSmall ? '0' : '0.8rem'};
+    font-size: ${$fontSmall ? '1.3rem' : '1.5rem'};
     line-height: 1.55;
     color: ${theme.colors.textMuted};
     word-wrap: break-word;
@@ -318,7 +322,9 @@ export const CountButton = styled.button`
     font-size: 1.4rem;
     font-weight: ${theme.font.weight.bold};
     cursor: pointer;
-    &:hover { background: ${theme.colors.mintSoft}; }
+    &:hover {
+      background: ${theme.colors.mintSoft};
+    }
   `}
 `;
 

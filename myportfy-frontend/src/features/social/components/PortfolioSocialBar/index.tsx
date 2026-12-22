@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 
-import type { FollowListKind } from "../../types";
-import { AuthorMenu } from "../AuthorMenu";
-import { FollowButton } from "../FollowButton";
-import { FollowListDialog } from "../FollowListDialog";
-import * as Styled from "./styles";
+import type { FollowListKind } from '../../types';
+import { AuthorMenu } from '../AuthorMenu';
+import { FollowButton } from '../FollowButton';
+import { FollowListDialog } from '../FollowListDialog';
+import * as Styled from './styles';
 
 type PortfolioSocialBarProps = {
   username: string;
@@ -49,15 +49,15 @@ export const PortfolioSocialBar = ({
         <Styled.Counter
           type="button"
           aria-label={`Ver seguidores, ${followers}`}
-          onClick={() => setListKind("followers")}
+          onClick={() => setListKind('followers')}
         >
           <strong>{followers}</strong>
-          {followers === 1 ? "seguidor" : "seguidores"}
+          {followers === 1 ? 'seguidor' : 'seguidores'}
         </Styled.Counter>
         <Styled.Counter
           type="button"
           aria-label={`Ver quem @${username} segue, ${following}`}
-          onClick={() => setListKind("following")}
+          onClick={() => setListKind('following')}
         >
           <strong>{following}</strong>
           seguindo

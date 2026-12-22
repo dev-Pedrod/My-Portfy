@@ -1,10 +1,10 @@
-import styled, {css} from 'styled-components';
+import styled, { css } from 'styled-components';
 
 // icons
-import {BsGear} from "react-icons/bs";
+import { BsGear } from 'react-icons/bs';
 
-export const Container = styled.div<{$isOpen: boolean}>`
-  ${({theme, $isOpen}) => css`
+export const Container = styled.div<{ $isOpen: boolean }>`
+  ${({ theme, $isOpen }) => css`
     max-width: 100%;
     display: flex;
     background: ${theme.colors.ligthGray};
@@ -14,14 +14,14 @@ export const Container = styled.div<{$isOpen: boolean}>`
 `;
 
 export const Wrapper = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     max-width: 120rem;
     margin: 0 auto;
   `}
 `;
 
 export const EditIcon = styled(BsGear)`
-  ${({theme, size}) => css`
+  ${({ theme, size }) => css`
     display: flex;
     margin: 7rem 2rem;
     width: auto;

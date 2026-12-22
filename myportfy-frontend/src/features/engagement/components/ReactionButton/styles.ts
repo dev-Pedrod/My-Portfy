@@ -1,4 +1,4 @@
-import styled, { css, keyframes } from "styled-components";
+import styled, { css, keyframes } from 'styled-components';
 
 const trayIn = keyframes`
   from { opacity: 0; transform: translateY(0.6rem) scale(0.96); }
@@ -19,7 +19,7 @@ export const MainButton = styled.button<{ $compact?: boolean }>`
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-    padding: 0 ${$compact ? "0.8rem" : "1rem"};
+    padding: 0 ${$compact ? '0.8rem' : '1rem'};
     border: none;
     border-radius: ${theme.radii.pill};
     background: transparent;
@@ -66,7 +66,7 @@ export const Tray = styled.span`
     /* Ponte invisível: o mouse atravessa o vão até a bandeja sem
        disparar mouseleave e fechar no caminho. */
     &::after {
-      content: "";
+      content: '';
       position: absolute;
       left: 0;
       right: 0;
@@ -88,7 +88,9 @@ export const Option = styled.button`
     border-radius: 50%;
     background: transparent;
     cursor: pointer;
-    transition: transform 120ms ease, background 120ms ease;
+    transition:
+      transform 120ms ease,
+      background 120ms ease;
 
     &:hover,
     &:focus-visible {
@@ -99,7 +101,7 @@ export const Option = styled.button`
       outline: 0.25rem solid ${theme.colors.focusRing};
       outline-offset: 0.2rem;
     }
-    &[aria-pressed="true"] {
+    &[aria-pressed='true'] {
       background: ${theme.colors.mintSoft};
       box-shadow: inset 0 0 0 0.15rem ${theme.colors.mintStrong};
     }

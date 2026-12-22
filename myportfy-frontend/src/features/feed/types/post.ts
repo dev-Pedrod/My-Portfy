@@ -1,6 +1,6 @@
-import {User} from "../../../shared/types/user";
-import {Category} from "./category";
-import type { ReactionType } from "../../engagement";
+import { User } from '../../../shared/types/user';
+import { Category } from './category';
+import type { ReactionType } from '../../engagement';
 
 export type Post = {
   id?: number;
@@ -22,4 +22,4 @@ export type Post = {
   favoritedByMe?: boolean;
   /** Ocultada pela moderação; só o autor recebe assim. */
   hidden?: boolean;
-}
+};

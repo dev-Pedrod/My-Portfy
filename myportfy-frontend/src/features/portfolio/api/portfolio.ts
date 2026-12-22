@@ -1,19 +1,21 @@
-import { api, UPLOAD_TIMEOUT_MS } from "../../../shared/api/client";
+import { api, UPLOAD_TIMEOUT_MS } from '../../../shared/api/client';
 import {
   IMAGE_PRESETS,
   compressImage,
-} from "../../../shared/lib/image-compression";
-import type { Navbar, Portfolio, PortfolioSection } from "../types";
+} from '../../../shared/lib/image-compression';
+import type { Navbar, Portfolio, PortfolioSection } from '../types';
 
 /** Portfólio do usuário logado; o back cria o padrão se ainda não existir. */
 export async function getMyPortfolio(): Promise<Portfolio> {
-  const response = await api.get<Portfolio>("/templates/me");
+  const response = await api.get<Portfolio>('/templates/me');
   return response.data;
 }
 
 /** Salva o conteúdo completo do portfólio do usuário logado. */
-export async function saveMyPortfolio(portfolio: Portfolio): Promise<Portfolio> {
-  const response = await api.put<Portfolio>("/templates/me", portfolio);
+export async function saveMyPortfolio(
+  portfolio: Portfolio,
+): Promise<Portfolio> {
+  const response = await api.put<Portfolio>('/templates/me', portfolio);
   return response.data;
 }
 
@@ -47,11 +49,14 @@ export async function uploadPortfolioPhoto(file: File): Promise<string> {
   // entrega responsiva evita baixar esse arquivo em tela pequena.
   const compressed = await compressImage(file, IMAGE_PRESETS.hero);
   const formData = new FormData();
-  formData.append("file", compressed);
+  formData.append('file', compressed);
   const response = await api.post<{ photoUrl: string }>(
-    "/templates/me/photo",
+    '/templates/me/photo',
     formData,
-    { headers: { "Content-Type": "multipart/form-data" }, timeout: UPLOAD_TIMEOUT_MS },
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: UPLOAD_TIMEOUT_MS,
+    },
   );
   return response.data.photoUrl;
 }
@@ -68,8 +73,8 @@ export type MyPost = {
 };
 
 /** Posts do usuário logado, com busca opcional (seletor de destaques). */
-export async function getMyPosts(search = ""): Promise<MyPost[]> {
-  const response = await api.get<MyPost[]>("/posts/mine", {
+export async function getMyPosts(search = ''): Promise<MyPost[]> {
+  const response = await api.get<MyPost[]>('/posts/mine', {
     params: search.trim() ? { search: search.trim() } : {},
   });
   return response.data;
@@ -87,7 +92,7 @@ export async function getPortfolioByUsername(
 
 /** Salva a navbar do template legado. */
 export async function saveNavbar(navbar: Navbar) {
-  return api.put("/templates/navbar", navbar);
+  return api.put('/templates/navbar', navbar);
 }
 
 /**
@@ -98,15 +103,18 @@ export async function saveNavbar(navbar: Navbar) {
  */
 export async function uploadPortfolioLogo(file: File): Promise<string> {
   const prepared =
-    file.type.toLowerCase() === "image/svg+xml"
+    file.type.toLowerCase() === 'image/svg+xml'
       ? file
       : await compressImage(file, { maxDimension: 800 });
   const formData = new FormData();
-  formData.append("file", prepared);
+  formData.append('file', prepared);
   const response = await api.post<{ logoImageUrl: string }>(
-    "/templates/me/logo",
+    '/templates/me/logo',
     formData,
-    { headers: { "Content-Type": "multipart/form-data" }, timeout: UPLOAD_TIMEOUT_MS },
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: UPLOAD_TIMEOUT_MS,
+    },
   );
   return response.data.logoImageUrl;
 }
@@ -118,16 +126,17 @@ export async function uploadPortfolioLogo(file: File): Promise<string> {
  * devolve a URL; persistir no item é o PUT /templates/me do editor,
  * então abandonar sem salvar não troca a foto pública do card.
  */
-export async function uploadPortfolioCardImage(
-  file: File,
-): Promise<string> {
+export async function uploadPortfolioCardImage(file: File): Promise<string> {
   const compressed = await compressImage(file, IMAGE_PRESETS.card);
   const formData = new FormData();
-  formData.append("file", compressed);
+  formData.append('file', compressed);
   const response = await api.post<{ photoUrl: string }>(
-    "/templates/me/photo",
+    '/templates/me/photo',
     formData,
-    { headers: { "Content-Type": "multipart/form-data" }, timeout: UPLOAD_TIMEOUT_MS },
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: UPLOAD_TIMEOUT_MS,
+    },
   );
   return response.data.photoUrl;
 }
@@ -136,12 +145,18 @@ export async function uploadPortfolioCardImage(
 export type MyPreset = { id: number; name: string; section: PortfolioSection };
 
 export async function getMyPresets(): Promise<MyPreset[]> {
-  const response = await api.get<MyPreset[]>("/templates/me/presets");
+  const response = await api.get<MyPreset[]>('/templates/me/presets');
   return response.data;
 }
 
-export async function createMyPreset(name: string, section: PortfolioSection): Promise<MyPreset> {
-  const response = await api.post<MyPreset>("/templates/me/presets", { name, section });
+export async function createMyPreset(
+  name: string,
+  section: PortfolioSection,
+): Promise<MyPreset> {
+  const response = await api.post<MyPreset>('/templates/me/presets', {
+    name,
+    section,
+  });
   return response.data;
 }
 

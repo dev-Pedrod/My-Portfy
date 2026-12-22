@@ -1,10 +1,10 @@
-import { useState } from "react";
-import { screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { useState } from 'react';
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
 
-import { renderWithProviders } from "../../test/render";
-import { useDialogFocus } from "./useDialogFocus";
+import { renderWithProviders } from '../../test/render';
+import { useDialogFocus } from './useDialogFocus';
 
 const Harness = () => {
   const [open, setOpen] = useState(false);
@@ -24,22 +24,22 @@ const Harness = () => {
   );
 };
 
-describe("useDialogFocus", () => {
-  it("foca ao abrir, prende Tab, Esc fecha e devolve o foco", async () => {
+describe('useDialogFocus', () => {
+  it('foca ao abrir, prende Tab, Esc fecha e devolve o foco', async () => {
     renderWithProviders(<Harness />);
-    const opener = screen.getByRole("button", { name: "Abrir" });
+    const opener = screen.getByRole('button', { name: 'Abrir' });
     await userEvent.click(opener);
 
-    expect(screen.getByRole("button", { name: "Primeiro" })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Primeiro' })).toHaveFocus();
     await userEvent.tab();
-    expect(screen.getByRole("button", { name: "Último" })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Último' })).toHaveFocus();
     await userEvent.tab();
-    expect(screen.getByRole("button", { name: "Primeiro" })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Primeiro' })).toHaveFocus();
     await userEvent.tab({ shift: true });
-    expect(screen.getByRole("button", { name: "Último" })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Último' })).toHaveFocus();
 
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(opener).toHaveFocus();
   });
 });

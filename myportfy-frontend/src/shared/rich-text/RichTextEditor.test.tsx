@@ -1,11 +1,11 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
-import RichTextEditor from "./RichTextEditor";
+import RichTextEditor from './RichTextEditor';
 
 function typeInEditor(editor: HTMLElement, text: string) {
   editor.innerHTML = `<p>${text}</p>`;
-  const node = editor.querySelector("p")!.firstChild!;
+  const node = editor.querySelector('p')!.firstChild!;
   const selection = window.getSelection()!;
   const range = document.createRange();
   range.setStart(node, text.length);
@@ -15,25 +15,25 @@ function typeInEditor(editor: HTMLElement, text: string) {
   fireEvent.input(editor);
 }
 
-describe("RichTextEditor autocomplete", () => {
-  it("sem botão de link; URL fechada com espaço vira link sozinha", () => {
+describe('RichTextEditor autocomplete', () => {
+  it('sem botão de link; URL fechada com espaço vira link sozinha', () => {
     const onChange = vi.fn();
     render(
       <RichTextEditor value="" onChange={onChange} ariaLabel="Conteúdo" />,
     );
     expect(
-      screen.queryByRole("button", { name: "Adicionar link" }),
+      screen.queryByRole('button', { name: 'Adicionar link' }),
     ).not.toBeInTheDocument();
-    const editor = screen.getByRole("textbox", { name: "Conteúdo" });
-    typeInEditor(editor, "veja https://example.com/pagina ");
-    const anchor = editor.querySelector("a");
-    expect(anchor?.getAttribute("href")).toBe("https://example.com/pagina");
+    const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+    typeInEditor(editor, 'veja https://example.com/pagina ');
+    const anchor = editor.querySelector('a');
+    expect(anchor?.getAttribute('href')).toBe('https://example.com/pagina');
     expect(onChange.mock.calls.at(-1)?.[0]).toContain(
       'href="https://example.com/pagina"',
     );
   });
 
-  it("mostra sugestões ao digitar # e insere chip ao escolher", () => {
+  it('mostra sugestões ao digitar # e insere chip ao escolher', () => {
     const onChange = vi.fn();
     render(
       <RichTextEditor
@@ -42,27 +42,27 @@ describe("RichTextEditor autocomplete", () => {
         ariaLabel="Conteúdo"
         tags={{
           categories: [
-            { id: 1, name: "Geral" },
-            { id: 2, name: "Tecnologia" },
+            { id: 1, name: 'Geral' },
+            { id: 2, name: 'Tecnologia' },
           ],
         }}
       />,
     );
-    const editor = screen.getByRole("textbox", { name: "Conteúdo" });
-    typeInEditor(editor, "ola #Tec");
+    const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+    typeInEditor(editor, 'ola #Tec');
 
-    const option = screen.getByRole("option", { name: /#Tecnologia/ });
+    const option = screen.getByRole('option', { name: /#Tecnologia/ });
     fireEvent.mouseDown(option);
 
-    expect(editor.querySelector(".tag-chip")?.textContent).toBe("#Tecnologia");
+    expect(editor.querySelector('.tag-chip')?.textContent).toBe('#Tecnologia');
     expect(onChange).toHaveBeenLastCalledWith(
-      expect.stringContaining("#Tecnologia"),
+      expect.stringContaining('#Tecnologia'),
     );
     // Chip é só visual: não vaza span para o valor salvo.
-    expect(onChange.mock.calls.at(-1)?.[0]).not.toContain("tag-chip");
+    expect(onChange.mock.calls.at(-1)?.[0]).not.toContain('tag-chip');
   });
 
-  it("mostra sugestões ao digitar @ e insere menção destacada", async () => {
+  it('mostra sugestões ao digitar @ e insere menção destacada', async () => {
     const onChange = vi.fn();
     render(
       <RichTextEditor
@@ -73,34 +73,34 @@ describe("RichTextEditor autocomplete", () => {
           categories: [],
           fetchUsers: async () => [
             {
-              id: "user-1",
-              label: "@dev-pedrod",
-              sublabel: "João Pedro",
-              insert: "@dev-pedrod ",
+              id: 'user-1',
+              label: '@dev-pedrod',
+              sublabel: 'João Pedro',
+              insert: '@dev-pedrod ',
             },
           ],
         }}
       />,
     );
-    const editor = screen.getByRole("textbox", { name: "Conteúdo" });
-    typeInEditor(editor, "oi @dev");
+    const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+    typeInEditor(editor, 'oi @dev');
 
-    const option = await screen.findByRole("option", {
+    const option = await screen.findByRole('option', {
       name: /@dev-pedrod/,
     });
-    fireEvent.keyDown(editor, { key: "Enter" });
+    fireEvent.keyDown(editor, { key: 'Enter' });
     expect(option).toBeTruthy();
-    expect(editor.querySelector(".tag-chip")?.textContent).toBe("@dev-pedrod");
+    expect(editor.querySelector('.tag-chip')?.textContent).toBe('@dev-pedrod');
   });
 
-  it("busca menção só depois de parar de digitar (debounce 300ms)", async () => {
+  it('busca menção só depois de parar de digitar (debounce 300ms)', async () => {
     vi.useFakeTimers();
     try {
       const fetchUsers = vi.fn(async (query: string) => [
         {
-          id: "user-9",
+          id: 'user-9',
           label: `@${query}ilia`,
-          sublabel: "Cecília",
+          sublabel: 'Cecília',
           insert: `@${query}ilia `,
         },
       ]);
@@ -112,10 +112,10 @@ describe("RichTextEditor autocomplete", () => {
           tags={{ categories: [], fetchUsers }}
         />,
       );
-      const editor = screen.getByRole("textbox", { name: "Conteúdo" });
-      typeInEditor(editor, "oi @C");
-      typeInEditor(editor, "oi @Ce");
-      typeInEditor(editor, "oi @Cec");
+      const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+      typeInEditor(editor, 'oi @C');
+      typeInEditor(editor, 'oi @Ce');
+      typeInEditor(editor, 'oi @Cec');
       // Nenhuma busca por tecla: só agenda.
       expect(fetchUsers).not.toHaveBeenCalled();
       await act(async () => {
@@ -126,47 +126,47 @@ describe("RichTextEditor autocomplete", () => {
         vi.advanceTimersByTime(1);
       });
       expect(fetchUsers).toHaveBeenCalledTimes(1);
-      expect(fetchUsers).toHaveBeenCalledWith("Cec");
-      expect(screen.getByRole("option", { name: /@Cecilia/ })).toBeTruthy();
+      expect(fetchUsers).toHaveBeenCalledWith('Cec');
+      expect(screen.getByRole('option', { name: /@Cecilia/ })).toBeTruthy();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("hashtag conhecida e menção digitadas por extenso viram chip", () => {
+  it('hashtag conhecida e menção digitadas por extenso viram chip', () => {
     const onChange = vi.fn();
     render(
       <RichTextEditor
         value=""
         onChange={onChange}
         ariaLabel="Conteúdo"
-        tags={{ categories: [{ id: 1, name: "Geral" }] }}
+        tags={{ categories: [{ id: 1, name: 'Geral' }] }}
       />,
     );
-    const editor = screen.getByRole("textbox", { name: "Conteúdo" });
-    typeInEditor(editor, "Carro #Geral ");
-    expect(editor.querySelector(".tag-chip")?.textContent).toBe("#Geral");
-    typeInEditor(editor, "Carro #Geral @cecilia ");
-    const chips = [...editor.querySelectorAll(".tag-chip")].map(
+    const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+    typeInEditor(editor, 'Carro #Geral ');
+    expect(editor.querySelector('.tag-chip')?.textContent).toBe('#Geral');
+    typeInEditor(editor, 'Carro #Geral @cecilia ');
+    const chips = [...editor.querySelectorAll('.tag-chip')].map(
       (chip) => chip.textContent,
     );
-    expect(chips).toContain("@cecilia");
-    expect(onChange.mock.calls.at(-1)?.[0]).not.toContain("tag-chip");
+    expect(chips).toContain('@cecilia');
+    expect(onChange.mock.calls.at(-1)?.[0]).not.toContain('tag-chip');
   });
 
-  it("destaca hashtag conhecida ao abrir texto salvo", () => {
+  it('destaca hashtag conhecida ao abrir texto salvo', () => {
     render(
       <RichTextEditor
         value="rich:v1:<p>#Tecnologia e @dev-pedrod</p>"
         onChange={() => {}}
         ariaLabel="Conteúdo"
-        tags={{ categories: [{ id: 2, name: "Tecnologia" }] }}
+        tags={{ categories: [{ id: 2, name: 'Tecnologia' }] }}
       />,
     );
-    const editor = screen.getByRole("textbox", { name: "Conteúdo" });
-    const chips = [...editor.querySelectorAll(".tag-chip")].map(
+    const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+    const chips = [...editor.querySelectorAll('.tag-chip')].map(
       (chip) => chip.textContent,
     );
-    expect(chips).toEqual(["#Tecnologia", "@dev-pedrod"]);
+    expect(chips).toEqual(['#Tecnologia', '@dev-pedrod']);
   });
 });

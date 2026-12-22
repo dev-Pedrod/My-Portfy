@@ -1,64 +1,59 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
-import {
-  FaArrowLeft,
-  FaBolt,
-  FaCommentAlt,
-  FaUserPlus,
-} from "react-icons/fa";
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { FaArrowLeft, FaBolt, FaCommentAlt, FaUserPlus } from 'react-icons/fa';
 
-import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
-import { timeDifference } from "../../../../shared/lib/time-difference";
-import { queryKeys } from "../../../../shared/api/query-keys";
-import { getApiStatus } from "../../../../shared/api/api-error";
-import { Post as PostComponent } from "../../../feed/components/PostComponent";
-import { Navbar } from "../../../../routes/layout/Navbar";
-import { Sidebar } from "../../../../routes/layout/Sidebar";
-import { AuthorMenu } from "../../components/AuthorMenu";
-import { FollowButton } from "../../components/FollowButton";
-import { FollowListDialog } from "../../components/FollowListDialog";
+import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
+import { timeDifference } from '../../../../shared/lib/time-difference';
+import { queryKeys } from '../../../../shared/api/query-keys';
+import { getApiStatus } from '../../../../shared/api/api-error';
+import { Post as PostComponent } from '../../../feed/components/PostComponent';
+import { Navbar } from '../../../../routes/layout/Navbar';
+import { Sidebar } from '../../../../routes/layout/Sidebar';
+import { AuthorMenu } from '../../components/AuthorMenu';
+import { FollowButton } from '../../components/FollowButton';
+import { FollowListDialog } from '../../components/FollowListDialog';
 import {
   useProfileActivity,
   useProfilePosts,
   usePublicProfile,
-} from "../../hooks/usePublicProfile";
-import type { FollowListKind, UserActivity } from "../../types";
-import * as Styled from "./styles";
+} from '../../hooks/usePublicProfile';
+import type { FollowListKind, UserActivity } from '../../types';
+import * as Styled from './styles';
 
 function activityText(activity: UserActivity) {
-  if (activity.type === "FOLLOW") {
+  if (activity.type === 'FOLLOW') {
     return (
       <>
-        Começou a seguir{" "}
+        Começou a seguir{' '}
         {activity.targetUsername ? (
           <Link to={`/u/${encodeURIComponent(activity.targetUsername)}`}>
             {activity.targetFullName ?? `@${activity.targetUsername}`}
           </Link>
         ) : (
-          "alguém"
+          'alguém'
         )}
       </>
     );
   }
-  const verb = activity.type === "REACTION" ? "Reagiu a" : "Comentou em";
+  const verb = activity.type === 'REACTION' ? 'Reagiu a' : 'Comentou em';
   return (
     <>
-      {verb}{" "}
+      {verb}{' '}
       {activity.postId ? (
         <Link to={`/post/${activity.postId}`}>
-          {activity.postTitle?.trim() || "uma publicação"}
+          {activity.postTitle?.trim() || 'uma publicação'}
         </Link>
       ) : (
-        "uma publicação"
+        'uma publicação'
       )}
     </>
   );
 }
 
-const activityIcon = (type: UserActivity["type"]) => {
-  if (type === "FOLLOW") return <FaUserPlus aria-hidden="true" />;
-  if (type === "COMMENT") return <FaCommentAlt aria-hidden="true" />;
+const activityIcon = (type: UserActivity['type']) => {
+  if (type === 'FOLLOW') return <FaUserPlus aria-hidden="true" />;
+  if (type === 'COMMENT') return <FaCommentAlt aria-hidden="true" />;
   return <FaBolt aria-hidden="true" />;
 };
 
@@ -69,7 +64,7 @@ const activityIcon = (type: UserActivity["type"]) => {
  * O portfólio continua em /:username.
  */
 export const PublicProfilePage = () => {
-  const { username = "" } = useParams();
+  const { username = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const profile = usePublicProfile(username);
@@ -105,11 +100,14 @@ export const PublicProfilePage = () => {
     if (!sentinel || !hasNextPage) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting) && !isFetchingNextPage) {
+        if (
+          entries.some((entry) => entry.isIntersecting) &&
+          !isFetchingNextPage
+        ) {
           void fetchNextPage();
         }
       },
-      { rootMargin: "320px" },
+      { rootMargin: '320px' },
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
@@ -127,7 +125,7 @@ export const PublicProfilePage = () => {
         <Styled.BackButton
           type="button"
           onClick={() =>
-            window.history.length > 1 ? navigate(-1) : navigate("/feed")
+            window.history.length > 1 ? navigate(-1) : navigate('/feed')
           }
         >
           <FaArrowLeft aria-hidden="true" /> Voltar
@@ -154,7 +152,7 @@ export const PublicProfilePage = () => {
     }
     return shell(
       <Styled.Message role="alert">
-        Não foi possível carregar o perfil agora.{" "}
+        Não foi possível carregar o perfil agora.{' '}
         <button type="button" onClick={() => void profile.refetch()}>
           Tentar novamente
         </button>
@@ -184,14 +182,14 @@ export const PublicProfilePage = () => {
           <Styled.Counters>
             <Styled.Counter
               type="button"
-              onClick={() => setListKind("followers")}
+              onClick={() => setListKind('followers')}
               aria-label={`Ver seguidores de ${displayName}, ${data.followerCount}`}
             >
               <strong>{data.followerCount}</strong> seguidores
             </Styled.Counter>
             <Styled.Counter
               type="button"
-              onClick={() => setListKind("following")}
+              onClick={() => setListKind('following')}
               aria-label={`Ver quem ${displayName} segue, ${data.followingCount}`}
             >
               <strong>{data.followingCount}</strong> seguindo
@@ -220,7 +218,9 @@ export const PublicProfilePage = () => {
               />
             )
           )}
-          <Styled.PortfolioLink to={`/${encodeURIComponent(data.portfolioSlug)}`}>
+          <Styled.PortfolioLink
+            to={`/${encodeURIComponent(data.portfolioSlug)}`}
+          >
             Ver portfólio
           </Styled.PortfolioLink>
           {!data.isMe && (
@@ -237,45 +237,45 @@ export const PublicProfilePage = () => {
 
       {!data.postsVisible ? (
         <Styled.Message>
-          As publicações e interações deste perfil não estão visíveis para
-          você. O portfólio público continua acessível pelo botão acima.
+          As publicações e interações deste perfil não estão visíveis para você.
+          O portfólio público continua acessível pelo botão acima.
         </Styled.Message>
       ) : (
         <>
           <Styled.SectionTitle>Posts</Styled.SectionTitle>
-            <Styled.PostList aria-label={`Publicações de ${displayName}`}>
-              {visiblePosts.length === 0 && !postsQuery.isLoading && (
-                <Styled.Message>
-                  Nenhuma publicação por aqui ainda.
-                </Styled.Message>
-              )}
-              {visiblePosts.map((post) => (
-                <PostComponent
-                  key={post.id}
-                  props={post}
-                  toggleUpdated={refreshProfile}
-                />
-              ))}
-              {!showAllPosts && data.hasMorePosts && (
-                <Styled.LoadMore
-                  type="button"
-                  onClick={() => setShowAllPosts(true)}
-                >
-                  Carregar mais posts
-                </Styled.LoadMore>
-              )}
-              {showAllPosts && postsQuery.hasNextPage && (
-                <Styled.LoadMore
-                  type="button"
-                  disabled={postsQuery.isFetchingNextPage}
-                  onClick={() => void postsQuery.fetchNextPage()}
-                >
-                  {postsQuery.isFetchingNextPage
-                    ? "Carregando..."
-                    : "Carregar mais posts"}
-                </Styled.LoadMore>
-              )}
-            </Styled.PostList>
+          <Styled.PostList aria-label={`Publicações de ${displayName}`}>
+            {visiblePosts.length === 0 && !postsQuery.isLoading && (
+              <Styled.Message>
+                Nenhuma publicação por aqui ainda.
+              </Styled.Message>
+            )}
+            {visiblePosts.map((post) => (
+              <PostComponent
+                key={post.id}
+                props={post}
+                toggleUpdated={refreshProfile}
+              />
+            ))}
+            {!showAllPosts && data.hasMorePosts && (
+              <Styled.LoadMore
+                type="button"
+                onClick={() => setShowAllPosts(true)}
+              >
+                Carregar mais posts
+              </Styled.LoadMore>
+            )}
+            {showAllPosts && postsQuery.hasNextPage && (
+              <Styled.LoadMore
+                type="button"
+                disabled={postsQuery.isFetchingNextPage}
+                onClick={() => void postsQuery.fetchNextPage()}
+              >
+                {postsQuery.isFetchingNextPage
+                  ? 'Carregando...'
+                  : 'Carregar mais posts'}
+              </Styled.LoadMore>
+            )}
+          </Styled.PostList>
           {showActivity && (
             <>
               <Styled.SectionTitle>Interações</Styled.SectionTitle>
@@ -285,7 +285,9 @@ export const PublicProfilePage = () => {
                 </Styled.Message>
               )}
               {activities.length > 0 && (
-                <Styled.ActivityList aria-label={`Interações de ${displayName}`}>
+                <Styled.ActivityList
+                  aria-label={`Interações de ${displayName}`}
+                >
                   {activities.map((activity) => (
                     <Styled.ActivityItem key={activity.id}>
                       {activityIcon(activity.type)}
@@ -305,8 +307,8 @@ export const PublicProfilePage = () => {
                     onClick={() => void activityQuery.fetchNextPage()}
                   >
                     {activityQuery.isFetchingNextPage
-                      ? "Carregando..."
-                      : "Carregar mais interações"}
+                      ? 'Carregando...'
+                      : 'Carregar mais interações'}
                   </Styled.LoadMore>
                 </Styled.PostList>
               )}

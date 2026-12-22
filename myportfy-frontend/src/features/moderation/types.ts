@@ -1,31 +1,31 @@
-export type ReportTargetType = "POST" | "COMMENT";
+export type ReportTargetType = 'POST' | 'COMMENT';
 
 export type ReportReason =
-  | "SPAM"
-  | "HARASSMENT"
-  | "HATE"
-  | "SEXUAL"
-  | "VIOLENCE"
-  | "MISINFORMATION"
-  | "COPYRIGHT"
-  | "OTHER";
+  | 'SPAM'
+  | 'HARASSMENT'
+  | 'HATE'
+  | 'SEXUAL'
+  | 'VIOLENCE'
+  | 'MISINFORMATION'
+  | 'COPYRIGHT'
+  | 'OTHER';
 
 export const REPORT_REASONS: Array<{ value: ReportReason; label: string }> = [
-  { value: "SPAM", label: "Spam" },
-  { value: "HARASSMENT", label: "Assédio" },
-  { value: "HATE", label: "Discurso de ódio" },
-  { value: "SEXUAL", label: "Conteúdo sexual" },
-  { value: "VIOLENCE", label: "Violência" },
-  { value: "MISINFORMATION", label: "Desinformação" },
-  { value: "COPYRIGHT", label: "Direitos autorais" },
-  { value: "OTHER", label: "Outro" },
+  { value: 'SPAM', label: 'Spam' },
+  { value: 'HARASSMENT', label: 'Assédio' },
+  { value: 'HATE', label: 'Discurso de ódio' },
+  { value: 'SEXUAL', label: 'Conteúdo sexual' },
+  { value: 'VIOLENCE', label: 'Violência' },
+  { value: 'MISINFORMATION', label: 'Desinformação' },
+  { value: 'COPYRIGHT', label: 'Direitos autorais' },
+  { value: 'OTHER', label: 'Outro' },
 ];
 
 export function reasonLabel(reason?: string | null): string {
   return (
     REPORT_REASONS.find((item) => item.value === reason)?.label ??
     reason ??
-    "Outro"
+    'Outro'
   );
 }
 

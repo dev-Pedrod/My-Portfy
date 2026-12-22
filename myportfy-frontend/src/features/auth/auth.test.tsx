@@ -1,21 +1,21 @@
-import { screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Route, Routes } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.setConfig({ testTimeout: 20000 });
-import { renderWithProviders } from "../../test/render";
-import { logoutSession } from "./api/auth";
-import { AuthProvider } from "./components/AuthProvider";
-import { useAuth } from "./hooks/useAuth";
-import { ToastProvider } from "../../shared/ui/toast";
+import { renderWithProviders } from '../../test/render';
+import { logoutSession } from './api/auth';
+import { AuthProvider } from './components/AuthProvider';
+import { useAuth } from './hooks/useAuth';
+import { ToastProvider } from '../../shared/ui/toast';
 
-vi.mock("../../shared/api/client", () => ({
+vi.mock('../../shared/api/client', () => ({
   refreshSession: vi.fn().mockResolvedValue(undefined),
   setUnauthorizedHandler: vi.fn(),
 }));
 
-vi.mock("./api/auth", () => ({
+vi.mock('./api/auth', () => ({
   authenticate: vi.fn(),
   logoutSession: vi.fn(),
   forgotPassword: vi.fn(),
@@ -29,7 +29,7 @@ const LogoutButton = () => {
   const { logout, user } = useAuth();
   return (
     <>
-      <span>{user ? `logado:${user.username}` : "deslogado"}</span>
+      <span>{user ? `logado:${user.username}` : 'deslogado'}</span>
       <button type="button" onClick={() => void logout()}>
         Sair
       </button>
@@ -39,8 +39,12 @@ const LogoutButton = () => {
 
 function renderAuth() {
   localStorage.setItem(
-    "my-portfy:_current",
-    JSON.stringify({ username: "joao", fullName: "João", email: "joao@example.com" }),
+    'my-portfy:_current',
+    JSON.stringify({
+      username: 'joao',
+      fullName: 'João',
+      email: 'joao@example.com',
+    }),
   );
   return renderWithProviders(
     <ToastProvider>
@@ -51,55 +55,55 @@ function renderAuth() {
         </Routes>
       </AuthProvider>
     </ToastProvider>,
-    "/feed",
+    '/feed',
   );
 }
 
-describe("logout", () => {
+describe('logout', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
   });
 
-  it("limpa estado, redireciona e confirma mesmo se a API falhar", async () => {
-    logoutSessionMock.mockRejectedValueOnce(new Error("403"));
+  it('limpa estado, redireciona e confirma mesmo se a API falhar', async () => {
+    logoutSessionMock.mockRejectedValueOnce(new Error('403'));
     renderAuth();
-    expect(await screen.findByText("logado:joao")).toBeInTheDocument();
+    expect(await screen.findByText('logado:joao')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sair' }));
 
-    expect(await screen.findByText("Tela de login")).toBeInTheDocument();
+    expect(await screen.findByText('Tela de login')).toBeInTheDocument();
     expect(screen.getByText(/sessão encerrada/i)).toBeInTheDocument();
-    expect(localStorage.getItem("my-portfy:_current")).toBeNull();
+    expect(localStorage.getItem('my-portfy:_current')).toBeNull();
   });
 
-  it("logout apaga rascunho e sessão, mantém só preferência", async () => {
+  it('logout apaga rascunho e sessão, mantém só preferência', async () => {
     logoutSessionMock.mockResolvedValueOnce({ status: 204 } as never);
     renderAuth();
-    await screen.findByText("logado:joao");
-    localStorage.setItem("my-portfy:_portfolio-draft", "{\"draft\":1}");
-    sessionStorage.setItem("my-portfy:_current", "{}");
-    localStorage.setItem("my-portfy:feed-sort", "relevant");
+    await screen.findByText('logado:joao');
+    localStorage.setItem('my-portfy:_portfolio-draft', '{"draft":1}');
+    sessionStorage.setItem('my-portfy:_current', '{}');
+    localStorage.setItem('my-portfy:feed-sort', 'relevant');
 
-    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sair' }));
 
-    expect(await screen.findByText("Tela de login")).toBeInTheDocument();
-    expect(localStorage.getItem("my-portfy:_current")).toBeNull();
-    expect(localStorage.getItem("my-portfy:_portfolio-draft")).toBeNull();
-    expect(sessionStorage.getItem("my-portfy:_current")).toBeNull();
+    expect(await screen.findByText('Tela de login')).toBeInTheDocument();
+    expect(localStorage.getItem('my-portfy:_current')).toBeNull();
+    expect(localStorage.getItem('my-portfy:_portfolio-draft')).toBeNull();
+    expect(sessionStorage.getItem('my-portfy:_current')).toBeNull();
     // Preferência não sensível documentada permanece.
-    expect(localStorage.getItem("my-portfy:feed-sort")).toBe("relevant");
+    expect(localStorage.getItem('my-portfy:feed-sort')).toBe('relevant');
   });
 
-  it("encerra a sessão na API no caminho feliz", async () => {
+  it('encerra a sessão na API no caminho feliz', async () => {
     logoutSessionMock.mockResolvedValueOnce({ status: 204 } as never);
     renderAuth();
-    await screen.findByText("logado:joao");
+    await screen.findByText('logado:joao');
 
-    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sair' }));
 
     expect(logoutSessionMock).toHaveBeenCalledTimes(1);
-    expect(await screen.findByText("Tela de login")).toBeInTheDocument();
+    expect(await screen.findByText('Tela de login')).toBeInTheDocument();
     expect(screen.getByText(/sessão encerrada/i)).toBeInTheDocument();
   });
 });

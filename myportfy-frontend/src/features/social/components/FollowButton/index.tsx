@@ -1,11 +1,11 @@
-import { FaCheck, FaUserPlus } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
+import { FaCheck, FaUserPlus } from 'react-icons/fa';
+import { useNavigate } from 'react-router-dom';
 
-import { useAuth } from "../../../auth";
-import { getApiErrorMessage } from "../../../../shared/api/api-error";
-import { useToast } from "../../../../shared/ui/toast";
-import { useToggleFollow } from "../../hooks/useFollow";
-import * as Styled from "./styles";
+import { useAuth } from '../../../auth';
+import { getApiErrorMessage } from '../../../../shared/api/api-error';
+import { useToast } from '../../../../shared/ui/toast';
+import { useToggleFollow } from '../../hooks/useFollow';
+import * as Styled from './styles';
 
 type FollowButtonProps = {
   username: string;
@@ -42,7 +42,7 @@ export const FollowButton = ({
   const label = displayName ?? `@${username}`;
   const handleClick = async () => {
     if (!user) {
-      navigate("/signin");
+      navigate('/signin');
       return;
     }
     try {
@@ -53,8 +53,8 @@ export const FollowButton = ({
         getApiErrorMessage(
           error,
           followed
-            ? "Não foi possível deixar de seguir."
-            : "Não foi possível seguir.",
+            ? 'Não foi possível deixar de seguir.'
+            : 'Não foi possível seguir.',
         ),
         false,
       );
@@ -67,9 +67,7 @@ export const FollowButton = ({
       $followed={followed}
       $compact={compact}
       aria-pressed={followed}
-      aria-label={
-        followed ? `Deixar de seguir ${label}` : `Seguir ${label}`
-      }
+      aria-label={followed ? `Deixar de seguir ${label}` : `Seguir ${label}`}
       disabled={isPending}
       onClick={(event) => {
         event.stopPropagation();
@@ -81,7 +79,7 @@ export const FollowButton = ({
       ) : (
         <FaUserPlus aria-hidden="true" />
       )}
-      {followed ? "Seguindo" : "Seguir"}
+      {followed ? 'Seguindo' : 'Seguir'}
     </Styled.Button>
   );
 };

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import styled from "styled-components";
+import { useEffect, useRef, useState } from 'react';
+import styled from 'styled-components';
 
-import { api } from "../api/client";
+import { api } from '../api/client';
 
 export type TagSuggestion = {
   id: string;
@@ -20,7 +20,7 @@ export async function fetchUserSuggestions(
 ): Promise<TagSuggestion[]> {
   const { data } = await api.get<
     { id: number; username: string; fullName: string }[]
-  >("/users/suggestions", { params: { q: query } });
+  >('/users/suggestions', { params: { q: query } });
   return data.map((user) => ({
     id: `user-${user.id}`,
     label: `@${user.username}`,
@@ -30,7 +30,7 @@ export async function fetchUserSuggestions(
 }
 
 const normalize = (value: string) =>
-  value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 export function categorySuggestions(
   categories: { id: number; name: string }[],
@@ -43,7 +43,7 @@ export function categorySuggestions(
     .map((category) => ({
       id: `category-${category.id}`,
       label: `#${category.name}`,
-      sublabel: "Categoria",
+      sublabel: 'Categoria',
       insert: `#${category.name} `,
     }));
 }
@@ -51,11 +51,11 @@ export function categorySuggestions(
 /** Gatilho #/@ imediatamente antes do cursor, ou null. */
 export function triggerBeforeCaret(
   textBeforeCaret: string,
-): { kind: "#" | "@"; query: string; start: number } | null {
+): { kind: '#' | '@'; query: string; start: number } | null {
   const match = /(^|\s)([#@])([\p{L}\p{N}._-]*)$/u.exec(textBeforeCaret);
   if (!match) return null;
   return {
-    kind: match[2] as "#" | "@",
+    kind: match[2] as '#' | '@',
     query: match[3],
     start: textBeforeCaret.length - match[3].length - 1,
   };
@@ -92,9 +92,14 @@ const Item = styled.li<{ $active: boolean }>`
   border-radius: 10px;
   cursor: pointer;
   color: #101522;
-  background: ${(props) => (props.$active ? "#a0f3d0" : "transparent")};
-  strong { font-family: Montserrat, sans-serif; }
-  span { color: #5b6478; font-size: 0.9em; }
+  background: ${(props) => (props.$active ? '#a0f3d0' : 'transparent')};
+  strong {
+    font-family: Montserrat, sans-serif;
+  }
+  span {
+    color: #5b6478;
+    font-size: 0.9em;
+  }
 `;
 
 export function SuggestionList({
@@ -132,9 +137,8 @@ export function SuggestionList({
 export function useTagSuggestions(providers?: TagProviders) {
   const [items, setItems] = useState<TagSuggestion[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [trigger, setTrigger] = useState<ReturnType<
-    typeof triggerBeforeCaret
-  >>(null);
+  const [trigger, setTrigger] =
+    useState<ReturnType<typeof triggerBeforeCaret>>(null);
   const requestRef = useRef(0);
   const timerRef = useRef<number | null>(null);
 
@@ -154,7 +158,7 @@ export function useTagSuggestions(providers?: TagProviders) {
       setItems([]);
       return;
     }
-    if (next.kind === "#") {
+    if (next.kind === '#') {
       // Categoria é lista local: sem rede, sugestão imediata.
       setItems(categorySuggestions(providers.categories, next.query));
       return;
@@ -188,21 +192,19 @@ export function useTagSuggestions(providers?: TagProviders) {
     pick: (item: TagSuggestion) => void,
   ): boolean => {
     if (!trigger || items.length === 0) return false;
-    if (key === "ArrowDown") {
+    if (key === 'ArrowDown') {
       setActiveIndex((current) => (current + 1) % items.length);
       return true;
     }
-    if (key === "ArrowUp") {
-      setActiveIndex(
-        (current) => (current - 1 + items.length) % items.length,
-      );
+    if (key === 'ArrowUp') {
+      setActiveIndex((current) => (current - 1 + items.length) % items.length);
       return true;
     }
-    if (key === "Enter" || key === "Tab") {
+    if (key === 'Enter' || key === 'Tab') {
       pick(items[activeIndex]);
       return true;
     }
-    if (key === "Escape") {
+    if (key === 'Escape') {
       close();
       return true;
     }
@@ -224,12 +226,22 @@ const TextareaWrap = styled.div`
   position: relative;
   flex: 1;
   textarea {
-    width: 100%; box-sizing: border-box; min-height: 4.4rem;
-    padding: 1rem 1.2rem; border: 1px solid #d8dee9; border-radius: 1.2rem;
-    font: inherit; font-size: 1.45rem; color: #101522; background: #fff;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 4.4rem;
+    padding: 1rem 1.2rem;
+    border: 1px solid #d8dee9;
+    border-radius: 1.2rem;
+    font: inherit;
+    font-size: 1.45rem;
+    color: #101522;
+    background: #fff;
     resize: vertical;
   }
-  textarea:focus { outline: 2px solid #5cebae; outline-offset: 1px; }
+  textarea:focus {
+    outline: 2px solid #5cebae;
+    outline-offset: 1px;
+  }
 `;
 
 /** Textarea com autocomplete de @pessoa (e #categoria se houver lista). */
@@ -244,7 +256,7 @@ export function MentionTextarea({
   providers: TagProviders;
 } & Omit<
   React.TextareaHTMLAttributes<HTMLTextAreaElement>,
-  "value" | "onChange"
+  'value' | 'onChange'
 >) {
   const suggestions = useTagSuggestions(providers);
   const ref = useRef<HTMLTextAreaElement>(null);

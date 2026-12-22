@@ -1,15 +1,17 @@
-import styled, { css } from "styled-components";
-import { Link as LinkR } from "react-router-dom";
-import { Link as Scroll } from "react-scroll";
+import styled, { css } from 'styled-components';
+import { Link as LinkR } from 'react-router-dom';
+import { Link as Scroll } from 'react-scroll';
 
 import {
   primaryButtonStyles,
   secondaryButtonStyles,
-} from "../styles/button-styles";
+} from '../styles/button-styles';
 
 const buttonStyles = css<{ $background: boolean }>`
   ${({ $background }) =>
-    $background ? primaryButtonStyles("medium") : secondaryButtonStyles("medium")}
+    $background
+      ? primaryButtonStyles('medium')
+      : secondaryButtonStyles('medium')}
 `;
 
 export const ButtonLink = styled(LinkR)<{ $background: boolean }>`

@@ -1,10 +1,10 @@
-import { useState, type ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { useState, type ReactNode } from 'react';
+import { NavLink } from 'react-router-dom';
 
-import { Footer } from "../../../../shared/ui/Footer";
-import { Navbar } from "../../../../routes/layout/Navbar";
-import { Sidebar } from "../../../../routes/layout/Sidebar";
-import * as Styled from "./styles";
+import { Footer } from '../../../../shared/ui/Footer';
+import { Navbar } from '../../../../routes/layout/Navbar';
+import { Sidebar } from '../../../../routes/layout/Sidebar';
+import * as Styled from './styles';
 
 type AccountShellProps = {
   title: string;
@@ -13,7 +13,11 @@ type AccountShellProps = {
 };
 
 /** Casca das páginas da conta (Perfil e Configurações). */
-export const AccountShell = ({ title, subtitle, children }: AccountShellProps) => {
+export const AccountShell = ({
+  title,
+  subtitle,
+  children,
+}: AccountShellProps) => {
   const [dropdown, setDropdown] = useState(false);
   const [sidebar, setSidebar] = useState(false);
 
@@ -24,10 +28,7 @@ export const AccountShell = ({ title, subtitle, children }: AccountShellProps) =
         isOpen={dropdown}
         showSidebar={() => setSidebar((value) => !value)}
       />
-      <Sidebar
-        isOpen={sidebar}
-        toggle={() => setSidebar((value) => !value)}
-      />
+      <Sidebar isOpen={sidebar} toggle={() => setSidebar((value) => !value)} />
       <Styled.Page>
         <Styled.Header>
           <Styled.Title>{title}</Styled.Title>
@@ -35,13 +36,13 @@ export const AccountShell = ({ title, subtitle, children }: AccountShellProps) =
           <Styled.Tabs aria-label="Conta">
             <NavLink
               to="/profile"
-              className={({ isActive }) => (isActive ? "active" : undefined)}
+              className={({ isActive }) => (isActive ? 'active' : undefined)}
             >
               Perfil
             </NavLink>
             <NavLink
               to="/settings"
-              className={({ isActive }) => (isActive ? "active" : undefined)}
+              className={({ isActive }) => (isActive ? 'active' : undefined)}
             >
               Configurações
             </NavLink>

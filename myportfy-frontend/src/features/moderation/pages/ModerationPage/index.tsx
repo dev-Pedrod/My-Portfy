@@ -1,22 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 import {
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
-} from "@tanstack/react-query";
+} from '@tanstack/react-query';
 
-import { getApiErrorMessage } from "../../../../shared/api/api-error";
-import { timeDifference } from "../../../../shared/lib/time-difference";
-import { useToast } from "../../../../shared/ui/toast";
+import { getApiErrorMessage } from '../../../../shared/api/api-error';
+import { timeDifference } from '../../../../shared/lib/time-difference';
+import { useToast } from '../../../../shared/ui/toast';
 import {
   getModerationLog,
   getModerationQueue,
   moderationAction,
   type ModerationAction,
-} from "../../api/moderation";
-import { reasonLabel, type ModerationCase } from "../../types";
-import * as Styled from "./styles";
+} from '../../api/moderation';
+import { reasonLabel, type ModerationCase } from '../../types';
+import * as Styled from './styles';
 
 function componentsText(raw?: string | null): string | null {
   if (!raw) return null;
@@ -29,7 +29,7 @@ function componentsText(raw?: string | null): string | null {
       `${parsed.reportsLastHour}/hora`,
       `alcance ${parsed.reach}`,
       `histórico ${parsed.priorActionedCases}`,
-    ].join(" · ");
+    ].join(' · ');
   } catch {
     return raw;
   }
@@ -37,10 +37,11 @@ function componentsText(raw?: string | null): string | null {
 
 const CaseLog = ({ caseId }: { caseId: number }) => {
   const query = useQuery({
-    queryKey: ["moderation-log", caseId],
+    queryKey: ['moderation-log', caseId],
     queryFn: () => getModerationLog(caseId),
   });
-  if (query.isLoading) return <Styled.Meta>Carregando histórico...</Styled.Meta>;
+  if (query.isLoading)
+    return <Styled.Meta>Carregando histórico...</Styled.Meta>;
   if (!query.data || query.data.length === 0) {
     return <Styled.Meta>Sem ações registradas.</Styled.Meta>;
   }
@@ -49,7 +50,7 @@ const CaseLog = ({ caseId }: { caseId: number }) => {
       {query.data.map((entry) => (
         <li key={entry.id}>
           {entry.action} · {timeDifference(entry.createdAt)}
-          {entry.reason ? ` · ${entry.reason}` : ""}
+          {entry.reason ? ` · ${entry.reason}` : ''}
         </li>
       ))}
     </Styled.LogList>
@@ -67,11 +68,11 @@ export const ModerationPage = () => {
   const [openLog, setOpenLog] = useState<number | null>(null);
 
   useEffect(() => {
-    document.title = "Moderação | MyPortfy";
+    document.title = 'Moderação | MyPortfy';
   }, []);
 
   const queue = useInfiniteQuery({
-    queryKey: ["moderation-queue"],
+    queryKey: ['moderation-queue'],
     queryFn: ({ pageParam }) => getModerationQueue(pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
@@ -81,7 +82,7 @@ export const ModerationPage = () => {
   // Casos resolvidos com alvo ainda oculto: caminho de restauração
   // de uma ocultação manual/auto por engano.
   const hiddenCases = useQuery({
-    queryKey: ["moderation-hidden"],
+    queryKey: ['moderation-hidden'],
     queryFn: () => getModerationQueue(undefined, true),
     retry: false,
   });
@@ -90,23 +91,23 @@ export const ModerationPage = () => {
     mutationFn: (data: { caseId: number; action: ModerationAction }) =>
       moderationAction(data.caseId, data.action),
     onSuccess: (_data, variables) => {
-      void queryClient.invalidateQueries({ queryKey: ["moderation-queue"] });
-      void queryClient.invalidateQueries({ queryKey: ["moderation-hidden"] });
-      void queryClient.invalidateQueries({ queryKey: ["feed"] });
+      void queryClient.invalidateQueries({ queryKey: ['moderation-queue'] });
+      void queryClient.invalidateQueries({ queryKey: ['moderation-hidden'] });
+      void queryClient.invalidateQueries({ queryKey: ['feed'] });
       showToast(
-        variables.action === "dismiss"
-          ? "Caso descartado."
-          : variables.action === "hide"
-            ? "Conteúdo ocultado e autor notificado."
-            : variables.action === "remove"
-              ? "Conteúdo removido e autor notificado."
-              : "Conteúdo restaurado e autor notificado.",
+        variables.action === 'dismiss'
+          ? 'Caso descartado.'
+          : variables.action === 'hide'
+            ? 'Conteúdo ocultado e autor notificado.'
+            : variables.action === 'remove'
+              ? 'Conteúdo removido e autor notificado.'
+              : 'Conteúdo restaurado e autor notificado.',
         true,
       );
     },
     onError: (error) => {
       showToast(
-        getApiErrorMessage(error, "Não foi possível concluir a ação."),
+        getApiErrorMessage(error, 'Não foi possível concluir a ação.'),
         false,
       );
     },
@@ -119,13 +120,13 @@ export const ModerationPage = () => {
       <Styled.CaseHeader>
         <Styled.Risk>Risco {item.riskScore.toFixed(1)}</Styled.Risk>
         <Styled.Meta>
-          {item.targetType === "POST" ? "Publicação" : "Comentário"} #
-          {item.targetId} de @{item.targetAuthorUsername ?? "desconhecido"}
+          {item.targetType === 'POST' ? 'Publicação' : 'Comentário'} #
+          {item.targetId} de @{item.targetAuthorUsername ?? 'desconhecido'}
         </Styled.Meta>
         <Styled.Badge>{reasonLabel(item.mostCommonReason)}</Styled.Badge>
         <Styled.Meta>
-          {item.distinctReporters}{" "}
-          {item.distinctReporters === 1 ? "denunciante" : "denunciantes"} ·{" "}
+          {item.distinctReporters}{' '}
+          {item.distinctReporters === 1 ? 'denunciante' : 'denunciantes'} ·{' '}
           {timeDifference(item.firstReportedAt)}
         </Styled.Meta>
         {item.slaOverdue && <Styled.Badge>SLA vencido</Styled.Badge>}
@@ -147,7 +148,7 @@ export const ModerationPage = () => {
             type="button"
             disabled={action.isPending}
             onClick={() =>
-              action.mutate({ caseId: item.id, action: "dismiss" })
+              action.mutate({ caseId: item.id, action: 'dismiss' })
             }
           >
             Descartar
@@ -158,7 +159,7 @@ export const ModerationPage = () => {
             type="button"
             disabled={action.isPending}
             onClick={() =>
-              action.mutate({ caseId: item.id, action: "restore" })
+              action.mutate({ caseId: item.id, action: 'restore' })
             }
           >
             Restaurar
@@ -167,7 +168,7 @@ export const ModerationPage = () => {
           <Styled.ActionButton
             type="button"
             disabled={action.isPending}
-            onClick={() => action.mutate({ caseId: item.id, action: "hide" })}
+            onClick={() => action.mutate({ caseId: item.id, action: 'hide' })}
           >
             Ocultar
           </Styled.ActionButton>
@@ -177,9 +178,7 @@ export const ModerationPage = () => {
             type="button"
             $danger
             disabled={action.isPending}
-            onClick={() =>
-              action.mutate({ caseId: item.id, action: "remove" })
-            }
+            onClick={() => action.mutate({ caseId: item.id, action: 'remove' })}
           >
             Remover
           </Styled.ActionButton>
@@ -200,8 +199,8 @@ export const ModerationPage = () => {
     <Styled.Page>
       <h1>Moderação</h1>
       <Styled.Subtitle>
-        Fila agrupada por conteúdo e ordenada por risco. Denunciante
-        nunca é exposto; o autor só é notificado da consequência.
+        Fila agrupada por conteúdo e ordenada por risco. Denunciante nunca é
+        exposto; o autor só é notificado da consequência.
       </Styled.Subtitle>
       {queue.isLoading ? (
         <Styled.Message>Carregando fila...</Styled.Message>
@@ -209,7 +208,7 @@ export const ModerationPage = () => {
         <Styled.Message>
           {getApiErrorMessage(
             queue.error,
-            "Não foi possível carregar a fila de moderação.",
+            'Não foi possível carregar a fila de moderação.',
           )}
         </Styled.Message>
       ) : cases.length === 0 ? (
@@ -223,7 +222,9 @@ export const ModerationPage = () => {
               disabled={queue.isFetchingNextPage}
               onClick={() => void queue.fetchNextPage()}
             >
-              {queue.isFetchingNextPage ? "Carregando..." : "Carregar mais casos"}
+              {queue.isFetchingNextPage
+                ? 'Carregando...'
+                : 'Carregar mais casos'}
             </Styled.ActionButton>
           )}
         </Styled.List>
@@ -236,13 +237,11 @@ export const ModerationPage = () => {
               Ocultos aguardando restauração
             </Styled.SectionTitle>
             <Styled.Subtitle>
-              Casos já resolvidos cujo conteúdo continua oculto.
-              Restaurar devolve o conteúdo e notifica o autor.
+              Casos já resolvidos cujo conteúdo continua oculto. Restaurar
+              devolve o conteúdo e notifica o autor.
             </Styled.Subtitle>
             <Styled.List aria-label="Casos ocultos restauráveis">
-              {hiddenCases.data.items.map((item) =>
-                renderCase(item, true),
-              )}
+              {hiddenCases.data.items.map((item) => renderCase(item, true))}
             </Styled.List>
           </>
         )}

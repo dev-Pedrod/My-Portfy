@@ -1,31 +1,31 @@
-import { AxiosError } from "axios";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AxiosError } from 'axios';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { api } from "../../../shared/api/client";
-import { reactToPost } from "./interactions";
+import { api } from '../../../shared/api/client';
+import { reactToPost } from './interactions';
 
-vi.mock("../../../shared/api/client", () => ({
+vi.mock('../../../shared/api/client', () => ({
   api: { put: vi.fn(), delete: vi.fn(), get: vi.fn(), post: vi.fn() },
 }));
 
 function httpError(status: number) {
-  const error = new AxiosError("falha");
-  error.response = { status } as AxiosError["response"];
+  const error = new AxiosError('falha');
+  error.response = { status } as AxiosError['response'];
   return error;
 }
 
-describe("reactToPost", () => {
+describe('reactToPost', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("tenta de novo uma vez em falha transitória do servidor", async () => {
+  it('tenta de novo uma vez em falha transitória do servidor', async () => {
     vi.useFakeTimers();
     vi.mocked(api.put)
       .mockRejectedValueOnce(httpError(503))
       .mockResolvedValueOnce({
-        data: { postId: 7, reactionCount: 1, reactedByMe: true, type: "LIKE" },
+        data: { postId: 7, reactionCount: 1, reactedByMe: true, type: 'LIKE' },
       });
 
-    const promise = reactToPost(7, "LIKE");
+    const promise = reactToPost(7, 'LIKE');
     await vi.advanceTimersByTimeAsync(800);
 
     await expect(promise).resolves.toMatchObject({ reactionCount: 1 });
@@ -33,10 +33,10 @@ describe("reactToPost", () => {
     vi.useRealTimers();
   });
 
-  it("não tenta de novo em erro de permissão", async () => {
+  it('não tenta de novo em erro de permissão', async () => {
     vi.mocked(api.put).mockRejectedValue(httpError(403));
 
-    await expect(reactToPost(7, "LIKE")).rejects.toMatchObject({
+    await expect(reactToPost(7, 'LIKE')).rejects.toMatchObject({
       response: { status: 403 },
     });
     expect(api.put).toHaveBeenCalledTimes(1);

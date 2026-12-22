@@ -1,24 +1,24 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from 'vitest';
 
-import { usePortfolioDraftStore } from "./store";
-import type { Portfolio } from "./types";
+import { usePortfolioDraftStore } from './store';
+import type { Portfolio } from './types';
 
-const draft = { username: "maria", displayName: "Maria" } as Portfolio;
+const draft = { username: 'maria', displayName: 'Maria' } as Portfolio;
 
-describe("rascunho do editor", () => {
+describe('rascunho do editor', () => {
   beforeEach(() => {
     localStorage.clear();
     usePortfolioDraftStore.getState().clearDraft();
   });
 
-  it("persiste o rascunho com o dono e limpa ao salvar", () => {
-    usePortfolioDraftStore.getState().setDraft("maria", draft, true);
+  it('persiste o rascunho com o dono e limpa ao salvar', () => {
+    usePortfolioDraftStore.getState().setDraft('maria', draft, true);
 
     const state = usePortfolioDraftStore.getState();
-    expect(state.owner).toBe("maria");
+    expect(state.owner).toBe('maria');
     expect(state.dirty).toBe(true);
-    expect(localStorage.getItem("my-portfy:_portfolio-draft")).toContain(
-      "maria",
+    expect(localStorage.getItem('my-portfy:_portfolio-draft')).toContain(
+      'maria',
     );
 
     state.clearDraft();

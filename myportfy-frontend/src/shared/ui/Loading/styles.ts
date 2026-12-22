@@ -1,4 +1,4 @@
-import styled, { css } from "styled-components";
+import styled, { css } from 'styled-components';
 
 export const LoadingContainer = styled.div`
   ${({ theme }) => css`
@@ -28,18 +28,18 @@ export const Logo = styled.img`
 
 export const LoadingBar = styled.div`
   ${({ theme }) => css`
-    margin-top: -1rem ;
+    margin-top: -1rem;
     width: 20rem;
-    height: .4rem;
+    height: 0.4rem;
     background: ${theme.colors.Gray};
     position: relative;
     border-radius: 5rem;
     overflow: hidden;
 
-    &::before{
-      content: "";
+    &::before {
+      content: '';
       width: 6.8rem;
-      height: .4rem;
+      height: 0.4rem;
       background: ${theme.colors.primaryColor_II};
       position: absolute;
       left: -3.4rem;

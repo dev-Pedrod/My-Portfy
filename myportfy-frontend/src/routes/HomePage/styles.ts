@@ -1,17 +1,21 @@
-import styled, { css } from "styled-components";
-import { Link } from "react-router-dom";
+import styled, { css } from 'styled-components';
+import { Link } from 'react-router-dom';
 
 import {
   primaryButtonStyles,
   secondaryButtonStyles,
-} from "../../shared/ui/styles/button-styles";
+} from '../../shared/ui/styles/button-styles';
 
 export const Hero = styled.section`
   ${({ theme }) => css`
     position: relative;
     overflow: hidden;
     background:
-      radial-gradient(60rem 40rem at 88% 8%, ${theme.colors.mintSoft} 0%, transparent 60%),
+      radial-gradient(
+        60rem 40rem at 88% 8%,
+        ${theme.colors.mintSoft} 0%,
+        transparent 60%
+      ),
       ${theme.colors.background};
   `}
 `;
@@ -49,7 +53,7 @@ export const Badge = styled.span`
     font-weight: ${theme.font.weight.bold};
 
     &::before {
-      content: "";
+      content: '';
       width: 0.8rem;
       height: 0.8rem;
       border-radius: 50%;
@@ -102,7 +106,7 @@ export const CtaRow = styled.div`
 `;
 
 export const PrimaryCta = styled(Link)`
-  ${primaryButtonStyles("large")}
+  ${primaryButtonStyles('large')}
   box-shadow: 0 1rem 2.4rem rgba(92, 235, 174, 0.45);
 
   &:hover {
@@ -111,7 +115,7 @@ export const PrimaryCta = styled(Link)`
 `;
 
 export const SecondaryCta = styled.a`
-  ${secondaryButtonStyles("large")}
+  ${secondaryButtonStyles('large')}
 `;
 
 export const SocialProof = styled.p`
@@ -141,11 +145,15 @@ export const HeroArt = styled.div`
     padding: 3.2rem;
 
     &::before {
-      content: "";
+      content: '';
       position: absolute;
       inset: 0;
       border-radius: 42% 58% 55% 45% / 48% 42% 58% 52%;
-      background: linear-gradient(135deg, ${theme.colors.mintSoft}, ${theme.colors.mint});
+      background: linear-gradient(
+        135deg,
+        ${theme.colors.mintSoft},
+        ${theme.colors.mint}
+      );
       opacity: 0.75;
     }
 
@@ -165,13 +173,18 @@ export const HeroArt = styled.div`
   `}
 `;
 
-export const FloatingCard = styled.div<{ $top?: string; $left?: string; $right?: string; $bottom?: string }>`
+export const FloatingCard = styled.div<{
+  $top?: string;
+  $left?: string;
+  $right?: string;
+  $bottom?: string;
+}>`
   ${({ theme, $top, $left, $right, $bottom }) => css`
     position: absolute;
-    top: ${$top ?? "auto"};
-    left: ${$left ?? "auto"};
-    right: ${$right ?? "auto"};
-    bottom: ${$bottom ?? "auto"};
+    top: ${$top ?? 'auto'};
+    left: ${$left ?? 'auto'};
+    right: ${$right ?? 'auto'};
+    bottom: ${$bottom ?? 'auto'};
     z-index: 2;
     display: flex;
     align-items: center;

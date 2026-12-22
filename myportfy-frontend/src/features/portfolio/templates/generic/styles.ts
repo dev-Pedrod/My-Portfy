@@ -1,10 +1,10 @@
-import styled, { css } from "styled-components";
-import { Link } from "react-router-dom";
+import styled, { css } from 'styled-components';
+import { Link } from 'react-router-dom';
 
 import {
   primaryButtonStyles,
   secondaryButtonStyles,
-} from "../../../../shared/ui/styles/button-styles";
+} from '../../../../shared/ui/styles/button-styles';
 
 /* ---------- Shell do editor ---------- */
 
@@ -91,7 +91,7 @@ export const SavedStatus = styled.span`
     color: ${theme.colors.textMuted};
 
     &::before {
-      content: "";
+      content: '';
       width: 0.9rem;
       height: 0.9rem;
       border-radius: 50%;
@@ -129,7 +129,7 @@ export const ToolbarActions = styled.div`
 
 export const ToolbarButton = styled.button<{ $primary?: boolean }>`
   ${({ $primary }) =>
-    $primary ? primaryButtonStyles("medium") : secondaryButtonStyles("medium")}
+    $primary ? primaryButtonStyles('medium') : secondaryButtonStyles('medium')}
 
   ${({ theme, $primary }) => css`
     &:disabled {
@@ -142,12 +142,12 @@ export const ToolbarButton = styled.button<{ $primary?: boolean }>`
 export const EditorBody = styled.div<{ $preview?: boolean }>`
   ${({ theme, $preview }) => css`
     display: grid;
-    grid-template-columns: ${$preview ? "1fr" : "34rem 1fr 28rem"};
+    grid-template-columns: ${$preview ? '1fr' : '34rem 1fr 28rem'};
     gap: 0;
     align-items: start;
 
     @media (max-width: 1100px) {
-      grid-template-columns: ${$preview ? "1fr" : "30rem 1fr"};
+      grid-template-columns: ${$preview ? '1fr' : '30rem 1fr'};
     }
 
     @media ${theme.media.lteMedium} {
@@ -208,7 +208,7 @@ export const PanelTabs = styled.div`
       font-weight: ${theme.font.weight.bold};
       cursor: pointer;
 
-      &[aria-selected="true"] {
+      &[aria-selected='true'] {
         background: ${theme.colors.surface};
         box-shadow: 0 0.2rem 0.8rem rgba(16, 21, 34, 0.12);
       }
@@ -245,12 +245,13 @@ export const SectionItem = styled.li<{
     gap: 0.6rem;
     padding: 0.4rem 0.6rem 0.4rem 1.2rem;
     border-radius: 1.2rem;
-    background: ${$active ? theme.colors.mintSoft : "transparent"};
-    border-left: 0.4rem solid ${$active ? theme.colors.mintStrong : "transparent"};
+    background: ${$active ? theme.colors.mintSoft : 'transparent'};
+    border-left: 0.4rem solid
+      ${$active ? theme.colors.mintStrong : 'transparent'};
     opacity: ${$hidden ? 0.55 : 1};
-    box-shadow: ${$dropTarget
-      ? `inset 0 0.3rem 0 ${theme.colors.mintDark}`
-      : "none"};
+    box-shadow: ${
+      $dropTarget ? `inset 0 0.3rem 0 ${theme.colors.mintDark}` : 'none'
+    };
 
     .section-grip {
       display: inline-flex;
@@ -364,16 +365,18 @@ export const Canvas = styled.div<{ $public?: boolean }>`
     background: ${theme.colors.surface};
     box-shadow: ${theme.shadows.cardHover};
 
-    ${$public &&
-    css`
-      /* Landing page: ocupa a tela inteira, sem card/margens. */
-      max-width: none;
-      margin: 0;
-      border: none;
-      border-radius: 0;
-      box-shadow: none;
-      min-height: 100svh;
-    `}
+    ${
+      $public &&
+      css`
+        /* Landing page: ocupa a tela inteira, sem card/margens. */
+        max-width: none;
+        margin: 0;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        min-height: 100svh;
+      `
+    }
   `}
 `;
 
@@ -427,7 +430,8 @@ export const Swatch = styled.button<{ $color: string; $active?: boolean }>`
     width: 3.8rem;
     height: 3.8rem;
     border-radius: 50%;
-    border: 0.3rem solid ${$active ? theme.colors.mintDark : theme.colors.border};
+    border: 0.3rem solid
+      ${$active ? theme.colors.mintDark : theme.colors.border};
     background: ${$color};
     color: ${theme.colors.white};
     cursor: pointer;
@@ -479,7 +483,7 @@ export const PanelActions = styled.div`
 
 export const PanelButton = styled.button<{ $primary?: boolean }>`
   ${({ $primary }) =>
-    $primary ? primaryButtonStyles("medium") : secondaryButtonStyles("medium")}
+    $primary ? primaryButtonStyles('medium') : secondaryButtonStyles('medium')}
   flex: 1;
   border-radius: 1.2rem;
 `;
@@ -496,49 +500,49 @@ export const PanelNote = styled.p`
 /* ---------- Canvas do portfólio ---------- */
 
 export const Portfolio = styled.div`
-  font-family: var(--pf-body, "Open Sans", sans-serif);
+  font-family: var(--pf-body, 'Open Sans', sans-serif);
   color: var(--pf-text, #2f2e41);
   background: var(--pf-bg, #fcfcfc);
   min-height: 100%;
 
-  &[data-landing="true"] {
+  &[data-landing='true'] {
     min-height: 100svh;
   }
 
-  &[data-landing="true"] .pf-hero {
+  &[data-landing='true'] .pf-hero {
     min-height: calc(100svh - 6.9rem);
     display: flex;
     align-items: center;
   }
 
-  &[data-hero-align="center"] .pf-hero {
+  &[data-hero-align='center'] .pf-hero {
     text-align: center;
   }
 
-  &[data-hero-align="center"] .pf-hero-grid {
+  &[data-hero-align='center'] .pf-hero-grid {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
   }
 
-  &[data-hero-align="center"] .pf-hero p {
+  &[data-hero-align='center'] .pf-hero p {
     margin-inline: auto;
   }
 
-  &[data-hero-align="center"] .pf-hero-actions {
+  &[data-hero-align='center'] .pf-hero-actions {
     justify-content: center;
   }
 
-  &[data-hero-align="center"] .pf-hero-art {
+  &[data-hero-align='center'] .pf-hero-art {
     width: min(52rem, 100%);
   }
 
-  &[data-button-style="outline"] .pf-cta {
+  &[data-button-style='outline'] .pf-cta {
     background: transparent;
     border-color: var(--pf-button, var(--pf-accent, #5cebae));
     color: var(--pf-heading-color, #101522);
   }
 
-  &[data-button-style="soft"] .pf-cta {
+  &[data-button-style='soft'] .pf-cta {
     background: color-mix(in srgb, var(--pf-button, #5cebae) 28%, transparent);
     color: var(--pf-heading-color, #101522);
   }
@@ -547,14 +551,19 @@ export const Portfolio = styled.div`
   overflow-wrap: anywhere;
   word-break: break-word;
 
-  h1, h2, h3 {
-    font-family: var(--pf-heading, "Montserrat", sans-serif);
+  h1,
+  h2,
+  h3 {
+    font-family: var(--pf-heading, 'Montserrat', sans-serif);
     color: var(--pf-heading-color, #101522);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
 
-  p, li, span, strong {
+  p,
+  li,
+  span,
+  strong {
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -594,7 +603,7 @@ export const PortfolioNav = styled.nav`
     background: var(--pf-bg, ${theme.colors.surface});
     color: var(--pf-heading-color, ${theme.colors.navy});
 
-    &[data-logo-align="center"] .brand {
+    &[data-logo-align='center'] .brand {
       margin-inline: auto;
     }
 
@@ -602,7 +611,7 @@ export const PortfolioNav = styled.nav`
       display: flex;
       align-items: center;
       gap: 1rem;
-      font-family: var(--pf-heading, "Montserrat", sans-serif);
+      font-family: var(--pf-heading, 'Montserrat', sans-serif);
       font-weight: 800;
       font-size: 1.6rem;
     }
@@ -641,7 +650,7 @@ export const PortfolioNav = styled.nav`
 
     /* No editor a navbar continua editável no mobile: os itens
        descem para uma linha própria em vez de sumirem. */
-    &[data-editing="true"] {
+    &[data-editing='true'] {
       .brand {
         min-width: 0;
         flex-wrap: wrap;
@@ -726,7 +735,7 @@ const hireCss = css`
     border-radius: var(--pf-button-radius, ${theme.radii.pill});
     background: var(--pf-button, var(--pf-accent, ${theme.colors.mintStrong}));
     color: var(--pf-button-text, ${theme.colors.navy});
-    font-family: var(--pf-heading, "Montserrat", sans-serif);
+    font-family: var(--pf-heading, 'Montserrat', sans-serif);
     font-size: 1.45rem;
     font-weight: 700;
     text-decoration: none;
@@ -749,11 +758,11 @@ export const HireLink = styled.a`
 
 export const PortfolioSection = styled.section`
   ${({ theme }) => css`
-    &[data-text-alignment="left"] {
+    &[data-text-alignment='left'] {
       text-align: left;
     }
 
-    &[data-text-alignment="center"] {
+    &[data-text-alignment='center'] {
       text-align: center;
 
       p,
@@ -770,7 +779,7 @@ export const PortfolioSection = styled.section`
       }
     }
 
-    &[data-text-alignment="right"] {
+    &[data-text-alignment='right'] {
       text-align: right;
 
       p,
@@ -787,7 +796,7 @@ export const PortfolioSection = styled.section`
       }
     }
 
-    &[data-text-alignment="justify"] {
+    &[data-text-alignment='justify'] {
       text-align: justify;
       hyphens: auto;
     }
@@ -796,23 +805,23 @@ export const PortfolioSection = styled.section`
       text-align: inherit;
     }
 
-    &[data-title-alignment="left"] h1,
-    &[data-title-alignment="left"] h2 {
+    &[data-title-alignment='left'] h1,
+    &[data-title-alignment='left'] h2 {
       text-align: left;
     }
 
-    &[data-title-alignment="center"] h1,
-    &[data-title-alignment="center"] h2 {
+    &[data-title-alignment='center'] h1,
+    &[data-title-alignment='center'] h2 {
       text-align: center;
     }
 
-    &[data-title-alignment="right"] h1,
-    &[data-title-alignment="right"] h2 {
+    &[data-title-alignment='right'] h1,
+    &[data-title-alignment='right'] h2 {
       text-align: right;
     }
 
-    &[data-title-alignment="justify"] h1,
-    &[data-title-alignment="justify"] h2 {
+    &[data-title-alignment='justify'] h1,
+    &[data-title-alignment='justify'] h2 {
       text-align: justify;
     }
 
@@ -824,13 +833,13 @@ export const PortfolioSection = styled.section`
       max-width: var(--pf-title-width, 100%);
     }
 
-    &[data-title-alignment="center"] h1,
-    &[data-title-alignment="center"] h2 {
+    &[data-title-alignment='center'] h1,
+    &[data-title-alignment='center'] h2 {
       margin-inline: auto;
     }
 
-    &[data-title-alignment="right"] h1,
-    &[data-title-alignment="right"] h2 {
+    &[data-title-alignment='right'] h1,
+    &[data-title-alignment='right'] h2 {
       margin-left: auto;
     }
 
@@ -916,7 +925,7 @@ const accentCss = css`
     border-radius: var(--pf-button-radius, ${theme.radii.pill});
     background: var(--pf-button, var(--pf-accent, ${theme.colors.mintStrong}));
     color: var(--pf-button-text, ${theme.colors.navy});
-    font-family: var(--pf-heading, "Montserrat", sans-serif);
+    font-family: var(--pf-heading, 'Montserrat', sans-serif);
     font-size: 1.55rem;
     font-weight: 700;
     text-decoration: none;
@@ -948,7 +957,7 @@ const ghostCss = css`
     border-radius: var(--pf-button-radius, ${theme.radii.pill});
     background: transparent;
     color: var(--pf-heading-color, ${theme.colors.navy});
-    font-family: var(--pf-heading, "Montserrat", sans-serif);
+    font-family: var(--pf-heading, 'Montserrat', sans-serif);
     font-size: 1.55rem;
     font-weight: 600;
     text-decoration: none;
@@ -984,31 +993,31 @@ export const HeroArt = styled.div`
     overflow: hidden;
 
     &::before {
-      content: "";
+      content: '';
       position: absolute;
       inset: 0;
       background: var(--pf-accent, ${theme.colors.mint});
       opacity: 0.45;
     }
 
-    &[data-shape="circle"] {
+    &[data-shape='circle'] {
       aspect-ratio: 1;
       border-radius: 50%;
     }
-    &[data-shape="rounded"] {
+    &[data-shape='rounded'] {
       border-radius: 2.4rem;
     }
-    &[data-shape="arch"] {
+    &[data-shape='arch'] {
       border-radius: 999px 999px 2.4rem 2.4rem;
     }
-    &[data-shape="rectangle"] {
+    &[data-shape='rectangle'] {
       border-radius: 0.8rem;
     }
-    &[data-shape="none"] {
+    &[data-shape='none'] {
       border-radius: 0;
       overflow: visible;
     }
-    &[data-shape="none"]::before {
+    &[data-shape='none']::before {
       display: none;
     }
 
@@ -1074,7 +1083,11 @@ const projectCardCss = css`
       height: 15rem;
       object-fit: contain;
       padding: 1.6rem;
-      background: color-mix(in srgb, var(--pf-accent, #5cebae) 18%, transparent);
+      background: color-mix(
+        in srgb,
+        var(--pf-accent, #5cebae) 18%,
+        transparent
+      );
     }
 
     div {
@@ -1127,7 +1140,7 @@ export const ProjectCardCta = styled.span`
     display: inline-block;
     margin-top: 1.2rem;
     color: var(--pf-heading-color, ${theme.colors.mintDark});
-    font-family: var(--pf-heading, "Montserrat", sans-serif);
+    font-family: var(--pf-heading, 'Montserrat', sans-serif);
     font-size: 1.4rem;
     font-weight: 700;
   `}
@@ -1143,14 +1156,20 @@ export const SkillsList = styled.ul`
 
     li {
       display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    min-height: 3.6rem;
-    padding: var(--pf-item-pad, 0 1.6rem);
+      align-items: center;
+      gap: 0.6rem;
+      min-height: 3.6rem;
+      padding: var(--pf-item-pad, 0 1.6rem);
       border: 0.1rem solid var(--pf-item-border, transparent);
       border-radius: var(--pf-button-radius, ${theme.radii.pill});
-      background: var(--pf-item-bg, color-mix(in srgb, var(--pf-accent, #5cebae) 22%, transparent));
-      color: var(--pf-item-text, var(--pf-heading-color, ${theme.colors.mintDark}));
+      background: var(
+        --pf-item-bg,
+        color-mix(in srgb, var(--pf-accent, #5cebae) 22%, transparent)
+      );
+      color: var(
+        --pf-item-text,
+        var(--pf-heading-color, ${theme.colors.mintDark})
+      );
       font-size: var(--pf-item-font, 1.4rem);
       font-weight: ${theme.font.weight.semibold};
     }
@@ -1166,14 +1185,15 @@ export const Timeline = styled.ul`
 
     li {
       padding-left: 2.4rem;
-      border-left: 0.3rem solid var(--pf-item-border, var(--pf-accent, ${theme.colors.mintStrong}));
+      border-left: 0.3rem solid
+        var(--pf-item-border, var(--pf-accent, ${theme.colors.mintStrong}));
       background: var(--pf-item-bg, transparent);
       color: var(--pf-item-text, inherit);
       font-size: var(--pf-item-font, 1.4rem);
     }
 
     strong {
-      font-family: var(--pf-heading, "Montserrat", sans-serif);
+      font-family: var(--pf-heading, 'Montserrat', sans-serif);
       font-size: 1.65rem;
     }
 
@@ -1199,7 +1219,11 @@ export const ContactBox = styled.div`
     padding: 3.6rem;
     border: 0.1rem solid ${theme.colors.border};
     border-radius: var(--pf-radius, 2.4rem);
-    background: color-mix(in srgb, var(--pf-accent, #5cebae) 16%, var(--pf-bg, #fcfcfc));
+    background: color-mix(
+      in srgb,
+      var(--pf-accent, #5cebae) 16%,
+      var(--pf-bg, #fcfcfc)
+    );
     color: var(--pf-text, ${theme.colors.textMuted});
     text-align: center;
 
@@ -1233,13 +1257,13 @@ export const CustomSectionInput = styled.input`
     border: none;
     border-bottom: 0.2rem dashed ${theme.colors.border};
     background: transparent;
-    font-family: var(--pf-heading, "Montserrat", sans-serif);
+    font-family: var(--pf-heading, 'Montserrat', sans-serif);
     font-size: 2.8rem;
     font-weight: 800;
     color: var(--pf-heading-color, ${theme.colors.navy});
 
     &:focus,
-      &:focus-visible {
+    &:focus-visible {
       outline: none;
       border-color: var(--pf-accent, ${theme.colors.mintStrong});
     }
@@ -1261,7 +1285,7 @@ export const CustomSectionText = styled.textarea`
     resize: vertical;
 
     &:focus,
-      &:focus-visible {
+    &:focus-visible {
       outline: none;
       border-color: var(--pf-accent, ${theme.colors.mintStrong});
     }
@@ -1331,7 +1355,8 @@ export const StateMessage = styled.main`
       margin-bottom: 2.4rem;
     }
 
-    a, button {
+    a,
+    button {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -1360,7 +1385,8 @@ export const EditorField = styled.label`
     font-weight: 700;
     color: var(--pf-heading-color, ${theme.colors.navy});
 
-    input, textarea {
+    input,
+    textarea {
       min-height: 4.4rem;
       padding: 1rem 1.2rem;
       border: 0.15rem solid ${theme.colors.border};
@@ -1372,7 +1398,7 @@ export const EditorField = styled.label`
       color: var(--pf-heading-color, ${theme.colors.navy});
       resize: vertical;
 
-      &[aria-invalid="true"] {
+      &[aria-invalid='true'] {
         border-color: ${theme.colors.crimson};
       }
 
@@ -1443,7 +1469,8 @@ export const ItemEdit = styled.div`
     gap: 0.8rem;
     margin-top: 1.2rem;
 
-    input, textarea {
+    input,
+    textarea {
       width: 100%;
       padding: 0.9rem 1.1rem;
       border: 0.15rem dashed ${theme.colors.border};
@@ -1454,7 +1481,7 @@ export const ItemEdit = styled.div`
       color: var(--pf-heading-color, ${theme.colors.navy});
       resize: vertical;
 
-      &[aria-invalid="true"] {
+      &[aria-invalid='true'] {
         border-color: ${theme.colors.crimson};
       }
 
@@ -1545,7 +1572,7 @@ export const ColorField = styled.label`
     font-weight: ${theme.font.weight.semibold};
     color: ${theme.colors.navy};
 
-    input[type="color"] {
+    input[type='color'] {
       width: 4.4rem;
       height: 3.6rem;
       padding: 0.2rem;
@@ -1556,7 +1583,7 @@ export const ColorField = styled.label`
       flex-shrink: 0;
     }
 
-    input[type="text"] {
+    input[type='text'] {
       width: 9.5rem;
       margin-left: auto;
       padding: 0.8rem;
@@ -1607,7 +1634,7 @@ export const ItemCards = styled.ul`
     }
 
     strong {
-      font-family: var(--pf-heading, "Montserrat", sans-serif);
+      font-family: var(--pf-heading, 'Montserrat', sans-serif);
       font-size: 1.1em;
     }
 
@@ -1656,7 +1683,11 @@ export const ItemActions = styled.span`
       &:hover,
       &:focus-visible {
         opacity: 1;
-        background: color-mix(in srgb, var(--pf-accent, #5cebae) 35%, transparent);
+        background: color-mix(
+          in srgb,
+          var(--pf-accent, #5cebae) 35%,
+          transparent
+        );
         outline: none;
       }
     }
@@ -1696,7 +1727,7 @@ export const AlignmentBar = styled.div`
       padding-inline: 0.4rem;
     }
 
-    input[type="range"] {
+    input[type='range'] {
       width: 12rem;
       accent-color: ${theme.colors.mintDark};
     }
@@ -1720,7 +1751,7 @@ export const AlignmentBar = styled.div`
       font: inherit;
       cursor: pointer;
 
-      &[aria-pressed="true"] {
+      &[aria-pressed='true'] {
         border-color: ${theme.colors.mintDark};
         background: ${theme.colors.mint};
         color: ${theme.colors.navy};
@@ -1771,7 +1802,7 @@ export const ItemStyleBar = styled.div`
       font: inherit;
     }
 
-    input[type="color"] {
+    input[type='color'] {
       width: 4.4rem;
       height: 3.4rem;
       padding: 0.2rem;
@@ -1810,20 +1841,20 @@ export const PhotoPreview = styled.div`
       cursor: grabbing;
     }
 
-    &[data-shape="circle"] {
+    &[data-shape='circle'] {
       aspect-ratio: 1;
       border-radius: 50%;
     }
-    &[data-shape="rounded"] {
+    &[data-shape='rounded'] {
       border-radius: 2.4rem;
     }
-    &[data-shape="arch"] {
+    &[data-shape='arch'] {
       border-radius: 999px 999px 2.4rem 2.4rem;
     }
-    &[data-shape="rectangle"] {
+    &[data-shape='rectangle'] {
       border-radius: 0.8rem;
     }
-    &[data-shape="none"] {
+    &[data-shape='none'] {
       border-radius: 0;
     }
 
@@ -1860,7 +1891,7 @@ export const PhotoSlider = styled.label`
       font-variant-numeric: tabular-nums;
     }
 
-    input[type="range"] {
+    input[type='range'] {
       grid-column: 1 / -1;
       width: 100%;
       min-height: 3.2rem;
@@ -1999,9 +2030,13 @@ export const PostPicker = styled.div`
       text-align: left;
       cursor: pointer;
 
-      &[aria-pressed="true"] {
+      &[aria-pressed='true'] {
         border-color: ${theme.colors.mintDark};
-        background: color-mix(in srgb, var(--pf-accent, #5cebae) 20%, transparent);
+        background: color-mix(
+          in srgb,
+          var(--pf-accent, #5cebae) 20%,
+          transparent
+        );
         font-weight: 700;
       }
 
@@ -2054,7 +2089,7 @@ export const IconPicker = styled.div`
         flex-shrink: 0;
       }
 
-      &[aria-pressed="true"] {
+      &[aria-pressed='true'] {
         border-color: var(--pf-accent, ${theme.colors.mintStrong});
         background: color-mix(
           in srgb,
@@ -2132,7 +2167,7 @@ export const PhotoShapeRow = styled.div`
       font-weight: 700;
       cursor: pointer;
     }
-    button[aria-pressed="true"] {
+    button[aria-pressed='true'] {
       background: ${theme.colors.mint};
       border-color: ${theme.colors.mintDark};
     }
@@ -2152,44 +2187,96 @@ export const BlockList = styled.div`
 export const BlockText = styled.div`
   ${({ theme }) => css`
     min-width: 0;
-    h3 { font-size: 2rem; margin-bottom: 0.6rem; }
-    ul { padding-left: 2rem; display: grid; gap: 0.4rem; font-size: 1.55rem; line-height: 1.55; }
-    p { font-size: 1.55rem; line-height: 1.6; color: var(--pf-text, ${theme.colors.textMuted}); }
+    h3 {
+      font-size: 2rem;
+      margin-bottom: 0.6rem;
+    }
+    ul {
+      padding-left: 2rem;
+      display: grid;
+      gap: 0.4rem;
+      font-size: 1.55rem;
+      line-height: 1.55;
+    }
+    p {
+      font-size: 1.55rem;
+      line-height: 1.6;
+      color: var(--pf-text, ${theme.colors.textMuted});
+    }
   `}
 `;
 export const BlockDivider = styled.div`
-  hr { border: none; border-top: 0.2rem solid var(--pf-accent, #5cebae); border-radius: 999px; }
+  hr {
+    border: none;
+    border-top: 0.2rem solid var(--pf-accent, #5cebae);
+    border-radius: 999px;
+  }
 `;
 export const BlockCta = styled.div`
   ${({ theme }) => css`
-    a, span {
-      display: inline-flex; align-items: center; min-height: 4.8rem;
-      padding: 0 2.4rem; border-radius: 999px;
+    a,
+    span {
+      display: inline-flex;
+      align-items: center;
+      min-height: 4.8rem;
+      padding: 0 2.4rem;
+      border-radius: 999px;
       background: var(--pf-accent, ${theme.colors.mint});
-      color: ${theme.colors.navy}; font-weight: 700; font-size: 1.55rem;
+      color: ${theme.colors.navy};
+      font-weight: 700;
+      font-size: 1.55rem;
       text-decoration: none;
     }
   `}
 `;
 export const BlockImage = styled.figure`
   ${({ theme }) => css`
-    margin: 0; display: grid; gap: 0.6rem;
-    img { width: 100%; max-height: 48rem; object-fit: cover; border-radius: 1.6rem; }
-    figcaption { font-size: 1.35rem; color: ${theme.colors.textMuted}; }
+    margin: 0;
+    display: grid;
+    gap: 0.6rem;
+    img {
+      width: 100%;
+      max-height: 48rem;
+      object-fit: cover;
+      border-radius: 1.6rem;
+    }
+    figcaption {
+      font-size: 1.35rem;
+      color: ${theme.colors.textMuted};
+    }
     button {
-      min-height: 12rem; border: 0.2rem dashed ${theme.colors.mintStrong};
-      border-radius: 1.6rem; background: ${theme.colors.mintSoft};
-      color: ${theme.colors.navy}; font: inherit; cursor: pointer;
+      min-height: 12rem;
+      border: 0.2rem dashed ${theme.colors.mintStrong};
+      border-radius: 1.6rem;
+      background: ${theme.colors.mintSoft};
+      color: ${theme.colors.navy};
+      font: inherit;
+      cursor: pointer;
     }
   `}
 `;
 export const BlockCard = styled.div`
   ${({ theme }) => css`
-    display: grid; gap: 1rem; overflow: hidden;
-    border: 0.1rem solid ${theme.colors.border}; border-radius: 1.6rem;
-    background: ${theme.colors.surface}; padding: 1.6rem;
-    img { width: 100%; max-height: 32rem; object-fit: cover; border-radius: 1.2rem; }
-    h3 { font-size: 1.9rem; margin-bottom: 0.4rem; }
-    a { color: ${theme.colors.mintDark}; font-weight: 700; }
+    display: grid;
+    gap: 1rem;
+    overflow: hidden;
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 1.6rem;
+    background: ${theme.colors.surface};
+    padding: 1.6rem;
+    img {
+      width: 100%;
+      max-height: 32rem;
+      object-fit: cover;
+      border-radius: 1.2rem;
+    }
+    h3 {
+      font-size: 1.9rem;
+      margin-bottom: 0.4rem;
+    }
+    a {
+      color: ${theme.colors.mintDark};
+      font-weight: 700;
+    }
   `}
 `;

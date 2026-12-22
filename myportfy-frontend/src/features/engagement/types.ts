@@ -1,15 +1,15 @@
-import type { User } from "../../shared/types/user";
+import type { User } from '../../shared/types/user';
 
-export type { CursorPage } from "../../shared/types/cursor-page";
+export type { CursorPage } from '../../shared/types/cursor-page';
 
-export type ReactionType = "LIGHTNING" | "LIKE" | "CLAP" | "IDEA";
+export type ReactionType = 'LIGHTNING' | 'LIKE' | 'CLAP' | 'IDEA';
 
 /** Curtir (coração) primeiro: é a reação padrão do clique direto. */
 export const REACTION_OPTIONS: Array<{ type: ReactionType; label: string }> = [
-  { type: "LIKE", label: "Curtir" },
-  { type: "LIGHTNING", label: "Impulsionar" },
-  { type: "CLAP", label: "Aplaudir" },
-  { type: "IDEA", label: "Ideia" },
+  { type: 'LIKE', label: 'Curtir' },
+  { type: 'LIGHTNING', label: 'Impulsionar' },
+  { type: 'CLAP', label: 'Aplaudir' },
+  { type: 'IDEA', label: 'Ideia' },
 ];
 
 export type ReactionUser = {
@@ -46,7 +46,6 @@ export type PostComment = {
   hidden?: boolean;
   repliesNextCursor?: string | null;
 };
-
 
 /**
  * Tipos presentes após reagir/remover (otimista): garante o meu tipo

@@ -1,6 +1,6 @@
-import { useShallow } from "zustand/react/shallow";
+import { useShallow } from 'zustand/react/shallow';
 
-import { useAuthStore, type AuthState } from "../store";
+import { useAuthStore, type AuthState } from '../store';
 
 /** Sessão atual com seletores: só re-renderiza quem usa o que mudou. */
 export function useAuth(): AuthState {

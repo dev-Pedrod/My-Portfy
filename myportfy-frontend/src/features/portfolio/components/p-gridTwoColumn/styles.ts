@@ -1,11 +1,11 @@
-import styled, {css} from "styled-components";
+import styled, { css } from 'styled-components';
 
 // components
-import {Title} from "../../../../shared/ui/Heading/styles";
-import {Container as Text} from "../../../../shared/ui/TextComponent/styles";
+import { Title } from '../../../../shared/ui/Heading/styles';
+import { Container as Text } from '../../../../shared/ui/TextComponent/styles';
 
 export const Container = styled.div<{ $imgStart: boolean }>`
-  ${({theme, $imgStart}) => css`
+  ${({ theme, $imgStart }) => css`
     display: grid;
     grid-template-columns: minmax(auto, 1fr);
     align-items: center;
@@ -31,7 +31,7 @@ export const Container = styled.div<{ $imgStart: boolean }>`
 `;
 
 export const Column1 = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     grid-area: col1;
 
     @media ${theme.media.lteMedium} {
@@ -41,7 +41,7 @@ export const Column1 = styled.div`
 `;
 
 export const Column1Wrapper = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     max-width: 50rem;
 
     @media ${theme.media.lteMedium} {
@@ -51,7 +51,7 @@ export const Column1Wrapper = styled.div`
 `;
 
 export const Column2 = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     grid-area: col2;
   `}
 `;
@@ -62,12 +62,12 @@ export const Column2Wrapper = styled.div`
 `;
 
 export const Image = styled.img<{ $displayNone: boolean }>`
-  ${({theme, $displayNone}) => css`
+  ${({ theme, $displayNone }) => css`
     width: 100%;
     animation: move 8s infinite alternate;
 
     @keyframes move {
-      from{
+      from {
         border-radius: 95% 54% 63% 97%;
         transform: translate(-10rem -5rem) rotate(-90deg);
       }

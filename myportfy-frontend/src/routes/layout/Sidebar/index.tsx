@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   FaBookmark,
   FaCog,
@@ -9,11 +9,11 @@ import {
   FaThLarge,
   FaUser,
   FaUsers,
-} from "react-icons/fa";
+} from 'react-icons/fa';
 
-import { useAuth } from "../../../features/auth/hooks/useAuth";
-import { resolveAvatarUrl } from "../../../shared/lib/avatar";
-import * as Styled from "./styles";
+import { useAuth } from '../../../features/auth/hooks/useAuth';
+import { resolveAvatarUrl } from '../../../shared/lib/avatar';
+import * as Styled from './styles';
 
 type SidebarProps = {
   isOpen: boolean;
@@ -34,26 +34,46 @@ export const Sidebar = ({ isOpen, toggle }: SidebarProps) => {
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") toggle();
+      if (event.key === 'Escape') toggle();
     };
-    document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
     };
   }, [isOpen, toggle]);
 
   const items = [
-    { to: "/", label: "Início", icon: <FaHome aria-hidden="true" /> },
-    { to: "/feed", label: "Comunidade", icon: <FaUsers aria-hidden="true" /> },
-    { to: "/#templates", label: "Templates", icon: <FaLayerGroup aria-hidden="true" /> },
+    { to: '/', label: 'Início', icon: <FaHome aria-hidden="true" /> },
+    { to: '/feed', label: 'Comunidade', icon: <FaUsers aria-hidden="true" /> },
+    {
+      to: '/#templates',
+      label: 'Templates',
+      icon: <FaLayerGroup aria-hidden="true" />,
+    },
     ...(user
       ? [
-          { to: "/editor", label: "Meu portfólio", icon: <FaThLarge aria-hidden="true" /> },
-          { to: "/profile", label: "Perfil", icon: <FaUser aria-hidden="true" /> },
-          { to: "/salvos", label: "Salvos", icon: <FaBookmark aria-hidden="true" /> },
-          { to: "/settings", label: "Configurações", icon: <FaCog aria-hidden="true" /> },
+          {
+            to: '/editor',
+            label: 'Meu portfólio',
+            icon: <FaThLarge aria-hidden="true" />,
+          },
+          {
+            to: '/profile',
+            label: 'Perfil',
+            icon: <FaUser aria-hidden="true" />,
+          },
+          {
+            to: '/salvos',
+            label: 'Salvos',
+            icon: <FaBookmark aria-hidden="true" />,
+          },
+          {
+            to: '/settings',
+            label: 'Configurações',
+            icon: <FaCog aria-hidden="true" />,
+          },
         ]
       : []),
   ];
@@ -62,11 +82,7 @@ export const Sidebar = ({ isOpen, toggle }: SidebarProps) => {
 
   return (
     <>
-      <Styled.Backdrop
-        $isOpen={isOpen}
-        aria-hidden="true"
-        onClick={toggle}
-      />
+      <Styled.Backdrop $isOpen={isOpen} aria-hidden="true" onClick={toggle} />
       <Styled.Drawer
         $isOpen={isOpen}
         $dragX={dragX}
@@ -91,8 +107,8 @@ export const Sidebar = ({ isOpen, toggle }: SidebarProps) => {
           <Styled.Profile>
             <img src={resolveAvatarUrl(user)} alt="" />
             <div>
-              <strong>{user?.fullName || user?.username || "MyPortfy"}</strong>
-              <span>{user ? `@${user.username}` : "Crie seu portfólio"}</span>
+              <strong>{user?.fullName || user?.username || 'MyPortfy'}</strong>
+              <span>{user ? `@${user.username}` : 'Crie seu portfólio'}</span>
             </div>
           </Styled.Profile>
           <Styled.CloseButton
@@ -110,7 +126,7 @@ export const Sidebar = ({ isOpen, toggle }: SidebarProps) => {
               key={item.to}
               to={item.to}
               $active={pathname === item.to}
-              aria-current={pathname === item.to ? "page" : undefined}
+              aria-current={pathname === item.to ? 'page' : undefined}
               onClick={toggle}
             >
               {item.icon}

@@ -55,16 +55,16 @@ memória (`src/contexts/toast.tsx`), sem uso de `localStorage`.
 
 ## Rotas
 
-| Rota                    | Descrição                                  |
-| ----------------------- | ------------------------------------------ |
-| `/`                     | Home                                       |
-| `/signin`               | Login                                      |
-| `/signup`               | Cadastro                                   |
-| `/forgot`               | Esqueci a senha                            |
-| `/reset-password/:token`| Definir nova senha                         |
-| `/feed`                 | Feed (requer login)                        |
-| `/test`, `/test/:id`    | Template do portfólio em modo de edição    |
-| `/:username`            | Portfólio público (somente leitura)        |
+| Rota                     | Descrição                               |
+| ------------------------ | --------------------------------------- |
+| `/`                      | Home                                    |
+| `/signin`                | Login                                   |
+| `/signup`                | Cadastro                                |
+| `/forgot`                | Esqueci a senha                         |
+| `/reset-password/:token` | Definir nova senha                      |
+| `/feed`                  | Feed (requer login)                     |
+| `/test`, `/test/:id`     | Template do portfólio em modo de edição |
+| `/:username`             | Portfólio público (somente leitura)     |
 
 Limitação conhecida: a API atual só resolve o template pelo id
 numérico (`GET /templates/:id`), então `/:username` ainda renderiza

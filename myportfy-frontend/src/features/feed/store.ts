@@ -1,4 +1,4 @@
-import { create } from "zustand";
+import { create } from 'zustand';
 
 type FeedUiState = {
   filter: string;
@@ -7,6 +7,6 @@ type FeedUiState = {
 
 /** Estado de UI do feed: sobrevive à navegação entre telas. */
 export const useFeedUiStore = create<FeedUiState>()((set) => ({
-  filter: "all",
+  filter: 'all',
   setFilter: (filter) => set({ filter }),
 }));

@@ -1,11 +1,11 @@
-import { api } from "../../../shared/api/client";
+import { api } from '../../../shared/api/client';
 import type {
   ModerationCase,
   ModerationCasePage,
   ModerationLogEntry,
   ReportReason,
   ReportTargetType,
-} from "../types";
+} from '../types';
 
 export async function reportContent(data: {
   targetType: ReportTargetType;
@@ -14,14 +14,14 @@ export async function reportContent(data: {
   details?: string;
 }) {
   const response = await api.post<{ id: number; status: string }>(
-    "/reports",
+    '/reports',
     data,
   );
   return response.data;
 }
 
 export async function getModerationQueue(cursor?: string, hidden = false) {
-  const response = await api.get<ModerationCasePage>("/moderation/cases", {
+  const response = await api.get<ModerationCasePage>('/moderation/cases', {
     params: {
       size: 20,
       ...(cursor ? { cursor } : {}),
@@ -38,7 +38,7 @@ export async function getModerationLog(caseId: number) {
   return response.data;
 }
 
-export type ModerationAction = "dismiss" | "hide" | "remove" | "restore";
+export type ModerationAction = 'dismiss' | 'hide' | 'remove' | 'restore';
 
 export async function moderationAction(
   caseId: number,

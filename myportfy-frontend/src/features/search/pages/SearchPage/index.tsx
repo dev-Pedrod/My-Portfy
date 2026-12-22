@@ -1,26 +1,26 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 
-import { Navbar } from "../../../../routes/layout/Navbar";
-import { Sidebar } from "../../../../routes/layout/Sidebar";
-import { Loading } from "../../../../shared/ui/Loading";
-import { resolveAvatarUrl } from "../../../../shared/lib/avatar";
-import { ProfileLink } from "../../../../shared/ui/ProfileLink";
-import { useSearch } from "../../hooks/useSearch";
-import type { SearchType } from "../../types/search";
-import { richTextPlainText } from "../../../../shared/rich-text/rich-text";
-import { AuthorMenu, FollowButton } from "../../../social";
-import * as Styled from "./styles";
+import { Navbar } from '../../../../routes/layout/Navbar';
+import { Sidebar } from '../../../../routes/layout/Sidebar';
+import { Loading } from '../../../../shared/ui/Loading';
+import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
+import { ProfileLink } from '../../../../shared/ui/ProfileLink';
+import { useSearch } from '../../hooks/useSearch';
+import type { SearchType } from '../../types/search';
+import { richTextPlainText } from '../../../../shared/rich-text/rich-text';
+import { AuthorMenu, FollowButton } from '../../../social';
+import * as Styled from './styles';
 
 const TABS: Array<{ id: SearchType; label: string }> = [
-  { id: "all", label: "Tudo" },
-  { id: "users", label: "Usuários" },
-  { id: "posts", label: "Postagens" },
-  { id: "portfolios", label: "Portfólios" },
+  { id: 'all', label: 'Tudo' },
+  { id: 'users', label: 'Usuários' },
+  { id: 'posts', label: 'Postagens' },
+  { id: 'portfolios', label: 'Portfólios' },
 ];
 
 function parseType(value: string | null): SearchType {
-  return TABS.some((tab) => tab.id === value) ? (value as SearchType) : "all";
+  return TABS.some((tab) => tab.id === value) ? (value as SearchType) : 'all';
 }
 
 /**
@@ -31,26 +31,28 @@ function parseType(value: string | null): SearchType {
 export const SearchPage = () => {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
-  const q = params.get("q") ?? "";
-  const type = parseType(params.get("type"));
-  const page = Math.max(Number(params.get("page") ?? 0) || 0, 0);
+  const q = params.get('q') ?? '';
+  const type = parseType(params.get('type'));
+  const page = Math.max(Number(params.get('page') ?? 0) || 0, 0);
   const [draft, setDraft] = useState(q);
   const [dropdown, setDropdown] = useState(false);
   const [sidebar, setSidebar] = useState(false);
 
   useEffect(() => setDraft(q), [q]);
   useEffect(() => {
-    document.title = q ? `Busca: ${q} | MyPortfy` : "Busca | MyPortfy";
+    document.title = q ? `Busca: ${q} | MyPortfy` : 'Busca | MyPortfy';
   }, [q]);
 
   const { data, isPending, isError, isFetching } = useSearch(q, type, page);
 
-  const update = (next: Partial<{ q: string; type: SearchType; page: number }>) => {
+  const update = (
+    next: Partial<{ q: string; type: SearchType; page: number }>,
+  ) => {
     const merged = { q, type, page, ...next };
     const search = new URLSearchParams();
-    if (merged.q) search.set("q", merged.q);
-    if (merged.type !== "all") search.set("type", merged.type);
-    if (merged.page > 0) search.set("page", String(merged.page));
+    if (merged.q) search.set('q', merged.q);
+    if (merged.type !== 'all') search.set('type', merged.type);
+    if (merged.page > 0) search.set('page', String(merged.page));
     setParams(search);
   };
 
@@ -66,9 +68,9 @@ export const SearchPage = () => {
     (data?.users.content.length ?? 0) +
     (data?.posts.content.length ?? 0) +
     (data?.portfolios.content.length ?? 0);
-  const showUsers = type === "all" || type === "users";
-  const showPosts = type === "all" || type === "posts";
-  const showPortfolios = type === "all" || type === "portfolios";
+  const showUsers = type === 'all' || type === 'users';
+  const showPosts = type === 'all' || type === 'posts';
+  const showPortfolios = type === 'all' || type === 'portfolios';
 
   return (
     <>
@@ -111,7 +113,9 @@ export const SearchPage = () => {
         </Styled.Tabs>
 
         {q.trim().length < 2 ? (
-          <Styled.Message>Digite pelo menos 2 letras para buscar.</Styled.Message>
+          <Styled.Message>
+            Digite pelo menos 2 letras para buscar.
+          </Styled.Message>
         ) : isPending ? (
           <Loading />
         ) : isError ? (
@@ -129,7 +133,10 @@ export const SearchPage = () => {
                 <h2>Usuários</h2>
                 {data?.users.content.map((user) => (
                   <Styled.Card key={user.id}>
-                    <ProfileLink username={user.username} ariaLabel={`Ver perfil de ${user.fullName || user.username}`}>
+                    <ProfileLink
+                      username={user.username}
+                      ariaLabel={`Ver perfil de ${user.fullName || user.username}`}
+                    >
                       <img src={resolveAvatarUrl(user)} alt="" />
                     </ProfileLink>
                     <div>
@@ -138,8 +145,14 @@ export const SearchPage = () => {
                           {user.fullName || user.username}
                         </Link>
                       </h3>
-                      <p><ProfileLink username={user.username}>@{user.username}</ProfileLink></p>
-                      {user.headline && <Styled.Meta>{user.headline}</Styled.Meta>}
+                      <p>
+                        <ProfileLink username={user.username}>
+                          @{user.username}
+                        </ProfileLink>
+                      </p>
+                      {user.headline && (
+                        <Styled.Meta>{user.headline}</Styled.Meta>
+                      )}
                     </div>
                     <FollowButton
                       username={user.username}
@@ -163,9 +176,14 @@ export const SearchPage = () => {
                 <h2>Portfólios</h2>
                 {data?.portfolios.content.map((portfolio) => (
                   <Styled.Card key={portfolio.id}>
-                    <ProfileLink username={portfolio.username} ariaLabel={`Ver perfil de ${portfolio.displayName || portfolio.username}`}>
+                    <ProfileLink
+                      username={portfolio.username}
+                      ariaLabel={`Ver perfil de ${portfolio.displayName || portfolio.username}`}
+                    >
                       <img
-                        src={resolveAvatarUrl({ profilePictureURL: portfolio.photoUrl })}
+                        src={resolveAvatarUrl({
+                          profilePictureURL: portfolio.photoUrl,
+                        })}
                         alt=""
                       />
                     </ProfileLink>
@@ -175,11 +193,17 @@ export const SearchPage = () => {
                           {portfolio.displayName || portfolio.username}
                         </Link>
                       </h3>
-                      <p><ProfileLink username={portfolio.username}>@{portfolio.username}</ProfileLink></p>
+                      <p>
+                        <ProfileLink username={portfolio.username}>
+                          @{portfolio.username}
+                        </ProfileLink>
+                      </p>
                       {portfolio.headline && (
                         <Styled.Meta>{portfolio.headline}</Styled.Meta>
                       )}
-                      {portfolio.bio && <p>{richTextPlainText(portfolio.bio)}</p>}
+                      {portfolio.bio && (
+                        <p>{richTextPlainText(portfolio.bio)}</p>
+                      )}
                     </div>
                   </Styled.Card>
                 ))}
@@ -194,10 +218,13 @@ export const SearchPage = () => {
                   // Post sem título: o link precisa de texto visível,
                   // senão o card não tem como ser aberto.
                   const heading =
-                    post.title?.trim() || excerpt || "Publicação sem título";
+                    post.title?.trim() || excerpt || 'Publicação sem título';
                   return (
                     <Styled.PostCard key={post.id}>
-                      <ProfileLink username={post.authorUsername} ariaLabel={`Ver perfil de ${post.authorFullName || post.authorUsername}`}>
+                      <ProfileLink
+                        username={post.authorUsername}
+                        ariaLabel={`Ver perfil de ${post.authorFullName || post.authorUsername}`}
+                      >
                         <img
                           src={resolveAvatarUrl({
                             profilePictureURL: post.authorProfilePictureURL,
@@ -216,16 +243,16 @@ export const SearchPage = () => {
                           </Link>
                         </h3>
                         <p>
-                          por{" "}
+                          por{' '}
                           <Styled.AuthorLink to={`/u/${post.authorUsername}`}>
                             {post.authorFullName || post.authorUsername}
                           </Styled.AuthorLink>
                         </p>
                         {excerpt && excerpt !== heading && <p>{excerpt}</p>}
                         <Styled.Meta>
-                          {post.categories.join(" · ")}
-                          {post.categories.length > 0 ? " · " : ""}
-                          {post.reactionCount} reações · {post.commentCount}{" "}
+                          {post.categories.join(' · ')}
+                          {post.categories.length > 0 ? ' · ' : ''}
+                          {post.reactionCount} reações · {post.commentCount}{' '}
                           comentários
                         </Styled.Meta>
                       </div>

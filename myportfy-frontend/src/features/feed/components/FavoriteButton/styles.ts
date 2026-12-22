@@ -1,4 +1,4 @@
-import styled, { css } from "styled-components";
+import styled, { css } from 'styled-components';
 
 export const Button = styled.button<{ $active: boolean }>`
   ${({ theme, $active }) => css`
@@ -9,7 +9,7 @@ export const Button = styled.button<{ $active: boolean }>`
     height: 4rem;
     border: none;
     border-radius: 999px;
-    background: ${$active ? theme.colors.mintSoft : "transparent"};
+    background: ${$active ? theme.colors.mintSoft : 'transparent'};
     color: ${$active ? theme.colors.mintDark : theme.colors.textMuted};
     cursor: pointer;
     font-size: 1.8rem;

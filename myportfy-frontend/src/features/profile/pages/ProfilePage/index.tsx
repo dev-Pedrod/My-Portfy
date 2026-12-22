@@ -6,58 +6,61 @@ import {
   useState,
   type ChangeEvent,
   type FormEvent,
-} from "react";
+} from 'react';
 
-import { useAuth, useResendConfirmationEmail } from "../../../auth";
-import { useToast } from "../../../../shared/ui/toast";
-import { FaCamera } from "react-icons/fa";
+import { useAuth, useResendConfirmationEmail } from '../../../auth';
+import { useToast } from '../../../../shared/ui/toast';
+import { FaCamera } from 'react-icons/fa';
 
 import {
   useCurrentUser,
   useDeleteProfilePicture,
   useUpdateCurrentUser,
   useUploadProfilePicture,
-} from "../../hooks/useProfile";
-import { Gender, type User } from "../../../../shared/types/user";
-import { getApiErrorMessage, getApiFieldErrors } from "../../../../shared/api/api-error";
+} from '../../hooks/useProfile';
+import { Gender, type User } from '../../../../shared/types/user';
+import {
+  getApiErrorMessage,
+  getApiFieldErrors,
+} from '../../../../shared/api/api-error';
 import {
   LEGACY_DEFAULT_AVATAR_URL,
   resolveAvatarUrl,
-} from "../../../../shared/lib/avatar";
+} from '../../../../shared/lib/avatar';
 import {
   todayISODate,
   validateBirthDate,
   validateFullName,
-} from "../../../../shared/lib/validation";
-import { AccountShell } from "../../components/account/AccountShell";
-import * as Styled from "../../components/account/styles";
+} from '../../../../shared/lib/validation';
+import { AccountShell } from '../../components/account/AccountShell';
+import * as Styled from '../../components/account/styles';
 
 type ProfileForm = {
   fullName: string;
   birthDate: string;
-  gender: Gender | "";
+  gender: Gender | '';
 };
 
 type ProfileErrors = Partial<Record<keyof ProfileForm, string>>;
 
-function normalizeGender(gender?: string): Gender | "" {
+function normalizeGender(gender?: string): Gender | '' {
   const value = gender?.toUpperCase();
-  return value === "MALE" || value === "FEMALE" || value === "OTHER"
+  return value === 'MALE' || value === 'FEMALE' || value === 'OTHER'
     ? (value as Gender)
-    : "";
+    : '';
 }
 
 function emailConfirmationStatus(user: User | null): boolean | null {
   if (!user) {
     return null;
   }
-  if (typeof user.emailConfirmed === "boolean") {
+  if (typeof user.emailConfirmed === 'boolean') {
     return user.emailConfirmed;
   }
-  if (typeof user.isEmailEnabled === "boolean") {
+  if (typeof user.isEmailEnabled === 'boolean') {
     return user.isEmailEnabled;
   }
-  if (typeof user.emailVerified === "boolean") {
+  if (typeof user.emailVerified === 'boolean') {
     return user.emailVerified;
   }
   return null;
@@ -68,9 +71,9 @@ export const ProfilePage = () => {
   const { showToast } = useToast();
   const [account, setAccount] = useState<User | null>(null);
   const [form, setForm] = useState<ProfileForm>({
-    fullName: "",
-    birthDate: "",
-    gender: "",
+    fullName: '',
+    birthDate: '',
+    gender: '',
   });
   const [errors, setErrors] = useState<ProfileErrors>({});
   const [resent, setResent] = useState(false);
@@ -83,8 +86,8 @@ export const ProfilePage = () => {
   const applyUser = useCallback((me: User) => {
     setAccount(me);
     setForm({
-      fullName: me.fullName ?? "",
-      birthDate: me.birthDate ? me.birthDate.slice(0, 10) : "",
+      fullName: me.fullName ?? '',
+      birthDate: me.birthDate ? me.birthDate.slice(0, 10) : '',
       gender: normalizeGender(me.gender),
     });
   }, []);
@@ -102,7 +105,7 @@ export const ProfilePage = () => {
   const loadError = currentUserQuery.isError
     ? getApiErrorMessage(
         currentUserQuery.error,
-        "Não foi possível carregar seu perfil. Tente novamente.",
+        'Não foi possível carregar seu perfil. Tente novamente.',
       )
     : null;
   const load = () => currentUserQuery.refetch();
@@ -114,13 +117,11 @@ export const ProfilePage = () => {
   }, [currentUserQuery.data, applyUser]);
 
   useEffect(() => {
-    document.title = "Perfil | MyPortfy";
+    document.title = 'Perfil | MyPortfy';
     window.scrollTo(0, 0);
   }, []);
 
-  function onChange(
-    event: ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-  ) {
+  function onChange(event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: undefined }));
@@ -149,13 +150,14 @@ export const ProfilePage = () => {
         ...contextUser,
         ...account,
         ...updated,
-        username: updated?.username ?? account?.username ?? contextUser?.username ?? "",
-        email: updated?.email ?? account?.email ?? contextUser?.email ?? "",
+        username:
+          updated?.username ?? account?.username ?? contextUser?.username ?? '',
+        email: updated?.email ?? account?.email ?? contextUser?.email ?? '',
         fullName: updated?.fullName ?? form.fullName.trim(),
       };
       applyUser(merged);
       setUser(merged);
-      showToast("Perfil atualizado com sucesso!", true);
+      showToast('Perfil atualizado com sucesso!', true);
     } catch (error) {
       const fieldErrors: ProfileErrors = {};
       getApiFieldErrors(error).forEach((item) => {
@@ -168,7 +170,7 @@ export const ProfilePage = () => {
         showToast(
           getApiErrorMessage(
             error,
-            "Não foi possível salvar seu perfil. Tente novamente.",
+            'Não foi possível salvar seu perfil. Tente novamente.',
           ),
           false,
         );
@@ -178,7 +180,7 @@ export const ProfilePage = () => {
 
   const hasRealPhoto = Boolean(
     account?.profilePictureURL &&
-      account.profilePictureURL !== LEGACY_DEFAULT_AVATAR_URL,
+    account.profilePictureURL !== LEGACY_DEFAULT_AVATAR_URL,
   );
 
   function clearPendingPhoto() {
@@ -187,21 +189,21 @@ export const ProfilePage = () => {
 
   function onPhotoSelected(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    event.target.value = "";
+    event.target.value = '';
     if (!file) return;
-    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-      showToast("Somente imagens PNG, JPG e WebP são permitidas.", false);
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      showToast('Somente imagens PNG, JPG e WebP são permitidas.', false);
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      showToast("A imagem deve ter no máximo 5MB.", false);
+      showToast('A imagem deve ter no máximo 5MB.', false);
       return;
     }
     // Preview circular antes de salvar; o recorte quadrado
     // centralizado é feito no back (cropSquare).
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === "string") {
+      if (typeof reader.result === 'string') {
         setPendingPhoto({ file, previewUrl: reader.result });
       }
     };
@@ -212,9 +214,9 @@ export const ProfilePage = () => {
     const merged: User = {
       ...contextUser,
       ...account,
-      username: account?.username ?? contextUser?.username ?? "",
-      email: account?.email ?? contextUser?.email ?? "",
-      fullName: account?.fullName ?? contextUser?.fullName ?? "",
+      username: account?.username ?? contextUser?.username ?? '',
+      email: account?.email ?? contextUser?.email ?? '',
+      fullName: account?.fullName ?? contextUser?.fullName ?? '',
       profilePictureURL,
     };
     setAccount(merged);
@@ -227,12 +229,12 @@ export const ProfilePage = () => {
       const url = await uploadPhotoMutation.mutateAsync(pendingPhoto.file);
       applyPhotoUrl(url);
       clearPendingPhoto();
-      showToast("Foto de perfil atualizada!", true);
+      showToast('Foto de perfil atualizada!', true);
     } catch (error) {
       showToast(
         getApiErrorMessage(
           error,
-          "Não foi possível trocar a foto. Tente novamente.",
+          'Não foi possível trocar a foto. Tente novamente.',
         ),
         false,
       );
@@ -244,12 +246,12 @@ export const ProfilePage = () => {
       await deletePhotoMutation.mutateAsync();
       applyPhotoUrl(undefined);
       clearPendingPhoto();
-      showToast("Foto removida. Voltamos ao avatar padrão.", true);
+      showToast('Foto removida. Voltamos ao avatar padrão.', true);
     } catch (error) {
       showToast(
         getApiErrorMessage(
           error,
-          "Não foi possível remover a foto. Tente novamente.",
+          'Não foi possível remover a foto. Tente novamente.',
         ),
         false,
       );
@@ -261,12 +263,12 @@ export const ProfilePage = () => {
     try {
       await resendMutation.mutateAsync();
       setResent(true);
-      showToast("E-mail de confirmação reenviado!", true);
+      showToast('E-mail de confirmação reenviado!', true);
     } catch (error) {
       showToast(
         getApiErrorMessage(
           error,
-          "Não foi possível reenviar o e-mail de confirmação. Tente novamente.",
+          'Não foi possível reenviar o e-mail de confirmação. Tente novamente.',
         ),
         false,
       );
@@ -309,8 +311,8 @@ export const ProfilePage = () => {
                   }
                   alt={
                     pendingPhoto
-                      ? "Pré-visualização da nova foto de perfil"
-                      : "Foto de perfil"
+                      ? 'Pré-visualização da nova foto de perfil'
+                      : 'Foto de perfil'
                   }
                 />
                 <Styled.CameraButton
@@ -345,8 +347,8 @@ export const ProfilePage = () => {
                       onClick={() => void handleConfirmPhoto()}
                     >
                       {uploadPhotoMutation.isPending
-                        ? "Enviando..."
-                        : "Usar esta foto"}
+                        ? 'Enviando...'
+                        : 'Usar esta foto'}
                     </Styled.PhotoActionButton>
                     <Styled.PhotoActionButton
                       type="button"
@@ -366,8 +368,8 @@ export const ProfilePage = () => {
                       onClick={() => void handleRemovePhoto()}
                     >
                       {deletePhotoMutation.isPending
-                        ? "Removendo..."
-                        : "Remover foto"}
+                        ? 'Removendo...'
+                        : 'Remover foto'}
                     </Styled.PhotoActionButton>
                   </Styled.PhotoActions>
                 ) : null}
@@ -389,7 +391,9 @@ export const ProfilePage = () => {
             </Styled.FieldHint>
 
             <Styled.Form onSubmit={handleSubmit} noValidate>
-              <Styled.FormLabel htmlFor="fullName">Nome completo*</Styled.FormLabel>
+              <Styled.FormLabel htmlFor="fullName">
+                Nome completo*
+              </Styled.FormLabel>
               <Styled.DivInput $hasError={Boolean(errors.fullName)}>
                 <Styled.FormInput
                   id="fullName"
@@ -400,15 +404,22 @@ export const ProfilePage = () => {
                   maxLength={55}
                   value={form.fullName}
                   aria-invalid={Boolean(errors.fullName) || undefined}
-                  aria-describedby={errors.fullName ? "fullName-error" : undefined}
+                  aria-describedby={
+                    errors.fullName ? 'fullName-error' : undefined
+                  }
                   onChange={onChange}
                 />
               </Styled.DivInput>
-              <Styled.ErrorMessage id="fullName-error" role={errors.fullName ? "alert" : undefined}>
+              <Styled.ErrorMessage
+                id="fullName-error"
+                role={errors.fullName ? 'alert' : undefined}
+              >
                 {errors.fullName}
               </Styled.ErrorMessage>
 
-              <Styled.FormLabel htmlFor="birthDate">Data de nascimento</Styled.FormLabel>
+              <Styled.FormLabel htmlFor="birthDate">
+                Data de nascimento
+              </Styled.FormLabel>
               <Styled.DivInput $hasError={Boolean(errors.birthDate)}>
                 <Styled.FormInput
                   id="birthDate"
@@ -418,11 +429,16 @@ export const ProfilePage = () => {
                   max={todayISODate()}
                   value={form.birthDate}
                   aria-invalid={Boolean(errors.birthDate) || undefined}
-                  aria-describedby={errors.birthDate ? "birthDate-error" : undefined}
+                  aria-describedby={
+                    errors.birthDate ? 'birthDate-error' : undefined
+                  }
                   onChange={onChange}
                 />
               </Styled.DivInput>
-              <Styled.ErrorMessage id="birthDate-error" role={errors.birthDate ? "alert" : undefined}>
+              <Styled.ErrorMessage
+                id="birthDate-error"
+                role={errors.birthDate ? 'alert' : undefined}
+              >
                 {errors.birthDate}
               </Styled.ErrorMessage>
 
@@ -442,13 +458,12 @@ export const ProfilePage = () => {
               </Styled.DivInput>
               <Styled.ErrorMessage>{errors.gender}</Styled.ErrorMessage>
 
-
               <Styled.PrimaryButton
                 type="submit"
                 disabled={saving}
                 aria-busy={saving || undefined}
               >
-                {saving ? "Salvando..." : "Salvar alterações"}
+                {saving ? 'Salvando...' : 'Salvar alterações'}
               </Styled.PrimaryButton>
             </Styled.Form>
           </Styled.Card>
@@ -460,14 +475,16 @@ export const ProfilePage = () => {
                 <Styled.CardText>
                   Seu e-mail <strong>{account?.email}</strong> está confirmado.
                 </Styled.CardText>
-                <Styled.StatusBadge $confirmed>E-mail confirmado</Styled.StatusBadge>
+                <Styled.StatusBadge $confirmed>
+                  E-mail confirmado
+                </Styled.StatusBadge>
               </>
             ) : (
               <>
                 <Styled.CardText>
                   {confirmed === false
-                    ? `Seu e-mail ${account?.email ?? ""} ainda não foi confirmado. Confirme para publicar na comunidade e usar todos os recursos.`
-                    : "Se você ainda não confirmou seu e-mail, reenvie a confirmação para publicar na comunidade e usar todos os recursos."}
+                    ? `Seu e-mail ${account?.email ?? ''} ainda não foi confirmado. Confirme para publicar na comunidade e usar todos os recursos.`
+                    : 'Se você ainda não confirmou seu e-mail, reenvie a confirmação para publicar na comunidade e usar todos os recursos.'}
                 </Styled.CardText>
                 {confirmed === false && (
                   <p>
@@ -478,8 +495,8 @@ export const ProfilePage = () => {
                 )}
                 {resent && (
                   <Styled.SuccessMessage role="status">
-                    Enviamos um novo e-mail de confirmação para {account?.email}.
-                    Confira sua caixa de entrada.
+                    Enviamos um novo e-mail de confirmação para {account?.email}
+                    . Confira sua caixa de entrada.
                   </Styled.SuccessMessage>
                 )}
                 <Styled.SecondaryButton
@@ -488,7 +505,9 @@ export const ProfilePage = () => {
                   disabled={resending}
                   aria-busy={resending || undefined}
                 >
-                  {resending ? "Reenviando..." : "Reenviar e-mail de confirmação"}
+                  {resending
+                    ? 'Reenviando...'
+                    : 'Reenviar e-mail de confirmação'}
                 </Styled.SecondaryButton>
               </>
             )}

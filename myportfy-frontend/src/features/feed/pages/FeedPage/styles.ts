@@ -1,6 +1,6 @@
-import styled, { css } from "styled-components";
+import styled, { css } from 'styled-components';
 
-import { chipButtonStyles } from "../../../../shared/ui/styles/button-styles";
+import { chipButtonStyles } from '../../../../shared/ui/styles/button-styles';
 
 export const Main = styled.main`
   ${({ theme }) => css`
@@ -13,8 +13,6 @@ export const Main = styled.main`
     }
   `}
 `;
-
-
 
 export const Grid = styled.div`
   display: grid;
@@ -286,7 +284,7 @@ export const ScopeOption = styled.button<{ $active?: boolean }>`
     padding: 0.4rem 0.2rem;
     border: none;
     border-bottom: 0.25rem solid
-      ${$active ? theme.colors.mintStrong : "transparent"};
+      ${$active ? theme.colors.mintStrong : 'transparent'};
     background: none;
     color: ${$active ? theme.colors.navy : theme.colors.textMuted};
     font-family: ${theme.font.family.heading};

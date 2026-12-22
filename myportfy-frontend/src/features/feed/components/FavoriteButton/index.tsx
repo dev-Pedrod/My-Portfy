@@ -1,13 +1,13 @@
-import { useEffect, useState } from "react";
-import { FaBookmark, FaRegBookmark } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from 'react';
+import { FaBookmark, FaRegBookmark } from 'react-icons/fa';
+import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 
-import { useAuth } from "../../../auth";
-import { getApiErrorMessage } from "../../../../shared/api/api-error";
-import { useToast } from "../../../../shared/ui/toast";
-import { favoritePost, unfavoritePost } from "../../api/favorites";
-import * as Styled from "./styles";
+import { useAuth } from '../../../auth';
+import { getApiErrorMessage } from '../../../../shared/api/api-error';
+import { useToast } from '../../../../shared/ui/toast';
+import { favoritePost, unfavoritePost } from '../../api/favorites';
+import * as Styled from './styles';
 
 type FavoriteButtonProps = {
   postId: number;
@@ -35,7 +35,7 @@ export const FavoriteButton = ({
 
   const handleClick = async () => {
     if (!user) {
-      navigate("/signin");
+      navigate('/signin');
       return;
     }
     if (pending) return;
@@ -47,9 +47,9 @@ export const FavoriteButton = ({
         ? await favoritePost(postId)
         : await unfavoritePost(postId);
       setFavorited(state.favoritedByMe);
-      void queryClient.invalidateQueries({ queryKey: ["favorites"] });
+      void queryClient.invalidateQueries({ queryKey: ['favorites'] });
       showToast(
-        next ? "Post salvo nos seus favoritos." : "Post removido dos salvos.",
+        next ? 'Post salvo nos seus favoritos.' : 'Post removido dos salvos.',
         true,
       );
     } catch (error) {
@@ -58,8 +58,8 @@ export const FavoriteButton = ({
         getApiErrorMessage(
           error,
           next
-            ? "Não foi possível salvar o post."
-            : "Não foi possível remover dos salvos.",
+            ? 'Não foi possível salvar o post.'
+            : 'Não foi possível remover dos salvos.',
         ),
         false,
       );
@@ -73,8 +73,8 @@ export const FavoriteButton = ({
       type="button"
       $active={favorited}
       aria-pressed={favorited}
-      aria-label={favorited ? "Remover dos salvos" : "Salvar post"}
-      title={favorited ? "Remover dos salvos" : "Salvar post"}
+      aria-label={favorited ? 'Remover dos salvos' : 'Salvar post'}
+      title={favorited ? 'Remover dos salvos' : 'Salvar post'}
       disabled={pending}
       onClick={(event) => {
         event.stopPropagation();

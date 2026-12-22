@@ -1,15 +1,25 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { api, API_TIMEOUT_MS, UPLOAD_TIMEOUT_MS, setUnauthorizedHandler } from "./client";
+import {
+  api,
+  API_TIMEOUT_MS,
+  UPLOAD_TIMEOUT_MS,
+  setUnauthorizedHandler,
+} from './client';
 
-import type { InternalAxiosRequestConfig } from "axios";
+import type { InternalAxiosRequestConfig } from 'axios';
 
 type AdapterConfig = InternalAxiosRequestConfig;
 
 function httpError(config: AdapterConfig, status: number) {
-  const error = new Error("falhou") as Error & {
+  const error = new Error('falhou') as Error & {
     config: AdapterConfig;
-    response: { status: number; data: unknown; headers: object; config: AdapterConfig };
+    response: {
+      status: number;
+      data: unknown;
+      headers: object;
+      config: AdapterConfig;
+    };
     isAxiosError: boolean;
   };
   error.config = config;
@@ -19,36 +29,36 @@ function httpError(config: AdapterConfig, status: number) {
 }
 
 function ok(config: AdapterConfig, data: unknown = {}) {
-  return { data, status: 200, statusText: "OK", headers: {}, config };
+  return { data, status: 200, statusText: 'OK', headers: {}, config };
 }
 
-describe("cliente HTTP", () => {
+describe('cliente HTTP', () => {
   afterEach(() => {
     setUnauthorizedHandler(null);
     api.defaults.adapter = undefined;
   });
 
-  it("403 não renova nem avisa o handler", async () => {
+  it('403 não renova nem avisa o handler', async () => {
     const handler = vi.fn();
     setUnauthorizedHandler(handler);
     const urls: string[] = [];
     api.defaults.adapter = async (config) => {
-      urls.push(config.url ?? "");
+      urls.push(config.url ?? '');
       throw httpError(config, 403);
     };
 
-    await expect(api.get("/forbidden")).rejects.toThrow();
+    await expect(api.get('/forbidden')).rejects.toThrow();
     expect(handler).not.toHaveBeenCalled();
-    expect(urls).toEqual(["/forbidden"]);
+    expect(urls).toEqual(['/forbidden']);
   });
 
-  it("401 renova a sessão e repete a requisição original uma vez", async () => {
+  it('401 renova a sessão e repete a requisição original uma vez', async () => {
     const handler = vi.fn();
     setUnauthorizedHandler(handler);
     let attempts = 0;
     api.defaults.adapter = async (config) => {
-      if (config.url?.includes("/auth/refresh-token")) {
-        expect(config.headers["X-Requested-With"]).toBe("XMLHttpRequest");
+      if (config.url?.includes('/auth/refresh-token')) {
+        expect(config.headers['X-Requested-With']).toBe('XMLHttpRequest');
         return ok(config);
       }
       attempts += 1;
@@ -56,22 +66,22 @@ describe("cliente HTTP", () => {
       return ok(config, { ok: true });
     };
 
-    const response = await api.get("/users/me");
+    const response = await api.get('/users/me');
     expect(response.data).toEqual({ ok: true });
     expect(attempts).toBe(2);
     expect(handler).not.toHaveBeenCalled();
   });
 
-  it("401 simultâneos compartilham uma única renovação", async () => {
+  it('401 simultâneos compartilham uma única renovação', async () => {
     let refreshes = 0;
     const seen = new Set<string>();
     api.defaults.adapter = async (config) => {
-      if (config.url?.includes("/auth/refresh-token")) {
+      if (config.url?.includes('/auth/refresh-token')) {
         refreshes += 1;
         await new Promise((resolve) => setTimeout(resolve, 10));
         return ok(config);
       }
-      const url = config.url ?? "";
+      const url = config.url ?? '';
       if (!seen.has(url)) {
         seen.add(url);
         throw httpError(config, 401);
@@ -79,38 +89,38 @@ describe("cliente HTTP", () => {
       return ok(config);
     };
 
-    await Promise.all([api.get("/a"), api.get("/b"), api.get("/c")]);
+    await Promise.all([api.get('/a'), api.get('/b'), api.get('/c')]);
     expect(refreshes).toBe(1);
   });
 
-  it("refresh falhando avisa o handler e não entra em loop", async () => {
+  it('refresh falhando avisa o handler e não entra em loop', async () => {
     const handler = vi.fn();
     setUnauthorizedHandler(handler);
     let refreshes = 0;
     api.defaults.adapter = async (config) => {
-      if (config.url?.includes("/auth/refresh-token")) refreshes += 1;
+      if (config.url?.includes('/auth/refresh-token')) refreshes += 1;
       throw httpError(config, 401);
     };
 
-    await expect(api.get("/users/me")).rejects.toThrow();
+    await expect(api.get('/users/me')).rejects.toThrow();
     expect(refreshes).toBe(1);
-    expect(handler).toHaveBeenCalledWith("/users/me");
+    expect(handler).toHaveBeenCalledWith('/users/me');
   });
 
-  it("401 no login não tenta renovar nem avisa o handler", async () => {
+  it('401 no login não tenta renovar nem avisa o handler', async () => {
     const handler = vi.fn();
     setUnauthorizedHandler(handler);
     const urls: string[] = [];
     api.defaults.adapter = async (config) => {
-      urls.push(config.url ?? "");
+      urls.push(config.url ?? '');
       throw httpError(config, 401);
     };
 
-    await expect(api.post("/login", {})).rejects.toThrow();
-    expect(urls).toEqual(["/login"]);
+    await expect(api.post('/login', {})).rejects.toThrow();
+    expect(urls).toEqual(['/login']);
     expect(handler).not.toHaveBeenCalled();
   });
-  it("timeout padrão finito e upload com teto maior", () => {
+  it('timeout padrão finito e upload com teto maior', () => {
     expect(api.defaults.timeout).toBe(API_TIMEOUT_MS);
     expect(API_TIMEOUT_MS).toBeGreaterThan(0);
     expect(UPLOAD_TIMEOUT_MS).toBeGreaterThan(API_TIMEOUT_MS);

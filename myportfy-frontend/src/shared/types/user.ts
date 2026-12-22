@@ -22,18 +22,18 @@ export type User = {
   emailVerified?: boolean;
   /** Interações do perfil público visíveis (GET /users/me). */
   showInteractions?: boolean;
-}
+};
 
 export enum Gender {
-  MALE = "Male",
-  FEMALE = "Female",
-  OTHER = "Other",
+  MALE = 'Male',
+  FEMALE = 'Female',
+  OTHER = 'Other',
 }
 
 export type Password = {
-  password: string
+  password: string;
   confirmPassword: string;
-}
+};
 
 export type UserError = {
   username?: string | null;
@@ -43,4 +43,4 @@ export type UserError = {
   birthDate?: string | null;
   gender?: string | null;
   email?: string | null;
-}
+};

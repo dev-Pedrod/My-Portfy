@@ -1,8 +1,8 @@
 // assets
-import LogoMP from "../../../assets/images/logo.svg";
+import LogoMP from '../../../assets/images/logo.svg';
 
 // styles
-import * as Styled from "./styles";
+import * as Styled from './styles';
 
 type LoadingProps = {
   message?: string;
@@ -13,9 +13,13 @@ type LoadingProps = {
  * animada, sem card, spinner ou skeleton. A mensagem é só para
  * leitores de tela.
  */
-export const Loading = ({ message = "Carregando..." }: LoadingProps) => {
+export const Loading = ({ message = 'Carregando...' }: LoadingProps) => {
   return (
-    <Styled.LoadingContainer role="status" aria-live="polite" aria-label={message}>
+    <Styled.LoadingContainer
+      role="status"
+      aria-live="polite"
+      aria-label={message}
+    >
       <Styled.LoadingWrapper>
         <Styled.Logo src={LogoMP} alt="" />
         <Styled.LoadingBar aria-hidden="true" />

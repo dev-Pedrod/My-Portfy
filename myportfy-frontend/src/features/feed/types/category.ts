@@ -1,4 +1,4 @@
-import {Post} from "./post";
+import { Post } from './post';
 
 export type Category = {
   id: number;
@@ -7,4 +7,4 @@ export type Category = {
   updatedAt: string;
   name: string;
   posts: Array<Post>;
-}
+};

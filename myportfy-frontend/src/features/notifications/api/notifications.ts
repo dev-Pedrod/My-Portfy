@@ -1,10 +1,10 @@
-import { api } from "../../../shared/api/client";
-import type { CursorPage } from "../../../shared/types/cursor-page";
-import type { AppNotification } from "../types";
+import { api } from '../../../shared/api/client';
+import type { CursorPage } from '../../../shared/types/cursor-page';
+import type { AppNotification } from '../types';
 
 export async function getNotifications(cursor?: string | null) {
   const response = await api.get<CursorPage<AppNotification>>(
-    "/notifications",
+    '/notifications',
     { params: { limit: 5, ...(cursor ? { cursor } : {}) } },
   );
   return response.data;
@@ -12,7 +12,7 @@ export async function getNotifications(cursor?: string | null) {
 
 export async function getUnreadCount() {
   const response = await api.get<{ unread: number }>(
-    "/notifications/unread-count",
+    '/notifications/unread-count',
   );
   return response.data.unread;
 }
@@ -22,5 +22,5 @@ export async function markNotificationRead(id: number) {
 }
 
 export async function markAllNotificationsRead() {
-  await api.post("/notifications/read-all");
+  await api.post('/notifications/read-all');
 }

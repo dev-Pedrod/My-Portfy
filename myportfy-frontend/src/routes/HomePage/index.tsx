@@ -1,20 +1,20 @@
-import { useEffect, useState } from "react";
-import { FaArrowRight, FaHeart, FaStar, FaPlayCircle } from "react-icons/fa";
+import { useEffect, useState } from 'react';
+import { FaArrowRight, FaHeart, FaStar, FaPlayCircle } from 'react-icons/fa';
 
-import bugImage from "../../assets/images/Bug.svg";
-import resume from "../../assets/images/resume.svg";
-import { Footer } from "../../shared/ui/Footer";
-import { Navbar } from "../layout/Navbar";
-import { Sidebar } from "../layout/Sidebar";
-import { TemplatesSection } from "../../features/portfolio/components/TemplatesSection";
-import * as Styled from "./styles";
+import bugImage from '../../assets/images/Bug.svg';
+import resume from '../../assets/images/resume.svg';
+import { Footer } from '../../shared/ui/Footer';
+import { Navbar } from '../layout/Navbar';
+import { Sidebar } from '../layout/Sidebar';
+import { TemplatesSection } from '../../features/portfolio/components/TemplatesSection';
+import * as Styled from './styles';
 
 export const HomePage = () => {
   const [dropdown, setDropdown] = useState(false);
   const [sidebar, setSidebar] = useState(false);
 
   useEffect(() => {
-    document.title = "MyPortfy";
+    document.title = 'MyPortfy';
     window.scrollTo(0, 0);
   }, []);
 
@@ -25,10 +25,7 @@ export const HomePage = () => {
         isOpen={dropdown}
         showSidebar={() => setSidebar((value) => !value)}
       />
-      <Sidebar
-        isOpen={sidebar}
-        toggle={() => setSidebar((value) => !value)}
-      />
+      <Sidebar isOpen={sidebar} toggle={() => setSidebar((value) => !value)} />
 
       <main>
         <Styled.Hero>
@@ -52,9 +49,14 @@ export const HomePage = () => {
                 </Styled.SecondaryCta>
               </Styled.CtaRow>
               <Styled.SocialProof>
-                <span className="stars" aria-hidden="true">{[0,1,2,3,4].map((i)=>(<FaStar key={i} />))}</span>
+                <span className="stars" aria-hidden="true">
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <FaStar key={i} />
+                  ))}
+                </span>
                 <span>
-                  Feito para quem está <strong>começando a mostrar o próprio trabalho</strong>
+                  Feito para quem está{' '}
+                  <strong>começando a mostrar o próprio trabalho</strong>
                 </span>
               </Styled.SocialProof>
             </div>
@@ -82,9 +84,9 @@ export const HomePage = () => {
                 Faça sugestões, reporte bugs e melhorias
               </Styled.SectionTitle>
               <Styled.SectionText>
-                O MyPortfy é um projeto em evolução, feito com a comunidade.
-                Sua sugestão ajuda a entregar uma experiência cada vez melhor
-                para quem cria portfólios por aqui.
+                O MyPortfy é um projeto em evolução, feito com a comunidade. Sua
+                sugestão ajuda a entregar uma experiência cada vez melhor para
+                quem cria portfólios por aqui.
               </Styled.SectionText>
               <Styled.CtaRow>
                 <Styled.SecondaryCta

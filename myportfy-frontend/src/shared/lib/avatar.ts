@@ -1,6 +1,6 @@
-import femaleAvatar from "../../assets/images/female_avatar.svg";
-import maleAvatar from "../../assets/images/PeopleAvatar.svg";
-import neutralAvatar from "../../assets/images/neutral_avatar.svg";
+import femaleAvatar from '../../assets/images/female_avatar.svg';
+import maleAvatar from '../../assets/images/PeopleAvatar.svg';
+import neutralAvatar from '../../assets/images/neutral_avatar.svg';
 
 /**
  * Foto padrão legada gravada pelo back-end antigo para todo usuário
@@ -8,7 +8,7 @@ import neutralAvatar from "../../assets/images/neutral_avatar.svg";
  * o avatar padrão refletir o gênero informado (ou o neutro).
  */
 export const LEGACY_DEFAULT_AVATAR_URL =
-  "https://my-portfy.s3.amazonaws.com/People.svg";
+  'https://my-portfy.s3.amazonaws.com/People.svg';
 
 export type AvatarUser = {
   profilePictureURL?: string | null;
@@ -36,9 +36,9 @@ export function resolveAvatarUrl(user?: AvatarUser | null): string {
   }
 
   switch (user?.gender?.trim().toUpperCase()) {
-    case "FEMALE":
+    case 'FEMALE':
       return femaleAvatar;
-    case "MALE":
+    case 'MALE':
       return maleAvatar;
     default:
       return neutralAvatar;

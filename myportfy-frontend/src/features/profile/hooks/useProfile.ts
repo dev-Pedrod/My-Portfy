@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { queryKeys } from "../../../shared/api/query-keys";
+import { queryKeys } from '../../../shared/api/query-keys';
 import {
   changePassword,
   deleteProfilePicture,
@@ -9,7 +9,7 @@ import {
   uploadProfilePicture,
   type ChangePasswordData,
   type UpdateCurrentUserData,
-} from "../api/user";
+} from '../api/user';
 
 /** Usuário logado com cache compartilhado entre Perfil e Configurações. */
 export function useCurrentUser() {
@@ -36,7 +36,6 @@ export function useChangePassword() {
   });
 }
 
-
 /**
  * Trocar/remover a foto afeta todo lugar que exibe avatar: invalida
  * feed, notificações, portfólio público e busca para a foto nova
@@ -45,12 +44,12 @@ export function useChangePassword() {
 function useInvalidateAvatarQueries() {
   const queryClient = useQueryClient();
   return () => {
-    void queryClient.invalidateQueries({ queryKey: ["feed"] });
-    void queryClient.invalidateQueries({ queryKey: ["notifications"] });
-    void queryClient.invalidateQueries({ queryKey: ["portfolio", "public"] });
-    void queryClient.invalidateQueries({ queryKey: ["search"] });
-    void queryClient.invalidateQueries({ queryKey: ["comments"] });
-    void queryClient.invalidateQueries({ queryKey: ["reactors"] });
+    void queryClient.invalidateQueries({ queryKey: ['feed'] });
+    void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    void queryClient.invalidateQueries({ queryKey: ['portfolio', 'public'] });
+    void queryClient.invalidateQueries({ queryKey: ['search'] });
+    void queryClient.invalidateQueries({ queryKey: ['comments'] });
+    void queryClient.invalidateQueries({ queryKey: ['reactors'] });
   };
 }
 

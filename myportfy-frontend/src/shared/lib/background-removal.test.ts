@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from 'vitest';
 
-import { removeBackground, sampleBackgroundColor } from "./background-removal";
+import { removeBackground, sampleBackgroundColor } from './background-removal';
 
 const makeImage = () => {
   // 5x5: fundo branco, assunto vermelho 3x3 no centro.
@@ -20,18 +20,15 @@ const makeImage = () => {
   return { data, width, height };
 };
 
-const alphaAt = (
-  image: ReturnType<typeof makeImage>,
-  x: number,
-  y: number,
-) => image.data[(y * image.width + x) * 4 + 3];
+const alphaAt = (image: ReturnType<typeof makeImage>, x: number, y: number) =>
+  image.data[(y * image.width + x) * 4 + 3];
 
-describe("background-removal", () => {
-  it("amostra a cor do fundo nos cantos", () => {
+describe('background-removal', () => {
+  it('amostra a cor do fundo nos cantos', () => {
     expect(sampleBackgroundColor(makeImage())).toEqual([255, 255, 255]);
   });
 
-  it("apaga o fundo conectado às bordas e preserva o assunto", () => {
+  it('apaga o fundo conectado às bordas e preserva o assunto', () => {
     const image = makeImage();
     const removed = removeBackground(image, 20);
     expect(removed).toBe(16);
@@ -41,7 +38,7 @@ describe("background-removal", () => {
     expect(alphaAt(image, 1, 1)).toBe(255);
   });
 
-  it("não apaga região da cor do fundo isolada no meio", () => {
+  it('não apaga região da cor do fundo isolada no meio', () => {
     const image = makeImage();
     // Buraco branco dentro do assunto: sem conexão com a borda.
     const index = (2 * 5 + 2) * 4;

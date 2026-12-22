@@ -1,5 +1,5 @@
-import styled, { css } from "styled-components";
-import { IoMdKey } from "react-icons/io";
+import styled, { css } from 'styled-components';
+import { IoMdKey } from 'react-icons/io';
 
 import {
   divInputStyles,
@@ -8,7 +8,7 @@ import {
   formIconStyles,
   formInputStyles,
   formLabelStyles,
-} from "../../../../shared/ui/styles/form-styles";
+} from '../../../../shared/ui/styles/form-styles';
 
 export const ResetContainer = styled.div``;
 export const FormWrap = styled.div``;

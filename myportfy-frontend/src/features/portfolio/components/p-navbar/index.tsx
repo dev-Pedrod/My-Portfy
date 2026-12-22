@@ -1,8 +1,8 @@
-import { useState, type ChangeEvent } from "react";
+import { useState, type ChangeEvent } from 'react';
 
-import type { Navbar } from "../../types";
-import { NavbarEdit } from "./edit";
-import * as Styled from "./styles";
+import type { Navbar } from '../../types';
+import { NavbarEdit } from './edit';
+import * as Styled from './styles';
 
 type PNavbarProps = {
   toggle?: () => void;
@@ -10,25 +10,25 @@ type PNavbarProps = {
 };
 
 const defaultNavbar: Navbar = {
-  background: "#fcfcfc",
+  background: '#fcfcfc',
   hasBackground: true,
   border: true,
   shadow: true,
-  navJustifyContent: "space-between",
-  navTextColor: "#000000",
-  linkBorderColor: "#000000",
+  navJustifyContent: 'space-between',
+  navTextColor: '#000000',
+  linkBorderColor: '#000000',
   linkBold: false,
   linkItalic: false,
-  linkFont: "Montserrat",
+  linkFont: 'Montserrat',
   linkSize: 18,
   logoImg: null,
-  logoText: "dolla",
-  logoFont: "Montserrat",
+  logoText: 'dolla',
+  logoFont: 'Montserrat',
   logoBold: false,
   logoItalic: false,
-  logoColor: "#000000",
+  logoColor: '#000000',
   logoSize: 32,
-  sections: ["sobre", "projetos", "referências", "contato"],
+  sections: ['sobre', 'projetos', 'referências', 'contato'],
 };
 
 export const PNavbar = ({ toggle, editActive }: PNavbarProps) => {
@@ -44,8 +44,11 @@ export const PNavbar = ({ toggle, editActive }: PNavbarProps) => {
     }
     const reader = new FileReader();
     reader.onload = () => {
-      if (reader.readyState === 2 && typeof reader.result === "string") {
-        setProps((current) => ({ ...current, logoImg: reader.result as string }));
+      if (reader.readyState === 2 && typeof reader.result === 'string') {
+        setProps((current) => ({
+          ...current,
+          logoImg: reader.result as string,
+        }));
       }
     };
     reader.readAsDataURL(file);
@@ -54,7 +57,7 @@ export const PNavbar = ({ toggle, editActive }: PNavbarProps) => {
   return (
     <>
       <Styled.Nav
-        $background={props.hasBackground ? props.background : "transparent"}
+        $background={props.hasBackground ? props.background : 'transparent'}
         $border={props.border}
         $shadow={props.shadow}
       >

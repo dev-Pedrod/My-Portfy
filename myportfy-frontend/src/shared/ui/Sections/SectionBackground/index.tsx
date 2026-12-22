@@ -1,4 +1,4 @@
-import React from "react";
+import React from 'react';
 
 // components
 import { SectionContainer } from '../SectionContainer';
@@ -10,9 +10,13 @@ type SectionBackgroundProps = {
   children: React.ReactNode;
   id?: string;
   background?: boolean;
-}
+};
 
-export const SectionBackground = ({children, id, background = false}: SectionBackgroundProps) => {
+export const SectionBackground = ({
+  children,
+  id,
+  background = false,
+}: SectionBackgroundProps) => {
   return (
     <Styled.Container $background={background}>
       <SectionContainer id={id}>{children}</SectionContainer>

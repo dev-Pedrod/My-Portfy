@@ -1,14 +1,19 @@
-import { useCallback, useEffect } from "react";
-import { createPortal } from "react-dom";
-import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { FaTimes } from "react-icons/fa";
+import { useCallback, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
+import { FaTimes } from 'react-icons/fa';
 
-import { Loading } from "../../../../shared/ui/Loading";
-import { useDialogFocus } from "../../../../shared/ui/useDialogFocus";
-import { useInvalidateFeed } from "../../hooks/useFeed";
-import { usePostDetail } from "../../hooks/usePostDetail";
-import { Post } from "../PostComponent";
-import * as Styled from "./styles";
+import { Loading } from '../../../../shared/ui/Loading';
+import { useDialogFocus } from '../../../../shared/ui/useDialogFocus';
+import { useInvalidateFeed } from '../../hooks/useFeed';
+import { usePostDetail } from '../../hooks/usePostDetail';
+import { Post } from '../PostComponent';
+import * as Styled from './styles';
 
 /**
  * Modal de detalhe da publicação (rota /post/:id). Renderiza sobre a
@@ -24,7 +29,7 @@ export const PostDetailModal = () => {
   const toggleUpdated = useInvalidateFeed();
   const { data: post, isPending, isError } = usePostDetail(postId);
   const [searchParams] = useSearchParams();
-  const highlightCommentId = Number(searchParams.get("comment")) || undefined;
+  const highlightCommentId = Number(searchParams.get('comment')) || undefined;
   const hasBackground = Boolean(
     (location.state as { background?: unknown } | null)?.background,
   );
@@ -33,7 +38,7 @@ export const PostDetailModal = () => {
     if (hasBackground) {
       navigate(-1);
     } else {
-      navigate("/feed", { replace: true });
+      navigate('/feed', { replace: true });
     }
   }, [hasBackground, navigate]);
 
@@ -41,7 +46,7 @@ export const PostDetailModal = () => {
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previousOverflow;
     };
@@ -54,7 +59,12 @@ export const PostDetailModal = () => {
         if (event.target === event.currentTarget) close();
       }}
     >
-      <Styled.Dialog ref={dialogRef} role="dialog" aria-modal="true" aria-label="Publicação">
+      <Styled.Dialog
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Publicação"
+      >
         <Styled.CloseButton
           type="button"
           aria-label="Fechar publicação"
@@ -70,7 +80,12 @@ export const PostDetailModal = () => {
             removida.
           </Styled.Message>
         ) : (
-          <Post props={post} toggleUpdated={toggleUpdated} variant="detail" highlightCommentId={highlightCommentId} />
+          <Post
+            props={post}
+            toggleUpdated={toggleUpdated}
+            variant="detail"
+            highlightCommentId={highlightCommentId}
+          />
         )}
       </Styled.Dialog>
     </Styled.Overlay>,

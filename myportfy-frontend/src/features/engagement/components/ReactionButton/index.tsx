@@ -5,16 +5,16 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type PointerEvent,
-} from "react";
-import { FaRegHeart } from "react-icons/fa";
+} from 'react';
+import { FaRegHeart } from 'react-icons/fa';
 
-import { REACTION_OPTIONS, type ReactionType } from "../../types";
-import { ReactionIcon, ReactionTypeIcons } from "../ReactionIcon";
-import { useCloseOnOutside } from "../../../../shared/ui/useCloseOnOutside";
-import * as Styled from "./styles";
+import { REACTION_OPTIONS, type ReactionType } from '../../types';
+import { ReactionIcon, ReactionTypeIcons } from '../ReactionIcon';
+import { useCloseOnOutside } from '../../../../shared/ui/useCloseOnOutside';
+import * as Styled from './styles';
 
 /** Reação do clique/toque direto: curtir (coração) é o padrão. */
-export const DEFAULT_REACTION: ReactionType = "LIKE";
+export const DEFAULT_REACTION: ReactionType = 'LIKE';
 
 const CLOSE_DELAY_MS = 350;
 const LONG_PRESS_MS = 450;
@@ -51,7 +51,9 @@ export const ReactionButton = ({
   onToggle,
 }: Props) => {
   const [open, setOpen] = useState(false);
-  const wrapRef = useCloseOnOutside<HTMLSpanElement>(open, () => setOpen(false));
+  const wrapRef = useCloseOnOutside<HTMLSpanElement>(open, () =>
+    setOpen(false),
+  );
   const closeTimer = useRef<number | null>(null);
   const longPressTimer = useRef<number | null>(null);
   const suppressClick = useRef(false);
@@ -69,7 +71,10 @@ export const ReactionButton = ({
   const scheduleClose = () => {
     cancelClose();
     // Tolerância para mover o mouse do botão até a bandeja.
-    closeTimer.current = window.setTimeout(() => setOpen(false), CLOSE_DELAY_MS);
+    closeTimer.current = window.setTimeout(
+      () => setOpen(false),
+      CLOSE_DELAY_MS,
+    );
   };
   const closeTray = () => {
     cancelClose();
@@ -92,13 +97,13 @@ export const ReactionButton = ({
   };
 
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape") closeTray();
+    if (event.key === 'Escape') closeTray();
   };
 
   // Toque: pressionar e segurar abre a bandeja sem disparar o clique
   // de curtir ao soltar; toque curto continua curtindo direto.
   const handlePointerDown = (event: PointerEvent) => {
-    if (event.pointerType !== "touch") return;
+    if (event.pointerType !== 'touch') return;
     suppressClick.current = false;
     longPressTimer.current = window.setTimeout(() => {
       suppressClick.current = true;
@@ -164,8 +169,9 @@ export const ReactionButton = ({
         )}
         {showCount && reactionCount > 0 && (
           <>
-            {" "}
-            <ReactionTypeIcons types={reactionTypes} size={13} /> {reactionCount}
+            {' '}
+            <ReactionTypeIcons types={reactionTypes} size={13} />{' '}
+            {reactionCount}
           </>
         )}
       </Styled.MainButton>

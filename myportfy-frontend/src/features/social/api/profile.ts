@@ -1,5 +1,5 @@
-import { api } from "../../../shared/api/client";
-import type { ActivityPage, ProfilePostPage, UserProfile } from "../types";
+import { api } from '../../../shared/api/client';
+import type { ActivityPage, ProfilePostPage, UserProfile } from '../types';
 
 /** Perfil público: cabeçalho + 5 posts recentes (2 queries no back). */
 export async function getUserProfile(username: string) {

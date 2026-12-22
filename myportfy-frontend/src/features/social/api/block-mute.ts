@@ -1,11 +1,11 @@
-import { api } from "../../../shared/api/client";
+import { api } from '../../../shared/api/client';
 import type {
   BlockMuteKind,
   BlockMutePage,
   BlockState,
   MuteDuration,
   MuteState,
-} from "../types";
+} from '../types';
 
 /** Silenciar é idempotente no servidor; repetir renova a duração. */
 export async function muteUser(username: string, duration: MuteDuration) {
@@ -39,10 +39,7 @@ export async function unblockUser(username: string) {
 }
 
 /** Lista própria (configurações) keyset, sem total. */
-export async function getBlockMuteList(
-  kind: BlockMuteKind,
-  cursor?: string,
-) {
+export async function getBlockMuteList(kind: BlockMuteKind, cursor?: string) {
   const response = await api.get<BlockMutePage>(`/users/me/${kind}`, {
     params: { size: 20, ...(cursor ? { cursor } : {}) },
   });

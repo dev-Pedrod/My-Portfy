@@ -3,30 +3,30 @@ import {
   useInfiniteQuery,
   useQuery,
   useQueryClient,
-} from "@tanstack/react-query";
-import { useCallback } from "react";
+} from '@tanstack/react-query';
+import { useCallback } from 'react';
 
-import { queryKeys } from "../../../shared/api/query-keys";
-import { getCategories } from "../api/categories";
-import { getAllPosts } from "../api/posts";
+import { queryKeys } from '../../../shared/api/query-keys';
+import { getCategories } from '../api/categories';
+import { getAllPosts } from '../api/posts';
 
 /**
  * Feed da comunidade com cache: voltar para a tela reaproveita a
  * última página; buscar mantém a lista anterior enquanto a API
  * confirma (o filtro client-side responde na hora).
  */
-export type FeedScope = "general" | "following";
-export type FeedSort = "recent" | "relevant";
+export type FeedScope = 'general' | 'following';
+export type FeedSort = 'recent' | 'relevant';
 
 export function useFeed(
   search: string,
   category?: string,
-  scope: FeedScope = "general",
+  scope: FeedScope = 'general',
   enabled = true,
-  sort: FeedSort = "recent",
+  sort: FeedSort = 'recent',
 ) {
   return useInfiniteQuery({
-    queryKey: [...queryKeys.feed(search), category ?? "", scope, sort],
+    queryKey: [...queryKeys.feed(search), category ?? '', scope, sort],
     queryFn: ({ pageParam }) =>
       getAllPosts({ search, category, scope, sort, cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
@@ -50,6 +50,6 @@ export function useCategories() {
 export function useInvalidateFeed() {
   const queryClient = useQueryClient();
   return useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: ["feed"] });
+    void queryClient.invalidateQueries({ queryKey: ['feed'] });
   }, [queryClient]);
 }

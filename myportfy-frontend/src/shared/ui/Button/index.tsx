@@ -1,12 +1,12 @@
-import type { MouseEventHandler, ReactNode } from "react";
+import type { MouseEventHandler, ReactNode } from 'react';
 
-import * as Styled from "./styles";
+import * as Styled from './styles';
 
 type ButtonProps = {
   children: ReactNode;
   background?: boolean;
   to?: string;
-  type?: "link" | "scroll" | "default";
+  type?: 'link' | 'scroll' | 'default';
   onClick?: MouseEventHandler<HTMLElement>;
   disabled?: boolean;
   loading?: boolean;
@@ -16,7 +16,7 @@ export const Button = ({
   children,
   background = true,
   to,
-  type = "default",
+  type = 'default',
   onClick,
   disabled = false,
   loading = false,
@@ -29,10 +29,10 @@ export const Button = ({
     </>
   );
 
-  if (type === "link") {
+  if (type === 'link') {
     return (
       <Styled.ButtonLink
-        to={to ?? "#"}
+        to={to ?? '#'}
         $background={background}
         aria-disabled={isDisabled || undefined}
         onClick={isDisabled ? (event) => event.preventDefault() : onClick}
@@ -42,13 +42,13 @@ export const Button = ({
     );
   }
 
-  if (type === "scroll") {
+  if (type === 'scroll') {
     return (
       <Styled.ButtonScroll
-        to={to ?? ""}
+        to={to ?? ''}
         $background={background}
         aria-disabled={isDisabled || undefined}
-        onClick={isDisabled ? undefined : onClick as (() => void) | undefined}
+        onClick={isDisabled ? undefined : (onClick as (() => void) | undefined)}
       >
         {content}
       </Styled.ButtonScroll>

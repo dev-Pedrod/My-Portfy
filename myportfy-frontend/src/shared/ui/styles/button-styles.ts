@@ -1,4 +1,4 @@
-import { css } from "styled-components";
+import { css } from 'styled-components';
 
 /**
  * Botões padronizados do My-Portfy.
@@ -10,13 +10,14 @@ import { css } from "styled-components";
  * avulso por tela, que era a causa dos botões desalinhados.
  */
 
-type Size = "small" | "medium" | "large";
+type Size = 'small' | 'medium' | 'large';
 
 const sizeCss = (size: Size) => css`
   ${({ theme }) => css`
     min-height: ${theme.controls[size]};
-    padding: 0 ${size === "large" ? "3rem" : size === "medium" ? "2.2rem" : "1.6rem"};
-    font-size: ${size === "large" ? "1.6rem" : size === "medium" ? "1.5rem" : "1.4rem"};
+    padding: 0
+      ${size === 'large' ? '3rem' : size === 'medium' ? '2.2rem' : '1.6rem'};
+    font-size: ${size === 'large' ? '1.6rem' : size === 'medium' ? '1.5rem' : '1.4rem'};
   `}
 `;
 
@@ -55,7 +56,7 @@ const baseCss = css`
   `}
 `;
 
-export const primaryButtonStyles = (size: Size = "medium") => css`
+export const primaryButtonStyles = (size: Size = 'medium') => css`
   ${baseCss}
   ${sizeCss(size)}
   ${({ theme }) => css`
@@ -68,7 +69,7 @@ export const primaryButtonStyles = (size: Size = "medium") => css`
   `}
 `;
 
-export const secondaryButtonStyles = (size: Size = "medium") => css`
+export const secondaryButtonStyles = (size: Size = 'medium') => css`
   ${baseCss}
   ${sizeCss(size)}
   ${({ theme }) => css`
@@ -84,7 +85,7 @@ export const secondaryButtonStyles = (size: Size = "medium") => css`
   `}
 `;
 
-export const ghostButtonStyles = (size: Size = "medium") => css`
+export const ghostButtonStyles = (size: Size = 'medium') => css`
   ${baseCss}
   ${sizeCss(size)}
   ${({ theme }) => css`
@@ -102,7 +103,7 @@ export const ghostButtonStyles = (size: Size = "medium") => css`
 /** Chip selecionável (filtros do feed, categorias do modal). */
 export const chipButtonStyles = (active: boolean) => css`
   ${baseCss}
-  ${sizeCss("small")}
+  ${sizeCss('small')}
   ${({ theme }) => css`
     background: ${active ? theme.colors.mint : theme.colors.surface};
     border-color: ${active ? theme.colors.mintStrong : theme.colors.border};
@@ -117,7 +118,7 @@ export const chipButtonStyles = (active: boolean) => css`
 `;
 
 /** Botão só de ícone: quadrado, mesmo tamanho dos demais. */
-export const iconButtonStyles = (size: Size = "medium") => css`
+export const iconButtonStyles = (size: Size = 'medium') => css`
   ${({ theme }) => css`
     display: inline-flex;
     align-items: center;

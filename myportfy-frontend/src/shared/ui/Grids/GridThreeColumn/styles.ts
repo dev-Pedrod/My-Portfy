@@ -1,10 +1,10 @@
-import styled, {css} from "styled-components";
+import styled, { css } from 'styled-components';
 
 // components
-import {Container as SectionContainer} from "../../Sections/SectionContainer/styles";
+import { Container as SectionContainer } from '../../Sections/SectionContainer/styles';
 
 export const Section = styled(SectionContainer)`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     @media ${theme.media.lteMedium} {
       padding: 0;
     }
@@ -12,10 +12,13 @@ export const Section = styled(SectionContainer)`
 `;
 
 export const Container = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     display: grid;
     color: ${theme.colors.black};
-    grid-template-columns: minmax(25rem, 5fr) minmax(0, 12fr) minmax(20rem, 7fr);
+    grid-template-columns: minmax(25rem, 5fr) minmax(0, 12fr) minmax(
+        20rem,
+        7fr
+      );
     gap: ${theme.spacings.medium};
     width: 100%;
     grid-template-areas: 'col1 col2 col3';
@@ -27,27 +30,30 @@ export const Container = styled.div`
     }
 
     @media screen and (max-width: 990px) {
-      grid-template-columns: minmax(25rem, 5fr) minmax(0, 12fr) minmax(0rem, 0rem);
+      grid-template-columns: minmax(25rem, 5fr) minmax(0, 12fr) minmax(
+          0rem,
+          0rem
+        );
       grid-template-areas: 'col1 col2';
     }
   `}
 `;
 
 export const Column1 = styled.aside`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     grid-area: col1;
   `}
 `;
 
 export const Column1Wrapper = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     position: sticky;
     max-width: 100%;
   `}
 `;
 
 export const Column2 = styled.main`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     grid-area: col2;
   `}
 `;
@@ -58,7 +64,7 @@ export const Column2Wrapper = styled.div`
 `;
 
 export const Column3 = styled.aside`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     grid-area: col3;
     background: none;
 
@@ -69,8 +75,7 @@ export const Column3 = styled.aside`
 `;
 
 export const Column3Wrapper = styled.div`
-  ${({theme}) => css`
+  ${({ theme }) => css`
     position: sticky;
   `}
 `;
-

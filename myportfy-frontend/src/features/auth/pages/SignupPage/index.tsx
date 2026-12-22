@@ -1,12 +1,12 @@
-import { useEffect } from "react";
+import { useEffect } from 'react';
 
-import { AuthLayout } from "../../components/AuthLayout";
-import { Signup } from "../../components/SignupComponent";
-import portfolio from "../../../../assets/images/portfolio.svg";
+import { AuthLayout } from '../../components/AuthLayout';
+import { Signup } from '../../components/SignupComponent';
+import portfolio from '../../../../assets/images/portfolio.svg';
 
 export const SignupPage = () => {
   useEffect(() => {
-    document.title = "Signup | MyPortfy";
+    document.title = 'Signup | MyPortfy';
     window.scrollTo(0, 0);
   }, []);
 

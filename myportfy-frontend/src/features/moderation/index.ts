@@ -1,2 +1,2 @@
-export { ReportDialog } from "./components/ReportDialog";
-export { ModerationPage } from "./pages/ModerationPage";
+export { ReportDialog } from './components/ReportDialog';
+export { ModerationPage } from './pages/ModerationPage';

@@ -1,12 +1,12 @@
-import { useEffect } from "react";
+import { useEffect } from 'react';
 
-import email from "../../../../assets/images/email.svg";
-import { AuthLayout } from "../../components/AuthLayout";
-import { Forgot } from "../../components/Forgot";
+import email from '../../../../assets/images/email.svg';
+import { AuthLayout } from '../../components/AuthLayout';
+import { Forgot } from '../../components/Forgot';
 
 export const ForgotPage = () => {
   useEffect(() => {
-    document.title = "Forgot | MyPortfy";
+    document.title = 'Forgot | MyPortfy';
     window.scrollTo(0, 0);
   }, []);
 

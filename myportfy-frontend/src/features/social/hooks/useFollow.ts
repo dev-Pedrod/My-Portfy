@@ -2,13 +2,13 @@ import {
   useInfiniteQuery,
   useMutation,
   useQueryClient,
-} from "@tanstack/react-query";
-import { useCallback } from "react";
+} from '@tanstack/react-query';
+import { useCallback } from 'react';
 
-import { queryKeys } from "../../../shared/api/query-keys";
-import { followUser, getFollowList, unfollowUser } from "../api/follow";
-import { useFollowUiStore } from "../store";
-import type { FollowListKind } from "../types";
+import { queryKeys } from '../../../shared/api/query-keys';
+import { followUser, getFollowList, unfollowUser } from '../api/follow';
+import { useFollowUiStore } from '../store';
+import type { FollowListKind } from '../types';
 
 /**
  * Alternar seguir com optimistic update: o override acende todos os
@@ -37,7 +37,7 @@ export function useToggleFollow(username: string, followedByMe: boolean) {
       // refetch (o override já sincroniza os botões dele).
       void queryClient.invalidateQueries({
         predicate: (query) =>
-          query.queryKey[0] === "feed" && query.queryKey.includes("following"),
+          query.queryKey[0] === 'feed' && query.queryKey.includes('following'),
       });
       void queryClient.invalidateQueries({
         queryKey: queryKeys.publicPortfolio(username),
@@ -66,7 +66,7 @@ export function useFollowList(
   enabled: boolean,
 ) {
   return useInfiniteQuery({
-    queryKey: ["follow-list", username.toLowerCase(), kind],
+    queryKey: ['follow-list', username.toLowerCase(), kind],
     queryFn: ({ pageParam }) => getFollowList(username, kind, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,

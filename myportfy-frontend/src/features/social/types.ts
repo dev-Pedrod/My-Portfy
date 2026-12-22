@@ -1,4 +1,4 @@
-import type { Post } from "../feed/types/post";
+import type { Post } from '../feed/types/post';
 
 export type FollowState = {
   username: string;
@@ -23,9 +23,9 @@ export type FollowPage = {
   nextCursor: string | null;
 };
 
-export type FollowListKind = "followers" | "following";
+export type FollowListKind = 'followers' | 'following';
 
-export type MuteDuration = "SEVEN_DAYS" | "THIRTY_DAYS" | "PERMANENT";
+export type MuteDuration = 'SEVEN_DAYS' | 'THIRTY_DAYS' | 'PERMANENT';
 
 export type MuteState = {
   username: string;
@@ -53,8 +53,7 @@ export type BlockMutePage = {
   nextCursor: string | null;
 };
 
-export type BlockMuteKind = "muted" | "blocked";
-
+export type BlockMuteKind = 'muted' | 'blocked';
 
 /** Cabeçalho do perfil público social (/u/:username). */
 export type UserProfile = {
@@ -86,7 +85,7 @@ export type ProfilePostPage = {
 
 export type UserActivity = {
   id: number;
-  type: "REACTION" | "COMMENT" | "FOLLOW";
+  type: 'REACTION' | 'COMMENT' | 'FOLLOW';
   createdAt: string;
   postId?: number | null;
   postTitle?: string | null;

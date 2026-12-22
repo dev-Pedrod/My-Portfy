@@ -1,15 +1,15 @@
-import { FaBolt, FaHeart, FaLightbulb } from "react-icons/fa";
-import { FaHandsClapping } from "react-icons/fa6";
+import { FaBolt, FaHeart, FaLightbulb } from 'react-icons/fa';
+import { FaHandsClapping } from 'react-icons/fa6';
 
-import { REACTION_OPTIONS, type ReactionType } from "../../types";
+import { REACTION_OPTIONS, type ReactionType } from '../../types';
 
 const ICONS: Record<ReactionType, { Icon: typeof FaBolt; color: string }> = {
   // Impulsionar é raio amarelo; cada reação tem cor própria de
   // leitura rápida, sem emoji.
-  LIGHTNING: { Icon: FaBolt, color: "#EAB308" },
-  LIKE: { Icon: FaHeart, color: "#DC143C" },
-  CLAP: { Icon: FaHandsClapping, color: "#0E7A4F" },
-  IDEA: { Icon: FaLightbulb, color: "#2563EB" },
+  LIGHTNING: { Icon: FaBolt, color: '#EAB308' },
+  LIKE: { Icon: FaHeart, color: '#DC143C' },
+  CLAP: { Icon: FaHandsClapping, color: '#0E7A4F' },
+  IDEA: { Icon: FaLightbulb, color: '#2563EB' },
 };
 
 export const ReactionIcon = ({
@@ -41,8 +41,8 @@ export const ReactionTypeIcons = ({
   return (
     <span
       role="img"
-      aria-label={`Reações: ${present.map((option) => option.label).join(", ")}`}
-      style={{ display: "inline-flex", gap: "0.2rem", verticalAlign: "middle" }}
+      aria-label={`Reações: ${present.map((option) => option.label).join(', ')}`}
+      style={{ display: 'inline-flex', gap: '0.2rem', verticalAlign: 'middle' }}
     >
       {present.map((option) => (
         <ReactionIcon key={option.type} type={option.type} size={size} />

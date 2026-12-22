@@ -12,15 +12,15 @@ export type Navbar = {
   linkSize: number;
   logoImg: string | null;
   logoText: string;
-  logoFont: string
-  logoBold: boolean
-  logoItalic: boolean
+  logoFont: string;
+  logoBold: boolean;
+  logoItalic: boolean;
   logoColor: string;
   logoSize: number;
   sections: Array<string>;
-}
+};
 
-import type { User } from "../../shared/types/user";
+import type { User } from '../../shared/types/user';
 
 export type Template = {
   id: number;
@@ -29,17 +29,17 @@ export type Template = {
   updatedAt: string;
   owner: User;
   navbar: Navbar;
-}
+};
 
 export type SectionType =
-  | "HERO"
-  | "ABOUT"
-  | "PROJECTS"
-  | "SKILLS"
-  | "EXPERIENCE"
-  | "CONTACT"
-  | "POSTS"
-  | "CUSTOM";
+  | 'HERO'
+  | 'ABOUT'
+  | 'PROJECTS'
+  | 'SKILLS'
+  | 'EXPERIENCE'
+  | 'CONTACT'
+  | 'POSTS'
+  | 'CUSTOM';
 
 export type PortfolioItem = {
   title: string | null;
@@ -58,7 +58,7 @@ export type PortfolioItem = {
   kind?: BlockKind | null;
 };
 
-export type BlockKind = "TEXT" | "IMAGE" | "CTA" | "DIVIDER" | "LIST" | "CARD";
+export type BlockKind = 'TEXT' | 'IMAGE' | 'CTA' | 'DIVIDER' | 'LIST' | 'CARD';
 
 export type PortfolioSection = {
   id: number | null;
@@ -68,17 +68,17 @@ export type PortfolioSection = {
   visible: boolean;
   sortOrder: number | null;
   // Estilo de exibição dos itens (opcional; null/ausente = padrão).
-  itemLayout?: "chips" | "list" | "cards" | null;
+  itemLayout?: 'chips' | 'list' | 'cards' | null;
   itemBackgroundColor?: string | null;
   itemTextColor?: string | null;
   itemBorderColor?: string | null;
-  itemSize?: "small" | "normal" | "large" | null;
-  itemSpacing?: "compact" | "normal" | "spacious" | null;
+  itemSize?: 'small' | 'normal' | 'large' | null;
+  itemSpacing?: 'compact' | 'normal' | 'spacious' | null;
   // Links sociais: só ícone ou ícone + texto (null = só ícone).
-  socialDisplay?: "icon" | "icon-text" | null;
+  socialDisplay?: 'icon' | 'icon-text' | null;
   // Alinhamento do texto da seção (null/ausente = padrão atual).
-  textAlignment?: "left" | "center" | "right" | "justify" | null;
-  titleAlignment?: "left" | "center" | "right" | "justify" | null;
+  textAlignment?: 'left' | 'center' | 'right' | 'justify' | null;
+  titleAlignment?: 'left' | 'center' | 'right' | 'justify' | null;
   // Largura da caixa de título/texto em % da seção (40–100; null = padrão).
   titleWidthPercent?: number | null;
   textWidthPercent?: number | null;
@@ -108,7 +108,7 @@ export type Portfolio = {
   logoImageUrl?: string | null;
   logoImageAlt?: string | null;
   logoImageHeight?: number | null;
-  logoAlignment?: "left" | "center" | null;
+  logoAlignment?: 'left' | 'center' | null;
   ctaText?: string | null;
   // Rótulos editáveis da navbar (null/ausente = texto padrão).
   navProjectsLabel?: string | null;
@@ -116,11 +116,11 @@ export type Portfolio = {
   navAboutLabel?: string | null;
   navContactLabel?: string | null;
   showNavbar?: boolean | null;
-  heroAlignment?: "left" | "center" | null;
-  containerWidth?: "narrow" | "normal" | "wide" | "full" | null;
-  sectionSpacing?: "compact" | "normal" | "spacious" | null;
-  borderRadius?: "square" | "rounded" | "pill" | null;
-  buttonStyle?: "solid" | "outline" | "soft" | null;
+  heroAlignment?: 'left' | 'center' | null;
+  containerWidth?: 'narrow' | 'normal' | 'wide' | 'full' | null;
+  sectionSpacing?: 'compact' | 'normal' | 'spacious' | null;
+  borderRadius?: 'square' | 'rounded' | 'pill' | null;
+  buttonStyle?: 'solid' | 'outline' | 'soft' | null;
   // Ajuste da foto do hero (opcional; null/ausente = visual padrão).
   // zoom 1-3, posição X/Y em % (left/top), tamanho = largura em %.
   photoZoom?: number | null;
@@ -128,7 +128,8 @@ export type Portfolio = {
   photoPositionY?: number | null;
   photoSize?: number | null;
   // Forma da máscara da foto e rotação em graus (null = blob, 0).
-  photoShape?: "blob" | "circle" | "rounded" | "arch" | "rectangle" | "none" | null;
+  photoShape?:
+    'blob' | 'circle' | 'rounded' | 'arch' | 'rectangle' | 'none' | null;
   photoRotation?: number | null;
   /** Contadores sociais (somente leitura). */
   followerCount?: number | null;

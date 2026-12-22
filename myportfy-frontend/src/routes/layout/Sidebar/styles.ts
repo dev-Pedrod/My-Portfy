@@ -1,6 +1,6 @@
-import styled, { css } from "styled-components";
-import { Link } from "react-router-dom";
-import { FaTimes } from "react-icons/fa";
+import styled, { css } from 'styled-components';
+import { Link } from 'react-router-dom';
+import { FaTimes } from 'react-icons/fa';
 
 export const Backdrop = styled.div<{ $isOpen: boolean }>`
   position: fixed;
@@ -8,9 +8,11 @@ export const Backdrop = styled.div<{ $isOpen: boolean }>`
   z-index: 998;
   background: rgba(16, 21, 34, 0.55);
   opacity: ${(props) => (props.$isOpen ? 1 : 0)};
-  pointer-events: ${(props) => (props.$isOpen ? "auto" : "none")};
+  pointer-events: ${(props) => (props.$isOpen ? 'auto' : 'none')};
   transition: opacity 0.25s ease;
-  @media (min-width: 768.1px) { display: none; }
+  @media (min-width: 768.1px) {
+    display: none;
+  }
 `;
 
 export const Drawer = styled.aside<{ $isOpen: boolean; $dragX: number }>`
@@ -29,12 +31,14 @@ export const Drawer = styled.aside<{ $isOpen: boolean; $dragX: number }>`
     background: ${theme.colors.surface};
     border-left: 0.1rem solid ${theme.colors.border};
     box-shadow: -1.6rem 0 4rem rgba(16, 21, 34, 0.22);
-    transform: translateX(${$isOpen ? `${$dragX}px` : "105%"});
-    transition: ${$dragX ? "none" : "transform 0.28s ease"};
-    visibility: ${$isOpen ? "visible" : "hidden"};
+    transform: translateX(${$isOpen ? `${$dragX}px` : '105%'});
+    transition: ${$dragX ? 'none' : 'transform 0.28s ease'};
+    visibility: ${$isOpen ? 'visible' : 'hidden'};
     overflow-y: auto;
     touch-action: pan-y;
-    @media (min-width: 768.1px) { display: none; }
+    @media (min-width: 768.1px) {
+      display: none;
+    }
   `}
 `;
 
@@ -66,7 +70,10 @@ export const Profile = styled.div`
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    span { color: ${theme.colors.textMuted}; font-size: 1.35rem; }
+    span {
+      color: ${theme.colors.textMuted};
+      font-size: 1.35rem;
+    }
   `}
 `;
 
@@ -82,10 +89,15 @@ export const CloseButton = styled.button`
     border-radius: 1.4rem;
     background: transparent;
     color: ${theme.colors.textMuted};
-    &:hover { background: ${theme.colors.mintSoft}; color: ${theme.colors.navy}; }
+    &:hover {
+      background: ${theme.colors.mintSoft};
+      color: ${theme.colors.navy};
+    }
     font-size: 2rem;
     cursor: pointer;
-    &:focus-visible { outline: 0.3rem solid ${theme.colors.mintDark}; }
+    &:focus-visible {
+      outline: 0.3rem solid ${theme.colors.mintDark};
+    }
   `}
 `;
 
@@ -110,9 +122,15 @@ export const MenuLink = styled(Link)<{ $active?: boolean }>`
     font-size: 1.65rem;
     font-weight: ${theme.font.weight.semibold};
     color: ${$active ? theme.colors.navy : theme.colors.textMuted};
-    background: ${$active ? theme.colors.mintSoft : "transparent"};
-    svg { font-size: 2rem; color: ${$active ? theme.colors.navy : theme.colors.textMuted}; flex-shrink: 0; }
-    &:active { background: ${theme.colors.mintSoft}; }
+    background: ${$active ? theme.colors.mintSoft : 'transparent'};
+    svg {
+      font-size: 2rem;
+      color: ${$active ? theme.colors.navy : theme.colors.textMuted};
+      flex-shrink: 0;
+    }
+    &:active {
+      background: ${theme.colors.mintSoft};
+    }
   `}
 `;
 
@@ -133,7 +151,10 @@ export const PrimaryAction = styled(Link)`
     border: 0.15rem solid ${theme.colors.border};
     background: ${theme.colors.surface};
     color: ${theme.colors.navy};
-    &:hover { background: ${theme.colors.mintSoft}; border-color: ${theme.colors.mintStrong}; }
+    &:hover {
+      background: ${theme.colors.mintSoft};
+      border-color: ${theme.colors.mintStrong};
+    }
     font-family: ${theme.font.family.heading};
     font-size: 1.55rem;
     font-weight: ${theme.font.weight.bold};

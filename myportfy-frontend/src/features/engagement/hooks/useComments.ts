@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
-import { queryKeys } from "../../../shared/api/query-keys";
-import type { User } from "../../../shared/types/user";
+import { queryKeys } from '../../../shared/api/query-keys';
+import type { User } from '../../../shared/types/user';
 import {
   createComment,
   deleteComment,
@@ -12,19 +12,22 @@ import {
   unreactToComment,
   updateComment,
   uploadCommentImage,
-} from "../api/interactions";
+} from '../api/interactions';
 import {
   nextReactionTypes,
   type CursorPage,
   type PostComment,
   type ReactionType,
-} from "../types";
+} from '../types';
 
-export type CommentSort = "recent" | "relevant";
+export type CommentSort = 'recent' | 'relevant';
 
 type CommentsData = CursorPage<PostComment>;
 
-function insertComment(items: PostComment[], comment: PostComment): PostComment[] {
+function insertComment(
+  items: PostComment[],
+  comment: PostComment,
+): PostComment[] {
   if (!comment.parentId) return [...items, comment];
   return items.map((item) =>
     item.id === comment.parentId
@@ -198,14 +201,16 @@ export function useComments(postId: number, sort: CommentSort) {
           myReactionType: removing ? null : type,
           reactionCount: Math.max(
             0,
-            comment.reactionCount + (removing ? -1 : comment.myReactionType ? 0 : 1),
+            comment.reactionCount +
+              (removing ? -1 : comment.myReactionType ? 0 : 1),
           ),
           reactionTypes: nextReactionTypes(
             comment.reactionTypes,
             removing ? null : type,
             Math.max(
               0,
-              comment.reactionCount + (removing ? -1 : comment.myReactionType ? 0 : 1),
+              comment.reactionCount +
+                (removing ? -1 : comment.myReactionType ? 0 : 1),
             ),
           ),
         }),
@@ -261,5 +266,13 @@ export function useComments(postId: number, sort: CommentSort) {
     },
   });
 
-  return { query, create, update, remove, toggleReaction, loadMore, loadReplies };
+  return {
+    query,
+    create,
+    update,
+    remove,
+    toggleReaction,
+    loadMore,
+    loadReplies,
+  };
 }

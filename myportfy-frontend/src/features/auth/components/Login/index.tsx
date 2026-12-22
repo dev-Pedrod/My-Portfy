@@ -1,12 +1,15 @@
-import { useState, type FormEvent } from "react";
-import { useLocation } from "react-router-dom";
+import { useState, type FormEvent } from 'react';
+import { useLocation } from 'react-router-dom';
 
-import { useAuth } from "../../hooks/useAuth";
-import { getApiErrorMessage, getApiStatus } from "../../../../shared/api/api-error";
-import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { useAuth } from '../../hooks/useAuth';
+import {
+  getApiErrorMessage,
+  getApiStatus,
+} from '../../../../shared/api/api-error';
+import { FaEye, FaEyeSlash } from 'react-icons/fa';
 
-import { AuthTabs } from "../AuthLayout";
-import * as Styled from "./styles";
+import { AuthTabs } from '../AuthLayout';
+import * as Styled from './styles';
 
 type LoginLocationState = {
   from?: string;
@@ -16,8 +19,8 @@ type LoginLocationState = {
 export const Login = () => {
   const { login } = useAuth();
   const location = useLocation();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -26,7 +29,7 @@ export const Login = () => {
     event.preventDefault();
 
     if (!username.trim() || !password) {
-      setError("Informe seu nome de usuário ou e-mail e sua senha.");
+      setError('Informe seu nome de usuário ou e-mail e sua senha.');
       return;
     }
 
@@ -34,14 +37,14 @@ export const Login = () => {
     setError(null);
     try {
       const state = location.state as LoginLocationState | null;
-      await login(username.trim(), password, state?.from ?? "/feed");
+      await login(username.trim(), password, state?.from ?? '/feed');
     } catch (loginError) {
       // Mostra a mensagem vinda da API (ex.: 401 "Usuário ou senha
       // incorretos."); sem mensagem no corpo, usa o fallback.
       const fallback =
         getApiStatus(loginError) === 401
-          ? "Usuário ou senha incorretos."
-          : "Ops! Houve um problema ao fazer login";
+          ? 'Usuário ou senha incorretos.'
+          : 'Ops! Houve um problema ao fazer login';
       setError(getApiErrorMessage(loginError, fallback));
     } finally {
       setSubmitting(false);
@@ -62,68 +65,70 @@ export const Login = () => {
           </Styled.Notice>
         )}
 
-            <Styled.FormLabel htmlFor="username">Nome de usuário ou e-mail</Styled.FormLabel>
-            <Styled.DivInput $hasError={error !== null}>
-              <Styled.UsernameIcon aria-hidden="true" />
-              <Styled.FormInput
-                id="username"
-                name="username"
-                type="text"
-                required
-                autoComplete="username"
-                placeholder="Nome de usuário ou e-mail"
-                value={username}
-                aria-invalid={error !== null || undefined}
-                onChange={(event) => {
-                  setUsername(event.target.value);
-                  setError(null);
-                }}
-              />
-            </Styled.DivInput>
+        <Styled.FormLabel htmlFor="username">
+          Nome de usuário ou e-mail
+        </Styled.FormLabel>
+        <Styled.DivInput $hasError={error !== null}>
+          <Styled.UsernameIcon aria-hidden="true" />
+          <Styled.FormInput
+            id="username"
+            name="username"
+            type="text"
+            required
+            autoComplete="username"
+            placeholder="Nome de usuário ou e-mail"
+            value={username}
+            aria-invalid={error !== null || undefined}
+            onChange={(event) => {
+              setUsername(event.target.value);
+              setError(null);
+            }}
+          />
+        </Styled.DivInput>
 
-            <Styled.FormLabel htmlFor="password">Senha</Styled.FormLabel>
-            <Styled.DivInput $hasError={error !== null}>
-              <Styled.PasswordIcon aria-hidden="true" />
-              <Styled.FormInput
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                required
-                autoComplete="current-password"
-                placeholder="Senha"
-                value={password}
-                aria-invalid={error !== null || undefined}
-                onChange={(event) => {
-                  setPassword(event.target.value);
-                  setError(null);
-                }}
-              />
-              <Styled.TogglePassword
-                type="button"
-                onClick={() => setShowPassword((value) => !value)}
-                aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                aria-pressed={showPassword}
-              >
-                {showPassword ? <FaEyeSlash /> : <FaEye />}
-              </Styled.TogglePassword>
-            </Styled.DivInput>
-            <Styled.ForgotRow>
-              <Styled.Link to="/forgot">Esqueci a senha</Styled.Link>
-            </Styled.ForgotRow>
+        <Styled.FormLabel htmlFor="password">Senha</Styled.FormLabel>
+        <Styled.DivInput $hasError={error !== null}>
+          <Styled.PasswordIcon aria-hidden="true" />
+          <Styled.FormInput
+            id="password"
+            name="password"
+            type={showPassword ? 'text' : 'password'}
+            required
+            autoComplete="current-password"
+            placeholder="Senha"
+            value={password}
+            aria-invalid={error !== null || undefined}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setError(null);
+            }}
+          />
+          <Styled.TogglePassword
+            type="button"
+            onClick={() => setShowPassword((value) => !value)}
+            aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+            aria-pressed={showPassword}
+          >
+            {showPassword ? <FaEyeSlash /> : <FaEye />}
+          </Styled.TogglePassword>
+        </Styled.DivInput>
+        <Styled.ForgotRow>
+          <Styled.Link to="/forgot">Esqueci a senha</Styled.Link>
+        </Styled.ForgotRow>
 
-            <Styled.ErrorMessage role={error ? "alert" : undefined}>
-              {error}
-            </Styled.ErrorMessage>
-            <Styled.FormButton
-              type="submit"
-              disabled={submitting}
-              aria-busy={submitting || undefined}
-            >
-              {submitting ? "Entrando..." : "Entrar"}
-            </Styled.FormButton>
-            <Styled.SwitchText>
-              Novo por aqui? <Styled.Link to="/signup">Criar conta</Styled.Link>
-            </Styled.SwitchText>
+        <Styled.ErrorMessage role={error ? 'alert' : undefined}>
+          {error}
+        </Styled.ErrorMessage>
+        <Styled.FormButton
+          type="submit"
+          disabled={submitting}
+          aria-busy={submitting || undefined}
+        >
+          {submitting ? 'Entrando...' : 'Entrar'}
+        </Styled.FormButton>
+        <Styled.SwitchText>
+          Novo por aqui? <Styled.Link to="/signup">Criar conta</Styled.Link>
+        </Styled.SwitchText>
       </Styled.Form>
     </Styled.LoginContainer>
   );

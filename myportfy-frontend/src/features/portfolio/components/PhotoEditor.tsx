@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { useDialogFocus } from "../../../shared/ui/useDialogFocus";
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useDialogFocus } from '../../../shared/ui/useDialogFocus';
 import {
   FaCheck,
   FaEraser,
@@ -7,11 +7,11 @@ import {
   FaTimes,
   FaUndoAlt,
   FaUpload,
-} from "react-icons/fa";
-import styled, { css } from "styled-components";
+} from 'react-icons/fa';
+import styled, { css } from 'styled-components';
 
-import { removeBackground } from "../../../shared/lib/background-removal";
-import { PHOTO_SHAPES, type PhotoShape } from "../photo";
+import { removeBackground } from '../../../shared/lib/background-removal';
+import { PHOTO_SHAPES, type PhotoShape } from '../photo';
 
 /**
  * Editor de foto do hero, carregado sob demanda (code splitting):
@@ -33,10 +33,10 @@ const EXPORT_HEIGHT = 1200;
 const loadImage = (src: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
-    image.crossOrigin = "anonymous";
+    image.crossOrigin = 'anonymous';
     image.onload = () => resolve(image);
     image.onerror = () =>
-      reject(new Error("Não foi possível abrir a foto atual para editar."));
+      reject(new Error('Não foi possível abrir a foto atual para editar.'));
     image.src = src;
   });
 
@@ -64,16 +64,19 @@ export default function PhotoEditor({
 
   const adoptImage = async (src: string) => {
     const image = await loadImage(src);
-    const scale = Math.min(1, 2048 / Math.max(image.naturalWidth, image.naturalHeight));
-    const canvas = document.createElement("canvas");
+    const scale = Math.min(
+      1,
+      2048 / Math.max(image.naturalWidth, image.naturalHeight),
+    );
+    const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Canvas indisponível neste navegador.");
-    context.imageSmoothingQuality = "high";
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas indisponível neste navegador.');
+    context.imageSmoothingQuality = 'high';
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     setSource(canvas);
-    setPreview(canvas.toDataURL("image/webp", 0.92));
+    setPreview(canvas.toDataURL('image/webp', 0.92));
     setBackgroundRemoved(false);
     setZoom(1);
     setRotation(0);
@@ -87,7 +90,7 @@ export default function PhotoEditor({
         setError(
           caught instanceof Error
             ? caught.message
-            : "Não foi possível abrir a foto atual para editar.",
+            : 'Não foi possível abrir a foto atual para editar.',
         );
       }
     });
@@ -100,23 +103,23 @@ export default function PhotoEditor({
 
   const handleRemoveBackground = () => {
     if (!source) return;
-    const canvas = document.createElement("canvas");
+    const canvas = document.createElement('canvas');
     canvas.width = source.width;
     canvas.height = source.height;
-    const context = canvas.getContext("2d");
+    const context = canvas.getContext('2d');
     if (!context) return;
     context.drawImage(source, 0, 0);
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
     const removed = removeBackground(pixels, tolerance);
     if (removed === 0) {
       setError(
-        "Não encontrei fundo para remover. Aumente a tolerância ou use foto com fundo mais uniforme.",
+        'Não encontrei fundo para remover. Aumente a tolerância ou use foto com fundo mais uniforme.',
       );
       return;
     }
     context.putImageData(pixels, 0, 0);
     setSource(canvas);
-    setPreview(canvas.toDataURL("image/png"));
+    setPreview(canvas.toDataURL('image/png'));
     setBackgroundRemoved(true);
     setError(null);
   };
@@ -128,10 +131,10 @@ export default function PhotoEditor({
       await adoptImage(url);
       setError(null);
     } catch {
-      setError("Arquivo inválido. Use PNG, JPG ou WebP.");
+      setError('Arquivo inválido. Use PNG, JPG ou WebP.');
     } finally {
       URL.revokeObjectURL(url);
-      if (fileRef.current) fileRef.current.value = "";
+      if (fileRef.current) fileRef.current.value = '';
     }
   };
 
@@ -140,13 +143,13 @@ export default function PhotoEditor({
     setBusy(true);
     setError(null);
     try {
-      const canvas = document.createElement("canvas");
+      const canvas = document.createElement('canvas');
       canvas.width = EXPORT_WIDTH;
       canvas.height = EXPORT_HEIGHT;
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("Canvas indisponível neste navegador.");
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Canvas indisponível neste navegador.');
       context.imageSmoothingEnabled = true;
-      context.imageSmoothingQuality = "high";
+      context.imageSmoothingQuality = 'high';
       // Cobrir o quadro 4:3 (recorte), com zoom/arrastar/girar do preview.
       const cover =
         Math.max(EXPORT_WIDTH / source.width, EXPORT_HEIGHT / source.height) *
@@ -159,18 +162,18 @@ export default function PhotoEditor({
       context.scale(cover, cover);
       context.drawImage(source, -source.width / 2, -source.height / 2);
       const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/webp", 0.92),
+        canvas.toBlob(resolve, 'image/webp', 0.92),
       );
-      if (!blob) throw new Error("Não foi possível exportar a foto editada.");
+      if (!blob) throw new Error('Não foi possível exportar a foto editada.');
       await onApply(
-        new File([blob], "foto-portfolio.webp", { type: "image/webp" }),
+        new File([blob], 'foto-portfolio.webp', { type: 'image/webp' }),
       );
       onClose();
     } catch (caught) {
       setError(
         caught instanceof Error
           ? caught.message
-          : "Não foi possível aplicar a edição.",
+          : 'Não foi possível aplicar a edição.',
       );
     } finally {
       setBusy(false);
@@ -196,11 +199,23 @@ export default function PhotoEditor({
   };
 
   return (
-    <Backdrop ref={dialogRef} role="dialog" aria-modal="true" aria-label="Editar foto" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <Backdrop
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Editar foto"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
       <Panel>
         <header>
           <h2>Editar foto</h2>
-          <button type="button" aria-label="Fechar editor de foto" onClick={onClose}>
+          <button
+            type="button"
+            aria-label="Fechar editor de foto"
+            onClick={onClose}
+          >
             <FaTimes aria-hidden="true" />
           </button>
         </header>
@@ -222,10 +237,12 @@ export default function PhotoEditor({
               }}
             />
           ) : (
-            <p>{error ?? "Carregando foto..."}</p>
+            <p>{error ?? 'Carregando foto...'}</p>
           )}
         </Stage>
-        <Hint>Arraste para enquadrar. A forma vale para o portfólio público.</Hint>
+        <Hint>
+          Arraste para enquadrar. A forma vale para o portfólio público.
+        </Hint>
 
         <Shapes role="group" aria-label="Forma da foto">
           {PHOTO_SHAPES.map((option) => (
@@ -265,10 +282,16 @@ export default function PhotoEditor({
           />
         </Slider>
         <RotateRow>
-          <button type="button" onClick={() => setRotation((value) => value - 90)}>
+          <button
+            type="button"
+            onClick={() => setRotation((value) => value - 90)}
+          >
             <FaUndoAlt aria-hidden="true" /> Girar à esquerda
           </button>
-          <button type="button" onClick={() => setRotation((value) => value + 90)}>
+          <button
+            type="button"
+            onClick={() => setRotation((value) => value + 90)}
+          >
             <FaRedoAlt aria-hidden="true" /> Girar à direita
           </button>
         </RotateRow>
@@ -310,14 +333,18 @@ export default function PhotoEditor({
             onClick={handleRemoveBackground}
           >
             <FaEraser aria-hidden="true" />
-            {backgroundRemoved ? "Fundo removido" : "Remover fundo"}
+            {backgroundRemoved ? 'Fundo removido' : 'Remover fundo'}
           </button>
           <button type="button" onClick={onClose}>
             Cancelar
           </button>
-          <Primary type="button" disabled={!source || busy} onClick={() => void handleApply()}>
+          <Primary
+            type="button"
+            disabled={!source || busy}
+            onClick={() => void handleApply()}
+          >
             <FaCheck aria-hidden="true" />
-            {busy ? "Aplicando..." : "Aplicar foto"}
+            {busy ? 'Aplicando...' : 'Aplicar foto'}
           </Primary>
         </Actions>
       </Panel>
@@ -345,7 +372,7 @@ const Panel = styled.div`
     border-radius: 2rem;
     background: ${theme.colors.surface};
     color: ${theme.colors.navy};
-    font-family: "Open Sans", sans-serif;
+    font-family: 'Open Sans', sans-serif;
 
     header {
       display: flex;
@@ -354,7 +381,7 @@ const Panel = styled.div`
       margin-bottom: 1.6rem;
     }
     h2 {
-      font-family: "Montserrat", sans-serif;
+      font-family: 'Montserrat', sans-serif;
       font-size: 2rem;
     }
     button {
@@ -398,20 +425,20 @@ const Stage = styled.div`
     touch-action: none;
     user-select: none;
 
-    &[data-shape="circle"] {
+    &[data-shape='circle'] {
       aspect-ratio: 1;
       border-radius: 50%;
     }
-    &[data-shape="rounded"] {
+    &[data-shape='rounded'] {
       border-radius: 2.4rem;
     }
-    &[data-shape="arch"] {
+    &[data-shape='arch'] {
       border-radius: 999px 999px 2.4rem 2.4rem;
     }
-    &[data-shape="rectangle"] {
+    &[data-shape='rectangle'] {
       border-radius: 0.8rem;
     }
-    &[data-shape="none"] {
+    &[data-shape='none'] {
       border-radius: 0;
     }
     img {
@@ -445,7 +472,7 @@ const Shapes = styled.div`
   gap: 0.8rem;
   margin-top: 1.4rem;
 
-  button[aria-pressed="true"] {
+  button[aria-pressed='true'] {
     background: #a0f3d0;
     border-color: #0e7a4f;
   }

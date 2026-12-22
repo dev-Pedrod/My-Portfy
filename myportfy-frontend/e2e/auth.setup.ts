@@ -1,4 +1,4 @@
-import { test as setup, expect } from "@playwright/test";
+import { test as setup, expect } from '@playwright/test';
 import {
   PASSWORD,
   confirmEmail,
@@ -9,7 +9,7 @@ import {
   SEED_POST_TITLE,
   waitForStack,
   type E2eUser,
-} from "./helpers";
+} from './helpers';
 
 /**
  * Seed determinístico + autenticação reaproveitada: cria (ou reusa, em
@@ -19,16 +19,15 @@ import {
  * que mutam dados criam usuários próprios; o semente é só leitura.
  */
 export const SEED_USER: E2eUser = {
-  username: "e2eseed",
-  email: "e2eseed@e2e.local",
+  username: 'e2eseed',
+  email: 'e2eseed@e2e.local',
   // Só letras e espaços: o NameValidator do back recusa dígito no nome.
-  fullName: "Usuario Semente",
+  fullName: 'Usuario Semente',
   password: PASSWORD,
-  cookieHeader: "",
+  cookieHeader: '',
 };
 
-
-setup("seed e autenticação salva", async ({ page }) => {
+setup('seed e autenticação salva', async ({ page }) => {
   await waitForStack();
 
   // Rerun local contra banco não resetado: se o semente já existe,
@@ -46,17 +45,22 @@ setup("seed e autenticação salva", async ({ page }) => {
   }
 
   const search = await fetch(
-    `${process.env.E2E_API_URL ?? "http://localhost:8080"}/posts?search=${encodeURIComponent(SEED_POST_TITLE)}`,
+    `${process.env.E2E_API_URL ?? 'http://localhost:8080'}/posts?search=${encodeURIComponent(SEED_POST_TITLE)}`,
   );
   const found = search.ok ? await search.json() : { content: [] };
-  if (!found.content?.some((post: { title?: string }) => post.title === SEED_POST_TITLE)) {
+  if (
+    !found.content?.some(
+      (post: { title?: string }) => post.title === SEED_POST_TITLE,
+    )
+  ) {
     await createPostViaApi(SEED_USER, {
       title: SEED_POST_TITLE,
-      content: "Conteúdo determinístico da suíte E2E para leitura do feed público.",
+      content:
+        'Conteúdo determinístico da suíte E2E para leitura do feed público.',
     });
   }
 
   await loginViaUi(page, SEED_USER);
   await expect(page.getByText(SEED_POST_TITLE).first()).toBeVisible();
-  await page.context().storageState({ path: "e2e/.auth/user.json" });
+  await page.context().storageState({ path: 'e2e/.auth/user.json' });
 });

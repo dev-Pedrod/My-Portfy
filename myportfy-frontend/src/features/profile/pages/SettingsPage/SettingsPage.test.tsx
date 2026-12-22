@@ -1,18 +1,18 @@
-import { configure, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { AxiosError, AxiosHeaders } from "axios";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { configure, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { AxiosError, AxiosHeaders } from 'axios';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.setConfig({ testTimeout: 20000 });
 configure({ asyncUtilTimeout: 10000 });
-import { type AuthState } from "../../../auth/store";
-import { ToastProvider } from "../../../../shared/ui/toast";
-import { changePassword, getCurrentUser } from "../../api/user";
-import { renderWithProviders, seedAuth } from "../../../../test/render";
-import type { User } from "../../../../shared/types/user";
-import { SettingsPage } from ".";
+import { type AuthState } from '../../../auth/store';
+import { ToastProvider } from '../../../../shared/ui/toast';
+import { changePassword, getCurrentUser } from '../../api/user';
+import { renderWithProviders, seedAuth } from '../../../../test/render';
+import type { User } from '../../../../shared/types/user';
+import { SettingsPage } from '.';
 
-vi.mock("../../api/user", () => ({
+vi.mock('../../api/user', () => ({
   getCurrentUser: vi.fn(),
   updateCurrentUser: vi.fn(),
   changePassword: vi.fn(),
@@ -23,9 +23,9 @@ const getCurrentUserMock = vi.mocked(getCurrentUser);
 
 const me: User = {
   id: 1,
-  username: "joao",
-  fullName: "João Pedro",
-  email: "joao@example.com",
+  username: 'joao',
+  fullName: 'João Pedro',
+  email: 'joao@example.com',
   emailConfirmed: true,
 };
 
@@ -41,75 +41,86 @@ function renderSettings() {
   };
   return renderWithProviders(
     <ToastProvider>
-      <>{seedAuth(value)}
+      <>
+        {seedAuth(value)}
         <SettingsPage />
       </>
     </ToastProvider>,
-    "/settings",
+    '/settings',
   );
 }
 
 async function fillPasswords(current: string, next: string, confirm: string) {
-  await userEvent.type(screen.getByLabelText("Senha atual"), current);
-  await userEvent.type(screen.getByLabelText("Nova senha"), next);
-  await userEvent.type(screen.getByLabelText("Confirme a nova senha"), confirm);
+  await userEvent.type(screen.getByLabelText('Senha atual'), current);
+  await userEvent.type(screen.getByLabelText('Nova senha'), next);
+  await userEvent.type(screen.getByLabelText('Confirme a nova senha'), confirm);
 }
 
-describe("SettingsPage", () => {
+describe('SettingsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getCurrentUserMock.mockResolvedValue(me);
   });
 
-  it("mostra os dados básicos da conta", async () => {
+  it('mostra os dados básicos da conta', async () => {
     renderSettings();
     expect(
-      await screen.findByRole("heading", { name: "Configurações" }),
+      await screen.findByRole('heading', { name: 'Configurações' }),
     ).toBeInTheDocument();
-    expect(screen.getByText("joao@example.com")).toBeInTheDocument();
-    expect(screen.getByText("João Pedro")).toBeInTheDocument();
+    expect(screen.getByText('joao@example.com')).toBeInTheDocument();
+    expect(screen.getByText('João Pedro')).toBeInTheDocument();
   });
 
-  it("valida confirmação diferente sem chamar a API", async () => {
+  it('valida confirmação diferente sem chamar a API', async () => {
     renderSettings();
-    await fillPasswords("Senha123", "NovaSenha456", "Outra456");
-    await userEvent.click(screen.getByRole("button", { name: /alterar senha/i }));
+    await fillPasswords('Senha123', 'NovaSenha456', 'Outra456');
+    await userEvent.click(
+      screen.getByRole('button', { name: /alterar senha/i }),
+    );
 
-    expect(await screen.findByText(/as senhas devem ser iguais/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/as senhas devem ser iguais/i),
+    ).toBeInTheDocument();
     expect(changePasswordMock).not.toHaveBeenCalled();
   });
 
-  it("troca a senha, limpa os campos e confirma com toast", async () => {
+  it('troca a senha, limpa os campos e confirma com toast', async () => {
     changePasswordMock.mockResolvedValue({ status: 200 } as never);
     renderSettings();
-    await fillPasswords("Senha123", "NovaSenha456", "NovaSenha456");
-    await userEvent.click(screen.getByRole("button", { name: /alterar senha/i }));
+    await fillPasswords('Senha123', 'NovaSenha456', 'NovaSenha456');
+    await userEvent.click(
+      screen.getByRole('button', { name: /alterar senha/i }),
+    );
 
     expect(changePasswordMock).toHaveBeenCalledWith({
-      currentPassword: "Senha123",
-      newPassword: "NovaSenha456",
-      confirmPassword: "NovaSenha456",
+      currentPassword: 'Senha123',
+      newPassword: 'NovaSenha456',
+      confirmPassword: 'NovaSenha456',
     });
-    expect(await screen.findByText(/senha alterada com sucesso/i)).toBeInTheDocument();
-    expect(screen.getByLabelText("Senha atual")).toHaveValue("");
+    expect(
+      await screen.findByText(/senha alterada com sucesso/i),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Senha atual')).toHaveValue('');
   });
 
-  it("exibe a mensagem da API quando a senha atual está errada", async () => {
+  it('exibe a mensagem da API quando a senha atual está errada', async () => {
     changePasswordMock.mockRejectedValueOnce(
-      new AxiosError("Bad Request", "ERR_BAD_REQUEST", undefined, undefined, {
+      new AxiosError('Bad Request', 'ERR_BAD_REQUEST', undefined, undefined, {
         status: 400,
-        statusText: "Bad Request",
+        statusText: 'Bad Request',
         headers: {},
         config: { headers: new AxiosHeaders() },
-        data: { message: "A senha atual está incorreta." },
+        data: { message: 'A senha atual está incorreta.' },
       }),
     );
     renderSettings();
-    await fillPasswords("Errada123", "NovaSenha456", "NovaSenha456");
-    await userEvent.click(screen.getByRole("button", { name: /alterar senha/i }));
+    await fillPasswords('Errada123', 'NovaSenha456', 'NovaSenha456');
+    await userEvent.click(
+      screen.getByRole('button', { name: /alterar senha/i }),
+    );
 
     expect(
-      await screen.findByText("A senha atual está incorreta."),
+      await screen.findByText('A senha atual está incorreta.'),
     ).toBeInTheDocument();
   });
 });

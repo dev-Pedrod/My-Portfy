@@ -1,4 +1,4 @@
-import styled, { css } from "styled-components";
+import styled, { css } from 'styled-components';
 
 export const Wrap = styled.span`
   position: relative;
@@ -18,7 +18,9 @@ export const MenuButton = styled.button`
     color: ${theme.colors.navy};
     font-size: 1.8rem;
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease;
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease;
 
     &:hover,
     &:focus-visible {
