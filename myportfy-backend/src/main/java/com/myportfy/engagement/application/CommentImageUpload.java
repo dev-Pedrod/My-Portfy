@@ -6,6 +6,7 @@ import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.media.application.ImageMetadataStripper;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.shared.domain.InteractionException;
+import com.myportfy.social.application.BlockMuteService;
 import java.io.ByteArrayInputStream;
 import java.util.Set;
 import java.util.UUID;
@@ -19,11 +20,17 @@ public class CommentImageUpload {
     private final PostRepository posts;
     private final ConfirmedUser confirmedUser;
     private final ImageStorageService imageStorage;
+    private final BlockMuteService blockMutes;
 
-    public CommentImageUpload(PostRepository posts, ConfirmedUser confirmedUser, ImageStorageService imageStorage) {
+    public CommentImageUpload(
+            PostRepository posts,
+            ConfirmedUser confirmedUser,
+            ImageStorageService imageStorage,
+            BlockMuteService blockMutes) {
         this.posts = posts;
         this.confirmedUser = confirmedUser;
         this.imageStorage = imageStorage;
+        this.blockMutes = blockMutes;
     }
 
     public String uploadImage(Long postId, MultipartFile file) {
@@ -35,6 +42,9 @@ public class CommentImageUpload {
                 .orElseThrow(() -> InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada..."));
         if (post.getHiddenAt() != null && !post.getAuthor().getId().equals(user.getId()))
             throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
+        // Bloqueio bilateral também barra o upload: sem isso, usuário
+        // bloqueado subia imagem órfã mirando post do bloqueador.
+        blockMutes.requireInteractionAllowed(user.getId(), post.getAuthor().getId());
         if (file == null || file.isEmpty())
             throw InteractionException.unprocessable("COMMENT_IMAGE_INVALID", "Nenhuma imagem enviada.");
         if (file.getSize() > 5L * 1024 * 1024)

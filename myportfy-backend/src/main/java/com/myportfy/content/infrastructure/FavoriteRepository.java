@@ -56,7 +56,8 @@ public class FavoriteRepository {
                         + " where f.user_id = :user"
                         + " and f.post_id = :post"
                         + " and (p.hidden_at is null"
-                        + " or p.user_id = :user)")
+                        + " or p.user_id = :user)"
+                        + " and " + BlockMuteSql.noBlockEitherWay("p.user_id", ":user"))
                 .setParameter("user", userId)
                 .setParameter("post", postId)
                 .getSingleResult();

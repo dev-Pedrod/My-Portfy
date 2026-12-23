@@ -44,10 +44,12 @@ public class ProfileActivityRepository {
                 + " and " + BlockMuteSql.noBlockEitherWay("owner.id", ":viewer")
                 + " and (a.target_post_id is null or exists ("
                 + " select 1 from _post p where p.id = a.target_post_id"
-                + " and p.hidden_at is null))"
+                + " and p.hidden_at is null"
+                + " and " + BlockMuteSql.noBlockEitherWay("p.user_id", ":viewer") + "))"
                 + " and (a.target_user_id is null or exists ("
                 + " select 1 from _user tu where tu.id = a.target_user_id"
-                + " and tu.disabled_at is null))"
+                + " and tu.disabled_at is null"
+                + " and " + BlockMuteSql.noBlockEitherWay("tu.id", ":viewer") + "))"
                 + " order by a.created_at desc, a.id desc limit :limit";
         String sql = "select owner.id as owner_id, a.id as activity_id,"
                 + " a.type as activity_type, a.created_at as activity_created_at,"
