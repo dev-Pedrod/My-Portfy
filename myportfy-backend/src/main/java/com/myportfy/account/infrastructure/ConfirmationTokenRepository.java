@@ -20,8 +20,7 @@ public interface ConfirmationTokenRepository extends JpaRepository<ConfirmationT
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update _ConfirmationToken t set t.confirmedAt = :now "
             + "where t.user.id = :userId and t.confirmedAt is null and t.id <> :exceptId "
-            + "and t.purpose in (com.myportfy.account.domain.TokenPurpose.PASSWORD_RESET, "
-            + "com.myportfy.account.domain.TokenPurpose.PASSWORD_UPDATE)")
+            + "and t.purpose = com.myportfy.account.domain.TokenPurpose.PASSWORD_RESET")
     int invalidatePendingForUser(
             @Param("userId") Long userId, @Param("exceptId") Long exceptId, @Param("now") LocalDateTime now);
 }

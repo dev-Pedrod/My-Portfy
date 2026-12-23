@@ -1,13 +1,10 @@
 package com.myportfy.email.api.controller;
 
 import com.myportfy.account.application.UserService;
-import com.myportfy.account.domain.User;
-import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.email.api.response.EmailResponse;
 import com.myportfy.email.application.EmailService;
 import com.myportfy.platform.application.ratelimit.ClientIpResolver;
 import com.myportfy.platform.application.ratelimit.RateLimiter;
-import com.myportfy.shared.domain.AuthorizationException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import java.util.Locale;
@@ -24,17 +21,11 @@ public class EmailController {
     private final EmailService emailService;
     private final UserService userService;
 
-    private final CurrentUserProvider currentUser;
     private final RateLimiter rateLimiter;
     private final ClientIpResolver clientIp;
 
     public EmailController(
-            EmailService emailService,
-            UserService userService,
-            CurrentUserProvider currentUser,
-            RateLimiter rateLimiter,
-            ClientIpResolver clientIp) {
-        this.currentUser = currentUser;
+            EmailService emailService, UserService userService, RateLimiter rateLimiter, ClientIpResolver clientIp) {
         this.emailService = emailService;
         this.userService = userService;
         this.rateLimiter = rateLimiter;
@@ -58,26 +49,6 @@ public class EmailController {
     @GetMapping("/{id:\\d+}")
     public ResponseEntity<EmailResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(emailService.findResponseById(id));
-    }
-
-    @PostMapping("/send-password-change")
-    public ResponseEntity<String> updatePassword() {
-        User user = userService.findById(currentUser.id());
-        // E-mail confirmado antes de consumir cota ou criar token.
-        if (!Boolean.TRUE.equals(user.getIsEmailEnabled())) {
-            throw new AuthorizationException("Confirme seu e-mail para alterar sua senha!");
-        }
-        // Mesmo teto do reenvio de confirmação: loop não esgota a
-        // cota diária global de e-mail.
-        RateLimiter.Decision decision =
-                rateLimiter.tryAcquire("password-change:" + user.getId(), 3, Duration.ofHours(1));
-        if (!decision.allowed()) {
-            return ResponseEntity.status(429)
-                    .header("Retry-After", String.valueOf(decision.retryAfterSeconds()))
-                    .build();
-        }
-        emailService.sendPasswordUpdateConfirmation(user);
-        return ResponseEntity.ok("E-mail enviado com sucesso!");
     }
 
     /**

@@ -159,10 +159,6 @@ public class EmailService {
         accountSender.sendAccountConfirmation(user);
     }
 
-    public void sendPasswordUpdateConfirmation(User user) {
-        accountSender.sendPasswordUpdateConfirmation(user);
-    }
-
     @Async
     public void sendResetPassword(User user) {
         accountSender.sendResetPassword(user);

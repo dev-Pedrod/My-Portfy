@@ -2,7 +2,6 @@ package com.myportfy.email.application;
 
 import static com.myportfy.email.infrastructure.AccountEmailHtml.buildEmailConfirmAccount;
 import static com.myportfy.email.infrastructure.AccountEmailHtml.buildEmailResetPassword;
-import static com.myportfy.email.infrastructure.AccountEmailHtml.buildEmailUpdatePassword;
 import static com.myportfy.email.infrastructure.ReactivateEmailHtml.buildEmailReactivateUser;
 import static java.time.LocalDateTime.now;
 
@@ -64,17 +63,6 @@ public class AccountEmailSender {
                 user.getEmail(),
                 "Confirmação de conta",
                 buildEmailConfirmAccount(user.getUsername(), urlConfirmAccount + token)));
-    }
-
-    public void sendPasswordUpdateConfirmation(User user) {
-        String token = UUID.randomUUID().toString();
-        log.info("Sending password update confirmation email to: {}", user.getEmail());
-        tokenService.create(new ConfirmationToken(token, now().plusMinutes(15), user, TokenPurpose.PASSWORD_UPDATE));
-
-        sendSystemEmail(new Email(
-                user.getEmail(),
-                "Confirme sua atualização de senha",
-                buildEmailUpdatePassword(user.getUsername(), token)));
     }
 
     public void sendResetPassword(User user) {
