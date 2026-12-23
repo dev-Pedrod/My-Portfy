@@ -107,6 +107,26 @@ class PortfolioNotificationPublicIdIntegrationTest extends IntegrationTestSuppor
             entityManager.createNativeQuery("delete from post_comments").executeUpdate();
             entityManager.createNativeQuery("delete from _post_categories").executeUpdate();
             entityManager.createNativeQuery("delete from _post").executeUpdate();
+            // O commit deste teste nao pode vazar sessao/usuario para os
+            // demais: RefreshTokenIntegrationTest conta os tokens do banco.
+            entityManager
+                    .createNativeQuery("delete from refresh_token where user_id in"
+                            + " (select id from _user where username in"
+                            + " ('autor-notif-pub', 'outro-notif-pub'))")
+                    .executeUpdate();
+            entityManager
+                    .createNativeQuery("delete from _user_roles where _user_id in"
+                            + " (select id from _user where username in"
+                            + " ('autor-notif-pub', 'outro-notif-pub'))")
+                    .executeUpdate();
+            entityManager
+                    .createNativeQuery("delete from _confirmation_token where _user_id in"
+                            + " (select id from _user where username in"
+                            + " ('autor-notif-pub', 'outro-notif-pub'))")
+                    .executeUpdate();
+            entityManager
+                    .createNativeQuery("delete from _user where username in ('autor-notif-pub', 'outro-notif-pub')")
+                    .executeUpdate();
             entityManager.flush();
             TestTransaction.flagForCommit();
             TestTransaction.end();
