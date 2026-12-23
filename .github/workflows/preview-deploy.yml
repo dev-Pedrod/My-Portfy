@@ -39,7 +39,7 @@ jobs:
       NETLIFY_SITE_NAME: ${{ vars.NETLIFY_SITE_NAME }}
       RENDER_PREVIEW_DEPLOY_HOOK: ${{ secrets.RENDER_PREVIEW_DEPLOY_HOOK }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Trigger backend preview (Render deploy hook)
         if: env.RENDER_PREVIEW_DEPLOY_HOOK != ''
@@ -62,7 +62,7 @@ jobs:
 
       - name: Set up Node 22
         if: env.NETLIFY_AUTH_TOKEN != '' && env.NETLIFY_SITE_ID != ''
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
           cache: npm
