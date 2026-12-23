@@ -18,8 +18,9 @@ public class ExternalRedirects {
         this.oauth = oauth;
     }
 
+    /** Pós-login do produto é o feed, como no login por senha. */
     public String home() {
-        return oauth.frontendUrl("/");
+        return oauth.frontendUrl("/feed");
     }
 
     public String loginWithReason(String reason) {

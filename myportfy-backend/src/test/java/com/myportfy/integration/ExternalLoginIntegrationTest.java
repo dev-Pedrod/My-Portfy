@@ -101,7 +101,7 @@ class ExternalLoginIntegrationTest extends IntegrationTestSupport {
     void cadastroComEmailVerificadoCriaContaConfirmadaESessao() throws Exception {
         FlowResult result = driveFlow(Map.of("email", "maria.fake@example.com", "verified", "true"), null);
 
-        assertThat(result.location()).endsWith("/");
+        assertThat(result.location()).endsWith("/feed");
         assertThat(result.authCookie()).isNotNull();
         User created = userRepository.findByEmailIgnoreCase("maria.fake@example.com");
         assertThat(created).isNotNull();
