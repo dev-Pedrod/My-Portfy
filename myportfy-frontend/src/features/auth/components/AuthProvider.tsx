@@ -10,6 +10,7 @@ import {
 } from '../../../shared/api/client';
 import { useToast } from '../../../shared/ui/toast';
 import { authenticate, getUserById, logoutSession } from '../api/auth';
+import { getCurrentUser } from '../../profile/api/user';
 import { clearSessionStorage, useAuthStore } from '../store';
 import { usePortfolioDraftStore } from '../../portfolio/store';
 
@@ -105,6 +106,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
     // Só na montagem: renovações seguintes são do interceptor HTTP.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Reconcilia o usuário salvo com a sessão do cookie: o login
+  // social é full-page (o back emite os cookies e redireciona), então
+  // quem diz quem está logado é o /users/me — nunca o storage, que
+  // pode estar ausente (primeiro login social) ou ser de outra conta
+  // (navegador compartilhado). Sem sessão, a chamada falha e o
+  // estado local fica como está (navegação pública não muda).
+  useEffect(() => {
+    let cancelled = false;
+    getCurrentUser()
+      .then((me) => {
+        if (!cancelled) useAuthStore.getState().setUser(me);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return <>{children}</>;

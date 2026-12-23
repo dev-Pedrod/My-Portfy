@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.setConfig({ testTimeout: 20000 });
 import { renderWithProviders } from '../../test/render';
+import { getCurrentUser } from '../profile/api/user';
 import { logoutSession } from './api/auth';
 import { AuthProvider } from './components/AuthProvider';
 import { useAuth } from './hooks/useAuth';
@@ -23,7 +24,12 @@ vi.mock('./api/auth', () => ({
   getUserById: vi.fn(),
 }));
 
+vi.mock('../profile/api/user', () => ({
+  getCurrentUser: vi.fn(),
+}));
+
 const logoutSessionMock = vi.mocked(logoutSession);
+const getCurrentUserMock = vi.mocked(getCurrentUser);
 
 const LogoutButton = () => {
   const { logout, user } = useAuth();
@@ -63,6 +69,7 @@ describe('logout', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    getCurrentUserMock.mockRejectedValue(new Error('sem sessão'));
   });
 
   it('limpa estado, redireciona e confirma mesmo se a API falhar', async () => {
@@ -105,5 +112,50 @@ describe('logout', () => {
     expect(logoutSessionMock).toHaveBeenCalledTimes(1);
     expect(await screen.findByText('Tela de login')).toBeInTheDocument();
     expect(screen.getByText(/sessão encerrada/i)).toBeInTheDocument();
+  });
+});
+
+describe('reconciliação da sessão com o cookie (login social)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+
+  it('troca o usuário salvo pelo dono da sessão do cookie', async () => {
+    getCurrentUserMock.mockResolvedValue({
+      id: 9,
+      username: 'maria',
+      fullName: 'Maria',
+    } as never);
+    renderAuth();
+    expect(await screen.findByText('logado:maria')).toBeInTheDocument();
+    expect(
+      JSON.parse(localStorage.getItem('my-portfy:_current')!).username,
+    ).toBe('maria');
+  });
+
+  it('reconhece a sessão mesmo sem usuário salvo (primeiro login social)', async () => {
+    getCurrentUserMock.mockResolvedValue({
+      id: 9,
+      username: 'maria',
+      fullName: 'Maria',
+    } as never);
+    renderWithProviders(
+      <ToastProvider>
+        <AuthProvider>
+          <Routes>
+            <Route path="/feed" element={<LogoutButton />} />
+          </Routes>
+        </AuthProvider>
+      </ToastProvider>,
+      '/feed',
+    );
+    expect(await screen.findByText('logado:maria')).toBeInTheDocument();
+  });
+
+  it('sem sessão no cookie, mantém o usuário salvo como estava', async () => {
+    getCurrentUserMock.mockRejectedValue(new Error('401'));
+    renderAuth();
+    expect(await screen.findByText('logado:joao')).toBeInTheDocument();
   });
 });
