@@ -14,6 +14,8 @@ import com.myportfy.account.domain.Gender;
 import com.myportfy.account.domain.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Cadastro honesto: 201 sempre que a conta é criada, com
@@ -35,47 +37,74 @@ class RegistrationEmailHonestyIntegrationTest extends IntegrationTestSupport {
                 .formatted(email, username, PASSWORD, PASSWORD);
     }
 
+    // Os três testes de POST /users rodam NOT_SUPPORTED: o listener de
+    // confirmação é AFTER_COMMIT com fallback sem transação (P1 da
+    // rodada 2) e a flag emailConfirmationSent só reflete o envio real
+    // sem a transação de teste aberta — em produção o cadastro por
+    // senha não tem transação ambiente. Limpeza manual no finally.
     @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void cadastroComEmailEntregavelRetornaTrueSemFotoPadrao() throws Exception {
-        when(emailService.canDeliverToAnyRecipient()).thenReturn(true);
+        try {
+            when(emailService.canDeliverToAnyRecipient()).thenReturn(true);
 
-        mockMvc.perform(post("/users")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body("maria", "maria@example.com")))
-                .andExpect(status().isCreated())
-                .andExpect(header().exists("Location"))
-                .andExpect(jsonPath("$.emailConfirmationSent").value(true));
+            mockMvc.perform(post("/users")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body("maria", "maria@example.com")))
+                    .andExpect(status().isCreated())
+                    .andExpect(header().exists("Location"))
+                    .andExpect(jsonPath("$.emailConfirmationSent").value(true));
 
-        User saved = userRepository.findByUsernameIgnoreCase("maria");
-        assertThat(saved).isNotNull();
-        assertThat(saved.getGender()).isEqualTo(Gender.FEMALE);
-        assertThat(saved.getProfilePictureURL()).isNull();
+            User saved = userRepository.findByUsernameIgnoreCase("maria");
+            assertThat(saved).isNotNull();
+            assertThat(saved.getGender()).isEqualTo(Gender.FEMALE);
+            assertThat(saved.getProfilePictureURL()).isNull();
+        } finally {
+            deleteMaria();
+        }
     }
 
     @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void falhaDeEmailMantem201ComFalseEUsuarioSalvo() throws Exception {
-        doThrow(new RuntimeException("provedor fora do ar"))
-                .when(emailService)
-                .sendAccountConfirmation(any(User.class));
+        try {
+            doThrow(new RuntimeException("provedor fora do ar"))
+                    .when(emailService)
+                    .sendAccountConfirmation(any(User.class));
 
-        mockMvc.perform(post("/users")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body("maria", "maria@example.com")))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.emailConfirmationSent").value(false));
+            mockMvc.perform(post("/users")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body("maria", "maria@example.com")))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.emailConfirmationSent").value(false));
 
-        assertThat(userRepository.findByUsernameIgnoreCase("maria")).isNotNull();
+            assertThat(userRepository.findByUsernameIgnoreCase("maria")).isNotNull();
+        } finally {
+            deleteMaria();
+        }
     }
 
     @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void remetenteDeTesteRetornaFalse() throws Exception {
-        when(emailService.canDeliverToAnyRecipient()).thenReturn(false);
+        try {
+            when(emailService.canDeliverToAnyRecipient()).thenReturn(false);
 
-        mockMvc.perform(post("/users")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body("maria", "maria@example.com")))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.emailConfirmationSent").value(false));
+            mockMvc.perform(post("/users")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body("maria", "maria@example.com")))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.emailConfirmationSent").value(false));
+        } finally {
+            deleteMaria();
+        }
+    }
+
+    private void deleteMaria() {
+        User saved = userRepository.findByUsernameIgnoreCase("maria");
+        if (saved != null) {
+            userRepository.delete(saved);
+        }
     }
 
     @Test
