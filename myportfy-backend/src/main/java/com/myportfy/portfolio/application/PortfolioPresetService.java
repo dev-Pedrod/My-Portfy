@@ -3,6 +3,7 @@ package com.myportfy.portfolio.application;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.myportfy.account.application.UserService;
+import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.domain.RichTextSanitizer;
 import com.myportfy.portfolio.api.response.PortfolioItemResponse;
@@ -53,7 +54,11 @@ public class PortfolioPresetService {
 
     @Transactional
     public PortfolioPresetResponse create(PortfolioPresetResponse dto) {
-        if (repository.countByOwnerId(currentUser.id()) >= MAX_PRESETS) {
+        // Trava a linha do usuário antes de contar (mesmo padrão de
+        // PublishPost): criações concorrentes do mesmo dono serializam
+        // e o teto de presets vira invariante, não corrida.
+        User owner = userService.findByIdForUpdate(currentUser.id());
+        if (repository.countByOwnerId(owner.getId()) >= MAX_PRESETS) {
             throw InteractionException.unprocessable(
                     "PRESET_LIMIT", "Você já tem " + MAX_PRESETS + " presets. Remova um para salvar outro.");
         }
@@ -63,8 +68,8 @@ public class PortfolioPresetService {
             throw InteractionException.unprocessable(
                     "PRESET_TOO_LARGE", "Essa seção é grande demais para virar preset.");
         }
-        PortfolioPreset saved = repository.save(new PortfolioPreset(
-                userService.findById(currentUser.id()), dto.getName().trim(), payload));
+        PortfolioPreset saved =
+                repository.save(new PortfolioPreset(owner, dto.getName().trim(), payload));
         return new PortfolioPresetResponse(saved.getId(), saved.getName(), section);
     }
 
