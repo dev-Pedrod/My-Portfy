@@ -813,7 +813,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       showToast(
         getApiErrorMessage(
           error,
-          'Não foi possível enviar a foto. Use PNG, JPG ou WebP de até 5MB.',
+          'Não foi possível enviar a foto. Use PNG, JPG ou WebP de até 15MB.',
         ),
         false,
       );
@@ -855,7 +855,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       showToast(
         getApiErrorMessage(
           error,
-          'Não foi possível enviar a foto do card. Use PNG, JPG ou WebP de até 5MB.',
+          'Não foi possível enviar a foto do card. Use PNG, JPG ou WebP de até 15MB.',
         ),
         false,
       );
@@ -887,7 +887,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       showToast(
         getApiErrorMessage(
           error,
-          'Não foi possível enviar a logo. Use PNG, JPG, WebP de até 5MB ou SVG de até 512KB.',
+          'Não foi possível enviar a logo. Use PNG, JPG, WebP de até 15MB ou SVG de até 512KB.',
         ),
         false,
       );
@@ -2640,7 +2640,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
               />
             </Styled.PhotoActions>
             <Styled.FieldHint>
-              PNG, JPG ou WebP de até 5MB, ou SVG de até 512KB. Sem logo em
+              PNG, JPG ou WebP de até 15MB, ou SVG de até 512KB. Sem logo em
               imagem, vale o texto/iniciais acima.
             </Styled.FieldHint>
             {portfolio.logoImageUrl && (

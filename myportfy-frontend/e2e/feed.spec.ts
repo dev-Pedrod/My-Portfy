@@ -1,8 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import {
+  API_URL,
   applySession,
   createConfirmedUser,
   createPostViaApi,
+  largeNoisyPng,
   solidPng,
 } from './helpers';
 
@@ -61,6 +63,55 @@ test.describe('feed e publicações', () => {
     // nem filtro de tipos; a hashtag continua no texto do post.
     await expect(page.getByText(/#Tecnologia/).first()).toBeVisible();
     await expect(page.getByRole('button', { name: /^todos$/i })).toHaveCount(0);
+  });
+
+  test('foto grande sobe em resolução real e a visualização cheia pede derivada grande @smoke', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('fotogrande');
+    await applySession(page, author);
+    const title = `Foto grande ${author.username}`;
+    await page.goto('/feed');
+    await page
+      .getByRole('button', { name: /criar publicação/i })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel(/título \(opcional\)/i).fill(title);
+    await dialog
+      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .fill('Publicação com foto de celular em resolução real.');
+    await dialog.getByLabel(/adicionar imagem/i).setInputFiles({
+      name: 'celular.png',
+      mimeType: 'image/png',
+      buffer: largeNoisyPng(),
+    });
+    await dialog.getByRole('button', { name: /^publicar$/i }).click();
+    // O composer só fecha depois que o upload da foto grande termina.
+    await expect(dialog).toBeHidden({ timeout: 30_000 });
+    await expect(page.getByText(title)).toBeVisible();
+
+    // Abre a publicação criada pelo feed: a URL usa o publicId.
+    await page.getByText(title).first().click();
+    const detail = page.getByRole('dialog', { name: /publicação/i });
+    await expect(detail).toBeVisible();
+    const publicId = /\/post\/([\w-]+)/.exec(page.url())?.[1];
+    expect(publicId).toBeTruthy();
+
+    // A foto de ~9,7MB e 2200px foi aceita e guardada (o teto antigo
+    // era 5MB): a URL salva existe e não carrega o teto w_1600. Na
+    // stack E2E o provedor de imagem é stub (URL sem a transformação
+    // do Cloudinary); as derivadas por contexto são cobertas pelos
+    // testes unitários de variantes e do avatar.
+    const detailResponse = await fetch(`${API_URL}/posts/${publicId}`, {
+      headers: { Cookie: author.cookieHeader },
+    });
+    const created = (await detailResponse.json()) as {
+      imageURL?: string;
+    };
+    expect(created.imageURL).toBeTruthy();
+    expect(created.imageURL).not.toContain('w_1600');
+    await expect(detail.locator('img').first()).toBeVisible();
   });
 
   test('editar e excluir a própria publicação', async ({ page }) => {

@@ -84,18 +84,13 @@ export async function getComments(
 }
 
 export async function uploadCommentImage(postId: number, image: File) {
-  const { assertGifWithinLimits, compressImage } =
-    await import('../../../shared/lib/image-compression');
-  // Comentário exibe a imagem em no máximo ~360px CSS; 800px cobre
-  // retina com margem e economiza banda/armazenamento. GIF animado
-  // não é reencodado, mas precisa caber nos limites de peso/tamanho.
+  const { assertGifWithinLimits } =
+    await import('../../../shared/lib/gif-image');
+  // O arquivo original sobe como está (#523). GIF animado não é
+  // reencodado, mas precisa caber nos limites de peso/tamanho.
   await assertGifWithinLimits(image);
-  const prepared = await compressImage(image, {
-    maxDimension: 800,
-    skipMaxBytes: 150 * 1024,
-  });
   const formData = new FormData();
-  formData.append('file', prepared);
+  formData.append('file', image);
   const response = await api.post<{ url: string }>(
     `/posts/${postId}/comments/upload-image`,
     formData,

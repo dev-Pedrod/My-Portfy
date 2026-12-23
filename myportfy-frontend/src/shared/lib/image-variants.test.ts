@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { cloudinaryVariant, imageSrcSet } from './image-variants';
 
 const BASE =
-  'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_1600,c_limit/v123/myportfy/POST-x.jpg';
+  'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto:best/v123/myportfy/POST-x.jpg';
 
 describe('image-variants', () => {
   it('troca a largura mantendo formato/qualidade automáticos bons', () => {
@@ -26,6 +26,14 @@ describe('image-variants', () => {
     expect(srcSet).toContain('w_480,c_limit/v123/myportfy/POST-x.jpg 480w');
     expect(srcSet?.indexOf('480w')).toBeLessThan(srcSet!.indexOf('800w'));
     expect(srcSet?.match(/480w/g)).toHaveLength(1);
+  });
+
+  it('qualidade best gera a derivada da visualização cheia (#523)', () => {
+    expect(cloudinaryVariant(BASE, 3200, 'best')).toBe(
+      'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto:best,w_3200,c_limit/v123/myportfy/POST-x.jpg',
+    );
+    expect(imageSrcSet(BASE, [2048], 'best')).toContain('q_auto:best');
+    expect(imageSrcSet(BASE, [2048])).toContain('q_auto:good');
   });
 
   it('URL externa ou vazia não ganha srcSet', () => {

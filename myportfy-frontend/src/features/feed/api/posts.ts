@@ -1,10 +1,6 @@
 import { api, UPLOAD_TIMEOUT_MS } from '../../../shared/api/client';
 import type { FeedPage } from '../../../shared/types/feed-page';
 import type { Post } from '../types/post';
-import {
-  IMAGE_PRESETS,
-  compressImage,
-} from '../../../shared/lib/image-compression';
 
 export type GetPostsParams = {
   /** Termo de busca textual (título/conteúdo/descrição/autor). */
@@ -64,13 +60,11 @@ export async function deletePostImage(id: number) {
 }
 
 export async function uploadPostImage(id: number, image: File) {
-  // Comprime/redimensiona no cliente antes de subir (foto de celular
-  // de vários MB vira WebP de no máximo 2048px, qualidade alta para
-  // retina; a entrega responsiva baixa só o tamanho exibido); imagem
-  // GIF animado ou falha de compressão sobem como estão.
-  const compressed = await compressImage(image, IMAGE_PRESETS.post);
+  // O arquivo original sobe como está (#523): a resolução real fica
+  // guardada no provedor e a entrega por contexto deriva o tamanho
+  // de exibição a partir da URL salva.
   const formData = new FormData();
-  formData.append('file', compressed);
+  formData.append('file', image);
   return api.post(`/posts/upload-image/${id}`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
     timeout: UPLOAD_TIMEOUT_MS,

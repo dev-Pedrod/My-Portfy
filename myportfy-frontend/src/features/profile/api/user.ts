@@ -1,5 +1,4 @@
 import { api } from '../../../shared/api/client';
-import { compressImage } from '../../../shared/lib/image-compression';
 import type { Gender, User } from '../../../shared/types/user';
 
 /** Dados completos do usuário logado (GET /api/users/me). */
@@ -36,14 +35,13 @@ export async function changePassword(data: ChangePasswordData) {
 }
 
 /**
- * Troca a foto de perfil (POST /users/picture): comprime no cliente
- * como nos demais uploads e devolve a URL nova gravada pelo back
- * (recorte quadrado centralizado e validação de tipo/tamanho lá).
+ * Troca a foto de perfil (POST /users/picture): sobe o arquivo
+ * original (#523) e devolve a URL nova gravada pelo back (recorte
+ * quadrado centralizado e validação de tipo/tamanho lá).
  */
 export async function uploadProfilePicture(file: File): Promise<string> {
-  const compressed = await compressImage(file, { maxDimension: 612 });
   const formData = new FormData();
-  formData.append('file', compressed);
+  formData.append('file', file);
   const response = await api.post<{ profilePictureURL: string }>(
     '/users/picture',
     formData,

@@ -2,8 +2,9 @@
 
 Detalhe de implementação em `docs/architecture.md`.
 
-- **Imagens**: Cloudinary (prioridade 10, free, compressão no
-  browser + `f_auto,q_auto,w_1600,c_limit`) → S3 (20). Sem nenhum
+- **Imagens**: Cloudinary (prioridade 10, free, arquivo original
+  guardado + URL salva com `f_auto,q_auto:best`; derivadas por
+  contexto na exibição) → S3 (20). Sem nenhum
   configurado: erro `IMAGE_STORAGE_NOT_CONFIGURED` e o post/perfil
   continua sem imagem. Delete roteia pela URL (`owns(url)`).
 - **E-mail**: Brevo (10, free 300/dia, sender individual verificado,

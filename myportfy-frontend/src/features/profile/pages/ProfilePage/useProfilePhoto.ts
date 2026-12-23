@@ -59,8 +59,8 @@ export const useProfilePhoto = ({
       showToast('Somente imagens PNG, JPG e WebP são permitidas.', false);
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      showToast('A imagem deve ter no máximo 5MB.', false);
+    if (file.size > 15 * 1024 * 1024) {
+      showToast('A imagem deve ter no máximo 15MB.', false);
       return;
     }
     // Preview circular antes de salvar; o recorte quadrado

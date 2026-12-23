@@ -26,17 +26,16 @@ import org.springframework.web.client.RestClientResponseException;
  * ({@code chave=valor} unidos por {@code &}) concatenados com o
  * api_secret — o segredo nunca sai do servidor nem vai no corpo.
  *
- * A URL salva já leva a transformação de entrega
- * {@code f_auto,q_auto,w_1600,c_limit}: formato/qualidade automáticos e
- * largura máxima de 1600px, o que economiza banda e créditos do plano
- * free (a imagem original continua guardada sem alteração).
+ * A URL salva leva só {@code f_auto,q_auto:best}: formato automático e
+ * melhor qualidade, sem teto de largura — a imagem original fica
+ * guardada sem alteração e a entrega por contexto (card, lista,
+ * visualização cheia) é derivada na exibição a partir desta URL.
  */
 @Component
 @Slf4j
 public class CloudinaryImageStorageProvider implements ImageStorageProvider {
 
     static final String FOLDER = "myportfy";
-    static final String DELIVERY_TRANSFORMATION = "f_auto,q_auto,w_1600,c_limit";
 
     private final RestClient restClient;
     private final String cloudName;

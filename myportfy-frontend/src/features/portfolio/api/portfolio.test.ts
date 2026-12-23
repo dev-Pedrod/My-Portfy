@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../../../shared/api/client';
 import type { Portfolio } from '../types';
-import { compressImage } from '../../../shared/lib/image-compression';
 import {
   applyTemplatePreset,
   uploadPortfolioCardImage,
@@ -13,14 +12,6 @@ vi.mock('../../../shared/api/client', () => ({
   api: { get: vi.fn(), put: vi.fn(), post: vi.fn() },
   UPLOAD_TIMEOUT_MS: 180_000,
 }));
-
-vi.mock('../../../shared/lib/image-compression', async (importOriginal) => {
-  const actual =
-    await importOriginal<
-      typeof import('../../../shared/lib/image-compression')
-    >();
-  return { ...actual, compressImage: vi.fn() };
-});
 
 const current: Portfolio = {
   id: 1,
@@ -86,10 +77,8 @@ describe('applyTemplatePreset (#59)', () => {
 describe('uploadPortfolioPhoto (#80)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('comprime e envia multipart para /templates/me/photo, retornando a URL', async () => {
+  it('envia o arquivo original em multipart para /templates/me/photo, retornando a URL', async () => {
     const original = new File(['a'], 'foto.png', { type: 'image/png' });
-    const compressed = new File(['b'], 'foto.webp', { type: 'image/webp' });
-    vi.mocked(compressImage).mockResolvedValue(compressed);
     vi.mocked(api.post).mockResolvedValue({
       data: { photoUrl: 'https://cdn.exemplo.com/foto.webp' },
     } as never);
@@ -97,13 +86,9 @@ describe('uploadPortfolioPhoto (#80)', () => {
     await expect(uploadPortfolioPhoto(original)).resolves.toBe(
       'https://cdn.exemplo.com/foto.webp',
     );
-    expect(compressImage).toHaveBeenCalledWith(
-      original,
-      expect.objectContaining({ quality: 0.92 }),
-    );
     const [url, body, config] = vi.mocked(api.post).mock.calls[0];
     expect(url).toBe('/templates/me/photo');
-    expect((body as FormData).get('file')).toBe(compressed);
+    expect((body as FormData).get('file')).toBe(original);
     expect(config).toEqual({
       headers: { 'Content-Type': 'multipart/form-data' },
       timeout: 180_000,
@@ -114,10 +99,8 @@ describe('uploadPortfolioPhoto (#80)', () => {
 describe('uploadPortfolioCardImage (#120)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('comprime com preset de card e devolve a URL hospedada', async () => {
+  it('envia o arquivo original e devolve a URL hospedada', async () => {
     const original = new File(['a'], 'card.png', { type: 'image/png' });
-    const compressed = new File(['b'], 'card.webp', { type: 'image/webp' });
-    vi.mocked(compressImage).mockResolvedValue(compressed);
     vi.mocked(api.post).mockResolvedValue({
       data: { photoUrl: 'https://cdn.exemplo.com/card.webp' },
     } as never);
@@ -125,10 +108,8 @@ describe('uploadPortfolioCardImage (#120)', () => {
     await expect(uploadPortfolioCardImage(original)).resolves.toBe(
       'https://cdn.exemplo.com/card.webp',
     );
-    expect(compressImage).toHaveBeenCalledWith(
-      original,
-      expect.objectContaining({ maxDimension: 1600, quality: 0.9 }),
-    );
-    expect(vi.mocked(api.post).mock.calls[0][0]).toBe('/templates/me/photo');
+    const [url, body] = vi.mocked(api.post).mock.calls[0];
+    expect(url).toBe('/templates/me/photo');
+    expect((body as FormData).get('file')).toBe(original);
   });
 });

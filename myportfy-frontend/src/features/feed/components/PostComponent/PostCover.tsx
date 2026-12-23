@@ -1,6 +1,9 @@
 import type { KeyboardEvent } from 'react';
 
-import { imageSrcSet } from '../../../../shared/lib/image-variants';
+import {
+  cloudinaryVariant,
+  imageSrcSet,
+} from '../../../../shared/lib/image-variants';
 import type { Post as PostType } from '../../types/post';
 import * as Styled from './styles';
 
@@ -33,10 +36,19 @@ export const PostCover = ({ post, isDetail, onOpen }: PostCoverProps) => {
     >
       <Styled.PostImage
         $detail={isDetail}
-        src={post.imageURL}
+        src={
+          post.imageURL
+            ? cloudinaryVariant(
+                post.imageURL,
+                isDetail ? 2048 : 1200,
+                isDetail ? 'best' : 'good',
+              )
+            : post.imageURL
+        }
         srcSet={imageSrcSet(
           post.imageURL,
-          isDetail ? [800, 1200, 1600, 2048] : [480, 800, 1200],
+          isDetail ? [800, 1200, 1600, 2048, 3200] : [480, 800, 1200],
+          isDetail ? 'best' : 'good',
         )}
         sizes={
           isDetail

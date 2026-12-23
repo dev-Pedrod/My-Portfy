@@ -35,7 +35,7 @@ public class PortfolioUploads {
 
     /**
      * Upload da foto do portfólio: valida igual ao upload de imagem dos
-     * posts (PNG/JPG/WebP, máx. 5MB, magic bytes), remove EXIF/XMP/texto
+     * posts (PNG/JPG/WebP, máx. 15MB, magic bytes), remove EXIF/XMP/texto
      * embutido na validação e sobe os bytes pelo provedor plug-and-play,
      * preservando a transparência de PNG
      * recortado. Retorna só a URL: quem persiste no portfólio é o PUT
