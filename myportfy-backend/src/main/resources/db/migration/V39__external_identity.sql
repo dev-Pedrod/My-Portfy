@@ -12,8 +12,10 @@ CREATE TABLE external_identity (
     provider_user_id varchar(255) NOT NULL,
     email_at_link    varchar(255),
     email_verified   boolean NOT NULL DEFAULT false,
-    created_at       timestamp,
-    last_login_at    timestamp,
+    created_at       timestamp(6),
+    updated_at       timestamp(6),
+    disabled_at      timestamp(6),
+    last_login_at    timestamp(6),
     CONSTRAINT external_identity_provider_user_key UNIQUE (provider, provider_user_id),
     CONSTRAINT external_identity_provider_account_key UNIQUE (provider, user_id)
 );
