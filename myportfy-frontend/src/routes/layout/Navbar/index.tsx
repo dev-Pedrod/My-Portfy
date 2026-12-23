@@ -7,6 +7,7 @@ import { useAuth } from '../../../features/auth/hooks/useAuth';
 import LogoMP from '../../../assets/images/logo.svg';
 import { Dropdown } from '../../../shared/ui/Dropdown';
 import { NotificationBell } from '../../../features/notifications/components/NotificationBell';
+import { NavbarBottom } from '../NavbarBottom';
 import { resolveAvatarUrl } from '../../../shared/lib/avatar';
 import * as Styled from './styles';
 
@@ -37,93 +38,98 @@ export const Navbar = ({
   };
 
   return (
-    <Styled.Nav>
-      <Styled.NavbarContainer>
-        <Styled.Brand to="/feed" aria-label="MyPortfy — Comunidade">
-          <img src={LogoMP} alt="" />
-        </Styled.Brand>
+    <>
+      <Styled.Nav>
+        <Styled.NavbarContainer>
+          <Styled.Brand to="/feed" aria-label="MyPortfy — Comunidade">
+            <img src={LogoMP} alt="" />
+          </Styled.Brand>
 
-        <Styled.SearchBox as="form" onSubmit={submitSearch} role="search">
-          <FaSearch aria-hidden="true" />
-          <input
-            type="search"
-            placeholder="Buscar usuários, postagens..."
-            aria-label="Buscar usuários, postagens e portfólios"
-            value={searchDraft}
-            onChange={(event) => setSearchDraft(event.target.value)}
-          />
-        </Styled.SearchBox>
+          <Styled.SearchBox as="form" onSubmit={submitSearch} role="search">
+            <FaSearch aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Buscar usuários, postagens..."
+              aria-label="Buscar usuários, postagens e portfólios"
+              value={searchDraft}
+              onChange={(event) => setSearchDraft(event.target.value)}
+            />
+          </Styled.SearchBox>
 
-        <Styled.NavMenu aria-label="Principal">
-          <Styled.NavLinkItem
-            to="/"
-            $active={pathname === '/'}
-            aria-current={pathname === '/' ? 'page' : undefined}
-          >
-            <FiHome aria-hidden="true" />
-            <span>Início</span>
-          </Styled.NavLinkItem>
-          <Styled.NavAnchor href="/#templates">
-            <FiLayout aria-hidden="true" />
-            <span>Templates</span>
-          </Styled.NavAnchor>
-          <Styled.NavLinkItem
-            to="/feed"
+          <Styled.NavMenu aria-label="Principal">
+            <Styled.NavLinkItem
+              to="/"
+              $active={pathname === '/'}
+              aria-current={pathname === '/' ? 'page' : undefined}
+            >
+              <FiHome aria-hidden="true" />
+              <span>Início</span>
+            </Styled.NavLinkItem>
+            <Styled.NavAnchor href="/#templates">
+              <FiLayout aria-hidden="true" />
+              <span>Templates</span>
+            </Styled.NavAnchor>
+            <Styled.NavLinkItem
+              to="/feed"
 
-            $active={pathname === '/feed'}
-            aria-current={pathname === '/feed' ? 'page' : undefined}
-          >
-            <FiUsers aria-hidden="true" />
-            <span>Comunidade</span>
-          </Styled.NavLinkItem>
-          <Styled.NavAnchor href="/#sobre">
-            <FiInfo aria-hidden="true" />
-            <span>Sobre</span>
-          </Styled.NavAnchor>
-        </Styled.NavMenu>
+              $active={pathname === '/feed'}
+              aria-current={pathname === '/feed' ? 'page' : undefined}
+            >
+              <FiUsers aria-hidden="true" />
+              <span>Comunidade</span>
+            </Styled.NavLinkItem>
+            <Styled.NavAnchor href="/#sobre">
+              <FiInfo aria-hidden="true" />
+              <span>Sobre</span>
+            </Styled.NavAnchor>
+          </Styled.NavMenu>
 
-        <Styled.Actions>
-          {user ? (
-            <>
-              {onNewPost && (
-                <Styled.PrimaryButton type="button" onClick={onNewPost}>
-                  <FaPlus aria-hidden="true" /> Nova publicação
-                </Styled.PrimaryButton>
-              )}
-              <NotificationBell />
-              <Styled.ProfileButton
-                type="button"
-                onClick={toggle}
-                aria-haspopup="menu"
-                aria-expanded={isOpen}
-              >
-                <img src={resolveAvatarUrl(user)} alt="" />
-                <span>{user.username}</span>
-              </Styled.ProfileButton>
-              <Dropdown
-                toggle={toggle}
-                isOpen={isOpen}
-                logout={() => void logout()}
-                username={user.username}
-              />
-            </>
-          ) : (
-            <>
-              <Styled.LoginLink to="/signin">Entrar</Styled.LoginLink>
-              <Styled.PrimaryLink to="/signup">
-                Começar grátis
-              </Styled.PrimaryLink>
-            </>
-          )}
-          <Styled.MobileButton
-            type="button"
-            onClick={showSidebar}
-            aria-label="Abrir menu"
-          >
-            <FaBars aria-hidden="true" />
-          </Styled.MobileButton>
-        </Styled.Actions>
-      </Styled.NavbarContainer>
-    </Styled.Nav>
+          <Styled.Actions>
+            {user ? (
+              <>
+                {onNewPost && (
+                  <Styled.PrimaryButton type="button" onClick={onNewPost}>
+                    <FaPlus aria-hidden="true" /> Nova publicação
+                  </Styled.PrimaryButton>
+                )}
+                <Styled.TopOnly>
+                  <NotificationBell />
+                </Styled.TopOnly>
+                <Styled.ProfileButton
+                  type="button"
+                  onClick={toggle}
+                  aria-haspopup="menu"
+                  aria-expanded={isOpen}
+                >
+                  <img src={resolveAvatarUrl(user)} alt="" />
+                  <span>{user.username}</span>
+                </Styled.ProfileButton>
+                <Dropdown
+                  toggle={toggle}
+                  isOpen={isOpen}
+                  logout={() => void logout()}
+                  username={user.username}
+                />
+              </>
+            ) : (
+              <>
+                <Styled.LoginLink to="/signin">Entrar</Styled.LoginLink>
+                <Styled.PrimaryLink to="/signup">
+                  Começar grátis
+                </Styled.PrimaryLink>
+              </>
+            )}
+            <Styled.MobileButton
+              type="button"
+              onClick={showSidebar}
+              aria-label="Abrir menu"
+            >
+              <FaBars aria-hidden="true" />
+            </Styled.MobileButton>
+          </Styled.Actions>
+        </Styled.NavbarContainer>
+      </Styled.Nav>
+      {user && <NavbarBottom onNewPost={onNewPost} />}
+    </>
   );
 };

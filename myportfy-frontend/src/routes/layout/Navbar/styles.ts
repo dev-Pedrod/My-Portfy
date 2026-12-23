@@ -216,6 +216,17 @@ export const LoginLink = styled(Link)`
   `}
 `;
 
+/** Some no celular: sino e perfil vivem na barra inferior (#542). */
+export const TopOnly = styled.div`
+  display: contents;
+
+  ${({ theme }) => css`
+    @media ${theme.media.lteMedium} {
+      display: none;
+    }
+  `}
+`;
+
 export const ProfileButton = styled.button`
   ${({ theme }) => css`
     display: inline-flex;
@@ -254,9 +265,8 @@ export const ProfileButton = styled.button`
     }
 
     @media ${theme.media.lteMedium} {
-      span {
-        display: none;
-      }
+      /* No celular o perfil abre pela barra inferior (#542). */
+      display: none;
     }
   `}
 `;

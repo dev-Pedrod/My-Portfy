@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
 
 import { Loading } from '../../../../shared/ui/Loading';
 import { Navbar } from '../../../../routes/layout/Navbar';
@@ -32,7 +37,16 @@ export const FeedPage = () => {
   const [dropdown, setDropdown] = useState(false);
   const [sidebar, setSidebar] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  // A barra inferior de outra página leva ao feed com o composer aberto.
+  useEffect(() => {
+    if ((location.state as { compose?: boolean } | null)?.compose) {
+      setShowForm(true);
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location, navigate]);
   const categoryFilter = searchParams.get('category') ?? undefined;
   // Escopo na URL (/feed?scope=following); sem parâmetro, vale a
   // preferência lembrada de quem está logado. Anônimo em Seguindo
