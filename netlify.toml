@@ -12,6 +12,13 @@
 
 # API proxy to the Render backend (update the host if the service name changes)
 [[redirects]]
+  from = "/edge-echo/*"
+  to = "https://httpbin.org/headers"
+  status = 200
+  force = true
+  signed = "EDGE_PROXY_SECRET"
+
+[[redirects]]
   from = "/api/*"
   to = "https://myportfy-api.onrender.com/:splat"
   status = 200
