@@ -20,10 +20,10 @@
   # Netlify assina cada request proxeado com o segredo da env
   # EDGE_PROXY_SECRET do site (escopo Runtime, valor fora do repo)
   # e envia o JWS HS256 no header x-nf-sign; o backend valida e
-  # rejeita acesso direto a origem. A linha fica COMENTADA ate a
-  # env existir no painel da Netlify: ativar antes disso pode
-  # quebrar o deploy/proxy. Ordem de ativacao em docs/edge-proxy.md.
-  # signed = "EDGE_PROXY_SECRET"
+  # rejeita acesso direto a origem. A env ja existe no painel da
+  # Netlify (passo 1 da ativacao); a ordem completa esta em
+  # docs/edge-proxy.md.
+  signed = "EDGE_PROXY_SECRET"
 
 # SPA fallback
 [[redirects]]
