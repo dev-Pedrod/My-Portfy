@@ -33,7 +33,9 @@ Regras inegociáveis:
   e com um único vínculo não pode removê-lo).
 - Início e callback têm rate limit por IP. O destino pós-login é
   interno e fixo: sem parâmetro de destino livre (sem open
-  redirect).
+  redirect). Sucesso de login/cadastro cai no **feed** — a mesma
+  tela pós-login do login por senha; fluxo full-page (redirect)
+  e fluxo client-side equivalente terminam na mesma tela.
 - Provedor sem configuração (env) não aparece: nem na lista de
   provedores, nem na tela.
 

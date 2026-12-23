@@ -42,11 +42,12 @@ test.describe('login social com provedor falso (#458)', () => {
       .click();
     await completeFakeProvider(page, identity, true);
     await expect(page).toHaveURL(/\/feed/);
-    await expect(
-      page.getByRole('button', {
-        name: new RegExp(identity.email.split('@')[0]),
-      }),
-    ).toBeVisible();
+
+    // A conta criada usa o nome de usuário sugerido (parte local do
+    // e-mail): /settings redireciona para o perfil dele.
+    const username = identity.email.split('@')[0];
+    await page.goto('/settings');
+    await expect(page).toHaveURL(new RegExp(`/u/${username}`));
 
     // Segunda vez com a mesma identidade: login na mesma conta,
     // sem duplicar (o nome de usuário sugerido é o mesmo).
@@ -57,6 +58,8 @@ test.describe('login social com provedor falso (#458)', () => {
       .click();
     await completeFakeProvider(page, identity, true);
     await expect(page).toHaveURL(/\/feed/);
+    await page.goto('/settings');
+    await expect(page).toHaveURL(new RegExp(`/u/${username}`));
   });
 
   test('conflito de e-mail não entra nem mistura contas', async ({ page }) => {

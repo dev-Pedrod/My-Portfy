@@ -59,6 +59,19 @@ meça: conte statements por requisição antes e depois.
     declara quantas queries faz e prova com teste/log
     (Hibernate Statistics). Estourou a meta, justifique no PR
     ou corrija antes do merge.
+13. **Migration replica a entidade inteira, inclusive a base.**
+    Tabela de entidade que estende `DomainEntity` nasce com
+    `id`, `created_at`, `updated_at` e `disabled_at` (tipos
+    como na V1: `timestamp(6)`), além dos campos próprios.
+    O Hibernate roda `ddl-auto=validate` no Postgres real
+    (stack E2E e produção): coluna faltando derruba a subida
+    da aplicação. **A suíte de integração não prova a
+    migration**: os testes usam H2 com `create-drop`, que gera
+    o schema a partir da entidade e esconde qualquer
+    divergência do DDL. Quem valida a migration é a stack E2E
+    (ou uma subida com `validate` contra Postgres). Migration
+    nova = conferir o DDL campo a campo contra o mapeamento
+    completo da entidade antes do commit.
 
 ## Checklist antes de commit (leitura nova/alterada)
 
@@ -68,6 +81,7 @@ meça: conte statements por requisição antes e depois.
 - [ ] `readOnly` na leitura; transação de escrita curta?
 - [ ] Índice cobre `WHERE` + `ORDER BY` (EXPLAIN conferido)?
 - [ ] Statements por requisição contados e dentro da meta?
+- [ ] Migration confere campo a campo com a entidade, inclusive as colunas da classe base?
 
 Referências públicas: vladmihalcea.com — Hibernate performance
 tuning tips, Open Session in View anti-pattern, DTO projection,
