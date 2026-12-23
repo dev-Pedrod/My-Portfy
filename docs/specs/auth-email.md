@@ -34,10 +34,13 @@
   e-mail nunca derruba o cadastro nem é prometida na UI.
 - Confirmação/reset por token com expiração; reenvio em
   `POST /auth/resend-confirmation` (204; 409 `EMAIL_ALREADY_CONFIRMED`
-  se já confirmado) e visível no `/profile`. Token de troca de senha
-  (`PASSWORD_UPDATE`) só é aceito para o próprio usuário autenticado:
-  token de outra conta recebe o mesmo erro genérico de token inválido
-  e não é consumido. A confirmação de conta consome o
+  se já confirmado) e visível no `/profile`. O fluxo de troca de
+  senha por token foi removido (#496): sem chamador no front e sem
+  tráfego, `POST /emails/send-password-change` e
+  `PUT /users/update-password` não existem mais; a troca de senha do
+  produto é a autenticada (`PUT /users/me/password`, item seguinte),
+  e o valor `PASSWORD_UPDATE` do enum de propósito fica como legado
+  para tokens antigos ainda gravados. A confirmação de conta consome o
   token e ativa o usuário na mesma transação: falha ao ativar faz
   rollback do consumo e o token continua utilizável. O fluxo de
   reativação de conta desativada por e-mail foi removido (#497):
@@ -51,10 +54,7 @@
   teto por e-mail+IP (3/h) e por IP (10/h), com resposta uniforme
   exista ou não a conta. Reenvio de confirmação: 3/h por usuário
   (429 acima). Envio de e-mail nunca é `GET` (mutação em GET é
-  acionável cross-site com `SameSite=Lax`): troca de senha é
-  `POST /emails/send-password-change`, exige e-mail confirmado e
-  tem teto de 3/h por usuário (429 + `Retry-After` acima), sem
-  consumir cota antes da checagem de confirmação.
+  acionável cross-site com `SameSite=Lax`).
 - Rate limit geral em memória (Bucket4j + Caffeine com teto de
   chaves, sem custo de Redis por requisição; vale por instância),
   aplicado antes do hash de senha, com 429 `TOO_MANY_REQUESTS` +
