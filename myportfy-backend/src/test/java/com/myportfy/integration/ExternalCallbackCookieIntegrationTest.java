@@ -9,9 +9,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -34,6 +37,23 @@ class ExternalCallbackCookieIntegrationTest {
 
     @MockitoBean
     private ImageStorageService imageStorageService;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    /**
+     * Sem transação de teste (o servidor atende noutra thread), a
+     * conta criada pelo fluxo fica no banco compartilhado: limpa
+     * para não vazar para os demais testes de integração.
+     */
+    @AfterEach
+    void cleanup() {
+        jdbc.update("delete from refresh_token where user_id in"
+                + " (select id from _user where email = 'real.server@example.com')");
+        jdbc.update("delete from external_identity where user_id in"
+                + " (select id from _user where email = 'real.server@example.com')");
+        jdbc.update("delete from _user where email = 'real.server@example.com'");
+    }
 
     private final HttpClient http = HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_1_1)
