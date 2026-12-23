@@ -73,7 +73,6 @@ class ArchitectureBoundaryTest {
             "portfolio.infrastructure.PortfolioQueryRepository -> social.infrastructure.BlockMuteSql",
             "search.infrastructure.SearchRepository -> social.infrastructure.BlockMuteSql",
             "social.infrastructure.BlockMuteRepository -> engagement.infrastructure.EngagementQueryRepository",
-            "social.infrastructure.FollowRepository -> engagement.infrastructure.EngagementQueryRepository",
             "social.infrastructure.UserProfileRepository -> content.infrastructure.FeedQueryRepository");
 
     @Test

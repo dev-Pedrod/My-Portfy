@@ -1,7 +1,5 @@
 package com.myportfy.social.infrastructure;
 
-import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
-import com.myportfy.social.api.response.FollowResponses.FollowUserResponse;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Tuple;
@@ -99,89 +97,5 @@ public class FollowRepository {
                 Boolean.TRUE.equals(row.get("followed_by_me")),
                 Boolean.TRUE.equals(row.get("muted_by_me")),
                 Boolean.TRUE.equals(row.get("blocked_by_me"))));
-    }
-
-    /** Resultado da lista: distingue usuário inexistente (404) de lista vazia. */
-    public record FollowList(boolean userExists, List<FollowUserResponse> items) {}
-
-    /**
-     * Seguidores de {@code username}, recentes primeiro, keyset
-     * (created_at, follower_id) pelo índice idx_user_follow_following.
-     * 1 query: o dono entra por LEFT JOIN, então usuário inexistente
-     * volta sem linhas (404) e lista vazia volta com uma linha nula.
-     * {@code viewerId} -1 = anônimo (followedByMe sempre falso).
-     */
-    public FollowList followers(String username, long viewerId, Instant cursorAt, long cursorId, int limit) {
-        return page(username, viewerId, cursorAt, cursorId, limit, "f.following_id = owner.id", "f.follower_id");
-    }
-
-    /**
-     * Quem {@code username} segue, recentes primeiro, keyset
-     * (created_at, following_id) pela PK (follower_id, following_id).
-     * Mesma query única de {@link #followers}.
-     */
-    public FollowList following(String username, long viewerId, Instant cursorAt, long cursorId, int limit) {
-        return page(username, viewerId, cursorAt, cursorId, limit, "f.follower_id = owner.id", "f.following_id");
-    }
-
-    private FollowList page(
-            String username,
-            long viewerId,
-            Instant cursorAt,
-            long cursorId,
-            int limit,
-            String ownerJoin,
-            String otherId) {
-        // Subquery pagina os IDs pelo indice antes dos joins (como
-        // o feed): join de usuario so para a pagina, nunca para a
-        // lista inteira. Keyset em tupla usa o indice composto.
-        String sql = "select u.id as user_id, u.username as user_username,"
-                + " u.full_name as user_full_name,"
-                + " u.profile_pictureurl as user_profile_pictureurl,"
-                + " u.gender as user_gender, page.created_at as created_at,"
-                + " case when mf.follower_id is null then false else true end as followed_by_me,"
-                + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + " as muted_by_me,"
-                + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer") + " as blocked_by_me"
-                + " from _user owner"
-                + " left join (select " + otherId + " as other_id,"
-                + " f.created_at from user_follow f"
-                + " join _user o2 on " + ownerJoin.replace("owner.id", "o2.id")
-                + " and lower(o2.username) = lower(:username)"
-                + " and o2.disabled_at is null"
-                + " where (f.created_at, " + otherId + ") < (:cursorAt, :cursorId)"
-                // Silenciado/bloqueado por quem olha some da lista;
-                // filtro antes do limit para a pagina nao encolher.
-                + " and " + BlockMuteSql.authorVisible(otherId, ":viewer")
-                + " order by f.created_at desc, " + otherId + " desc"
-                + " limit :limit) page on true"
-                + " left join _user u on u.id = page.other_id"
-                + " and u.disabled_at is null"
-                + " left join user_follow mf on mf.follower_id = :viewer"
-                + " and mf.following_id = u.id"
-                + " where lower(owner.username) = lower(:username)"
-                + " and owner.disabled_at is null"
-                + " order by page.created_at desc, page.other_id desc";
-        @SuppressWarnings("unchecked")
-        List<Tuple> rows = em.createNativeQuery(sql, Tuple.class)
-                .setParameter("username", username)
-                .setParameter("viewer", viewerId)
-                .setParameter("cursorAt", cursorAt)
-                .setParameter("cursorId", cursorId)
-                .setParameter("limit", limit)
-                .getResultList();
-        List<FollowUserResponse> items = rows.stream()
-                .filter(row -> row.get("user_id") != null)
-                .map(row -> new FollowUserResponse(
-                        ((Number) row.get("user_id")).longValue(),
-                        (String) row.get("user_username"),
-                        (String) row.get("user_full_name"),
-                        (String) row.get("user_profile_pictureurl"),
-                        (String) row.get("user_gender"),
-                        Boolean.TRUE.equals(row.get("followed_by_me")),
-                        EngagementQueryRepository.toInstant(row.get("created_at")),
-                        Boolean.TRUE.equals(row.get("muted_by_me")),
-                        Boolean.TRUE.equals(row.get("blocked_by_me"))))
-                .toList();
-        return new FollowList(!rows.isEmpty(), items);
     }
 }

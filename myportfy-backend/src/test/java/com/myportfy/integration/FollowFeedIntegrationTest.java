@@ -60,7 +60,7 @@ class FollowFeedIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void seguirPersisteIdempotenteERefleteEmContadoresEListas() throws Exception {
+    void seguirPersisteIdempotenteERefleteEmContadores() throws Exception {
         mockMvc.perform(put("/users/followbruno/follow").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.followedByMe").value(true))
@@ -69,17 +69,6 @@ class FollowFeedIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(put("/users/followbruno/follow").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.followerCount").value(1));
-
-        mockMvc.perform(get("/users/followbruno/followers").cookie(bruno.cookie()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].username").value("followana"))
-                .andExpect(jsonPath("$.items[0].followedByMe").value(false));
-        mockMvc.perform(get("/users/followana/following").cookie(ana.cookie()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].username").value("followbruno"))
-                .andExpect(jsonPath("$.items[0].followedByMe").value(true));
 
         // Portfólio público: contadores e estado de quem olha.
         mockMvc.perform(get("/templates/by-username/followbruno").cookie(ana.cookie()))
@@ -107,9 +96,6 @@ class FollowFeedIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(delete("/users/followbruno/follow").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.followerCount").value(0));
-        mockMvc.perform(get("/users/followbruno/followers"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items.length()").value(0));
     }
 
     @Test
@@ -143,7 +129,6 @@ class FollowFeedIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("CANNOT_FOLLOW_SELF"));
         mockMvc.perform(put("/users/naoexiste/follow").cookie(ana.cookie())).andExpect(status().isNotFound());
-        mockMvc.perform(get("/users/naoexiste/followers")).andExpect(status().isNotFound());
         // Sem login não segue.
         mockMvc.perform(put("/users/followbruno/follow")).andExpect(status().isUnauthorized());
     }
@@ -206,26 +191,5 @@ class FollowFeedIntegrationTest extends IntegrationTestSupport {
             org.springframework.test.context.transaction.TestTransaction.end();
             org.springframework.test.context.transaction.TestTransaction.start();
         }
-    }
-
-    @Test
-    void listasPaginamPorKeyset() throws Exception {
-        mockMvc.perform(put("/users/followbruno/follow").cookie(ana.cookie())).andExpect(status().isOk());
-        mockMvc.perform(put("/users/followbruno/follow").cookie(carla.cookie())).andExpect(status().isOk());
-
-        String first = mockMvc.perform(get("/users/followbruno/followers").param("size", "1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.nextCursor").isNotEmpty())
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
-        String cursor = first.replaceAll(".*\"nextCursor\":\"([^\"]+)\".*", "$1");
-        String firstUsername = first.replaceAll(".*\"username\":\"([^\"]+)\".*", "$1");
-        mockMvc.perform(get("/users/followbruno/followers").param("size", "1").param("cursor", cursor))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].username").value(org.hamcrest.Matchers.not(firstUsername)))
-                .andExpect(jsonPath("$.nextCursor").value(org.hamcrest.Matchers.nullValue()));
     }
 }

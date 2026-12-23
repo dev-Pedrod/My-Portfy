@@ -22,9 +22,11 @@
   para o feed na V16.
 - Seguidores e feed Seguindo (#260): `PUT/DELETE
   /users/{username}/follow` idempotentes (login + e-mail confirmado,
-  rate limit por conta, auto-seguir é 422, inexistente é 404);
-  `GET /users/{username}/followers|following` públicos, projeção
-  DTO keyset em 1 query. `GET /posts?scope=general|following`
+  rate limit por conta, auto-seguir é 422, inexistente é 404).
+  As listas `GET /users/{username}/followers|following` foram
+  removidas na #498 (sem chamador no front e sem consumidor
+  conhecido; as contagens seguem na projeção do perfil).
+  `GET /posts?scope=general|following`
   (padrão general): Seguindo exige login (401 anônimo), traz posts
   de quem sigo e os meus (fanout-on-read com EXISTS, 1 query,
   `Cache-Control: private`, sem cache compartilhado), ordenação
