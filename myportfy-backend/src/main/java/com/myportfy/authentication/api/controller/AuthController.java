@@ -1,12 +1,10 @@
 package com.myportfy.authentication.api.controller;
 
-import com.myportfy.account.application.UserService;
-import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.AuthSessionService;
-import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.authentication.application.RefreshRequestGuard;
 import com.myportfy.authentication.application.RefreshTokenService;
-import com.myportfy.email.application.EmailService;
+import com.myportfy.authentication.application.RequestPasswordReset;
+import com.myportfy.authentication.application.ResendConfirmation;
 import com.myportfy.platform.application.ratelimit.ClientIpResolver;
 import com.myportfy.platform.application.ratelimit.RateLimiter;
 import com.myportfy.shared.api.response.ErrorResponse;
@@ -17,7 +15,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Arrays;
-import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,32 +27,28 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthSessionService authSession;
-    private final UserService userService;
-    private final EmailService emailService;
     private final RefreshTokenService refreshTokens;
     private final RateLimiter rateLimiter;
     private final ClientIpResolver clientIp;
     private final RefreshRequestGuard requestGuard;
-
-    private final CurrentUserProvider currentUser;
+    private final RequestPasswordReset passwordReset;
+    private final ResendConfirmation resendConfirmation;
 
     public AuthController(
             AuthSessionService authSession,
-            UserService userService,
-            EmailService emailService,
-            CurrentUserProvider currentUser,
             RefreshTokenService refreshTokens,
             RateLimiter rateLimiter,
             ClientIpResolver clientIp,
-            RefreshRequestGuard requestGuard) {
-        this.currentUser = currentUser;
+            RefreshRequestGuard requestGuard,
+            RequestPasswordReset passwordReset,
+            ResendConfirmation resendConfirmation) {
         this.authSession = authSession;
-        this.userService = userService;
-        this.emailService = emailService;
         this.refreshTokens = refreshTokens;
         this.rateLimiter = rateLimiter;
         this.clientIp = clientIp;
         this.requestGuard = requestGuard;
+        this.passwordReset = passwordReset;
+        this.resendConfirmation = resendConfirmation;
     }
 
     /**
@@ -125,10 +118,10 @@ public class AuthController {
      * e-mail já estiver confirmado. Exige autenticação (403 sem sessão).
      */
     @PostMapping("/resend-confirmation")
-    public ResponseEntity<?> resendConfirmation(HttpServletRequest request) {
-        User user = userService.findById(currentUser.id());
-        if (Boolean.TRUE.equals(user.getIsEmailEnabled())) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
+    public ResponseEntity<?> resendAccountConfirmation(HttpServletRequest request) {
+        ResendConfirmation.Result result = resendConfirmation.resend();
+        return switch (result.outcome()) {
+            case ALREADY_CONFIRMED -> ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(ErrorResponse.builder()
                             .timeStamp(LocalDateTime.now())
                             .status(HttpStatus.CONFLICT)
@@ -137,18 +130,11 @@ public class AuthController {
                             .message("Seu e-mail já foi confirmado.")
                             .path(request.getRequestURI())
                             .build());
-        }
-        // Teto por usuario: reenvio em loop nao pode esgotar a cota
-        // de e-mail do provedor.
-        RateLimiter.Decision decision =
-                rateLimiter.tryAcquire("resend-confirmation:" + user.getId(), 3, Duration.ofHours(1));
-        if (!decision.allowed()) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                    .header("Retry-After", String.valueOf(decision.retryAfterSeconds()))
+            case THROTTLED -> ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .header("Retry-After", String.valueOf(result.retryAfterSeconds()))
                     .build();
-        }
-        emailService.sendAccountConfirmation(user);
-        return ResponseEntity.noContent().build();
+            case SENT -> ResponseEntity.noContent().build();
+        };
     }
 
     /**
@@ -159,21 +145,7 @@ public class AuthController {
      */
     @PostMapping("/forgot-password")
     public ResponseEntity<Void> forgotPassword(@RequestParam String email, HttpServletRequest request) {
-        String normalized = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
-        String ip = clientIp.resolve(request);
-        boolean allowed = rateLimiter
-                        .tryAcquire("forgot:ip:" + ip, 10, Duration.ofHours(1))
-                        .allowed()
-                && rateLimiter
-                        .tryAcquire("forgot:" + normalized + ":" + ip, 3, Duration.ofHours(1))
-                        .allowed();
-        if (allowed && !normalized.isBlank()) {
-            try {
-                emailService.sendResetPassword(userService.findByEmailIgnoreCase(normalized));
-            } catch (RuntimeException e) {
-                // Conta inexistente: mesma resposta, nenhum e-mail.
-            }
-        }
+        passwordReset.requestReset(email, request);
         return ResponseEntity.ok().build();
     }
 }
