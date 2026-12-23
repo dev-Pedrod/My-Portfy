@@ -21,7 +21,7 @@ import org.springframework.web.util.UriComponentsBuilder;
  * {@code OAUTH_GOOGLE_CLIENT_SECRET} no ambiente — sem os dois, o
  * Google não aparece em tela nenhuma. A troca usa o endpoint de
  * token do Google e o perfil sai do ID token verificado
- * ({@link GoogleIdTokenVerifier}); o token de acesso nem é lido.
+ * ({@link OidcIdTokenVerifier}); o token de acesso nem é lido.
  */
 @Component
 @ConditionalOnProperty(
@@ -31,13 +31,13 @@ public class GoogleExternalProviderAdapter implements ExternalIdentityProvider {
 
     private final GoogleOAuthProperties properties;
     private final RestClient http;
-    private final GoogleIdTokenVerifier idTokens;
+    private final OidcIdTokenVerifier idTokens;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public GoogleExternalProviderAdapter(
             GoogleOAuthProperties properties,
             @Qualifier("oauthRestClient") RestClient http,
-            GoogleIdTokenVerifier idTokens) {
+            OidcIdTokenVerifier idTokens) {
         this.properties = properties;
         this.http = http;
         this.idTokens = idTokens;
@@ -92,8 +92,16 @@ public class GoogleExternalProviderAdapter implements ExternalIdentityProvider {
         } catch (RuntimeException | com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalStateException("google_exchange_invalid_response", e);
         }
-        GoogleIdTokenVerifier.VerifiedProfile profile = idTokens.verify(idToken, nonce);
+        io.jsonwebtoken.Claims claims = idTokens.verify(
+                new OidcIdTokenVerifier.Config(
+                        properties.issuer(), properties.clientId(), properties.jwkSetUri(), "google"),
+                idToken,
+                nonce);
         return new ExternalProfile(
-                profile.subject(), profile.name(), profile.email(), profile.emailVerified(), profile.picture());
+                claims.getSubject(),
+                claims.get("name", String.class),
+                claims.get("email", String.class),
+                Boolean.TRUE.equals(claims.get("email_verified")),
+                claims.get("picture", String.class));
     }
 }

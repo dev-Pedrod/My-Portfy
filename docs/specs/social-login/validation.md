@@ -64,3 +64,25 @@
 - Verificação com conta GitHub real em dev: pendente das envs no
   Render (OAuth App de dev, callback
   `https://dev-myportfy.netlify.app/api/auth/oauth/github/callback`).
+
+## #461 — LinkedIn
+
+- Adaptador OIDC sobre a mesma porta, registrado só com
+  `OAUTH_LINKEDIN_CLIENT_ID`/`OAUTH_LINKEDIN_CLIENT_SECRET` no
+  ambiente. Escopos `openid profile email` (legados
+  `r_liteprofile`/`r_emailaddress` fora).
+- O produto OIDC do LinkedIn não suporta PKCE: a autorização vai
+  sem `code_challenge` e a troca se autentica com o client secret
+  no servidor; state e nonce seguem valendo. O ID token é
+  validado pelo verificador OIDC compartilhado
+  (`OidcIdTokenVerifier`, extraído do verificador do Google, que
+  passou a usá-lo com o prefixo de erros `google`) e o perfil vem
+  do userinfo, com o `sub` conferido contra o do token.
+- Testes: unidade com dublês HTTP e ID token assinado por chave
+  de teste (perfil do userinfo, e-mail não verificado, nonce
+  divergente recusado) e integração do registro por env +
+  redirect de autorização.
+- Verificação com conta LinkedIn real em dev: pendente das envs
+  no Render (app de dev com Sign In with LinkedIn using OpenID
+  Connect, redirect
+  `https://dev-myportfy.netlify.app/api/auth/oauth/linkedin/callback`).
