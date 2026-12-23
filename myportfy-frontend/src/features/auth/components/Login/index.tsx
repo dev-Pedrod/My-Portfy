@@ -2,9 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 
 import { useAuth } from '../../hooks/useAuth';
-import { externalAuthorizeUrl } from '../../api/external';
-import { PROVIDER_LABELS, ProviderIcon } from '../ProviderIcon';
-import { useExternalProviders } from '../../hooks/useExternalAuth';
+import { SocialLoginButtons } from '../SocialLoginButtons';
 import {
   getApiErrorMessage,
   getApiStatus,
@@ -33,10 +31,8 @@ export const Login = () => {
   const { login } = useAuth();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const providersQuery = useExternalProviders();
   const externalMessage =
     EXTERNAL_MESSAGES[searchParams.get('external') ?? ''] ?? null;
-  const providers = providersQuery.data ?? [];
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -150,22 +146,7 @@ export const Login = () => {
         <Styled.SwitchText>
           Novo por aqui? <Styled.Link to="/signup">Criar conta</Styled.Link>
         </Styled.SwitchText>
-        {providers.length > 0 && (
-          <>
-            <Styled.Divider>ou continue com</Styled.Divider>
-            <Styled.ProviderList>
-              {providers.map(({ provider }) => (
-                <Styled.ProviderButton
-                  key={provider}
-                  href={externalAuthorizeUrl(provider)}
-                >
-                  <ProviderIcon provider={provider} />
-                  Continuar com {PROVIDER_LABELS[provider]}
-                </Styled.ProviderButton>
-              ))}
-            </Styled.ProviderList>
-          </>
-        )}
+        <SocialLoginButtons />
       </Styled.Form>
     </Styled.LoginContainer>
   );

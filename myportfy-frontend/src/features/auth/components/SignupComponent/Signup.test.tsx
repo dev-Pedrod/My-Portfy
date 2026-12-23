@@ -7,6 +7,7 @@ vi.setConfig({ testTimeout: 20000 });
 import { type AuthState } from '../../store';
 import { ToastProvider } from '../../../../shared/ui/toast';
 import { createUser } from '../../api/auth';
+import { getExternalProviders } from '../../api/external';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import { todayISODate } from '../../../../shared/lib/validation';
 import { Signup } from '.';
@@ -15,7 +16,14 @@ vi.mock('../../api/auth', () => ({
   createUser: vi.fn(),
 }));
 
+vi.mock('../../api/external', () => ({
+  getExternalProviders: vi.fn(async () => []),
+  externalAuthorizeUrl: (provider: string) =>
+    `http://localhost:8080/auth/oauth/${provider.toLowerCase()}/authorize`,
+}));
+
 const createUserMock = vi.mocked(createUser);
+const providersMock = vi.mocked(getExternalProviders);
 
 function renderSignup() {
   const login = vi.fn(async () => undefined);
@@ -204,5 +212,28 @@ describe('Signup', () => {
       ),
     ).toBeInTheDocument();
     expect(login).toHaveBeenCalledWith('joao.pedro', 'Senha123', '/profile');
+  });
+
+  it('mostra os botões sociais também no cadastro (#580)', async () => {
+    providersMock.mockResolvedValue([{ provider: 'GITHUB' }]);
+    renderSignup();
+
+    const providerButton = await screen.findByRole('link', {
+      name: /continuar com github/i,
+    });
+    expect(providerButton).toHaveAttribute(
+      'href',
+      'http://localhost:8080/auth/oauth/github/authorize',
+    );
+  });
+
+  it('sem provedor habilitado, o cadastro não mostra botões sociais', async () => {
+    providersMock.mockResolvedValue([]);
+    renderSignup();
+
+    expect(
+      await screen.findByRole('button', { name: 'Cadastrar' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/ou continue com/i)).not.toBeInTheDocument();
   });
 });
