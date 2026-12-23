@@ -172,7 +172,43 @@ class ExternalLoginIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void emailVerificadoComContaConfirmadaVinculaEEntra() throws Exception {
+        registerUser("dona", "dona@example.com");
+        confirmAccount("dona");
+
+        FlowResult result =
+                driveFlow(Map.of("email", "dona@example.com", "sub", "fake-sub-dona", "verified", "true"), null);
+
+        assertThat(result.location()).contains("/feed");
+        assertThat(result.authCookie()).isNotNull();
+        // O vínculo nasce no primeiro login e vale para os próximos.
+        assertThat(identities.findByProviderAndProviderUserId(ExternalProvider.FAKE, "fake-sub-dona"))
+                .isPresent();
+
+        FlowResult second =
+                driveFlow(Map.of("email", "dona@example.com", "sub", "fake-sub-dona", "verified", "true"), null);
+        assertThat(second.location()).contains("/feed");
+        assertThat(second.authCookie()).isNotNull();
+    }
+
+    @Test
+    void emailNaoVerificadoComContaConfirmadaSegueConflito() throws Exception {
+        registerUser("dona2", "dona2@example.com");
+        confirmAccount("dona2");
+
+        FlowResult result = driveFlow(Map.of("email", "dona2@example.com", "sub", "fake-sub-outro2"), null);
+
+        assertThat(result.location()).contains("/signin?external=conflict");
+        assertThat(result.authCookie()).isNull();
+        assertThat(identities.findByProviderAndProviderUserId(ExternalProvider.FAKE, "fake-sub-outro2"))
+                .isEmpty();
+    }
+
+    @Test
     void conflitoDeEmailNaoCriaSessaoNemMesclaContas() throws Exception {
+        // Conta NÃO confirmada: mesmo com o e-mail verificado pelo
+        // provedor, segue conflito — ninguém confirmou a posse do
+        // e-mail ao criar a conta (proteção contra pré-cadastro).
         registerUser("dona", "dona@example.com");
 
         FlowResult result =
