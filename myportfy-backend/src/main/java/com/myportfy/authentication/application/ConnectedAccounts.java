@@ -39,7 +39,12 @@ public class ConnectedAccounts {
     @Transactional
     public void unlink(ExternalProvider provider) {
         Long userId = currentUser.id();
-        User user = users.findById(userId);
+        // Lock pessimista na linha do usuário: dois unlinks
+        // concorrentes da mesma conta serializam aqui, e a contagem
+        // de vínculos da segunda chamada já enxerga a remoção da
+        // primeira — sem o lock, ambas liam count == 2 e a conta sem
+        // senha ficava sem nenhum meio de entrada (#509).
+        User user = users.findByIdForUpdate(userId);
         boolean hasPassword = user.getPassword() != null && !user.getPassword().isBlank();
         if (!hasPassword && identities.countByUserId(userId) <= 1) {
             throw new InteractionException(
