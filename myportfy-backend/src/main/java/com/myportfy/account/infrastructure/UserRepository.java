@@ -25,18 +25,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * Busca pública por prefixo do nome: projeção DTO (sem entidade,
      * e-mail ou roles), paginada pelo chamador com teto de 20.
      */
-    @Query(
-            value = "select new com.myportfy.account.api.response.UserResponse(u.id, u.createdAt, "
-                    + "u.updatedAt, u.disabledAt, u.username, u.fullName, "
-                    + "u.profilePictureURL, u.gender) from _user u "
-                    + "where u.disabledAt is null "
-                    + "and lower(u.fullName) like lower(concat(:name, '%')) "
-                    + "order by u.username",
-            countQuery = "select count(u) from _user u where u.disabledAt is null "
-                    + "and lower(u.fullName) like lower(concat(:name, '%'))")
-    Page<UserResponse> findPublicByFullNamePrefix(@Param("name") String name, Pageable pageable);
-
-    /** Idem findPublicByFullNamePrefix, por prefixo do username. */
+    /** Busca pública por prefixo do username. */
     @Query(
             value = "select new com.myportfy.account.api.response.UserResponse(u.id, u.createdAt, "
                     + "u.updatedAt, u.disabledAt, u.username, u.fullName, "
