@@ -170,3 +170,66 @@ describe('RichTextEditor autocomplete', () => {
     expect(chips).toEqual(['#Tecnologia', '@dev-pedrod']);
   });
 });
+
+describe('RichTextEditor colar texto plano com URL', () => {
+  /** Captura o HTML que o onPaste manda inserir (jsdom não tem execCommand). */
+  function pastePlainText(editor: HTMLElement, text: string): string {
+    let inserted = '';
+    document.execCommand = ((
+      _command: string,
+      _showUI: boolean,
+      value?: string,
+    ) => {
+      inserted = value ?? '';
+      return true;
+    }) as typeof document.execCommand;
+    fireEvent.paste(editor, {
+      clipboardData: {
+        getData: (type: string) => (type === 'text/plain' ? text : ''),
+      },
+    });
+    return inserted;
+  }
+
+  function pastedAnchor(html: string): HTMLAnchorElement | null {
+    return new DOMParser()
+      .parseFromString(html, 'text/html')
+      .querySelector('a');
+  }
+
+  it('URL comum colada vira link com href limpo', () => {
+    render(
+      <RichTextEditor value="" onChange={() => {}} ariaLabel="Conteúdo" />,
+    );
+    const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+    const anchor = pastedAnchor(
+      pastePlainText(editor, 'veja https://example.com/pagina'),
+    );
+    expect(anchor?.getAttribute('href')).toBe('https://example.com/pagina');
+    // A whitelist do sanitizador deixa a âncora só com href/target/rel.
+    expect(anchor?.getAttributeNames().sort()).toEqual([
+      'href',
+      'rel',
+      'target',
+    ]);
+  });
+
+  it('URL com aspas não injeta atributo na âncora inserida', () => {
+    render(
+      <RichTextEditor value="" onChange={() => {}} ariaLabel="Conteúdo" />,
+    );
+    const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+    const anchor = pastedAnchor(
+      pastePlainText(
+        editor,
+        'veja https://example.com/x"onclick="alert(1) e https://a.com/y\'style=\'color:red',
+      ),
+    );
+    expect(anchor).not.toBeNull();
+    for (const name of anchor?.getAttributeNames() ?? []) {
+      expect(['href', 'rel', 'target']).toContain(name);
+    }
+    expect(anchor?.getAttribute('onclick')).toBeNull();
+    expect(anchor?.getAttribute('style')).toBeNull();
+  });
+});
