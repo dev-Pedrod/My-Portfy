@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 
 import { useAuth } from '../../hooks/useAuth';
+import { externalAuthorizeUrl } from '../../api/external';
+import { PROVIDER_LABELS, ProviderIcon } from '../ProviderIcon';
+import { useExternalProviders } from '../../hooks/useExternalAuth';
 import {
   getApiErrorMessage,
   getApiStatus,
@@ -16,9 +19,24 @@ type LoginLocationState = {
   message?: string;
 };
 
+/** Mensagens do retorno do login social (redirect do back). */
+const EXTERNAL_MESSAGES: Record<string, string> = {
+  conflict:
+    'Já existe uma conta com o e-mail desse provedor. Entre com sua senha e conecte o provedor em Configurações, em Contas conectadas.',
+  error: 'Não foi possível entrar com o provedor. Tente de novo.',
+  unavailable: 'Este provedor não está disponível no momento.',
+  rate_limited: 'Muitas tentativas em pouco tempo. Aguarde e tente de novo.',
+  login_required: 'Entre na sua conta para vincular um provedor.',
+};
+
 export const Login = () => {
   const { login } = useAuth();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const providersQuery = useExternalProviders();
+  const externalMessage =
+    EXTERNAL_MESSAGES[searchParams.get('external') ?? ''] ?? null;
+  const providers = providersQuery.data ?? [];
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +81,9 @@ export const Login = () => {
           <Styled.Notice role="status">
             {(location.state as LoginLocationState).message}
           </Styled.Notice>
+        )}
+        {externalMessage && (
+          <Styled.Notice role="status">{externalMessage}</Styled.Notice>
         )}
 
         <Styled.FormLabel htmlFor="username">
@@ -129,6 +150,22 @@ export const Login = () => {
         <Styled.SwitchText>
           Novo por aqui? <Styled.Link to="/signup">Criar conta</Styled.Link>
         </Styled.SwitchText>
+        {providers.length > 0 && (
+          <>
+            <Styled.Divider>ou continue com</Styled.Divider>
+            <Styled.ProviderList>
+              {providers.map(({ provider }) => (
+                <Styled.ProviderButton
+                  key={provider}
+                  href={externalAuthorizeUrl(provider)}
+                >
+                  <ProviderIcon provider={provider} />
+                  Continuar com {PROVIDER_LABELS[provider]}
+                </Styled.ProviderButton>
+              ))}
+            </Styled.ProviderList>
+          </>
+        )}
       </Styled.Form>
     </Styled.LoginContainer>
   );

@@ -1,0 +1,102 @@
+import { expect, test } from '@playwright/test';
+
+import { applySession, createConfirmedUser, newUser } from './helpers';
+
+/**
+ * Login social (#458) com o provedor falso do perfil e2e: a página
+ * do provedor é servida pelo próprio back e o fluxo inteiro
+ * (início → provedor → callback) atravessa o proxy /api, como em
+ * produção. Cada cenário usa e-mail/identificador únicos.
+ */
+
+function fakeIdentity(label: string) {
+  const user = newUser(label);
+  return { email: user.email, sub: `fake-${user.username}` };
+}
+
+async function completeFakeProvider(
+  page: import('@playwright/test').Page,
+  identity: { email: string; sub: string },
+  verified: boolean,
+) {
+  await expect(
+    page.getByRole('heading', { name: 'Provedor falso de testes' }),
+  ).toBeVisible();
+  await page.getByLabel('E-mail', { exact: true }).fill(identity.email);
+  await page.getByLabel(/identificador/i).fill(identity.sub);
+  if (verified) {
+    await page.getByLabel(/verificado/i).check();
+  }
+  await page.getByRole('button', { name: 'Continuar' }).click();
+}
+
+test.describe('login social com provedor falso (#458)', () => {
+  test('cadastro com e-mail verificado entra direto e o login repete na mesma conta @smoke', async ({
+    page,
+  }) => {
+    const identity = fakeIdentity('social');
+
+    await page.goto('/signin');
+    await page
+      .getByRole('link', { name: /continuar com provedor de testes/i })
+      .click();
+    await completeFakeProvider(page, identity, true);
+    await expect(page).toHaveURL(/\/feed/);
+
+    // A conta criada usa o nome de usuário sugerido (parte local do
+    // e-mail): /settings redireciona para o perfil dele.
+    const username = identity.email.split('@')[0];
+    await page.goto('/settings');
+    await expect(page).toHaveURL(new RegExp(`/u/${username}`));
+
+    // Segunda vez com a mesma identidade: login na mesma conta,
+    // sem duplicar (o nome de usuário sugerido é o mesmo).
+    await page.context().clearCookies();
+    await page.goto('/signin');
+    await page
+      .getByRole('link', { name: /continuar com provedor de testes/i })
+      .click();
+    await completeFakeProvider(page, identity, true);
+    await expect(page).toHaveURL(/\/feed/);
+    await page.goto('/settings');
+    await expect(page).toHaveURL(new RegExp(`/u/${username}`));
+  });
+
+  test('conflito de e-mail não entra nem mistura contas', async ({ page }) => {
+    const existing = await createConfirmedUser('conflito');
+    await page.goto('/signin');
+    await page
+      .getByRole('link', { name: /continuar com provedor de testes/i })
+      .click();
+    await completeFakeProvider(
+      page,
+      { email: existing.email, sub: `fake-outro-${existing.username}` },
+      true,
+    );
+
+    await expect(page).toHaveURL(/\/signin\?external=conflict/);
+    await expect(
+      page.getByText(/já existe uma conta com o e-mail desse provedor/i),
+    ).toBeVisible();
+  });
+
+  test('vincula e desvincula em Configurações > Contas conectadas', async ({
+    page,
+  }) => {
+    const user = await createConfirmedUser('vinculo');
+    await applySession(page, user);
+    await page.goto(`/u/${user.username}?aba=configuracoes`);
+
+    await page.getByRole('link', { name: 'Conectar' }).click();
+    await completeFakeProvider(
+      page,
+      { email: `social-${user.email}`, sub: `fake-link-${user.username}` },
+      true,
+    );
+
+    await expect(page).toHaveURL(/aba=configuracoes/);
+    await expect(page.getByText(/conectado em/i)).toBeVisible();
+    await page.getByRole('button', { name: 'Desconectar' }).click();
+    await expect(page.getByText('Não conectado')).toBeVisible();
+  });
+});

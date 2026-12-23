@@ -6,9 +6,18 @@ import { describe, expect, it, vi } from 'vitest';
 vi.setConfig({ testTimeout: 20000 });
 import { type AuthState } from '../../store';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
+import { getExternalProviders } from '../../api/external';
 import { Login } from '.';
 
-function renderLogin(login: AuthState['login']) {
+vi.mock('../../api/external', () => ({
+  getExternalProviders: vi.fn(async () => []),
+  externalAuthorizeUrl: (provider: string) =>
+    `http://localhost:8080/auth/oauth/${provider.toLowerCase()}/authorize`,
+}));
+
+const providersMock = vi.mocked(getExternalProviders);
+
+function renderLogin(login: AuthState['login'], path = '/signin') {
   const value: AuthState = {
     user: null,
     authenticated: false,
@@ -23,7 +32,7 @@ function renderLogin(login: AuthState['login']) {
       {seedAuth(value)}
       <Login />
     </>,
-    '/signin',
+    path,
   );
 }
 
@@ -153,5 +162,34 @@ describe('Login', () => {
     expect(
       screen.getByText('Faça login para acessar a comunidade.'),
     ).toBeInTheDocument();
+  });
+
+  it('mostra botão do provedor habilitado e o aviso de conflito do login social', async () => {
+    providersMock.mockResolvedValue([{ provider: 'GOOGLE' }]);
+    renderLogin(
+      vi.fn(async () => undefined),
+      '/signin?external=conflict',
+    );
+
+    const providerButton = await screen.findByRole('link', {
+      name: /continuar com google/i,
+    });
+    expect(providerButton).toHaveAttribute(
+      'href',
+      'http://localhost:8080/auth/oauth/google/authorize',
+    );
+    expect(
+      screen.getByText(/já existe uma conta com o e-mail desse provedor/i),
+    ).toBeInTheDocument();
+  });
+
+  it('sem provedor habilitado, não mostra botões sociais', async () => {
+    providersMock.mockResolvedValue([]);
+    renderLogin(vi.fn(async () => undefined));
+
+    expect(
+      await screen.findByRole('button', { name: 'Entrar' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/ou continue com/i)).not.toBeInTheDocument();
   });
 });

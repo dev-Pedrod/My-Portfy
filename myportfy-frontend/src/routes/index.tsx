@@ -74,6 +74,7 @@ const GenericTemplate = lazy(() =>
 
 const OwnProfileRedirect = ({ tab }: { tab?: string }) => {
   const { user, loading } = useAuth();
+  const location = useLocation();
   if (loading) return <Loading />;
   if (!user)
     return (
@@ -83,7 +84,12 @@ const OwnProfileRedirect = ({ tab }: { tab?: string }) => {
         state={{ message: 'Faça login para continuar.' }}
       />
     );
-  const suffix = tab ? `?aba=${tab}` : '';
+  // Preserva o retorno do login social (?external=...) até a aba final.
+  const query = new URLSearchParams();
+  if (tab) query.set('aba', tab);
+  const external = new URLSearchParams(location.search).get('external');
+  if (external) query.set('external', external);
+  const suffix = query.toString() ? `?${query}` : '';
   return (
     <Navigate to={`/u/${encodeURIComponent(user.username)}${suffix}`} replace />
   );

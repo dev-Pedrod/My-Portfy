@@ -22,6 +22,7 @@ import {
 } from '../../../../shared/lib/validation';
 import { BlockMuteSettings } from '../../../social';
 import { AccountShell } from '../../components/account/AccountShell';
+import { ConnectedAccountsSection } from '../../components/ConnectedAccounts/Section';
 import * as Styled from '../../components/account/styles';
 
 type PasswordForm = {
@@ -249,6 +250,8 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
           Mostrar minhas interações no perfil
         </label>
       </Styled.Card>
+
+      <ConnectedAccountsSection />
 
       <Styled.Card>
         <Styled.CardTitle>Silenciados e bloqueados</Styled.CardTitle>

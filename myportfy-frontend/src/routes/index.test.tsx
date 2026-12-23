@@ -62,6 +62,8 @@ describe('rotas da conta e guarda da comunidade', () => {
   });
 
   it('/feed deslogado abre o feed público sem ir ao login', async () => {
+    // Deslogado = sem sessão no cookie: o /users/me da abertura falha.
+    getCurrentUserMock.mockRejectedValue(new Error('401'));
     renderAt('/feed');
     expect(await screen.findByText('Comunidade MyPortfy')).toBeInTheDocument();
     expect(
@@ -91,6 +93,7 @@ describe('rotas da conta e guarda da comunidade', () => {
   });
 
   it('/profile deslogado vai ao login com aviso', async () => {
+    getCurrentUserMock.mockRejectedValue(new Error('401'));
     renderAt('/profile');
     expect(
       await screen.findByText('Faça login para continuar.'),
