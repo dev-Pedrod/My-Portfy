@@ -9,7 +9,7 @@ import {
 } from './theme';
 
 const base: Portfolio = {
-  id: 1,
+  publicId: 'portfolio-1',
   username: 'maria',
   displayName: 'Maria',
   headline: null,

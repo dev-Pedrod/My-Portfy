@@ -18,14 +18,12 @@ vi.mock('../../api/notifications', () => ({
 
 function notification(id: number, name: string) {
   return {
-    id,
+    publicId: `notification-${id}`,
     type: 'POST_COMMENT',
     actor: { id: id + 100, username: `user${id}`, fullName: name },
     actorCount: 1,
-    postId: 12,
     postPublicId: 'post-public-12',
     postTitle: 'Teste',
-    commentId: 34,
     commentPublicId: 'comment-public-34',
     read: false,
     createdAt: new Date().toISOString(),

@@ -43,7 +43,7 @@ describe('SearchPage', () => {
         ...emptyPage,
         content: [
           {
-            id: 3,
+            publicId: 'portfolio-3',
             username: 'maria',
             displayName: 'Maria',
             headline: 'Especialista React',

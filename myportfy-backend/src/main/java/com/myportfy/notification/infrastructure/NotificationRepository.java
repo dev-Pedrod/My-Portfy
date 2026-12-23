@@ -21,6 +21,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     Optional<Notification> findByIdAndRecipientId(Long id, Long recipientId);
 
+    Optional<Notification> findByPublicIdAndRecipientId(java.util.UUID publicId, Long recipientId);
+
     boolean existsByRecipientIdAndActorIdAndGroupKeyAndReadAtIsNull(Long recipientId, Long actorId, String groupKey);
 
     boolean existsByRecipientIdAndGroupKey(Long recipientId, String groupKey);

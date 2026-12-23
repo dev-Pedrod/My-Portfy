@@ -57,8 +57,8 @@ class DataRetentionIntegrationTest extends IntegrationTestSupport {
         nativeUpdate(
                 "insert into notifications"
                         + " (recipient_id, actor_id, type, post_id, actor_count,"
-                        + " created_at) values (?1, ?2, 'POST_REACTION',"
-                        + " (select max(id) from _post), 1, ?3)",
+                        + " created_at, public_id) values (?1, ?2, 'POST_REACTION',"
+                        + " (select max(id) from _post), 1, ?3, random_uuid())",
                 stayId,
                 goneId,
                 java.sql.Timestamp.from(now.minus(181, ChronoUnit.DAYS)));
@@ -141,7 +141,10 @@ class DataRetentionIntegrationTest extends IntegrationTestSupport {
                 "update _user set disabled_at = ?1 where id = ?2",
                 java.sql.Timestamp.from(now.minus(31, ChronoUnit.DAYS)),
                 goneId);
-        nativeUpdate("insert into _portfolio_preset" + " (owner_id, name, payload) values (?1, 'p', '{}')", goneId);
+        nativeUpdate(
+                "insert into _portfolio_preset"
+                        + " (owner_id, name, payload, public_id) values (?1, 'p', '{}', random_uuid())",
+                goneId);
         nativeUpdate(
                 "insert into _post (title, content, user_id,"
                         + " imageurl, comment_count, reaction_count, public_id)"

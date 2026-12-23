@@ -19,7 +19,6 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PortfolioSectionResponse {
-    private Long id;
 
     @NotNull(message = "O tipo da seção é obrigatório.")
     private SectionType type;

@@ -93,7 +93,7 @@ export type PortfolioSection = {
 
 /** Conteúdo completo do portfólio de um usuário (GET/PUT /templates/me). */
 export type Portfolio = {
-  id: number | null;
+  publicId: string | null;
   username: string | null;
   displayName: string | null;
   headline: string | null;

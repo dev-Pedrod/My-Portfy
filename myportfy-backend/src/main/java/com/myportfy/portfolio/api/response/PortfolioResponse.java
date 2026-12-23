@@ -23,7 +23,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PortfolioResponse {
-    private Long id;
+    private java.util.UUID publicId;
     private String username;
 
     @NotBlank(message = "O nome exibido é obrigatório.")

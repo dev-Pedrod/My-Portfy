@@ -69,7 +69,7 @@ function mapItems(
 export function useMarkNotificationRead() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => markNotificationRead(id),
+    mutationFn: (id: string) => markNotificationRead(id),
     onMutate: async (id) => {
       const previousList = queryClient.getQueryData<ListData>(
         queryKeys.notifications,
@@ -78,11 +78,11 @@ export function useMarkNotificationRead() {
         queryKeys.unreadCount,
       );
       const wasUnread = previousList?.pages.some((page) =>
-        page.items.some((item) => item.id === id && !item.read),
+        page.items.some((item) => item.publicId === id && !item.read),
       );
       queryClient.setQueryData<ListData>(queryKeys.notifications, (data) =>
         mapItems(data, (item) =>
-          item.id === id ? { ...item, read: true } : item,
+          item.publicId === id ? { ...item, read: true } : item,
         ),
       );
       if (wasUnread) {

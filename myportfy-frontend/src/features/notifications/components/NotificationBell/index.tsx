@@ -57,11 +57,13 @@ export const NotificationBell = () => {
   const queryClient = useQueryClient();
   const { data: unread = 0 } = useUnreadCount();
   const list = useNotificationList(open);
-  // Páginas anexadas pelo scroll, sem duplicar id (retry/resposta repetida).
+  // Páginas anexadas pelo scroll, sem duplicar publicId (retry/resposta repetida).
   const items = useMemo(() => {
-    const seen = new Set<number>();
+    const seen = new Set<string>();
     return (list.data?.pages ?? []).flatMap((page) =>
-      page.items.filter((item) => !seen.has(item.id) && seen.add(item.id)),
+      page.items.filter(
+        (item) => !seen.has(item.publicId) && seen.add(item.publicId),
+      ),
     );
   }, [list.data]);
   const loading = open && list.isPending;
@@ -123,10 +125,10 @@ export const NotificationBell = () => {
   const openNotification = async (notification: AppNotification) => {
     if (!notification.read) {
       // Otimista no cache; navegar mesmo se marcar como lida falhar.
-      markRead.mutate(notification.id);
+      markRead.mutate(notification.publicId);
     }
     close();
-    if (notification.type === 'MODERATION' && !notification.postId) {
+    if (notification.type === 'MODERATION' && !notification.postPublicId) {
       navigate(
         notification.actor?.username
           ? `/u/${notification.actor.username}`
@@ -139,7 +141,7 @@ export const NotificationBell = () => {
       return;
     }
     navigate(
-      `/post/${notification.postPublicId ?? notification.postId}${notification.commentPublicId ? `?comment=${notification.commentPublicId}` : notification.commentId ? `?comment=${notification.commentId}` : ''}`,
+      `/post/${notification.postPublicId}${notification.commentPublicId ? `?comment=${notification.commentPublicId}` : ''}`,
     );
   };
 
@@ -191,7 +193,7 @@ export const NotificationBell = () => {
           )}
           {items.map((notification) => (
             <Styled.Item
-              key={notification.id}
+              key={notification.publicId}
               $read={notification.read}
               onClick={() => void openNotification(notification)}
             >

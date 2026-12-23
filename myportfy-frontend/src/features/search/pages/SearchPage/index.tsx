@@ -175,7 +175,7 @@ export const SearchPage = () => {
               <Styled.Section aria-label="Portfólios">
                 <h2>Portfólios</h2>
                 {data?.portfolios.content.map((portfolio) => (
-                  <Styled.Card key={portfolio.id}>
+                  <Styled.Card key={portfolio.publicId}>
                     <ProfileLink
                       username={portfolio.username}
                       ariaLabel={`Ver perfil de ${portfolio.displayName || portfolio.username}`}

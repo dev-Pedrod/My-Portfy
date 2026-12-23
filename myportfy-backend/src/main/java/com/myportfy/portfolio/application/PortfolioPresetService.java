@@ -70,15 +70,30 @@ public class PortfolioPresetService {
         }
         PortfolioPreset saved =
                 repository.save(new PortfolioPreset(owner, dto.getName().trim(), payload));
-        return new PortfolioPresetResponse(saved.getId(), saved.getName(), section);
+        return new PortfolioPresetResponse(saved.getPublicId(), saved.getName(), section);
     }
 
     @Transactional
-    public void delete(Long id) {
-        PortfolioPreset preset = repository
-                .findByIdAndOwnerId(id, currentUser.id())
-                .orElseThrow(() -> new ObjectNotFoundException("Preset não encontrado."));
+    public void delete(String rawId) {
+        PortfolioPreset preset = resolve(rawId);
         repository.delete(preset);
+    }
+
+    /** Rota de preset aceita o publicId (#570); numérico é compat interna. */
+    private PortfolioPreset resolve(String rawId) {
+        try {
+            return repository
+                    .findByPublicIdAndOwnerId(java.util.UUID.fromString(rawId), currentUser.id())
+                    .orElseThrow(() -> new ObjectNotFoundException("Preset não encontrado."));
+        } catch (IllegalArgumentException notUuid) {
+            try {
+                return repository
+                        .findByIdAndOwnerId(Long.parseLong(rawId), currentUser.id())
+                        .orElseThrow(() -> new ObjectNotFoundException("Preset não encontrado."));
+            } catch (NumberFormatException notNumber) {
+                throw new ObjectNotFoundException("Preset não encontrado.");
+            }
+        }
     }
 
     /** Limpa ids/vínculos e sanitiza textos ricos antes de guardar. */
@@ -86,7 +101,6 @@ public class PortfolioPresetService {
         if (section.getType() == SectionType.HERO || section.getType() == SectionType.POSTS) {
             throw InteractionException.unprocessable("PRESET_TYPE", "Seções de início e publicações não viram preset.");
         }
-        section.setId(null);
         section.setSortOrder(null);
         section.setText(section.getText() == null ? null : RichTextSanitizer.sanitize(section.getText()));
         List<PortfolioItemResponse> items = section.getItems() == null ? List.of() : section.getItems();
@@ -105,7 +119,7 @@ public class PortfolioPresetService {
     private PortfolioPresetResponse toResponse(PortfolioPreset preset) {
         try {
             return new PortfolioPresetResponse(
-                    preset.getId(),
+                    preset.getPublicId(),
                     preset.getName(),
                     objectMapper.readValue(preset.getPayload(), PortfolioSectionResponse.class));
         } catch (JsonProcessingException e) {

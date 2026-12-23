@@ -14,7 +14,7 @@ vi.mock('../../../shared/api/client', () => ({
 }));
 
 const current: Portfolio = {
-  id: 1,
+  publicId: 'portfolio-1',
   username: 'maria',
   displayName: 'Maria Silva',
   headline: 'Crio sites criativos.',

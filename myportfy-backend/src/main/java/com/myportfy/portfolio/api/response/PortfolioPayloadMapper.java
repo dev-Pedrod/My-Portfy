@@ -15,7 +15,6 @@ public final class PortfolioPayloadMapper {
     public static PortfolioResponse toResponse(PortfolioRequest request) {
         if (request == null) return null;
         PortfolioResponse response = new PortfolioResponse();
-        response.setId(request.getId());
         response.setUsername(request.getUsername());
         response.setDisplayName(request.getDisplayName());
         response.setHeadline(request.getHeadline());
@@ -69,7 +68,6 @@ public final class PortfolioPayloadMapper {
     public static PortfolioSectionResponse toResponse(PortfolioSectionRequest request) {
         if (request == null) return null;
         PortfolioSectionResponse response = new PortfolioSectionResponse();
-        response.setId(request.getId());
         response.setType(request.getType());
         response.setTitle(request.getTitle());
         response.setText(request.getText());
@@ -118,7 +116,6 @@ public final class PortfolioPayloadMapper {
     public static PortfolioPresetResponse toResponse(PortfolioPresetRequest request) {
         if (request == null) return null;
         PortfolioPresetResponse response = new PortfolioPresetResponse();
-        response.setId(request.getId());
         response.setName(request.getName());
         response.setSection(toResponse(request.getSection()));
         return response;

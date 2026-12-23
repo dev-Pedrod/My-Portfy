@@ -15,7 +15,7 @@ final class PortfolioRowMapping {
     static PortfolioResponse header(Tuple r) {
         PortfolioResponse dto = new PortfolioResponse();
         dto.setUsername(str(r.get("owner_username")));
-        dto.setId(num(r.get("template_id")));
+        dto.setPublicId(uuid(r.get("template_public_id")));
         dto.setDisplayName(str(r.get("display_name")));
         dto.setHeadline(str(r.get("headline")));
         dto.setBio(str(r.get("bio")));

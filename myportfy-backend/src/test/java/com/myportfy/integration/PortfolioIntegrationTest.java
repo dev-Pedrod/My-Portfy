@@ -518,10 +518,10 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-        long presetId = new com.fasterxml.jackson.databind.ObjectMapper()
+        String presetId = new com.fasterxml.jackson.databind.ObjectMapper()
                 .readTree(created)
-                .get("id")
-                .asLong();
+                .get("publicId")
+                .asText();
 
         mockMvc.perform(get("/templates/me/presets").cookie(owner.cookie()))
                 .andExpect(status().isOk())

@@ -215,3 +215,17 @@
   (pointer events) para adicionar seção/bloco/preset e reordenar
   seções pela alça, com toque simples no botão de adicionar e
   setas como alternativas sempre disponíveis.
+
+## Identificador público (#570)
+
+- O portfólio (`_template`), os presets (`_portfolio_preset`) e as
+  notificações ganham `public_id` (UUID, migration V44 com
+  backfill). `PortfolioResponse` e o resultado de busca de
+  portfólios expõem `publicId` no lugar do `id` numérico;
+  `PortfolioPresetResponse` idem, e excluir preset
+  (`DELETE /templates/me/presets/{id}`) resolve o `publicId`.
+- Seções e itens não expõem mais `id`: eles vivem dentro do
+  documento do próprio portfólio, o salvamento substitui a lista
+  inteira e nenhuma rota os endereça — o identificador era só eco.
+  O item de publicação segue com `postId` interno e `postPublicId`
+  para os links (#536).

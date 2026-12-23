@@ -178,7 +178,7 @@ class FollowFeedIntegrationTest extends IntegrationTestSupport {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items[0].type").value("FOLLOW"))
                     .andExpect(jsonPath("$.items[0].actorCount").value(2))
-                    .andExpect(jsonPath("$.items[0].postId").value(org.hamcrest.Matchers.nullValue()));
+                    .andExpect(jsonPath("$.items[0].postPublicId").value(org.hamcrest.Matchers.nullValue()));
 
             // Unfollow não notifica; refollow dentro da janela também não.
             mockMvc.perform(delete("/users/followbruno/follow").cookie(ana.cookie()))
