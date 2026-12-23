@@ -116,7 +116,7 @@ public class UserProfileRepository {
                 + " and " + BlockMuteSql.noBlockEitherWay("p.user_id", ":viewer")
                 + " order by p.created_at desc, p.id desc limit :limit";
         String sql = "select owner.id as profile_owner_id,"
-                + " p.id as post_id, p.created_at as post_created_at,"
+                + " p.id as post_id, p.public_id as post_public_id, p.created_at as post_created_at,"
                 + " p.updated_at as post_updated_at, p.disabled_at as post_disabled_at,"
                 + " p.title as post_title, p.content as post_content,"
                 + " p.imageurl as post_imageurl,"
@@ -181,7 +181,7 @@ public class UserProfileRepository {
                 + " and p.hidden_at is null"
                 + " and " + BlockMuteSql.noBlockEitherWay("p.user_id", ":viewer");
         String sql = "select 0 as profile_owner_id,"
-                + " p.id as post_id, p.created_at as post_created_at,"
+                + " p.id as post_id, p.public_id as post_public_id, p.created_at as post_created_at,"
                 + " p.updated_at as post_updated_at, p.disabled_at as post_disabled_at,"
                 + " p.title as post_title, p.content as post_content,"
                 + " p.imageurl as post_imageurl,"

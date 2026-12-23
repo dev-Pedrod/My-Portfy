@@ -50,8 +50,8 @@ class DataRetentionIntegrationTest extends IntegrationTestSupport {
                 java.sql.Timestamp.from(now.minus(31, ChronoUnit.DAYS)),
                 goneId);
         nativeUpdate(
-                "insert into _post (title, content, user_id, comment_count, reaction_count)"
-                        + " values ('post retencao', 'conteudo', ?1, 0, 0)",
+                "insert into _post (title, content, user_id, comment_count, reaction_count, public_id)"
+                        + " values ('post retencao', 'conteudo', ?1, 0, 0, random_uuid())",
                 stayId);
         // Notificação velha para quem fica.
         nativeUpdate(
@@ -144,15 +144,15 @@ class DataRetentionIntegrationTest extends IntegrationTestSupport {
         nativeUpdate("insert into _portfolio_preset" + " (owner_id, name, payload) values (?1, 'p', '{}')", goneId);
         nativeUpdate(
                 "insert into _post (title, content, user_id,"
-                        + " imageurl, comment_count, reaction_count)"
+                        + " imageurl, comment_count, reaction_count, public_id)"
                         + " values ('meu post', 'texto', ?1,"
                         + " 'https://res.cloudinary.com/x/image/upload/a.jpg',"
-                        + " 0, 0)",
+                        + " 0, 0, random_uuid())",
                 goneId);
         nativeUpdate(
                 "insert into _post (title, content, user_id,"
-                        + " comment_count, reaction_count)"
-                        + " values ('post alheio', 'texto', ?1, 1, 1)",
+                        + " comment_count, reaction_count, public_id)"
+                        + " values ('post alheio', 'texto', ?1, 1, 1, random_uuid())",
                 stayId);
         nativeUpdate(
                 "insert into post_comments (post_id, author_id,"

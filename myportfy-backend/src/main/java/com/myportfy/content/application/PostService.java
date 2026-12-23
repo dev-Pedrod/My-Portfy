@@ -40,6 +40,15 @@ public class PostService {
         return feedQuery.detail(id, me).orElseThrow(() -> new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE));
     }
 
+    /** Detalhe pelo identificador público opaco (#474): resolve para o id interno e lê a mesma projeção. */
+    @Transactional(readOnly = true)
+    public PostResponse detailByPublicId(java.util.UUID publicId) {
+        Post post = postRepository
+                .findByPublicId(publicId)
+                .orElseThrow(() -> new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE));
+        return detail(post.getId());
+    }
+
     @Transactional(readOnly = true)
     public Post findById(Long id) {
         log.info("Fetching post by id {}", id);

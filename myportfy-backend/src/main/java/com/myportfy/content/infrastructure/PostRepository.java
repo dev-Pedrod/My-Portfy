@@ -17,6 +17,9 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     @Query("SELECT obj FROM _post obj WHERE obj.author.id = ?1")
     List<Post> findByAuthor(Long authorId);
 
+    /** Resolução do identificador público opaco (#474) para o id interno. */
+    java.util.Optional<Post> findByPublicId(java.util.UUID publicId);
+
     /** Meus posts recentes com busca e teto no banco (sem materializar tudo). */
     @Query("SELECT obj FROM _post obj WHERE obj.author.id = :authorId"
             + " AND (:pattern = ''"
