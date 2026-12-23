@@ -37,6 +37,14 @@ prova de borda sem vazar segredo no repositório:
   todo o tráfego aceito.
 - Isenção única: `GET`/`HEAD /health` e `/actuator/health`, porque
   o health check do Render chama a origem direto.
+- **Pré-requisito: o proxy `/api` vive só no `netlify.toml`.** Um
+  arquivo `_redirects` no diretório publicado (`public/`) tem
+  precedência sobre o `netlify.toml` na Netlify e o formato dele
+  não suporta `signed`: uma regra `/api/*` duplicada lá captura o
+  tráfego **sem assinar** e a ativação falha com `403` em tudo o
+  que passa pela borda (foi a causa da primeira tentativa de
+  ativação, em 2026-12-22: o `_redirects` legado duplicava o proxy
+  e o fallback de SPA do `netlify.toml` e foi removido).
 - Links de confirmação/reativação de e-mail apontam para o domínio
   público do front (`FRONT_BASE_URL` + `/api/users/...`), sem expor
   a URL direta da origem. A env `BASE_URL` deixou de existir.
