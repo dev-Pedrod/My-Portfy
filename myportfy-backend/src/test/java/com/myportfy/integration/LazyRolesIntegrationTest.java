@@ -28,7 +28,6 @@ import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
@@ -186,22 +185,10 @@ class LazyRolesIntegrationTest extends IntegrationTestSupport {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> userService.loadUserByUsername("desativado98"))
                 .isInstanceOf(org.springframework.security.core.userdetails.UsernameNotFoundException.class);
 
-        // @PreAuthorize hasRole('ADMIN'): admin cria categoria...
+        // @PreAuthorize de ADMIN (consulta de e-mails): admin passa...
         LoginResult adminLogin = login("admin98");
-        mockMvc.perform(post("/categories")
-                        .cookie(adminLogin.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Categoria98\"}"))
-                .andExpect(status().isCreated());
-        // ...usuário comum não cria.
-        mockMvc.perform(post("/categories")
-                        .cookie(author.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Categoria98Comum\"}"))
-                .andExpect(
-                        result -> assertThat(result.getResponse().getStatus()).isNotEqualTo(201));
-        // findByName sem resultado responde 404: a categoria nao foi criada.
-        mockMvc.perform(get("/categories/by-name/Categoria98Comum").cookie(author.cookie()))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/emails").cookie(adminLogin.cookie())).andExpect(status().isOk());
+        // ...usuário comum recebe 403.
+        mockMvc.perform(get("/emails").cookie(author.cookie())).andExpect(status().isForbidden());
     }
 }

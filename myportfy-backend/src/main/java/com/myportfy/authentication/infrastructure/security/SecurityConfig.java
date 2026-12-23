@@ -79,8 +79,6 @@ public class SecurityConfig {
         "/posts/{id}/comments/{commentId}/replies",
         "/posts/{id}/reactions",
         "/categories",
-        "/categories/{id}",
-        "/categories/by-name/{name}",
         // Listas públicas de seguidores/seguindo (somente leitura;
         // seguir/deixar de seguir é escrita autenticada).
         "/users/{username}/followers",
