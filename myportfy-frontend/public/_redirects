@@ -1,3 +1,2 @@
-/edge-echo/* https://httpbin.org/anything/:splat 200!
-/api/* https://myportfy-api.onrender.com/:splat 200!
-/* /index.html 200
+# Regras de redirect vivem no netlify.toml (este arquivo fica vazio de proposito
+# no diagnostico da #379 para nao sombrear as regras assinadas).
