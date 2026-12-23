@@ -26,9 +26,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 class RateLimitFilterTest {
 
     // Mesmos padrões de produção: signup 5/h, reset 20/h, escrita
-    // 60/min, conteúdo 20/min, upload de imagem 10/min.
+    // 60/min, conteúdo 20/min, upload de imagem 10/min, leitura por
+    // id 120/min.
     private static final RateLimitProperties PROPERTIES =
-            new RateLimitProperties(0, 10_000, 5, 20, 5, 20, 120, 30, 60, 20, 10, 4);
+            new RateLimitProperties(0, 10_000, 5, 20, 5, 20, 120, 30, 60, 20, 10, 4, 120);
 
     private enum Auth {
         NONE,
@@ -142,6 +143,36 @@ class RateLimitFilterTest {
         passed += fire(filter, "DELETE", "/users/outro/follow", "203.0.113.11", Auth.AUTHENTICATED, 11, last);
         assertThat(passed).isEqualTo(20);
         assertThat(last[0].getStatus()).isEqualTo(429);
+    }
+
+    @Test
+    void leituraPorIdTemTetoPorContaContraEnumeracao() throws Exception {
+        // Varrer ids em sequência (/users/1, /posts/2, ...) consome um
+        // bucket só por conta, qualquer que seja a rota de leitura por
+        // id: 120/min passam, a seguinte toma 429.
+        RateLimitFilter filter = newFilter();
+        MockHttpServletResponse[] last = new MockHttpServletResponse[1];
+        int passed = 0;
+        for (int i = 1; i <= 121; i++) {
+            String path = i % 2 == 0 ? "/users/" + i : "/posts/" + i;
+            passed += fire(filter, "GET", path, "203.0.113.12", Auth.AUTHENTICATED, 1, last);
+        }
+        assertThat(passed).isEqualTo(120);
+        assertThat(last[0].getStatus()).isEqualTo(429);
+        assertThat(last[0].getHeader("Retry-After")).isNotNull();
+    }
+
+    @Test
+    void leituraSemSegmentoDeIdNaoTemTeto() throws Exception {
+        // Lista, feed e rota por username não são leitura por id:
+        // seguem sem teto para a conta autenticada.
+        RateLimitFilter filter = newFilter();
+        MockHttpServletResponse[] last = new MockHttpServletResponse[1];
+        int lists = fire(filter, "GET", "/posts", "203.0.113.13", Auth.AUTHENTICATED, 200, last);
+        int byUsername =
+                fire(filter, "GET", "/users/by-username/alguem", "203.0.113.13", Auth.AUTHENTICATED, 200, last);
+        assertThat(lists).isEqualTo(200);
+        assertThat(byUsername).isEqualTo(200);
     }
 
     @Test

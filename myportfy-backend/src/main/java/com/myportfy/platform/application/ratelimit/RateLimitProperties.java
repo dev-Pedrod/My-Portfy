@@ -29,4 +29,10 @@ public record RateLimitProperties(
         @DefaultValue("60") int writePerAccountPerMinute,
         @DefaultValue("20") int contentPerAccountPerMinute,
         @DefaultValue("10") int uploadPerAccountPerMinute,
-        @DefaultValue("4") int hashPermits) {}
+        @DefaultValue("4") int hashPermits,
+        // Leitura autenticada endereçada por id numérico: sem teto, uma
+        // conta qualquer varre a base id a id em velocidade máxima
+        // (enumeração). O teto é folgado para uso humano (abrir posts,
+        // perfis e comentários) e a rejeição sai na métrica com o
+        // escopo read-id, que é o sinal de varredura no Grafana.
+        @DefaultValue("120") int readByIdPerAccountPerMinute) {}
