@@ -1,6 +1,6 @@
 import {
+  useInfiniteQuery,
   useMutation,
-  useQuery,
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query';
@@ -171,11 +171,13 @@ export function useToggleReaction(post: Post) {
   };
 }
 
-/** Quem reagiu, buscado só quando a lista abre. */
+/** Quem reagiu, buscado só quando a lista abre, paginado por cursor. */
 export function useReactors(postId: number | undefined, enabled: boolean) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: queryKeys.reactors(postId ?? 0),
-    queryFn: () => getPostReactions(postId as number),
+    queryFn: ({ pageParam }) => getPostReactions(postId as number, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: enabled && postId !== undefined,
     staleTime: 30_000,
   });
