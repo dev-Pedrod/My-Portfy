@@ -7,9 +7,7 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Tuple;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
@@ -166,16 +164,11 @@ public class UserProfileRepository {
         if (rows.isEmpty()) {
             return new PostList(false, List.of());
         }
-        Map<Long, PostResponse> byId = new LinkedHashMap<>();
-        for (Tuple row : rows) {
-            if (row.get("post_id") == null) {
-                continue;
-            }
-            Long postId = ((Number) row.get("post_id")).longValue();
-            PostResponse dto = byId.computeIfAbsent(postId, id -> FeedQueryRepository.toResponse(row));
-            FeedQueryRepository.addCategory(dto, row);
-        }
-        return new PostList(true, new ArrayList<>(byId.values()));
+        return new PostList(
+                true,
+                new ArrayList<>(ProfilePostRowMapper.groupByPost(
+                                rows, FeedQueryRepository::toResponse, FeedQueryRepository::addCategory)
+                        .values()));
     }
 
     /** Lote de posts por id (1 query), mesma projeção de posts(). */
@@ -227,12 +220,7 @@ public class UserProfileRepository {
                 .setParameter("ids", ids)
                 .setParameter("viewer", viewerId)
                 .getResultList();
-        Map<Long, PostResponse> byId = new LinkedHashMap<>();
-        for (Tuple row : rows) {
-            Long postId = ((Number) row.get("post_id")).longValue();
-            PostResponse dto = byId.computeIfAbsent(postId, id -> FeedQueryRepository.toResponse(row));
-            FeedQueryRepository.addCategory(dto, row);
-        }
-        return byId;
+        return ProfilePostRowMapper.groupByPost(
+                rows, FeedQueryRepository::toResponse, FeedQueryRepository::addCategory);
     }
 }

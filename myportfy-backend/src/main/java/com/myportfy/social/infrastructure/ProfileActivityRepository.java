@@ -1,16 +1,10 @@
 package com.myportfy.social.infrastructure;
 
-import com.myportfy.account.api.response.UserResponse;
-import com.myportfy.account.domain.Gender;
-import com.myportfy.engagement.api.response.CommentResponse;
 import com.myportfy.social.api.response.UserProfileResponses.ActivityResponse;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Tuple;
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Repository;
 
@@ -92,78 +86,6 @@ public class ProfileActivityRepository {
         if (rows.isEmpty()) {
             return new ActivityList(false, List.of());
         }
-        List<ActivityResponse> items = new ArrayList<>();
-        for (Tuple row : rows) {
-            if (row.get("activity_id") == null) {
-                continue;
-            }
-            Long postId = row.get("target_post_id") == null ? null : ((Number) row.get("target_post_id")).longValue();
-            CommentResponse comment = null;
-            if (row.get("comment_id") != null) {
-                var author = new UserResponse();
-                author.setId(((Number) row.get("owner_id")).longValue());
-                author.setUsername((String) row.get("owner_username"));
-                author.setFullName((String) row.get("owner_full_name"));
-                author.setProfilePictureURL((String) row.get("owner_profile_pictureurl"));
-                if (row.get("owner_gender") != null) {
-                    author.setGender(Gender.valueOf((String) row.get("owner_gender")));
-                }
-                String myReaction = (String) row.get("my_reaction_type");
-                comment = new CommentResponse(
-                        ((Number) row.get("comment_id")).longValue(),
-                        postId,
-                        row.get("comment_parent_id") == null
-                                ? null
-                                : ((Number) row.get("comment_parent_id")).longValue(),
-                        row.get("comment_depth") == null ? 0 : ((Number) row.get("comment_depth")).intValue(),
-                        (String) row.get("comment_content"),
-                        (String) row.get("comment_image_url"),
-                        author,
-                        toInstant(row.get("comment_created_at")),
-                        row.get("comment_edited_at") == null ? null : toInstant(row.get("comment_edited_at")),
-                        row.get("comment_deleted_at") != null,
-                        row.get("comment_reply_count") == null
-                                ? 0
-                                : ((Number) row.get("comment_reply_count")).longValue(),
-                        row.get("comment_reaction_count") == null
-                                ? 0
-                                : ((Number) row.get("comment_reaction_count")).intValue(),
-                        myReaction != null,
-                        myReaction,
-                        java.util.List.of(),
-                        java.util.List.of(),
-                        false);
-            }
-            items.add(new ActivityResponse(
-                    ((Number) row.get("activity_id")).longValue(),
-                    (String) row.get("activity_type"),
-                    toInstant(row.get("activity_created_at")),
-                    postId,
-                    (String) row.get("post_title"),
-                    (String) row.get("post_author_username"),
-                    row.get("target_user_id") == null ? null : ((Number) row.get("target_user_id")).longValue(),
-                    (String) row.get("target_username"),
-                    (String) row.get("target_full_name"),
-                    (String) row.get("target_profile_pictureurl"),
-                    null,
-                    comment));
-        }
-        return new ActivityList(true, items);
-    }
-
-    private static Instant toInstant(Object value) {
-        if (value instanceof Instant instant) {
-            return instant;
-        }
-        if (value instanceof OffsetDateTime offset) {
-            return offset.toInstant();
-        }
-        if (value instanceof java.sql.Timestamp timestamp) {
-            return timestamp.toInstant();
-        }
-        if (value instanceof LocalDateTime local) {
-            return local.toInstant(java.time.ZoneOffset.UTC);
-        }
-        throw new IllegalStateException("Tipo de timestamp inesperado: " + value.getClass());
+        return new ActivityList(true, ProfileActivityRowMapper.map(rows));
     }
 }
