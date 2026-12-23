@@ -87,6 +87,8 @@ test.describe('feed e publicações', () => {
       buffer: largeNoisyPng(),
     });
     await dialog.getByRole('button', { name: /^publicar$/i }).click();
+    // O composer só fecha depois que o upload da foto grande termina.
+    await expect(dialog).toBeHidden({ timeout: 30_000 });
     await expect(page.getByText(title)).toBeVisible();
 
     // Abre a publicação criada pelo feed: a URL usa o publicId.
