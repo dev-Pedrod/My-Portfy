@@ -108,6 +108,7 @@ public class AuthController {
     public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
         refreshTokens.revoke(cookieValue(request, authSession.refreshCookieName()));
         authSession.clearSessionCookies(response);
+        authSession.clearPendingAuthorization(response);
         return ResponseEntity.noContent().build();
     }
 

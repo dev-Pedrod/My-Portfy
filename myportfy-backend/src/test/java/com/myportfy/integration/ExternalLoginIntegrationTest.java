@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -47,6 +48,11 @@ class ExternalLoginIntegrationTest extends IntegrationTestSupport {
     }
 
     private FlowResult driveFlow(Map<String, String> scenario, Cookie session) throws Exception {
+        return driveFlow(scenario, session, session);
+    }
+
+    private FlowResult driveFlow(Map<String, String> scenario, Cookie session, Cookie sessionAtCallback)
+            throws Exception {
         var authorize = get("/auth/oauth/fake/authorize");
         if (session != null) {
             authorize.cookie(session);
@@ -73,12 +79,15 @@ class ExternalLoginIntegrationTest extends IntegrationTestSupport {
                 mockMvc.perform(fakeAuthorize).andExpect(status().isFound()).andReturn();
         URI callbackUri = URI.create(issued.getResponse().getHeader("Location"));
         Map<String, String> callbackParams = queryOf(callbackUri.toString());
-        MvcResult callback = mockMvc.perform(get(callbackUri.getPath())
-                        .param("code", callbackParams.get("code"))
-                        .param("state", callbackParams.get("state"))
-                        .cookie(pending))
-                .andExpect(status().isFound())
-                .andReturn();
+        var callbackRequest = get(callbackUri.getPath())
+                .param("code", callbackParams.get("code"))
+                .param("state", callbackParams.get("state"))
+                .cookie(pending);
+        if (sessionAtCallback != null) {
+            callbackRequest.cookie(sessionAtCallback);
+        }
+        MvcResult callback =
+                mockMvc.perform(callbackRequest).andExpect(status().isFound()).andReturn();
         return new FlowResult(callback);
     }
 
@@ -281,6 +290,72 @@ class ExternalLoginIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].provider").value("FAKE"))
                 .andExpect(jsonPath("$[0].emailAtLink").value("joana.social@example.com"));
+    }
+
+    @Test
+    void vinculoSemSessaoNoCallbackERecusado() throws Exception {
+        LoginResult login = registerConfirmAndLogin("marina", "marina@example.com");
+
+        FlowResult result = driveFlow(
+                Map.of(
+                        "intent",
+                        "link",
+                        "email",
+                        "marina.social@example.com",
+                        "sub",
+                        "fake-sub-marina",
+                        "verified",
+                        "true"),
+                login.cookie(),
+                null);
+
+        assertThat(result.location()).contains("/login?external=error");
+        assertThat(identities.findByProviderAndProviderUserId(ExternalProvider.FAKE, "fake-sub-marina"))
+                .isEmpty();
+    }
+
+    @Test
+    void vinculoComSessaoDeOutroUsuarioNoCallbackERecusado() throws Exception {
+        LoginResult dona = registerConfirmAndLogin("dona", "dona@example.com");
+        LoginResult outra = registerConfirmAndLogin("outra", "outra@example.com");
+
+        FlowResult result = driveFlow(
+                Map.of(
+                        "intent",
+                        "link",
+                        "email",
+                        "dona.social@example.com",
+                        "sub",
+                        "fake-sub-dona",
+                        "verified",
+                        "true"),
+                dona.cookie(),
+                outra.cookie());
+
+        assertThat(result.location()).contains("/login?external=error");
+        assertThat(identities.findByProviderAndProviderUserId(ExternalProvider.FAKE, "fake-sub-dona"))
+                .isEmpty();
+    }
+
+    @Test
+    void logoutExpiraCookiePendenteOAuth() throws Exception {
+        LoginResult login = registerConfirmAndLogin("luisa", "luisa@example.com");
+        MvcResult start = mockMvc.perform(get("/auth/oauth/fake/authorize")
+                        .param("intent", "link")
+                        .cookie(login.cookie()))
+                .andExpect(status().isFound())
+                .andReturn();
+        Cookie pending = start.getResponse().getCookie(PendingAuthorizationStore.COOKIE_NAME);
+        assertThat(pending).isNotNull();
+
+        MvcResult logout = mockMvc.perform(
+                        post("/auth/logout").cookie(login.cookie()).cookie(pending))
+                .andExpect(status().isNoContent())
+                .andReturn();
+
+        Cookie cleared = logout.getResponse().getCookie(PendingAuthorizationStore.COOKIE_NAME);
+        assertThat(cleared).isNotNull();
+        assertThat(cleared.getMaxAge()).isEqualTo(0);
     }
 
     @Test
