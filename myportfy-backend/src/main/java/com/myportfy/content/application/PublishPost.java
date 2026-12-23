@@ -3,22 +3,15 @@ package com.myportfy.content.application;
 import static com.myportfy.account.domain.Role.ADMIN;
 import static java.time.LocalDateTime.now;
 
-import com.myportfy.account.api.response.UserResponse;
-import com.myportfy.account.application.MentionResolver;
-import com.myportfy.account.application.SearchUsers;
 import com.myportfy.account.application.UserService;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.authentication.application.UserPrincipal;
-import com.myportfy.content.api.response.PostMapper;
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.domain.PostCreatedEvent;
-import com.myportfy.content.domain.RichTextSanitizer;
 import com.myportfy.content.infrastructure.PostRepository;
-import com.myportfy.engagement.domain.UserMentionedEvent;
 import com.myportfy.media.application.ImageCleanupService;
-import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import com.myportfy.platform.infrastructure.config.ContentQuotaProperties;
 import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.ContentQuotaExceededException;
@@ -28,13 +21,17 @@ import com.myportfy.social.application.UserActivityService;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Criação, edição, exclusão e listagem dos próprios posts. */
+/**
+ * Criação, edição, exclusão e listagem dos próprios posts. Montagem
+ * de DTOs, invalidação de cache e menções moram nos colaboradores
+ * {@link PostResponses}, {@link PostCacheEviction} e
+ * {@link PostMentionNotifier}.
+ */
 @Service
 @Slf4j
 public class PublishPost {
@@ -51,39 +48,39 @@ public class PublishPost {
 
     private final PostRepository postRepository;
     private final UserService userService;
-    private final SearchUsers searchUsers;
     private final CategoryService categoryService;
     private final ImageCleanupService imageCleanup;
     private final CurrentUserProvider currentUser;
-    private final DistributedCache cache;
-    private final MentionResolver mentions;
     private final ContentQuotaProperties quotas;
     private final ApplicationEventPublisher events;
     private final UserActivityService activities;
+    private final PostResponses responses;
+    private final PostCacheEviction cacheEviction;
+    private final PostMentionNotifier mentionNotifier;
 
     public PublishPost(
             PostRepository postRepository,
             UserService userService,
-            SearchUsers searchUsers,
             CategoryService categoryService,
             ImageCleanupService imageCleanup,
             CurrentUserProvider currentUser,
-            DistributedCache cache,
-            MentionResolver mentions,
             ApplicationEventPublisher events,
             ContentQuotaProperties quotas,
-            UserActivityService activities) {
+            UserActivityService activities,
+            PostResponses responses,
+            PostCacheEviction cacheEviction,
+            PostMentionNotifier mentionNotifier) {
         this.postRepository = postRepository;
         this.userService = userService;
-        this.searchUsers = searchUsers;
         this.categoryService = categoryService;
         this.imageCleanup = imageCleanup;
         this.currentUser = currentUser;
-        this.cache = cache;
-        this.mentions = mentions;
         this.events = events;
         this.quotas = quotas;
         this.activities = activities;
+        this.responses = responses;
+        this.cacheEviction = cacheEviction;
+        this.mentionNotifier = mentionNotifier;
     }
 
     @Transactional
@@ -108,9 +105,8 @@ public class PublishPost {
         object.setId(null);
         postRepository.saveAndFlush(object);
         events.publishEvent(new PostCreatedEvent(object.getId(), author.getId()));
-        notifyMentions(object, null, author.getId());
-        cache.evictByPrefix("content:feed:public:");
-        cache.evictByPrefix("portfolio:public:");
+        mentionNotifier.notifyMentions(object, author.getId());
+        cacheEviction.evictPublicViews();
         log.info("New post by {} created. id: {}", author.getUsername(), object.getId());
     }
 
@@ -147,12 +143,11 @@ public class PublishPost {
         updateObject.setUpdatedAt(now());
         log.info("Post {} updated by {}", updateObject.getId(), user.getUsername());
         Post saved = postRepository.save(updateObject);
-        notifyMentions(saved, null, user.getId());
-        cache.evictByPrefix("content:feed:public:");
-        cache.evictByPrefix("portfolio:public:");
+        mentionNotifier.notifyMentions(saved, user.getId());
+        cacheEviction.evictPublicViews();
         // DTO montado na transacao: devolver a entidade serializava
         // author/categories LAZY sem sessao (open-in-view desligado).
-        return toResponses(List.of(saved)).get(0);
+        return responses.toResponses(List.of(saved)).get(0);
     }
 
     @Transactional
@@ -170,8 +165,7 @@ public class PublishPost {
         postRepository.flush();
         activities.postDeleted(id);
         imageCleanup.deleteIfUnreferenced(previousImage);
-        cache.evictByPrefix("content:feed:public:");
-        cache.evictByPrefix("portfolio:public:");
+        cacheEviction.evictPublicViews();
     }
 
     /** Posts do usuário logado (seletor de destaques do portfólio), recentes primeiro. */
@@ -183,42 +177,7 @@ public class PublishPost {
                 : "%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
         List<Post> mine = postRepository.findMine(
                 currentUser.id(), pattern, org.springframework.data.domain.PageRequest.of(0, 50));
-        return toResponses(mine);
-    }
-
-    /**
-     * Lista de posts -> DTOs sem N+1: categorias inicializadas em lote e
-     * autores buscados numa projeção só, igual ao feed.
-     */
-    private List<PostResponse> toResponses(List<Post> posts) {
-        if (posts.isEmpty()) {
-            return List.of();
-        }
-        postRepository.findAllPosts(posts);
-        java.util.Map<Long, UserResponse> authors = searchUsers.authorProjections(posts.stream()
-                .map(PublishPost::authorId)
-                .filter(java.util.Objects::nonNull)
-                .collect(Collectors.toSet()));
-        return posts.stream()
-                .map(post -> PostMapper.toResponse(post, authors.get(authorId(post))))
-                .toList();
-    }
-
-    /**
-     * Resolve as categorias do post. Ids inexistentes sao ignorados
-     * (findAllById so retorna os que existem). Sem nenhuma categoria valida:
-     * na criacao usa a categoria base ("Geral", criada se nao existir) para
-     * nunca bloquear o post; na edicao deixa vazio para manter as atuais.
-     */
-    private void notifyMentions(Post post, Long commentId, Long actorId) {
-        List<Long> mentioned = mentions.mentionedIds(RichTextSanitizer.plainText(post.getContent()), actorId);
-        if (!mentioned.isEmpty()) {
-            events.publishEvent(new UserMentionedEvent(post.getId(), commentId, actorId, mentioned));
-        }
-    }
-
-    private static Long authorId(Post post) {
-        return post.getAuthor() == null ? null : post.getAuthor().getId();
+        return responses.toResponses(mine);
     }
 
     private Post findById(Long id) {

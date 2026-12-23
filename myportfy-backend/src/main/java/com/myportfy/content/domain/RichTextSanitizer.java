@@ -39,8 +39,16 @@ public final class RichTextSanitizer {
         if (!isRich(value)) {
             return value;
         }
-        String html = value.substring(PREFIX.length());
-        StringBuilder out = new StringBuilder(PREFIX);
+        return PREFIX + sanitizeHtml(value.substring(PREFIX.length()));
+    }
+
+    /**
+     * Varre as tags do HTML: texto entre tags é escapado, tags fora da
+     * whitelist somem, blocos perigosos caem com o conteúdo e as tags
+     * permitidas são reescritas já equilibradas.
+     */
+    private static String sanitizeHtml(String html) {
+        StringBuilder out = new StringBuilder();
         Matcher matcher = TAG.matcher(html);
         int cursor = 0;
         String dropping = null;
@@ -69,33 +77,9 @@ public final class RichTextSanitizer {
                 continue;
             }
             if (closing) {
-                // Fecha só o que foi aberto (link descartado não deixa
-                // um </a> órfão) e equilibra tags aninhadas.
-                if (open.contains(tag)) {
-                    while (!open.isEmpty()) {
-                        String top = open.pop();
-                        out.append("</").append(top).append('>');
-                        if (top.equals(tag)) {
-                            break;
-                        }
-                    }
-                }
-                continue;
-            }
-            if (tag.equals("a")) {
-                String href = safeHref(matcher.group(3));
-                if (href == null) {
-                    continue;
-                }
-                out.append("<a href=\"")
-                        .append(escapeAttribute(href))
-                        .append("\" target=\"_blank\" rel=\"noopener noreferrer nofollow\">");
-                open.push(tag);
-            } else if (tag.equals("br")) {
-                out.append("<br>");
+                closeTag(tag, open, out);
             } else {
-                out.append('<').append(tag).append('>');
-                open.push(tag);
+                openTag(tag, matcher.group(3), open, out);
             }
         }
         if (dropping == null) {
@@ -105,6 +89,45 @@ public final class RichTextSanitizer {
             out.append("</").append(open.pop()).append('>');
         }
         return out.toString();
+    }
+
+    /**
+     * Fecha só o que foi aberto (link descartado não deixa um
+     * {@code </a>} órfão) e equilibra tags aninhadas.
+     */
+    private static void closeTag(String tag, Deque<String> open, StringBuilder out) {
+        if (open.contains(tag)) {
+            while (!open.isEmpty()) {
+                String top = open.pop();
+                out.append("</").append(top).append('>');
+                if (top.equals(tag)) {
+                    break;
+                }
+            }
+        }
+    }
+
+    /**
+     * Reescreve a abertura de uma tag permitida: link só com href
+     * seguro (senão a tag some e o texto fica), {@code br} sem pilha e
+     * as demais empilhadas para o fechamento equilibrado.
+     */
+    private static void openTag(String tag, String attributes, Deque<String> open, StringBuilder out) {
+        if (tag.equals("a")) {
+            String href = safeHref(attributes);
+            if (href == null) {
+                return;
+            }
+            out.append("<a href=\"")
+                    .append(escapeAttribute(href))
+                    .append("\" target=\"_blank\" rel=\"noopener noreferrer nofollow\">");
+            open.push(tag);
+        } else if (tag.equals("br")) {
+            out.append("<br>");
+        } else {
+            out.append('<').append(tag).append('>');
+            open.push(tag);
+        }
     }
 
     /** Texto puro de um valor salvo (rico ou legado). */
