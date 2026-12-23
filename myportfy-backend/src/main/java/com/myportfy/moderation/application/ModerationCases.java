@@ -45,7 +45,11 @@ public class ModerationCases {
         this.cacheEviction = cacheEviction;
     }
 
-    @Transactional(readOnly = true)
+    // Escrita, como hide/remove/restore: desoculta o alvo, limpa o
+    // auto-hidden, resolve o caso, registra o log e aprende a
+    // confiança. O readOnly herdado da refatoração modular deixava
+    // essas escritas numa transação de leitura (#510).
+    @Transactional
     public ModerationCaseResponse dismiss(long caseId, String reason) {
         long adminId = requireAdmin();
         ModerationCaseResponse current = openCase(caseId);
