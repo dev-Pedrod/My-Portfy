@@ -19,7 +19,8 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Callback do login social: confere o state contra o cookie
@@ -71,6 +72,7 @@ public class CompleteExternalLogin {
     private final RateLimiter rateLimiter;
     private final ClientIpResolver clientIp;
     private final CurrentUserProvider currentUser;
+    private final TransactionTemplate transactions;
 
     public CompleteExternalLogin(
             ExternalProviderRegistry providers,
@@ -82,7 +84,8 @@ public class CompleteExternalLogin {
             OAuthProperties oauth,
             RateLimiter rateLimiter,
             ClientIpResolver clientIp,
-            CurrentUserProvider currentUser) {
+            CurrentUserProvider currentUser,
+            PlatformTransactionManager transactionManager) {
         this.providers = providers;
         this.pendingStore = pendingStore;
         this.identities = identities;
@@ -93,6 +96,7 @@ public class CompleteExternalLogin {
         this.rateLimiter = rateLimiter;
         this.clientIp = clientIp;
         this.currentUser = currentUser;
+        this.transactions = new TransactionTemplate(transactionManager);
     }
 
     /** A tentativa é de uso único: o controller descarta o cookie pendente ao fim de qualquer callback. */
@@ -100,7 +104,13 @@ public class CompleteExternalLogin {
         pendingStore.clear(response);
     }
 
-    @Transactional
+    /**
+     * Sem transação neste método (#507): o rate limit, a leitura do
+     * cookie pendente e a troca do código no provedor (HTTP síncrono,
+     * até 3 chamadas de 10s) rodam sem segurar conexão do pool. Só a
+     * resolução — vínculo ou login/cadastro — abre transação, via
+     * {@link #resolveInTransaction}.
+     */
     public Result complete(ExternalProvider provider, String code, String state, HttpServletRequest request) {
         RateLimiter.Decision decision =
                 rateLimiter.tryAcquire("oauth:callback:ip:" + clientIp.resolve(request), 30, Duration.ofMinutes(10));
@@ -134,13 +144,20 @@ public class CompleteExternalLogin {
             return failed("invalid_profile");
         }
         try {
-            return pending.get().link() ? link(pending.get(), profile) : loginOrSignup(provider, profile);
+            return resolveInTransaction(pending.get(), provider, profile);
         } catch (RuntimeException e) {
             // Conta desativada some das consultas (SQLRestriction) e
             // estoura como não encontrada: no callback, qualquer
             // falha de resolução é um login que não aconteceu.
             return failed("resolution_failed");
         }
+    }
+
+    /** Persistência do callback: atômica, na própria transação curta. */
+    private Result resolveInTransaction(
+            PendingAuthorization pending, ExternalProvider provider, ExternalProfile profile) {
+        return transactions.execute(
+                status -> pending.link() ? link(pending, profile) : loginOrSignup(provider, profile));
     }
 
     private Result link(PendingAuthorization pending, ExternalProfile profile) {
