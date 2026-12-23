@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import {
   ReactionButton,
   ReactionIcon,
@@ -21,6 +22,8 @@ type PostReactionsProps = {
   showReactors: boolean;
   reactors: Reactor[];
   onToggleReactors: () => void;
+  /** Contêiner do gatilho + popup, para fechar ao clicar fora (#574). */
+  wrapRef?: RefObject<HTMLDivElement | null>;
 };
 
 /** Botão de reação, contador com tipos e lista de quem reagiu. */
@@ -33,8 +36,9 @@ export const PostReactions = ({
   showReactors,
   reactors,
   onToggleReactors,
+  wrapRef,
 }: PostReactionsProps) => (
-  <Styled.ReactionWrap>
+  <Styled.ReactionWrap ref={wrapRef}>
     <ReactionButton
       myReaction={myReaction}
       reactionCount={reactionCount}

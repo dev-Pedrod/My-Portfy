@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -131,6 +131,24 @@ describe('Post reactions', () => {
 
     await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
     expect(await screen.findByText(/Maria \(@maria\)/)).toBeInTheDocument();
+  });
+
+  it('popup de quem reagiu fecha ao clicar fora e com Esc (#574)', async () => {
+    renderPost(null, { reactionCount: 3 });
+    await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
+    expect(await screen.findByText(/Maria \(@maria\)/)).toBeInTheDocument();
+
+    fireEvent.pointerDown(document.body);
+    await waitFor(() =>
+      expect(screen.queryByText(/Maria \(@maria\)/)).not.toBeInTheDocument(),
+    );
+
+    await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
+    expect(await screen.findByText(/Maria \(@maria\)/)).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByText(/Maria \(@maria\)/)).not.toBeInTheDocument(),
+    );
   });
 });
 
