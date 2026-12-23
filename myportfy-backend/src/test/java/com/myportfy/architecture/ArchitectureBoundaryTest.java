@@ -32,12 +32,7 @@ class ArchitectureBoundaryTest {
      * ciclos que a gaveta única escondia; daqui em diante só encolhe.
      */
     private static final Set<String> KNOWN_MODULE_CYCLES = Set.of(
-            "account|authentication",
-            "account|content",
-            "authentication|email",
-            "content|engagement",
-            "content|social",
-            "engagement|social");
+            "account|authentication", "account|content", "content|engagement", "content|social", "engagement|social");
 
     /**
      * Imports diretos de {@code infrastructure} de outro módulo

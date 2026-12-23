@@ -3,11 +3,8 @@ package com.myportfy.integration;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.myportfy.account.domain.User;
@@ -29,40 +26,13 @@ class EmailEndpointsSecurityIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/emails/send-account-confirmation").cookie(login.cookie()))
                 .andExpect(status().isNotFound());
         mockMvc.perform(get("/emails/send-password-change").cookie(login.cookie()))
-                .andExpect(status().isMethodNotAllowed());
+                .andExpect(status().isNotFound());
         mockMvc.perform(get("/emails/send-reactivate-user")
                         .cookie(login.cookie())
                         .param("email", "email-get@example.com"))
                 .andExpect(status().isMethodNotAllowed());
 
         verify(emailService, never()).sendAccountConfirmation(any(User.class));
-        verify(emailService, never()).sendPasswordUpdateConfirmation(any(User.class));
         verify(emailService, never()).sendEmailReactivateUser(any());
-    }
-
-    @Test
-    void postPasswordChangeTemTetoDeTresPorHora() throws Exception {
-        LoginResult login = registerConfirmAndLogin("email-pwd", "email-pwd@example.com");
-        clearInvocations(emailService);
-
-        for (int i = 0; i < 3; i++) {
-            mockMvc.perform(post("/emails/send-password-change").cookie(login.cookie()))
-                    .andExpect(status().isOk());
-        }
-        mockMvc.perform(post("/emails/send-password-change").cookie(login.cookie()))
-                .andExpect(status().isTooManyRequests())
-                .andExpect(header().exists("Retry-After"));
-        verify(emailService, times(3)).sendPasswordUpdateConfirmation(any(User.class));
-    }
-
-    @Test
-    void postPasswordChangeExigeEmailConfirmado() throws Exception {
-        registerUser("email-unconf", "email-unconf@example.com");
-        LoginResult login = login("email-unconf");
-        clearInvocations(emailService);
-
-        mockMvc.perform(post("/emails/send-password-change").cookie(login.cookie()))
-                .andExpect(status().isForbidden());
-        verify(emailService, never()).sendPasswordUpdateConfirmation(any(User.class));
     }
 }

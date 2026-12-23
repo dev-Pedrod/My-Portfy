@@ -6,10 +6,8 @@ import com.myportfy.account.api.request.PasswordRequest;
 import com.myportfy.account.domain.ConfirmationToken;
 import com.myportfy.account.domain.TokenPurpose;
 import com.myportfy.account.infrastructure.ConfirmationTokenRepository;
-import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.shared.domain.ConfirmationTokenException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
-import java.util.Objects;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,17 +21,14 @@ public class ConfirmationTokenService {
 
     private final ConfirmationTokenRepository confirmationTokenRepository;
     private final UserService userService;
-    private final CurrentUserProvider currentUser;
     private final ChangePassword changePassword;
 
     public ConfirmationTokenService(
             ConfirmationTokenRepository confirmationTokenRepository,
             UserService userService,
-            CurrentUserProvider currentUser,
             ChangePassword changePassword) {
         this.confirmationTokenRepository = confirmationTokenRepository;
         this.userService = userService;
-        this.currentUser = currentUser;
         this.changePassword = changePassword;
     }
 
@@ -69,28 +64,6 @@ public class ConfirmationTokenService {
             update(cToken);
             userService.enableUser(cToken.getUser().getId());
             log.info("Confirmed token and enabled user: {}", cToken.getUser().getUsername());
-        }
-    }
-
-    @Transactional
-    public void validateAndConfirmUpdatePassword(String token, PasswordRequest password) {
-        ConfirmationToken cToken = findByToken(token);
-        if (isValidToken(cToken, TokenPurpose.PASSWORD_UPDATE)) {
-            // Titularidade: o token precisa ser do usuário autenticado.
-            // Divergência recebe o mesmo erro genérico de token inválido,
-            // sem consumir o token nem revelar de quem ele é.
-            if (cToken.getUser() == null || !Objects.equals(cToken.getUser().getId(), currentUser.id())) {
-                log.error("Confirmation token id: {} does not belong to the authenticated user", cToken.getId());
-                throw new ConfirmationTokenException(TOKEN_EXCEPTION_MESSAGE);
-            }
-            // Captura antes de invalidar: a invalidação limpa o contexto
-            // de persistência e o proxy do usuário fica destacado.
-            String username = cToken.getUser().getUsername();
-            cToken.setConfirmedAt(now());
-            update(cToken);
-            invalidatePending(cToken);
-            changePassword.updateCurrent(password);
-            log.info("Confirmed token and confirmed update password for user: {}", username);
         }
     }
 

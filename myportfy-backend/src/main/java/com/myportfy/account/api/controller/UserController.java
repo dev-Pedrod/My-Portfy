@@ -101,13 +101,6 @@ public class UserController {
                 .body(Map.of("emailConfirmationSent", emailConfirmationSent));
     }
 
-    @PutMapping("/update-password")
-    public ResponseEntity<String> confirmUpdatePassword(
-            @RequestParam("token") String token, @Valid @RequestBody PasswordRequest password) {
-        tokenService.validateAndConfirmUpdatePassword(token, password);
-        return ResponseEntity.ok("Password changed successfully!");
-    }
-
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
         userService.isCurrentUserLoggedIn(id);
