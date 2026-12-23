@@ -70,6 +70,7 @@ public class CompleteExternalLogin {
     private final OAuthProperties oauth;
     private final RateLimiter rateLimiter;
     private final ClientIpResolver clientIp;
+    private final CurrentUserProvider currentUser;
 
     public CompleteExternalLogin(
             ExternalProviderRegistry providers,
@@ -80,7 +81,8 @@ public class CompleteExternalLogin {
             ExternalAccountCreator accountCreator,
             OAuthProperties oauth,
             RateLimiter rateLimiter,
-            ClientIpResolver clientIp) {
+            ClientIpResolver clientIp,
+            CurrentUserProvider currentUser) {
         this.providers = providers;
         this.pendingStore = pendingStore;
         this.identities = identities;
@@ -90,6 +92,7 @@ public class CompleteExternalLogin {
         this.oauth = oauth;
         this.rateLimiter = rateLimiter;
         this.clientIp = clientIp;
+        this.currentUser = currentUser;
     }
 
     /** A tentativa é de uso único: o controller descarta o cookie pendente ao fim de qualquer callback. */
@@ -144,6 +147,14 @@ public class CompleteExternalLogin {
         Long userId = pending.userId();
         if (userId == null) {
             return failed("link_without_user");
+        }
+        // O vínculo só vale com a sessão do mesmo usuário ativa no
+        // callback: o cookie pendente sozinho não prova que quem
+        // conclui o fluxo é quem o iniciou (logout ou troca de conta
+        // na janela do cookie não pode vincular na conta anterior).
+        Long sessionUserId = currentUser.id();
+        if (sessionUserId == null || !sessionUserId.equals(userId)) {
+            return failed("link_session_mismatch");
         }
         Optional<ExternalIdentity> existing =
                 identities.findByProviderAndProviderUserId(pending.provider(), profile.providerUserId());
