@@ -2,6 +2,7 @@ package com.myportfy.portfolio.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
+import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -39,8 +40,48 @@ public class PortfolioItem {
     /** Bloco interno da biblioteca (TEXT/IMAGE/CTA/DIVIDER/LIST/CARD); null = item comum legado. */
     private String kind;
 
+    /** Ponto focal horizontal do recorte da imagem do card (fração 0..1). */
+    @Column(name = "image_focus_x", precision = 5, scale = 4)
+    private BigDecimal imageFocusX = DEFAULT_FOCUS;
+
+    /** Ponto focal vertical do recorte da imagem do card (fração 0..1). */
+    @Column(name = "image_focus_y", precision = 5, scale = 4)
+    private BigDecimal imageFocusY = DEFAULT_FOCUS;
+
+    /** Zoom do recorte da imagem do card sobre o enquadramento cover (1..4). */
+    @Column(name = "image_scale", precision = 4, scale = 2)
+    private BigDecimal imageScale = DEFAULT_SCALE;
+
+    public static final BigDecimal DEFAULT_FOCUS = new BigDecimal("0.5");
+    public static final BigDecimal DEFAULT_SCALE = BigDecimal.ONE;
+
     public PortfolioItem(
             String title, String subtitle, String description, String imageUrl, String linkUrl, Integer sortOrder) {
         this(title, subtitle, description, imageUrl, linkUrl, sortOrder, null, null, null);
+    }
+
+    public PortfolioItem(
+            String title,
+            String subtitle,
+            String description,
+            String imageUrl,
+            String linkUrl,
+            Integer sortOrder,
+            Long postId,
+            String icon,
+            String kind) {
+        this(
+                title,
+                subtitle,
+                description,
+                imageUrl,
+                linkUrl,
+                sortOrder,
+                postId,
+                icon,
+                kind,
+                DEFAULT_FOCUS,
+                DEFAULT_FOCUS,
+                DEFAULT_SCALE);
     }
 }

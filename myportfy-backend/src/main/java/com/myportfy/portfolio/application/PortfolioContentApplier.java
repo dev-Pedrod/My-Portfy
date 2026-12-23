@@ -11,6 +11,7 @@ import com.myportfy.portfolio.domain.PortfolioSection;
 import com.myportfy.portfolio.domain.SectionType;
 import com.myportfy.portfolio.domain.Template;
 import com.myportfy.shared.domain.InteractionException;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -113,12 +114,20 @@ class PortfolioContentApplier {
                                 itemResponse.getSortOrder() != null ? itemResponse.getSortOrder() : j,
                                 postsSection ? itemResponse.getPostId() : null,
                                 postsSection ? null : PortfolioDefaults.blankToNull(itemResponse.getIcon()),
-                                postsSection ? null : PortfolioDefaults.blankToNull(itemResponse.getKind())));
+                                postsSection ? null : PortfolioDefaults.blankToNull(itemResponse.getKind()),
+                                cropOrDefault(itemResponse.getImageFocusX(), PortfolioItem.DEFAULT_FOCUS),
+                                cropOrDefault(itemResponse.getImageFocusY(), PortfolioItem.DEFAULT_FOCUS),
+                                cropOrDefault(itemResponse.getImageScale(), PortfolioItem.DEFAULT_SCALE)));
             }
             sections.add(section);
         }
         template.getSections().clear();
         template.getSections().addAll(sections);
+    }
+
+    /** Ajuste de recorte ausente (item legado) cai no padrão do cover centrado. */
+    private static BigDecimal cropOrDefault(BigDecimal value, BigDecimal fallback) {
+        return value != null ? value : fallback;
     }
 
     /** Sanitiza texto rico e aplica o limite sobre o texto puro. */

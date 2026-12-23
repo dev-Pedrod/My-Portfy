@@ -45,6 +45,52 @@ test.describe('editor de portfólio', () => {
   });
 });
 
+test.describe('ajuste de recorte da imagem do card', () => {
+  test('arrastar no editor salva o foco e o público aplica o recorte', async ({
+    page,
+  }) => {
+    const owner = await createConfirmedUser('crop');
+    await applySession(page, owner);
+
+    await page.goto('/editor');
+    const cardButton = page
+      .getByRole('button', { name: /trocar foto do card/i })
+      .first();
+    await expect(cardButton).toBeVisible();
+    const box = await cardButton.boundingBox();
+    if (!box) throw new Error('card sem caixa para arrastar');
+    const centerX = box.x + box.width / 2;
+    const centerY = box.y + box.height / 2;
+    await page.mouse.move(centerX, centerY);
+    await page.mouse.down();
+    await page.mouse.move(centerX - 60, centerY - 20, { steps: 10 });
+    await page.mouse.up();
+
+    await expect(page.getByText('Alterações pendentes')).toBeVisible();
+    await page
+      .getByRole('banner')
+      .getByRole('button', { name: /^salvar$/i })
+      .click();
+    await expect(page.getByText(/^salvo$/i)).toBeVisible();
+
+    const cardImage = page.locator('#pf-projects img').first();
+    const position = await cardImage.evaluate((img) =>
+      img.style.getPropertyValue('object-position'),
+    );
+    expect(position).not.toBe('');
+    expect(position).not.toBe('50% 50%');
+
+    // Persiste: a página pública aplica o mesmo recorte no card.
+    await page.goto(`/${owner.username}`);
+    const publicImage = page.locator('#pf-projects img').first();
+    await expect(publicImage).toBeVisible();
+    const publicPosition = await publicImage.evaluate((img) =>
+      img.style.getPropertyValue('object-position'),
+    );
+    expect(publicPosition).toBe(position);
+  });
+});
+
 test.describe('largura das caixas de título e texto', () => {
   test('slider de largura salva e o público respeita @smoke', async ({
     page,

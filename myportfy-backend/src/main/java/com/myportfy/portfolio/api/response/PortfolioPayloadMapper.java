@@ -109,6 +109,9 @@ public final class PortfolioPayloadMapper {
         response.setCommentCount(request.getCommentCount());
         response.setIcon(request.getIcon());
         response.setKind(request.getKind());
+        response.setImageFocusX(request.getImageFocusX());
+        response.setImageFocusY(request.getImageFocusY());
+        response.setImageScale(request.getImageScale());
         return response;
     }
 

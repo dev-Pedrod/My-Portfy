@@ -3,6 +3,7 @@ package com.myportfy.portfolio.api.response;
 import com.myportfy.platform.api.validation.HttpUrl;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -52,8 +53,32 @@ public class PortfolioItemResponse {
     @Pattern(regexp = "TEXT|IMAGE|CTA|DIVIDER|LIST|CARD", message = "Tipo de bloco inválido.")
     private String kind;
 
+    /** Ponto focal horizontal do recorte da imagem do card (0..1). */
+    private BigDecimal imageFocusX;
+
+    /** Ponto focal vertical do recorte da imagem do card (0..1). */
+    private BigDecimal imageFocusY;
+
+    /** Zoom do recorte da imagem do card (1..4). */
+    private BigDecimal imageScale;
+
     public PortfolioItemResponse(
             String title, String subtitle, String description, String imageUrl, String linkUrl, Integer sortOrder) {
-        this(title, subtitle, description, imageUrl, linkUrl, sortOrder, null, null, null, null, null, null);
+        this(
+                title,
+                subtitle,
+                description,
+                imageUrl,
+                linkUrl,
+                sortOrder,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
     }
 }

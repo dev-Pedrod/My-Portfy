@@ -4,6 +4,7 @@ import com.myportfy.portfolio.api.response.PortfolioItemResponse;
 import com.myportfy.portfolio.api.response.PortfolioResponse;
 import com.myportfy.portfolio.domain.SectionType;
 import jakarta.persistence.Tuple;
+import java.math.BigDecimal;
 import java.util.UUID;
 
 /** Linha nativa da projeção do portfólio -> payload de leitura. */
@@ -100,6 +101,9 @@ final class PortfolioRowMapping {
                 integer(r.get("item_sort_order")));
         dto.setIcon(str(r.get("item_icon")));
         dto.setKind(str(r.get("item_kind")));
+        dto.setImageFocusX(decimal(r.get("item_image_focus_x")));
+        dto.setImageFocusY(decimal(r.get("item_image_focus_y")));
+        dto.setImageScale(decimal(r.get("item_image_scale")));
         return dto;
     }
 
@@ -139,6 +143,17 @@ final class PortfolioRowMapping {
 
     static Double dbl(Object value) {
         return value == null ? null : ((Number) value).doubleValue();
+    }
+
+    /** numeric vem como BigDecimal no Postgres e no H2; outros Number são convertidos. */
+    static BigDecimal decimal(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof BigDecimal big) {
+            return big;
+        }
+        return new BigDecimal(value.toString());
     }
 
     static Boolean bool(Object value) {

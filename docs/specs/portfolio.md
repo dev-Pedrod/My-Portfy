@@ -67,6 +67,15 @@
   compressão no cliente em preset de card (máx. 1600px, qualidade
   0.9) e persiste em `imageUrl` do item no Salvar (invalida o
   cache do público); arquivo inválido mantém a foto anterior.
+- Ajuste de recorte da imagem do card (migration V41): cada item
+  persiste `imageFocusX`/`imageFocusY` (ponto focal, fração 0–1) e
+  `imageScale` (zoom 1–4 sobre o cover), validados no DTO (fora da
+  faixa, 422). O padrão (0.5, 0.5, 1) é o cover centrado atual.
+  Editor: gestos sobre a imagem do card (arrastar move o foco;
+  bordas, scroll ou pinça ajustam o zoom); trocar a imagem do item
+  reseta o ajuste. Público aplica `object-position` pelo foco e
+  `transform: scale` com origem no foco; o arquivo guardado segue
+  o original, sem recorte no servidor.
 - Qualidade de imagem: presets por uso no cliente — hero/post até
   2048px qualidade 0.92, card até 1600px qualidade 0.9, miniatura
   menor — sem recompressão no servidor. A entrega usa variantes

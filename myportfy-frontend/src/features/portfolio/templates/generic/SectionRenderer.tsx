@@ -13,6 +13,7 @@ import { imageSrcSet } from '../../../../shared/lib/image-variants';
 import { RichText } from '../../../../shared/rich-text/RichText';
 import { richTextPlainText } from '../../../../shared/rich-text/rich-text';
 import type { MyPost } from '../../api/portfolio';
+import { cardCropStyle, type CardCrop } from '../../card-crop';
 import { InlineEditableText } from '../../components/InlineEditableText';
 import { photoAdjustmentStyle, resolvePhotoShape } from '../../photo';
 import type {
@@ -22,6 +23,7 @@ import type {
   SectionType,
 } from '../../types';
 import { PORTFOLIO_LIMITS, safeHttpUrl } from '../../validation';
+import { EditableCardImage } from './EditableCardImage';
 import { SectionBlocks, type ItemDropProps } from './SectionBlocks';
 import * as Styled from './styles';
 
@@ -73,6 +75,7 @@ export type SectionRenderContext = {
     post: MyPost,
   ) => void;
   openCardImagePicker: (section: number, item: number) => void;
+  onItemCropChange: (section: number, item: number, crop: CardCrop) => void;
   share: () => void;
   hasVisibleSection: (type: SectionType) => boolean;
   handleAnchorClick: (
@@ -144,6 +147,7 @@ export const SectionRenderer = ({
     setPostSearch,
     toggleFeaturedPost,
     openCardImagePicker,
+    onItemCropChange,
     share,
     hasVisibleSection,
     handleAnchorClick,
@@ -301,28 +305,18 @@ export const SectionRenderer = ({
                   safeHttpUrl(item.imageUrl) ??
                   PROJECT_ART[itemIndex % PROJECT_ART.length];
                 const cardImage = editing ? (
-                  <Styled.CardImageButton
-                    type="button"
-                    disabled={uploadingCardImage === `${index}-${itemIndex}`}
-                    aria-label={`Trocar foto do card ${item.title ?? itemIndex + 1}`}
-                    onClick={() => openCardImagePicker(index, itemIndex)}
-                  >
-                    <img
-                      src={imageUrl}
-                      srcSet={imageSrcSet(
-                        safeHttpUrl(item.imageUrl),
-                        [480, 800, 1200, 1600],
-                      )}
-                      sizes="(max-width: 768px) 90vw, 400px"
-                      alt=""
-                    />
-                    <span>
-                      <FaCamera aria-hidden="true" />
-                      {uploadingCardImage === `${index}-${itemIndex}`
-                        ? 'Enviando...'
-                        : 'Trocar foto'}
-                    </span>
-                  </Styled.CardImageButton>
+                  <EditableCardImage
+                    item={item}
+                    imageUrl={imageUrl}
+                    srcSet={imageSrcSet(
+                      safeHttpUrl(item.imageUrl),
+                      [480, 800, 1200, 1600],
+                    )}
+                    uploading={uploadingCardImage === `${index}-${itemIndex}`}
+                    label={`Trocar foto do card ${item.title ?? itemIndex + 1}`}
+                    onPick={() => openCardImagePicker(index, itemIndex)}
+                    onCrop={(crop) => onItemCropChange(index, itemIndex, crop)}
+                  />
                 ) : (
                   <img
                     src={imageUrl}
@@ -332,6 +326,7 @@ export const SectionRenderer = ({
                     )}
                     sizes="(max-width: 768px) 90vw, 400px"
                     alt=""
+                    style={cardCropStyle(item)}
                   />
                 );
                 const cardContent = (

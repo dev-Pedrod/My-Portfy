@@ -66,6 +66,7 @@ import {
   resolvePhotoRotation,
   resolvePhotoShape,
 } from '../../photo';
+import { clearedCardCrop } from '../../card-crop';
 
 // Editor de foto (recorte/formas/remover fundo) só entra no bundle
 // quando aberto: quem só visita o portfólio não baixa esse código.
@@ -847,7 +848,8 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     setUploadingCardImage(`${target.section}-${target.item}`);
     try {
       const imageUrl = await uploadPortfolioCardImage(file);
-      patchItem(target.section, target.item, { imageUrl });
+      // Trocar a imagem reseta o ajuste de recorte (#519).
+      patchItem(target.section, target.item, { imageUrl, ...clearedCardCrop });
       showToast('Foto do card enviada! Salve para publicar.', true);
     } catch (error) {
       showToast(
@@ -1402,7 +1404,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   <Styled.SmallButton
                     type="button"
                     onClick={() =>
-                      patchItem(sectionIndex, openItem, { imageUrl: null })
+                      patchItem(sectionIndex, openItem, {
+                        imageUrl: null,
+                        ...clearedCardCrop,
+                      })
                     }
                   >
                     <FaTrashAlt aria-hidden="true" /> Remover foto do card
@@ -1735,6 +1740,12 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     setPostSearch,
     toggleFeaturedPost,
     openCardImagePicker,
+    onItemCropChange: (section, item, crop) =>
+      patchItem(section, item, {
+        imageFocusX: crop.focusX,
+        imageFocusY: crop.focusY,
+        imageScale: crop.scale,
+      }),
     share,
     hasVisibleSection,
     handleAnchorClick,
