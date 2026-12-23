@@ -12,19 +12,33 @@ import com.myportfy.account.domain.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 class AuthFlowIntegrationTest extends IntegrationTestSupport {
 
     @Test
+    // NOT_SUPPORTED: o listener de confirmação é AFTER_COMMIT com
+    // fallback sem transação (P1 da rodada 2); com a transação de teste
+    // aberta, o cadastro por senha — que em produção não tem transação
+    // ambiente — não refletiria o comportamento real. Limpeza manual.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void cadastroDeUsuarioDisparaConfirmacaoPorEmail() throws Exception {
-        registerUser("maria", "maria@example.com");
+        try {
+            registerUser("maria", "maria@example.com");
 
-        User saved = userRepository.findByUsernameIgnoreCase("maria");
-        assertThat(saved).isNotNull();
-        assertThat(saved.getIsEmailEnabled()).isFalse();
-        // Senha gravada com BCrypt, nunca em texto puro.
-        assertThat(saved.getPassword()).startsWith("$2").isNotEqualTo(PASSWORD);
-        verify(emailService).sendAccountConfirmation(any(User.class));
+            User saved = userRepository.findByUsernameIgnoreCase("maria");
+            assertThat(saved).isNotNull();
+            assertThat(saved.getIsEmailEnabled()).isFalse();
+            // Senha gravada com BCrypt, nunca em texto puro.
+            assertThat(saved.getPassword()).startsWith("$2").isNotEqualTo(PASSWORD);
+            verify(emailService).sendAccountConfirmation(any(User.class));
+        } finally {
+            User saved = userRepository.findByUsernameIgnoreCase("maria");
+            if (saved != null) {
+                userRepository.delete(saved);
+            }
+        }
     }
 
     @Test

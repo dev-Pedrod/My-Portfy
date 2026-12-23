@@ -24,6 +24,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Fluxo de login social (#458) de ponta a ponta com o provedor
@@ -144,15 +146,29 @@ class ExternalLoginIntegrationTest extends IntegrationTestSupport {
                 .isNotNull();
     }
 
+    // NOT_SUPPORTED: o e-mail de confirmação do cadastro social sai em
+    // AFTER_COMMIT (P1 da rodada 2); com a transação de teste aberta, o
+    // commit nunca acontece e o envio não dispara. Sem ela, a transação
+    // do próprio fluxo comita e o envio ocorre — e os dados persistem,
+    // então a limpeza é manual no finally.
     @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void cadastroComEmailNaoVerificadoNaoConfirmaAConta() throws Exception {
-        FlowResult result = driveFlow(Map.of("email", "bia.fake@example.com"), null);
+        try {
+            FlowResult result = driveFlow(Map.of("email", "bia.fake@example.com"), null);
 
-        assertThat(result.authCookie()).isNotNull();
-        User created = userRepository.findByEmailIgnoreCase("bia.fake@example.com");
-        assertThat(created.getIsEmailEnabled()).isFalse();
-        // Cai no fluxo normal: e-mail de confirmação disparado.
-        verify(emailService).sendAccountConfirmation(any(User.class));
+            assertThat(result.authCookie()).isNotNull();
+            User created = userRepository.findByEmailIgnoreCase("bia.fake@example.com");
+            assertThat(created.getIsEmailEnabled()).isFalse();
+            // Cai no fluxo normal: e-mail de confirmação disparado após o commit.
+            verify(emailService).sendAccountConfirmation(any(User.class));
+        } finally {
+            User created = userRepository.findByEmailIgnoreCase("bia.fake@example.com");
+            if (created != null) {
+                identities.deleteAll(identities.findAllByUserIdOrderByCreatedAtAsc(created.getId()));
+                userRepository.delete(created);
+            }
+        }
     }
 
     @Test
