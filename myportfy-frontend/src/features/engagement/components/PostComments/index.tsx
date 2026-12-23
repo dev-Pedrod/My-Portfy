@@ -306,7 +306,7 @@ export const PostComments = ({
         <CommentItem
           key={comment.id}
           comment={comment}
-          currentUserId={user?.id}
+          currentUserPublicId={user?.publicId}
           hasUser={Boolean(user)}
           highlightCommentId={highlightCommentId}
           expandedThreads={expandedThreads}

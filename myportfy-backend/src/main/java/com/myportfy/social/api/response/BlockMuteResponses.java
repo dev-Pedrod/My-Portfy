@@ -19,7 +19,8 @@ public final class BlockMuteResponses {
 
     /** Pessoa da lista de silenciados/bloqueados das configurações. */
     public record BlockMuteUserResponse(
-            Long id,
+            java.util.UUID publicId,
+            @com.fasterxml.jackson.annotation.JsonIgnore Long id,
             String username,
             String fullName,
             String profilePictureURL,

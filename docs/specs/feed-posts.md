@@ -207,3 +207,19 @@
   id interno autenticado. O id sequencial deixa de ser necessário
   para endereçar publicamente um post, sem mudar FKs nem rotas
   internas.
+
+## Identificador público do usuário (#567)
+
+- Diretriz: nenhum id sequencial sai da API. Todo usuário tem
+  `public_id` (UUID, migration V42 com backfill), gerado na criação
+  e único; as respostas que expõem usuário/autor (`UserResponse`,
+  `UserMeResponse`, sugestões de menção, seguidores/seguindo,
+  silenciados/bloqueados, cabeçalho do perfil, busca de usuários e
+  o alvo da atividade) expõem `publicId` — o campo `id` numérico
+  não é preenchido nessas respostas.
+- O login devolve o identificador público no header
+  `user_public_id`; `GET /users/{id}` resolve o UUID público (o
+  numérico segue aceito como compatibilidade interna). FKs, eventos
+  e chaves internas não mudam; o cursor keyset de
+  seguidores/bloqueados usa o id interno sem expô-lo (campo
+  `@JsonIgnore` no DTO).

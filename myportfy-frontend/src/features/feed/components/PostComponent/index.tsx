@@ -130,7 +130,8 @@ export const Post = ({
     setShowReactors((value) => !value);
   };
 
-  const isAuthor = user?.id !== undefined && user.id === props.author?.id;
+  const isAuthor =
+    user?.publicId !== undefined && user.publicId === props.author?.publicId;
   const optionsRef = useCloseOnOutside<HTMLDivElement>(showOptions, () =>
     setShowOptions(false),
   );

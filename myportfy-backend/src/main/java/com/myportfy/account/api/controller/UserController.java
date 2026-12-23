@@ -79,8 +79,8 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Object> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(userService.getById(id));
+    public ResponseEntity<Object> getById(@PathVariable String id) {
+        return ResponseEntity.ok(userService.getById(userService.resolveUserId(id)));
     }
 
     /**
@@ -96,15 +96,16 @@ public class UserController {
         boolean emailConfirmationSent = userService.create(user);
         return ResponseEntity.created(ServletUriComponentsBuilder.fromCurrentRequest()
                         .path("/{id}")
-                        .buildAndExpand(user.getId())
+                        .buildAndExpand(user.getPublicId())
                         .toUri())
                 .body(Map.of("emailConfirmationSent", emailConfirmationSent));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
-        userService.isCurrentUserLoggedIn(id);
-        userService.delete(id);
+    public ResponseEntity<Void> deleteUser(@PathVariable String id) {
+        Long userId = userService.resolveUserId(id);
+        userService.isCurrentUserLoggedIn(userId);
+        userService.delete(userId);
         return ResponseEntity.noContent().build();
     }
 

@@ -23,7 +23,7 @@ vi.mock('../features/profile/api/user', () => ({
   getCurrentUser: vi.fn(),
   updateCurrentUser: vi.fn(),
   changePassword: vi.fn(),
-  getUserById: vi.fn(),
+  getUserByPublicId: vi.fn(),
   createUser: vi.fn(),
   resetPassword: vi.fn(),
 }));

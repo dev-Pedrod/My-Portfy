@@ -67,10 +67,10 @@ export const useAuthStore = create<AuthState>()((set) => ({
     if (nextUser) {
       // Allowlist: só o necessário para restaurar a UI. E-mail,
       // nascimento, gênero e token nunca vão para o storage.
-      const { id, username, fullName, profilePictureURL } = nextUser;
+      const { publicId, username, fullName, profilePictureURL } = nextUser;
       localStorage.setItem(
         CURRENT_USER_KEY,
-        JSON.stringify({ id, username, fullName, profilePictureURL }),
+        JSON.stringify({ publicId, username, fullName, profilePictureURL }),
       );
     } else {
       localStorage.removeItem(CURRENT_USER_KEY);

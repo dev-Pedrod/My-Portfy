@@ -132,7 +132,7 @@ export const SearchPage = () => {
               <Styled.Section aria-label="Usuários">
                 <h2>Usuários</h2>
                 {data?.users.content.map((user) => (
-                  <Styled.Card key={user.id}>
+                  <Styled.Card key={user.publicId}>
                     <ProfileLink
                       username={user.username}
                       ariaLabel={`Ver perfil de ${user.fullName || user.username}`}

@@ -23,7 +23,7 @@ vi.mock('../../api/block-mute', () => ({
 }));
 
 const authValue: AuthState = {
-  user: { id: 1, username: 'maria' } as AuthState['user'],
+  user: { publicId: 'user-1', username: 'maria' } as AuthState['user'],
   authenticated: true,
   loading: false,
   login: vi.fn(async () => undefined),

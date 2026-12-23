@@ -21,6 +21,27 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class UserProfileRepository {
+    /** UUID nativo: o H2 devolve byte[16] e o Postgres, UUID/String. */
+    private static java.util.UUID toUuid(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof java.util.UUID uuid) {
+            return uuid;
+        }
+        if (value instanceof byte[] bytes) {
+            long most = 0;
+            long least = 0;
+            for (int i = 0; i < 8; i++) {
+                most = (most << 8) | (bytes[i] & 0xffL);
+            }
+            for (int i = 8; i < 16; i++) {
+                least = (least << 8) | (bytes[i] & 0xffL);
+            }
+            return new java.util.UUID(most, least);
+        }
+        return java.util.UUID.fromString(value.toString());
+    }
 
     @PersistenceContext
     private EntityManager em;
@@ -28,6 +49,7 @@ public class UserProfileRepository {
     /** Cabeçalho sem os posts recentes (montados pelo service). */
     public record ProfileHeader(
             Long id,
+            java.util.UUID publicId,
             String username,
             String fullName,
             String profilePictureURL,
@@ -46,7 +68,7 @@ public class UserProfileRepository {
     public Optional<ProfileHeader> header(String username, long viewerId) {
         @SuppressWarnings("unchecked")
         List<Tuple> rows = em.createNativeQuery(
-                        "select u.id as user_id,"
+                        "select u.id as user_id, u.public_id as user_public_id,"
                                 + " u.username as user_username, u.full_name as user_full_name,"
                                 + " u.profile_pictureurl as user_profile_pictureurl,"
                                 + " u.gender as user_gender, u.biography as user_biography,"
@@ -81,6 +103,7 @@ public class UserProfileRepository {
         Tuple row = rows.get(0);
         return Optional.of(new ProfileHeader(
                 ((Number) row.get("user_id")).longValue(),
+                toUuid(row.get("user_public_id")),
                 (String) row.get("user_username"),
                 (String) row.get("user_full_name"),
                 (String) row.get("user_profile_pictureurl"),
@@ -122,7 +145,7 @@ public class UserProfileRepository {
                 + " p.imageurl as post_imageurl,"
                 + " p.reaction_count as post_reaction_count,"
                 + " p.comment_count as post_comment_count,"
-                + " a.id as author_id, a.created_at as author_created_at,"
+                + " a.public_id as author_public_id, a.created_at as author_created_at,"
                 + " a.updated_at as author_updated_at, a.disabled_at as author_disabled_at,"
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
@@ -187,7 +210,7 @@ public class UserProfileRepository {
                 + " p.imageurl as post_imageurl,"
                 + " p.reaction_count as post_reaction_count,"
                 + " p.comment_count as post_comment_count,"
-                + " a.id as author_id, a.created_at as author_created_at,"
+                + " a.public_id as author_public_id, a.created_at as author_created_at,"
                 + " a.updated_at as author_updated_at, a.disabled_at as author_disabled_at,"
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"

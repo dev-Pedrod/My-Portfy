@@ -14,6 +14,9 @@ import lombok.Setter;
 @NoArgsConstructor
 @JsonInclude(NON_NULL)
 public class UserResponse extends ResponseBase {
+    /** Identificador público opaco (#567); o id numérico herdado não é preenchido. */
+    private java.util.UUID publicId;
+
     private String username;
     private String fullName;
     private String profilePictureURL;
@@ -28,7 +31,7 @@ public class UserResponse extends ResponseBase {
 
     /** Projeção JPQL (listagens): só os campos públicos do autor. */
     public UserResponse(
-            Long id,
+            java.util.UUID publicId,
             java.time.LocalDateTime createdAt,
             java.time.LocalDateTime updatedAt,
             java.time.LocalDateTime disabledAt,
@@ -36,7 +39,7 @@ public class UserResponse extends ResponseBase {
             String fullName,
             String profilePictureURL,
             Gender gender) {
-        setId(id);
+        this.publicId = publicId;
         setCreatedAt(createdAt);
         setUpdatedAt(updatedAt);
         setDisabledAt(disabledAt);

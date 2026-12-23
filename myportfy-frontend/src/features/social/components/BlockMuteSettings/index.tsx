@@ -91,7 +91,7 @@ const BlockMuteList = ({ kind }: { kind: BlockMuteKind }) => {
         <>
           <Styled.List>
             {people.map((person) => (
-              <Styled.Item key={person.id}>
+              <Styled.Item key={person.publicId}>
                 <ProfileLink
                   username={person.username}
                   ariaLabel={`Ver perfil de ${person.fullName || person.username}`}

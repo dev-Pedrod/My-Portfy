@@ -37,7 +37,7 @@ final class ProfileActivityRowMapper {
                     toUuid(row.get("post_public_id")),
                     (String) row.get("post_title"),
                     (String) row.get("post_author_username"),
-                    row.get("target_user_id") == null ? null : ((Number) row.get("target_user_id")).longValue(),
+                    toUuid(row.get("target_user_public_id")),
                     (String) row.get("target_username"),
                     (String) row.get("target_full_name"),
                     (String) row.get("target_profile_pictureurl"),
@@ -71,7 +71,7 @@ final class ProfileActivityRowMapper {
 
     private static CommentResponse comment(Tuple row, Long postId) {
         var author = new UserResponse();
-        author.setId(((Number) row.get("owner_id")).longValue());
+        author.setPublicId(toUuid(row.get("owner_public_id")));
         author.setUsername((String) row.get("owner_username"));
         author.setFullName((String) row.get("owner_full_name"));
         author.setProfilePictureURL((String) row.get("owner_profile_pictureurl"));

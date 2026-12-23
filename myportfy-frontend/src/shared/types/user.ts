@@ -1,5 +1,6 @@
 export type User = {
-  id?: number;
+  /** Identificador público opaco (#567); o id numérico não sai da API. */
+  publicId?: string;
   createdAt?: string;
   disabledAt?: string;
   updatedAt?: string;

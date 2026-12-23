@@ -24,6 +24,27 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class SearchRepository {
+    /** UUID nativo: o H2 devolve byte[16] e o Postgres, UUID/String. */
+    private static java.util.UUID toUuid(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof java.util.UUID uuid) {
+            return uuid;
+        }
+        if (value instanceof byte[] bytes) {
+            long most = 0;
+            long least = 0;
+            for (int i = 0; i < 8; i++) {
+                most = (most << 8) | (bytes[i] & 0xffL);
+            }
+            for (int i = 8; i < 16; i++) {
+                least = (least << 8) | (bytes[i] & 0xffL);
+            }
+            return new java.util.UUID(most, least);
+        }
+        return java.util.UUID.fromString(value.toString());
+    }
 
     @PersistenceContext
     private EntityManager em;
@@ -72,7 +93,7 @@ public class SearchRepository {
         @SuppressWarnings("unchecked")
         List<Tuple> rows = bind(
                         em.createNativeQuery(
-                                "select u.id as user_id, u.username as user_username,"
+                                "select u.public_id as user_public_id, u.username as user_username,"
                                         + " u.full_name as user_full_name,"
                                         + " u.profile_pictureurl as user_profile_pictureurl,"
                                         + " u.gender as user_gender, t.headline as template_headline,"
@@ -101,7 +122,7 @@ public class SearchRepository {
                 .getResultList();
         List<UserResult> content = rows.stream()
                 .map(r -> new UserResult(
-                        ((Number) r.get("user_id")).longValue(),
+                        toUuid(r.get("user_public_id")),
                         (String) r.get("user_username"),
                         (String) r.get("user_full_name"),
                         (String) r.get("user_profile_pictureurl"),

@@ -27,7 +27,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     /** Busca pública por prefixo do username. */
     @Query(
-            value = "select new com.myportfy.account.api.response.UserResponse(u.id, u.createdAt, "
+            value = "select new com.myportfy.account.api.response.UserResponse(u.publicId, u.createdAt, "
                     + "u.updatedAt, u.disabledAt, u.username, u.fullName, "
                     + "u.profilePictureURL, u.gender) from _user u "
                     + "where u.disabledAt is null "
@@ -45,9 +45,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     User findByUsernameIgnoreCase(String username);
 
+    /** Resolução do identificador público opaco (#567) para a rota de leitura. */
+    java.util.Optional<User> findByPublicId(java.util.UUID publicId);
+
     /** Sugestões de @menção: projeção enxuta, 1 query, sem entidade. */
     // Sugestao de mencao nao oferece silenciado/bloqueado de quem digita.
-    @Query("select new com.myportfy.account.api.response.UserSuggestionResponse(u.id, u.username, "
+    @Query("select new com.myportfy.account.api.response.UserSuggestionResponse(u.publicId, u.username, "
             + "u.fullName, u.profilePictureURL) from _user u "
             + "where u.disabledAt is null and (lower(u.username) like lower(concat(:q, '%')) "
             + "or lower(u.fullName) like lower(concat('%', :q, '%'))) "
@@ -71,13 +74,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * Autores de uma página em 1 query, só com os campos públicos do DTO:
      * não carrega a entidade (nem roles) por autor nas listagens.
      */
-    @Query("select new com.myportfy.account.api.response.UserResponse(u.id, u.createdAt, "
+    @Query("select new com.myportfy.account.api.response.UserResponse(u.publicId, u.createdAt, "
             + "u.updatedAt, u.disabledAt, u.username, u.fullName, "
             + "u.profilePictureURL, u.gender) from _user u where u.id in :ids")
     List<UserResponse> findAuthorProjections(@Param("ids") Collection<Long> ids);
 
     /** Conta do logado em 1 projecao, sem carregar a entidade inteira. */
-    @Query("select new com.myportfy.account.api.response.UserMeResponse(u.id, u.username, "
+    @Query("select new com.myportfy.account.api.response.UserMeResponse(u.publicId, u.username, "
             + "u.fullName, u.email, u.profilePictureURL, u.birthDate, u.gender, "
             + "u.isEmailEnabled, u.showInteractions, u.biography) from _user u where u.id = :id")
     java.util.Optional<UserMeResponse> findMeById(@Param("id") Long id);

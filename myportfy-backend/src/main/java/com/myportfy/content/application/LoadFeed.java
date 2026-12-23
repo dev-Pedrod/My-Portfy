@@ -215,7 +215,7 @@ public class LoadFeed {
         copy.setImageURL(dto.getImageURL());
         if (dto.getAuthor() != null) {
             UserResponse author = new UserResponse(
-                    dto.getAuthor().getId(),
+                    dto.getAuthor().getPublicId(),
                     dto.getAuthor().getCreatedAt(),
                     dto.getAuthor().getUpdatedAt(),
                     dto.getAuthor().getDisabledAt(),

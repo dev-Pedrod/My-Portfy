@@ -19,6 +19,19 @@ import org.hibernate.annotations.SQLRestriction;
 @SQLRestriction("disabled_at is null")
 public class User extends DomainEntity {
 
+    // Identificador público opaco (#567): nasce na criação e é o único
+    // identificador de usuário que sai da API; o id numérico interno
+    // e as FKs não mudam.
+    @Column(name = "public_id", nullable = false, unique = true)
+    private java.util.UUID publicId;
+
+    @PrePersist
+    void assignPublicId() {
+        if (publicId == null) {
+            publicId = java.util.UUID.randomUUID();
+        }
+    }
+
     @Column(unique = true)
     private String username;
 

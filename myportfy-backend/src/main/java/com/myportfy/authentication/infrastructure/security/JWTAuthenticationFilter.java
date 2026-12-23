@@ -131,8 +131,8 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         User user = userService.findById(id);
         jwtTokenService.addRefreshCookie(res, refreshTokens.issue(user, req.getHeader("User-Agent")));
         res.addHeader("Authorization", token);
-        res.addHeader("user_id", id.toString());
-        res.addHeader("access-control-expose-headers", "Authorization, user_id");
+        res.addHeader("user_public_id", user.getPublicId().toString());
+        res.addHeader("access-control-expose-headers", "Authorization, user_public_id");
     }
 
     @Override
