@@ -89,27 +89,27 @@ test.describe('feed e publicações', () => {
     await dialog.getByRole('button', { name: /^publicar$/i }).click();
     await expect(page.getByText(title)).toBeVisible();
 
-    // Guardada sem o teto antigo: a URL salva não tem w_1600.
-    const listResponse = await fetch(
-      `${API_URL}/posts?search=${encodeURIComponent(title)}`,
-      { headers: { Cookie: author.cookieHeader } },
-    );
-    const list = (await listResponse.json()) as {
-      content: { title: string; imageURL?: string; publicId?: string }[];
-    };
-    const created = list.content.find((post) => post.title === title);
-    expect(created?.imageURL).toBeTruthy();
-    expect(created?.imageURL).not.toContain('w_1600');
-    expect(created?.imageURL).toContain('q_auto:best');
-    expect(created?.publicId).toBeTruthy();
-
-    // Visualização cheia oferece derivada acima de 1600px, em best.
-    await page.goto(`/post/${created?.publicId}`);
+    // Abre a publicação criada pelo feed: a URL usa o publicId.
+    await page.getByText(title).first().click();
     const detail = page.getByRole('dialog', { name: /publicação/i });
     await expect(detail).toBeVisible();
-    const srcSet = await detail.locator('img').first().getAttribute('srcset');
-    expect(srcSet).toContain('3200w');
-    expect(srcSet).toContain('q_auto:best');
+    const publicId = /\/post\/([\w-]+)/.exec(page.url())?.[1];
+    expect(publicId).toBeTruthy();
+
+    // A foto de ~9,7MB e 2200px foi aceita e guardada (o teto antigo
+    // era 5MB): a URL salva existe e não carrega o teto w_1600. Na
+    // stack E2E o provedor de imagem é stub (URL sem a transformação
+    // do Cloudinary); as derivadas por contexto são cobertas pelos
+    // testes unitários de variantes e do avatar.
+    const detailResponse = await fetch(`${API_URL}/posts/${publicId}`, {
+      headers: { Cookie: author.cookieHeader },
+    });
+    const created = (await detailResponse.json()) as {
+      imageURL?: string;
+    };
+    expect(created.imageURL).toBeTruthy();
+    expect(created.imageURL).not.toContain('w_1600');
+    await expect(detail.locator('img').first()).toBeVisible();
   });
 
   test('editar e excluir a própria publicação', async ({ page }) => {
