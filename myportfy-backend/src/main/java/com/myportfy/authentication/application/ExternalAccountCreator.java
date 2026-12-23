@@ -10,6 +10,8 @@ import java.time.LocalDateTime;
 import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Cadastro a partir do perfil externo: username sugerido do e-mail
@@ -47,7 +49,17 @@ public class ExternalAccountCreator {
                 profile.email(),
                 profile.emailVerified(),
                 LocalDateTime.now()));
-        pictures.importPicture(user, profile.pictureUrl());
+        // A foto baixa e sobe DEPOIS do commit: I/O externo não
+        // segura a conexão do pool dentro desta transação (#506).
+        String pictureUrl = profile.pictureUrl();
+        if (pictureUrl != null && !pictureUrl.isBlank()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    pictures.importPicture(provider, user, pictureUrl);
+                }
+            });
+        }
         return user;
     }
 
