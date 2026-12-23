@@ -195,3 +195,14 @@
 - Relevância é global no escopo geral (igual para todos), portanto a
   primeira página anônima usa o mesmo cache público do feed recente.
   Orçamento: 1 query de projeção nos dois modos, provado em teste.
+
+## Identificador público do post (#474)
+
+- Todo post tem `public_id` (UUID, migration V40 com backfill),
+  gerado na criação e único. As respostas de post (feed, detalhe,
+  perfil, salvos) expõem `publicId` como identificador de link.
+- `GET /posts/{id}` aceita o UUID público e o id numérico interno
+  (compatibilidade); a escrita (update, delete, imagem) segue pelo
+  id interno autenticado. O id sequencial deixa de ser necessário
+  para endereçar publicamente um post, sem mudar FKs nem rotas
+  internas.

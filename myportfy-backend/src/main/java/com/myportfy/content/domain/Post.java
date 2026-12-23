@@ -22,6 +22,19 @@ import lombok.Setter;
 @JsonInclude(NON_NULL)
 public class Post extends DomainEntity {
 
+    // Identificador público opaco (#474): nasce na criação e é o
+    // identificador de link nas leituras públicas; o id numérico
+    // interno e as FKs não mudam.
+    @Column(name = "public_id", nullable = false, unique = true)
+    private java.util.UUID publicId;
+
+    @PrePersist
+    void assignPublicId() {
+        if (publicId == null) {
+            publicId = java.util.UUID.randomUUID();
+        }
+    }
+
     private String title;
 
     @Column(columnDefinition = "TEXT")

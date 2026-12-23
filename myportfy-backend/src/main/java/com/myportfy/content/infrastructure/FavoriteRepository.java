@@ -91,7 +91,7 @@ public class FavoriteRepository {
                 + " and " + BlockMuteSql.noBlockEitherWay("p.user_id", ":user")
                 + " order by f.created_at desc, f.post_id desc limit :limit";
         String sql = "select page.created_at as favorited_at,"
-                + " p.id as post_id, p.created_at as post_created_at,"
+                + " p.id as post_id, p.public_id as post_public_id, p.created_at as post_created_at,"
                 + " p.updated_at as post_updated_at, p.disabled_at as post_disabled_at,"
                 + " p.title as post_title, p.content as post_content, p.imageurl as post_imageurl,"
                 + " p.reaction_count as post_reaction_count, p.comment_count as post_comment_count,"

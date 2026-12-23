@@ -23,8 +23,8 @@ class BackendPackage324IntegrationTest extends IntegrationTestSupport {
         for (int i = 0; i < 55; i++) {
             entityManager
                     .createNativeQuery("insert into _post (title, content, user_id,"
-                            + " comment_count, reaction_count)"
-                            + " values (?1, 'texto', ?2, 0, 0)")
+                            + " comment_count, reaction_count, public_id)"
+                            + " values (?1, 'texto', ?2, 0, 0, random_uuid())")
                     .setParameter(1, "post numero " + i)
                     .setParameter(2, userId)
                     .executeUpdate();

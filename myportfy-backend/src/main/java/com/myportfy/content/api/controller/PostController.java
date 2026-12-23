@@ -88,9 +88,22 @@ public class PostController {
         return ResponseEntity.ok(publishPost.findMine(search));
     }
 
+    /**
+     * Leitura pública do post: aceita o id interno (número) e o
+     * identificador público opaco (#474, UUID). A escrita segue
+     * pelo id interno autenticado.
+     */
     @GetMapping("/{id}")
-    public ResponseEntity<PostResponse> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(postService.detail(id));
+    public ResponseEntity<PostResponse> getById(@PathVariable String id) {
+        try {
+            return ResponseEntity.ok(postService.detailByPublicId(UUID.fromString(id)));
+        } catch (IllegalArgumentException notUuid) {
+            try {
+                return ResponseEntity.ok(postService.detail(Long.parseLong(id)));
+            } catch (NumberFormatException notNumeric) {
+                throw new com.myportfy.shared.domain.ObjectNotFoundException("Nenhuma postagem encontrada...");
+            }
+        }
     }
 
     @PostMapping

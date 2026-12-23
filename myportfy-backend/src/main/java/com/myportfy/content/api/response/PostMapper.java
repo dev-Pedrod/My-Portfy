@@ -23,6 +23,7 @@ public final class PostMapper {
         }
         PostResponse dto = new PostResponse();
         dto.setId(post.getId());
+        dto.setPublicId(post.getPublicId());
         dto.setCreatedAt(post.getCreatedAt());
         dto.setUpdatedAt(post.getUpdatedAt());
         dto.setDisabledAt(post.getDisabledAt());

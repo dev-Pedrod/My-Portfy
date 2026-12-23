@@ -23,7 +23,7 @@ final class PostProjection {
 
     /** Colunas da projeção do post, com aliases lidos em {@link #toResponse(Tuple)}. */
     static String columns() {
-        return "p.id as post_id, p.created_at as post_created_at,"
+        return "p.id as post_id, p.public_id as post_public_id, p.created_at as post_created_at,"
                 + " p.updated_at as post_updated_at, p.disabled_at as post_disabled_at,"
                 + " p.title as post_title, p.content as post_content, p.imageurl as post_imageurl,"
                 + " p.reaction_count as post_reaction_count, p.comment_count as post_comment_count,"
@@ -94,6 +94,7 @@ final class PostProjection {
     public static PostResponse toResponse(Tuple row) {
         PostResponse dto = new PostResponse();
         dto.setId(((Number) row.get("post_id")).longValue());
+        dto.setPublicId(toUuid(row.get("post_public_id")));
         dto.setCreatedAt(toLocalDateTime(row.get("post_created_at")));
         dto.setUpdatedAt(toLocalDateTime(row.get("post_updated_at")));
         dto.setDisabledAt(toLocalDateTime(row.get("post_disabled_at")));
@@ -158,6 +159,28 @@ final class PostProjection {
     }
 
     /** Timestamp nativo varia por banco (H2 x Postgres); normaliza aqui. */
+    /** UUID da projeção nativa: Postgres devolve UUID, o H2 devolve byte[16]; String por segurança. */
+    static java.util.UUID toUuid(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof java.util.UUID uuid) {
+            return uuid;
+        }
+        if (value instanceof byte[] bytes && bytes.length == 16) {
+            long most = 0;
+            long least = 0;
+            for (int i = 0; i < 8; i++) {
+                most = (most << 8) | (bytes[i] & 0xffL);
+            }
+            for (int i = 8; i < 16; i++) {
+                least = (least << 8) | (bytes[i] & 0xffL);
+            }
+            return new java.util.UUID(most, least);
+        }
+        return java.util.UUID.fromString(value.toString());
+    }
+
     public static LocalDateTime toLocalDateTime(Object value) {
         if (value == null) {
             return null;

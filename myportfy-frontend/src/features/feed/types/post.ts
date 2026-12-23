@@ -4,6 +4,8 @@ import type { ReactionType } from '../../engagement';
 
 export type Post = {
   id?: number;
+  /** Identificador público opaco (#474): identificador de link do post. */
+  publicId?: string;
   createdAt?: string;
   disabledAt?: string;
   updatedAt?: string;

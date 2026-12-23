@@ -16,6 +16,9 @@ import lombok.Setter;
 @NoArgsConstructor
 @JsonInclude(NON_NULL)
 public class PostResponse extends ResponseBase {
+    /** Identificador público opaco (#474): o identificador de link do post. */
+    private java.util.UUID publicId;
+
     private String title;
     private String content;
     private String ImageURL;
