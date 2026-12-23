@@ -163,6 +163,23 @@ class RateLimitFilterTest {
     }
 
     @Test
+    void headCompartilhaOMesmoBucketReadIdDoGet() throws Exception {
+        // O Spring responde HEAD em todo @GetMapping: sem o HEAD no
+        // bucket, a enumeração por 200/404 escapava do teto (#508).
+        // GET e HEAD consomem o MESMO bucket por conta: 60 + 60
+        // passam, o HEAD seguinte toma 429.
+        RateLimitFilter filter = newFilter();
+        MockHttpServletResponse[] last = new MockHttpServletResponse[1];
+        int gets = fire(filter, "GET", "/users/42", "203.0.113.14", Auth.AUTHENTICATED, 60, last);
+        int heads = fire(filter, "HEAD", "/posts/42", "203.0.113.14", Auth.AUTHENTICATED, 60, last);
+        assertThat(gets + heads).isEqualTo(120);
+        int extra = fire(filter, "HEAD", "/users/43", "203.0.113.14", Auth.AUTHENTICATED, 1, last);
+        assertThat(extra).isEqualTo(0);
+        assertThat(last[0].getStatus()).isEqualTo(429);
+        assertThat(last[0].getHeader("Retry-After")).isNotNull();
+    }
+
+    @Test
     void leituraSemSegmentoDeIdNaoTemTeto() throws Exception {
         // Lista, feed e rota por username não são leitura por id:
         // seguem sem teto para a conta autenticada.

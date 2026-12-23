@@ -144,10 +144,13 @@ public class RateLimitFilter extends OncePerRequestFilter {
                     "anon-read:ip:" + clientIp.resolve(request),
                     properties.anonReadPerIpPerMinute(),
                     Duration.ofMinutes(1));
-        } else if ("GET".equals(method) && ID_SEGMENT.matcher(path).matches()) {
+        } else if (("GET".equals(method) || "HEAD".equals(method))
+                && ID_SEGMENT.matcher(path).matches()) {
             // Leitura autenticada endereçada por id numérico: teto por
             // conta contra enumeração sequencial (varrer /users/1,
-            // /users/2, ...). Listas, buscas e rotas por username não
+            // /users/2, ...). HEAD entra junto: o Spring responde HEAD
+            // em todo @GetMapping, e 200/404 no HEAD enumera igual ao
+            // GET (#508). Listas, buscas e rotas por username não
             // têm segmento de id e seguem sem teto; a rejeição sai na
             // métrica com o escopo read-id, o sinal de varredura.
             scope = "read-id";
