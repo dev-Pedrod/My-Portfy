@@ -65,16 +65,4 @@ class UserEnumerationIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(5));
     }
-
-    @Test
-    void buscaPorNomeTemTetoDe20ESemEmailDeTerceiros() throws Exception {
-        seedUsers(25);
-        LoginResult login = registerConfirmAndLogin("comum", "comum@example.com");
-
-        mockMvc.perform(get("/users/by-name/Alvo").param("size", "100").cookie(login.cookie()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content.length()").value(20))
-                .andExpect(jsonPath("$.content[0].email").doesNotExist())
-                .andExpect(jsonPath("$.content[0].roles").doesNotExist());
-    }
 }

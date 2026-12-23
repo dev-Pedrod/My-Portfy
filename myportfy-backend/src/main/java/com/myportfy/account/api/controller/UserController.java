@@ -108,12 +108,6 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
-    /** Busca por prefixo do nome: página com teto de 20, só DTO público. */
-    @GetMapping("/by-name/{name}")
-    public ResponseEntity<Page<UserResponse>> getByName(@PathVariable String name, Pageable pageable) {
-        return ResponseEntity.ok(searchUsers.findByName(name, pageable));
-    }
-
     /** Busca por prefixo do username: página com teto de 20, só DTO público. */
     @GetMapping("/by-username/{username}")
     public ResponseEntity<Page<UserResponse>> getByUsername(@PathVariable String username, Pageable pageable) {

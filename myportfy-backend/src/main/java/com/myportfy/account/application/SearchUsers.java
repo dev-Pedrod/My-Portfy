@@ -48,19 +48,6 @@ public class SearchUsers {
     }
 
     @Transactional(readOnly = true)
-    public Page<UserResponse> findByName(String name, Pageable pageable) {
-        String term = sanitize(name);
-        if (term.isEmpty()) {
-            throw new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE);
-        }
-        Page<UserResponse> page = userRepository.findPublicByFullNamePrefix(term, cappedSearchPage(pageable));
-        if (page.getTotalElements() == 0) {
-            throw new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE);
-        }
-        return page;
-    }
-
-    @Transactional(readOnly = true)
     public Page<UserResponse> findByUsername(String username, Pageable pageable) {
         String term = sanitize(username);
         if (term.isEmpty()) {
