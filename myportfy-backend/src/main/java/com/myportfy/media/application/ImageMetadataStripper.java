@@ -53,57 +53,29 @@ public final class ImageMetadataStripper {
         boolean removed = false;
         int i = 2;
         while (i < b.length) {
-            if ((b[i] & 0xFF) != 0xFF) {
-                throw malformed();
-            }
             int markerStart = i;
-            while (i < b.length && (b[i] & 0xFF) == 0xFF) {
-                i++;
-            }
-            if (i >= b.length) {
-                throw malformed();
-            }
-            int marker = b[i] & 0xFF;
-            i++;
-            if (marker == 0xDA) {
-                // SOS: copia o cabeçalho e o scan comprimido até o
-                // próximo marcador de verdade. JPEG progressivo tem
-                // vários scans com segmentos entre eles, então o laço
-                // continua depois do scan (um APP1 escondido entre
-                // scans também sai).
-                if (i + 2 > b.length) {
-                    throw malformed();
-                }
-                int length = uint16be(b, i);
-                int scanStart = i + length;
-                if (length < 2 || scanStart > b.length) {
-                    throw malformed();
-                }
-                int scanEnd = scanEnd(b, scanStart);
-                out.write(b, markerStart, scanEnd - markerStart);
-                i = scanEnd;
+            Marker marker = readMarker(b, i);
+            i = marker.after();
+            if (marker.code() == 0xDA) {
+                // SOS: JPEG progressivo tem vários scans com segmentos
+                // entre eles, então o laço continua depois do scan
+                // (um APP1 escondido entre scans também sai).
+                i = copyScan(b, markerStart, i, out);
                 continue;
             }
-            if (marker == 0xD9) {
+            if (marker.code() == 0xD9) {
                 out.write(b, markerStart, i - markerStart);
                 // Bytes depois do EOI não fazem parte da imagem e podem
                 // esconder metadado: não sobem.
                 return (removed || i < b.length) ? out.toByteArray() : b;
             }
-            if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
+            if (marker.code() == 0x01 || (marker.code() >= 0xD0 && marker.code() <= 0xD7)) {
                 out.write(b, markerStart, i - markerStart);
                 continue;
             }
-            if (i + 2 > b.length) {
-                throw malformed();
-            }
-            int length = uint16be(b, i);
-            int segmentEnd = i + length;
-            if (length < 2 || segmentEnd > b.length) {
-                throw malformed();
-            }
+            int segmentEnd = segmentEnd(b, i);
             // APP1 guarda EXIF (GPS, câmera) e XMP; COM é texto livre.
-            if (marker == 0xE1 || marker == 0xFE) {
+            if (marker.code() == 0xE1 || marker.code() == 0xFE) {
                 removed = true;
             } else {
                 out.write(b, markerStart, segmentEnd - markerStart);
@@ -111,6 +83,58 @@ public final class ImageMetadataStripper {
             i = segmentEnd;
         }
         throw malformed();
+    }
+
+    /** Marcador JPEG lido: o código e o índice logo depois dele. */
+    private record Marker(int code, int after) {}
+
+    /**
+     * Lê o marcador em {@code start}: exige o {@code FF}, pula os
+     * {@code FF} de preenchimento e devolve o byte do marcador.
+     */
+    private static Marker readMarker(byte[] b, int start) {
+        if ((b[start] & 0xFF) != 0xFF) {
+            throw malformed();
+        }
+        int i = start;
+        while (i < b.length && (b[i] & 0xFF) == 0xFF) {
+            i++;
+        }
+        if (i >= b.length) {
+            throw malformed();
+        }
+        return new Marker(b[i] & 0xFF, i + 1);
+    }
+
+    /**
+     * Copia o segmento SOS (cabeçalho + scan comprimido) até o fim
+     * do scan e devolve o índice seguinte.
+     */
+    private static int copyScan(byte[] b, int markerStart, int contentStart, ByteArrayOutputStream out) {
+        if (contentStart + 2 > b.length) {
+            throw malformed();
+        }
+        int length = uint16be(b, contentStart);
+        int scanStart = contentStart + length;
+        if (length < 2 || scanStart > b.length) {
+            throw malformed();
+        }
+        int end = scanEnd(b, scanStart);
+        out.write(b, markerStart, end - markerStart);
+        return end;
+    }
+
+    /** Fim validado de um segmento com prefixo de tamanho. */
+    private static int segmentEnd(byte[] b, int contentStart) {
+        if (contentStart + 2 > b.length) {
+            throw malformed();
+        }
+        int length = uint16be(b, contentStart);
+        int end = contentStart + length;
+        if (length < 2 || end > b.length) {
+            throw malformed();
+        }
+        return end;
     }
 
     /**
