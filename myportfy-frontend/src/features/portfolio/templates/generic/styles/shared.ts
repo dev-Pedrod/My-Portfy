@@ -16,13 +16,7 @@ export const projectCardCss = css`
     img {
       width: 100%;
       height: 15rem;
-      object-fit: contain;
-      padding: 1.6rem;
-      background: color-mix(
-        in srgb,
-        var(--pf-accent, #5cebae) 18%,
-        transparent
-      );
+      object-fit: cover;
     }
 
     div {
