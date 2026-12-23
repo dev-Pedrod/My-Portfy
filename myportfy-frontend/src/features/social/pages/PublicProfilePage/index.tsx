@@ -53,6 +53,21 @@ export const PublicProfilePage = () => {
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   const data = profile.data;
+
+  // O contador de publicações do cabeçalho leva à aba Publicações
+  // (mesmo vindo de Editar perfil/Configurações), expande a lista e
+  // rola até ela — antes, fora da aba, o clique não tinha efeito (#576).
+  const handleShowAllPosts = () => {
+    setShowAllPosts(true);
+    if (tab !== 'publicacoes') {
+      setSearchParams({});
+    }
+    requestAnimationFrame(() => {
+      document
+        .getElementById('profile-posts')
+        ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    });
+  };
   const showActivity = Boolean(
     data && data.postsVisible && (data.showInteractions || data.isMe),
   );
@@ -153,7 +168,7 @@ export const PublicProfilePage = () => {
         displayName={displayName}
         onShowFollowers={() => setListKind('followers')}
         onShowFollowing={() => setListKind('following')}
-        onShowAllPosts={() => setShowAllPosts(true)}
+        onShowAllPosts={handleShowAllPosts}
         onChanged={refreshProfile}
       />
 
@@ -177,18 +192,20 @@ export const PublicProfilePage = () => {
         </Styled.Message>
       ) : (
         <>
-          <PostsSection
-            displayName={displayName}
-            posts={visiblePosts}
-            isLoading={postsQuery.isLoading}
-            showAll={showAllPosts}
-            hasMorePosts={data.hasMorePosts}
-            hasNextPage={postsQuery.hasNextPage}
-            isFetchingNextPage={postsQuery.isFetchingNextPage}
-            onShowAll={() => setShowAllPosts(true)}
-            onLoadMore={() => void postsQuery.fetchNextPage()}
-            onRefresh={refreshProfile}
-          />
+          <div id="profile-posts">
+            <PostsSection
+              displayName={displayName}
+              posts={visiblePosts}
+              isLoading={postsQuery.isLoading}
+              showAll={showAllPosts}
+              hasMorePosts={data.hasMorePosts}
+              hasNextPage={postsQuery.hasNextPage}
+              isFetchingNextPage={postsQuery.isFetchingNextPage}
+              onShowAll={() => setShowAllPosts(true)}
+              onLoadMore={() => void postsQuery.fetchNextPage()}
+              onRefresh={refreshProfile}
+            />
+          </div>
           {showActivity && (
             <ActivityList
               username={data.username}
