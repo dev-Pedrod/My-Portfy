@@ -2,6 +2,7 @@ package com.myportfy.authentication.application;
 
 import com.myportfy.account.application.ManageProfilePicture;
 import com.myportfy.account.domain.User;
+import com.myportfy.authentication.domain.ExternalProvider;
 import com.myportfy.media.application.ImageConversion;
 import com.myportfy.media.application.ImageMetadataStripper;
 import com.myportfy.media.application.ImageUploadValidation;
@@ -36,6 +37,7 @@ import org.springframework.stereotype.Service;
 public class ExternalProfilePictureImporter {
 
     private final ManageProfilePicture profilePicture;
+    private final ExternalPictureUrlGuard urlGuard = new ExternalPictureUrlGuard();
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
             .followRedirects(HttpClient.Redirect.NEVER)
@@ -45,8 +47,12 @@ public class ExternalProfilePictureImporter {
         this.profilePicture = profilePicture;
     }
 
-    public void importPicture(User user, String pictureUrl) {
+    public void importPicture(ExternalProvider provider, User user, String pictureUrl) {
         if (pictureUrl == null || pictureUrl.isBlank()) {
+            return;
+        }
+        if (!urlGuard.isAllowed(provider, pictureUrl)) {
+            log.warn("External profile picture URL rejected for provider {}", provider);
             return;
         }
         try {
