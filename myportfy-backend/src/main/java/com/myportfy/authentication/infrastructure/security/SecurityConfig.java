@@ -6,10 +6,8 @@ import com.myportfy.authentication.application.TokenVersionRegistry;
 import com.myportfy.platform.application.ratelimit.ClientIpResolver;
 import com.myportfy.platform.application.ratelimit.RateLimitProperties;
 import com.myportfy.platform.application.ratelimit.RateLimiter;
-import com.myportfy.platform.infrastructure.config.AppProperties;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.util.Arrays;
-import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
@@ -25,9 +23,6 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 @EnableWebSecurity
@@ -42,7 +37,6 @@ public class SecurityConfig {
     private final ClientIpResolver clientIp;
     private final RateLimitProperties rateLimitProperties;
     private final TokenVersionRegistry tokenVersions;
-    private final String allowedOrigin;
     private final MeterRegistry meters;
 
     public SecurityConfig(
@@ -54,7 +48,6 @@ public class SecurityConfig {
             ClientIpResolver clientIp,
             RateLimitProperties rateLimitProperties,
             TokenVersionRegistry tokenVersions,
-            AppProperties appProperties,
             MeterRegistry meters) {
         this.meters = meters;
         this.environment = environment;
@@ -65,7 +58,6 @@ public class SecurityConfig {
         this.clientIp = clientIp;
         this.rateLimitProperties = rateLimitProperties;
         this.tokenVersions = tokenVersions;
-        this.allowedOrigin = appProperties.frontBaseUrl();
     }
 
     private static final String[] PUBLIC_MATCHERS_GET = {
@@ -124,11 +116,11 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, AuthenticationManager authenticationManager)
-            throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http, AuthenticationManager authenticationManager, CorsConfig corsConfig) throws Exception {
         boolean testProfile = Arrays.asList(environment.getActiveProfiles()).contains("test");
 
-        http.cors(cors -> cors.configurationSource(corsConfigurationSource()))
+        http.cors(cors -> cors.configurationSource(corsConfig.corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 // Sem sessao valida e 401 SESSION_EXPIRED (front tenta
                 // refresh e, se falhar, volta ao login com mensagem);
@@ -179,11 +171,9 @@ public class SecurityConfig {
                         jwtTokenService,
                         refreshTokens,
                         userService,
-                        rateLimiter,
-                        clientIp,
-                        rateLimitProperties,
                         tokenVersions,
-                        meters));
+                        new LoginAttemptGate(rateLimiter, clientIp, rateLimitProperties),
+                        new LoginMetrics(meters)));
 
         if (testProfile) {
             // O console do H2 usa frames.
@@ -205,21 +195,6 @@ public class SecurityConfig {
                         + ",\"code\":\"" + code
                         + "\",\"message\":\"" + message
                         + "\",\"path\":\"" + path.replace("\\", "").replace("\"", "") + "\"}");
-    }
-
-    @Bean
-    CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration configuration = new CorsConfiguration();
-        // Origem única do front; allowCredentials é necessário para o
-        // cookie httpOnly de autenticação trafegar nas requisições.
-        configuration.setAllowedOrigins(List.of(allowedOrigin));
-        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("*"));
-        configuration.setExposedHeaders(Arrays.asList("Authorization", "user_id", "Retry-After"));
-        configuration.setAllowCredentials(true);
-        final UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
-        return source;
     }
 
     /** BCrypt atrás do bulkhead de hashes simultâneos (login/cadastro). */
