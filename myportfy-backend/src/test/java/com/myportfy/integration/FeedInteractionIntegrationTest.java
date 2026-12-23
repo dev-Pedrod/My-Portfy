@@ -179,7 +179,7 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items.length()").value(2))
                     .andReturn();
-            long firstId = extractFirstNotificationId(list);
+            String firstId = extractFirstNotificationPublicId(list);
             mockMvc.perform(post("/notifications/" + firstId + "/read").cookie(author.cookie()))
                     .andExpect(status().isNoContent());
             mockMvc.perform(get("/notifications/unread-count").cookie(author.cookie()))
@@ -193,6 +193,7 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
         } finally {
             TestTransaction.start();
             entityManager.createNativeQuery("delete from notifications").executeUpdate();
+            entityManager.createNativeQuery("delete from comment_reactions").executeUpdate();
             entityManager.createNativeQuery("delete from post_comments").executeUpdate();
             entityManager.createNativeQuery("delete from post_reactions").executeUpdate();
             entityManager.createNativeQuery("delete from _post_categories").executeUpdate();
@@ -220,8 +221,8 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
         return Long.parseLong(body.substring(start, end).trim());
     }
 
-    private long extractFirstNotificationId(MvcResult result) throws Exception {
-        return extractId(result);
+    private String extractFirstNotificationPublicId(MvcResult result) throws Exception {
+        return com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.items[0].publicId");
     }
 
     @Test

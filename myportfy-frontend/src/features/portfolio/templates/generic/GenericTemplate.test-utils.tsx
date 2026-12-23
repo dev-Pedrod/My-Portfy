@@ -24,7 +24,7 @@ export const mockedUploadLogo = vi.mocked(uploadPortfolioLogo);
 export const mockedUploadCardImage = vi.mocked(uploadPortfolioCardImage);
 
 export const portfolio: Portfolio = {
-  id: 1,
+  publicId: 'portfolio-1',
   username: 'maria',
   displayName: 'Maria Silva',
   headline: 'Olá, eu sou a Maria — crio sites criativos.',

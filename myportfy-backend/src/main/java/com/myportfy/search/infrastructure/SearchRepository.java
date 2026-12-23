@@ -233,7 +233,7 @@ public class SearchRepository {
         @SuppressWarnings("unchecked")
         List<Tuple> rows = bind(
                         em.createQuery(
-                                "select t.id as template_id, owner.username as owner_username,"
+                                "select t.publicId as template_public_id, owner.username as owner_username,"
                                         + " t.displayName as display_name, t.headline as headline,"
                                         + " t.bio as bio, t.photoUrl as photo_url" + where
                                         + " order by case when lower(owner.username) = :exact then 0"
@@ -246,7 +246,7 @@ public class SearchRepository {
                 .getResultList();
         List<PortfolioResult> content = rows.stream()
                 .map(r -> new PortfolioResult(
-                        (Long) r.get("template_id"),
+                        toUuid(r.get("template_public_id")),
                         (String) r.get("owner_username"),
                         (String) r.get("display_name"),
                         (String) r.get("headline"),

@@ -135,7 +135,11 @@ export async function uploadPortfolioCardImage(file: File): Promise<string> {
 }
 
 /** Preset próprio da biblioteca: seção salva pelo usuário. */
-export type MyPreset = { id: number; name: string; section: PortfolioSection };
+export type MyPreset = {
+  publicId: string;
+  name: string;
+  section: PortfolioSection;
+};
 
 export async function getMyPresets(): Promise<MyPreset[]> {
   const response = await api.get<MyPreset[]>('/templates/me/presets');
@@ -153,6 +157,6 @@ export async function createMyPreset(
   return response.data;
 }
 
-export async function deleteMyPreset(id: number): Promise<void> {
+export async function deleteMyPreset(id: string): Promise<void> {
   await api.delete(`/templates/me/presets/${id}`);
 }

@@ -14,7 +14,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class PortfolioPresetResponse {
-    private Long id;
+    private java.util.UUID publicId;
 
     @NotBlank(message = "Dê um nome ao preset.")
     @Size(max = 80, message = "O nome do preset deve ter no máximo 80 caracteres.")

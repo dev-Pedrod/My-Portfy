@@ -33,7 +33,7 @@ public class PortfolioQueryRepository {
     public record Result(boolean userExists, PortfolioResponse response) {}
 
     private static final String HEADER_COLUMNS = "u.username as owner_username,"
-            + " t.id as template_id, t.display_name as display_name,"
+            + " t.id as template_id, t.public_id as template_public_id, t.display_name as display_name,"
             + " t.headline as headline, t.bio as bio, t.photo_url as photo_url,"
             + " t.accent_color as accent_color, t.heading_font as heading_font,"
             + " t.body_font as body_font,"
@@ -106,7 +106,7 @@ public class PortfolioQueryRepository {
             return new Result(true, null);
         }
         PortfolioResponse dto = PortfolioRowMapping.header(row);
-        dto.setSections(sections(dto.getId(), publicView));
+        dto.setSections(sections(((Number) row.get("template_id")).longValue(), publicView));
         return new Result(true, dto);
     }
 
@@ -151,7 +151,6 @@ public class PortfolioQueryRepository {
             Long sectionId = PortfolioRowMapping.num(r.get("section_id"));
             PortfolioSectionResponse section = byId.computeIfAbsent(sectionId, id -> {
                 PortfolioSectionResponse dto = new PortfolioSectionResponse();
-                dto.setId(id);
                 dto.setType(
                         r.get("section_type") == null
                                 ? null

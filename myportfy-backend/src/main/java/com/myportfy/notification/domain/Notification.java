@@ -17,6 +17,17 @@ public class Notification {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Identificador público opaco (#570): o id sequencial não sai da API. */
+    @Column(name = "public_id", nullable = false, unique = true)
+    private java.util.UUID publicId;
+
+    @PrePersist
+    void assignPublicId() {
+        if (publicId == null) {
+            publicId = java.util.UUID.randomUUID();
+        }
+    }
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "recipient_id", nullable = false)
     private User recipient;

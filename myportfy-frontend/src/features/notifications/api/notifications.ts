@@ -17,7 +17,7 @@ export async function getUnreadCount() {
   return response.data.unread;
 }
 
-export async function markNotificationRead(id: number) {
+export async function markNotificationRead(id: string) {
   await api.post(`/notifications/${id}/read`);
 }
 

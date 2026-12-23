@@ -241,7 +241,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   useEffect(() => {
     const data = query.data;
     if (!data) return;
-    const key = `${editable ? 'me' : username}:${data.id ?? data.username ?? ''}`;
+    const key = `${editable ? 'me' : username}:${data.publicId ?? data.username ?? ''}`;
     if (initializedFor.current === key) return;
     initializedFor.current = key;
     savedSnapshot.current = data;
@@ -670,8 +670,10 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const removeMyPreset = async (preset: MyPreset) => {
     if (!window.confirm(`Remover o preset "${preset.name}"?`)) return;
     try {
-      await deleteMyPreset(preset.id);
-      setMyPresets((current) => current.filter((p) => p.id !== preset.id));
+      await deleteMyPreset(preset.publicId);
+      setMyPresets((current) =>
+        current.filter((p) => p.publicId !== preset.publicId),
+      );
       showToast('Preset removido.', true);
     } catch (error) {
       showToast(
@@ -701,7 +703,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       const block = blockById(id);
       if (block) addBlock(block, index);
     } else if (kind === 'my-preset') {
-      const preset = myPresets.find((p) => String(p.id) === id);
+      const preset = myPresets.find((p) => p.publicId === id);
       if (preset) addMyPresetSection(preset, index);
     } else {
       const preset = presetById(id);
@@ -718,7 +720,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       const presetId = event.dataTransfer.getData(PRESET_DRAG_TYPE);
       if (presetId) {
         if (presetId.startsWith('mine:')) {
-          const mine = myPresets.find((p) => `mine:${p.id}` === presetId);
+          const mine = myPresets.find((p) => `mine:${p.publicId}` === presetId);
           if (mine) addMyPresetSection(mine, targetIndex);
         } else {
           const preset = presetById(presetId);
@@ -2265,7 +2267,9 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             if (!presetId) return;
             event.preventDefault();
             if (presetId.startsWith('mine:')) {
-              const mine = myPresets.find((p) => `mine:${p.id}` === presetId);
+              const mine = myPresets.find(
+                (p) => `mine:${p.publicId}` === presetId,
+              );
               if (mine) addMyPresetSection(mine, sectionIndex);
               return;
             }

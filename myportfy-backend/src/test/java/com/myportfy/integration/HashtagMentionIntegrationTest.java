@@ -60,7 +60,7 @@ class HashtagMentionIntegrationTest extends IntegrationTestSupport {
             mockMvc.perform(get("/notifications").cookie(mentioned.cookie()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items[0].type").value("MENTION"))
-                    .andExpect(jsonPath("$.items[0].postId").value(postId))
+                    .andExpect(jsonPath("$.items[0].postPublicId").isString())
                     .andExpect(jsonPath("$.items.length()").value(1));
         } finally {
             TestTransaction.start();

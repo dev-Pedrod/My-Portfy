@@ -6,14 +6,12 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record NotificationResponse(
-        Long id,
+        UUID publicId,
         NotificationType type,
         UserResponse actor,
         int actorCount,
-        Long postId,
         UUID postPublicId,
         String postTitle,
-        Long commentId,
         UUID commentPublicId,
         boolean read,
         Instant createdAt) {}

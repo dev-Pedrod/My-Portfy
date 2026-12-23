@@ -44,3 +44,8 @@
   ao desfazer elas voltam não lidas.
 - Apagar o post remove as notificações dele (cascade). Retenção
   automática fica para depois.
+- Identificador público (#570): a notificação expõe `publicId`
+  (UUID, migration V44) e nenhum id sequencial — saem `id`, `postId`
+  e `commentId` numéricos; ficam `postPublicId` e `commentPublicId`.
+  Marcar como lida (`POST /notifications/{id}/read`) resolve o
+  `publicId` (o numérico segue como compatibilidade interna).

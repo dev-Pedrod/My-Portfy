@@ -1,7 +1,7 @@
 import type { User } from '../../shared/types/user';
 
 export type AppNotification = {
-  id: number;
+  publicId: string;
   type:
     | 'POST_REACTION'
     | 'POST_COMMENT'
@@ -11,12 +11,10 @@ export type AppNotification = {
     | 'MODERATION';
   actor?: User;
   actorCount: number;
-  postId: number | null;
-  /** Identificador público do post (#474), preferido nos links. */
+  /** Identificador público do post (#474). */
   postPublicId?: string | null;
   postTitle?: string;
-  commentId: number | null;
-  /** Identificador público do comentário (#571), preferido nos links. */
+  /** Identificador público do comentário (#571). */
   commentPublicId?: string | null;
   read: boolean;
   createdAt: string;

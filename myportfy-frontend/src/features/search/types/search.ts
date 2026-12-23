@@ -37,7 +37,7 @@ export type PostResult = {
 };
 
 export type PortfolioResult = {
-  id: number;
+  publicId: string;
   username: string;
   displayName?: string | null;
   headline?: string | null;

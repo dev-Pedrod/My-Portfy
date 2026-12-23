@@ -22,6 +22,17 @@ import org.hibernate.annotations.SQLRestriction;
 @NoArgsConstructor
 @SQLRestriction("disabled_at is null")
 public class Template extends DomainEntity {
+    /** Identificador público opaco (#570): o id sequencial não sai da API. */
+    @Column(name = "public_id", nullable = false, unique = true)
+    private java.util.UUID publicId;
+
+    @PrePersist
+    void assignPublicId() {
+        if (publicId == null) {
+            publicId = java.util.UUID.randomUUID();
+        }
+    }
+
     // LAZY: quem le o portfolio declara o fetch do dono na query
     // (projecao); EAGER pagava select do dono em toda leitura.
     @OneToOne(fetch = FetchType.LAZY)

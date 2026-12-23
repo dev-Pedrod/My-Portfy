@@ -59,14 +59,12 @@ public class NotificationService {
         return new CursorPage<>(
                 rows.stream()
                         .map(n -> new NotificationResponse(
-                                n.id(),
+                                n.publicId(),
                                 NotificationType.valueOf(n.type()),
                                 n.actor(),
                                 n.actorCount(),
-                                n.postId(),
                                 n.postPublicId(),
                                 n.postTitle(),
-                                n.commentId(),
                                 n.commentPublicId(),
                                 n.read(),
                                 n.createdAt()))
@@ -88,7 +86,8 @@ public class NotificationService {
     }
 
     @Transactional
-    public void markRead(Long id) {
+    public void markRead(String rawId) {
+        long id = resolveNotificationId(rawId);
         // Escondida por silencio/bloqueio responde como inexistente.
         if (!queries.isVisible(me(), id))
             throw InteractionException.notFound("NOTIFICATION_NOT_FOUND", "Notificação não encontrada.");
@@ -100,6 +99,27 @@ public class NotificationService {
             n.setReadAt(Instant.now());
             notifications.saveAndFlush(n);
             cache.evict(unreadKey(me()));
+        }
+    }
+
+    /**
+     * Resolve o identificador da rota de leitura: o formato público é o
+     * publicId (#570); o numérico segue como compatibilidade interna.
+     */
+    @Transactional(readOnly = true)
+    public long resolveNotificationId(String raw) {
+        try {
+            return notifications
+                    .findByPublicIdAndRecipientId(java.util.UUID.fromString(raw), me())
+                    .map(Notification::getId)
+                    .orElseThrow(() ->
+                            InteractionException.notFound("NOTIFICATION_NOT_FOUND", "Notificação não encontrada."));
+        } catch (IllegalArgumentException notUuid) {
+            try {
+                return Long.parseLong(raw);
+            } catch (NumberFormatException notNumber) {
+                throw InteractionException.notFound("NOTIFICATION_NOT_FOUND", "Notificação não encontrada.");
+            }
         }
     }
 

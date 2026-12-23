@@ -10,5 +10,7 @@ public interface PortfolioPresetRepository extends JpaRepository<PortfolioPreset
 
     Optional<PortfolioPreset> findByIdAndOwnerId(Long id, Long ownerId);
 
+    Optional<PortfolioPreset> findByPublicIdAndOwnerId(java.util.UUID publicId, Long ownerId);
+
     long countByOwnerId(Long ownerId);
 }

@@ -43,10 +43,15 @@ class RefreshTokenIntegrationTest extends IntegrationTestSupport {
         assertThat(login.refreshCookie()).isNotNull();
         assertThat(login.refreshCookie().isHttpOnly()).isTrue();
         assertThat(login.refreshCookie().getPath()).isEqualTo("/auth");
-        // Banco guarda so o hash, nunca o valor do cookie.
-        assertThat(refreshTokenRepository.findAll()).singleElement().satisfies(token -> assertThat(token.getTokenHash())
-                .isNotEqualTo(login.refreshCookie().getValue())
-                .hasSize(64));
+        // Banco guarda so o hash, nunca o valor do cookie. Filtra pelo
+        // usuario deste teste: testes que commitam (AFTER_COMMIT) dividem
+        // o mesmo banco e deixam os proprios tokens para tras.
+        assertThat(refreshTokenRepository.findAll())
+                .filteredOn(token -> token.getUser().getUsername().equals("maria"))
+                .singleElement()
+                .satisfies(token -> assertThat(token.getTokenHash())
+                        .isNotEqualTo(login.refreshCookie().getValue())
+                        .hasSize(64));
     }
 
     @Test

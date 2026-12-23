@@ -153,9 +153,12 @@ export const SectionLibrary = ({
           <Styled.PresetList>
             {mine.map((preset) => (
               <Styled.PresetCard
-                key={preset.id}
+                key={preset.publicId}
                 draggable
-                onDragStart={dragStart(PRESET_DRAG_TYPE, `mine:${preset.id}`)}
+                onDragStart={dragStart(
+                  PRESET_DRAG_TYPE,
+                  `mine:${preset.publicId}`,
+                )}
                 aria-label={`Preset próprio ${preset.name}`}
               >
                 <SectionThumb section={preset.section} />
@@ -180,7 +183,7 @@ export const SectionLibrary = ({
                 </Styled.AddButton>
                 <span
                   className="grip touch-grip"
-                  {...touchProps('my-preset', String(preset.id))}
+                  {...touchProps('my-preset', String(preset.publicId))}
                 >
                   <FaGripVertical aria-hidden="true" />
                 </span>

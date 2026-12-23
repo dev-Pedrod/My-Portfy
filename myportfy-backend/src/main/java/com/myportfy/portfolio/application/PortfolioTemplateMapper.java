@@ -57,7 +57,6 @@ class PortfolioTemplateMapper {
                 .sorted(Comparator.comparing(
                         PortfolioSection::getSortOrder, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(section -> new PortfolioSectionResponse(
-                        section.getId(),
                         section.getType(),
                         section.getTitle(),
                         section.getText(),
@@ -83,7 +82,7 @@ class PortfolioTemplateMapper {
                 .toList();
 
         return new PortfolioResponse(
-                template.getId(),
+                template.getPublicId(),
                 template.getOwner() != null ? template.getOwner().getUsername() : null,
                 template.getDisplayName(),
                 template.getHeadline(),

@@ -26,22 +26,22 @@ public class NotificationQueryRepository {
 
     public record NotificationRow(
             Long id,
+            java.util.UUID publicId,
             String type,
             UserResponse actor,
             int actorCount,
-            Long postId,
             java.util.UUID postPublicId,
             String postTitle,
-            Long commentId,
             java.util.UUID commentPublicId,
             boolean read,
             Instant createdAt) {}
 
     public List<NotificationRow> page(long recipientId, Instant cursorAt, long cursorId, int limit) {
-        String sql = "select n.id as notification_id, n.type as notification_type,"
-                + " n.actor_count as actor_count, n.post_id as post_id, p.public_id as post_public_id,"
+        String sql = "select n.id as notification_id, n.public_id as notification_public_id,"
+                + " n.type as notification_type,"
+                + " n.actor_count as actor_count, p.public_id as post_public_id,"
                 + " p.title as post_title,"
-                + " n.comment_id as comment_id, cm.public_id as comment_public_id,"
+                + " cm.public_id as comment_public_id,"
                 + " n.read_at as read_at, n.created_at as created_at,"
                 + " a.public_id as actor_public_id, a.created_at as actor_created_at,"
                 + " a.updated_at as actor_updated_at, a.disabled_at as actor_disabled_at,"
@@ -67,6 +67,7 @@ public class NotificationQueryRepository {
         return rows.stream()
                 .map(row -> new NotificationRow(
                         ((Number) row.get("notification_id")).longValue(),
+                        toUuid(row.get("notification_public_id")),
                         (String) row.get("notification_type"),
                         new UserResponse(
                                 toUuid(row.get("actor_public_id")),
@@ -80,10 +81,8 @@ public class NotificationQueryRepository {
                                         ? null
                                         : Gender.valueOf((String) row.get("actor_gender"))),
                         ((Number) row.get("actor_count")).intValue(),
-                        row.get("post_id") == null ? null : ((Number) row.get("post_id")).longValue(),
                         toUuid(row.get("post_public_id")),
                         (String) row.get("post_title"),
-                        row.get("comment_id") == null ? null : ((Number) row.get("comment_id")).longValue(),
                         toUuid(row.get("comment_public_id")),
                         row.get("read_at") != null,
                         EngagementQueryRepository.toInstant(row.get("created_at"))))

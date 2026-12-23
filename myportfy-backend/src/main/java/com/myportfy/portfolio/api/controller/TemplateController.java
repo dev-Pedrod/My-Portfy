@@ -74,7 +74,7 @@ public class TemplateController {
     }
 
     @DeleteMapping("/me/presets/{id}")
-    public ResponseEntity<Void> deletePreset(@PathVariable Long id) {
+    public ResponseEntity<Void> deletePreset(@PathVariable String id) {
         presetService.delete(id);
         return ResponseEntity.noContent().build();
     }
