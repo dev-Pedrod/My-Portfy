@@ -35,6 +35,7 @@ public class PostReactionService {
     private final BlockMuteService blockMutes;
     private final CurrentUserProvider currentUser;
     private final UserActivityService activities;
+    private final ReactionSupport support;
 
     public PostReactionService(
             PostRepository p,
@@ -45,7 +46,8 @@ public class PostReactionService {
             EngagementQueryRepository queries,
             BlockMuteService blockMutes,
             CurrentUserProvider currentUser,
-            UserActivityService activities) {
+            UserActivityService activities,
+            ReactionSupport support) {
         posts = p;
         reactions = r;
         confirmedUser = c;
@@ -55,37 +57,15 @@ public class PostReactionService {
         this.blockMutes = blockMutes;
         this.currentUser = currentUser;
         this.activities = activities;
-    }
-
-    private ReactionType parse(String type) {
-        if (type == null || type.isBlank()) return ReactionType.LIGHTNING;
-        try {
-            return ReactionType.valueOf(type.trim().toUpperCase());
-        } catch (IllegalArgumentException e) {
-            throw InteractionException.unprocessable("INVALID_REACTION_TYPE", "Tipo de reação inválido.");
-        }
-    }
-
-    private Post post(Long id) {
-        return posts.findById(id)
-                .orElseThrow(() -> InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada..."));
-    }
-    // Lock na linha do post durante reagir/desreagir: a corrida do mesmo
-    // usuario vira sequencial e a segunda chamada so troca o tipo (ou
-    // nao faz nada), sem dobrar contador nem estourar a unique.
-    private Post postForUpdate(Long id) {
-        return posts.findByIdForUpdate(id)
-                .orElseThrow(() -> InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada..."));
+        this.support = support;
     }
 
     @Transactional
     public ReactionResponse react(Long postId, String typeRaw) {
-        ReactionType type = parse(typeRaw);
+        ReactionType type = support.parseType(typeRaw);
         User user = confirmedUser.require();
-        Post post = postForUpdate(postId);
-        // Oculto pela moderação é inexistente para quem não é o autor.
-        if (post.getHiddenAt() != null && !post.getAuthor().getId().equals(user.getId()))
-            throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
+        Post post = support.requirePostForUpdate(postId);
+        support.requirePostVisible(post, user.getId());
         // Captura antes do update em massa: addReactionCount limpa o
         // persistence context (clearAutomatically) e o autor lazy nao
         // deve ser acessado depois disso.
@@ -109,11 +89,10 @@ public class PostReactionService {
 
     @Transactional
     public ReactionResponse unreact(Long postId, String typeRaw) {
-        ReactionType type = parse(typeRaw);
+        ReactionType type = support.parseType(typeRaw);
         User user = confirmedUser.require();
-        Post post = postForUpdate(postId);
-        if (post.getHiddenAt() != null && !post.getAuthor().getId().equals(user.getId()))
-            throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
+        Post post = support.requirePostForUpdate(postId);
+        support.requirePostVisible(post, user.getId());
         var existing = reactions.findByPostIdAndUserId(postId, user.getId());
         if (existing.isPresent()) {
             type = existing.get().getType();

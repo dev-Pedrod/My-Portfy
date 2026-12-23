@@ -54,7 +54,7 @@ class ArchitectureBoundaryTest {
             "engagement.application.PostCommentService -> content.infrastructure.PostRepository",
             "engagement.application.CommentImageUpload -> content.infrastructure.PostRepository",
             "engagement.application.CommentQueries -> content.infrastructure.PostRepository",
-            "engagement.application.CommentReactions -> content.infrastructure.PostRepository",
+            "engagement.application.ReactionSupport -> content.infrastructure.PostRepository",
             "engagement.infrastructure.CommentRowMapping -> content.infrastructure.FeedQueryRepository",
             "engagement.application.PostReactionService -> content.infrastructure.PostRepository",
             "engagement.infrastructure.EngagementQueryRepository -> content.infrastructure.FeedQueryRepository",

@@ -3,7 +3,6 @@ package com.myportfy.engagement.application;
 import com.myportfy.account.application.ConfirmedUser;
 import com.myportfy.account.domain.User;
 import com.myportfy.content.domain.Post;
-import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.api.response.CommentReactionResponse;
 import com.myportfy.engagement.domain.CommentReaction;
 import com.myportfy.engagement.domain.PostComment;
@@ -20,40 +19,31 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CommentReactions {
 
-    private final PostRepository posts;
     private final PostCommentRepository comments;
     private final CommentReactionRepository commentReactions;
     private final ConfirmedUser confirmedUser;
     private final BlockMuteService blockMutes;
+    private final ReactionSupport support;
 
     public CommentReactions(
-            PostRepository posts,
             PostCommentRepository comments,
             CommentReactionRepository commentReactions,
             ConfirmedUser confirmedUser,
-            BlockMuteService blockMutes) {
-        this.posts = posts;
+            BlockMuteService blockMutes,
+            ReactionSupport support) {
         this.comments = comments;
         this.commentReactions = commentReactions;
         this.confirmedUser = confirmedUser;
         this.blockMutes = blockMutes;
-    }
-
-    private ReactionType parseType(String type) {
-        if (type == null || type.isBlank()) return ReactionType.LIGHTNING;
-        try {
-            return ReactionType.valueOf(type.trim().toUpperCase());
-        } catch (IllegalArgumentException e) {
-            throw InteractionException.unprocessable("INVALID_REACTION_TYPE", "Tipo de reação inválido.");
-        }
+        this.support = support;
     }
 
     @Transactional
     public CommentReactionResponse react(Long postId, Long commentId, String typeRaw) {
-        ReactionType type = parseType(typeRaw);
+        ReactionType type = support.parseType(typeRaw);
         User user = confirmedUser.require();
-        Post post = post(postId);
-        requirePostVisible(post, user.getId());
+        Post post = support.requirePost(postId);
+        support.requirePostVisible(post, user.getId());
         PostComment comment = commentForUpdate(postId, commentId);
         requireCommentVisible(comment, user.getId());
         blockMutes.requireInteractionAllowed(user.getId(), post.getAuthor().getId());
@@ -75,10 +65,8 @@ public class CommentReactions {
     @Transactional
     public CommentReactionResponse unreact(Long postId, Long commentId) {
         User user = confirmedUser.require();
-        var post = posts.findById(postId)
-                .orElseThrow(() -> InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada..."));
-        if (post.getHiddenAt() != null && !post.getAuthor().getId().equals(user.getId()))
-            throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
+        var post = support.requirePost(postId);
+        support.requirePostVisible(post, user.getId());
         var comment = comments.findByIdAndPostIdForUpdate(commentId, postId)
                 .orElseThrow(() -> InteractionException.notFound("COMMENT_NOT_FOUND", "Comentário não encontrado."));
         if (comment.getHiddenAt() != null && !comment.getAuthor().getId().equals(user.getId()))
@@ -99,19 +87,9 @@ public class CommentReactions {
         return ReactionType.inTrayOrder(commentReactions.findTypesByCommentId(commentId));
     }
 
-    private Post post(Long id) {
-        return posts.findById(id)
-                .orElseThrow(() -> InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada..."));
-    }
-
     private PostComment commentForUpdate(Long postId, Long id) {
         return comments.findByIdAndPostIdForUpdate(id, postId)
                 .orElseThrow(() -> InteractionException.notFound("COMMENT_NOT_FOUND", "Comentário não encontrado."));
-    }
-
-    private void requirePostVisible(Post post, Long userId) {
-        if (post.getHiddenAt() != null && !post.getAuthor().getId().equals(userId))
-            throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
     }
 
     private void requireCommentVisible(PostComment comment, Long userId) {
