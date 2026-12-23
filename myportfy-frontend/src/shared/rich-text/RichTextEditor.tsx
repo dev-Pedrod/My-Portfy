@@ -275,11 +275,15 @@ export default function RichTextEditor({
           if (html) {
             document.execCommand('insertHTML', false, sanitizeRichHtml(html));
           } else if (text) {
+            // Aspas escapadas e fora da regex de URL: sem isso, uma URL
+            // colada com " injetava atributos na âncora montada aqui.
             const escaped = text
               .replace(/&/g, '&amp;')
               .replace(/</g, '&lt;')
-              .replace(/>/g, '&gt;');
-            const linked = escaped.replace(/https?:\/\/[^\s<]+/g, (url) => {
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;')
+              .replace(/'/g, '&#39;');
+            const linked = escaped.replace(/https?:\/\/[^\s<"']+/g, (url) => {
               const clean = url.replace(/[.,;:!?)]+$/, '');
               const tail = url.slice(clean.length);
               return `<a href="${clean}">${clean}</a>${tail}`;
@@ -288,7 +292,7 @@ export default function RichTextEditor({
               document.execCommand(
                 'insertHTML',
                 false,
-                linked.replace(/\n/g, '<br>'),
+                sanitizeRichHtml(linked.replace(/\n/g, '<br>')),
               );
             } else {
               document.execCommand('insertText', false, text);
