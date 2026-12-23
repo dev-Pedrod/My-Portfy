@@ -80,7 +80,7 @@ class CloudinaryImageStorageProviderTest {
 
         assertThat(uri.toString())
                 .isEqualTo("https://res.cloudinary.com/demo-cloud/image/upload/"
-                        + "f_auto,q_auto,w_1600,c_limit/v1700000000/myportfy/POST-abc.jpg");
+                        + "f_auto,q_auto:best/v1700000000/myportfy/POST-abc.jpg");
         server.verify();
     }
 
@@ -96,20 +96,19 @@ class CloudinaryImageStorageProviderTest {
     }
 
     @Test
-    void uploadAcimaDe5MbEhRejeitadoAntesDaRede() {
-        byte[] big = new byte[5 * 1024 * 1024 + 1];
+    void uploadAcimaDe15MbEhRejeitadoAntesDaRede() {
+        byte[] big = new byte[15 * 1024 * 1024 + 1];
 
         assertThatThrownBy(() ->
                         service(RestClient.builder()).uploadFile(new ByteArrayInputStream(big), "POST-x", "image/jpeg"))
                 .isInstanceOf(FileException.class)
-                .hasMessageContaining("5MB");
+                .hasMessageContaining("15MB");
     }
 
     @Test
     void extractPublicIdPulaTransformacaoEVersao() {
-        assertThat(
-                        CloudinaryImageStorageProvider.extractPublicId(
-                                "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,w_1600,c_limit/v123/myportfy/POST-x.jpg"))
+        assertThat(CloudinaryImageStorageProvider.extractPublicId(
+                        "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto:best/v123/myportfy/POST-x.jpg"))
                 .isEqualTo("myportfy/POST-x");
         assertThat(CloudinaryImageStorageProvider.extractPublicId(
                         "https://res.cloudinary.com/demo/image/upload/v123/myportfy/USER-y.png"))
@@ -155,7 +154,7 @@ class CloudinaryImageStorageProviderTest {
         assertThatCode(
                         () -> service(builder)
                                 .deletePicture(
-                                        "https://res.cloudinary.com/demo-cloud/image/upload/f_auto,q_auto,w_1600,c_limit/v1/myportfy/POST-x.jpg"))
+                                        "https://res.cloudinary.com/demo-cloud/image/upload/f_auto,q_auto:best/v1/myportfy/POST-x.jpg"))
                 .doesNotThrowAnyException();
         server.verify();
     }

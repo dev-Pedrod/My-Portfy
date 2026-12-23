@@ -1,21 +1,25 @@
 /**
  * Variantes responsivas de imagem hospedada no Cloudinary.
  *
- * A URL entregue pelo back já traz a transformação padrão
- * (`f_auto,q_auto,w_1600,c_limit`). Para o navegador baixar só o
- * tamanho que vai exibir — miniatura leve no card, arquivo grande e
- * nítido no hero/modal em tela retina — geramos o `srcSet` trocando
- * apenas a largura (e a qualidade automática boa) na mesma URL.
+ * A URL salva pelo back traz só `f_auto,q_auto:best` (o original, sem
+ * teto de largura). A entrega é por contexto (#523): cada exibição
+ * pede a derivada do seu tamanho — miniatura leve no card/avatar,
+ * arquivo grande e nítido na visualização cheia — gerando o `srcSet`
+ * ou a variante avulsa a partir da mesma URL.
  * URL de outro provedor/externa volta sem srcSet: o `src` original
  * continua valendo, sem custo nem quebra.
  */
-export function cloudinaryVariant(url: string, width: number): string {
+export function cloudinaryVariant(
+  url: string,
+  width: number,
+  quality: 'good' | 'best' = 'good',
+): string {
   const marker = '/image/upload/';
   const index = url.indexOf(marker);
   if (!url.includes('res.cloudinary.com') || index < 0) return url;
   const head = url.slice(0, index + marker.length);
   const tail = url.slice(index + marker.length);
-  const transformation = `f_auto,q_auto:good,w_${width},c_limit`;
+  const transformation = `f_auto,q_auto:${quality},w_${width},c_limit`;
   // Primeiro segmento é transformação quando tem parâmetros com
   // underscore (f_auto, w_1600...) e não é a versão (v123...).
   const [first, ...rest] = tail.split('/');
@@ -29,10 +33,11 @@ export function cloudinaryVariant(url: string, width: number): string {
 export function imageSrcSet(
   url: string | null | undefined,
   widths: number[],
+  quality: 'good' | 'best' = 'good',
 ): string | undefined {
   if (!url || !url.includes('res.cloudinary.com')) return undefined;
   const unique = [...new Set(widths)].sort((a, b) => a - b);
   return unique
-    .map((width) => `${cloudinaryVariant(url, width)} ${width}w`)
+    .map((width) => `${cloudinaryVariant(url, width, quality)} ${width}w`)
     .join(', ');
 }

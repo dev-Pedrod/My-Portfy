@@ -1,8 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import {
+  API_URL,
   applySession,
   createConfirmedUser,
   createPostViaApi,
+  largeNoisyPng,
   solidPng,
 } from './helpers';
 
@@ -61,6 +63,53 @@ test.describe('feed e publicações', () => {
     // nem filtro de tipos; a hashtag continua no texto do post.
     await expect(page.getByText(/#Tecnologia/).first()).toBeVisible();
     await expect(page.getByRole('button', { name: /^todos$/i })).toHaveCount(0);
+  });
+
+  test('foto grande sobe em resolução real e a visualização cheia pede derivada grande @smoke', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('fotogrande');
+    await applySession(page, author);
+    const title = `Foto grande ${author.username}`;
+    await page.goto('/feed');
+    await page
+      .getByRole('button', { name: /criar publicação/i })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel(/título \(opcional\)/i).fill(title);
+    await dialog
+      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .fill('Publicação com foto de celular em resolução real.');
+    await dialog.getByLabel(/adicionar imagem/i).setInputFiles({
+      name: 'celular.png',
+      mimeType: 'image/png',
+      buffer: largeNoisyPng(),
+    });
+    await dialog.getByRole('button', { name: /^publicar$/i }).click();
+    await expect(page.getByText(title)).toBeVisible();
+
+    // Guardada sem o teto antigo: a URL salva não tem w_1600.
+    const listResponse = await fetch(
+      `${API_URL}/posts?search=${encodeURIComponent(title)}`,
+      { headers: { Cookie: author.cookieHeader } },
+    );
+    const list = (await listResponse.json()) as {
+      content: { title: string; imageURL?: string; publicId?: string }[];
+    };
+    const created = list.content.find((post) => post.title === title);
+    expect(created?.imageURL).toBeTruthy();
+    expect(created?.imageURL).not.toContain('w_1600');
+    expect(created?.imageURL).toContain('q_auto:best');
+    expect(created?.publicId).toBeTruthy();
+
+    // Visualização cheia oferece derivada acima de 1600px, em best.
+    await page.goto(`/post/${created?.publicId}`);
+    const detail = page.getByRole('dialog', { name: /publicação/i });
+    await expect(detail).toBeVisible();
+    const srcSet = await detail.locator('img').first().getAttribute('srcset');
+    expect(srcSet).toContain('3200w');
+    expect(srcSet).toContain('q_auto:best');
   });
 
   test('editar e excluir a própria publicação', async ({ page }) => {

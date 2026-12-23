@@ -35,7 +35,7 @@ public class S3Config {
         var builder = S3Client.builder()
                 .region(Region.of(region))
                 // Provedor mudo não segura a thread: conectar em 3s,
-                // chamada inteira em 30s (upload de até 5MB).
+                // chamada inteira em 30s (upload de até 15MB).
                 .httpClientBuilder(ApacheHttpClient.builder()
                         .connectionTimeout(Duration.ofSeconds(3))
                         .socketTimeout(Duration.ofSeconds(30)))

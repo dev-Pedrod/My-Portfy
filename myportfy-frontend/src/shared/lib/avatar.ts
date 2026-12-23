@@ -1,6 +1,7 @@
 import femaleAvatar from '../../assets/images/female_avatar.svg';
 import maleAvatar from '../../assets/images/PeopleAvatar.svg';
 import neutralAvatar from '../../assets/images/neutral_avatar.svg';
+import { cloudinaryVariant } from './image-variants';
 
 /**
  * Foto padrão legada gravada pelo back-end antigo para todo usuário
@@ -32,7 +33,10 @@ function isLegacyDefaultAvatar(url: string): boolean {
 export function resolveAvatarUrl(user?: AvatarUser | null): string {
   const photo = user?.profilePictureURL?.trim();
   if (photo && !isLegacyDefaultAvatar(photo)) {
-    return photo;
+    // Avatar é exibição pequena: pede a derivada de 256px da foto
+    // guardada em resolução real (#523). URL de outro provedor volta
+    // como está (a variante só reescreve Cloudinary).
+    return cloudinaryVariant(photo, 256);
   }
 
   switch (user?.gender?.trim().toUpperCase()) {

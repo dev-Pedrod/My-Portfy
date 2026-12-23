@@ -25,7 +25,7 @@ final class ImageBytes {
             throw new FileException("Nenhum arquivo de imagem foi enviado.");
         }
         if (bytes.length > ImageUploadValidation.MAX_IMAGE_SIZE_BYTES) {
-            throw new FileException("A imagem deve ter no máximo 5MB.");
+            throw new FileException("A imagem deve ter no máximo 15MB.");
         }
         return bytes;
     }

@@ -50,6 +50,14 @@ describe('resolveAvatarUrl', () => {
     expect(resolveAvatarUrl({ profilePictureURL: photo })).toBe(photo);
   });
 
+  it('foto no Cloudinary vira derivada de 256px para o avatar (#523)', () => {
+    const photo =
+      'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto:best/v1/myportfy/USER-ana.jpg';
+    expect(resolveAvatarUrl({ profilePictureURL: photo })).toBe(
+      'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto:good,w_256,c_limit/v1/myportfy/USER-ana.jpg',
+    );
+  });
+
   it('trata foto vazia/em branco como ausência de foto', () => {
     expect(
       resolveAvatarUrl({ profilePictureURL: '  ', gender: 'Female' }),

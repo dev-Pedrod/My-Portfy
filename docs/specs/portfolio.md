@@ -63,10 +63,10 @@
   entra no rascunho; só publica no Salvar.
 - Foto do card de projeto: clicar na imagem do card no editor (ou
   no editor do item) troca a foto; remover volta à ilustração
-  padrão. Upload reaproveita `POST /templates/me/photo` com
-  compressão no cliente em preset de card (máx. 1600px, qualidade
-  0.9) e persiste em `imageUrl` do item no Salvar (invalida o
-  cache do público); arquivo inválido mantém a foto anterior.
+  padrão. Upload reaproveita `POST /templates/me/photo` com o
+  arquivo original (#523) e persiste em `imageUrl` do item no
+  Salvar (invalida o cache do público); arquivo inválido mantém a
+  foto anterior.
 - Ajuste de recorte da imagem do card (migration V41): cada item
   persiste `imageFocusX`/`imageFocusY` (ponto focal, fração 0–1) e
   `imageScale` (zoom 1–4 sobre o cover), validados no DTO (fora da
@@ -76,13 +76,14 @@
   reseta o ajuste. Público aplica `object-position` pelo foco e
   `transform: scale` com origem no foco; o arquivo guardado segue
   o original, sem recorte no servidor.
-- Qualidade de imagem: presets por uso no cliente — hero/post até
-  2048px qualidade 0.92, card até 1600px qualidade 0.9, miniatura
-  menor — sem recompressão no servidor. A entrega usa variantes
-  responsivas (`srcSet`/`sizes` reescrevendo a transformação do
-  Cloudinary com `q_auto:good`), então tela pequena baixa arquivo
-  pequeno e retina baixa o grande nítido; URL externa segue sem
-  srcSet.
+- Qualidade de imagem (#523): o upload guarda o arquivo original,
+  sem reencodar no cliente nem no servidor (teto de 15MB no back).
+  A entrega é por contexto: variantes responsivas (`srcSet`/`sizes`
+  reescrevendo a transformação do Cloudinary com `q_auto:good` nos
+  cards e listas e `q_auto:best` na visualização cheia, até a
+  resolução real), então tela pequena baixa arquivo pequeno e a
+  visualização cheia baixa o grande nítido; avatar pede derivada
+  de 256px. URL externa segue sem srcSet.
 - Público (`/:username`) é landing page full-screen: sem card/margens,
   hero ocupando a viewport, seções em largura total com container
   interno legível e navbar própria do portfólio. Seção de contato é
@@ -121,8 +122,8 @@
   `https://` ao salvar. Página pública exibe ícones clicáveis nas
   cores do tema; sem links configurados, contato atual intacto.
 - Logo em imagem (migration V17, campos opcionais): no editor, em
-  "Logo e topo", enviar PNG/JPG/WebP (até 5MB, compressão no browser
-  para o tamanho de exibição) ou SVG (até 512KB) via
+  "Logo e topo", enviar PNG/JPG/WebP (até 15MB, arquivo original)
+  ou SVG (até 512KB) via
   `POST /templates/me/logo`; o back valida tipo/extensão/tamanho e
   sanitiza o SVG por whitelist (sem script, handler de evento,
   referência externa, DOCTYPE/XXE, CSS embutido em `<style>`/atributo

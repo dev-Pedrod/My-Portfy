@@ -12,7 +12,7 @@ import org.springframework.util.StringUtils;
 final class CloudinaryUrls {
 
     static final String FOLDER = "myportfy";
-    static final String DELIVERY_TRANSFORMATION = "f_auto,q_auto,w_1600,c_limit";
+    static final String DELIVERY_TRANSFORMATION = "f_auto,q_auto:best";
 
     private CloudinaryUrls() {}
 
@@ -77,7 +77,7 @@ final class CloudinaryUrls {
         String path = value.substring(index + marker.length());
         String[] segments = path.split("/");
         int start = 0;
-        // Segmento de transformação (ex.: f_auto,q_auto,w_1600,c_limit).
+        // Segmento de transformação (ex.: f_auto,q_auto:best).
         if (segments.length > 1 && segments[0].contains(",")) {
             start++;
         }

@@ -77,8 +77,9 @@
 - `POST /posts` retorna 201 com o **id no corpo** e `Location`;
   imagem vai depois em `POST /posts/upload-image/{id}`. Se a imagem
   falhar, o post permanece sem imagem e o front avisa.
-- Imagem: compressão no browser (máx. 1600px, WebP q0.82) antes do
-  upload; provedor plug-and-play (ver providers.md). No card do feed
+- Imagem: o arquivo original sobe sem reencodar no browser (#523,
+  teto de 15MB no back); provedor plug-and-play (ver providers.md).
+  No card do feed
   a capa tem proporção travada 16/9 com teto de altura e recorte
   central (foto vertical de celular não domina o feed), espaço
   reservado sem salto de layout e variantes responsivas menores;

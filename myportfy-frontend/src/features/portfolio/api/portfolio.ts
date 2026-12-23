@@ -1,8 +1,4 @@
 import { api, UPLOAD_TIMEOUT_MS } from '../../../shared/api/client';
-import {
-  IMAGE_PRESETS,
-  compressImage,
-} from '../../../shared/lib/image-compression';
 import type { Navbar, Portfolio, PortfolioSection } from '../types';
 
 /** Portfólio do usuário logado; o back cria o padrão se ainda não existir. */
@@ -40,16 +36,15 @@ export async function applyTemplatePreset(
 }
 
 /**
- * Upload da foto do portfólio: comprime no cliente (como nos posts)
- * e sobe para POST /templates/me/photo. O back só hospeda e devolve
+ * Upload da foto do portfólio: arquivo original (como nos posts)
+ * para POST /templates/me/photo. O back só hospeda e devolve
  * a URL — persistir no portfólio é o PUT /templates/me do editor.
  */
 export async function uploadPortfolioPhoto(file: File): Promise<string> {
-  // Foto protagonista: maior e com qualidade alta para retina; a
-  // entrega responsiva evita baixar esse arquivo em tela pequena.
-  const compressed = await compressImage(file, IMAGE_PRESETS.hero);
+  // Arquivo original, sem reencodar no cliente (#523); a entrega
+  // responsiva deriva o tamanho de exibição a partir da URL salva.
   const formData = new FormData();
-  formData.append('file', compressed);
+  formData.append('file', file);
   const response = await api.post<{ photoUrl: string }>(
     '/templates/me/photo',
     formData,
@@ -96,18 +91,16 @@ export async function saveNavbar(navbar: Navbar) {
 }
 
 /**
- * Upload da logo em imagem: raster comprime no cliente para o tamanho
- * de exibição; SVG sobe como está e é sanitizado no servidor (sem
- * script/referência externa). O back só hospeda e devolve a URL —
- * persistir é o PUT /templates/me do editor.
+ * Upload da logo em imagem: o arquivo original sobe como está; o SVG
+ * é sanitizado no servidor (sem script/referência externa). O back
+ * só hospeda e devolve a URL — persistir é o PUT /templates/me do
+ * editor.
  */
 export async function uploadPortfolioLogo(file: File): Promise<string> {
-  const prepared =
-    file.type.toLowerCase() === 'image/svg+xml'
-      ? file
-      : await compressImage(file, { maxDimension: 800 });
+  // Original como está (#523), SVG ou raster; o SVG é sanitizado no
+  // servidor (sem script/referência externa).
   const formData = new FormData();
-  formData.append('file', prepared);
+  formData.append('file', file);
   const response = await api.post<{ logoImageUrl: string }>(
     '/templates/me/logo',
     formData,
@@ -120,16 +113,16 @@ export async function uploadPortfolioLogo(file: File): Promise<string> {
 }
 
 /**
- * Upload da foto de um card (projeto/item): qualidade alta para o
- * tamanho exibido em retina, sem arquivo gigante. Reaproveita o
- * endpoint autenticado de foto do portfólio — o back só hospeda e
- * devolve a URL; persistir no item é o PUT /templates/me do editor,
- * então abandonar sem salvar não troca a foto pública do card.
+ * Upload da foto de um card (projeto/item): arquivo original, na
+ * resolução real. Reaproveita o endpoint autenticado de foto do
+ * portfólio — o back só hospeda e devolve a URL; persistir no item
+ * é o PUT /templates/me do editor, então abandonar sem salvar não
+ * troca a foto pública do card.
  */
 export async function uploadPortfolioCardImage(file: File): Promise<string> {
-  const compressed = await compressImage(file, IMAGE_PRESETS.card);
+  // Arquivo original, sem reencodar no cliente (#523).
   const formData = new FormData();
-  formData.append('file', compressed);
+  formData.append('file', file);
   const response = await api.post<{ photoUrl: string }>(
     '/templates/me/photo',
     formData,

@@ -281,3 +281,18 @@ export function solidPng(red = 92, green = 235, blue = 174): Buffer {
   }
   return PNG.sync.write(png);
 }
+
+/**
+ * PNG grande de verdade (2200x1100, ~9,7MB): ruído pseudoaleatório
+ * não comprime, então o arquivo passa de 5MB e de 2048px — o caso da
+ * foto de celular que o upload em resolução real (#523) atende.
+ */
+export function largeNoisyPng(width = 2200, height = 1100): Buffer {
+  const png = new PNG({ width, height });
+  let seed = 42;
+  for (let i = 0; i < png.data.length; i += 1) {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    png.data[i] = seed % 256;
+  }
+  return PNG.sync.write(png);
+}

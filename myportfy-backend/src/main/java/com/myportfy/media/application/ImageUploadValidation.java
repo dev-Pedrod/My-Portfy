@@ -14,7 +14,7 @@ public final class ImageUploadValidation {
     private ImageUploadValidation() {}
 
     /** Limite de upload (alinhado ao spring.servlet.multipart.max-file-size). */
-    public static final long MAX_IMAGE_SIZE_BYTES = 5L * 1024 * 1024;
+    public static final long MAX_IMAGE_SIZE_BYTES = 15L * 1024 * 1024;
 
     /**
      * Teto de pixels decodificados (25 MP). Arquivo pequeno pode
@@ -43,7 +43,7 @@ public final class ImageUploadValidation {
             throw new FileException("Nenhum arquivo de imagem foi enviado.");
         }
         if (uploadedFile.getSize() > MAX_IMAGE_SIZE_BYTES) {
-            throw new FileException("A imagem deve ter no máximo 5MB.");
+            throw new FileException("A imagem deve ter no máximo 15MB.");
         }
 
         String contentType = uploadedFile.getContentType();
