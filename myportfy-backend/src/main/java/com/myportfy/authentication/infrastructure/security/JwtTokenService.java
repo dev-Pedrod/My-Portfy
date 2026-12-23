@@ -154,10 +154,6 @@ public class JwtTokenService {
         }
     }
 
-    public long getExpiration() {
-        return expiration;
-    }
-
     /**
      * Cookie httpOnly com o token: o front não precisa (nem consegue) ler o
      * JWT via JavaScript, eliminando o armazenamento em localStorage.

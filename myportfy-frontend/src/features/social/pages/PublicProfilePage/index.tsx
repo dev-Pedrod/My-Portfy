@@ -6,14 +6,12 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { FaBolt, FaCommentAlt, FaUserPlus } from 'react-icons/fa';
 
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { timeDifference } from '../../../../shared/lib/time-difference';
 import { queryKeys } from '../../../../shared/api/query-keys';
 import { getApiStatus } from '../../../../shared/api/api-error';
 import { Post as PostComponent } from '../../../feed/components/PostComponent';
-import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { TopCommentPreview } from '../../../engagement/components/TopCommentPreview';
 import { Navbar } from '../../../../routes/layout/Navbar';
 import { Sidebar } from '../../../../routes/layout/Sidebar';
@@ -25,7 +23,7 @@ import {
   useProfilePosts,
   usePublicProfile,
 } from '../../hooks/usePublicProfile';
-import type { FollowListKind, UserActivity } from '../../types';
+import type { FollowListKind } from '../../types';
 import { ProfilePage } from '../../../profile/pages/ProfilePage';
 import { SettingsPage } from '../../../profile/pages/SettingsPage';
 import * as Styled from './styles';
@@ -33,42 +31,6 @@ import { ActivityList } from './ActivityList';
 import { PostsSection } from './PostsSection';
 import { ProfileHeader } from './ProfileHeader';
 import { ProfileTabs } from './ProfileTabs';
-
-function activityText(activity: UserActivity) {
-  if (activity.type === 'FOLLOW') {
-    return (
-      <>
-        Começou a seguir{' '}
-        {activity.targetUsername ? (
-          <ProfileLink username={activity.targetUsername}>
-            {activity.targetFullName ?? `@${activity.targetUsername}`}
-          </ProfileLink>
-        ) : (
-          'alguém'
-        )}
-      </>
-    );
-  }
-  const verb = activity.type === 'REACTION' ? 'Reagiu a' : 'Comentou em';
-  return (
-    <>
-      {verb}{' '}
-      {activity.postId ? (
-        <Link to={`/post/${activity.postId}`}>
-          {activity.postTitle?.trim() || 'uma publicação'}
-        </Link>
-      ) : (
-        'uma publicação'
-      )}
-    </>
-  );
-}
-
-const activityIcon = (type: UserActivity['type']) => {
-  if (type === 'FOLLOW') return <FaUserPlus aria-hidden="true" />;
-  if (type === 'COMMENT') return <FaCommentAlt aria-hidden="true" />;
-  return <FaBolt aria-hidden="true" />;
-};
 
 /**
  * Perfil público social em /u/:username: navbar do app com voltar,

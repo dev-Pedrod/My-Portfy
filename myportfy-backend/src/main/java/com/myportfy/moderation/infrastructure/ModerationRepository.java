@@ -85,20 +85,6 @@ public class ModerationRepository {
         return rows.isEmpty() ? Optional.empty() : Optional.of(((Number) rows.get(0)).longValue());
     }
 
-    /** Já existe denúncia aberta deste denunciante para o alvo? */
-    public boolean hasOpenReport(long reporterId, String targetType, long targetId) {
-        Number count = (Number) em.createNativeQuery("select count(*) from content_report"
-                        + " where reporter_id = :reporter"
-                        + " and target_type = :type"
-                        + " and target_id = :target"
-                        + " and status = 'OPEN'")
-                .setParameter("reporter", reporterId)
-                .setParameter("type", targetType)
-                .setParameter("target", targetId)
-                .getSingleResult();
-        return count.intValue() > 0;
-    }
-
     /** Id da denúncia aberta deste denunciante para o alvo, se houver. */
     public Optional<Long> openReportId(long reporterId, String targetType, long targetId) {
         @SuppressWarnings("unchecked")
