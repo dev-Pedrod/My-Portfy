@@ -127,6 +127,12 @@ public class BlockMuteService {
         return page(cursorRaw, sizeRaw, (cursor, limit) -> blockMutes.blocked(me, cursor.at(), cursor.id(), limit));
     }
 
+    /** Há bloqueio em qualquer direção entre os dois (leitura: não lança). */
+    @Transactional(readOnly = true)
+    public boolean isBlockedEitherWay(long userId, long otherId) {
+        return userId != otherId && blockMutes.blockExistsEitherWay(userId, otherId);
+    }
+
     /**
      * Rejeita interação (seguir/comentar/reagir) quando há bloqueio
      * em qualquer direção. Mensagem genérica: não anuncia quem

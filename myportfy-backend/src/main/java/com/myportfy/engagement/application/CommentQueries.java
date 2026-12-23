@@ -1,6 +1,7 @@
 package com.myportfy.engagement.application;
 
 import com.myportfy.authentication.application.CurrentUserProvider;
+import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.api.response.CommentResponse;
 import com.myportfy.engagement.api.response.CursorPage;
@@ -11,6 +12,7 @@ import com.myportfy.engagement.infrastructure.EngagementQueryRepository.CommentR
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
 import com.myportfy.shared.api.response.Cursor;
 import com.myportfy.shared.domain.InteractionException;
+import com.myportfy.social.application.BlockMuteService;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -32,18 +34,21 @@ public class CommentQueries {
     private final CommentReactionRepository commentReactions;
     private final CurrentUserProvider currentUser;
     private final EngagementQueryRepository queries;
+    private final BlockMuteService blockMutes;
 
     public CommentQueries(
             PostRepository posts,
             PostCommentRepository comments,
             CommentReactionRepository commentReactions,
             CurrentUserProvider currentUser,
-            EngagementQueryRepository queries) {
+            EngagementQueryRepository queries,
+            BlockMuteService blockMutes) {
         this.posts = posts;
         this.comments = comments;
         this.commentReactions = commentReactions;
         this.currentUser = currentUser;
         this.queries = queries;
+        this.blockMutes = blockMutes;
     }
 
     /**
@@ -162,8 +167,18 @@ public class CommentQueries {
         long me = currentUser.id() == null ? -1L : currentUser.id();
         List<CommentRow> rows = queries.replies(me, postId, commentId, cursor.createdAt(), cursor.id(), size + 1);
         if (rows == null) {
-            // Distingue post inexistente de comentario inexistente so no erro.
-            post(postId);
+            // A projecao volta null tanto para post inexistente quanto
+            // para post ocultado ou com bloqueio bilateral. Responder
+            // COMMENT_NOT_FOUND nos dois ultimos casos vazaria a
+            // existencia e o estado de moderacao do post (oraculo):
+            // os tres respondem o mesmo POST_NOT_FOUND, e o
+            // COMMENT_NOT_FOUND fica so para post visivel sem o
+            // comentario.
+            Post post = post(postId);
+            requirePostVisible(post, currentUser.id());
+            if (blockMutes.isBlockedEitherWay(me, post.getAuthor().getId())) {
+                throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
+            }
             throw InteractionException.notFound("COMMENT_NOT_FOUND", "Comentário não encontrado.");
         }
         boolean more = rows.size() > size;
@@ -176,8 +191,13 @@ public class CommentQueries {
         return new CursorPage<>(rows.stream().map(r -> toResponse(r, List.of())).toList(), next);
     }
 
-    private void post(Long id) {
-        posts.findById(id)
+    private Post post(Long id) {
+        return posts.findById(id)
                 .orElseThrow(() -> InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada..."));
+    }
+
+    private void requirePostVisible(Post post, Long userId) {
+        if (post.getHiddenAt() != null && !post.getAuthor().getId().equals(userId))
+            throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
     }
 }
