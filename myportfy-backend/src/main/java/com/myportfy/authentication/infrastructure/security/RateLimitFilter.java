@@ -43,20 +43,15 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * </ul>
  *
  * Login tem limite próprio no {@link JWTAuthenticationFilter} (chave
- * e-mail+IP, antes do hash) e refresh/forgot/reactivate têm os deles
+ * e-mail+IP, antes do hash) e refresh/forgot têm os deles
  * nos controllers; aqui eles são pulados para não duplicar teto.
  * Excedente: 429 {@code TOO_MANY_REQUESTS} + {@code Retry-After}, no
  * mesmo corpo de erro do restante da API.
  */
 public class RateLimitFilter extends OncePerRequestFilter {
 
-    private static final Set<String> SKIPPED_PATHS = Set.of(
-            "/health",
-            "/login",
-            "/auth/refresh-token",
-            "/auth/forgot-password",
-            "/auth/logout",
-            "/emails/send-reactivate-user");
+    private static final Set<String> SKIPPED_PATHS =
+            Set.of("/health", "/login", "/auth/refresh-token", "/auth/forgot-password", "/auth/logout");
     private static final Pattern CONTENT_CREATE =
             Pattern.compile("^(/posts(/\\d+/(comments(/\\d+/reactions/me)?|reactions/me|favorite))?|/reports)$");
     // Qualquer segmento de caminho só de dígitos é um id endereçável:

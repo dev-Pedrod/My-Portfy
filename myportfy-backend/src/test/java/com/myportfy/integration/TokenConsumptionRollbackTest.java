@@ -2,7 +2,6 @@ package com.myportfy.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -84,32 +83,6 @@ class TokenConsumptionRollbackTest extends IntegrationTestSupport {
             assertThat(confirmedAt(token)).isNotNull();
             assertThat(userRepository.findById(user.getId()).orElseThrow().getIsEmailEnabled())
                     .isTrue();
-        } finally {
-            Mockito.reset(userService);
-            cleanup(user.getId(), token);
-        }
-    }
-
-    @Test
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    void falhaAoReativarFazRollbackDoConsumoDoTokenDeReativacao() throws Exception {
-        String suffix = UUID.randomUUID().toString().substring(0, 8);
-        User user = createUser("rollback-reactivate-" + suffix, true, true);
-        String token = UUID.randomUUID().toString();
-        confirmationTokenRepository.saveAndFlush(new ConfirmationToken(
-                token, LocalDateTime.now().plusMinutes(30), user.getEmail(), TokenPurpose.ACCOUNT_REACTIVATION));
-        try {
-            doThrow(new IllegalStateException("falha simulada ao reativar"))
-                    .when(userService)
-                    .reactivateUser(anyString());
-            mockMvc.perform(get("/users/reactivate-user").param("token", token)).andExpect(status().is5xxServerError());
-
-            assertThat(confirmedAt(token)).isNull();
-
-            // Sem a falha, o mesmo token é aceito e consumido.
-            Mockito.reset(userService);
-            mockMvc.perform(get("/users/reactivate-user").param("token", token)).andExpect(status().isOk());
-            assertThat(confirmedAt(token)).isNotNull();
         } finally {
             Mockito.reset(userService);
             cleanup(user.getId(), token);

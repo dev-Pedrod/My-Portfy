@@ -206,13 +206,13 @@ class EmailProviderSelectionTest {
     }
 
     /**
-     * Links de confirmacao/reativacao vao pelo dominio publico do
-     * front (/api/... atras do proxy da Netlify), nunca pela URL
-     * direta da origem no Render: expo-la convida acesso fora da
-     * borda, onde o X-Forwarded-For do rate limit e forjavel.
+     * Links de confirmacao vao pelo dominio publico do front
+     * (/api/... atras do proxy da Netlify), nunca pela URL direta da
+     * origem no Render: expo-la convida acesso fora da borda, onde o
+     * X-Forwarded-For do rate limit e forjavel.
      */
     @Test
-    void linksDeConfirmacaoEReativacaoUsamDominioDoFront() throws Exception {
+    void linksDeConfirmacaoUsamDominioDoFront() throws Exception {
         when(smtp.isConfigured()).thenReturn(true);
         User user = mock(User.class);
         when(user.getEmail()).thenReturn("user@example.com");
@@ -220,18 +220,12 @@ class EmailProviderSelectionTest {
 
         EmailService service = service(smtp);
         service.sendAccountConfirmation(user);
-        service.sendEmailReactivateUser("user@example.com");
 
         ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
-        verify(smtp, org.mockito.Mockito.times(2)).send(sent.capture());
+        verify(smtp, org.mockito.Mockito.times(1)).send(sent.capture());
         String confirmHtml = sent.getAllValues().get(0).html();
-        String reactivateHtml = sent.getAllValues().get(1).html();
         assertTrue(
                 confirmHtml.contains("https://dev-myportfy.netlify.app/api/users/confirm-account?token="), confirmHtml);
-        assertTrue(
-                reactivateHtml.contains("https://dev-myportfy.netlify.app/api/users/reactivate-user?token="),
-                reactivateHtml);
         assertFalse(confirmHtml.contains("onrender.com"));
-        assertFalse(reactivateHtml.contains("onrender.com"));
     }
 }

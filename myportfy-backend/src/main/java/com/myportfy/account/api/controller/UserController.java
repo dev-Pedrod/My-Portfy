@@ -147,12 +147,6 @@ public class UserController {
         return ResponseEntity.created(uri).body(Map.of("profilePictureURL", uri.toString()));
     }
 
-    @GetMapping("/reactivate-user")
-    public ResponseEntity<String> reactivateUser(@RequestParam("token") String token) {
-        tokenService.validateAndReactivateUser(token);
-        return ResponseEntity.ok("Sua conta foi reativada com sucesso!");
-    }
-
     @DeleteMapping("/delete-profile-picture")
     public ResponseEntity<Void> deleteProfilePicture() {
         profilePicture.delete(userService.findById(currentUser.id()));

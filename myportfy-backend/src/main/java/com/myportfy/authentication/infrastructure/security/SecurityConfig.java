@@ -67,7 +67,6 @@ public class SecurityConfig {
         "/actuator/health",
         "/actuator/info",
         "/users/confirm-account",
-        "/users/reactivate-user",
         // Portfólio público por username (somente leitura).
         "/templates/by-username/**",
         // Feed público (somente leitura): lista, detalhe, comentários,
@@ -102,8 +101,6 @@ public class SecurityConfig {
     private static final String[] PUBLIC_MATCHERS_POST = {
         "/users",
         "/auth/forgot-password",
-        // Público com teto próprio no controller (e-mail+IP e IP).
-        "/emails/send-reactivate-user",
         // Renovacao de sessao: o access token pode ja ter expirado;
         // quem autentica e o refresh token (cookie restrito + CSRF
         // header + rate limit no controller).

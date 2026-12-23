@@ -197,16 +197,6 @@ public class UserService implements org.springframework.security.core.userdetail
         userRepository.enableEmail(id);
     }
 
-    @Transactional(readOnly = true)
-    public boolean isDisabledAccount(String email) {
-        return email != null && userRepository.existsDisabledByEmailIgnoreCase(email.trim());
-    }
-
-    public void reactivateUser(String email) {
-        log.info("Reactivate user requested");
-        userRepository.reactivateUser(email);
-    }
-
     // UserDetailsService
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {

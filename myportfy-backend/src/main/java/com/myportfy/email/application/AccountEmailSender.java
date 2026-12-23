@@ -2,7 +2,6 @@ package com.myportfy.email.application;
 
 import static com.myportfy.email.infrastructure.AccountEmailHtml.buildEmailConfirmAccount;
 import static com.myportfy.email.infrastructure.AccountEmailHtml.buildEmailResetPassword;
-import static com.myportfy.email.infrastructure.ReactivateEmailHtml.buildEmailReactivateUser;
 import static java.time.LocalDateTime.now;
 
 import com.myportfy.account.application.ConfirmationTokenService;
@@ -16,8 +15,8 @@ import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * E-mails de conta: confirmação, atualização de senha, recuperação e
- * reativação. Cada envio cria o token de confirmação do seu propósito
+ * E-mails de conta: confirmação, atualização de senha e
+ * recuperação. Cada envio cria o token de confirmação do seu propósito
  * e entrega como e-mail de sistema essencial. A casca de entrega
  * (provedores, orçamento, métricas) é do EmailDelivery.
  */
@@ -28,7 +27,6 @@ public class AccountEmailSender {
     private final UserService userService;
     private final EmailDelivery delivery;
     private final String urlConfirmAccount;
-    private final String urlReactivateAccount;
     private final String urlResetPassword;
 
     public AccountEmailSender(
@@ -36,13 +34,11 @@ public class AccountEmailSender {
             UserService userService,
             EmailDelivery delivery,
             String urlConfirmAccount,
-            String urlReactivateAccount,
             String urlResetPassword) {
         this.tokenService = tokenService;
         this.userService = userService;
         this.delivery = delivery;
         this.urlConfirmAccount = urlConfirmAccount;
-        this.urlReactivateAccount = urlReactivateAccount;
         this.urlResetPassword = urlResetPassword;
     }
 
@@ -76,15 +72,6 @@ public class AccountEmailSender {
                 buildEmailResetPassword(user.getUsername(), urlResetPassword + token)));
     }
 
-    public void sendEmailReactivateUser(String email) {
-        String token = UUID.randomUUID().toString();
-        tokenService.create(
-                new ConfirmationToken(token, now().plusMinutes(30), email, TokenPurpose.ACCOUNT_REACTIVATION));
-        log.info("Sending account reactivation email to: {}", email);
-        sendSystemEmailUserDisabled(
-                new Email(email, "Reative sua conta", buildEmailReactivateUser(urlReactivateAccount + token)));
-    }
-
     private void sendSystemEmail(Email email) {
         userService.findByEmailIgnoreCase(email.getEmailTo());
         try {
@@ -93,17 +80,6 @@ public class AccountEmailSender {
         } catch (Exception e) {
             log.error("Failed to send system email to {}", email.getEmailTo(), e);
             throw new EmailException("Houve um erro ao tentar enviar este email...");
-        }
-    }
-
-    private void sendSystemEmailUserDisabled(Email email) {
-        try {
-            delivery.deliver(
-                    null, email.getEmailTo(), email.getSubject(), email.getContent(), EmailBudget.Priority.ESSENTIAL);
-            log.info("Sending email to deactivated user: {}", email.getEmailTo());
-        } catch (Exception e) {
-            log.error("Failed to send system email to {}", email.getEmailTo(), e);
-            throw new EmailException("Falha ao enviar email");
         }
     }
 }

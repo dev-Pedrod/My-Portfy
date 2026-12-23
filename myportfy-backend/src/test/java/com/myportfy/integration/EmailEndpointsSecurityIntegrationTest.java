@@ -30,9 +30,8 @@ class EmailEndpointsSecurityIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/emails/send-reactivate-user")
                         .cookie(login.cookie())
                         .param("email", "email-get@example.com"))
-                .andExpect(status().isMethodNotAllowed());
+                .andExpect(status().isNotFound());
 
         verify(emailService, never()).sendAccountConfirmation(any(User.class));
-        verify(emailService, never()).sendEmailReactivateUser(any());
     }
 }

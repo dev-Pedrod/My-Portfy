@@ -27,25 +27,29 @@
   sem esperar os 15 min. Refresh tem teto absoluto da família
   (90 dias). Excluir a conta (`DELETE /users/{id}`) faz o mesmo na
   mesma transação (incrementa `token_version`, revoga os refresh —
-  que não voltam nem após reativação — e invalida o cache público
-  do autor/portfólio).
+  que não voltam — e invalida o cache público do
+  autor/portfólio).
 - Cadastro retorna `emailConfirmationSent`: `true` só se o envio não
   falhou **e** o provedor entrega a qualquer destinatário. Falha de
   e-mail nunca derruba o cadastro nem é prometida na UI.
-- Confirmação/reset/reativação por token com expiração; reenvio em
+- Confirmação/reset por token com expiração; reenvio em
   `POST /auth/resend-confirmation` (204; 409 `EMAIL_ALREADY_CONFIRMED`
   se já confirmado) e visível no `/profile`. Token de troca de senha
   (`PASSWORD_UPDATE`) só é aceito para o próprio usuário autenticado:
   token de outra conta recebe o mesmo erro genérico de token inválido
-  e não é consumido. Confirmação de conta e reativação consomem o
-  token e ativam o usuário na mesma transação: falha ao ativar faz
-  rollback do consumo e o token continua utilizável.
+  e não é consumido. A confirmação de conta consome o
+  token e ativa o usuário na mesma transação: falha ao ativar faz
+  rollback do consumo e o token continua utilizável. O fluxo de
+  reativação de conta desativada por e-mail foi removido (#497):
+  sem chamador no front e sem tráfego, `POST
+  /emails/send-reactivate-user` e `GET /users/reactivate-user` não
+  existem mais; o valor `ACCOUNT_REACTIVATION` do enum de propósito
+  fica como legado para tokens antigos ainda gravados.
 - Troca de senha confere a atual (401 se errada, 422 se inválida).
 - Endpoints públicos que disparam e-mail (`POST
-  /auth/forgot-password`, `POST /emails/send-reactivate-user`) têm
-  teto por e-mail+IP (3/h) e por IP (10/h), resposta uniforme
-  exista ou não a conta, e reativação só envia para conta
-  desativada existente. Reenvio de confirmação: 3/h por usuário
+  /auth/forgot-password`) têm
+  teto por e-mail+IP (3/h) e por IP (10/h), com resposta uniforme
+  exista ou não a conta. Reenvio de confirmação: 3/h por usuário
   (429 acima). Envio de e-mail nunca é `GET` (mutação em GET é
   acionável cross-site com `SameSite=Lax`): troca de senha é
   `POST /emails/send-password-change`, exige e-mail confirmado e
@@ -77,7 +81,7 @@
   `403 EDGE_PROXY_REQUIRED`), exceto o health check. Sem o
   segredo, a validação fica desligada (rollout seguro). Ativação
   em `docs/edge-proxy.md`.
-- Links de confirmação/reativação de e-mail vão pelo domínio
+- Links de confirmação de e-mail vão pelo domínio
   público do front (`FRONT_BASE_URL` + `/api/users/...`), nunca
   pela URL direta da origem no Render.
 - Bulkhead de hashes: no máximo `RATE_LIMIT_HASH_PERMITS` (padrão
