@@ -1,0 +1,91 @@
+package com.myportfy.account.application;
+
+import static java.time.LocalDateTime.now;
+import static org.springframework.transaction.annotation.Propagation.REQUIRED;
+
+import com.myportfy.account.api.request.UserMeUpdateRequest;
+import com.myportfy.account.domain.User;
+import com.myportfy.account.infrastructure.UserRepository;
+import com.myportfy.authentication.application.CurrentUserProvider;
+import com.myportfy.shared.domain.ObjectNotFoundException;
+import com.myportfy.shared.domain.ProfileUpdateException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Atualização do próprio perfil (PUT /users/me): unicidade de
+ * username/e-mail e a regra do e-mail confirmado imutável moram aqui;
+ * o {@code UserService} só delega.
+ */
+@Service
+@Slf4j
+public class ProfileUpdater {
+
+    private static final String USER_NOT_FOUND_MESSAGE = "Não encontrei nenhum usuário..";
+
+    private final UserRepository userRepository;
+    private final CurrentUserProvider currentUser;
+    private final AuthorCacheEviction cacheEviction;
+
+    public ProfileUpdater(
+            UserRepository userRepository, CurrentUserProvider currentUser, AuthorCacheEviction cacheEviction) {
+        this.userRepository = userRepository;
+        this.currentUser = currentUser;
+        this.cacheEviction = cacheEviction;
+    }
+
+    @Transactional(propagation = REQUIRED)
+    public User updateCurrentUserProfile(UserMeUpdateRequest object) {
+        User user = loadCurrentUser();
+        user.setFullName(object.getFullName().trim());
+        if (object.getBirthDate() != null) {
+            user.setBirthDate(object.getBirthDate());
+        }
+        if (object.getGender() != null) {
+            user.setGender(object.getGender());
+        }
+        if (object.getShowInteractions() != null) {
+            user.setShowInteractions(object.getShowInteractions());
+        }
+        if (object.getBiography() != null) {
+            user.setBiography(object.getBiography().trim());
+        }
+        if (object.getUsername() != null && !object.getUsername().equalsIgnoreCase(user.getUsername())) {
+            User taken =
+                    userRepository.findByUsernameIgnoreCase(object.getUsername().trim());
+            if (taken != null && !taken.getId().equals(user.getId())) {
+                throw new ProfileUpdateException(
+                        HttpStatus.CONFLICT, "USERNAME_TAKEN", "Este nome de usuário já está em uso.");
+            }
+            user.setUsername(object.getUsername().trim());
+        }
+        if (object.getEmail() != null && !object.getEmail().equalsIgnoreCase(user.getEmail())) {
+            if (Boolean.TRUE.equals(user.getIsEmailEnabled())) {
+                throw new ProfileUpdateException(
+                        HttpStatus.UNPROCESSABLE_ENTITY,
+                        "EMAIL_CONFIRMED_IMMUTABLE",
+                        "O e-mail confirmado não pode ser alterado.");
+            }
+            User taken = userRepository.findByEmailIgnoreCase(object.getEmail().trim());
+            if (taken != null && !taken.getId().equals(user.getId())) {
+                throw new ProfileUpdateException(HttpStatus.CONFLICT, "EMAIL_TAKEN", "Este e-mail já está em uso.");
+            }
+            user.setEmail(object.getEmail().trim());
+        }
+        user.setUpdatedAt(now());
+        log.info("Updating own profile, id: {}", user.getId());
+        User saved = userRepository.saveAndFlush(user);
+        cacheEviction.evictAuthor(saved);
+        return saved;
+    }
+
+    private User loadCurrentUser() {
+        Long id = currentUser.id();
+        return userRepository.findById(id).orElseThrow(() -> {
+            log.error("User with id: {} not found", id);
+            return new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE);
+        });
+    }
+}

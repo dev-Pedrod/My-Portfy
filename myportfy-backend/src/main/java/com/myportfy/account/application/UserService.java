@@ -17,7 +17,6 @@ import com.myportfy.authentication.application.UserPrincipal;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
-import com.myportfy.shared.domain.ProfileUpdateException;
 import java.util.List;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -44,6 +43,7 @@ public class UserService implements org.springframework.security.core.userdetail
     private final AuthorCacheEviction cacheEviction;
     private final RefreshTokenService refreshTokens;
     private final TokenVersionRegistry tokenVersions;
+    private final ProfileUpdater profileUpdater;
 
     public UserService(
             UserRepository userRepository,
@@ -54,7 +54,8 @@ public class UserService implements org.springframework.security.core.userdetail
             SearchUsers searchUsers,
             AuthorCacheEviction cacheEviction,
             RefreshTokenService refreshTokens,
-            TokenVersionRegistry tokenVersions) {
+            TokenVersionRegistry tokenVersions,
+            ProfileUpdater profileUpdater) {
         this.tokenVersions = tokenVersions;
         this.refreshTokens = refreshTokens;
         this.currentUser = currentUser;
@@ -64,6 +65,7 @@ public class UserService implements org.springframework.security.core.userdetail
         this.postRepository = postRepository;
         this.bCryptPasswordEncoder = bCryptPasswordEncoder;
         this.eventPublisher = eventPublisher;
+        this.profileUpdater = profileUpdater;
     }
 
     /** GET /users/me: 1 projecao (a autenticacao nao le mais o banco). */
@@ -178,52 +180,8 @@ public class UserService implements org.springframework.security.core.userdetail
         }
     }
 
-    @Transactional(propagation = REQUIRED)
     public User updateCurrentUserProfile(UserMeUpdateRequest object) {
-        User user = findById(currentUser.id());
-        user.setFullName(object.getFullName().trim());
-        if (object.getBirthDate() != null) {
-            user.setBirthDate(object.getBirthDate());
-        }
-        if (object.getGender() != null) {
-            user.setGender(object.getGender());
-        }
-        if (object.getShowInteractions() != null) {
-            user.setShowInteractions(object.getShowInteractions());
-        }
-        if (object.getBiography() != null) {
-            user.setBiography(object.getBiography().trim());
-        }
-        if (object.getUsername() != null && !object.getUsername().equalsIgnoreCase(user.getUsername())) {
-            User taken =
-                    userRepository.findByUsernameIgnoreCase(object.getUsername().trim());
-            if (taken != null && !taken.getId().equals(user.getId())) {
-                throw new ProfileUpdateException(
-                        org.springframework.http.HttpStatus.CONFLICT,
-                        "USERNAME_TAKEN",
-                        "Este nome de usuário já está em uso.");
-            }
-            user.setUsername(object.getUsername().trim());
-        }
-        if (object.getEmail() != null && !object.getEmail().equalsIgnoreCase(user.getEmail())) {
-            if (Boolean.TRUE.equals(user.getIsEmailEnabled())) {
-                throw new ProfileUpdateException(
-                        org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
-                        "EMAIL_CONFIRMED_IMMUTABLE",
-                        "O e-mail confirmado não pode ser alterado.");
-            }
-            User taken = userRepository.findByEmailIgnoreCase(object.getEmail().trim());
-            if (taken != null && !taken.getId().equals(user.getId())) {
-                throw new ProfileUpdateException(
-                        org.springframework.http.HttpStatus.CONFLICT, "EMAIL_TAKEN", "Este e-mail já está em uso.");
-            }
-            user.setEmail(object.getEmail().trim());
-        }
-        user.setUpdatedAt(now());
-        log.info("Updating own profile, id: {}", user.getId());
-        User saved = userRepository.saveAndFlush(user);
-        evictAuthor(saved);
-        return saved;
+        return profileUpdater.updateCurrentUserProfile(object);
     }
 
     public java.util.Map<Long, UserResponse> authorProjections(java.util.Collection<Long> userIds) {
