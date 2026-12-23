@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.setConfig({ testTimeout: 20000 });
 configure({ asyncUtilTimeout: 10000 });
 import { theme } from '../shared/ui/styles/theme';
+import { getPostById } from '../features/feed/api/posts';
 import { getCurrentUser } from '../features/profile/api/user';
 import { MyRoutes } from '.';
 
@@ -97,6 +98,42 @@ describe('rotas da conta e guarda da comunidade', () => {
     renderAt('/profile');
     expect(
       await screen.findByText('Faça login para continuar.'),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('detalhe da publicação por deep link', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    getCurrentUserMock.mockRejectedValue(new Error('401'));
+    vi.mocked(getPostById).mockResolvedValue({
+      id: 7,
+      title: 'Meu projeto',
+      content: 'Conteúdo completo da publicação',
+      author: { id: 2, username: 'joao', fullName: 'João' },
+      categories: [],
+      reactionCount: 1,
+      reactedByMe: false,
+      commentCount: 1,
+    } as never);
+  });
+
+  it('/post/<publicId> abre o modal da publicação, sem cair na home', async () => {
+    renderAt('/post/6e264246-43f9-475d-ac33-970b04ad2daa');
+    expect(
+      await screen.findByRole('dialog', { name: 'Publicação' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Meu projeto')).toBeInTheDocument();
+    expect(window.location.pathname).toBe(
+      '/post/6e264246-43f9-475d-ac33-970b04ad2daa',
+    );
+  });
+
+  it('/post/<numérico> continua abrindo o modal (link legado)', async () => {
+    renderAt('/post/7');
+    expect(
+      await screen.findByRole('dialog', { name: 'Publicação' }),
     ).toBeInTheDocument();
   });
 });

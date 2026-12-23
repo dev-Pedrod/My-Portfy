@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
+  API_URL,
   applySession,
   createConfirmedUser,
   createPostViaApi,
@@ -37,7 +38,7 @@ test.describe('busca e notificações', () => {
     ).toBeVisible();
   });
 
-  test('notificação de comentário abre o post pelo deep link', async ({
+  test('notificação de comentário abre o post pelo deep link @smoke', async ({
     page,
   }) => {
     const author = await createConfirmedUser('notificado');
@@ -47,6 +48,12 @@ test.describe('busca e notificações', () => {
       title,
       content: 'Publicação que recebe comentário de outra pessoa.',
     });
+    // O link real da interface usa o identificador público (UUID).
+    const detail = await fetch(`${API_URL}/posts/${id}`, {
+      headers: { Cookie: author.cookieHeader },
+    });
+    const { publicId } = (await detail.json()) as { publicId: string };
+    expect(publicId).toBeTruthy();
 
     // Visitante comenta pela tela.
     await applySession(page, visitor);
@@ -74,9 +81,14 @@ test.describe('busca e notificações', () => {
         name: new RegExp(`comentou na sua publicação.*${title}`, 'i'),
       })
       .click();
-    await expect(page).toHaveURL(new RegExp(`/post/${id}`));
+    // Deep link com o publicId e o comentário exato — nunca a home.
+    await expect(page).toHaveURL(
+      new RegExp(`/post/${publicId}\\?comment=\\d+`),
+    );
+    // O comentário aparece dentro do modal aberto (o feed atrás
+    // também mostra o comentário mais relevante no card).
     await expect(
-      page.getByText('Comentário que gera notificação'),
+      page.getByRole('dialog').getByText('Comentário que gera notificação'),
     ).toBeVisible();
   });
 });

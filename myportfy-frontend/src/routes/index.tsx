@@ -127,7 +127,9 @@ const AppRoutes = () => {
   // fundo é o feed.
   const background = (location.state as { background?: typeof location } | null)
     ?.background;
-  const isPostDetail = /^\/post\/\d+$/.test(location.pathname);
+  // O detalhe aceita o identificador público (UUID, formato dos links
+  // desde a #474/#502) e o numérico legado; a API resolve os dois.
+  const isPostDetail = /^\/post\/[\w-]+$/.test(location.pathname);
   return (
     <>
       <Routes
