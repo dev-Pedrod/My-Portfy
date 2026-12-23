@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BsCardImage } from 'react-icons/bs';
-import { IoClose } from 'react-icons/io5';
+import { IoSend } from 'react-icons/io5';
 
 import { useAuth } from '../../../auth';
 import { useToast } from '../../../../shared/ui/toast';
@@ -17,19 +16,22 @@ import { MentionTextarea } from '../../../../shared/mentions';
 import { LinkifiedText } from '../../../../shared/mentions/LinkifiedText';
 import { ReportDialog } from '../../../moderation';
 import * as Styled from './styles';
-import { AttachmentControl } from './AttachmentControl';
+import { AttachmentButton, AttachmentPreviewBlock } from './AttachmentControl';
 import { CommentItem } from './CommentItem';
 
 type Props = {
   postId: number;
   highlightCommentId?: number;
   onCountChange?: (delta: number) => void;
+  /** Publicação aberta: o composer principal fica ancorado no rodapé. */
+  stickyComposer?: boolean;
 };
 
 export const PostComments = ({
   postId,
   onCountChange,
   highlightCommentId,
+  stickyComposer,
 }: Props) => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -222,6 +224,46 @@ export const PostComments = ({
     }
   };
 
+  const composer = user ? (
+    <Styled.ComposerBar
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit(draft, null);
+      }}
+    >
+      {imageFile && imagePreview && (
+        <AttachmentPreviewBlock
+          file={imageFile}
+          preview={imagePreview}
+          onRemove={() => attachImage(null)}
+        />
+      )}
+      <Styled.ComposerRow>
+        <AttachmentButton
+          label="Anexar imagem ou GIF ao comentário"
+          onAttach={attachImage}
+        />
+        <MentionTextarea
+          bare
+          aria-label="Novo comentário"
+          placeholder="Escreva um comentário... Use @ para mencionar"
+          value={draft}
+          maxLength={2000}
+          providers={{ categories: [] }}
+          onValueChange={setDraft}
+        />
+        <Styled.SendButton
+          type="submit"
+          aria-label="Comentar"
+          title="Comentar"
+          disabled={busy || (!draft.trim() && !imageFile)}
+        >
+          <IoSend aria-hidden="true" size={18} />
+        </Styled.SendButton>
+      </Styled.ComposerRow>
+    </Styled.ComposerBar>
+  ) : null;
+
   return (
     <Styled.Section aria-label="Comentários" ref={sectionRef}>
       {reportCommentId !== null && (
@@ -247,35 +289,8 @@ export const PostComments = ({
           Mais relevantes
         </Styled.Ghost>
       </Styled.Actions>
-      {user ? (
-        <Styled.Form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void submit(draft, null);
-          }}
-        >
-          <MentionTextarea
-            aria-label="Novo comentário"
-            placeholder="Escreva um comentário... Use @ para mencionar"
-            value={draft}
-            maxLength={2000}
-            providers={{ categories: [] }}
-            onValueChange={setDraft}
-          />
-          <AttachmentControl
-            label="Anexar imagem ou GIF ao comentário"
-            file={imageFile}
-            preview={imagePreview}
-            onAttach={attachImage}
-          />
-          <Styled.Primary
-            type="submit"
-            disabled={busy || (!draft.trim() && !imageFile)}
-          >
-            Comentar
-          </Styled.Primary>
-        </Styled.Form>
-      ) : (
+      {!stickyComposer && composer}
+      {!user && (
         <Styled.Message>
           <Link to="/signin">Entre</Link> para comentar.
         </Styled.Message>
@@ -330,6 +345,9 @@ export const PostComments = ({
         <Styled.Ghost type="button" onClick={() => void loadMore()}>
           Ver mais comentários
         </Styled.Ghost>
+      )}
+      {stickyComposer && composer && (
+        <Styled.StickyComposer>{composer}</Styled.StickyComposer>
       )}
     </Styled.Section>
   );

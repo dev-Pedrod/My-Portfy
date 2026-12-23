@@ -10,49 +10,59 @@ export const Section = styled.section`
     min-width: 0;
   `}
 `;
-export const Form = styled.form`
-  display: flex;
-  gap: 0.8rem;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  width: 100%;
-  min-width: 0;
-`;
-export const Textarea = styled.textarea`
+export const ComposerBar = styled.form`
   ${({ theme }) => css`
-    flex: 1 1 20rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    width: 100%;
     min-width: 0;
-    min-height: 4.4rem;
-    padding: 1rem 1.2rem;
+    padding: 0.8rem;
     border: 0.1rem solid ${theme.colors.border};
-    border-radius: 1.2rem;
-    font-family: ${theme.font.family.body};
-    font-size: 1.45rem;
-    color: ${theme.colors.navy};
+    border-radius: 1.6rem;
     background: ${theme.colors.surface};
-    resize: vertical;
-    &:focus {
-      outline: 0.2rem solid ${theme.colors.focusRing};
-      outline-offset: 0.1rem;
+    &:focus-within {
+      border-color: ${theme.colors.textMuted};
     }
   `}
 `;
-export const Primary = styled.button`
+export const ComposerRow = styled.div`
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+  min-width: 0;
+`;
+export const SendButton = styled.button`
   ${({ theme }) => css`
-    min-height: 4.4rem;
-    padding: 0 1.6rem;
+    flex: 0 0 auto;
+    width: 4rem;
+    height: 4rem;
     border: none;
-    border-radius: ${theme.radii.pill};
+    border-radius: 50%;
     background: ${theme.colors.mintStrong};
     color: ${theme.colors.navy};
-    font-family: ${theme.font.family.heading};
-    font-weight: ${theme.font.weight.bold};
-    font-size: 1.4rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
+    &:hover:not(:disabled) {
+      background: ${theme.colors.mint};
+    }
     &:disabled {
-      opacity: 0.55;
+      background: ${theme.colors.disabledBackground};
+      color: ${theme.colors.disabledText};
       cursor: default;
     }
+  `}
+`;
+export const StickyComposer = styled.div`
+  ${({ theme }) => css`
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 0 -2rem -2rem;
+    padding: 1rem 2rem 2rem;
+    background: ${theme.colors.background};
   `}
 `;
 export const Ghost = styled.button`
@@ -195,7 +205,7 @@ export const CommentImage = styled.img`
 export const AttachmentPreview = styled.div`
   ${({ theme }) => css`
     position: relative;
-    flex: 1 1 100%;
+    align-self: flex-start;
     max-width: min(100%, 36rem);
     min-width: 0;
     img {
@@ -246,8 +256,9 @@ export const RemoveAttachment = styled.button`
 export const FileLabel = styled.label`
   ${({ theme }) => css`
     display: inline-flex;
-    width: 4.4rem;
-    height: 4.4rem;
+    flex: 0 0 auto;
+    width: 4rem;
+    height: 4rem;
     align-items: center;
     justify-content: center;
     border-radius: 50%;

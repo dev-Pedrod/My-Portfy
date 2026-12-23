@@ -237,6 +237,32 @@ describe('PostComments thread e envio imediato', () => {
     ).toBeInTheDocument();
   });
 
+  it('composer ancorado (publicação aberta) comenta pelo botão de enviar', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createComment).mockResolvedValue(comment({ id: 11 }));
+    renderWithProviders(
+      <>
+        {seedAuth(auth())}
+        <ToastProvider>
+          <PostComments postId={3} stickyComposer />
+        </ToastProvider>
+      </>,
+    );
+    const send = screen.getByRole('button', { name: 'Comentar' });
+    expect(send).toBeDisabled();
+    await user.type(screen.getByLabelText('Novo comentário'), 'pelo rodapé');
+    expect(send).toBeEnabled();
+    await user.click(send);
+    await waitFor(() =>
+      expect(vi.mocked(createComment)).toHaveBeenCalledWith(
+        3,
+        'pelo rodapé',
+        null,
+        null,
+      ),
+    );
+  });
+
   it('exibe tempo do comentário e ícones dos tipos de reação presentes', async () => {
     vi.mocked(getComments).mockResolvedValue({
       items: [

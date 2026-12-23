@@ -1,3 +1,5 @@
+import { IoSend } from 'react-icons/io5';
+
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { imageSrcSet } from '../../../../shared/lib/image-variants';
 import { timeDifference } from '../../../../shared/lib/time-difference';
@@ -6,7 +8,7 @@ import { MentionTextarea } from '../../../../shared/mentions';
 import { LinkifiedText } from '../../../../shared/mentions/LinkifiedText';
 import type { PostComment, ReactionType } from '../../types';
 import { ReactionButton } from '../ReactionButton';
-import { AttachmentControl } from './AttachmentControl';
+import { AttachmentButton, AttachmentPreviewBlock } from './AttachmentControl';
 import * as Styled from './styles';
 
 export const MAX_VISUAL_DEPTH = 3;
@@ -184,58 +186,73 @@ export const CommentItem = (props: CommentItemProps) => {
           </Styled.Actions>
         )}
         {props.editingId === comment.id && (
-          <Styled.Form
+          <Styled.ComposerBar
             onSubmit={(event) => {
               event.preventDefault();
               props.onSaveEdit(comment);
             }}
           >
-            <MentionTextarea
-              aria-label="Editar comentário"
-              value={props.editDraft}
-              maxLength={2000}
-              providers={{ categories: [] }}
-              onValueChange={props.onEditDraftChange}
-            />
-            <Styled.Primary
-              type="submit"
-              disabled={props.busy || !props.editDraft.trim()}
-            >
-              Salvar
-            </Styled.Primary>
-          </Styled.Form>
+            <Styled.ComposerRow>
+              <MentionTextarea
+                bare
+                aria-label="Editar comentário"
+                value={props.editDraft}
+                maxLength={2000}
+                providers={{ categories: [] }}
+                onValueChange={props.onEditDraftChange}
+              />
+              <Styled.SendButton
+                type="submit"
+                aria-label="Salvar"
+                title="Salvar"
+                disabled={props.busy || !props.editDraft.trim()}
+              >
+                <IoSend aria-hidden="true" size={18} />
+              </Styled.SendButton>
+            </Styled.ComposerRow>
+          </Styled.ComposerBar>
         )}
         {props.replyToId === comment.id && (
-          <Styled.Form
+          <Styled.ComposerBar
             onSubmit={(event) => {
               event.preventDefault();
               props.onSubmitReply(comment);
             }}
           >
-            <MentionTextarea
-              aria-label="Responder comentário"
-              placeholder="Escreva uma resposta... Use @ para mencionar"
-              value={props.replyDraft}
-              maxLength={2000}
-              providers={{ categories: [] }}
-              onValueChange={props.onReplyDraftChange}
-            />
-            <AttachmentControl
-              label="Anexar imagem ou GIF à resposta"
-              file={props.replyImageFile}
-              preview={props.replyImagePreview}
-              onAttach={props.onAttachReplyImage}
-            />
-            <Styled.Primary
-              type="submit"
-              disabled={
-                props.busy ||
-                (!props.replyDraft.trim() && !props.replyImageFile)
-              }
-            >
-              Responder
-            </Styled.Primary>
-          </Styled.Form>
+            {props.replyImageFile && props.replyImagePreview && (
+              <AttachmentPreviewBlock
+                file={props.replyImageFile}
+                preview={props.replyImagePreview}
+                onRemove={() => props.onAttachReplyImage(null)}
+              />
+            )}
+            <Styled.ComposerRow>
+              <AttachmentButton
+                label="Anexar imagem ou GIF à resposta"
+                onAttach={props.onAttachReplyImage}
+              />
+              <MentionTextarea
+                bare
+                aria-label="Responder comentário"
+                placeholder="Escreva uma resposta... Use @ para mencionar"
+                value={props.replyDraft}
+                maxLength={2000}
+                providers={{ categories: [] }}
+                onValueChange={props.onReplyDraftChange}
+              />
+              <Styled.SendButton
+                type="submit"
+                aria-label="Responder"
+                title="Responder"
+                disabled={
+                  props.busy ||
+                  (!props.replyDraft.trim() && !props.replyImageFile)
+                }
+              >
+                <IoSend aria-hidden="true" size={18} />
+              </Styled.SendButton>
+            </Styled.ComposerRow>
+          </Styled.ComposerBar>
         )}
         {comment.replyCount > comment.replies.length && (
           <Styled.Ghost

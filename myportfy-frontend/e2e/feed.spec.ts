@@ -146,6 +146,11 @@ test.describe('feed e publicações', () => {
     ).toHaveAttribute('aria-pressed', 'true');
 
     const commentText = `Comentário de ${visitor.username} para @${author.username}`;
+    // Composer em barra única: o enviar é um ícone e fica desabilitado
+    // sem texto nem anexo.
+    await expect(
+      dialog.getByRole('button', { name: /^comentar$/i }),
+    ).toBeDisabled();
     await dialog.getByLabel(/novo comentário/i).fill(commentText);
     const commentPosted = page.waitForResponse(
       (response) =>

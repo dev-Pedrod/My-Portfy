@@ -1,5 +1,5 @@
-import { useRef } from 'react';
-import styled from 'styled-components';
+import { useEffect, useRef } from 'react';
+import styled, { css } from 'styled-components';
 
 import { SuggestionList } from './SuggestionList';
 import {
@@ -8,25 +8,48 @@ import {
   type TagSuggestion,
 } from './suggestions';
 
-const TextareaWrap = styled.div`
+const TextareaWrap = styled.div<{ $bare?: boolean }>`
   position: relative;
   flex: 1;
+  min-width: 0;
   textarea {
     width: 100%;
     box-sizing: border-box;
-    min-height: 4.4rem;
-    padding: 1rem 1.2rem;
-    border: 1px solid #d8dee9;
-    border-radius: 1.2rem;
     font: inherit;
     font-size: 1.45rem;
-    color: #101522;
-    background: #fff;
-    resize: vertical;
+    ${({ theme, $bare }) =>
+      $bare
+        ? css`
+            min-height: 2.6rem;
+            max-height: 12rem;
+            padding: 0.5rem 0.4rem;
+            border: none;
+            border-radius: 0;
+            color: ${theme.colors.navy};
+            background: transparent;
+            resize: none;
+            overflow-y: auto;
+          `
+        : css`
+            min-height: 4.4rem;
+            padding: 1rem 1.2rem;
+            border: 0.1rem solid ${theme.colors.border};
+            border-radius: 1.2rem;
+            color: ${theme.colors.navy};
+            background: ${theme.colors.surface};
+            resize: vertical;
+          `}
   }
   textarea:focus {
-    outline: 2px solid #5cebae;
-    outline-offset: 1px;
+    ${({ theme, $bare }) =>
+      $bare
+        ? css`
+            outline: none;
+          `
+        : css`
+            outline: 0.2rem solid ${theme.colors.navy};
+            outline-offset: 0.1rem;
+          `}
   }
 `;
 
@@ -35,17 +58,29 @@ export function MentionTextarea({
   value,
   onValueChange,
   providers,
+  bare,
   ...props
 }: {
   value: string;
   onValueChange: (value: string) => void;
   providers: TagProviders;
+  /** Sem caixa própria: para barras de composer, onde o campo cresce com o texto. */
+  bare?: boolean;
 } & Omit<
   React.TextareaHTMLAttributes<HTMLTextAreaElement>,
   'value' | 'onChange'
 >) {
   const suggestions = useTagSuggestions(providers);
   const ref = useRef<HTMLTextAreaElement>(null);
+
+  // No modo bare o campo cresce com o texto até o teto do CSS;
+  // passando dele, rola por dentro.
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || !bare) return;
+    element.style.height = 'auto';
+    element.style.height = `${element.scrollHeight}px`;
+  }, [value, bare]);
 
   const pick = (item: TagSuggestion) => {
     const element = ref.current;
@@ -64,9 +99,10 @@ export function MentionTextarea({
   };
 
   return (
-    <TextareaWrap>
+    <TextareaWrap $bare={bare}>
       <textarea
         {...props}
+        rows={bare ? (props.rows ?? 1) : props.rows}
         ref={ref}
         value={value}
         onChange={(event) => {
