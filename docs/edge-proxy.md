@@ -49,14 +49,15 @@ prova de borda sem vazar segredo no repositório:
   público do front (`FRONT_BASE_URL` + `/api/users/...`), sem expor
   a URL direta da origem. A env `BASE_URL` deixou de existir.
 
-## Estado atual: código pronto, validação desligada
+## Estado atual: validação ATIVA (desde 2026-12-22)
 
-Sem `EDGE_PROXY_SECRET` no backend, o filtro é transparente e o
-comportamento é o atual — o deploy deste código não derruba o site
-(o log de boot avisa que a validação está desligada). A linha
-`signed` do `netlify.toml` fica comentada até a env existir no
-painel da Netlify, porque ativar o signed proxy referenciando uma
-env inexistente pode quebrar o deploy/proxy.
+O segredo está cadastrado nos dois lados (Netlify, escopo Runtime,
+e Render) e a linha `signed` do `netlify.toml` está ativa: o
+tráfego via `/api` passa assinado e o acesso direto à origem é
+rejeitado com `403 EDGE_PROXY_REQUIRED` (verificado em
+2026-12-22, inclusive com `X-Forwarded-For` forjado; `/health`
+direto continua `200`). Sem `EDGE_PROXY_SECRET` no backend, o
+filtro é transparente — é esse o mecanismo de rollback abaixo.
 
 ## Ativação (ordem obrigatória)
 
