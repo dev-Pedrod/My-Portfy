@@ -38,7 +38,11 @@ const post: PostType = {
   publicId: 'pub-uuid-7',
   title: 'Meu projeto',
   content: 'Conteúdo do post',
-  author: { id: 2, username: 'joao', fullName: 'João' } as PostType['author'],
+  author: {
+    publicId: 'user-2',
+    username: 'joao',
+    fullName: 'João',
+  } as PostType['author'],
   categories: [],
   reactionCount: 0,
   reactedByMe: false,
@@ -89,7 +93,11 @@ describe('Post reactions', () => {
     vi.mocked(getPostReactions).mockResolvedValue({
       items: [
         {
-          user: { id: 3, username: 'maria', fullName: 'Maria' } as never,
+          user: {
+            publicId: 'user-3',
+            username: 'maria',
+            fullName: 'Maria',
+          } as never,
           type: 'LIGHTNING',
           createdAt: new Date().toISOString(),
         },
@@ -107,7 +115,7 @@ describe('Post reactions', () => {
   });
 
   it('hover abre as reações, sem setinha, e mostra quem reagiu', async () => {
-    renderPost({ id: 1, username: 'eu' } as AuthState['user'], {
+    renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user'], {
       reactionCount: 1,
     });
     expect(
@@ -141,7 +149,7 @@ describe('Post (reação padrão)', () => {
   });
 
   it('clique direto curte com coração (LIKE)', async () => {
-    renderPost({ id: 1, username: 'eu' } as AuthState['user']);
+    renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user']);
     await userEvent.click(screen.getByLabelText(/Reagir à publicação/));
     await waitFor(() => expect(reactToPost).toHaveBeenCalledWith(7, 'LIKE'));
   });
@@ -188,7 +196,7 @@ describe('Post sem foto (#137)', () => {
 
 describe('Post com foto (opções do autor)', () => {
   it('post próprio com imagem mostra o botão de opções e Editar/Excluir', async () => {
-    renderPost({ id: 2, username: 'joao' } as AuthState['user'], {
+    renderPost({ publicId: 'user-2', username: 'joao' } as AuthState['user'], {
       imageURL: 'https://exemplo.com/foto.png',
     });
     const optionsButton = screen.getByRole('button', {

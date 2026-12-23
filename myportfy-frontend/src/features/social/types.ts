@@ -8,7 +8,7 @@ export type FollowState = {
 };
 
 export type FollowUser = {
-  id: number;
+  publicId: string;
   username: string;
   fullName?: string | null;
   profilePictureURL?: string | null;
@@ -40,7 +40,7 @@ export type BlockState = {
 };
 
 export type BlockMuteUser = {
-  id: number;
+  publicId: string;
   username: string;
   fullName?: string | null;
   profilePictureURL?: string | null;
@@ -58,7 +58,7 @@ export type BlockMuteKind = 'muted' | 'blocked';
 
 /** Cabeçalho do perfil público social (/u/:username). */
 export type UserProfile = {
-  id: number;
+  publicId: string;
   username: string;
   fullName?: string | null;
   profilePictureURL?: string | null;
@@ -93,7 +93,7 @@ export type UserActivity = {
   postPublicId?: string | null;
   postTitle?: string | null;
   postAuthorUsername?: string | null;
-  targetUserId?: number | null;
+  targetUserPublicId?: string | null;
   targetUsername?: string | null;
   targetFullName?: string | null;
   targetProfilePictureURL?: string | null;

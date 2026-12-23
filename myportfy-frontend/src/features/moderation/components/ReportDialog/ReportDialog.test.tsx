@@ -18,7 +18,7 @@ vi.mock('../../api/moderation', () => ({
 const reportMock = vi.mocked(reportContent);
 
 const authValue: AuthState = {
-  user: { id: 1, username: 'maria' } as AuthState['user'],
+  user: { publicId: 'user-1', username: 'maria' } as AuthState['user'],
   authenticated: true,
   loading: false,
   login: vi.fn(async () => undefined),

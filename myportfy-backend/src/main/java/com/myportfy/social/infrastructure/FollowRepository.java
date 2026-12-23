@@ -20,6 +20,27 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class FollowRepository {
+    /** UUID nativo: o H2 devolve byte[16] e o Postgres, UUID/String. */
+    private static java.util.UUID toUuid(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof java.util.UUID uuid) {
+            return uuid;
+        }
+        if (value instanceof byte[] bytes) {
+            long most = 0;
+            long least = 0;
+            for (int i = 0; i < 8; i++) {
+                most = (most << 8) | (bytes[i] & 0xffL);
+            }
+            for (int i = 8; i < 16; i++) {
+                least = (least << 8) | (bytes[i] & 0xffL);
+            }
+            return new java.util.UUID(most, least);
+        }
+        return java.util.UUID.fromString(value.toString());
+    }
 
     @PersistenceContext
     private EntityManager em;
@@ -135,7 +156,7 @@ public class FollowRepository {
         // Subquery pagina os IDs pelo indice antes dos joins (como
         // o feed): join de usuario so para a pagina, nunca para a
         // lista inteira. Keyset em tupla usa o indice composto.
-        String sql = "select u.id as user_id, u.username as user_username,"
+        String sql = "select u.public_id as user_public_id, u.id as user_id, u.username as user_username,"
                 + " u.full_name as user_full_name,"
                 + " u.profile_pictureurl as user_profile_pictureurl,"
                 + " u.gender as user_gender, page.created_at as created_at,"
@@ -170,8 +191,9 @@ public class FollowRepository {
                 .setParameter("limit", limit)
                 .getResultList();
         List<FollowUserResponse> items = rows.stream()
-                .filter(row -> row.get("user_id") != null)
+                .filter(row -> row.get("user_public_id") != null)
                 .map(row -> new FollowUserResponse(
+                        toUuid(row.get("user_public_id")),
                         ((Number) row.get("user_id")).longValue(),
                         (String) row.get("user_username"),
                         (String) row.get("user_full_name"),

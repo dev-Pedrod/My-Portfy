@@ -48,11 +48,11 @@ public class ProfileActivityRepository {
                 + " and tu.disabled_at is null"
                 + " and " + BlockMuteSql.noBlockEitherWay("tu.id", ":viewer") + "))"
                 + " order by a.created_at desc, a.id desc limit :limit";
-        String sql = "select owner.id as owner_id, a.id as activity_id,"
+        String sql = "select owner.public_id as owner_public_id, a.id as activity_id,"
                 + " a.type as activity_type, a.created_at as activity_created_at,"
                 + " a.target_post_id as target_post_id, p.public_id as post_public_id, p.title as post_title,"
                 + " pa.username as post_author_username,"
-                + " a.target_user_id as target_user_id, tu.username as target_username,"
+                + " tu.public_id as target_user_public_id, tu.username as target_username,"
                 + " tu.full_name as target_full_name,"
                 + " tu.profile_pictureurl as target_profile_pictureurl,"
                 + " c.id as comment_id, c.content as comment_content,"

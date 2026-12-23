@@ -22,7 +22,7 @@ const changePasswordMock = vi.mocked(changePassword);
 const getCurrentUserMock = vi.mocked(getCurrentUser);
 
 const me: User = {
-  id: 1,
+  publicId: 'user-1',
   username: 'joao',
   fullName: 'João Pedro',
   email: 'joao@example.com',

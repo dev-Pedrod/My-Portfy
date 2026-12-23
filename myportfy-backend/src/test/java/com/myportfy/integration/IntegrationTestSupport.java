@@ -101,7 +101,7 @@ public abstract class IntegrationTestSupport {
         return new LoginResult(
                 result.getResponse().getHeader("Authorization"),
                 result.getResponse().getCookie(JwtTokenService.COOKIE_NAME),
-                result.getResponse().getHeader("user_id"),
+                result.getResponse().getHeader("user_public_id"),
                 result.getResponse().getCookie(JwtTokenService.REFRESH_COOKIE_NAME));
     }
 

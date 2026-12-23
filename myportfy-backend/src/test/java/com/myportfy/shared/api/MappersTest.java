@@ -19,6 +19,8 @@ class MappersTest {
     void userDtoNaoExpoeSenhaNemEmail() {
         User user = new User();
         user.setId(1L);
+        java.util.UUID publicId = java.util.UUID.randomUUID();
+        user.setPublicId(publicId);
         user.setUsername("maria");
         user.setFullName("Maria Silva");
         user.setEmail("maria@example.com");
@@ -29,7 +31,9 @@ class MappersTest {
 
         assertThat(dto.getUsername()).isEqualTo("maria");
         assertThat(dto.getGender()).isEqualTo(Gender.FEMALE);
-        assertThat(dto.getId()).isEqualTo(1L);
+        // #567: a resposta expõe o publicId e nunca o id numérico.
+        assertThat(dto.getPublicId()).isEqualTo(publicId);
+        assertThat(dto.getId()).isNull();
     }
 
     @Test

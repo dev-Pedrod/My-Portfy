@@ -9,7 +9,7 @@ export type SearchPage<T> = {
 };
 
 export type UserResult = {
-  id: number;
+  publicId: string;
   username: string;
   fullName?: string | null;
   profilePictureURL?: string | null;

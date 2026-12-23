@@ -21,7 +21,7 @@ vi.mock('../../api/profile', () => ({
 }));
 
 const authValue: AuthState = {
-  user: { id: 1, username: 'visitante' } as AuthState['user'],
+  user: { publicId: 'user-1', username: 'visitante' } as AuthState['user'],
   authenticated: true,
   loading: false,
   login: vi.fn(async () => undefined),
@@ -31,7 +31,7 @@ const authValue: AuthState = {
 };
 
 const profile: UserProfile = {
-  id: 2,
+  publicId: 'user-2',
   username: 'ana',
   fullName: 'Ana Souza',
   headline: 'Desenvolvedora front-end',
@@ -50,7 +50,12 @@ const profile: UserProfile = {
       id: 10,
       title: 'Post da Ana',
       content: 'Conteúdo',
-      author: { id: 2, username: 'ana', fullName: 'Ana Souza', email: '' },
+      author: {
+        publicId: 'user-2',
+        username: 'ana',
+        fullName: 'Ana Souza',
+        email: '',
+      },
       reactionCount: 0,
       commentCount: 0,
       categories: [],

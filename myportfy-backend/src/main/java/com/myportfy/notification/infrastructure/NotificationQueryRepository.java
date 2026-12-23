@@ -41,7 +41,7 @@ public class NotificationQueryRepository {
                 + " n.actor_count as actor_count, n.post_id as post_id, p.public_id as post_public_id,"
                 + " p.title as post_title,"
                 + " n.comment_id as comment_id, n.read_at as read_at, n.created_at as created_at,"
-                + " a.id as actor_id, a.created_at as actor_created_at,"
+                + " a.public_id as actor_public_id, a.created_at as actor_created_at,"
                 + " a.updated_at as actor_updated_at, a.disabled_at as actor_disabled_at,"
                 + " a.username as actor_username, a.full_name as actor_full_name,"
                 + " a.profile_pictureurl as actor_profile_pictureurl, a.gender as actor_gender"
@@ -66,7 +66,7 @@ public class NotificationQueryRepository {
                         ((Number) row.get("notification_id")).longValue(),
                         (String) row.get("notification_type"),
                         new UserResponse(
-                                ((Number) row.get("actor_id")).longValue(),
+                                toUuid(row.get("actor_public_id")),
                                 FeedQueryRepository.toLocalDateTime(row.get("actor_created_at")),
                                 FeedQueryRepository.toLocalDateTime(row.get("actor_updated_at")),
                                 FeedQueryRepository.toLocalDateTime(row.get("actor_disabled_at")),

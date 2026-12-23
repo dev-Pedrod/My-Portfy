@@ -27,7 +27,12 @@ function comment(partial: Partial<PostComment>): PostComment {
     depth: 0,
     content: 'pai',
     imageUrl: null,
-    author: { id: 1, username: 'joao', fullName: 'João', email: '' },
+    author: {
+      publicId: 'user-1',
+      username: 'joao',
+      fullName: 'João',
+      email: '',
+    },
     createdAt: '2026-12-18T20:00:00Z',
     editedAt: null,
     deleted: false,

@@ -35,7 +35,7 @@ const uploadPhotoMock = vi.mocked(uploadProfilePicture);
 const deletePhotoMock = vi.mocked(deleteProfilePicture);
 
 const me: User = {
-  id: 1,
+  publicId: 'user-1',
   username: 'joao',
   fullName: 'João Pedro',
   email: 'joao@example.com',

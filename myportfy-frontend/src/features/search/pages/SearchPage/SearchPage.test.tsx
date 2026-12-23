@@ -11,7 +11,7 @@ vi.mock('../../../../routes/layout/Navbar', () => ({ Navbar: () => null }));
 vi.mock('../../../../routes/layout/Sidebar', () => ({ Sidebar: () => null }));
 
 const authValue: AuthState = {
-  user: { id: 1, username: 'maria' } as AuthState['user'],
+  user: { publicId: 'user-1', username: 'maria' } as AuthState['user'],
   authenticated: true,
   loading: false,
   login: vi.fn(async () => undefined),
@@ -32,7 +32,7 @@ describe('SearchPage', () => {
         ...emptyPage,
         content: [
           {
-            id: 2,
+            publicId: 'user-2',
             username: 'reactdev',
             fullName: 'React Dev',
             headline: 'Front',

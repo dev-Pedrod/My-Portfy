@@ -28,7 +28,7 @@ vi.mock('../../components/PostInput', () => ({
 }));
 
 const authValue: AuthState = {
-  user: { id: 1, username: 'maria' } as AuthState['user'],
+  user: { publicId: 'user-1', username: 'maria' } as AuthState['user'],
   authenticated: true,
   loading: false,
   login: vi.fn(async () => undefined),
@@ -42,21 +42,33 @@ const posts: Post[] = [
     id: 1,
     title: 'Meu projeto em React',
     content: 'Lancei um projeto novo com React e TypeScript.',
-    author: { id: 2, username: 'joao', fullName: 'João' } as Post['author'],
+    author: {
+      publicId: 'user-2',
+      username: 'joao',
+      fullName: 'João',
+    } as Post['author'],
     categories: [],
   },
   {
     id: 2,
     title: 'Projeto em Vue',
     content: 'Outro projeto, agora com Vue.',
-    author: { id: 3, username: 'ana', fullName: 'Ana' } as Post['author'],
+    author: {
+      publicId: 'user-3',
+      username: 'ana',
+      fullName: 'Ana',
+    } as Post['author'],
     categories: [],
   },
   {
     id: 3,
     title: 'Feedback do meu React',
     content: 'Quero feedback sobre este layout em React.',
-    author: { id: 4, username: 'bia', fullName: 'Bia' } as Post['author'],
+    author: {
+      publicId: 'user-4',
+      username: 'bia',
+      fullName: 'Bia',
+    } as Post['author'],
     categories: [],
   },
 ];

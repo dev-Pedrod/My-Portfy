@@ -16,7 +16,7 @@ export const MAX_VISUAL_DEPTH = 3;
 export type CommentItemProps = {
   comment: PostComment;
   visualDepth?: number;
-  currentUserId?: number;
+  currentUserPublicId?: string;
   hasUser: boolean;
   highlightCommentId?: number;
   expandedThreads: Set<number>;
@@ -45,8 +45,8 @@ export type CommentItemProps = {
 export const CommentItem = (props: CommentItemProps) => {
   const { comment, visualDepth = 0 } = props;
   const mine =
-    props.currentUserId !== undefined &&
-    props.currentUserId === comment.author?.id;
+    props.currentUserPublicId !== undefined &&
+    props.currentUserPublicId === comment.author?.publicId;
   const isReply = visualDepth > 0;
   const threadCollapsed =
     visualDepth >= MAX_VISUAL_DEPTH &&

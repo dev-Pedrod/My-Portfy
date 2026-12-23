@@ -8,8 +8,8 @@ export type LoginCredentials = {
 
 /**
  * Autentica no back-end. Em caso de sucesso o back-end define o
- * cookie httpOnly `myportfy_token`; a resposta traz o id do usuário
- * no header `user_id` (contrato atual da API).
+ * cookie httpOnly `myportfy_token`; a resposta traz o identificador
+ * público do usuário no header `user_public_id` (contrato da API).
  */
 export async function authenticate(credentials: LoginCredentials) {
   return api.post('/login', credentials);
@@ -50,7 +50,7 @@ export async function resetPassword(token: string, data: Password) {
   return api.put('/users/reset-password', data, { params: { token } });
 }
 
-export async function getUserById(id: string | number) {
-  const response = await api.get<User>(`/users/${id}`);
+export async function getUserByPublicId(publicId: string) {
+  const response = await api.get<User>(`/users/${publicId}`);
   return response.data;
 }

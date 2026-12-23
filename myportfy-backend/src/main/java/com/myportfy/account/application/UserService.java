@@ -82,6 +82,27 @@ public class UserService implements org.springframework.security.core.userdetail
      * Dono/admin recebe os dados da conta; os demais, so o DTO publico
      * (sem e-mail nem roles).
      */
+    /**
+     * Resolve o identificador da rota de leitura: o formato público é o
+     * publicId (UUID, #567); o numérico segue aceito como compatibilidade
+     * interna. Identificador desconhecido ou mal formado é 404.
+     */
+    @Transactional(readOnly = true)
+    public Long resolveUserId(String raw) {
+        try {
+            return userRepository
+                    .findByPublicId(java.util.UUID.fromString(raw))
+                    .map(User::getId)
+                    .orElseThrow(() -> new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE));
+        } catch (IllegalArgumentException notUuid) {
+            try {
+                return Long.parseLong(raw);
+            } catch (NumberFormatException notNumber) {
+                throw new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE);
+            }
+        }
+    }
+
     @Transactional(readOnly = true)
     public Object getById(Long id) {
         UserPrincipal principal = currentUser.principal();

@@ -18,7 +18,7 @@ public final class UserProfileResponses {
      * quando desligada.
      */
     public record UserProfileResponse(
-            Long id,
+            java.util.UUID publicId,
             String username,
             String fullName,
             String profilePictureURL,
@@ -55,7 +55,7 @@ public final class UserProfileResponses {
             java.util.UUID postPublicId,
             String postTitle,
             String postAuthorUsername,
-            Long targetUserId,
+            java.util.UUID targetUserPublicId,
             String targetUsername,
             String targetFullName,
             String targetProfilePictureURL,
@@ -71,7 +71,7 @@ public final class UserProfileResponses {
                     postPublicId,
                     postTitle,
                     postAuthorUsername,
-                    targetUserId,
+                    targetUserPublicId,
                     targetUsername,
                     targetFullName,
                     targetProfilePictureURL,

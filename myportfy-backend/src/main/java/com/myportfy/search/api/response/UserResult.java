@@ -1,7 +1,7 @@
 package com.myportfy.search.api.response;
 
 public record UserResult(
-        Long id,
+        java.util.UUID publicId,
         String username,
         String fullName,
         String profilePictureURL,

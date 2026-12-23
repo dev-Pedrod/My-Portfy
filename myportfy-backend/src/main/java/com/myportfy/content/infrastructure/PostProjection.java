@@ -27,7 +27,7 @@ final class PostProjection {
                 + " p.updated_at as post_updated_at, p.disabled_at as post_disabled_at,"
                 + " p.title as post_title, p.content as post_content, p.imageurl as post_imageurl,"
                 + " p.reaction_count as post_reaction_count, p.comment_count as post_comment_count,"
-                + " a.id as author_id, a.created_at as author_created_at,"
+                + " a.public_id as author_public_id, a.created_at as author_created_at,"
                 + " a.updated_at as author_updated_at, a.disabled_at as author_disabled_at,"
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
@@ -103,9 +103,9 @@ final class PostProjection {
         dto.setImageURL((String) row.get("post_imageurl"));
         dto.setReactionCount(((Number) row.get("post_reaction_count")).intValue());
         dto.setCommentCount(((Number) row.get("post_comment_count")).intValue());
-        if (row.get("author_id") != null) {
+        if (row.get("author_public_id") != null) {
             dto.setAuthor(new UserResponse(
-                    ((Number) row.get("author_id")).longValue(),
+                    toUuid(row.get("author_public_id")),
                     toLocalDateTime(row.get("author_created_at")),
                     toLocalDateTime(row.get("author_updated_at")),
                     toLocalDateTime(row.get("author_disabled_at")),

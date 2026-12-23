@@ -59,7 +59,7 @@ public class UserProfileService {
             recent = hasMore ? new ArrayList<>(rows.subList(0, RECENT_POSTS)) : rows;
         }
         return new UserProfileResponse(
-                header.id(),
+                header.publicId(),
                 header.username(),
                 header.fullName(),
                 header.profilePictureURL(),

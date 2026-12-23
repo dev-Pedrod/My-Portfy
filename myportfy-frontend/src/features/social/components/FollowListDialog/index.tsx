@@ -31,9 +31,11 @@ export const FollowListDialog = ({
   const listRef = useRef<HTMLUListElement>(null);
 
   const items = useMemo(() => {
-    const seen = new Set<number>();
+    const seen = new Set<string>();
     return (list.data?.pages ?? []).flatMap((page) =>
-      page.items.filter((item) => !seen.has(item.id) && seen.add(item.id)),
+      page.items.filter(
+        (item) => !seen.has(item.publicId) && seen.add(item.publicId),
+      ),
     );
   }, [list.data]);
 
@@ -93,7 +95,7 @@ export const FollowListDialog = ({
           <>
             <Styled.List ref={listRef}>
               {items.map((person) => (
-                <Styled.Item key={person.id}>
+                <Styled.Item key={person.publicId}>
                   <ProfileLink
                     username={person.username}
                     ariaLabel={`Ver perfil de ${person.fullName || person.username}`}

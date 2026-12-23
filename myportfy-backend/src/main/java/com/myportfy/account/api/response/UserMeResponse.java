@@ -22,7 +22,9 @@ import lombok.Setter;
 @NoArgsConstructor
 @JsonInclude(NON_NULL)
 public class UserMeResponse {
-    private Long id;
+    /** Identificador público opaco (#567); o id numérico não sai da API. */
+    private java.util.UUID publicId;
+
     private String username;
     private String fullName;
     private String email;
@@ -40,7 +42,7 @@ public class UserMeResponse {
 
     /** Projecao JPQL de GET /users/me: so as colunas da tela. */
     public UserMeResponse(
-            Long id,
+            java.util.UUID publicId,
             String username,
             String fullName,
             String email,
@@ -50,7 +52,7 @@ public class UserMeResponse {
             Boolean isEmailEnabled,
             Boolean showInteractions,
             String biography) {
-        this.id = id;
+        this.publicId = publicId;
         this.username = username;
         this.fullName = fullName;
         this.email = email;
@@ -64,7 +66,7 @@ public class UserMeResponse {
 
     public static UserMeResponse from(User user) {
         UserMeResponse dto = new UserMeResponse();
-        dto.setId(user.getId());
+        dto.setPublicId(user.getPublicId());
         dto.setUsername(user.getUsername());
         dto.setFullName(user.getFullName());
         dto.setEmail(user.getEmail());

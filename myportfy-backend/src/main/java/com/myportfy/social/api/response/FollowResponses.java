@@ -12,7 +12,8 @@ public final class FollowResponses {
 
     /** Pessoa da lista, com o estado de quem está olhando. */
     public record FollowUserResponse(
-            Long id,
+            java.util.UUID publicId,
+            @com.fasterxml.jackson.annotation.JsonIgnore Long id,
             String username,
             String fullName,
             String profilePictureURL,

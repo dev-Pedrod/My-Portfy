@@ -9,7 +9,7 @@ import {
   setUnauthorizedHandler,
 } from '../../../shared/api/client';
 import { useToast } from '../../../shared/ui/toast';
-import { authenticate, getUserById, logoutSession } from '../api/auth';
+import { authenticate, getUserByPublicId, logoutSession } from '../api/auth';
 import { getCurrentUser } from '../../profile/api/user';
 import { clearSessionStorage, useAuthStore } from '../store';
 import { usePortfolioDraftStore } from '../../portfolio/store';
@@ -28,15 +28,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = useCallback(
     async (username: string, password: string, redirectTo = '/feed') => {
       const response = await authenticate({ username, password });
-      const userId =
-        (response.headers['user_id'] as string | undefined) ??
-        (response.data as { id?: number } | undefined)?.id;
+      const publicId =
+        (response.headers['user_public_id'] as string | undefined) ??
+        (response.data as { publicId?: string } | undefined)?.publicId;
 
-      if (userId === undefined || userId === null || userId === '') {
-        throw new Error('Resposta de login sem o id do usuário.');
+      if (publicId === undefined || publicId === null || publicId === '') {
+        throw new Error('Resposta de login sem o identificador do usuário.');
       }
 
-      const currentUser = await getUserById(userId);
+      const currentUser = await getUserByPublicId(publicId);
       useAuthStore.getState().setUser(currentUser);
       navigate(redirectTo, { replace: true });
     },

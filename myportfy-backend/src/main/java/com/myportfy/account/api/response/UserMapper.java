@@ -18,7 +18,7 @@ public final class UserMapper {
             return null;
         }
         UserResponse dto = new UserResponse();
-        dto.setId(user.getId());
+        dto.setPublicId(user.getPublicId());
         dto.setCreatedAt(user.getCreatedAt());
         dto.setUpdatedAt(user.getUpdatedAt());
         dto.setDisabledAt(user.getDisabledAt());

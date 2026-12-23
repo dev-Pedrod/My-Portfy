@@ -18,10 +18,10 @@ export async function fetchUserSuggestions(
   query: string,
 ): Promise<TagSuggestion[]> {
   const { data } = await api.get<
-    { id: number; username: string; fullName: string }[]
+    { publicId: string; username: string; fullName: string }[]
   >('/users/suggestions', { params: { q: query } });
   return data.map((user) => ({
-    id: `user-${user.id}`,
+    id: `user-${user.publicId}`,
     label: `@${user.username}`,
     sublabel: user.fullName,
     insert: `@${user.username} `,
