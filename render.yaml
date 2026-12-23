@@ -74,6 +74,17 @@ services:
       # mais exposta em e-mail nenhum)
       - key: FRONT_BASE_URL
         value: https://dev-myportfy.netlify.app
+      # Login social (#458): base publica que monta a redirect URI
+      # registrada nos provedores (entra pelo front, via proxy /api)
+      # e base do front para os destinos internos pos-login. O
+      # caminho do cookie do fluxo pendente acompanha o proxy, como
+      # o do refresh.
+      - key: OAUTH_PUBLIC_BASE_URL
+        value: https://dev-myportfy.netlify.app/api
+      - key: OAUTH_FRONTEND_BASE_URL
+        value: https://dev-myportfy.netlify.app
+      - key: OAUTH_PENDING_COOKIE_PATH
+        value: /api/auth/oauth
       # Filled in the dashboard (sync: false = not stored in git)
       - key: JWT_SECRET
         sync: false

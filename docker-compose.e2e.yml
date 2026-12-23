@@ -41,6 +41,11 @@ services:
       FRONT_BASE_URL: http://localhost:3000
       COOKIE_SECURE: "false"
       COOKIE_REFRESH_PATH: /api/auth
+      # Login social (#458): a stack E2E entra pelo front (proxy
+      # /api), como em produção; o provedor falso é do perfil e2e.
+      OAUTH_PUBLIC_BASE_URL: http://localhost:3000/api
+      OAUTH_FRONTEND_BASE_URL: http://localhost:3000
+      OAUTH_PENDING_COOKIE_PATH: /api/auth/oauth
       SHOW_SQL: "false"
       # E-mail: stub SMTP local (Mailpit), sem cota real. O usuário
       # fictício faz o provedor SMTP se declarar entregável, como em

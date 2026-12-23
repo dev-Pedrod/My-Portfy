@@ -88,7 +88,15 @@ public class SecurityConfig {
         "/users/{username}/following",
         "/users/{username}/profile",
         "/users/{username}/posts",
-        "/users/{username}/activity"
+        "/users/{username}/activity",
+        // Login social: início e callback são navegação vinda do
+        // provedor, sem sessão prévia; quem protege o fluxo é o
+        // state + PKCE no cookie assinado, com rate limit próprio.
+        // O vínculo confere a sessão por dentro (intenção no cookie).
+        "/auth/oauth/**",
+        // Provedor falso dos testes/E2E (só existe nos perfis
+        // test/e2e; fora deles o caminho não tem handler).
+        "/auth/fake-provider/**"
     };
 
     private static final String[] PUBLIC_MATCHERS_POST = {
