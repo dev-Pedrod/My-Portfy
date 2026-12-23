@@ -1,8 +1,11 @@
 package com.myportfy.portfolio.api.request;
 
 import com.myportfy.platform.api.validation.HttpUrl;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -49,8 +52,34 @@ public class PortfolioItemRequest {
     @Pattern(regexp = "TEXT|IMAGE|CTA|DIVIDER|LIST|CARD", message = "Tipo de bloco inválido.")
     private String kind;
 
+    @DecimalMin(value = "0.0", message = "O foco horizontal da imagem deve ficar entre 0 e 1.")
+    @DecimalMax(value = "1.0", message = "O foco horizontal da imagem deve ficar entre 0 e 1.")
+    private BigDecimal imageFocusX;
+
+    @DecimalMin(value = "0.0", message = "O foco vertical da imagem deve ficar entre 0 e 1.")
+    @DecimalMax(value = "1.0", message = "O foco vertical da imagem deve ficar entre 0 e 1.")
+    private BigDecimal imageFocusY;
+
+    @DecimalMin(value = "1.0", message = "A escala da imagem deve ficar entre 1 e 4.")
+    @DecimalMax(value = "4.0", message = "A escala da imagem deve ficar entre 1 e 4.")
+    private BigDecimal imageScale;
+
     public PortfolioItemRequest(
             String title, String subtitle, String description, String imageUrl, String linkUrl, Integer sortOrder) {
-        this(title, subtitle, description, imageUrl, linkUrl, sortOrder, null, null, null, null, null);
+        this(
+                title,
+                subtitle,
+                description,
+                imageUrl,
+                linkUrl,
+                sortOrder,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
     }
 }

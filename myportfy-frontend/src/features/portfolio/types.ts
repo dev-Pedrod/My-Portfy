@@ -54,6 +54,10 @@ export type PortfolioItem = {
   postPublicId?: string | null;
   reactionCount?: number | null;
   commentCount?: number | null;
+  /** Ajuste de recorte da imagem do card (#519); ausente = padrão. */
+  imageFocusX?: number | null;
+  imageFocusY?: number | null;
+  imageScale?: number | null;
   // Ícone do link social (contatos); null/ausente nas demais seções.
   icon?: string | null;
   // Bloco interno da biblioteca; null/ausente = item comum legado.

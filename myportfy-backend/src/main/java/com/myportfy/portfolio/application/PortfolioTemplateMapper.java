@@ -46,6 +46,9 @@ class PortfolioTemplateMapper {
                 item.getSortOrder());
         dto.setIcon(item.getIcon());
         dto.setKind(item.getKind());
+        dto.setImageFocusX(item.getImageFocusX());
+        dto.setImageFocusY(item.getImageFocusY());
+        dto.setImageScale(item.getImageScale());
         return dto;
     }
 

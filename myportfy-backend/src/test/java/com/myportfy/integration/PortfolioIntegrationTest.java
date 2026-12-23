@@ -118,6 +118,52 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void ajusteDeRecorteDoCardPersisteNoDonoENoPublico() throws Exception {
+        String json = portfolioJson("Maria Dev")
+                .replace(
+                        "\"imageUrl\": \"https://cdn.example.com/card.webp\"",
+                        "\"imageUrl\": \"https://cdn.example.com/card.webp\", \"imageFocusX\": 0.25, \"imageFocusY\": 0.75, \"imageScale\": 2.5");
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections[1].items[0].imageFocusX").value(0.25))
+                .andExpect(jsonPath("$.sections[1].items[0].imageFocusY").value(0.75))
+                .andExpect(jsonPath("$.sections[1].items[0].imageScale").value(2.5));
+
+        // Leitura pública (projeção nativa) carrega o mesmo ajuste.
+        mockMvc.perform(get("/templates/by-username/maria"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections[1].items[0].imageFocusX").value(0.25))
+                .andExpect(jsonPath("$.sections[1].items[0].imageFocusY").value(0.75))
+                .andExpect(jsonPath("$.sections[1].items[0].imageScale").value(2.5));
+    }
+
+    @Test
+    void ajusteDeRecorteForaDaFaixaRetorna422() throws Exception {
+        String focoInvalido = portfolioJson("Maria Dev")
+                .replace(
+                        "\"imageUrl\": \"https://cdn.example.com/card.webp\"",
+                        "\"imageUrl\": \"https://cdn.example.com/card.webp\", \"imageFocusX\": 1.5");
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(focoInvalido))
+                .andExpect(status().isUnprocessableEntity());
+
+        String escalaInvalida = portfolioJson("Maria Dev")
+                .replace(
+                        "\"imageUrl\": \"https://cdn.example.com/card.webp\"",
+                        "\"imageUrl\": \"https://cdn.example.com/card.webp\", \"imageScale\": 0.5");
+        mockMvc.perform(put("/templates/me")
+                        .cookie(owner.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(escalaInvalida))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
     void usuarioNaoAlteraPortfolioDeOutro() throws Exception {
         mockMvc.perform(put("/templates/me")
                         .cookie(owner.cookie())

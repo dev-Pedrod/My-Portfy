@@ -43,6 +43,37 @@ describe('GenericTemplate (público)', () => {
     useAuthStore.setState({ user: null, authenticated: false });
   });
 
+  it('card de projeto aplica o ajuste de recorte salvo (#519)', async () => {
+    mockedGetByUsername.mockResolvedValue({
+      ...portfolio,
+      sections: portfolio.sections.map((section) =>
+        section.type === 'PROJECTS'
+          ? {
+              ...section,
+              items: section.items.map((item) => ({
+                ...item,
+                imageUrl: 'https://cdn.example.com/projeto.webp',
+                imageFocusX: 0.25,
+                imageFocusY: 0.75,
+                imageScale: 2,
+              })),
+            }
+          : section,
+      ),
+    } as Portfolio);
+
+    const { container } = renderPublic();
+
+    const img = await waitFor(() => {
+      const found = container.querySelector('#pf-projects img');
+      expect(found).not.toBeNull();
+      return found as HTMLImageElement;
+    });
+    expect(img.style.objectPosition).toBe('25% 75%');
+    expect(img.style.transform).toBe('scale(2)');
+    expect(img.style.transformOrigin).toBe('25% 75%');
+  });
+
   it('post em destaque linka pelo identificador público (#536)', async () => {
     mockedGetByUsername.mockResolvedValue({
       ...portfolio,

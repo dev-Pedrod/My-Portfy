@@ -124,6 +124,8 @@ public class PortfolioQueryRepository {
                 + " i.description as item_description, i.image_url as item_image_url,"
                 + " i.link_url as item_link_url,"
                 + " i.sort_order as item_sort_order, i.post_id as item_post_id,"
+                + " i.image_focus_x as item_image_focus_x, i.image_focus_y as item_image_focus_y,"
+                + " i.image_scale as item_image_scale,"
                 + " i.icon as item_icon,"
                 + " p.title as post_title, p.content as post_content,"
                 + " p.public_id as post_public_id,"
