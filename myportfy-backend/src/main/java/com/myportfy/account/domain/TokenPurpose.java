@@ -7,5 +7,7 @@ public enum TokenPurpose {
     // para tokens antigos ainda gravados serem lidos sem erro.
     PASSWORD_UPDATE,
     PASSWORD_RESET,
+    // Legado: o fluxo de reativação por e-mail foi removido (#497); o
+    // valor fica para tokens antigos ainda gravados serem lidos sem erro.
     ACCOUNT_REACTIVATION
 }

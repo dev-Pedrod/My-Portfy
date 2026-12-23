@@ -49,20 +49,6 @@ class PublicAuthRateLimitIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void reactivateSoParaContaDesativadaExistente() throws Exception {
-        registerUser("rate-reactivate", "rate-reactivate@example.com");
-        clearInvocations(emailService);
-
-        // Conta ativa (nao desativada) e conta inexistente: resposta
-        // uniforme, nenhum e-mail (sem relay para qualquer endereco).
-        mockMvc.perform(post("/emails/send-reactivate-user").param("email", "rate-reactivate@example.com"))
-                .andExpect(status().isOk());
-        mockMvc.perform(post("/emails/send-reactivate-user").param("email", "ninguem-reactivate@example.com"))
-                .andExpect(status().isOk());
-        verify(emailService, never()).sendEmailReactivateUser(any());
-    }
-
-    @Test
     void loginBloqueiaAposCincoTentativasPorMinuto() throws Exception {
         registerConfirmAndLogin("rate-login", "rate-login@example.com");
         String wrong = "{\"username\": \"rate-login\", \"password\": \"Errada123\"}";

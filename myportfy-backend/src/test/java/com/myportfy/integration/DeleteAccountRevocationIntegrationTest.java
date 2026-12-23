@@ -9,15 +9,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.myportfy.account.domain.ConfirmationToken;
-import com.myportfy.account.domain.TokenPurpose;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import jakarta.servlet.http.Cookie;
 import java.time.Duration;
-import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
@@ -114,16 +110,15 @@ class DeleteAccountRevocationIntegrationTest extends IntegrationTestSupport {
         assertThat(store).doesNotContainKey("portfolio:public:delete-revoke");
         mockMvc.perform(get("/templates/by-username/delete-revoke")).andExpect(status().isNotFound());
 
-        // Reativacao nao ressuscita o refresh antigo.
-        String token = UUID.randomUUID().toString();
-        confirmationTokenRepository.saveAndFlush(new ConfirmationToken(
-                token,
-                LocalDateTime.now().plusMinutes(20),
-                "delete-revoke@example.com",
-                TokenPurpose.ACCOUNT_REACTIVATION));
-        mockMvc.perform(get("/users/reactivate-user").param("token", token)).andExpect(status().isOk());
-        entityManager.flush();
-        entityManager.clear();
+        // O fluxo de reativacao por e-mail foi removido (#497): o
+        // envio nao existe mais (404) e nada ressuscita o refresh
+        // antigo. (O GET /users/reactivate-user casaria hoje com
+        // /users/{id}; a prova da remocao fica no envio.)
+        LoginResult other = registerConfirmAndLogin("delete-revoke-2", "delete-revoke-2@example.com");
+        mockMvc.perform(post("/emails/send-reactivate-user")
+                        .cookie(other.cookie())
+                        .param("email", "delete-revoke@example.com"))
+                .andExpect(status().isNotFound());
 
         assertThat(refreshStatus(login.refreshCookie())).isEqualTo(401);
     }

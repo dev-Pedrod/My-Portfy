@@ -82,16 +82,6 @@ public class ConfirmationTokenService {
     }
 
     @Transactional
-    public void validateAndReactivateUser(String token) {
-        ConfirmationToken cToken = findByToken(token);
-        if (isValidToken(cToken, TokenPurpose.ACCOUNT_REACTIVATION)) {
-            cToken.setConfirmedAt(now());
-            update(cToken);
-            userService.reactivateUser(cToken.getUserEmail());
-            log.info("Confirmed token and reactivated user");
-        }
-    }
-
     public boolean isValidToken(ConfirmationToken token, TokenPurpose purpose) {
         if (token.getPurpose() != purpose || token.getExpiresAt().isBefore(now()) || token.getConfirmedAt() != null) {
             log.error("Invalid confirmation token id: {}", token.getId());

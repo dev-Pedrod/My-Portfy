@@ -47,7 +47,6 @@ public class EmailService {
     private final EmailBudget budget;
     private final Tracer tracer;
     private final String urlConfirmAccount;
-    private final String urlReactivateAccount;
     private final String urlResetPassword;
     private final String frontBaseUrl;
     private final Long notificationTemplateId;
@@ -100,13 +99,12 @@ public class EmailService {
         // X-Forwarded-For e forjavel (ver docs/edge-proxy.md).
         this.frontBaseUrl = stripTrailingSlash(appProperties.frontBaseUrl());
         this.urlConfirmAccount = frontBaseUrl + "/api/users/confirm-account?token=";
-        this.urlReactivateAccount = frontBaseUrl + "/api/users/reactivate-user?token=";
         this.urlResetPassword = frontBaseUrl + "/reset-password/";
         this.notificationTemplateId = brevoProperties == null ? null : brevoProperties.notificationTemplateId();
         this.delivery = new EmailDelivery(this.providers, meters, budget, tracer);
         this.digestSender = new NotificationDigestSender(this.delivery, appProperties, brevoProperties);
-        this.accountSender = new AccountEmailSender(
-                tokenService, userService, this.delivery, urlConfirmAccount, urlReactivateAccount, urlResetPassword);
+        this.accountSender =
+                new AccountEmailSender(tokenService, userService, this.delivery, urlConfirmAccount, urlResetPassword);
     }
 
     @Transactional(readOnly = true)
@@ -165,10 +163,6 @@ public class EmailService {
     }
 
     @Async
-    public void sendEmailReactivateUser(String email) {
-        accountSender.sendEmailReactivateUser(email);
-    }
-
     public record NotificationDigestItem(String text, Long postId, Long commentId) {}
 
     public boolean sendNotificationDigest(User user, java.util.List<String> lines) {

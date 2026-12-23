@@ -1,6 +1,5 @@
 package com.myportfy.integration;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -39,31 +38,5 @@ class BackendPackage324IntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].title").value("post numero 54"));
-    }
-
-    @Test
-    void reativarNaoRessuscitaContaAnonimizada() throws Exception {
-        registerUser("goneuser", "goneuser@example.com");
-        confirmAccount("goneuser");
-        long id = userRepository.findByUsernameIgnoreCase("goneuser").getId();
-        entityManager
-                .createNativeQuery("update _user set username = ?1, email = ?2,"
-                        + " disabled_at = current_timestamp"
-                        + " where id = ?3")
-                .setParameter(1, "deleted-" + id)
-                .setParameter(2, "deleted-" + id + "@invalid.local")
-                .setParameter(3, id)
-                .executeUpdate();
-        entityManager.flush();
-        entityManager.clear();
-
-        userService.reactivateUser("deleted-" + id + "@invalid.local");
-
-        entityManager.clear();
-        Number disabled = (Number) entityManager
-                .createNativeQuery("select count(*) from _user where id = ?1" + " and disabled_at is not null")
-                .setParameter(1, id)
-                .getSingleResult();
-        assertThat(disabled.longValue()).isEqualTo(1);
     }
 }
