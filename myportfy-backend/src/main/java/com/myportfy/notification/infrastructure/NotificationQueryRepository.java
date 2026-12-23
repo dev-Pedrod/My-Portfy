@@ -30,6 +30,7 @@ public class NotificationQueryRepository {
             UserResponse actor,
             int actorCount,
             Long postId,
+            java.util.UUID postPublicId,
             String postTitle,
             Long commentId,
             boolean read,
@@ -37,7 +38,8 @@ public class NotificationQueryRepository {
 
     public List<NotificationRow> page(long recipientId, Instant cursorAt, long cursorId, int limit) {
         String sql = "select n.id as notification_id, n.type as notification_type,"
-                + " n.actor_count as actor_count, n.post_id as post_id, p.title as post_title,"
+                + " n.actor_count as actor_count, n.post_id as post_id, p.public_id as post_public_id,"
+                + " p.title as post_title,"
                 + " n.comment_id as comment_id, n.read_at as read_at, n.created_at as created_at,"
                 + " a.id as actor_id, a.created_at as actor_created_at,"
                 + " a.updated_at as actor_updated_at, a.disabled_at as actor_disabled_at,"
@@ -76,11 +78,34 @@ public class NotificationQueryRepository {
                                         : Gender.valueOf((String) row.get("actor_gender"))),
                         ((Number) row.get("actor_count")).intValue(),
                         row.get("post_id") == null ? null : ((Number) row.get("post_id")).longValue(),
+                        toUuid(row.get("post_public_id")),
                         (String) row.get("post_title"),
                         row.get("comment_id") == null ? null : ((Number) row.get("comment_id")).longValue(),
                         row.get("read_at") != null,
                         EngagementQueryRepository.toInstant(row.get("created_at"))))
                 .toList();
+    }
+
+    /** UUID da projeção nativa: Postgres devolve UUID, o H2 devolve byte[16]. */
+    private static java.util.UUID toUuid(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof java.util.UUID uuid) {
+            return uuid;
+        }
+        if (value instanceof byte[] bytes && bytes.length == 16) {
+            long most = 0;
+            long least = 0;
+            for (int i = 0; i < 8; i++) {
+                most = (most << 8) | (bytes[i] & 0xffL);
+            }
+            for (int i = 8; i < 16; i++) {
+                least = (least << 8) | (bytes[i] & 0xffL);
+            }
+            return new java.util.UUID(most, least);
+        }
+        return java.util.UUID.fromString(value.toString());
     }
 
     /** Nao lidas visiveis (sem ator silenciado/bloqueado), 1 query. */

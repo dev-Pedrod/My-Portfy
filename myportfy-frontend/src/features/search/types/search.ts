@@ -22,6 +22,8 @@ export type UserResult = {
 
 export type PostResult = {
   id: number;
+  /** Identificador público do post (#474), preferido nos links. */
+  publicId?: string | null;
   title: string;
   content?: string | null;
   imageURL?: string | null;

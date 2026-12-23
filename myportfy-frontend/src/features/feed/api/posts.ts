@@ -45,8 +45,12 @@ export async function getAllPosts(params: GetPostsParams = {}) {
   return response.data;
 }
 
-/** Detalhe de uma publicação (modal compartilhável /post/:id). */
-export async function getPostById(id: number) {
+/**
+ * Detalhe de uma publicação (modal compartilhável /post/:id).
+ * A leitura usa o identificador público (publicId) quando o chamador
+ * o tem; a API também aceita o id numérico (#474).
+ */
+export async function getPostById(id: number | string) {
   const response = await api.get<Post>(`/posts/${id}`);
   return response.data;
 }

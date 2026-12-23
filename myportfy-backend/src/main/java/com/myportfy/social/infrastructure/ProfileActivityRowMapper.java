@@ -34,6 +34,7 @@ final class ProfileActivityRowMapper {
                     (String) row.get("activity_type"),
                     toInstant(row.get("activity_created_at")),
                     postId,
+                    toUuid(row.get("post_public_id")),
                     (String) row.get("post_title"),
                     (String) row.get("post_author_username"),
                     row.get("target_user_id") == null ? null : ((Number) row.get("target_user_id")).longValue(),
@@ -44,6 +45,28 @@ final class ProfileActivityRowMapper {
                     comment));
         }
         return items;
+    }
+
+    /** UUID da projeção nativa: Postgres devolve UUID, o H2 devolve byte[16]. */
+    private static java.util.UUID toUuid(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof java.util.UUID uuid) {
+            return uuid;
+        }
+        if (value instanceof byte[] bytes && bytes.length == 16) {
+            long most = 0;
+            long least = 0;
+            for (int i = 0; i < 8; i++) {
+                most = (most << 8) | (bytes[i] & 0xffL);
+            }
+            for (int i = 8; i < 16; i++) {
+                least = (least << 8) | (bytes[i] & 0xffL);
+            }
+            return new java.util.UUID(most, least);
+        }
+        return java.util.UUID.fromString(value.toString());
     }
 
     private static CommentResponse comment(Tuple row, Long postId) {

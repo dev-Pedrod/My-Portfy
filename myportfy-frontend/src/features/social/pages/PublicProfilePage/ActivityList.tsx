@@ -28,7 +28,7 @@ function activityText(activity: UserActivity) {
     <>
       {verb}{' '}
       {activity.postId ? (
-        <Link to={`/post/${activity.postId}`}>
+        <Link to={`/post/${activity.postPublicId ?? activity.postId}`}>
           {activity.postTitle?.trim() || 'uma publicação'}
         </Link>
       ) : (
@@ -55,7 +55,7 @@ type ActivityListProps = {
   isFetchingNextPage: boolean;
   onShowAll: () => void;
   onLoadMore: () => void;
-  onOpenPost: (postId: number) => void;
+  onOpenPost: (postId: number | string) => void;
   onRefresh: () => void;
 };
 
@@ -101,7 +101,8 @@ export const ActivityList = ({
               <TopCommentPreview
                 comment={activity.comment}
                 onOpenThread={() =>
-                  activity.postId && onOpenPost(activity.postId)
+                  (activity.post?.publicId ?? activity.postId) &&
+                  onOpenPost(activity.post?.publicId ?? activity.postId!)
                 }
               />
             )}

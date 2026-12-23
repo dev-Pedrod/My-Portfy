@@ -89,6 +89,8 @@ export type UserActivity = {
   type: 'REACTION' | 'COMMENT' | 'FOLLOW';
   createdAt: string;
   postId?: number | null;
+  /** Identificador público do post (#474), preferido nos links. */
+  postPublicId?: string | null;
   postTitle?: string | null;
   postAuthorUsername?: string | null;
   targetUserId?: number | null;

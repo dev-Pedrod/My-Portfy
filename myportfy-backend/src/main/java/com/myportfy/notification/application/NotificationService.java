@@ -64,6 +64,7 @@ public class NotificationService {
                                 n.actor(),
                                 n.actorCount(),
                                 n.postId(),
+                                n.postPublicId(),
                                 n.postTitle(),
                                 n.commentId(),
                                 n.read(),

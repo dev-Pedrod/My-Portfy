@@ -61,7 +61,9 @@ export const Post = ({
   // (compartilhável) e o fundo continua montado, preservando a rolagem.
   const openDetail = () => {
     if (isDetail || props.id === undefined) return;
-    navigate(`/post/${props.id}`, { state: { background: location } });
+    navigate(`/post/${props.publicId ?? props.id}`, {
+      state: { background: location },
+    });
   };
   const { user } = useAuth();
   const deletePostMutation = useDeletePost();

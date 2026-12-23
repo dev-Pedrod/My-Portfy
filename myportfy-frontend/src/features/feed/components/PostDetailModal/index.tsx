@@ -23,7 +23,8 @@ import * as Styled from './styles';
  */
 export const PostDetailModal = () => {
   const { id } = useParams();
-  const postId = Number(id);
+  // Identificador público (publicId) da URL; a API resolve UUID ou número.
+  const postId = id ?? '';
   const navigate = useNavigate();
   const location = useLocation();
   const toggleUpdated = useInvalidateFeed();

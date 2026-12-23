@@ -138,7 +138,7 @@ public class SearchRepository {
         @SuppressWarnings("unchecked")
         List<Tuple> rows = bind(
                         em.createQuery(
-                                "select post.id as post_id, post.title as post_title,"
+                                "select post.id as post_id, post.publicId as post_public_id, post.title as post_title,"
                                         + " post.content as post_content, post.ImageURL as post_imageurl,"
                                         + " author.username as author_username,"
                                         + " author.fullName as author_full_name,"
@@ -160,6 +160,7 @@ public class SearchRepository {
         List<PostResult> content = rows.stream()
                 .map(r -> new PostResult(
                         (Long) r.get("post_id"),
+                        (java.util.UUID) r.get("post_public_id"),
                         (String) r.get("post_title"),
                         (String) r.get("post_content"),
                         (String) r.get("post_imageurl"),
