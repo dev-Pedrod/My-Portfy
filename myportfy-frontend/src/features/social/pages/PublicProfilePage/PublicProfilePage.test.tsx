@@ -64,6 +64,43 @@ const profile: UserProfile = {
   hasMorePosts: false,
 };
 
+const ownProfile: UserProfile = {
+  ...profile,
+  publicId: 'user-1',
+  username: 'visitante',
+  fullName: 'Visitante',
+  isMe: true,
+  portfolioSlug: 'visitante',
+  recentPosts: [
+    {
+      id: 11,
+      title: 'Meu post recente',
+      content: 'Conteúdo',
+      author: {
+        publicId: 'user-1',
+        username: 'visitante',
+        fullName: 'Visitante',
+        email: '',
+      },
+      reactionCount: 0,
+      commentCount: 0,
+      categories: [],
+    },
+  ],
+};
+
+function renderOwnPage(route: string) {
+  return renderWithProviders(
+    <>
+      {seedAuth(authValue)}
+      <Routes>
+        <Route path="/u/:username" element={<PublicProfilePage />} />
+      </Routes>
+    </>,
+    route,
+  );
+}
+
 function renderPage() {
   return renderWithProviders(
     <>
@@ -107,6 +144,24 @@ describe('PublicProfilePage', () => {
     expect(
       screen.getAllByRole('button', { name: /seguir ana souza/i }).length,
     ).toBeGreaterThan(0);
+  });
+
+  it('contador de publicações leva à aba de publicações vindo de outra aba (#576)', async () => {
+    vi.mocked(getUserProfile).mockResolvedValue(ownProfile);
+    vi.mocked(getProfilePosts).mockResolvedValue({
+      items: ownProfile.recentPosts,
+      nextCursor: null,
+    });
+    renderOwnPage('/u/visitante?aba=editar');
+
+    const counter = await screen.findByRole('button', {
+      name: /ver publicações de visitante/i,
+    });
+    expect(screen.queryByText('Meu post recente')).not.toBeInTheDocument();
+
+    await userEvent.click(counter);
+
+    expect(await screen.findByText('Meu post recente')).toBeInTheDocument();
   });
 
   it('seção Interações na mesma página lista atividade pública', async () => {
