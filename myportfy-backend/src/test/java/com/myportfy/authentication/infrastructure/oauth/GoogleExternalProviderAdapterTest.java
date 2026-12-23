@@ -57,7 +57,7 @@ class GoogleExternalProviderAdapterTest {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
         RestClient http = builder.build();
-        adapter = new GoogleExternalProviderAdapter(properties, http, new GoogleIdTokenVerifier(properties, http));
+        adapter = new GoogleExternalProviderAdapter(properties, http, new OidcIdTokenVerifier(http));
     }
 
     @Test

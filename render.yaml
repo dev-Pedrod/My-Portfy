@@ -101,6 +101,15 @@ services:
         sync: false
       - key: OAUTH_GITHUB_CLIENT_SECRET
         sync: false
+      # Login social — LinkedIn (#461): app de dev no LinkedIn,
+      # com a redirect URL
+      # https://dev-myportfy.netlify.app/api/auth/oauth/linkedin/callback
+      # e o produto Sign In with LinkedIn using OpenID Connect.
+      # Sem os dois segredos, o LinkedIn não aparece.
+      - key: OAUTH_LINKEDIN_CLIENT_ID
+        sync: false
+      - key: OAUTH_LINKEDIN_CLIENT_SECRET
+        sync: false
       # Filled in the dashboard (sync: false = not stored in git)
       - key: JWT_SECRET
         sync: false
