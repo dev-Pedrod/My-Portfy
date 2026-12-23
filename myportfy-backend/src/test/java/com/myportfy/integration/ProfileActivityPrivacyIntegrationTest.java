@@ -1,0 +1,83 @@
+package com.myportfy.integration;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
+
+/**
+ * Privacidade da aba de atividade (#505): comentário ocultado pela
+ * moderação não vaza para terceiros/anônimos, e o username de autor
+ * de post com conta desativada não é exposto.
+ */
+class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
+
+    @Test
+    void comentarioOcultoSomeParaTerceirosEAutorDoPostDesativadoNaoExpoeUsername() throws Exception {
+        LoginResult author = registerConfirmAndLogin("ativautor", "ativautor@example.com");
+        LoginResult commenter = registerConfirmAndLogin("ativcomenta", "ativcomenta@example.com");
+        LoginResult third = registerConfirmAndLogin("ativterceiro", "ativterceiro@example.com");
+
+        MvcResult postResult = mockMvc.perform(post("/posts")
+                        .cookie(author.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Post da atividade\",\"content\":\"Conteúdo\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long postId = Long.parseLong(postResult.getResponse().getContentAsString());
+
+        MvcResult commentResult = mockMvc.perform(post("/posts/" + postId + "/comments")
+                        .cookie(commenter.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Comentário que será ocultado\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long commentId = ((Number) com.jayway.jsonpath.JsonPath.read(
+                        commentResult.getResponse().getContentAsString(), "$.id"))
+                .longValue();
+
+        // Base: anônimo vê o item com o comentário e o autor do post.
+        mockMvc.perform(get("/users/ativcomenta/activity"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].type").value("COMMENT"))
+                .andExpect(jsonPath("$.items[0].postAuthorUsername").value("ativautor"))
+                .andExpect(jsonPath("$.items[0].comment.content").value("Comentário que será ocultado"));
+
+        // Moderação oculta o comentário (hidden_at preenchido).
+        entityManager
+                .createNativeQuery("update post_comments set hidden_at = current_timestamp where id = :id")
+                .setParameter("id", commentId)
+                .executeUpdate();
+        entityManager.flush();
+        entityManager.clear();
+
+        // Terceiro e anônimo não veem mais o item; o autor do
+        // comentário continua vendo a própria atividade.
+        mockMvc.perform(get("/users/ativcomenta/activity").cookie(third.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(0));
+        mockMvc.perform(get("/users/ativcomenta/activity"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(0));
+        mockMvc.perform(get("/users/ativcomenta/activity").cookie(commenter.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1));
+
+        // Autor do post desativado: username não é mais exposto.
+        entityManager
+                .createNativeQuery("update _user set disabled_at = current_timestamp where username = 'ativautor'")
+                .executeUpdate();
+        entityManager.flush();
+        entityManager.clear();
+
+        mockMvc.perform(get("/users/ativcomenta/activity").cookie(commenter.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].postAuthorUsername").doesNotExist());
+    }
+}
