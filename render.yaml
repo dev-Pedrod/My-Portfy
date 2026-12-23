@@ -93,6 +93,14 @@ services:
         sync: false
       - key: OAUTH_GOOGLE_CLIENT_SECRET
         sync: false
+      # Login social — GitHub (#460): OAuth App de dev no GitHub,
+      # com a authorization callback URL
+      # https://dev-myportfy.netlify.app/api/auth/oauth/github/callback
+      # Sem os dois segredos, o GitHub não aparece.
+      - key: OAUTH_GITHUB_CLIENT_ID
+        sync: false
+      - key: OAUTH_GITHUB_CLIENT_SECRET
+        sync: false
       # Filled in the dashboard (sync: false = not stored in git)
       - key: JWT_SECRET
         sync: false
