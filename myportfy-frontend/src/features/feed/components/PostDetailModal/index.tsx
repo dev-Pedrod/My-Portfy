@@ -30,7 +30,7 @@ export const PostDetailModal = () => {
   const toggleUpdated = useInvalidateFeed();
   const { data: post, isPending, isError } = usePostDetail(postId);
   const [searchParams] = useSearchParams();
-  const highlightCommentId = Number(searchParams.get('comment')) || undefined;
+  const highlightCommentId = searchParams.get('comment') ?? undefined;
   const hasBackground = Boolean(
     (location.state as { background?: unknown } | null)?.background,
   );

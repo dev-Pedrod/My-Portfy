@@ -42,7 +42,7 @@ class FunnyReactionIntegrationTest extends IntegrationTestSupport {
                         .content("{\"content\":\"Primeiro!\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        long commentId = extractId(comment);
+        String commentId = extractPublicId(comment);
 
         mockMvc.perform(put("/posts/" + postId + "/comments/" + commentId + "/reactions/me")
                         .cookie(author.cookie())
@@ -52,10 +52,7 @@ class FunnyReactionIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.type").value("FUNNY"));
     }
 
-    private long extractId(MvcResult result) throws Exception {
-        String body = result.getResponse().getContentAsString();
-        int start = body.indexOf("\"id\":") + 5;
-        int end = body.indexOf(',', start);
-        return Long.parseLong(body.substring(start, end).trim());
+    private String extractPublicId(MvcResult result) throws Exception {
+        return com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.publicId");
     }
 }

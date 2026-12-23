@@ -27,8 +27,11 @@ public class EngagementQueryRepository {
 
     public record CommentRow(
             Long id,
+            java.util.UUID publicId,
             Long postId,
+            java.util.UUID postPublicId,
             Long parentId,
+            java.util.UUID parentPublicId,
             int depth,
             String content,
             String imageUrl,
@@ -45,8 +48,10 @@ public class EngagementQueryRepository {
 
     public record ReactionRow(Long id, UserResponse user, String type, Instant createdAt) {}
 
-    private static final String COMMENT_COLUMNS = "c.id as comment_id, c.post_id as comment_post_id,"
-            + " c.parent_id as comment_parent_id, c.depth as comment_depth,"
+    private static final String COMMENT_COLUMNS = "c.id as comment_id, c.public_id as comment_public_id,"
+            + " c.post_id as comment_post_id, cp.public_id as comment_post_public_id,"
+            + " c.parent_id as comment_parent_id, pc.public_id as comment_parent_public_id,"
+            + " c.depth as comment_depth,"
             + " c.content as comment_content, c.image_url as comment_image_url,"
             + " c.created_at as comment_created_at, c.edited_at as comment_edited_at,"
             + " c.deleted_at as comment_deleted_at, c.reaction_count as comment_reaction_count,"
@@ -63,6 +68,8 @@ public class EngagementQueryRepository {
             + ", c.hidden_at as comment_hidden_at";
 
     private static final String COMMENT_JOINS = " left join _user a on a.id = c.author_id and a.disabled_at is null"
+            + " left join post_comments pc on pc.id = c.parent_id"
+            + " left join _post cp on cp.id = c.post_id"
             + " left join comment_reactions mr"
             + " on mr.comment_id = c.id and mr.user_id = :me";
 

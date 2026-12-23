@@ -32,6 +32,48 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PostCommentService {
     private static final int FIRST_REPLIES_PER_ROOT = 5;
+
+    /**
+     * Resolve o identificador do post da rota de comentários: aceita o
+     * publicId (UUID, #474) e o numérico (compatibilidade interna).
+     */
+    @Transactional(readOnly = true)
+    public Long resolvePostId(String raw) {
+        try {
+            return posts.findByPublicId(java.util.UUID.fromString(raw))
+                    .map(com.myportfy.content.domain.Post::getId)
+                    .orElseThrow(
+                            () -> InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada..."));
+        } catch (IllegalArgumentException notUuid) {
+            try {
+                return Long.parseLong(raw);
+            } catch (NumberFormatException notNumber) {
+                throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
+            }
+        }
+    }
+
+    /**
+     * Resolve o identificador de comentário da rota: o formato público
+     * é o publicId (UUID, #571); o numérico segue aceito como
+     * compatibilidade interna. Desconhecido ou mal formado é 404.
+     */
+    @Transactional(readOnly = true)
+    public Long resolveCommentId(String raw) {
+        try {
+            return comments.findByPublicId(java.util.UUID.fromString(raw))
+                    .map(PostComment::getId)
+                    .orElseThrow(
+                            () -> InteractionException.notFound("COMMENT_NOT_FOUND", "Comentário não encontrado."));
+        } catch (IllegalArgumentException notUuid) {
+            try {
+                return Long.parseLong(raw);
+            } catch (NumberFormatException notNumber) {
+                throw InteractionException.notFound("COMMENT_NOT_FOUND", "Comentário não encontrado.");
+            }
+        }
+    }
+
     private final PostRepository posts;
     private final PostCommentRepository comments;
     private final ConfirmedUser confirmedUser;
@@ -130,8 +172,8 @@ public class PostCommentService {
         String content = clean(request.content(), imageUrl != null);
         PostComment parent = null;
         Long parentAuthorId = null;
-        if (request.parentId() != null) {
-            parent = comments.findById(request.parentId())
+        if (request.parentPublicId() != null) {
+            parent = comments.findByPublicId(request.parentPublicId())
                     .orElseThrow(() ->
                             InteractionException.unprocessable("COMMENT_PARENT_INVALID", "Comentário pai inválido."));
             if (!parent.getPost().getId().equals(postId))

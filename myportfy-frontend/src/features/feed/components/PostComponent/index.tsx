@@ -42,7 +42,7 @@ type PostProps = {
   toggleUpdated: () => void;
   /** "detail" = dentro do modal: texto completo e comentários abertos. */
   variant?: 'card' | 'detail';
-  highlightCommentId?: number;
+  highlightCommentId?: string;
   /** Comentário mais relevante pré-carregado (feed). */
   topComment?: PostComment | null;
 };

@@ -23,8 +23,10 @@ function notification(id: number, name: string) {
     actor: { id: id + 100, username: `user${id}`, fullName: name },
     actorCount: 1,
     postId: 12,
+    postPublicId: 'post-public-12',
     postTitle: 'Teste',
     commentId: 34,
+    commentPublicId: 'comment-public-34',
     read: false,
     createdAt: new Date().toISOString(),
   };
@@ -59,7 +61,9 @@ describe('NotificationBell', () => {
       await screen.findByRole('button', { name: /comentou na sua publicação/ }),
     );
 
-    expect(await screen.findByText('/post/12?comment=34')).toBeInTheDocument();
+    expect(
+      await screen.findByText('/post/post-public-12?comment=comment-public-34'),
+    ).toBeInTheDocument();
     expect(markRead).toHaveBeenCalled();
   });
 

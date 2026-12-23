@@ -81,15 +81,15 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.depth").value(0))
                 .andReturn();
-        long rootId = extractId(created);
+        String rootId = extractPublicId(created);
         MvcResult reply = mockMvc.perform(post("/posts/" + postId + "/comments")
                         .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"content\":\"Resposta\",\"parentId\":" + rootId + "}"))
+                        .content("{\"content\":\"Resposta\",\"parentPublicId\":\"" + rootId + "\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.depth").value(1))
                 .andReturn();
-        long replyId = extractId(reply);
+        String replyId = extractPublicId(reply);
 
         mockMvc.perform(get("/posts/" + postId + "/comments").cookie(author.cookie()))
                 .andExpect(status().isOk())
@@ -116,18 +116,18 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/posts/" + postId + "/comments").cookie(author.cookie()))
                 .andExpect(jsonPath("$.items[0].deleted").value(true))
-                .andExpect(jsonPath("$.items[0].replies[0].id").value(replyId));
+                .andExpect(jsonPath("$.items[0].replies[0].publicId").value(replyId));
         mockMvc.perform(get("/posts").cookie(author.cookie()))
                 .andExpect(jsonPath("$.content[0].commentCount").value(1));
     }
 
     @Test
     void cadeiaDeRespostasAteProfundidade25() throws Exception {
-        Long parentId = null;
+        String parentId = null;
         for (int depth = 0; depth <= 25; depth++) {
             String body = parentId == null
                     ? "{\"content\":\"Nivel 0\"}"
-                    : "{\"content\":\"Nivel " + depth + "\",\"parentId\":" + parentId + "}";
+                    : "{\"content\":\"Nivel " + depth + "\",\"parentPublicId\":\"" + parentId + "\"}";
             MvcResult created = mockMvc.perform(post("/posts/" + postId + "/comments")
                             .cookie(other.cookie())
                             .contentType(MediaType.APPLICATION_JSON)
@@ -135,7 +135,7 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                     .andExpect(status().isCreated())
                     .andExpect(jsonPath("$.depth").value(depth))
                     .andReturn();
-            parentId = extractId(created);
+            parentId = extractPublicId(created);
         }
         // replyCount conta só filhos diretos: numa cadeia cada nível tem 1,
         // mesmo com 25 descendentes abaixo da raiz.
@@ -208,6 +208,11 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
         }
     }
 
+    /** #571: a criação de comentário devolve o publicId (UUID). */
+    private String extractPublicId(MvcResult result) throws Exception {
+        return com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.publicId");
+    }
+
     private long extractId(MvcResult result) throws Exception {
         String body = result.getResponse().getContentAsString();
         int start = body.indexOf("\"id\":") + 5;
@@ -228,7 +233,7 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.imageUrl").value("https://example.com/a.gif"))
                 .andReturn();
-        long commentId = extractId(created);
+        String commentId = extractPublicId(created);
         mockMvc.perform(put("/posts/" + postId + "/comments/" + commentId + "/reactions/me")
                         .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)

@@ -64,7 +64,7 @@ class ReactionSummaryIntegrationTest extends IntegrationTestSupport {
                         .content("{\"content\":\"Comentario\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        long commentId = extractId(comment);
+        String commentId = extractPublicId(comment);
 
         reactComment(ana, postId, commentId, "CLAP", 1, "CLAP");
         reactComment(beto, postId, commentId, "LIKE", 2, "LIKE", "CLAP");
@@ -93,7 +93,7 @@ class ReactionSummaryIntegrationTest extends IntegrationTestSupport {
         }
     }
 
-    private void reactComment(LoginResult user, long postId, long commentId, String type, int count, String... types)
+    private void reactComment(LoginResult user, long postId, String commentId, String type, int count, String... types)
             throws Exception {
         var result = mockMvc.perform(put("/posts/" + postId + "/comments/" + commentId + "/reactions/me")
                         .cookie(user.cookie())
@@ -107,10 +107,7 @@ class ReactionSummaryIntegrationTest extends IntegrationTestSupport {
         }
     }
 
-    private long extractId(MvcResult result) throws Exception {
-        String body = result.getResponse().getContentAsString();
-        int start = body.indexOf("\"id\":") + 5;
-        int end = body.indexOf(',', start);
-        return Long.parseLong(body.substring(start, end).trim());
+    private String extractPublicId(MvcResult result) throws Exception {
+        return com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.publicId");
     }
 }

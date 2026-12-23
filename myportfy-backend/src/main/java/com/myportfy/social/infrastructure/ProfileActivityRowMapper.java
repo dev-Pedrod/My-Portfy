@@ -70,6 +70,8 @@ final class ProfileActivityRowMapper {
     }
 
     private static CommentResponse comment(Tuple row, Long postId) {
+        // postId interno nao sai da API (#571): a resposta usa o
+        // publicId do post que a propria projecao ja traz.
         var author = new UserResponse();
         author.setPublicId(toUuid(row.get("owner_public_id")));
         author.setUsername((String) row.get("owner_username"));
@@ -80,9 +82,9 @@ final class ProfileActivityRowMapper {
         }
         String myReaction = (String) row.get("my_reaction_type");
         return new CommentResponse(
-                ((Number) row.get("comment_id")).longValue(),
-                postId,
-                row.get("comment_parent_id") == null ? null : ((Number) row.get("comment_parent_id")).longValue(),
+                toUuid(row.get("comment_public_id")),
+                toUuid(row.get("post_public_id")),
+                toUuid(row.get("comment_parent_public_id")),
                 row.get("comment_depth") == null ? 0 : ((Number) row.get("comment_depth")).intValue(),
                 (String) row.get("comment_content"),
                 (String) row.get("comment_image_url"),

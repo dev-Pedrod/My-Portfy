@@ -52,13 +52,26 @@ public class ReportContent {
         this.cacheEviction = cacheEviction;
     }
 
+    /** Comentário é denunciado pelo publicId (#571); post segue pelo id até a #569. */
+    private long resolveTargetId(ReportRequest request, String targetType) {
+        if ("COMMENT".equals(targetType) && request.targetPublicId() != null) {
+            return moderation
+                    .commentIdByPublicId(request.targetPublicId())
+                    .orElseThrow(() -> InteractionException.notFound("TARGET_NOT_FOUND", "Conteúdo não encontrado."));
+        }
+        if (request.targetId() == null) {
+            throw InteractionException.notFound("TARGET_NOT_FOUND", "Conteúdo não encontrado.");
+        }
+        return request.targetId();
+    }
+
     @Transactional
     public ReportReceipt report(ReportRequest request) {
         User reporter = confirmedUser.require();
         String targetType = ModerationText.normalizeTargetType(request.targetType());
         String reason = ModerationText.normalizeReason(request.reason());
         String details = ModerationText.sanitize(request.details());
-        long targetId = request.targetId();
+        long targetId = resolveTargetId(request, targetType);
         ModerationRepository.Target target = ("POST".equals(targetType)
                         ? moderation.postTarget(targetId)
                         : moderation.commentTarget(targetId))

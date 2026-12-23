@@ -16,6 +16,8 @@ export type AppNotification = {
   postPublicId?: string | null;
   postTitle?: string;
   commentId: number | null;
+  /** Identificador público do comentário (#571), preferido nos links. */
+  commentPublicId?: string | null;
   read: boolean;
   createdAt: string;
 };

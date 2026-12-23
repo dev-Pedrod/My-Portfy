@@ -81,9 +81,12 @@ test.describe('busca e notificações', () => {
         name: new RegExp(`comentou na sua publicação.*${title}`, 'i'),
       })
       .click();
-    // Deep link com o publicId e o comentário exato — nunca a home.
+    // Deep link com o publicId do post e o publicId do comentário
+    // (#571) — nunca a home, nunca id sequencial.
     await expect(page).toHaveURL(
-      new RegExp(`/post/${publicId}\\?comment=\\d+`),
+      new RegExp(
+        `/post/${publicId}\\?comment=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`,
+      ),
     );
     // O comentário aparece dentro do modal aberto (o feed atrás
     // também mostra o comentário mais relevante no card).

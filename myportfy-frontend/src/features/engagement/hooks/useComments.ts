@@ -28,9 +28,9 @@ function insertComment(
   items: PostComment[],
   comment: PostComment,
 ): PostComment[] {
-  if (!comment.parentId) return [...items, comment];
+  if (!comment.parentPublicId) return [...items, comment];
   return items.map((item) =>
-    item.id === comment.parentId
+    item.publicId === comment.parentPublicId
       ? {
           ...item,
           replyCount: item.replyCount + 1,
@@ -42,22 +42,22 @@ function insertComment(
 
 function replaceComment(
   items: PostComment[],
-  tempId: number,
+  tempId: string,
   created: PostComment,
 ): PostComment[] {
   return items.map((item) =>
-    item.id === tempId
+    item.publicId === tempId
       ? { ...created, replies: item.replies }
       : { ...item, replies: replaceComment(item.replies, tempId, created) },
   );
 }
 
-function removeComment(items: PostComment[], id: number): PostComment[] {
+function removeComment(items: PostComment[], id: string): PostComment[] {
   return items
-    .filter((item) => item.id !== id)
+    .filter((item) => item.publicId !== id)
     .map((item) => ({
       ...item,
-      replyCount: item.replies.some((reply) => reply.id === id)
+      replyCount: item.replies.some((reply) => reply.publicId === id)
         ? Math.max(0, item.replyCount - 1)
         : item.replyCount,
       replies: removeComment(item.replies, id),
@@ -66,11 +66,11 @@ function removeComment(items: PostComment[], id: number): PostComment[] {
 
 function patchComment(
   items: PostComment[],
-  id: number,
+  id: string,
   patch: Partial<PostComment>,
 ): PostComment[] {
   return items.map((item) =>
-    item.id === id
+    item.publicId === id
       ? { ...item, ...patch }
       : { ...item, replies: patchComment(item.replies, id, patch) },
   );
@@ -78,7 +78,7 @@ function patchComment(
 
 export type CreateCommentInput = {
   content: string;
-  parentId: number | null;
+  parentId: string | null;
   parent: PostComment | null;
   imageFile: File | null;
   imagePreview: string | null;
@@ -113,7 +113,7 @@ export function useComments(postId: number, sort: CommentSort) {
   );
 
   const create = useMutation({
-    mutationFn: async (input: CreateCommentInput & { tempId: number }) => {
+    mutationFn: async (input: CreateCommentInput & { tempId: string }) => {
       const imageUrl = input.imageFile
         ? await uploadCommentImage(postId, input.imageFile)
         : null;
@@ -121,9 +121,9 @@ export function useComments(postId: number, sort: CommentSort) {
     },
     onMutate: (input) => {
       const optimistic: PostComment = {
-        id: input.tempId,
-        postId,
-        parentId: input.parentId,
+        publicId: input.tempId,
+        postPublicId: '',
+        parentPublicId: input.parentId,
         depth: input.parent ? input.parent.depth + 1 : 0,
         content: input.content || null,
         imageUrl: input.imagePreview,
@@ -158,18 +158,18 @@ export function useComments(postId: number, sort: CommentSort) {
   });
 
   const update = useMutation({
-    mutationFn: ({ id, content }: { id: number; content: string }) =>
+    mutationFn: ({ id, content }: { id: string; content: string }) =>
       updateComment(postId, id, content),
     onSuccess: (updated) => {
       setData((data) => ({
         ...data,
-        items: patchComment(data.items, updated.id, updated),
+        items: patchComment(data.items, updated.publicId, updated),
       }));
     },
   });
 
   const remove = useMutation({
-    mutationFn: (id: number) => deleteComment(postId, id),
+    mutationFn: (id: string) => deleteComment(postId, id),
     onSuccess: (_data, id) => {
       setData((data) => ({
         ...data,
@@ -187,8 +187,8 @@ export function useComments(postId: number, sort: CommentSort) {
       type: ReactionType;
     }) =>
       comment.myReactionType === type
-        ? unreactToComment(postId, comment.id)
-        : reactToComment(postId, comment.id, type),
+        ? unreactToComment(postId, comment.publicId)
+        : reactToComment(postId, comment.publicId, type),
     onMutate: ({ comment, type }) => {
       const removing = comment.myReactionType === type;
       const nextCount = Math.max(
@@ -198,7 +198,7 @@ export function useComments(postId: number, sort: CommentSort) {
       );
       setData((data) => ({
         ...data,
-        items: patchComment(data.items, comment.id, {
+        items: patchComment(data.items, comment.publicId, {
           reactedByMe: !removing,
           myReactionType: removing ? null : type,
           reactionCount: nextCount,
@@ -217,7 +217,7 @@ export function useComments(postId: number, sort: CommentSort) {
       // persistida, inclusive tipos de outras pessoas.
       setData((data) => ({
         ...data,
-        items: patchComment(data.items, comment.id, {
+        items: patchComment(data.items, comment.publicId, {
           reactedByMe: result.reactedByMe,
           myReactionType: result.reactedByMe ? result.type : null,
           reactionCount: result.reactionCount,
@@ -230,7 +230,7 @@ export function useComments(postId: number, sort: CommentSort) {
       const { previous } = context;
       setData((data) => ({
         ...data,
-        items: patchComment(data.items, previous.id, {
+        items: patchComment(data.items, previous.publicId, {
           reactedByMe: previous.reactedByMe,
           myReactionType: previous.myReactionType,
           reactionCount: previous.reactionCount,
@@ -257,16 +257,16 @@ export function useComments(postId: number, sort: CommentSort) {
 
   const loadReplies = useMutation({
     mutationFn: (comment: PostComment) =>
-      getReplies(postId, comment.id, comment.repliesNextCursor),
+      getReplies(postId, comment.publicId, comment.repliesNextCursor),
     onSuccess: (page, comment) => {
-      const seen = new Set(comment.replies.map((reply) => reply.id));
+      const seen = new Set(comment.replies.map((reply) => reply.publicId));
       const replies = [
         ...comment.replies,
-        ...page.items.filter((reply) => !seen.has(reply.id)),
+        ...page.items.filter((reply) => !seen.has(reply.publicId)),
       ];
       setData((data) => ({
         ...data,
-        items: patchComment(data.items, comment.id, {
+        items: patchComment(data.items, comment.publicId, {
           replies,
           repliesNextCursor: page.nextCursor,
         }),

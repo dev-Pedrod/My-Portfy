@@ -16,6 +16,19 @@ public class PostComment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Identificador público opaco (#571): nasce na criação e é o
+    // identificador do comentário nas respostas e nas rotas; o id
+    // numérico interno e as FKs não mudam.
+    @Column(name = "public_id", nullable = false, unique = true)
+    private java.util.UUID publicId;
+
+    @PrePersist
+    void assignPublicId() {
+        if (publicId == null) {
+            publicId = java.util.UUID.randomUUID();
+        }
+    }
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "post_id", nullable = false)
     private Post post;

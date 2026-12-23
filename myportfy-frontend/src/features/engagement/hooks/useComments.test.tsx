@@ -21,9 +21,9 @@ vi.mock('../api/interactions', () => ({
 
 function comment(partial: Partial<PostComment>): PostComment {
   return {
-    id: 10,
-    postId: 3,
-    parentId: null,
+    publicId: 'comment-10',
+    postPublicId: 'post-3',
+    parentPublicId: null,
     depth: 0,
     content: 'pai',
     imageUrl: null,
@@ -70,7 +70,7 @@ describe('useComments toggleReaction', () => {
 
   it('remover sendo o único do tipo esvazia o resumo', async () => {
     vi.mocked(unreactToComment).mockResolvedValue({
-      commentId: 10,
+      commentPublicId: 'comment-10',
       reactionCount: 0,
       reactedByMe: false,
       type: 'CLAP',
@@ -98,7 +98,7 @@ describe('useComments toggleReaction', () => {
 
   it('trocar de tipo tira o antigo do resumo e entra o novo', async () => {
     vi.mocked(reactToComment).mockResolvedValue({
-      commentId: 10,
+      commentPublicId: 'comment-10',
       reactionCount: 3,
       reactedByMe: true,
       type: 'IDEA',
@@ -127,7 +127,7 @@ describe('useComments toggleReaction', () => {
     // Outra pessoa também aplaudiu: o otimista tira o meu CLAP, mas a
     // resposta do servidor o mantém no resumo.
     vi.mocked(unreactToComment).mockResolvedValue({
-      commentId: 10,
+      commentPublicId: 'comment-10',
       reactionCount: 1,
       reactedByMe: false,
       type: 'CLAP',

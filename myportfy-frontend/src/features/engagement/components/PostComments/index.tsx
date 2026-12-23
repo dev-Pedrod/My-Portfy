@@ -21,7 +21,7 @@ import { CommentItem } from './CommentItem';
 
 type Props = {
   postId: number;
-  highlightCommentId?: number;
+  highlightCommentId?: string;
   onCountChange?: (delta: number) => void;
   /** Publicação aberta: o composer principal fica ancorado no rodapé. */
   stickyComposer?: boolean;
@@ -37,9 +37,9 @@ export const PostComments = ({
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [draft, setDraft] = useState('');
-  const [replyTo, setReplyTo] = useState<number | null>(null);
+  const [replyTo, setReplyTo] = useState<string | null>(null);
   const [replyDraft, setReplyDraft] = useState('');
-  const [editing, setEditing] = useState<number | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
   const [sort, setSort] = useState<CommentSort>('recent');
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -48,10 +48,10 @@ export const PostComments = ({
   const [replyImagePreview, setReplyImagePreview] = useState<string | null>(
     null,
   );
-  const [expandedThreads, setExpandedThreads] = useState<Set<number>>(
+  const [expandedThreads, setExpandedThreads] = useState<Set<string>>(
     new Set(),
   );
-  const [reportCommentId, setReportCommentId] = useState<number | null>(null);
+  const [reportCommentId, setReportCommentId] = useState<string | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
 
   const {
@@ -119,7 +119,7 @@ export const PostComments = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [highlightCommentId, comments.length]);
 
-  const scrollToComment = (id: number) => {
+  const scrollToComment = (id: string) => {
     requestAnimationFrame(() => {
       sectionRef.current
         ?.querySelector(`[data-comment-id="${id}"]`)
@@ -127,7 +127,7 @@ export const PostComments = ({
     });
   };
 
-  const submit = async (content: string, parentId: number | null) => {
+  const submit = async (content: string, parentId: string | null) => {
     const file = parentId ? replyImageFile : imageFile;
     const preview = parentId ? replyImagePreview : imagePreview;
     if ((!content.trim() && !file) || busy || !user) return;
@@ -136,9 +136,9 @@ export const PostComments = ({
           .flatMap(function find(item: PostComment): PostComment[] {
             return [item, ...item.replies.flatMap(find)];
           })
-          .find((item) => item.id === parentId) ?? null)
+          .find((item) => item.publicId === parentId) ?? null)
       : null;
-    const tempId = -Date.now();
+    const tempId = `temp-${Date.now()}`;
     onCountChange?.(1);
     if (parentId) {
       setReplyDraft('');
@@ -157,7 +157,7 @@ export const PostComments = ({
         author: user,
         tempId,
       });
-      scrollToComment(created.id);
+      scrollToComment(created.publicId);
       if (parentId) attachReplyImage(null);
       else attachImage(null);
     } catch (actionError) {
@@ -175,7 +175,10 @@ export const PostComments = ({
   const saveEdit = async (comment: PostComment) => {
     if (!editDraft.trim() || busy) return;
     try {
-      await update.mutateAsync({ id: comment.id, content: editDraft.trim() });
+      await update.mutateAsync({
+        id: comment.publicId,
+        content: editDraft.trim(),
+      });
       setEditing(null);
     } catch (actionError) {
       fail(actionError, 'Não foi possível editar o comentário.');
@@ -185,7 +188,7 @@ export const PostComments = ({
   const remove = async (comment: PostComment) => {
     if (busy) return;
     try {
-      await removeMutation.mutateAsync(comment.id);
+      await removeMutation.mutateAsync(comment.publicId);
       onCountChange?.(-1);
     } catch (actionError) {
       fail(actionError, 'Não foi possível apagar o comentário.');
@@ -269,7 +272,7 @@ export const PostComments = ({
       {reportCommentId !== null && (
         <ReportDialog
           targetType="COMMENT"
-          targetId={reportCommentId}
+          targetPublicId={reportCommentId}
           onClose={() => setReportCommentId(null)}
         />
       )}
@@ -304,7 +307,7 @@ export const PostComments = ({
       )}
       {comments.map((comment) => (
         <CommentItem
-          key={comment.id}
+          key={comment.publicId}
           comment={comment}
           currentUserPublicId={user?.publicId}
           hasUser={Boolean(user)}
@@ -322,22 +325,24 @@ export const PostComments = ({
             void toggleCommentReaction(target, type)
           }
           onToggleReply={(target) => {
-            setReplyTo(replyTo === target.id ? null : target.id);
+            setReplyTo(replyTo === target.publicId ? null : target.publicId);
             setReplyDraft('');
           }}
-          onReport={(target) => setReportCommentId(target.id)}
+          onReport={(target) => setReportCommentId(target.publicId)}
           onStartEdit={(target) => {
-            setEditing(target.id);
+            setEditing(target.publicId);
             setEditDraft(target.content ?? '');
           }}
           onRemove={(target) => void remove(target)}
           onSaveEdit={(target) => void saveEdit(target)}
           onEditDraftChange={setEditDraft}
           onReplyDraftChange={setReplyDraft}
-          onSubmitReply={(target) => void submit(replyDraft, target.id)}
+          onSubmitReply={(target) => void submit(replyDraft, target.publicId)}
           onLoadMoreReplies={(target) => void loadMoreReplies(target)}
           onExpandThread={(target) =>
-            setExpandedThreads((current) => new Set(current).add(target.id))
+            setExpandedThreads((current) =>
+              new Set(current).add(target.publicId),
+            )
           }
         />
       ))}

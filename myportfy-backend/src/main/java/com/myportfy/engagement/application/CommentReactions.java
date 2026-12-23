@@ -59,7 +59,8 @@ public class CommentReactions {
             commentReactions.saveAndFlush(existing.get());
         }
         PostComment fresh = comments.findById(commentId).orElseThrow();
-        return new CommentReactionResponse(commentId, fresh.getReactionCount(), true, type, presentTypes(commentId));
+        return new CommentReactionResponse(
+                fresh.getPublicId(), fresh.getReactionCount(), true, type, presentTypes(commentId));
     }
 
     @Transactional
@@ -79,7 +80,8 @@ public class CommentReactions {
             comments.addReactionCount(commentId, -1);
         }
         PostComment fresh = comments.findById(commentId).orElseThrow();
-        return new CommentReactionResponse(commentId, fresh.getReactionCount(), false, type, presentTypes(commentId));
+        return new CommentReactionResponse(
+                fresh.getPublicId(), fresh.getReactionCount(), false, type, presentTypes(commentId));
     }
 
     /** Tipos presentes após a mutação: o front usa como resumo autoritativo dos emojis. */

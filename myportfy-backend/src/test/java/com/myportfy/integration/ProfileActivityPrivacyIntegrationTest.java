@@ -36,9 +36,8 @@ class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
                         .content("{\"content\":\"Comentário que será ocultado\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        long commentId = ((Number) com.jayway.jsonpath.JsonPath.read(
-                        commentResult.getResponse().getContentAsString(), "$.id"))
-                .longValue();
+        String commentPublicId =
+                com.jayway.jsonpath.JsonPath.read(commentResult.getResponse().getContentAsString(), "$.publicId");
 
         // Base: anônimo vê o item com o comentário e o autor do post.
         mockMvc.perform(get("/users/ativcomenta/activity"))
@@ -50,8 +49,8 @@ class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
 
         // Moderação oculta o comentário (hidden_at preenchido).
         entityManager
-                .createNativeQuery("update post_comments set hidden_at = current_timestamp where id = :id")
-                .setParameter("id", commentId)
+                .createNativeQuery("update post_comments set hidden_at = current_timestamp where public_id = :pid")
+                .setParameter("pid", java.util.UUID.fromString(commentPublicId))
                 .executeUpdate();
         entityManager.flush();
         entityManager.clear();

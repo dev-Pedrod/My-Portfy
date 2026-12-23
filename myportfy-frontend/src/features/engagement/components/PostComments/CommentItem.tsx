@@ -18,11 +18,11 @@ export type CommentItemProps = {
   visualDepth?: number;
   currentUserPublicId?: string;
   hasUser: boolean;
-  highlightCommentId?: number;
-  expandedThreads: Set<number>;
-  editingId: number | null;
+  highlightCommentId?: string;
+  expandedThreads: Set<string>;
+  editingId: string | null;
   editDraft: string;
-  replyToId: number | null;
+  replyToId: string | null;
   replyDraft: string;
   busy: boolean;
   replyImageFile: File | null;
@@ -51,11 +51,11 @@ export const CommentItem = (props: CommentItemProps) => {
   const threadCollapsed =
     visualDepth >= MAX_VISUAL_DEPTH &&
     comment.replies.length > 0 &&
-    !props.expandedThreads.has(comment.id);
+    !props.expandedThreads.has(comment.publicId);
   return (
     <Styled.CommentItem
-      data-comment-id={comment.id}
-      $highlight={comment.id === props.highlightCommentId}
+      data-comment-id={comment.publicId}
+      $highlight={comment.publicId === props.highlightCommentId}
     >
       <Styled.AvatarColumn>
         {comment.deleted ? (
@@ -185,7 +185,7 @@ export const CommentItem = (props: CommentItemProps) => {
             )}
           </Styled.Actions>
         )}
-        {props.editingId === comment.id && (
+        {props.editingId === comment.publicId && (
           <Styled.ComposerBar
             onSubmit={(event) => {
               event.preventDefault();
@@ -212,7 +212,7 @@ export const CommentItem = (props: CommentItemProps) => {
             </Styled.ComposerRow>
           </Styled.ComposerBar>
         )}
-        {props.replyToId === comment.id && (
+        {props.replyToId === comment.publicId && (
           <Styled.ComposerBar
             onSubmit={(event) => {
               event.preventDefault();
@@ -275,7 +275,7 @@ export const CommentItem = (props: CommentItemProps) => {
             <Styled.Replies>
               {comment.replies.map((reply) => (
                 <CommentItem
-                  key={reply.id}
+                  key={reply.publicId}
                   {...props}
                   comment={reply}
                   visualDepth={visualDepth + 1}

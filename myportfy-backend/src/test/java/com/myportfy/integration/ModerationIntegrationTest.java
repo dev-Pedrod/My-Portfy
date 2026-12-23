@@ -84,6 +84,21 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
     }
 
+    /** Denúncia de comentário pelo identificador público (#571). */
+    private long reportCommentOk(LoginResult who, String commentPublicId, String reason) throws Exception {
+        MvcResult result = mockMvc.perform(post("/reports")
+                        .cookie(who.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"targetType\":\"COMMENT\",\"targetPublicId\":\"" + commentPublicId
+                                + "\",\"reason\":\"" + reason
+                                + "\",\"details\":\"<b>detalhe</b>\"}"))
+                .andReturn();
+        assertThat(result.getResponse().getStatus()).isEqualTo(201);
+        return json.readTree(result.getResponse().getContentAsString())
+                .get("id")
+                .asLong();
+    }
+
     private long reportOk(LoginResult who, String type, long targetId, String reason) throws Exception {
         MvcResult result = report(who, type, targetId, reason);
         assertThat(result.getResponse().getStatus()).isEqualTo(201);
@@ -244,10 +259,10 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                         .content("{\"content\":\"comentario alvo\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        long commentId = json.readTree(created.getResponse().getContentAsString())
-                .get("id")
-                .asLong();
-        reportOk(author, "COMMENT", commentId, "HATE");
+        String commentId = json.readTree(created.getResponse().getContentAsString())
+                .get("publicId")
+                .asText();
+        reportCommentOk(author, commentId, "HATE");
         long caseId = onlyCaseId();
         mockMvc.perform(post("/moderation/cases/" + caseId + "/hide").cookie(admin.cookie()))
                 .andExpect(status().isOk());
@@ -258,10 +273,10 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                 .andExpect(content().string(containsString("\"hidden\":true")));
     }
 
-    private long commentOk(LoginResult who, String content, Long parentId) throws Exception {
-        String body = parentId == null
+    private String commentOk(LoginResult who, String content, String parentPublicId) throws Exception {
+        String body = parentPublicId == null
                 ? "{\"content\":\"" + content + "\"}"
-                : "{\"content\":\"" + content + "\",\"parentId\":" + parentId + "}";
+                : "{\"content\":\"" + content + "\",\"parentPublicId\":\"" + parentPublicId + "\"}";
         MvcResult created = mockMvc.perform(post("/posts/" + postId + "/comments")
                         .cookie(who.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -269,8 +284,8 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isCreated())
                 .andReturn();
         return json.readTree(created.getResponse().getContentAsString())
-                .get("id")
-                .asLong();
+                .get("publicId")
+                .asText();
     }
 
     private void hideOnlyCase() throws Exception {
@@ -281,7 +296,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     /** #294: post oculto é inexistente para terceiro/anônimo por id. */
     @Test
     void postOcultoNaoVazaNemAceitaInteracaoPorId() throws Exception {
-        long commentId = commentOk(reporter, "comentario do post oculto", null);
+        String commentId = commentOk(reporter, "comentario do post oculto", null);
         commentOk(reporter, "resposta do post oculto", commentId);
         mockMvc.perform(put("/posts/" + postId + "/reactions/me")
                         .cookie(reporter.cookie())
@@ -312,7 +327,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(post("/posts/" + postId + "/comments")
                         .cookie(reporter.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"content\":\"resposta tardia\"," + "\"parentId\":" + commentId + "}"))
+                        .content("{\"content\":\"resposta tardia\"," + "\"parentPublicId\":\"" + commentId + "\"}"))
                 .andExpect(status().isNotFound());
         mockMvc.perform(put("/posts/" + postId + "/reactions/me")
                         .cookie(reporter.cookie())
@@ -344,11 +359,11 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     /** #294: comentário oculto não aceita resposta/reação de terceiro. */
     @Test
     void comentarioOcultoNaoAceitaRespostaNemReacaoDeTerceiro() throws Exception {
-        long commentId = commentOk(reporter, "comentario que some", null);
+        String commentId = commentOk(reporter, "comentario que some", null);
         commentOk(author, "resposta visivel", commentId);
         LoginResult third = registerConfirmAndLogin("modthird", "modthird@example.com");
 
-        reportOk(author, "COMMENT", commentId, "HATE");
+        reportCommentOk(author, commentId, "HATE");
         hideOnlyCase();
 
         mockMvc.perform(get("/posts/" + postId + "/comments/" + commentId + "/replies")
@@ -363,7 +378,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(post("/posts/" + postId + "/comments")
                         .cookie(third.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"content\":\"resposta tardia\"," + "\"parentId\":" + commentId + "}"))
+                        .content("{\"content\":\"resposta tardia\"," + "\"parentPublicId\":\"" + commentId + "\"}"))
                 .andExpect(status().isNotFound());
         mockMvc.perform(put("/posts/" + postId + "/comments/" + commentId + "/reactions/me")
                         .cookie(third.cookie())

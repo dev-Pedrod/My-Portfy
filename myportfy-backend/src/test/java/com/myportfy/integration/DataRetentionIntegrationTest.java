@@ -156,10 +156,11 @@ class DataRetentionIntegrationTest extends IntegrationTestSupport {
                 stayId);
         nativeUpdate(
                 "insert into post_comments (post_id, author_id,"
-                        + " path, depth, content, image_url, reaction_count, created_at)"
+                        + " path, depth, content, image_url, reaction_count, created_at, public_id)"
                         + " values ((select max(id) from _post), ?1, '1', 0,"
                         + " 'comentario pessoal',"
-                        + " 'https://res.cloudinary.com/x/image/upload/b.jpg', 1," + " current_timestamp)",
+                        + " 'https://res.cloudinary.com/x/image/upload/b.jpg', 1,"
+                        + " current_timestamp, random_uuid())",
                 goneId);
         nativeUpdate(
                 "insert into post_reactions (post_id, user_id, type, created_at)"
