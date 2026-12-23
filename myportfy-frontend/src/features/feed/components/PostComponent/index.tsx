@@ -369,6 +369,7 @@ export const Post = ({
         {showComments && props.id !== undefined && (
           <PostComments
             postId={props.id}
+            stickyComposer={isDetail}
             highlightCommentId={highlightCommentId}
             onCountChange={(delta) =>
               setCommentCount((value) => Math.max(0, value + delta))
