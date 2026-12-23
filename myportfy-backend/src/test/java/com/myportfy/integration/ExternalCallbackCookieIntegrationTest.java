@@ -52,6 +52,8 @@ class ExternalCallbackCookieIntegrationTest {
                 + " (select id from _user where email = 'real.server@example.com')");
         jdbc.update("delete from external_identity where user_id in"
                 + " (select id from _user where email = 'real.server@example.com')");
+        jdbc.update("delete from _user_roles where _user_id in"
+                + " (select id from _user where email = 'real.server@example.com')");
         jdbc.update("delete from _user where email = 'real.server@example.com'");
     }
 
