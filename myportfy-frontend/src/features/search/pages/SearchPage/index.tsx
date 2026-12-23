@@ -235,7 +235,7 @@ export const SearchPage = () => {
                       <div>
                         <h3>
                           <Link
-                            to={`/post/${post.id}`}
+                            to={`/post/${post.publicId ?? post.id}`}
                             state={{ background: location }}
                             aria-label={`Abrir publicação ${heading}`}
                           >

@@ -35,6 +35,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
 
 const post: PostType = {
   id: 7,
+  publicId: 'pub-uuid-7',
   title: 'Meu projeto',
   content: 'Conteúdo do post',
   author: { id: 2, username: 'joao', fullName: 'João' } as PostType['author'],
@@ -147,13 +148,13 @@ describe('Post (reação padrão)', () => {
 });
 
 describe('Post (abrir detalhe)', () => {
-  it('clicar no título navega para /post/:id com fundo', async () => {
+  it('clicar no título navega para /post/:publicId com fundo', async () => {
     const user = userEvent.setup();
     navigateMock.mockClear();
     renderPost(null);
     await user.click(screen.getByRole('button', { name: 'Meu projeto' }));
     expect(navigateMock).toHaveBeenCalledWith(
-      '/post/7',
+      '/post/pub-uuid-7',
       expect.objectContaining({ state: expect.anything() }),
     );
   });

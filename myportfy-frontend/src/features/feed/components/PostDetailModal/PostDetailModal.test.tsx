@@ -69,10 +69,13 @@ describe('PostDetailModal', () => {
         <Route path="/feed" element={<p>Feed de fundo</p>} />
         <Route path="/post/:id" element={<PostDetailModal />} />
       </Routes>,
-      '/post/7',
+      '/post/3fa85f64-5717-4562-b3fc-2c963f66afa6',
     );
 
     expect(await screen.findByText('Meu projeto')).toBeInTheDocument();
+    expect(getPostById).toHaveBeenCalledWith(
+      '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+    );
     expect(
       screen.getByText('Conteúdo completo da publicação'),
     ).toBeInTheDocument();

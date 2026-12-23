@@ -1,7 +1,7 @@
 /** Chaves de cache por domínio, para invalidação precisa. */
 export const queryKeys = {
   feed: (search: string) => ['feed', search] as const,
-  post: (id: number) => ['post', id] as const,
+  post: (id: number | string) => ['post', id] as const,
   categories: ['categories'] as const,
   comments: (postId: number, sort: string) =>
     ['comments', postId, sort] as const,

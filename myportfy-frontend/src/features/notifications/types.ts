@@ -12,6 +12,8 @@ export type AppNotification = {
   actor?: User;
   actorCount: number;
   postId: number | null;
+  /** Identificador público do post (#474), preferido nos links. */
+  postPublicId?: string | null;
   postTitle?: string;
   commentId: number | null;
   read: boolean;

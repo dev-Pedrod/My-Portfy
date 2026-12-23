@@ -4,11 +4,11 @@ import { queryKeys } from '../../../shared/api/query-keys';
 import { getPostById } from '../api/posts';
 
 /** Publicação do modal de detalhe; cache curto, reação invalida o feed. */
-export function usePostDetail(id: number) {
+export function usePostDetail(id: string) {
   return useQuery({
     queryKey: queryKeys.post(id),
     queryFn: () => getPostById(id),
-    enabled: Number.isFinite(id) && id > 0,
+    enabled: id.length > 0,
     staleTime: 30_000,
   });
 }
