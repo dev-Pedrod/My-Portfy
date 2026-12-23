@@ -45,8 +45,8 @@ public class UserRegisteredEmailListener {
             event.markConfirmationEmailSent(canDeliver);
         } catch (Exception e) {
             log.error(
-                    "Failed to send confirmation email to {} (user already saved)",
-                    event.getUser().getEmail(),
+                    "Failed to send confirmation email to user {} (user already saved)",
+                    event.getUser().getUsername(),
                     e);
             event.markConfirmationEmailSent(false);
         }

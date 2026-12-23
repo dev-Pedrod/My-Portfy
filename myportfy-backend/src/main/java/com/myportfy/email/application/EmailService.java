@@ -135,7 +135,7 @@ public class EmailService {
             delivery.deliver(
                     null, email.getEmailTo(), email.getSubject(), email.getContent(), EmailBudget.Priority.ESSENTIAL);
         } catch (Exception e) {
-            log.error("Failed to send system email to {}", email.getEmailTo(), e);
+            log.error("Failed to send system email with subject {}", email.getSubject(), e);
             throw new EmailException(EMAIL_EXCEPTION_MESSAGE);
         }
     }
