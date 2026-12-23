@@ -12,10 +12,13 @@ Regras inegociáveis:
 - Identidade é `(provider, provider_user_id)`, o id estável do
   provedor — nunca o e-mail. Tabela `external_identity` com
   `unique(provider, provider_user_id)` e `unique(provider, user_id)`.
-- **Nunca vincular conta automaticamente por e-mail.** E-mail do
-  provedor igual ao de uma conta existente é conflito: nada é
-  mesclado; a pessoa entra pelo meio atual e vincula logada, em
-  Configurações > Contas conectadas.
+- **Vínculo por e-mail só com prova dos dois lados** (decisão de
+  2026-12-23, após o atrito no primeiro uso real): e-mail do
+  provedor **verificado** + conta existente **confirmada** com o
+  mesmo e-mail → vincula e entra direto. Fora isso, e-mail igual
+  ao de uma conta existente é conflito: nada é mesclado; a pessoa
+  entra pelo meio atual e vincula logada, em Configurações >
+  Contas conectadas.
 - Nenhum token de provedor chega ao navegador, é persistido ou é
   logado. O token é usado uma vez para ler o perfil e descartado.
   Log nunca carrega código de autorização, `code_verifier` ou
@@ -46,5 +49,6 @@ atacante que rouba um `code` tenta trocá-lo sem o `code_verifier`
 (fronteira: callback → troca do código); atacante forja `state`
 para fixar a sessão da vítima na conta dele (fronteira: callback →
 emissão de sessão). Os três são barrados por: nunca vincular por
-e-mail, PKCE S256 com verificador em cookie assinado e `state`
-conferido contra o mesmo cookie.
+e-mail sem a prova dos dois lados (verificado pelo provedor e
+conta confirmada), PKCE S256 com verificador em cookie assinado e
+`state` conferido contra o mesmo cookie.

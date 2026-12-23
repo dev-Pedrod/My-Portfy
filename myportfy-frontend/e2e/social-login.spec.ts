@@ -62,7 +62,30 @@ test.describe('login social com provedor falso (#458)', () => {
     await expect(page).toHaveURL(new RegExp(`/u/${username}`));
   });
 
-  test('conflito de e-mail não entra nem mistura contas', async ({ page }) => {
+  test('e-mail verificado de conta existente entra direto e vincula', async ({
+    page,
+  }) => {
+    const existing = await createConfirmedUser('vinculoauto');
+    await page.goto('/signin');
+    await page
+      .getByRole('link', { name: /continuar com provedor de testes/i })
+      .click();
+    await completeFakeProvider(
+      page,
+      { email: existing.email, sub: `fake-auto-${existing.username}` },
+      true,
+    );
+
+    // Entra na conta existente e o vínculo fica gravado: nas
+    // Configurações o provedor aparece conectado.
+    await expect(page).toHaveURL(/\/feed/);
+    await page.goto(`/u/${existing.username}?aba=configuracoes`);
+    await expect(page.getByText(/conectado em/i)).toBeVisible();
+  });
+
+  test('conflito de e-mail não verificado não entra nem mistura contas', async ({
+    page,
+  }) => {
     const existing = await createConfirmedUser('conflito');
     await page.goto('/signin');
     await page
@@ -71,7 +94,7 @@ test.describe('login social com provedor falso (#458)', () => {
     await completeFakeProvider(
       page,
       { email: existing.email, sub: `fake-outro-${existing.username}` },
-      true,
+      false,
     );
 
     await expect(page).toHaveURL(/\/signin\?external=conflict/);

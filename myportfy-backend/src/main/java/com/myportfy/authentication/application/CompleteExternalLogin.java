@@ -25,10 +25,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Callback do login social: confere o state contra o cookie
  * assinado, troca o código pelo perfil no adaptador e resolve o
- * desfecho — login, cadastro, vínculo ou conflito. Nunca vincula
- * por e-mail: e-mail igual ao de uma conta existente é conflito,
- * sem mescla e sem sessão. Nada de token, código ou verificador é
- * logado; as falhas registram só o motivo estável.
+ * desfecho — login, cadastro, vínculo ou conflito. Vínculo por
+ * e-mail só com prova dos dois lados (decisão de 2026-12-23): o
+ * provedor afirma o e-mail como verificado e a conta dona dele já
+ * está confirmada — aí vincula e entra. E-mail não verificado ou
+ * conta não confirmada com o mesmo e-mail é conflito, sem mescla
+ * e sem sessão. Nada de token, código ou verificador é logado;
+ * as falhas registram só o motivo estável.
  */
 @Service
 @Slf4j
@@ -206,8 +209,22 @@ public class CompleteExternalLogin {
             return Result.loggedIn(users.findById(identity.getUserId()));
         }
         if (profile.email() != null && registration.emailInUse(profile.email())) {
-            // E-mail já tem conta: nada é mesclado nem vinculado. A
-            // pessoa entra pelo meio atual e vincula logada.
+            User owner = users.findByEmailIgnoreCase(profile.email());
+            if (profile.emailVerified() && owner.getIsEmailEnabled()) {
+                // E-mail verificado pelo provedor + conta confirmada:
+                // os dois lados provaram a posse do mesmo e-mail —
+                // vincula e entra, sem a fricção do vínculo manual.
+                identities.save(new ExternalIdentity(
+                        owner.getId(), provider, profile.providerUserId(), profile.email(), true, LocalDateTime.now()));
+                log.info(
+                        "External identity auto-linked by verified email: provider={} userId={}",
+                        provider,
+                        owner.getId());
+                return Result.loggedIn(owner);
+            }
+            // Sem a prova completa (e-mail não verificado ou conta
+            // ainda não confirmada), nada é mesclado nem vinculado.
+            // A pessoa entra pelo meio atual e vincula logada.
             log.info("External login conflict by email: provider={}", provider);
             return new Result(Outcome.CONFLICT, null, null);
         }
