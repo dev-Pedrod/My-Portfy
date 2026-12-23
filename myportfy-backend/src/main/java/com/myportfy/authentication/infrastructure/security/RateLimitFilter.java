@@ -37,7 +37,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
  *   <li>pós-auth por conta: escrita em geral e, mais apertados,
  *       criação de conteúdo (post, comentário, reação) e upload de
  *       imagem (comentário, post, foto do portfólio/perfil e logo),
- *       que consome banda e storage a cada requisição.</li>
+ *       que consome banda e storage a cada requisição; e leitura
+ *       endereçada por id numérico, contra enumeração sequencial
+ *       da base por uma conta qualquer.</li>
  * </ul>
  *
  * Login tem limite próprio no {@link JWTAuthenticationFilter} (chave
@@ -57,6 +59,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
             "/emails/send-reactivate-user");
     private static final Pattern CONTENT_CREATE =
             Pattern.compile("^(/posts(/\\d+/(comments(/\\d+/reactions/me)?|reactions/me|favorite))?|/reports)$");
+    // Qualquer segmento de caminho só de dígitos é um id endereçável:
+    // /users/42, /posts/7/comments/9/replies, /moderation/cases/3/log.
+    private static final Pattern ID_SEGMENT = Pattern.compile(".*/\\d+(/.*)?$");
     // Seguir gera notificação; bloquear/silenciar é escrita social
     // sensível: mesmo bucket apertado por conta da criação de
     // conteúdo, não só o genérico de escrita.
@@ -139,8 +144,18 @@ public class RateLimitFilter extends OncePerRequestFilter {
                     "anon-read:ip:" + clientIp.resolve(request),
                     properties.anonReadPerIpPerMinute(),
                     Duration.ofMinutes(1));
+        } else if ("GET".equals(method) && ID_SEGMENT.matcher(path).matches()) {
+            // Leitura autenticada endereçada por id numérico: teto por
+            // conta contra enumeração sequencial (varrer /users/1,
+            // /users/2, ...). Listas, buscas e rotas por username não
+            // têm segmento de id e seguem sem teto; a rejeição sai na
+            // métrica com o escopo read-id, o sinal de varredura.
+            scope = "read-id";
+            decision = rateLimiter.tryAcquire(
+                    "read-id:account:" + accountId, properties.readByIdPerAccountPerMinute(), Duration.ofMinutes(1));
         } else {
-            // Leitura autenticada: barata e cacheada, sem teto aqui.
+            // Leitura autenticada sem id no caminho: barata e
+            // cacheada, sem teto aqui.
             chain.doFilter(request, response);
             return;
         }
