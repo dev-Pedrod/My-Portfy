@@ -9,11 +9,8 @@ import com.myportfy.content.domain.Category;
 import com.myportfy.content.domain.TextTags;
 import com.myportfy.content.infrastructure.CategoryRepository;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
-import com.myportfy.shared.domain.DataIntegrityException;
-import com.myportfy.shared.domain.ObjectNotFoundException;
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -24,9 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Slf4j
 public class CategoryService {
-
-    private final String CATEGORY_NOT_FOUND_MESSAGE = "Nenhuma categoria encontrada...";
-    private final String DATA_INTEGRITY_MESSAGE = "Não é possível deletar categorias que possuem posts.";
 
     private final CategoryRepository categoryRepository;
     private final DistributedCache cache;
@@ -46,69 +40,6 @@ public class CategoryService {
             return new CachedCategoryPage(page.getContent(), page.getTotalElements());
         });
         return new PageImpl<>(cached.content(), pageable, cached.totalElements());
-    }
-
-    private void evictCategories() {
-        cache.evictByPrefix("content:categories:");
-    }
-
-    @Transactional(readOnly = true)
-    public CategoryResponse findResponseById(Long id) {
-        return CategoryMapper.toResponse(findById(id));
-    }
-
-    @Transactional(readOnly = true)
-    public Category findById(Long id) {
-        Optional<Category> object = categoryRepository.findById(id);
-        log.info("Fetching category by id: {}", id);
-        return object.orElseThrow(() -> {
-            log.error("Category with id: {} not found", id);
-            return new ObjectNotFoundException(CATEGORY_NOT_FOUND_MESSAGE);
-        });
-    }
-
-    @Transactional
-    public boolean create(Category object) {
-        object.setId(null);
-        object.setCreatedAt(now());
-        log.info("New category created: {}", object.getName());
-        categoryRepository.saveAndFlush(object);
-        evictCategories();
-        return true;
-    }
-
-    @Transactional
-    public Category update(Category object) {
-        Category updateObject = findById(object.getId());
-        updateObject.setId(object.getId());
-        updateObject.setName(object.getName());
-        updateObject.setUpdatedAt(now());
-        log.info("Update category: {}", updateObject.getId());
-        Category saved = categoryRepository.saveAndFlush(updateObject);
-        evictCategories();
-        return saved;
-    }
-
-    @Transactional
-    public void delete(Long id) {
-        Category category = findById(id);
-        if (!category.getPosts().isEmpty()) {
-            log.error("Data integrity violation when trying to delete category by id: {}", id);
-            throw new DataIntegrityException(DATA_INTEGRITY_MESSAGE);
-        }
-        log.info("Deleting category: {}", id);
-        categoryRepository.deleteById(id);
-        evictCategories();
-    }
-
-    @Transactional(readOnly = true)
-    public List<Category> findByName(String name) {
-        List<Category> object = categoryRepository.findByNameStartsWithIgnoreCase(name);
-        if (object.isEmpty()) {
-            log.error("Not found category with name: {}", name);
-            throw new ObjectNotFoundException(CATEGORY_NOT_FOUND_MESSAGE);
-        }
-        return object;
     }
 
     @Transactional(readOnly = true)
@@ -141,12 +72,5 @@ public class CategoryService {
             base.setCreatedAt(now());
             return categoryRepository.saveAndFlush(base);
         });
-    }
-
-    @Transactional()
-    public void updateAllCategories(List<Category> objects) {
-        log.info("Update all categories: {}", objects);
-        categoryRepository.saveAllAndFlush(objects);
-        evictCategories();
     }
 }
