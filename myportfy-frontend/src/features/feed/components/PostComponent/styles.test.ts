@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import postCardStyles from './styles.ts?raw';
+import postOptionsStyles from './options-styles.ts?raw';
 import templateCardStyles from '../../../portfolio/components/TemplatesSection/styles.ts?raw';
 import portfolioStyles from '../../../portfolio/templates/generic/styles/sections.ts?raw';
 
@@ -56,9 +57,10 @@ describe('feed divider and top comment (#361)', () => {
 
 describe('post options button', () => {
   it('options button is never absolutely positioned (stays in the author header)', () => {
-    const block = postCardStyles.match(
+    const block = postOptionsStyles.match(
       /export const PostOptionsDiv[^`]*`([^`]*)`/,
     )?.[1];
+
     expect(block).toBeDefined();
     expect(block).not.toContain('absolute');
   });
