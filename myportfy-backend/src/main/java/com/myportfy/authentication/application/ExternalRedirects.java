@@ -24,7 +24,7 @@ public class ExternalRedirects {
     }
 
     public String loginWithReason(String reason) {
-        return oauth.frontendUrl("/login?external=" + reason);
+        return oauth.frontendUrl("/signin?external=" + reason);
     }
 
     public String linkedSettings(String username) {
