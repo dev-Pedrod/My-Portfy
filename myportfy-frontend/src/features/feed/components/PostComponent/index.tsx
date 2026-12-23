@@ -129,6 +129,11 @@ export const Post = ({
     if (props.id === undefined) return;
     setShowReactors((value) => !value);
   };
+  // Popup de quem reagiu no padrão do produto: clicar fora ou Esc
+  // fecha (#574), como o menu de opções acima.
+  const reactorsRef = useCloseOnOutside<HTMLDivElement>(showReactors, () =>
+    setShowReactors(false),
+  );
 
   const isAuthor =
     user?.publicId !== undefined && user.publicId === props.author?.publicId;
@@ -343,6 +348,7 @@ export const Post = ({
               showReactors={showReactors}
               reactors={reactors}
               onToggleReactors={toggleReactors}
+              wrapRef={reactorsRef}
             />
             <Styled.CommentButton
               type="button"
