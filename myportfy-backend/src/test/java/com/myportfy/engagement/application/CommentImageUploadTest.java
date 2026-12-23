@@ -16,6 +16,7 @@ import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.shared.domain.InteractionException;
+import com.myportfy.social.application.BlockMuteService;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -40,6 +41,7 @@ class CommentImageUploadTest {
     private PostRepository posts;
     private ConfirmedUser confirmedUser;
     private ImageStorageService storage;
+    private BlockMuteService blockMutes;
     private CommentImageUpload service;
 
     @BeforeEach
@@ -50,7 +52,8 @@ class CommentImageUploadTest {
         me.setId(1L);
         when(confirmedUser.require()).thenReturn(me);
         storage = mock(ImageStorageService.class);
-        service = new CommentImageUpload(posts, confirmedUser, storage);
+        blockMutes = mock(BlockMuteService.class);
+        service = new CommentImageUpload(posts, confirmedUser, storage, blockMutes);
     }
 
     @Test
@@ -84,6 +87,26 @@ class CommentImageUploadTest {
         String uploaded = new String(captor.getValue().readAllBytes(), StandardCharsets.ISO_8859_1);
         assertThat(uploaded).doesNotContain("Exif").doesNotContain("GPSLatitude");
         verify(posts, never()).save(any());
+    }
+
+    @Test
+    void bloqueioBilateralBarraUploadAntesDoStorage() throws Exception {
+        Post post = new Post();
+        User author = new User();
+        author.setId(2L);
+        post.setAuthor(author);
+        when(posts.findById(7L)).thenReturn(Optional.of(post));
+        org.mockito.Mockito.doThrow(InteractionException.forbidden(
+                        "INTERACTION_NOT_ALLOWED", "Você não pode interagir com este usuário."))
+                .when(blockMutes)
+                .requireInteractionAllowed(1L, 2L);
+        MockMultipartFile file = new MockMultipartFile("file", "foto.jpg", "image/jpeg", jpegWithExif());
+
+        assertThatThrownBy(() -> service.uploadImage(7L, file))
+                .isInstanceOf(InteractionException.class)
+                .extracting("status", "code")
+                .containsExactly(HttpStatus.FORBIDDEN, "INTERACTION_NOT_ALLOWED");
+        verifyNoInteractions(storage);
     }
 
     @Test
