@@ -84,8 +84,10 @@ export const CreateButton = styled.button`
     margin-top: -1.6rem;
     border: 0.3rem solid ${theme.colors.surface};
     border-radius: 50%;
-    background: ${theme.colors.navy};
-    color: ${theme.colors.white};
+    /* Preenchimento menta com ícone navy: botão escuro é fora da
+       identidade (guarda do visual.spec). */
+    background: ${theme.colors.mintStrong};
+    color: ${theme.colors.navy};
     font-size: 2rem;
     box-shadow: 0 0.4rem 1.2rem rgba(16, 21, 34, 0.25);
     cursor: pointer;
