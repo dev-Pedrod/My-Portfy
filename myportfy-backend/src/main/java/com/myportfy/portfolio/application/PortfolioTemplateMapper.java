@@ -32,6 +32,7 @@ class PortfolioTemplateMapper {
             PortfolioItemResponse dto = new PortfolioItemResponse(
                     post.getTitle(), null, post.getContent(), post.getImageURL(), null, item.getSortOrder());
             dto.setPostId(post.getId());
+            dto.setPostPublicId(post.getPublicId());
             dto.setReactionCount(post.getReactionCount());
             dto.setCommentCount(post.getCommentCount());
             return dto;

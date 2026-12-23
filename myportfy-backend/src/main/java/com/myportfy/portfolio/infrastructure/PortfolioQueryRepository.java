@@ -126,6 +126,7 @@ public class PortfolioQueryRepository {
                 + " i.sort_order as item_sort_order, i.post_id as item_post_id,"
                 + " i.icon as item_icon,"
                 + " p.title as post_title, p.content as post_content,"
+                + " p.public_id as post_public_id,"
                 + " p.imageurl as post_imageurl,"
                 + " p.reaction_count as post_reaction_count,"
                 + " p.comment_count as post_comment_count, i.kind as item_kind,"

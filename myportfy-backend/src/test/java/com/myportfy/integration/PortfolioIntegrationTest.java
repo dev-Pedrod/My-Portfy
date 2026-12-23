@@ -233,6 +233,28 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().is4xxClientError());
     }
 
+    private String publicIdOf(long postId) {
+        Object raw = entityManager
+                .createNativeQuery("select public_id from _post where id = :id")
+                .setParameter("id", postId)
+                .getSingleResult();
+        if (raw instanceof java.util.UUID uuid) {
+            return uuid.toString();
+        }
+        if (raw instanceof byte[] bytes && bytes.length == 16) {
+            long high = 0;
+            long low = 0;
+            for (int i = 0; i < 8; i++) {
+                high = (high << 8) | (bytes[i] & 0xFFL);
+            }
+            for (int i = 8; i < 16; i++) {
+                low = (low << 8) | (bytes[i] & 0xFFL);
+            }
+            return new java.util.UUID(high, low).toString();
+        }
+        return raw.toString();
+    }
+
     private long createPost(LoginResult login, String title) throws Exception {
         String body = """
                 {"title": "%s", "content": "Conteudo", "categoriesId": []}
@@ -280,6 +302,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.sections[0].type").value("POSTS"))
                 .andExpect(jsonPath("$.sections[0].items", hasSize(2)))
                 .andExpect(jsonPath("$.sections[0].items[0].postId").value((int) second))
+                .andExpect(jsonPath("$.sections[0].items[0].postPublicId").value(publicIdOf(second)))
                 .andExpect(jsonPath("$.sections[0].items[0].title").value("Segundo post"))
                 .andExpect(jsonPath("$.sections[0].items[0].description").value("Conteudo"))
                 .andExpect(jsonPath("$.sections[0].items[1].title").value("Primeiro post"));
@@ -287,6 +310,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
         // Público vê os destaques sem login, com contadores.
         mockMvc.perform(get("/templates/by-username/maria"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections[0].items[0].postPublicId").value(publicIdOf(second)))
                 .andExpect(jsonPath("$.sections[0].items[0].reactionCount").value(0));
 
         // Seletor lista só os posts do dono, com busca.

@@ -4,6 +4,7 @@ import com.myportfy.portfolio.api.response.PortfolioItemResponse;
 import com.myportfy.portfolio.api.response.PortfolioResponse;
 import com.myportfy.portfolio.domain.SectionType;
 import jakarta.persistence.Tuple;
+import java.util.UUID;
 
 /** Linha nativa da projeção do portfólio -> payload de leitura. */
 final class PortfolioRowMapping {
@@ -85,6 +86,7 @@ final class PortfolioRowMapping {
                     null,
                     integer(r.get("item_sort_order")));
             dto.setPostId(num(r.get("item_post_id")));
+            dto.setPostPublicId(uuid(r.get("post_public_id")));
             dto.setReactionCount(integer(r.get("post_reaction_count")));
             dto.setCommentCount(integer(r.get("post_comment_count")));
             return dto;
@@ -103,6 +105,28 @@ final class PortfolioRowMapping {
 
     static String str(Object value) {
         return value == null ? null : value.toString();
+    }
+
+    /** UUID nativo vem como UUID no Postgres e byte[16] no H2. */
+    static UUID uuid(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof UUID uuid) {
+            return uuid;
+        }
+        if (value instanceof byte[] bytes && bytes.length == 16) {
+            long high = 0;
+            long low = 0;
+            for (int i = 0; i < 8; i++) {
+                high = (high << 8) | (bytes[i] & 0xFFL);
+            }
+            for (int i = 8; i < 16; i++) {
+                low = (low << 8) | (bytes[i] & 0xFFL);
+            }
+            return new UUID(high, low);
+        }
+        return UUID.fromString(value.toString());
     }
 
     static Long num(Object value) {
