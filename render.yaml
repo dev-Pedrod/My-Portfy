@@ -85,6 +85,14 @@ services:
         value: https://dev-myportfy.netlify.app
       - key: OAUTH_PENDING_COOKIE_PATH
         value: /api/auth/oauth
+      # Login social — Google (#459): app OAuth de dev no Google
+      # Cloud, com a redirect URI
+      # https://dev-myportfy.netlify.app/api/auth/oauth/google/callback
+      # autorizada. Sem os dois segredos, o Google não aparece.
+      - key: OAUTH_GOOGLE_CLIENT_ID
+        sync: false
+      - key: OAUTH_GOOGLE_CLIENT_SECRET
+        sync: false
       # Filled in the dashboard (sync: false = not stored in git)
       - key: JWT_SECRET
         sync: false

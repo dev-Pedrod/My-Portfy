@@ -15,3 +15,34 @@
 - E2E: jornada `social-login.spec.ts` com provedor falso (@smoke).
 - QA visual desktop/mobile da tela de Configurações: pendente de
   ambiente publicado após o merge (registrado no fechamento).
+
+## Evidência do merge (#458, PR #491, 2026-12-23)
+
+- CI verde nos três checks (Backend, Frontend, E2E smoke) com a
+  jornada nova rodando na stack real (Postgres + Flyway). A
+  jornada pegou e o PR corrigiu três problemas reais: colunas da
+  entidade base faltando na V39 (`ddl-auto=validate` no Postgres;
+  o H2 `create-drop` dos testes de integração não valida DDL),
+  pós-login fora do feed e a sessão do front sem reconciliar o
+  usuário salvo com o `/users/me` do cookie (login social é
+  full-page: quem manda é a sessão, não o storage).
+- Regras derivadas: skill `high-performance-persistence` regra 13
+  (migration confere campo a campo com a entidade) e spec.md
+  (pós-login é o feed).
+
+## #459 — Google
+
+- Adaptador OIDC sobre a porta da fundação, registrado só com
+  `OAUTH_GOOGLE_CLIENT_ID`/`OAUTH_GOOGLE_CLIENT_SECRET` no
+  ambiente (`@ConditionalOnProperty`); a troca ganhou o `nonce`
+  da tentativa na assinatura (validação do ID token).
+- ID token verificado sem dependência nova: assinatura RS256
+  contra o JWKS do Google (cache + refresh por `kid` novo),
+  emissor, audiência, expiração e nonce via JJWT.
+- Testes: unidade do adaptador com dublês HTTP e chave RSA de
+  teste (perfil, nonce divergente recusado, `email_verified`
+  falso preservado) e integração do registro por env + redirect
+  de autorização com PKCE/nonce/escopo.
+- Verificação com conta Google real em dev: pendente das envs no
+  Render (app OAuth de dev no Google Cloud, redirect URI
+  `https://dev-myportfy.netlify.app/api/auth/oauth/google/callback`).

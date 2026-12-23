@@ -22,7 +22,9 @@ public interface ExternalIdentityProvider {
     /**
      * Troca o código pelo perfil externo. O token de acesso do
      * provedor vive só dentro do adaptador, pelo tempo da chamada:
-     * nunca é devolvido, persistido ou logado.
+     * nunca é devolvido, persistido ou logado. O {@code nonce} da
+     * tentativa vai junto: adaptador OIDC valida o nonce do ID
+     * token contra ele; adaptador não-OIDC ignora.
      */
-    ExternalProfile exchangeCode(String code, String codeVerifier, String redirectUri);
+    ExternalProfile exchangeCode(String code, String codeVerifier, String redirectUri, String nonce);
 }

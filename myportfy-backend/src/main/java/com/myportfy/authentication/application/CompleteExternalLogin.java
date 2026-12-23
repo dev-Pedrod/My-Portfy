@@ -120,7 +120,8 @@ public class CompleteExternalLogin {
             profile = adapter.exchangeCode(
                     code,
                     pending.get().codeVerifier(),
-                    oauth.redirectUri(provider.name().toLowerCase()));
+                    oauth.redirectUri(provider.name().toLowerCase()),
+                    pending.get().nonce());
         } catch (RuntimeException e) {
             return failed("exchange_failed");
         }
