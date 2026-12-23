@@ -46,3 +46,21 @@
 - Verificação com conta Google real em dev: pendente das envs no
   Render (app OAuth de dev no Google Cloud, redirect URI
   `https://dev-myportfy.netlify.app/api/auth/oauth/google/callback`).
+
+## #460 — GitHub
+
+- Adaptador OAuth2 sem OIDC sobre a mesma porta, registrado só
+  com `OAUTH_GITHUB_CLIENT_ID`/`OAUTH_GITHUB_CLIENT_SECRET` no
+  ambiente. Autorização com PKCE S256 e escopo mínimo
+  `read:user user:email` (sem nonce: não há ID token).
+- O token de acesso vive só dentro da troca, para ler `/user` e
+  `/user/emails` na API do GitHub. E-mail da conta = o primário:
+  verificado confirma; não verificado cai na confirmação normal;
+  sem primário, a troca é recusada e conta sem e-mail não nasce.
+  Nome vazio cai para o login do GitHub.
+- Testes: unidade com dublês HTTP (primário verificado, primário
+  não verificado, sem primário recusado, nome→login) e integração
+  do registro por env + redirect de autorização.
+- Verificação com conta GitHub real em dev: pendente das envs no
+  Render (OAuth App de dev, callback
+  `https://dev-myportfy.netlify.app/api/auth/oauth/github/callback`).
