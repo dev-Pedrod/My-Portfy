@@ -240,5 +240,8 @@ public class ModerationService {
 
     private void evictFeed() {
         cache.evictByPrefix("content:feed:public:");
+        // Post moderado também sai do portfólio público cacheado:
+        // sem isso, ele seguia visível na seção POSTS até o TTL.
+        cache.evictByPrefix("portfolio:public:");
     }
 }
