@@ -31,4 +31,12 @@ public class ProviderRestClientConfig {
                 .requestFactory(HttpTimeouts.factory(Duration.ofSeconds(3), Duration.ofSeconds(30)))
                 .build();
     }
+
+    @Bean
+    @Qualifier("oauthRestClient")
+    RestClient oauthRestClient(RestClient.Builder builder) {
+        return builder.clone()
+                .requestFactory(HttpTimeouts.factory(Duration.ofSeconds(3), Duration.ofSeconds(10)))
+                .build();
+    }
 }

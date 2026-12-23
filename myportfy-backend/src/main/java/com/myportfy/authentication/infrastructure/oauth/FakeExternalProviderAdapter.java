@@ -57,7 +57,7 @@ public class FakeExternalProviderAdapter implements ExternalIdentityProvider {
     }
 
     @Override
-    public ExternalProfile exchangeCode(String code, String codeVerifier, String redirectUri) {
+    public ExternalProfile exchangeCode(String code, String codeVerifier, String redirectUri, String nonce) {
         if (code == null || !code.startsWith(CODE_PREFIX)) {
             throw new IllegalStateException("Fake provider rejected the code");
         }
