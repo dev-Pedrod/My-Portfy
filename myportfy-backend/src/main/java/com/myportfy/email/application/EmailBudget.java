@@ -53,8 +53,4 @@ public class EmailBudget {
         used.incrementAndGet();
         return true;
     }
-
-    public int usedToday() {
-        return used.get();
-    }
 }

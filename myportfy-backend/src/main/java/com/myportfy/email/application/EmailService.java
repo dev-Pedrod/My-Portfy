@@ -140,18 +140,6 @@ public class EmailService {
         }
     }
 
-    @Async
-    public void sendSystemEmailUserDisabled(Email email) {
-        try {
-            delivery.deliver(
-                    null, email.getEmailTo(), email.getSubject(), email.getContent(), EmailBudget.Priority.ESSENTIAL);
-            log.info("Sending email to deactivated user: {}", email.getEmailTo());
-        } catch (Exception e) {
-            log.error("Failed to send system email to {}", email.getEmailTo(), e);
-            throw new EmailException("Falha ao enviar email");
-        }
-    }
-
     /** E-mails de conta vivem no AccountEmailSender (split por tipo de envio). */
     public void sendAccountConfirmation(User user) {
         accountSender.sendAccountConfirmation(user);

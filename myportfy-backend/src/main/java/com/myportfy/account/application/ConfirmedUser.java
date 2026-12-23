@@ -43,8 +43,4 @@ public class ConfirmedUser {
             throw new EmailNotConfirmedException("Você precisa confirmar seu e-mail para interagir.");
         return user;
     }
-
-    public Long idOrNull() {
-        return currentUser.id();
-    }
 }
