@@ -14,13 +14,9 @@ import com.myportfy.engagement.api.response.CommentResponse;
 import com.myportfy.engagement.api.response.CommentResponseMapper;
 import com.myportfy.engagement.domain.PostComment;
 import com.myportfy.engagement.domain.PostCommentedEvent;
-import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.engagement.domain.UserMentionedEvent;
-import com.myportfy.engagement.infrastructure.CommentReactionRepository;
-import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
 import com.myportfy.media.application.ImageCleanupService;
-import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import com.myportfy.platform.infrastructure.config.ContentQuotaProperties;
 import com.myportfy.shared.domain.ContentQuotaExceededException;
@@ -38,14 +34,12 @@ public class PostCommentService {
     private static final int FIRST_REPLIES_PER_ROOT = 5;
     private final PostRepository posts;
     private final PostCommentRepository comments;
-    private final CommentReactionRepository commentReactions;
     private final ConfirmedUser confirmedUser;
     private final CurrentUserProvider currentUser;
     private final ApplicationEventPublisher events;
-    private final ImageStorageService imageStorage;
     private final ImageCleanupService imageCleanup;
     private final DistributedCache cache;
-    private final EngagementQueryRepository queries;
+    private final CommentReadSupport readSupport;
     private final MentionResolver mentions;
     private final ContentQuotaProperties quotas;
     private final BlockMuteService blockMutes;
@@ -54,28 +48,24 @@ public class PostCommentService {
     public PostCommentService(
             PostRepository p,
             PostCommentRepository c,
-            CommentReactionRepository cr,
             ConfirmedUser cu,
             CurrentUserProvider cur,
             ApplicationEventPublisher e,
-            ImageStorageService img,
             ImageCleanupService cleanup,
             DistributedCache cache,
-            EngagementQueryRepository queries,
+            CommentReadSupport readSupport,
             MentionResolver mentions,
             ContentQuotaProperties quotas,
             BlockMuteService blockMutes,
             UserActivityService activities) {
         posts = p;
         comments = c;
-        commentReactions = cr;
         confirmedUser = cu;
         currentUser = cur;
         events = e;
-        imageStorage = img;
         imageCleanup = cleanup;
         this.cache = cache;
-        this.queries = queries;
+        this.readSupport = readSupport;
         this.mentions = mentions;
         this.quotas = quotas;
         this.blockMutes = blockMutes;
@@ -202,11 +192,9 @@ public class PostCommentService {
             events.publishEvent(new UserMentionedEvent(postId, commentId, author.getId(), mentioned));
         return CommentResponseMapper.toResponse(
                 comment,
-                replyCounts(List.of(commentId)).getOrDefault(commentId, 0L),
-                myReactions(List.of(commentId)).get(commentId),
-                commentReactions.findTypesByCommentId(commentId).stream()
-                        .map(Enum::name)
-                        .toList(),
+                readSupport.replyCounts(List.of(commentId)).getOrDefault(commentId, 0L),
+                readSupport.myReactions(List.of(commentId)).get(commentId),
+                readSupport.reactionTypes(commentId),
                 List.of());
     }
 
@@ -231,19 +219,5 @@ public class PostCommentService {
         imageCleanup.deleteIfUnreferenced(previousImage);
         posts.addCommentCount(postId, -1);
         cache.evictByPrefix("content:feed:public:");
-    }
-
-    private Map<Long, ReactionType> myReactions(Collection<Long> ids) {
-        if (ids.isEmpty() || currentUser.id() == null) return Map.of();
-        Map<Long, ReactionType> map = new HashMap<>();
-        commentReactions.findMyReactions(currentUser.id(), ids).forEach(r -> map.put((Long) r[0], (ReactionType) r[1]));
-        return map;
-    }
-
-    private Map<Long, Long> replyCounts(Collection<Long> ids) {
-        if (ids.isEmpty()) return Map.of();
-        Map<Long, Long> map = new HashMap<>();
-        comments.countReplies(ids).forEach(r -> map.put((Long) r[0], (Long) r[1]));
-        return map;
     }
 }
