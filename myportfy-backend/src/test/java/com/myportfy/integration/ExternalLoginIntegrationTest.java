@@ -178,7 +178,7 @@ class ExternalLoginIntegrationTest extends IntegrationTestSupport {
         FlowResult result =
                 driveFlow(Map.of("email", "dona@example.com", "sub", "fake-sub-outro", "verified", "true"), null);
 
-        assertThat(result.location()).contains("/login?external=conflict");
+        assertThat(result.location()).contains("/signin?external=conflict");
         assertThat(result.authCookie()).isNull();
         assertThat(identities.findByProviderAndProviderUserId(ExternalProvider.FAKE, "fake-sub-outro"))
                 .isEmpty();
@@ -211,7 +211,7 @@ class ExternalLoginIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isFound())
                 .andReturn();
 
-        assertThat(callback.getResponse().getHeader("Location")).contains("/login?external=error");
+        assertThat(callback.getResponse().getHeader("Location")).contains("/signin?external=error");
         assertThat(callback.getResponse().getCookie(JwtTokenService.COOKIE_NAME))
                 .isNull();
         assertThat(userRepository.findByEmailIgnoreCase("maria.fake@example.com"))
@@ -243,7 +243,7 @@ class ExternalLoginIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isFound())
                 .andReturn();
 
-        assertThat(callback.getResponse().getHeader("Location")).contains("/login?external=error");
+        assertThat(callback.getResponse().getHeader("Location")).contains("/signin?external=error");
         assertThat(userRepository.findByEmailIgnoreCase("maria.fake@example.com"))
                 .isNull();
     }
@@ -274,7 +274,7 @@ class ExternalLoginIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isFound())
                 .andReturn();
 
-        assertThat(callback.getResponse().getHeader("Location")).contains("/login?external=error");
+        assertThat(callback.getResponse().getHeader("Location")).contains("/signin?external=error");
         assertThat(userRepository.findByEmailIgnoreCase("maria.fake@example.com"))
                 .isNull();
     }
@@ -325,7 +325,7 @@ class ExternalLoginIntegrationTest extends IntegrationTestSupport {
                 login.cookie(),
                 null);
 
-        assertThat(result.location()).contains("/login?external=error");
+        assertThat(result.location()).contains("/signin?external=error");
         assertThat(identities.findByProviderAndProviderUserId(ExternalProvider.FAKE, "fake-sub-marina"))
                 .isEmpty();
     }
@@ -348,7 +348,7 @@ class ExternalLoginIntegrationTest extends IntegrationTestSupport {
                 dona.cookie(),
                 outra.cookie());
 
-        assertThat(result.location()).contains("/login?external=error");
+        assertThat(result.location()).contains("/signin?external=error");
         assertThat(identities.findByProviderAndProviderUserId(ExternalProvider.FAKE, "fake-sub-dona"))
                 .isEmpty();
     }
@@ -418,6 +418,6 @@ class ExternalLoginIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/auth/oauth/google/authorize"))
                 .andExpect(status().isFound())
                 .andExpect(header().string(
-                                "Location", org.hamcrest.Matchers.containsString("/login?external=unavailable")));
+                                "Location", org.hamcrest.Matchers.containsString("/signin?external=unavailable")));
     }
 }
