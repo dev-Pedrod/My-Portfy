@@ -220,5 +220,4 @@ public class PostCommentService {
         posts.addCommentCount(postId, -1);
         cache.evictByPrefix("content:feed:public:");
     }
-
 }
