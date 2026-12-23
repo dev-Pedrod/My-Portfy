@@ -95,29 +95,33 @@ public class ExternalAuthController {
             throws IOException {
         ExternalProvider parsed = parseProvider(provider);
         String target;
-        if (parsed == null || error != null) {
-            target = redirects.loginWithReason("error");
-        } else {
-            CompleteExternalLogin.Result result = completeLogin.complete(parsed, code, state, request);
-            target = switch (result.outcome()) {
-                case LOGGED_IN -> {
-                    tokenVersions.recordCurrent(
-                            result.principal().getId(), result.principal().getTokenVersion());
-                    String token = authSession.issueAccessToken(result.principal());
-                    authSession.addAuthCookie(response, token);
-                    authSession.addRefreshCookie(
-                            response, refreshTokens.issue(result.user(), request.getHeader("User-Agent")));
-                    yield redirects.home();
-                }
-                case LINKED -> redirects.linkedSettings(result.user().getUsername());
-                case CONFLICT -> redirects.loginWithReason("conflict");
-                case LINK_CONFLICT -> redirects.settingsConflict();
-                case FAILED -> redirects.loginWithReason("error");};
+        try {
+            if (parsed == null || error != null) {
+                target = redirects.loginWithReason("error");
+            } else {
+                CompleteExternalLogin.Result result = completeLogin.complete(parsed, code, state, request);
+                target = switch (result.outcome()) {
+                    case LOGGED_IN -> {
+                        tokenVersions.recordCurrent(
+                                result.principal().getId(), result.principal().getTokenVersion());
+                        String token = authSession.issueAccessToken(result.principal());
+                        authSession.addAuthCookie(response, token);
+                        authSession.addRefreshCookie(
+                                response, refreshTokens.issue(result.user(), request.getHeader("User-Agent")));
+                        yield redirects.home();
+                    }
+                    case LINKED -> redirects.linkedSettings(result.user().getUsername());
+                    case CONFLICT -> redirects.loginWithReason("conflict");
+                    case LINK_CONFLICT -> redirects.settingsConflict();
+                    case FAILED -> redirects.loginWithReason("error");};
+            }
+        } finally {
+            // O cookie pendente morre em TODO desfecho do callback —
+            // inclusive exceção fora dos try internos (#535) — e sempre
+            // ANTES do redirect: depois do sendRedirect a resposta está
+            // comitada e o container ignora qualquer header novo (#504).
+            completeLogin.discardPending(response);
         }
-        // O descarte do cookie pendente vem ANTES do redirect: depois
-        // do sendRedirect a resposta está comitada e o container
-        // ignora qualquer header novo (#504).
-        completeLogin.discardPending(response);
         response.sendRedirect(target);
     }
 
