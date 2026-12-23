@@ -1,127 +1,93 @@
 import { Link } from 'react-router-dom';
 import styled, { css } from 'styled-components';
 
-// icons
-import { FaHome, FaUserFriends } from 'react-icons/fa';
-import { IoIosAddCircle, IoMdNotifications } from 'react-icons/io';
-
-export const Nav = styled.nav`
+export const Bar = styled.nav`
   ${({ theme }) => css`
     display: none;
-    background: ${theme.colors.white};
-    height: 6rem;
-    width: 100%;
-    justify-content: center;
-    align-items: center;
-    position: sticky;
-    z-index: 10;
 
     @media ${theme.media.lteMedium} {
-      transition: 0.8s all ease;
-      border-top: 0.1rem solid ${theme.colors.Gray};
+      display: block;
+      position: fixed;
+      right: 0;
       bottom: 0;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      left: 0;
+      z-index: 60;
+      border-top: 0.1rem solid ${theme.colors.border};
+      background: ${theme.colors.surface};
+      padding-bottom: env(safe-area-inset-bottom);
     }
   `}
 `;
 
-export const NavbarContainer = styled.ol`
-  box-sizing: border-box;
-  width: 100%;
-  padding: 3rem;
-  list-style: none;
+export const Items = styled.div`
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  height: 5.6rem;
 `;
 
-export const NavLinks = styled(Link)`
+const itemStyles = css`
   ${({ theme }) => css`
-    display: block;
-    text-decoration: none;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    color: ${theme.colors.textMuted};
+    font-family: ${theme.font.family.heading};
+    font-size: 1.1rem;
     font-weight: ${theme.font.weight.medium};
-    font-size: ${theme.font.sizes.small};
-    padding: ${theme.spacings.small};
-    color: ${theme.colors.black};
-    position: relative;
-  `}
-`;
+    text-decoration: none;
 
-export const DivItens = styled.div`
-  display: block;
-`;
-
-export const FaHomeI = styled(FaHome)`
-  ${({ theme }) => css`
-    display: none;
-
-    @media ${theme.media.lteMedium} {
-      display: inline-block;
-      overflow: hidden;
+    svg {
       font-size: 2.2rem;
-      position: relative;
+    }
+
+    img {
+      width: 2.6rem;
+      height: 2.6rem;
+      border-radius: 50%;
+      object-fit: cover;
     }
   `}
 `;
 
-export const FriendsI = styled(FaUserFriends)`
-  ${({ theme }) => css`
-    display: none;
-
-    @media ${theme.media.lteMedium} {
-      display: inline-block;
-      overflow: hidden;
-      font-size: 2.2rem;
-      position: relative;
-    }
-  `}
+export const Item = styled(Link)<{ $active?: boolean }>`
+  ${itemStyles}
+  ${({ theme, $active }) =>
+    $active &&
+    css`
+      color: ${theme.colors.navy};
+      font-weight: ${theme.font.weight.semibold};
+    `}
 `;
 
-export const NotificationsI = styled(IoMdNotifications)`
-  ${({ theme }) => css`
-    display: none;
-
-    @media ${theme.media.lteMedium} {
-      display: inline-block;
-      overflow: hidden;
-      font-size: 2.2rem;
-      position: relative;
-    }
-  `}
+export const BellItem = styled.div`
+  ${itemStyles}
 `;
 
-export const CreateI = styled(IoIosAddCircle)`
-  ${({ theme }) => css`
-    display: none;
-
-    @media ${theme.media.lteMedium} {
-      display: inline-block;
-      overflow: hidden;
-      font-size: 2.2rem;
-      position: relative;
-    }
-  `}
+export const CreateSlot = styled.div`
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  justify-content: center;
 `;
 
-export const NavMenu = styled.ul`
+export const CreateButton = styled.button`
   ${({ theme }) => css`
-    display: none;
-
-    @media ${theme.media.lteMedium} {
-      justify-content: space-between;
-      display: flex;
-      margin-left: -1.5rem;
-      align-items: center;
-      text-align: center;
-      font-size: 1.3rem;
-    }
-  `}
-`;
-
-export const NavP = styled.p`
-  ${({ theme }) => css`
-    @media ${theme.media.lteMedium} {
-      font-size: 1.2rem;
-      margin-top: -0.5rem;
-    }
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 4.8rem;
+    height: 4.8rem;
+    margin-top: -1.6rem;
+    border: 0.3rem solid ${theme.colors.surface};
+    border-radius: 50%;
+    background: ${theme.colors.navy};
+    color: ${theme.colors.white};
+    font-size: 2rem;
+    box-shadow: 0 0.4rem 1.2rem rgba(16, 21, 34, 0.25);
+    cursor: pointer;
   `}
 `;

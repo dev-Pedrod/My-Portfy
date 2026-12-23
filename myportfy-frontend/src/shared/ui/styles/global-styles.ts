@@ -23,6 +23,14 @@ export const GlobalStyles = createGlobalStyle`
       -webkit-font-smoothing: antialiased;
     }
 
+    /* Respiro inferior quando a barra de navegação do celular está
+       presente (#542): o conteúdo não fica escondido atrás dela. */
+    @media ${theme.media.lteMedium} {
+      body.mp-has-bottom-nav {
+        padding-bottom: calc(5.6rem + env(safe-area-inset-bottom));
+      }
+    }
+
     h1,
     h2,
     h3,
