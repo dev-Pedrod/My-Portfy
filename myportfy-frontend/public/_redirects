@@ -1,2 +1,3 @@
+/edge-echo/* https://httpbin.org/anything/:splat 200!
 /api/* https://myportfy-api.onrender.com/:splat 200!
 /* /index.html 200
