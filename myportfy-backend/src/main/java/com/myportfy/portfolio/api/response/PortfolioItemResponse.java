@@ -3,6 +3,7 @@ package com.myportfy.portfolio.api.response;
 import com.myportfy.platform.api.validation.HttpUrl;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -35,6 +36,8 @@ public class PortfolioItemResponse {
     private Integer sortOrder;
     /** Post destacado (seção POSTS); null nos demais itens. */
     private Long postId;
+    /** Identificador público do post destacado; links usam ele (#536). */
+    private UUID postPublicId;
     /** Contadores atuais do post destacado (somente leitura). */
     private Integer reactionCount;
 
@@ -51,6 +54,6 @@ public class PortfolioItemResponse {
 
     public PortfolioItemResponse(
             String title, String subtitle, String description, String imageUrl, String linkUrl, Integer sortOrder) {
-        this(title, subtitle, description, imageUrl, linkUrl, sortOrder, null, null, null, null, null);
+        this(title, subtitle, description, imageUrl, linkUrl, sortOrder, null, null, null, null, null, null);
     }
 }

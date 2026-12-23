@@ -476,7 +476,7 @@ export const SectionRenderer = ({
               return (
                 <Styled.FeaturedPostCard
                   key={item.postId ?? itemIndex}
-                  to={`/post/${item.postId}`}
+                  to={`/post/${item.postPublicId ?? item.postId}`}
                   state={{ background: location }}
                   aria-label={`Abrir publicação ${heading}`}
                 >

@@ -43,6 +43,44 @@ describe('GenericTemplate (público)', () => {
     useAuthStore.setState({ user: null, authenticated: false });
   });
 
+  it('post em destaque linka pelo identificador público (#536)', async () => {
+    mockedGetByUsername.mockResolvedValue({
+      ...portfolio,
+      sections: [
+        ...portfolio.sections,
+        {
+          id: 4,
+          type: 'POSTS',
+          title: 'Publicações',
+          text: null,
+          visible: true,
+          sortOrder: 3,
+          items: [
+            {
+              title: 'Post em destaque',
+              subtitle: null,
+              description: 'Conteudo do post',
+              imageUrl: null,
+              linkUrl: null,
+              sortOrder: 0,
+              postId: 7,
+              postPublicId: 'pub-uuid-7',
+              reactionCount: 0,
+              commentCount: 0,
+            },
+          ],
+        },
+      ],
+    } as Portfolio);
+
+    renderPublic();
+
+    const link = await screen.findByRole('link', {
+      name: /abrir publicação/i,
+    });
+    expect(link).toHaveAttribute('href', '/post/pub-uuid-7');
+  });
+
   it('mostra botão de editar para o dono logado', async () => {
     mockedGetByUsername.mockResolvedValue(portfolio);
     useAuthStore.setState({

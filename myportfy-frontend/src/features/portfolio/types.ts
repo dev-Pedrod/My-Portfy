@@ -50,6 +50,8 @@ export type PortfolioItem = {
   sortOrder: number | null;
   /** Post destacado (seção POSTS); null nos demais itens. */
   postId?: number | null;
+  /** Identificador público do post destacado; links usam ele (#536). */
+  postPublicId?: string | null;
   reactionCount?: number | null;
   commentCount?: number | null;
   // Ícone do link social (contatos); null/ausente nas demais seções.
