@@ -27,6 +27,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import software.amazon.awssdk.awscore.exception.AwsServiceException;
 import software.amazon.awssdk.core.exception.SdkClientException;
@@ -107,6 +108,18 @@ public class ControllerExceptionHandler {
      */
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> notFound(NoResourceFoundException e, HttpServletRequest request) {
+        return build(NOT_FOUND, "NOT_FOUND", "Recurso não encontrado.", request);
+    }
+
+    /**
+     * Id/parâmetro numérico mal formado (ex.: /users/abc, rota legada
+     * removida que casa com /{id}) é recurso não encontrado, não erro
+     * interno: sem este handler, a falha de conversão caía no genérico
+     * e virava 500, poluindo métricas e alertas de 5xx.
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> typeMismatch(
+            MethodArgumentTypeMismatchException e, HttpServletRequest request) {
         return build(NOT_FOUND, "NOT_FOUND", "Recurso não encontrado.", request);
     }
 
