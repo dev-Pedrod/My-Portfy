@@ -134,9 +134,9 @@ public class CommentQueries {
     private CommentResponse toResponse(CommentRow r, List<CommentResponse> replies) {
         boolean deleted = r.deletedAt() != null;
         return new CommentResponse(
-                r.id(),
-                r.postId(),
-                r.parentId(),
+                r.publicId(),
+                r.postPublicId(),
+                r.parentPublicId(),
                 r.depth(),
                 deleted ? null : r.content(),
                 deleted ? null : r.imageUrl(),

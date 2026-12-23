@@ -16,7 +16,8 @@ import * as Styled from './styles';
 
 type ReportDialogProps = {
   targetType: ReportTargetType;
-  targetId: number;
+  targetId?: number;
+  targetPublicId?: string;
   onClose: () => void;
 };
 
@@ -27,6 +28,7 @@ type ReportDialogProps = {
 export const ReportDialog = ({
   targetType,
   targetId,
+  targetPublicId,
   onClose,
 }: ReportDialogProps) => {
   const { user } = useAuth();
@@ -49,6 +51,7 @@ export const ReportDialog = ({
       await reportContent({
         targetType,
         targetId,
+        targetPublicId,
         reason,
         details: details.trim() || undefined,
       });

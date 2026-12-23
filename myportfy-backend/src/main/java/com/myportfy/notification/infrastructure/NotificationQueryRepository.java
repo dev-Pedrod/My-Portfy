@@ -33,6 +33,7 @@ public class NotificationQueryRepository {
             java.util.UUID postPublicId,
             String postTitle,
             Long commentId,
+            java.util.UUID commentPublicId,
             boolean read,
             Instant createdAt) {}
 
@@ -40,7 +41,8 @@ public class NotificationQueryRepository {
         String sql = "select n.id as notification_id, n.type as notification_type,"
                 + " n.actor_count as actor_count, n.post_id as post_id, p.public_id as post_public_id,"
                 + " p.title as post_title,"
-                + " n.comment_id as comment_id, n.read_at as read_at, n.created_at as created_at,"
+                + " n.comment_id as comment_id, cm.public_id as comment_public_id,"
+                + " n.read_at as read_at, n.created_at as created_at,"
                 + " a.public_id as actor_public_id, a.created_at as actor_created_at,"
                 + " a.updated_at as actor_updated_at, a.disabled_at as actor_disabled_at,"
                 + " a.username as actor_username, a.full_name as actor_full_name,"
@@ -48,6 +50,7 @@ public class NotificationQueryRepository {
                 + " from notifications n"
                 + " join _user a on a.id = n.actor_id and a.disabled_at is null"
                 + " left join _post p on p.id = n.post_id"
+                + " left join post_comments cm on cm.id = n.comment_id"
                 + " where n.recipient_id = :recipientId"
                 // Ator silenciado/bloqueado some das notificacoes.
                 + " and " + BlockMuteSql.authorVisible("n.actor_id", ":recipientId")
@@ -81,6 +84,7 @@ public class NotificationQueryRepository {
                         toUuid(row.get("post_public_id")),
                         (String) row.get("post_title"),
                         row.get("comment_id") == null ? null : ((Number) row.get("comment_id")).longValue(),
+                        toUuid(row.get("comment_public_id")),
                         row.get("read_at") != null,
                         EngagementQueryRepository.toInstant(row.get("created_at"))))
                 .toList();

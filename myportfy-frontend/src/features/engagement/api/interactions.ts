@@ -83,7 +83,7 @@ export async function getComments(
   return response.data;
 }
 
-export async function uploadCommentImage(postId: number, image: File) {
+export async function uploadCommentImage(postId: number | string, image: File) {
   const { assertGifWithinLimits } =
     await import('../../../shared/lib/gif-image');
   // O arquivo original sobe como está (#523). GIF animado não é
@@ -103,66 +103,72 @@ export async function uploadCommentImage(postId: number, image: File) {
 }
 
 export async function reactToComment(
-  postId: number,
-  commentId: number,
+  postId: number | string,
+  commentPublicId: string,
   type: ReactionType = 'LIKE',
 ) {
   return withTransientRetry(async () => {
     const response = await api.put<CommentReactionResponse>(
-      `/posts/${postId}/comments/${commentId}/reactions/me`,
+      `/posts/${postId}/comments/${commentPublicId}/reactions/me`,
       { type },
     );
     return response.data;
   });
 }
 
-export async function unreactToComment(postId: number, commentId: number) {
+export async function unreactToComment(
+  postId: number | string,
+  commentPublicId: string,
+) {
   return withTransientRetry(async () => {
     const response = await api.delete<CommentReactionResponse>(
-      `/posts/${postId}/comments/${commentId}/reactions/me`,
+      `/posts/${postId}/comments/${commentPublicId}/reactions/me`,
     );
     return response.data;
   });
 }
 
 export async function getReplies(
-  postId: number,
-  commentId: number,
+  postId: number | string,
+  commentPublicId: string,
   cursor?: string | null,
 ) {
   const response = await api.get<CursorPage<PostComment>>(
-    `/posts/${postId}/comments/${commentId}/replies`,
+    `/posts/${postId}/comments/${commentPublicId}/replies`,
     { params: { limit: 20, ...(cursor ? { cursor } : {}) } },
   );
   return response.data;
 }
 
 export async function createComment(
-  postId: number,
+  postId: number | string,
   content: string,
-  parentId?: number | null,
+  parentPublicId?: string | null,
   imageUrl?: string | null,
 ) {
   const response = await api.post<PostComment>(`/posts/${postId}/comments`, {
     content,
-    parentId: parentId ?? null,
+    parentPublicId: parentPublicId ?? null,
     imageUrl: imageUrl ?? null,
   });
   return response.data;
 }
 
 export async function updateComment(
-  postId: number,
-  commentId: number,
+  postId: number | string,
+  commentPublicId: string,
   content: string,
 ) {
   const response = await api.put<PostComment>(
-    `/posts/${postId}/comments/${commentId}`,
+    `/posts/${postId}/comments/${commentPublicId}`,
     { content },
   );
   return response.data;
 }
 
-export async function deleteComment(postId: number, commentId: number) {
-  await api.delete(`/posts/${postId}/comments/${commentId}`);
+export async function deleteComment(
+  postId: number | string,
+  commentPublicId: string,
+) {
+  await api.delete(`/posts/${postId}/comments/${commentPublicId}`);
 }

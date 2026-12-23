@@ -113,9 +113,8 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
                         .content("{\"content\":\"Oi Ana\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        long commentId = ((Number)
-                        com.jayway.jsonpath.JsonPath.read(comment.getResponse().getContentAsString(), "$.id"))
-                .longValue();
+        String commentId =
+                com.jayway.jsonpath.JsonPath.read(comment.getResponse().getContentAsString(), "$.publicId");
 
         mockMvc.perform(get("/users/perfilbruno/activity"))
                 .andExpect(status().isOk())

@@ -223,3 +223,24 @@
   e chaves internas não mudam; o cursor keyset de
   seguidores/bloqueados usa o id interno sem expô-lo (campo
   `@JsonIgnore` no DTO).
+
+## Identificador público do comentário (#571)
+
+- Todo comentário tem `public_id` (UUID, migration V43 com
+  backfill), gerado na criação e único. `CommentResponse` expõe
+  `publicId`, `postPublicId` e `parentPublicId` — nenhum id
+  numérico de comentário, post ou pai sai na resposta; a reação a
+  comentário devolve `commentPublicId`.
+- As rotas de comentário resolvem o publicId (reagir, editar,
+  excluir, responder e listar respostas), e o `{postId}` dessas
+  rotas aceita o publicId do post; o numérico segue como
+  compatibilidade interna nos dois casos.
+- A notificação carrega `commentPublicId` e o sino monta
+  `?comment=<commentPublicId>`; o modal destaca o comentário pelo
+  publicId. Denunciar um comentário vai com `targetPublicId` no
+  corpo da denúncia, resolvido no backend para o id interno.
+- As superfícies que expõem identificador público hoje: feed,
+  detalhe, perfil, salvos, busca, notificações, atividade e
+  portfólio (post), usuários em todas as respostas (usuário) e
+  comentários em lista, respostas, mais relevante e atividade
+  (comentário).

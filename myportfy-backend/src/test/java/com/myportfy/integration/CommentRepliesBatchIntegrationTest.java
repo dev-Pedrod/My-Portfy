@@ -35,28 +35,26 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
         return Long.parseLong(result.getResponse().getContentAsString());
     }
 
-    private long comment(long postId, String content, Long parentId) throws Exception {
-        String body = parentId == null
+    private String comment(long postId, String content, String parentPublicId) throws Exception {
+        String body = parentPublicId == null
                 ? "{\"content\":\"" + content + "\"}"
-                : "{\"content\":\"" + content + "\",\"parentId\":" + parentId + "}";
+                : "{\"content\":\"" + content + "\",\"parentPublicId\":\"" + parentPublicId + "\"}";
         MvcResult result = mockMvc.perform(post("/posts/" + postId + "/comments")
                         .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())
                 .andReturn();
-        String json = result.getResponse().getContentAsString();
-        int start = json.indexOf("\"id\":") + 5;
-        return Long.parseLong(json.substring(start, json.indexOf(',', start)).trim());
+        return com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.publicId");
     }
 
     /** Raízes com 7 respostas cada (a página mostra só as 5 primeiras). */
     private long seedPostWithRoots(int roots) throws Exception {
         long postId = createPost();
         for (int r = 0; r < roots; r++) {
-            long rootId = comment(postId, "raiz-" + r, null);
+            String rootId = comment(postId, "raiz-" + r, null);
             for (int i = 0; i < 7; i++) {
-                long replyId = comment(postId, "resposta-" + r + "-" + i, rootId);
+                String replyId = comment(postId, "resposta-" + r + "-" + i, rootId);
                 if (r == 0 && i == 0) {
                     // Resposta aninhada: replyCount da primeira resposta = 1.
                     comment(postId, "aninhada", replyId);
@@ -157,7 +155,7 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
         long postA = createPost();
         long postB = createPost();
         comment(postA, "sem reacao", null);
-        long relevante = comment(postA, "mais relevante", null);
+        String relevante = comment(postA, "mais relevante", null);
         comment(postB, "unico do B", null);
         mockMvc.perform(put("/posts/" + postA + "/comments/" + relevante + "/reactions/me")
                         .cookie(author.cookie())

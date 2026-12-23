@@ -29,7 +29,7 @@ export type ReactionResponse = {
 };
 
 export type CommentReactionResponse = {
-  commentId: number;
+  commentPublicId: string;
   reactionCount: number;
   reactedByMe: boolean;
   type: ReactionType;
@@ -38,9 +38,9 @@ export type CommentReactionResponse = {
 };
 
 export type PostComment = {
-  id: number;
-  postId: number;
-  parentId: number | null;
+  publicId: string;
+  postPublicId: string;
+  parentPublicId: string | null;
   depth: number;
   content: string | null;
   imageUrl: string | null;

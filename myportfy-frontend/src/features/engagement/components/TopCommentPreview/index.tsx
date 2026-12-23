@@ -42,8 +42,8 @@ export const TopCommentPreview = ({
     try {
       const result =
         myReaction === type
-          ? await unreactToComment(comment.postId, comment.id)
-          : await reactToComment(comment.postId, comment.id, type);
+          ? await unreactToComment(comment.postPublicId, comment.publicId)
+          : await reactToComment(comment.postPublicId, comment.publicId, type);
       setReactionCount(result.reactionCount);
       setMyReaction(result.reactedByMe ? result.type : null);
     } catch (error) {

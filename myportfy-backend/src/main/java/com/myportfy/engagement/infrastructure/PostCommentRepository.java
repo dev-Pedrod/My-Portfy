@@ -8,6 +8,10 @@ import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
 public interface PostCommentRepository extends JpaRepository<PostComment, Long> {
+
+    /** Resolução do identificador público opaco (#571) para as rotas. */
+    java.util.Optional<PostComment> findByPublicId(java.util.UUID publicId);
+
     @Query(
             "select c from PostComment c join fetch c.author left join fetch c.parent where c.post.id=:postId and c.parent is null and (c.createdAt>:cursorAt or (c.createdAt=:cursorAt and c.id>:cursorId)) order by c.createdAt asc,c.id asc")
     List<PostComment> findRoots(

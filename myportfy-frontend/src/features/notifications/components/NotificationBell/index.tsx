@@ -139,7 +139,7 @@ export const NotificationBell = () => {
       return;
     }
     navigate(
-      `/post/${notification.postPublicId ?? notification.postId}${notification.commentId ? `?comment=${notification.commentId}` : ''}`,
+      `/post/${notification.postPublicId ?? notification.postId}${notification.commentPublicId ? `?comment=${notification.commentPublicId}` : notification.commentId ? `?comment=${notification.commentId}` : ''}`,
     );
   };
 

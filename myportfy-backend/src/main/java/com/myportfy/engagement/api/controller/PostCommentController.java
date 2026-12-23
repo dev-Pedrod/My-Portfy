@@ -32,55 +32,62 @@ public class PostCommentController {
 
     @GetMapping
     public ResponseEntity<CursorPage<CommentResponse>> roots(
-            @PathVariable Long postId,
+            @PathVariable String postId,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit,
             @RequestParam(required = false) String sort) {
-        return ResponseEntity.ok(queries.roots(postId, cursor, limit, sort));
+        return ResponseEntity.ok(queries.roots(service.resolvePostId(postId), cursor, limit, sort));
     }
 
     @GetMapping("/{commentId}/replies")
     public ResponseEntity<CursorPage<CommentResponse>> replies(
-            @PathVariable Long postId,
-            @PathVariable Long commentId,
+            @PathVariable String postId,
+            @PathVariable String commentId,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit) {
-        return ResponseEntity.ok(queries.replies(postId, commentId, cursor, limit));
+        return ResponseEntity.ok(
+                queries.replies(service.resolvePostId(postId), service.resolveCommentId(commentId), cursor, limit));
     }
 
     @PostMapping
-    public ResponseEntity<CommentResponse> create(@PathVariable Long postId, @Valid @RequestBody CommentRequest body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(postId, body));
+    public ResponseEntity<CommentResponse> create(
+            @PathVariable String postId, @Valid @RequestBody CommentRequest body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(service.resolvePostId(postId), body));
     }
 
     @PutMapping("/{commentId}")
     public ResponseEntity<CommentResponse> update(
-            @PathVariable Long postId, @PathVariable Long commentId, @Valid @RequestBody CommentUpdateRequest body) {
-        return ResponseEntity.ok(service.update(postId, commentId, body));
+            @PathVariable String postId,
+            @PathVariable String commentId,
+            @Valid @RequestBody CommentUpdateRequest body) {
+        return ResponseEntity.ok(
+                service.update(service.resolvePostId(postId), service.resolveCommentId(commentId), body));
     }
 
     @DeleteMapping("/{commentId}")
-    public ResponseEntity<Void> delete(@PathVariable Long postId, @PathVariable Long commentId) {
-        service.delete(postId, commentId);
+    public ResponseEntity<Void> delete(@PathVariable String postId, @PathVariable String commentId) {
+        service.delete(service.resolvePostId(postId), service.resolveCommentId(commentId));
         return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{commentId}/reactions/me")
     public ResponseEntity<CommentReactionResponse> react(
-            @PathVariable Long postId,
-            @PathVariable Long commentId,
+            @PathVariable String postId,
+            @PathVariable String commentId,
             @RequestBody(required = false) ReactionRequest body) {
-        return ResponseEntity.ok(reactions.react(postId, commentId, body == null ? null : body.type()));
+        return ResponseEntity.ok(reactions.react(
+                service.resolvePostId(postId), service.resolveCommentId(commentId), body == null ? null : body.type()));
     }
 
     @DeleteMapping("/{commentId}/reactions/me")
-    public ResponseEntity<CommentReactionResponse> unreact(@PathVariable Long postId, @PathVariable Long commentId) {
-        return ResponseEntity.ok(reactions.unreact(postId, commentId));
+    public ResponseEntity<CommentReactionResponse> unreact(
+            @PathVariable String postId, @PathVariable String commentId) {
+        return ResponseEntity.ok(reactions.unreact(service.resolvePostId(postId), service.resolveCommentId(commentId)));
     }
 
     @PostMapping("/upload-image")
     public ResponseEntity<java.util.Map<String, String>> uploadImage(
-            @PathVariable Long postId, @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
-        return ResponseEntity.ok(java.util.Map.of("url", imageUpload.uploadImage(postId, file)));
+            @PathVariable String postId, @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        return ResponseEntity.ok(java.util.Map.of("url", imageUpload.uploadImage(service.resolvePostId(postId), file)));
     }
 }

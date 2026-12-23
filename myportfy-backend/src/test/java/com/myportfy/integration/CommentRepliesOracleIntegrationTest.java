@@ -33,7 +33,7 @@ class CommentRepliesOracleIntegrationTest extends IntegrationTestSupport {
     private LoginResult author;
     private LoginResult reader;
     private long postId;
-    private long commentId;
+    private String commentId;
 
     @BeforeEach
     void seed() throws Exception {
@@ -53,16 +53,14 @@ class CommentRepliesOracleIntegrationTest extends IntegrationTestSupport {
         return Long.parseLong(result.getResponse().getContentAsString());
     }
 
-    private long comment(long post, String content) throws Exception {
+    private String comment(long post, String content) throws Exception {
         MvcResult result = mockMvc.perform(post("/posts/" + post + "/comments")
                         .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"" + content + "\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        String json = result.getResponse().getContentAsString();
-        int start = json.indexOf("\"id\":") + 5;
-        return Long.parseLong(json.substring(start, json.indexOf(',', start)).trim());
+        return com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.publicId");
     }
 
     private void hidePost() {
@@ -72,7 +70,7 @@ class CommentRepliesOracleIntegrationTest extends IntegrationTestSupport {
         entityManager.clear();
     }
 
-    private MockHttpServletRequestBuilder replies(long post, long comment, LoginResult who) {
+    private MockHttpServletRequestBuilder replies(long post, Object comment, LoginResult who) {
         MockHttpServletRequestBuilder request = get("/posts/" + post + "/comments/" + comment + "/replies");
         return who == null ? request : request.cookie(who.cookie());
     }

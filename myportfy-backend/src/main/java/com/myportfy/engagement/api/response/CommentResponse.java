@@ -5,9 +5,9 @@ import java.time.Instant;
 import java.util.List;
 
 public record CommentResponse(
-        Long id,
-        Long postId,
-        Long parentId,
+        java.util.UUID publicId,
+        java.util.UUID postPublicId,
+        java.util.UUID parentPublicId,
         int depth,
         String content,
         String imageUrl,

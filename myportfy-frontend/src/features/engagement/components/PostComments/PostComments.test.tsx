@@ -42,9 +42,9 @@ function auth(): AuthState {
 
 function comment(partial: Partial<PostComment>): PostComment {
   return {
-    id: 10,
-    postId: 3,
-    parentId: null,
+    publicId: 'comment-10',
+    postPublicId: 'post-3',
+    parentPublicId: null,
     depth: 0,
     content: 'pai',
     imageUrl: null,
@@ -143,8 +143,8 @@ describe('PostComments thread e envio imediato', () => {
 
   it('renderiza respostas aninhadas na thread com avatar', async () => {
     const reply = comment({
-      id: 11,
-      parentId: 10,
+      publicId: 'comment-11',
+      parentPublicId: 'comment-10',
       depth: 1,
       content: 'resposta',
     });
@@ -155,8 +155,8 @@ describe('PostComments thread e envio imediato', () => {
     const { container } = renderComments();
     expect(await screen.findByText('pai')).toBeInTheDocument();
     expect(screen.getByText('resposta')).toBeInTheDocument();
-    const parent = container.querySelector('[data-comment-id="10"]');
-    const child = container.querySelector('[data-comment-id="11"]');
+    const parent = container.querySelector('[data-comment-id="comment-10"]');
+    const child = container.querySelector('[data-comment-id="comment-11"]');
     expect(parent?.contains(child)).toBe(true);
     expect(parent?.querySelectorAll('img').length).toBeGreaterThanOrEqual(2);
   });
@@ -177,7 +177,7 @@ describe('PostComments thread e envio imediato', () => {
     await user.click(screen.getByRole('button', { name: 'Comentar' }));
     // Ainda sem resposta da API, já aparece.
     expect(await screen.findByText('top demais')).toBeInTheDocument();
-    resolveCreate(comment({ id: 99, content: 'top demais' }));
+    resolveCreate(comment({ publicId: 'comment-99', content: 'top demais' }));
     await waitFor(() =>
       expect(screen.getAllByText('top demais')).toHaveLength(1),
     );
@@ -208,8 +208,8 @@ describe('PostComments thread e envio imediato', () => {
     );
     vi.mocked(createComment).mockResolvedValue(
       comment({
-        id: 11,
-        parentId: 10,
+        publicId: 'comment-11',
+        parentPublicId: 'comment-10',
         depth: 1,
         content: 'com imagem',
         imageUrl: 'https://cdn.example.com/resposta.jpg',
@@ -237,7 +237,7 @@ describe('PostComments thread e envio imediato', () => {
       expect(createComment).toHaveBeenCalledWith(
         3,
         'com imagem',
-        10,
+        'comment-10',
         'https://cdn.example.com/resposta.jpg',
       ),
     );
@@ -248,7 +248,9 @@ describe('PostComments thread e envio imediato', () => {
 
   it('composer ancorado (publicação aberta) comenta pelo botão de enviar', async () => {
     const user = userEvent.setup();
-    vi.mocked(createComment).mockResolvedValue(comment({ id: 11 }));
+    vi.mocked(createComment).mockResolvedValue(
+      comment({ publicId: 'comment-11' }),
+    );
     renderWithProviders(
       <>
         {seedAuth(auth())}

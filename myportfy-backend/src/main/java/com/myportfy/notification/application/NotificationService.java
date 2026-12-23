@@ -67,6 +67,7 @@ public class NotificationService {
                                 n.postPublicId(),
                                 n.postTitle(),
                                 n.commentId(),
+                                n.commentPublicId(),
                                 n.read(),
                                 n.createdAt()))
                         .toList(),

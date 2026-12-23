@@ -14,5 +14,6 @@ public record NotificationResponse(
         UUID postPublicId,
         String postTitle,
         Long commentId,
+        UUID commentPublicId,
         boolean read,
         Instant createdAt) {}

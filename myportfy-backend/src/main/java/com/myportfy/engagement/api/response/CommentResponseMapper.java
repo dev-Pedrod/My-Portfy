@@ -18,9 +18,9 @@ public final class CommentResponseMapper {
             List<CommentResponse> replies) {
         boolean deleted = c.getDeletedAt() != null;
         return new CommentResponse(
-                c.getId(),
-                c.getPost().getId(),
-                c.getParent() == null ? null : c.getParent().getId(),
+                c.getPublicId(),
+                c.getPost().getPublicId(),
+                c.getParent() == null ? null : c.getParent().getPublicId(),
                 c.getDepth(),
                 deleted ? null : c.getContent(),
                 deleted ? null : c.getImageUrl(),
