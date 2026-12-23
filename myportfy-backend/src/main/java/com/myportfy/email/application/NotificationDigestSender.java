@@ -89,7 +89,7 @@ public class NotificationDigestSender {
             }
             return true;
         } catch (Exception e) {
-            log.error("Failed to send notification digest to {}", user.getEmail(), e);
+            log.error("Failed to send notification digest to user {}", user.getUsername(), e);
             throw new EmailException(EMAIL_EXCEPTION_MESSAGE);
         }
     }

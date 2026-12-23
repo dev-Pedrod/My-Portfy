@@ -54,7 +54,7 @@ public class AccountEmailSender {
         String token = UUID.randomUUID().toString();
         tokenService.create(
                 new ConfirmationToken(token, now().plusMinutes(20), user, TokenPurpose.ACCOUNT_CONFIRMATION));
-        log.info("Sending confirmation email to: {}", user.getEmail());
+        log.info("Sending confirmation email to user: {}", user.getUsername());
         sendSystemEmail(new Email(
                 user.getEmail(),
                 "Confirmação de conta",
@@ -64,7 +64,7 @@ public class AccountEmailSender {
     public void sendResetPassword(User user) {
         String token = UUID.randomUUID().toString();
         tokenService.create(new ConfirmationToken(token, now().plusMinutes(10), user, TokenPurpose.PASSWORD_RESET));
-        log.info("Sending password reset confirmation email to: {}", user.getEmail());
+        log.info("Sending password reset confirmation email to user: {}", user.getUsername());
 
         sendSystemEmail(new Email(
                 user.getEmail(),
@@ -78,7 +78,7 @@ public class AccountEmailSender {
             delivery.deliver(
                     null, email.getEmailTo(), email.getSubject(), email.getContent(), EmailBudget.Priority.ESSENTIAL);
         } catch (Exception e) {
-            log.error("Failed to send system email to {}", email.getEmailTo(), e);
+            log.error("Failed to send system email with subject {}", email.getSubject(), e);
             throw new EmailException("Houve um erro ao tentar enviar este email...");
         }
     }
