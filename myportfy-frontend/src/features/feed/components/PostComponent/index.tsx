@@ -88,7 +88,8 @@ export const Post = ({
     toggle: toggleReactionMutation,
   } = useToggleReaction(props);
   const reactorsQuery = useReactors(props.id, showReactors);
-  const reactors = reactorsQuery.data?.items ?? [];
+  const reactors =
+    reactorsQuery.data?.pages.flatMap((page) => page.items) ?? [];
 
   useEffect(() => {
     setCommentCount(props.commentCount ?? 0);
@@ -349,6 +350,9 @@ export const Post = ({
               reactors={reactors}
               onToggleReactors={toggleReactors}
               wrapRef={reactorsRef}
+              hasMoreReactors={reactorsQuery.hasNextPage}
+              onLoadMoreReactors={() => void reactorsQuery.fetchNextPage()}
+              loadingMoreReactors={reactorsQuery.isFetchingNextPage}
             />
             <Styled.CommentButton
               type="button"

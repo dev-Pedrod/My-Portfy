@@ -24,6 +24,10 @@ type PostReactionsProps = {
   onToggleReactors: () => void;
   /** Contêiner do gatilho + popup, para fechar ao clicar fora (#574). */
   wrapRef?: RefObject<HTMLDivElement | null>;
+  /** Há mais uma página de quem reagiu para carregar (#575). */
+  hasMoreReactors?: boolean;
+  onLoadMoreReactors?: () => void;
+  loadingMoreReactors?: boolean;
 };
 
 /** Botão de reação, contador com tipos e lista de quem reagiu. */
@@ -37,6 +41,9 @@ export const PostReactions = ({
   reactors,
   onToggleReactors,
   wrapRef,
+  hasMoreReactors,
+  onLoadMoreReactors,
+  loadingMoreReactors,
 }: PostReactionsProps) => (
   <Styled.ReactionWrap ref={wrapRef}>
     <ReactionButton
@@ -71,6 +78,17 @@ export const PostReactions = ({
               </ProfileLink>
             </Styled.ReactorItem>
           ))
+        )}
+        {hasMoreReactors && (
+          <Styled.ReactorItem>
+            <button
+              type="button"
+              onClick={onLoadMoreReactors}
+              disabled={loadingMoreReactors}
+            >
+              {loadingMoreReactors ? 'Carregando...' : 'Ver mais'}
+            </button>
+          </Styled.ReactorItem>
         )}
       </Styled.ReactorsList>
     )}

@@ -133,6 +133,49 @@ describe('Post reactions', () => {
     expect(await screen.findByText(/Maria \(@maria\)/)).toBeInTheDocument();
   });
 
+  it('lista de quem reagiu carrega a próxima página no Ver mais (#575)', async () => {
+    vi.mocked(getPostReactions)
+      .mockResolvedValueOnce({
+        items: [
+          {
+            user: {
+              publicId: 'user-3',
+              username: 'maria',
+              fullName: 'Maria',
+            } as never,
+            type: 'LIGHTNING',
+            createdAt: new Date().toISOString(),
+          },
+        ],
+        nextCursor: 'cursor-2',
+      })
+      .mockResolvedValueOnce({
+        items: [
+          {
+            user: {
+              publicId: 'user-4',
+              username: 'joao',
+              fullName: 'João',
+            } as never,
+            type: 'LIKE',
+            createdAt: new Date().toISOString(),
+          },
+        ],
+        nextCursor: null,
+      });
+    renderPost(null, { reactionCount: 51 });
+    await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
+    expect(await screen.findByText(/Maria \(@maria\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/João \(@joao\)/)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver mais' }));
+    expect(await screen.findByText(/João \(@joao\)/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ver mais' }),
+    ).not.toBeInTheDocument();
+    expect(getPostReactions).toHaveBeenLastCalledWith(7, 'cursor-2');
+  });
+
   it('popup de quem reagiu fecha ao clicar fora e com Esc (#574)', async () => {
     renderPost(null, { reactionCount: 3 });
     await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));

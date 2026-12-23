@@ -45,10 +45,10 @@ export async function reactToPost(postId: number, type: ReactionType = 'LIKE') {
   });
 }
 
-export async function getPostReactions(postId: number) {
+export async function getPostReactions(postId: number, cursor?: string) {
   const response = await api.get<CursorPage<ReactionUser>>(
     `/posts/${postId}/reactions`,
-    { params: { limit: 50 } },
+    { params: { limit: 50, ...(cursor ? { cursor } : {}) } },
   );
   return response.data;
 }
