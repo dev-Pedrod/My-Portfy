@@ -85,8 +85,10 @@ test.describe('busca e notificações', () => {
     await expect(page).toHaveURL(
       new RegExp(`/post/${publicId}\\?comment=\\d+`),
     );
+    // O comentário aparece dentro do modal aberto (o feed atrás
+    // também mostra o comentário mais relevante no card).
     await expect(
-      page.getByText('Comentário que gera notificação'),
+      page.getByRole('dialog').getByText('Comentário que gera notificação'),
     ).toBeVisible();
   });
 });
