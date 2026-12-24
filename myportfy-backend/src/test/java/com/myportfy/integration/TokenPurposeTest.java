@@ -26,7 +26,7 @@ class TokenPurposeTest extends IntegrationTestSupport {
     void tokenDeConfirmacaoNaoServeNoResetEResetValidoFuncionaUmaVez() throws Exception {
         registerUser("maria", "maria@example.com");
         String confirmation = token("maria", TokenPurpose.ACCOUNT_CONFIRMATION);
-        String body = "{\"password\":\"NovaSenha123\"," + "\"confirmPassword\":\"NovaSenha123\"}";
+        String body = "{\"password\":\"NovaSenha@123\"," + "\"confirmPassword\":\"NovaSenha@123\"}";
 
         mockMvc.perform(put("/users/reset-password")
                         .param("token", confirmation)

@@ -22,8 +22,8 @@ class TokenVersionRevocationIntegrationTest extends IntegrationTestSupport {
 
         String change =
                 """
-                {"currentPassword": "%s", "newPassword": "NovaSenha123",
-                 "confirmPassword": "NovaSenha123"}
+                {"currentPassword": "%s", "newPassword": "NovaSenha@123",
+                 "confirmPassword": "NovaSenha@123"}
                 """
                         .formatted(PASSWORD);
         mockMvc.perform(put("/users/me/password")
@@ -36,7 +36,7 @@ class TokenVersionRevocationIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/users/me").cookie(login.cookie())).andExpect(status().isUnauthorized());
 
         // Login com a senha nova emite token da versao vigente.
-        String body = "{\"username\": \"token-version\"," + " \"password\": \"NovaSenha123\"}";
+        String body = "{\"username\": \"token-version\"," + " \"password\": \"NovaSenha@123\"}";
         var result = mockMvc.perform(
                         post("/login").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())

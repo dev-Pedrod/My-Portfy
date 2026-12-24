@@ -58,7 +58,8 @@ public class ChangePassword {
             throw new InvalidCredentialsException("INVALID_CURRENT_PASSWORD", "A senha atual está incorreta.");
         }
         if (!PasswordValidator.validatePassword(object.getNewPassword())) {
-            throw new InvalidPasswordException("A senha deve conter letras maiúsculas, minúsculas e números.");
+            throw new InvalidPasswordException(
+                    "A senha deve conter letras maiúsculas, minúsculas, números e caracteres especiais.");
         }
         if (!object.getConfirmPassword().equals(object.getNewPassword())) {
             throw new InvalidPasswordException("As senhas devem ser iguais.");
