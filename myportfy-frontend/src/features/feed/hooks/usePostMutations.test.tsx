@@ -8,12 +8,14 @@ import {
   addPostImage,
   deletePostImage,
   removePostImage,
+  reorderPostImages,
   updatePostImageCrop,
 } from '../api/posts';
 import {
   useAddPostImage,
   useDeletePostImage,
   useRemovePostImage,
+  useReorderPostImages,
   useUpdatePostImageCrop,
 } from './usePostMutations';
 
@@ -24,6 +26,7 @@ vi.mock('../api/posts', () => ({
   updatePost: vi.fn(),
   addPostImage: vi.fn(),
   removePostImage: vi.fn(),
+  reorderPostImages: vi.fn(),
   updatePostImageCrop: vi.fn(),
 }));
 
@@ -44,6 +47,7 @@ describe('post image mutations', () => {
     vi.mocked(addPostImage).mockResolvedValue({ status: 201 } as never);
     vi.mocked(deletePostImage).mockResolvedValue({ status: 200 } as never);
     vi.mocked(removePostImage).mockResolvedValue({ status: 204 } as never);
+    vi.mocked(reorderPostImages).mockResolvedValue({ status: 200 } as never);
     vi.mocked(updatePostImageCrop).mockResolvedValue({ status: 200 } as never);
   });
 
@@ -94,6 +98,29 @@ describe('post image mutations', () => {
       });
     });
 
+    await waitFor(() => {
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['feed'] });
+      expect(invalidate).toHaveBeenCalledWith({
+        queryKey: queryKeys.post('post-7'),
+      });
+    });
+  });
+
+  it('reordering the gallery invalidates the feed and the post detail', async () => {
+    const { wrapper, invalidate } = makeWrapper();
+    const { result } = renderHook(() => useReorderPostImages(), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        postId: 'post-7',
+        imageIds: ['img-2', 'img-1'],
+      });
+    });
+
+    expect(reorderPostImages).toHaveBeenCalledWith('post-7', [
+      'img-2',
+      'img-1',
+    ]);
     await waitFor(() => {
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['feed'] });
       expect(invalidate).toHaveBeenCalledWith({

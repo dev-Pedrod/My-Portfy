@@ -1,16 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../../../shared/api/client';
-import { addPostImage, removePostImage, updatePostImageCrop } from './posts';
+import {
+  addPostImage,
+  removePostImage,
+  reorderPostImages,
+  updatePostImageCrop,
+} from './posts';
 
 vi.mock('../../../shared/api/client', () => ({
-  api: { post: vi.fn(), delete: vi.fn(), patch: vi.fn() },
+  api: { post: vi.fn(), delete: vi.fn(), patch: vi.fn(), put: vi.fn() },
   UPLOAD_TIMEOUT_MS: 180_000,
 }));
 
 const postMock = vi.mocked(api.post);
 const deleteMock = vi.mocked(api.delete);
 const patchMock = vi.mocked(api.patch);
+const putMock = vi.mocked(api.put);
 
 describe('galeria de imagens do post (#559)', () => {
   beforeEach(() => {
@@ -46,5 +52,13 @@ describe('galeria de imagens do post (#559)', () => {
     await updatePostImageCrop('post-7', 'img-1', crop);
 
     expect(patchMock).toHaveBeenCalledWith('/posts/post-7/images/img-1', crop);
+  });
+
+  it('reordena a galeria enviando os publicIds na ordem desejada', async () => {
+    await reorderPostImages('post-7', ['img-3', 'img-1', 'img-2']);
+
+    expect(putMock).toHaveBeenCalledWith('/posts/post-7/images/order', {
+      imageIds: ['img-3', 'img-1', 'img-2'],
+    });
   });
 });

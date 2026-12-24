@@ -93,6 +93,16 @@ export async function updatePostImageCrop(
   return api.patch<PostImage>(`/posts/${postId}/images/${imageId}`, crop);
 }
 
+/**
+ * Reordena a galeria do post (#559): o corpo carrega os publicIds na
+ * ordem desejada e precisa ser exatamente o conjunto atual das
+ * imagens do post (senão o back responde 422). Devolve a galeria já
+ * ordenada.
+ */
+export async function reorderPostImages(postId: string, imageIds: string[]) {
+  return api.put<PostImage[]>(`/posts/${postId}/images/order`, { imageIds });
+}
+
 export async function createPost(data: Post) {
   // Contrato: 201 com o publicId criado no corpo e na Location.
   return api.post<string>('/posts', data);
