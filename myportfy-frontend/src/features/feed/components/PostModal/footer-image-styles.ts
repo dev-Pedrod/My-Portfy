@@ -11,7 +11,6 @@ import {
 
 // icons
 import { BsCardImage } from 'react-icons/bs';
-import { FaTrash } from 'react-icons/fa';
 
 export const Footer = styled.div`
   ${({ theme }) => css`
@@ -73,10 +72,11 @@ export const InputButton = styled.button`
 
 export const ImagePreviewDiv = styled.div`
   ${({ theme }) => css`
+    position: relative;
     display: flex;
     cursor: default;
     height: 5rem;
-    padding: 0.5rem;
+    padding: 0.5rem 3.4rem 0.5rem 0.5rem;
     gap: 1rem;
     align-items: center;
     justify-content: flex-start;
@@ -96,32 +96,6 @@ export const ImagePreview = styled.img`
   ${({ theme }) => css`
     height: 100%;
     width: auto;
-  `}
-`;
-
-export const RemoveImageButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.6rem;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-  flex: none;
-`;
-
-export const ImageTrash = styled(FaTrash)`
-  ${({ theme }) => css`
-    height: 2rem;
-    width: 2rem;
-    transition: all 0.5s;
-    cursor: pointer;
-    opacity: 0.5;
-
-    &:hover {
-      opacity: 1;
-    }
   `}
 `;
 
