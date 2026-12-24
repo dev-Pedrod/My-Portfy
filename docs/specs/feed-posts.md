@@ -129,12 +129,23 @@
   confirmado, como publicar.
 - Comentários com respostas: `GET/POST /posts/{id}/comments`,
   `GET .../{commentId}/replies`, `PUT/DELETE .../{commentId}`.
-  Adjacency + `path` materializado, profundidade infinita nos dados
-  (UI limita só a indentação e continua a thread), soft delete com placeholder
+  Adjacency + `path` materializado, soft delete com placeholder
   mantendo filhos, contador `comment_count` só de visíveis, paginação
   por cursor, raízes mais antigas primeiro, limite de 2000 caracteres,
   edição livre só do autor, apagar autor, ADMIN ou autor do post
   (moderação no próprio post). Exige e-mail confirmado para comentar.
+  **Fio plano (#606):** responder nunca cria nível novo — a coluna
+  `root_id` (V47, com backfill recursivo dos fios legados) guarda a
+  raiz do fio, `parent_id` guarda só quem foi respondido e `depth`
+  congela em 1 nas escritas novas. `GET .../{commentId}/replies`
+  devolve o fio inteiro plano (raiz inclusive) por `root_id`, em
+  `(created_at, id)` com cursor keyset, 1 query por página; a
+  resposta traz `replyTo` {username, publicId do respondido} e a
+  lista de raízes não traz mais respostas aninhadas — só o
+  `replyCount` do fio (orçamento da página de comentários: 1 query).
+  Responder registra a **menção real automática** ao autor
+  respondido (`@username` prefixado ao conteúdo, pelo mesmo caminho
+  das menções digitadas, sem duplicar se o texto já o menciona).
   Comentários também têm reações (mesmos tipos; tabela
   `comment_reactions` espelhando `post_reactions`, um tipo por usuário).
   Ordenação `sort=recent|relevant`; relevância = reações decaindo com a
