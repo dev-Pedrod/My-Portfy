@@ -139,7 +139,7 @@ class FlatCommentsIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void respondidoApagadoMantemRespostaEReplyTo() throws Exception {
+    void respondidoApagadoMantemRespostaSemExporAutor() throws Exception {
         LoginResult dono = registerConfirmAndLogin("delautor", "delautor@example.com");
         LoginResult respondido = registerConfirmAndLogin("delresp", "delresp@example.com");
         String postId = createPost(dono);
@@ -149,14 +149,17 @@ class FlatCommentsIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(delete("/posts/" + postId + "/comments/" + root).cookie(respondido.cookie()))
                 .andExpect(status().isNoContent());
 
+        // A resposta fica, mas nada nela identifica o autor do
+        // comentário removido (#634): sem replyTo e sem o prefixo de
+        // menção automática no conteúdo exibido.
         mockMvc.perform(get("/posts/" + postId + "/comments/" + root + "/replies")
                         .cookie(dono.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].deleted").value(true))
-                .andExpect(jsonPath("$.items[1].content").value("@delresp ainda falo"))
-                .andExpect(jsonPath("$.items[1].replyTo.username").value("delresp"))
-                .andExpect(jsonPath("$.items[1].replyTo.publicId").value(root));
+                .andExpect(jsonPath("$.items[0].author").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.items[1].content").value("ainda falo"))
+                .andExpect(jsonPath("$.items[1].replyTo").value(org.hamcrest.Matchers.nullValue()));
     }
 
     @Test
