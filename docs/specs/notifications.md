@@ -42,7 +42,11 @@
   Clique em qualquer parte do item marca lida e leva a
   `/post/:id` (com `?comment=<id>` destacando e rolando até o
   comentário quando a notificação é de comentário/resposta/menção
-  em comentário). Nome/avatar levam ao perfil.
+  em comentário). Nome/avatar levam ao perfil. Quando o alvo é uma
+  resposta, o front resolve o fio pelo id da própria resposta (o
+  endpoint de respostas aceita qualquer membro do fio como âncora)
+  e o expande antes de rolar e destacar; alvo removido ou
+  inexistente abre a publicação normalmente, sem destaque (#650).
   Sem tempo real na v1 (Render free). E-mail: só 1h depois
   (`email_due_at`) e apenas se ainda não vista no site; job leve a cada
   5 min agrupa por usuário num e-mail só via provedor plug-and-play e
