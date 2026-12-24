@@ -35,6 +35,7 @@ import {
 } from 'react-icons/fa';
 
 import logo from '../../../../assets/images/logo.svg';
+import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
 import { Loading } from '../../../../shared/ui/Loading';
 import { useToast } from '../../../../shared/ui/toast';
 import {
@@ -216,6 +217,14 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const [myPresets, setMyPresets] = useState<MyPreset[]>([]);
+  // Confirmações destrutivas do editor usam o diálogo do produto
+  // (#637), nunca popup nativo: preset pendente de remoção e o
+  // descarte de alterações aguardam o confirmar nesses estados.
+  const [presetToRemove, setPresetToRemove] = useState<MyPreset | null>(null);
+  const [presetRemoveError, setPresetRemoveError] = useState<string | null>(
+    null,
+  );
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const touchSectionDrag = useRef<number | null>(null);
   const dragSectionIndex = useRef<number | null>(null);
   // Histórico de desfazer/refazer do editor (snapshots do portfólio).
@@ -671,18 +680,28 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     }
   };
 
-  const removeMyPreset = async (preset: MyPreset) => {
-    if (!window.confirm(`Remover o preset "${preset.name}"?`)) return;
+  const requestRemoveMyPreset = (preset: MyPreset) => {
+    setPresetRemoveError(null);
+    setPresetToRemove(preset);
+  };
+
+  const cancelRemoveMyPreset = () => {
+    setPresetToRemove(null);
+    setPresetRemoveError(null);
+  };
+
+  const confirmRemoveMyPreset = async () => {
+    if (!presetToRemove) return;
     try {
-      await deleteMyPreset(preset.publicId);
+      await deleteMyPreset(presetToRemove.publicId);
       setMyPresets((current) =>
-        current.filter((p) => p.publicId !== preset.publicId),
+        current.filter((p) => p.publicId !== presetToRemove.publicId),
       );
+      setPresetToRemove(null);
       showToast('Preset removido.', true);
     } catch (error) {
-      showToast(
+      setPresetRemoveError(
         getApiErrorMessage(error, 'Não foi possível remover o preset.'),
-        false,
       );
     }
   };
@@ -1008,14 +1027,12 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   /** Descartar volta ao último estado salvo, com confirmação. */
   const discard = () => {
     if (!dirty || saving) return;
-    if (
-      !window.confirm(
-        'Descartar as alterações não salvas e voltar ao portfólio salvo?',
-      )
-    ) {
-      return;
-    }
+    setConfirmingDiscard(true);
+  };
+
+  const confirmDiscard = () => {
     const saved = savedSnapshot.current ?? query.data;
+    setConfirmingDiscard(false);
     if (!saved) return;
     setPortfolio(saved);
     setDirty(false);
@@ -2069,7 +2086,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                   onAddBlock={(block) => addBlock(block)}
                   myPresets={myPresets}
                   onAddMyPreset={(preset) => addMyPresetSection(preset)}
-                  onDeleteMyPreset={(preset) => void removeMyPreset(preset)}
+                  onDeleteMyPreset={requestRemoveMyPreset}
                   onTouchDrop={handleTouchDrop}
                 />
               </Suspense>
@@ -2846,6 +2863,24 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             onClose={() => setPhotoEditorOpen(false)}
           />
         </Suspense>
+      )}
+      {presetToRemove !== null && (
+        <ConfirmAction
+          isOpen={presetToRemove !== null}
+          toggle={cancelRemoveMyPreset}
+          actionTitle={`Você está prestes a remover o preset "${presetToRemove.name}"`}
+          confirmAction={confirmRemoveMyPreset}
+          errors={presetRemoveError}
+        />
+      )}
+      {confirmingDiscard && (
+        <ConfirmAction
+          isOpen={confirmingDiscard}
+          toggle={() => setConfirmingDiscard(false)}
+          actionTitle="Você está prestes a descartar as alterações não salvas e voltar ao portfólio salvo"
+          confirmAction={confirmDiscard}
+          errors={null}
+        />
       )}
     </Styled.EditorShell>
   );

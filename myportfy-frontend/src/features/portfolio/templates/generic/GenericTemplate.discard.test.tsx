@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../../../../shared/ui/toast';
 import { renderWithProviders } from '../../../../test/render';
+import { deleteMyPreset, getMyPresets } from '../../api/portfolio';
 import type { Portfolio } from '../../types';
 import { GenericTemplate } from '.';
 import { useAuthStore } from '../../../auth';
@@ -103,10 +104,10 @@ describe('GenericTemplate (descartar e round-trip #110 #111 #116)', () => {
   );
 
   it(
-    'descartar com confirmação volta ao estado salvo',
+    'descartar pede confirmação no diálogo do produto e volta ao estado salvo',
     { timeout: 20000 },
     async () => {
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const user = userEvent.setup();
       renderEditor();
       await screen.findByText('Maria Silva');
 
@@ -118,21 +119,26 @@ describe('GenericTemplate (descartar e round-trip #110 #111 #116)', () => {
       fireEvent.click(
         screen.getByRole('button', { name: /descartar/i, hidden: true }),
       );
-      expect(confirmSpy).toHaveBeenCalled();
+      // O diálogo do produto abre e nada é descartado ainda.
+      expect(
+        await screen.findByText(/Você está prestes a descartar/),
+      ).toBeInTheDocument();
+      expect(screen.getByDisplayValue('Nome alterado')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Confirmar' }));
       expect(
         await screen.findByDisplayValue('Maria Silva'),
       ).toBeInTheDocument();
       expect(screen.getByText('Salvo')).toBeInTheDocument();
       expect(usePortfolioDraftStore.getState().draft).toBeNull();
-      confirmSpy.mockRestore();
     },
   );
 
   it(
-    'descartar sem confirmar mantém as alterações',
+    'cancelar o descarte no diálogo mantém as alterações',
     { timeout: 20000 },
     async () => {
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const user = userEvent.setup();
       renderEditor();
       await screen.findByText('Maria Silva');
       fireEvent.change(screen.getByDisplayValue('Maria Silva'), {
@@ -141,8 +147,72 @@ describe('GenericTemplate (descartar e round-trip #110 #111 #116)', () => {
       fireEvent.click(
         screen.getByRole('button', { name: /descartar/i, hidden: true }),
       );
+      expect(
+        await screen.findByText(/Você está prestes a descartar/),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Cancelar' }));
       expect(screen.getByDisplayValue('Nome alterado')).toBeInTheDocument();
-      confirmSpy.mockRestore();
+      await waitFor(() =>
+        expect(
+          screen.queryByText(/Você está prestes a descartar/),
+        ).not.toBeInTheDocument(),
+      );
+    },
+  );
+
+  it(
+    'remover preset pede confirmação no diálogo e só deleta ao confirmar',
+    { timeout: 20000 },
+    async () => {
+      const user = userEvent.setup();
+      const mockedGetMyPresets = vi.mocked(getMyPresets);
+      const mockedDeleteMyPreset = vi.mocked(deleteMyPreset);
+      mockedGetMyPresets.mockResolvedValue([
+        {
+          publicId: 'preset-1',
+          name: 'Meu bloco',
+          section: portfolio.sections[0],
+        },
+      ]);
+      mockedDeleteMyPreset.mockResolvedValue(undefined);
+      renderEditor();
+      await screen.findByText('Maria Silva');
+      await user.click(screen.getByRole('tab', { name: /biblioteca/i }));
+      await user.click(
+        await screen.findByRole(
+          'button',
+          { name: 'Remover preset Meu bloco' },
+          { timeout: 10000 },
+        ),
+      );
+
+      // Diálogo aberto, API ainda não chamada.
+      expect(
+        await screen.findByText(/Você está prestes a remover o preset/),
+      ).toBeInTheDocument();
+      expect(mockedDeleteMyPreset).not.toHaveBeenCalled();
+
+      // Cancelar não deleta e mantém o preset na biblioteca.
+      await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+      expect(mockedDeleteMyPreset).not.toHaveBeenCalled();
+      expect(
+        screen.getByRole('button', { name: 'Remover preset Meu bloco' }),
+      ).toBeInTheDocument();
+
+      // Confirmar deleta uma única vez e some com o preset.
+      await user.click(
+        screen.getByRole('button', { name: 'Remover preset Meu bloco' }),
+      );
+      await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+      await waitFor(() =>
+        expect(mockedDeleteMyPreset).toHaveBeenCalledTimes(1),
+      );
+      expect(mockedDeleteMyPreset).toHaveBeenCalledWith('preset-1');
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('button', { name: 'Remover preset Meu bloco' }),
+        ).not.toBeInTheDocument(),
+      );
     },
   );
 
