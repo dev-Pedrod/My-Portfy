@@ -1,4 +1,9 @@
-import { useEffect, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { FaPlus } from 'react-icons/fa';
 import { FiLayout, FiUsers } from 'react-icons/fi';
@@ -66,6 +71,19 @@ export const NavbarBottom = ({ onNewPost }: NavbarBottomProps) => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const hidden = useChromeHidden();
+  const bellItemRef = useRef<HTMLDivElement>(null);
+
+  // Tocar no rótulo ou no espaço do item Notificações equivale a
+  // tocar no sino: o clique é repassado ao botão, que é quem alterna
+  // o painel (#608). Clique direto no botão não é repassado de novo.
+  const forwardBellClick = (event: ReactMouseEvent) => {
+    const button = bellItemRef.current?.querySelector('button');
+    if (!button) return;
+    if (event.target instanceof Node && button.contains(event.target)) {
+      return;
+    }
+    button.click();
+  };
 
   // Reserva o respiro inferior do conteúdo enquanto a barra existe.
   useEffect(() => {
@@ -115,7 +133,11 @@ export const NavbarBottom = ({ onNewPost }: NavbarBottomProps) => {
             <FaPlus aria-hidden="true" />
           </Styled.CreateButton>
         </Styled.CreateSlot>
-        <Styled.BellItem>
+        <Styled.BellItem
+          ref={bellItemRef}
+          data-notification-item=""
+          onClick={forwardBellClick}
+        >
           <NotificationBell />
           <span>Avisos</span>
         </Styled.BellItem>

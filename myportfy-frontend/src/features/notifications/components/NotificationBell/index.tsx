@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '../../../../shared/api/query-keys';
@@ -6,6 +7,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FiBell } from 'react-icons/fi';
 
 import { useToast } from '../../../../shared/ui/toast';
+import { useMobileViewport } from '../../../../shared/ui/useMobileViewport';
+import { useNotificationSheet } from './useNotificationSheet';
 import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
@@ -54,6 +57,14 @@ export const NotificationBell = () => {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const bellRef = useRef<HTMLButtonElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const isMobile = useMobileViewport();
+  const { useSheet, tipLeft, resetSheet } = useNotificationSheet({
+    bellRef,
+    sheetRef,
+    open,
+    isMobile,
+  });
   const queryClient = useQueryClient();
   const { data: unread = 0 } = useUnreadCount();
   const list = useNotificationList(open);
@@ -73,19 +84,29 @@ export const NotificationBell = () => {
   // Fechar descarta as páginas carregadas: reabrir volta às 5 mais recentes.
   const close = useCallback(() => {
     setOpen(false);
+    resetSheet();
     queryClient.removeQueries({ queryKey: queryKeys.notifications });
-  }, [queryClient]);
+  }, [queryClient, resetSheet]);
 
   useEffect(() => {
     if (!open) return;
     const onMouseUp = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (wrapperRef.current?.contains(target)) return;
+      // Com o portal, o painel sai do wrapper: ele conta como dentro.
+      if (dropdownRef.current?.contains(target)) return;
+      if (sheetRef.current?.contains(target)) return;
+      // O item Notificações da barra inferior alterna pelo clique no
+      // sino: se o clique-fora fechasse aqui, o clique programático
+      // no sino reabriria o painel em seguida (#608).
       if (
-        event.target instanceof Node &&
-        wrapperRef.current &&
-        !wrapperRef.current.contains(event.target)
+        target instanceof Element &&
+        target.closest('[data-notification-item]')
       ) {
-        close();
+        return;
       }
+      close();
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -156,6 +177,89 @@ export const NotificationBell = () => {
     }
   };
 
+  const panelContent = (
+    <>
+      <Styled.Header>
+        <Styled.Title>Notificações</Styled.Title>
+        {unread > 0 && (
+          <Styled.Ghost type="button" onClick={() => void readAll()}>
+            Marcar todas como lidas
+          </Styled.Ghost>
+        )}
+      </Styled.Header>
+      {loading && <Styled.Message>Carregando...</Styled.Message>}
+      {!loading && !list.isError && items.length === 0 && (
+        <Styled.Message>Nenhuma notificação por aqui.</Styled.Message>
+      )}
+      {items.map((notification) => (
+        <Styled.Item
+          key={notification.publicId}
+          $read={notification.read}
+          onClick={() => void openNotification(notification)}
+        >
+          <ProfileLink
+            username={notification.actor?.username}
+            ariaLabel={
+              notification.actor
+                ? `Ver perfil de ${notification.actor.fullName}`
+                : undefined
+            }
+            onNavigate={close}
+          >
+            <img src={resolveAvatarUrl(notification.actor)} alt="" />
+          </ProfileLink>
+          <Styled.ItemText>
+            <ProfileLink
+              username={notification.actor?.username}
+              onNavigate={close}
+            >
+              {notification.actor?.fullName ?? 'Alguém'}
+            </ProfileLink>
+            <Styled.ItemAction
+              type="button"
+              onClick={() => void openNotification(notification)}
+            >
+              {notificationSuffix(notification)}
+              <small>{timeDifference(notification.createdAt)}</small>
+            </Styled.ItemAction>
+          </Styled.ItemText>
+        </Styled.Item>
+      ))}
+      {!loading && list.isError && items.length === 0 && (
+        <Styled.Message>
+          {getApiErrorMessage(
+            list.error,
+            'Não foi possível carregar as notificações.',
+          )}{' '}
+          <Styled.Ghost type="button" onClick={() => void list.refetch()}>
+            Tentar novamente
+          </Styled.Ghost>
+        </Styled.Message>
+      )}
+      {items.length > 0 && (
+        <div ref={sentinelRef} aria-live="polite">
+          {list.isFetchingNextPage && (
+            <Styled.Message>Carregando mais...</Styled.Message>
+          )}
+          {list.isFetchNextPageError && (
+            <Styled.Message>
+              Não foi possível carregar mais.{' '}
+              <Styled.Ghost
+                type="button"
+                onClick={() => void list.fetchNextPage()}
+              >
+                Tentar novamente
+              </Styled.Ghost>
+            </Styled.Message>
+          )}
+          {!list.hasNextPage && !list.isFetchingNextPage && (
+            <Styled.Message>Você viu todas as notificações.</Styled.Message>
+          )}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <Styled.Wrapper ref={wrapperRef}>
       <Styled.BellButton
@@ -173,92 +277,31 @@ export const NotificationBell = () => {
           <Styled.Badge>{unread > 99 ? '99+' : unread}</Styled.Badge>
         )}
       </Styled.BellButton>
-      {open && (
+      {open && !useSheet && (
         <Styled.Dropdown
           ref={dropdownRef}
           role="menu"
           aria-label="Notificações"
         >
-          <Styled.Header>
-            <Styled.Title>Notificações</Styled.Title>
-            {unread > 0 && (
-              <Styled.Ghost type="button" onClick={() => void readAll()}>
-                Marcar todas como lidas
-              </Styled.Ghost>
-            )}
-          </Styled.Header>
-          {loading && <Styled.Message>Carregando...</Styled.Message>}
-          {!loading && !list.isError && items.length === 0 && (
-            <Styled.Message>Nenhuma notificação por aqui.</Styled.Message>
-          )}
-          {items.map((notification) => (
-            <Styled.Item
-              key={notification.publicId}
-              $read={notification.read}
-              onClick={() => void openNotification(notification)}
-            >
-              <ProfileLink
-                username={notification.actor?.username}
-                ariaLabel={
-                  notification.actor
-                    ? `Ver perfil de ${notification.actor.fullName}`
-                    : undefined
-                }
-                onNavigate={close}
-              >
-                <img src={resolveAvatarUrl(notification.actor)} alt="" />
-              </ProfileLink>
-              <Styled.ItemText>
-                <ProfileLink
-                  username={notification.actor?.username}
-                  onNavigate={close}
-                >
-                  {notification.actor?.fullName ?? 'Alguém'}
-                </ProfileLink>
-                <Styled.ItemAction
-                  type="button"
-                  onClick={() => void openNotification(notification)}
-                >
-                  {notificationSuffix(notification)}
-                  <small>{timeDifference(notification.createdAt)}</small>
-                </Styled.ItemAction>
-              </Styled.ItemText>
-            </Styled.Item>
-          ))}
-          {!loading && list.isError && items.length === 0 && (
-            <Styled.Message>
-              {getApiErrorMessage(
-                list.error,
-                'Não foi possível carregar as notificações.',
-              )}{' '}
-              <Styled.Ghost type="button" onClick={() => void list.refetch()}>
-                Tentar novamente
-              </Styled.Ghost>
-            </Styled.Message>
-          )}
-          {items.length > 0 && (
-            <div ref={sentinelRef} aria-live="polite">
-              {list.isFetchingNextPage && (
-                <Styled.Message>Carregando mais...</Styled.Message>
-              )}
-              {list.isFetchNextPageError && (
-                <Styled.Message>
-                  Não foi possível carregar mais.{' '}
-                  <Styled.Ghost
-                    type="button"
-                    onClick={() => void list.fetchNextPage()}
-                  >
-                    Tentar novamente
-                  </Styled.Ghost>
-                </Styled.Message>
-              )}
-              {!list.hasNextPage && !list.isFetchingNextPage && (
-                <Styled.Message>Você viu todas as notificações.</Styled.Message>
-              )}
-            </div>
-          )}
+          {panelContent}
         </Styled.Dropdown>
       )}
+      {useSheet &&
+        createPortal(
+          <Styled.Sheet ref={sheetRef} role="menu" aria-label="Notificações">
+            <Styled.SheetScroll ref={dropdownRef}>
+              {panelContent}
+            </Styled.SheetScroll>
+            {tipLeft !== null && (
+              <Styled.Tip
+                data-tip
+                style={{ left: `${tipLeft}px` }}
+                aria-hidden="true"
+              />
+            )}
+          </Styled.Sheet>,
+          document.body,
+        )}
     </Styled.Wrapper>
   );
 };
