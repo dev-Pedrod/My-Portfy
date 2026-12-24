@@ -4,15 +4,20 @@
   resultado de busca de usuário leva ao perfil, não direto ao
   portfólio. O portfólio continua em `/:username`, acessível pelo
   botão "Ver portfólio" do perfil; links antigos intactos.
-- `GET /users/{username}/profile` (público): cabeçalho (foto, nome,
+- Leitura do perfil social exige login desde a #598 (401 ao
+  visitante); no front, `/u/:username` é rota privada desde a
+  #601. Regra da #599: rota nova nasce autenticada; pública só
+  com justificativa de auth/infra ou decisão de produto
+  explícita e registrada.
+- `GET /users/{username}/profile` (autenticado): cabeçalho (foto, nome,
   @username, headline do portfólio, contadores de
   seguidores/seguindo/posts, `followedByMe`/`mutedByMe`/`blockedByMe`
   só da direção de quem olha, `postsVisible`, `showInteractions`,
   `isMe`, `portfolioSlug`) + 5 posts recentes e `hasMorePosts`.
   Orçamento: 2 queries de projeção (cabeçalho + recentes).
-- `GET /users/{username}/posts` (público): lista completa keyset
+- `GET /users/{username}/posts` (autenticado): lista completa keyset
   `(created_at, id)`, 1 query, mesma projeção do feed.
-- `GET /users/{username}/activity` (público): interações keyset
+- `GET /users/{username}/activity` (autenticado): interações keyset
   `(created_at, id)`, 1 query. Tipos: `REACTION` (reagiu a post),
   `COMMENT` (comentou), `FOLLOW` (começou a seguir). Favorito,
   denúncia e bloqueio nunca aparecem.
