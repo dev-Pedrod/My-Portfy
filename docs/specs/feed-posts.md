@@ -197,6 +197,57 @@
 - Expurgo (retenção e exclusão de conta) coleta as URLs também de
   `post_image` e apaga as linhas da galeria do usuário; a checagem
   de referências da limpeza de imagens considera `post_image`.
+
+## Várias fotos no composer e carrossel na exibição (#560)
+
+- **Composer (criar e editar)**: o botão Foto e o tile "+" da faixa
+  aceitam vários arquivos de uma vez, até o **teto de 5** fotos (o
+  back impõe o mesmo); o que passa do teto nem entra na lista. GIF
+  vale em qualquer posição, com os limites dele (5MB e 1600px no
+  maior lado, validados no front e no back, sem reencodar).
+- A **prévia grande no topo é a da foto selecionada**, com o ajuste
+  por gestos dela (#522 passa a valer **por foto**): cada foto tem o
+  próprio foco/escala e trocar a foto de um slot (remover e anexar
+  outra) nasce com o ajuste padrão.
+- **Faixa de miniaturas** sob a prévia, com todas as fotos: a
+  primeira tem o selo **"Capa"**; o × remove a foto; o tile "+"
+  adiciona até o teto; clicar seleciona a foto da prévia; o contador
+  "N fotos" fica à direita. **Arrastar reordena de verdade**: a
+  miniatura segue o dedo/mouse elevada, as vizinhas abrem espaço ao
+  vivo e a ordem só confirma ao soltar; a seleção acompanha a foto
+  movida e o selo "Capa" vai para a nova primeira.
+- **Publicar (criação)**: as fotos sobem **em sequência, na ordem
+  da faixa** (`POST /posts/{postId}/images` um a um, com progresso
+  "Enviando foto N de M") — a ordem de chegada já é a ordem
+  escolhida, sem chamada de reordem. Falha de um arquivo não perde
+  os outros; ao fim, os ajustes fora do padrão sobem pelo `PATCH`
+  de cada imagem criada.
+- **Salvar (edição)**: a galeria sincroniza com a API da #559 na
+  ordem segura — primeiro as **remoções** (liberam o teto e o
+  conjunto exato da reordem), depois os **uploads** das fotos novas
+  em sequência, uma **reordem** (`PUT .../images/order`) com o
+  conjunto final só se a ordem mudou, e os **`PATCH` de recorte**
+  das fotos cujo ajuste mudou. Post antigo sem galeria carregada
+  segue o fluxo legado da #522.
+- O **X de fechar do composer** (criar e editar) segue o padrão do
+  X da visualização do post: só o ×, sem círculo, cinza com hover
+  navy. Os outros modais seguem com o X compartilhado.
+- **Exibição (feed e publicação aberta)**: post com mais de uma
+  foto mostra **uma por vez**, no mesmo tamanho da capa de hoje —
+  nada de grade. **Setinhas** nas laterais passam a foto ali mesmo,
+  sem abrir o post (voltar só aparece a partir da segunda foto;
+  avançar some na última). **Arrastar para o lado** também passa: a
+  foto acompanha o gesto com a vizinha aparecendo na borda,
+  soltando além do meio do caminho encaixa na seguinte/anterior e
+  nas pontas o arrasto tem resistência; arrastar **não** abre o
+  post — tocar sem arrastar abre, como hoje. **Selo discreto** no
+  canto com a posição e o total (ex.: 2/5). A publicação aberta usa
+  o mesmo formato, em tamanho maior (moldura de altura fixa).
+- Cada foto exibe o **recorte salvo dela**: no card, sempre pelo
+  enquadramento cover; no detalhe, foto com ajuste salvo aparece
+  enquadrada no recorte e foto sem ajuste aparece **inteira**
+  (`contain`), como a visualização de hoje. Post de **1 foto**:
+  exatamente como hoje, sem setas nem selo.
 - Ações da publicação (#546): não há botão de três pontinhos nem
   menu de opções, no feed nem na publicação aberta (o topo do
   detalhe fica só com o X de fechar). Na linha de ações, depois do
