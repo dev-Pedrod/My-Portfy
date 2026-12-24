@@ -15,6 +15,7 @@ import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { MentionTextarea } from '../../../../shared/mentions';
 import { LinkifiedText } from '../../../../shared/mentions/LinkifiedText';
 import { ReportDialog } from '../../../moderation';
+import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
 import * as Styled from './styles';
 import { AttachmentButton, AttachmentPreviewBlock } from './AttachmentControl';
 import { CommentItem } from './CommentItem';
@@ -49,6 +50,8 @@ export const PostComments = ({
     null,
   );
   const [reportCommentId, setReportCommentId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<PostComment | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
 
   const {
@@ -178,14 +181,32 @@ export const PostComments = ({
     }
   };
 
-  const remove = async (comment: PostComment) => {
-    if (busy) return;
+  // Apagar pede confirmação no diálogo do produto (#637), como na
+  // exclusão de publicação: o DELETE só sai depois do confirmar.
+  const requestRemove = (comment: PostComment) => {
+    setDeleteError(null);
+    setDeleteTarget(comment);
+  };
+
+  const confirmRemove = async () => {
+    if (!deleteTarget || busy) return;
     try {
-      await removeMutation.mutateAsync(comment.publicId);
+      await removeMutation.mutateAsync(deleteTarget.publicId);
+      setDeleteTarget(null);
       onCountChange?.(-1);
     } catch (actionError) {
-      fail(actionError, 'Não foi possível apagar o comentário.');
+      setDeleteError(
+        getApiErrorMessage(
+          actionError,
+          'Não foi possível apagar o comentário.',
+        ),
+      );
     }
+  };
+
+  const cancelRemove = () => {
+    setDeleteTarget(null);
+    setDeleteError(null);
   };
 
   const loadMoreReplies = async (comment: PostComment) => {
@@ -269,6 +290,15 @@ export const PostComments = ({
           onClose={() => setReportCommentId(null)}
         />
       )}
+      {deleteTarget !== null && (
+        <ConfirmAction
+          isOpen={deleteTarget !== null}
+          toggle={cancelRemove}
+          actionTitle="Você está prestes a deletar esse comentário"
+          confirmAction={confirmRemove}
+          errors={deleteError}
+        />
+      )}
       <Styled.Actions role="group" aria-label="Ordenar comentários">
         <Styled.Ghost
           type="button"
@@ -326,7 +356,7 @@ export const PostComments = ({
             setEditing(target.publicId);
             setEditDraft(target.content ?? '');
           }}
-          onRemove={(target) => void remove(target)}
+          onRemove={requestRemove}
           onSaveEdit={(target) => void saveEdit(target)}
           onEditDraftChange={setEditDraft}
           onReplyDraftChange={setReplyDraft}
