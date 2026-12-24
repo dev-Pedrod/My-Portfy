@@ -19,11 +19,19 @@ public class ContentRetention {
     }
 
     public List<String> postImageUrls(Long userId) {
+        // Capa denormalizada e galeria (#559): as URLs do expurgo são
+        // as duas superfícies — a galeria pode ter fotos além da capa.
         return jdbc.queryForList(
-                "select imageurl from _post where user_id = ? and imageurl is not null", String.class, userId);
+                "select imageurl from _post where user_id = ? and imageurl is not null"
+                        + " union select pi.image_url from post_image pi"
+                        + " join _post p on p.id = pi.post_id where p.user_id = ?",
+                String.class,
+                userId,
+                userId);
     }
 
     public void clearPostImagesForUser(Long userId) {
+        jdbc.update("delete from post_image where post_id in (select id from _post where user_id = ?)", userId);
         jdbc.update("update _post set imageurl = null where user_id = ?", userId);
     }
 
