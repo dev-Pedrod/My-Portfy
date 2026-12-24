@@ -14,14 +14,18 @@ import java.util.regex.Pattern;
 public class PasswordValidator implements ConstraintValidator<Password, PasswordRequest> {
 
     public static Boolean validatePassword(String password) {
-        Pattern pattern = Pattern.compile("^(?=.*\\d)(?=.*[a-z])(?=.*[A-Z])(?=\\S+$).{8,32}$");
+        // Maiúscula, minúscula, número e caractere especial (qualquer
+        // caractere que não seja letra, número ou espaço); espaços
+        // proibidos e tamanho de 8 a 32 (#587).
+        Pattern pattern = Pattern.compile("^(?=.*\\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[^\\p{L}\\p{N}\\s])(?=\\S+$).{8,32}$");
         Matcher matcher = pattern.matcher(password);
         return matcher.find();
     }
 
     public static void validatePasswordUpdate(PasswordRequest passwordUpdate) {
         if (!validatePassword(passwordUpdate.getPassword())) {
-            throw new InvalidPasswordException("A senha deve conter letras maiúsculas, minúsculas e números.");
+            throw new InvalidPasswordException(
+                    "A senha deve conter letras maiúsculas, minúsculas, números e caracteres especiais.");
         } else if (!passwordUpdate.getConfirmPassword().equals(passwordUpdate.getPassword())) {
             throw new InvalidPasswordException("As senhas devem ser iguais.");
         }

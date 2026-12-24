@@ -217,7 +217,7 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
                         put("/users/me/password")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
-                                        "{\"currentPassword\": \"Senha123\", \"newPassword\": \"NovaSenha1\", \"confirmPassword\": \"NovaSenha1\"}"))
+                                        "{\"currentPassword\": \"Senha@123\", \"newPassword\": \"NovaSenha@1\", \"confirmPassword\": \"NovaSenha@1\"}"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -278,7 +278,7 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
                                 .cookie(login.cookie())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
-                                        "{\"currentPassword\": \"Errada123\", \"newPassword\": \"NovaSenha1\", \"confirmPassword\": \"NovaSenha1\"}"))
+                                        "{\"currentPassword\": \"Errada123\", \"newPassword\": \"NovaSenha@1\", \"confirmPassword\": \"NovaSenha@1\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("INVALID_CURRENT_PASSWORD"))
                 .andExpect(jsonPath("$.message").value("A senha atual está incorreta."));
@@ -289,14 +289,14 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
                                 .cookie(login.cookie())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
-                                        "{\"currentPassword\": \"Senha123\", \"newPassword\": \"senhafraca\", \"confirmPassword\": \"senhafraca\"}"))
+                                        "{\"currentPassword\": \"Senha@123\", \"newPassword\": \"senhafraca\", \"confirmPassword\": \"senhafraca\"}"))
                 .andExpect(status().isUnprocessableEntity());
         mockMvc.perform(
                         put("/users/me/password")
                                 .cookie(login.cookie())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
-                                        "{\"currentPassword\": \"Senha123\", \"newPassword\": \"NovaSenha1\", \"confirmPassword\": \"NovaSenha2\"}"))
+                                        "{\"currentPassword\": \"Senha@123\", \"newPassword\": \"NovaSenha@1\", \"confirmPassword\": \"NovaSenha@2\"}"))
                 .andExpect(status().isUnprocessableEntity());
 
         // Sucesso: 204, senha antiga para de funcionar e a nova loga.
@@ -305,15 +305,15 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
                                 .cookie(login.cookie())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
-                                        "{\"currentPassword\": \"Senha123\", \"newPassword\": \"NovaSenha1\", \"confirmPassword\": \"NovaSenha1\"}"))
+                                        "{\"currentPassword\": \"Senha@123\", \"newPassword\": \"NovaSenha@1\", \"confirmPassword\": \"NovaSenha@1\"}"))
                 .andExpect(status().isNoContent());
         mockMvc.perform(post("/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\": \"maria\", \"password\": \"Senha123\"}"))
+                        .content("{\"username\": \"maria\", \"password\": \"Senha@123\"}"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(post("/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\": \"maria\", \"password\": \"NovaSenha1\"}"))
+                        .content("{\"username\": \"maria\", \"password\": \"NovaSenha@1\"}"))
                 .andExpect(status().isOk());
     }
 

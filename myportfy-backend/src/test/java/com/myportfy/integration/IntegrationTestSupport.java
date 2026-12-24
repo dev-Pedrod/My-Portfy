@@ -39,7 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public abstract class IntegrationTestSupport {
 
-    protected static final String PASSWORD = "Senha123";
+    protected static final String PASSWORD = "Senha@123";
 
     @Autowired
     protected MockMvc mockMvc;

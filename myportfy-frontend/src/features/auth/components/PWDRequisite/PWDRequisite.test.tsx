@@ -5,12 +5,13 @@ import { renderWithProviders } from '../../../../test/render';
 import { PWDRequisite } from '.';
 
 describe('PWDRequisite', () => {
-  it('lista os três requisitos da senha', () => {
+  it('lista os quatro requisitos da senha', () => {
     renderWithProviders(
       <PWDRequisite
         capsLetterFlag={false}
         numberFlag={false}
         lengthFlag={false}
+        specialCharFlag={false}
       />,
     );
 
@@ -19,11 +20,19 @@ describe('PWDRequisite', () => {
     expect(
       screen.getByText(/pelo menos uma letra maiúscula/i),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(/pelo menos um caractere especial/i),
+    ).toBeInTheDocument();
   });
 
   it('marca requisito atendido com a cor de sucesso do tema', () => {
     renderWithProviders(
-      <PWDRequisite capsLetterFlag numberFlag={false} lengthFlag />,
+      <PWDRequisite
+        capsLetterFlag
+        numberFlag={false}
+        lengthFlag
+        specialCharFlag={false}
+      />,
     );
 
     // mintDark (#0E7A4F): contraste AA sobre fundo claro

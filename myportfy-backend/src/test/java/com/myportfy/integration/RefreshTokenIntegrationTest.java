@@ -115,8 +115,8 @@ class RefreshTokenIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(
                                 """
-                                {"currentPassword": "%s", "newPassword": "NovaSenha123",
-                                 "confirmPassword": "NovaSenha123"}
+                                {"currentPassword": "%s", "newPassword": "NovaSenha@123",
+                                 "confirmPassword": "NovaSenha@123"}
                                 """
                                         .formatted(PASSWORD)))
                 .andExpect(status().isNoContent());

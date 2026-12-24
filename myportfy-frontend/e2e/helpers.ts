@@ -12,7 +12,7 @@ import { PNG } from 'pngjs';
 export const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8080';
 export const MAILPIT_URL =
   process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025';
-export const PASSWORD = 'E2ePass123';
+export const PASSWORD = 'E2ePass@123';
 export const SEED_POST_TITLE = 'Publicação semente E2E';
 
 export type E2eUser = {

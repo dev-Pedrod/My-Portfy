@@ -11,9 +11,13 @@ export const FULL_NAME_PATTERN = /^[a-zA-ZÀ-ú]+(?:[ '][a-zA-ZÀ-ú]+)*$/;
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** 8 a 32 caracteres, maiúscula, minúscula, número e sem espaços. */
+/**
+ * 8 a 32 caracteres, maiúscula, minúscula, número e caractere especial
+ * (qualquer caractere que não seja letra, número ou espaço), sem
+ * espaços (#587).
+ */
 export const PASSWORD_PATTERN =
-  /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=\S+$).{8,32}$/;
+  /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[^\p{L}\p{N}\s])(?=\S+$).{8,32}$/u;
 
 export function validateUsername(username: string): string | null {
   const value = username.trim();
@@ -62,7 +66,7 @@ export function validatePassword(password: string): string | null {
     return 'A senha deve ter entre 8 e 32 caracteres.';
   }
   if (!PASSWORD_PATTERN.test(password)) {
-    return 'A senha deve conter letras maiúsculas, minúsculas e números, sem espaços.';
+    return 'A senha deve conter letras maiúsculas, minúsculas, números e caracteres especiais, sem espaços.';
   }
   return null;
 }

@@ -8,7 +8,8 @@ import org.hibernate.validator.constraints.Length;
 
 /**
  * Troca de senha do usuário logado (PUT /users/me/password). As regras
- * de complexidade da nova senha (maiúsculas, minúsculas e números) e a
+ * de complexidade da nova senha (maiúsculas, minúsculas, números e
+ * caracteres especiais) e a
  * igualdade com a confirmação são validadas no serviço, reusando as
  * mesmas regras do cadastro.
  */

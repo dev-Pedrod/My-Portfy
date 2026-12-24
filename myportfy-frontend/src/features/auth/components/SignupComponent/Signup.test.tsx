@@ -52,8 +52,8 @@ async function fillValidForm() {
   await userEvent.type(screen.getByLabelText(/^e-mail/i), 'joao@example.com');
   await userEvent.type(screen.getByLabelText(/^nome\*/i), 'João Pedro');
   await userEvent.type(screen.getByLabelText(/nome de usuário/i), 'joao.pedro');
-  await userEvent.type(screen.getByLabelText(/^senha/i), 'Senha123');
-  await userEvent.type(screen.getByLabelText(/confirme a senha/i), 'Senha123');
+  await userEvent.type(screen.getByLabelText(/^senha/i), 'Senha@123');
+  await userEvent.type(screen.getByLabelText(/confirme a senha/i), 'Senha@123');
 }
 
 describe('Signup', () => {
@@ -66,7 +66,7 @@ describe('Signup', () => {
     await userEvent.type(screen.getByLabelText(/^e-mail/i), 'joao@example.com');
     await userEvent.type(screen.getByLabelText(/^nome\*/i), 'João Pedro');
     await userEvent.type(screen.getByLabelText(/nome de usuário/i), 'qa test!');
-    await userEvent.type(screen.getByLabelText(/^senha/i), 'Senha123');
+    await userEvent.type(screen.getByLabelText(/^senha/i), 'Senha@123');
     await userEvent.type(
       screen.getByLabelText(/confirme a senha/i),
       'Senha456',
@@ -174,7 +174,7 @@ describe('Signup', () => {
     expect(
       await screen.findByText(/enviamos um e-mail de confirmação para você/i),
     ).toBeInTheDocument();
-    expect(login).toHaveBeenCalledWith('joao.pedro', 'Senha123', '/feed');
+    expect(login).toHaveBeenCalledWith('joao.pedro', 'Senha@123', '/feed');
   });
 
   it('sem e-mail enviado (false), avisa sem prometer e leva ao perfil', async () => {
@@ -197,7 +197,7 @@ describe('Signup', () => {
     expect(
       screen.queryByText(/enviamos um e-mail de confirmação para você/i),
     ).not.toBeInTheDocument();
-    expect(login).toHaveBeenCalledWith('joao.pedro', 'Senha123', '/profile');
+    expect(login).toHaveBeenCalledWith('joao.pedro', 'Senha@123', '/profile');
   });
 
   it('sem o campo na resposta, também não promete o e-mail', async () => {
@@ -211,7 +211,7 @@ describe('Signup', () => {
         /não foi possível enviar o e-mail de confirmação agora/i,
       ),
     ).toBeInTheDocument();
-    expect(login).toHaveBeenCalledWith('joao.pedro', 'Senha123', '/profile');
+    expect(login).toHaveBeenCalledWith('joao.pedro', 'Senha@123', '/profile');
   });
 
   it('mostra os botões sociais também no cadastro (#580)', async () => {

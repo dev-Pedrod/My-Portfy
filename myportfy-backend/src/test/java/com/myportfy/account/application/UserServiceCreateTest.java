@@ -56,7 +56,7 @@ class UserServiceCreateTest {
         user.setUsername("maria");
         user.setFullName("Maria Silva");
         user.setEmail("maria@example.com");
-        user.setPassword("Senha123");
+        user.setPassword("Senha@123");
         user.setGender(Gender.FEMALE);
         return user;
     }

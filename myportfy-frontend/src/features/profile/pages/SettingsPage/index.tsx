@@ -281,8 +281,8 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
       <Styled.Card>
         <Styled.CardTitle>Trocar senha</Styled.CardTitle>
         <Styled.CardText>
-          Use de 8 a 32 caracteres, com letras maiúsculas, minúsculas e números,
-          sem espaços.
+          Use de 8 a 32 caracteres, com letras maiúsculas, minúsculas, números e
+          caracteres especiais, sem espaços.
         </Styled.CardText>
         <Styled.Form onSubmit={handleSubmit} noValidate>
           {formError && (

@@ -73,7 +73,7 @@ describe('SettingsPage', () => {
 
   it('valida confirmação diferente sem chamar a API', async () => {
     renderSettings();
-    await fillPasswords('Senha123', 'NovaSenha456', 'Outra456');
+    await fillPasswords('Senha123', 'NovaSenha@456', 'Outra456');
     await userEvent.click(
       screen.getByRole('button', { name: /alterar senha/i }),
     );
@@ -87,15 +87,15 @@ describe('SettingsPage', () => {
   it('troca a senha, limpa os campos e confirma com toast', async () => {
     changePasswordMock.mockResolvedValue({ status: 200 } as never);
     renderSettings();
-    await fillPasswords('Senha123', 'NovaSenha456', 'NovaSenha456');
+    await fillPasswords('Senha123', 'NovaSenha@456', 'NovaSenha@456');
     await userEvent.click(
       screen.getByRole('button', { name: /alterar senha/i }),
     );
 
     expect(changePasswordMock).toHaveBeenCalledWith({
       currentPassword: 'Senha123',
-      newPassword: 'NovaSenha456',
-      confirmPassword: 'NovaSenha456',
+      newPassword: 'NovaSenha@456',
+      confirmPassword: 'NovaSenha@456',
     });
     expect(
       await screen.findByText(/senha alterada com sucesso/i),
@@ -114,7 +114,7 @@ describe('SettingsPage', () => {
       }),
     );
     renderSettings();
-    await fillPasswords('Errada123', 'NovaSenha456', 'NovaSenha456');
+    await fillPasswords('Errada123', 'NovaSenha@456', 'NovaSenha@456');
     await userEvent.click(
       screen.getByRole('button', { name: /alterar senha/i }),
     );
