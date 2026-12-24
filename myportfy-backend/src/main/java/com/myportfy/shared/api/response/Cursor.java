@@ -7,17 +7,25 @@ import java.util.Base64;
 
 /** Cursor opaco (createdAt,id) para paginação sem offset. */
 public record Cursor(Instant createdAt, long id) {
+    /**
+     * O instante vai com precisão total (segundo + nanos): truncar
+     * para milissegundos repetia o último item da página na seguinte
+     * quando duas linhas caíam no mesmo milissegundo (o banco guarda
+     * microssegundos). O decode aceita o formato legado de 2 partes
+     * para cursores emitidos antes desta correção.
+     */
     public static String encode(Instant t, long id) {
         return Base64.getUrlEncoder()
                 .withoutPadding()
-                .encodeToString((t.toEpochMilli() + ":" + id).getBytes(StandardCharsets.UTF_8));
+                .encodeToString((t.getEpochSecond() + ":" + t.getNano() + ":" + id).getBytes(StandardCharsets.UTF_8));
     }
 
     public static Cursor decode(String raw) {
         if (raw == null || raw.isBlank()) return null;
         try {
             String[] p = new String(Base64.getUrlDecoder().decode(raw), StandardCharsets.UTF_8).split(":");
-            return new Cursor(Instant.ofEpochMilli(Long.parseLong(p[0])), Long.parseLong(p[1]));
+            if (p.length == 2) return new Cursor(Instant.ofEpochMilli(Long.parseLong(p[0])), Long.parseLong(p[1]));
+            return new Cursor(Instant.ofEpochSecond(Long.parseLong(p[0]), Long.parseLong(p[1])), Long.parseLong(p[2]));
         } catch (Exception e) {
             throw InteractionException.unprocessable("INVALID_CURSOR", "Cursor de paginação inválido.");
         }
