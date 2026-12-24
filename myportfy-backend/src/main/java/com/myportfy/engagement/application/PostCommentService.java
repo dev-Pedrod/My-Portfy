@@ -205,8 +205,9 @@ public class PostCommentService {
                 postId, comment.getId(), author.getId(), post.getAuthor().getId(), parentAuthorId));
         List<Long> mentioned = mentions.mentionedIds(content, author.getId());
         if (!mentioned.isEmpty())
-            events.publishEvent(new UserMentionedEvent(postId, comment.getId(), author.getId(), mentioned, parentAuthorId));
-        return CommentResponseMapper.toResponse(comment, 0, null, List.of(), List.of());
+            events.publishEvent(
+                    new UserMentionedEvent(postId, comment.getId(), author.getId(), mentioned, parentAuthorId));
+        return CommentResponseMapper.toResponse(comment, 0, null, List.of());
     }
 
     /**
@@ -259,16 +260,16 @@ public class PostCommentService {
         if (!mentioned.isEmpty()) {
             // Editar não muda a relação de resposta: quem manda na
             // supressão da MENTION é o parent_id salvo, não o texto.
-            Long parentAuthorId =
-                    comment.getParent() == null ? null : comment.getParent().getAuthor().getId();
+            Long parentAuthorId = comment.getParent() == null
+                    ? null
+                    : comment.getParent().getAuthor().getId();
             events.publishEvent(new UserMentionedEvent(postId, commentId, author.getId(), mentioned, parentAuthorId));
         }
         return CommentResponseMapper.toResponse(
                 comment,
                 readSupport.replyCounts(List.of(commentId)).getOrDefault(commentId, 0L),
                 readSupport.myReactions(List.of(commentId)).get(commentId),
-                readSupport.reactionTypes(commentId),
-                List.of());
+                readSupport.reactionTypes(commentId));
     }
 
     @Transactional

@@ -28,7 +28,10 @@ public interface PostCommentRepository extends JpaRepository<PostComment, Long> 
             @Param("cursorId") Long cursorId,
             Pageable pageable);
 
-    @Query("select c.parent.id,count(c) from PostComment c where c.parent.id in :ids group by c.parent.id")
+    // Tamanho do fio (#606): respostas são irmãs na raiz, então o
+    // replyCount de qualquer comentário é o nº de respostas do fio
+    // dele (raiz conta o fio inteiro; resposta, zero).
+    @Query("select c.rootId,count(c) from PostComment c where c.rootId in :ids and c.id <> c.rootId group by c.rootId")
     List<Object[]> countReplies(@Param("ids") Collection<Long> ids);
 
     Optional<PostComment> findByIdAndPostId(Long id, Long postId);
