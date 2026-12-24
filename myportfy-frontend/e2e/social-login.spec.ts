@@ -14,6 +14,12 @@ import {
  * produção. Cada cenário usa e-mail/identificador únicos.
  */
 
+// Jornadas de login social partem deslogadas, sem o estado salvo:
+// com a sessão semente ativa, o /signin redireciona ao feed (#641)
+// e o link do provedor nunca aparece. A jornada de vínculo em
+// Configurações aplica a própria sessão via applySession.
+test.use({ storageState: { cookies: [], origins: [] } });
+
 function fakeIdentity(label: string) {
   const user = newUser(label);
   return { email: user.email, sub: `fake-${user.username}` };
