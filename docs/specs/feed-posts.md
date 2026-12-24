@@ -161,6 +161,17 @@
   Responder registra a **menção real automática** ao autor
   respondido (`@username` prefixado ao conteúdo, pelo mesmo caminho
   das menções digitadas, sem duplicar se o texto já o menciona).
+  **Removido não expõe o autor (#634):** comentário com
+  `deleted: true` sai só com o necessário ao placeholder e ao fio
+  (`publicId`, `postPublicId`, `parentPublicId`, `depth`,
+  `createdAt`, `deleted`, `replyCount`) — `author`, `content`,
+  `imageUrl` e `editedAt` nulos e reações zeradas, na leitura
+  (raízes, fio e prévia) e nas respostas de escrita. Resposta a
+  comentário removido sai sem `replyTo` e sem o prefixo de menção
+  automática no conteúdo exibido (o conteúdo gravado não muda):
+  nada no payload identifica quem escreveu o comentário removido.
+  No front, o placeholder "Comentário removido" é neutro — sem a
+  foto de quem escreveu.
   Comentários também têm reações (mesmos tipos; tabela
   `comment_reactions` espelhando `post_reactions`, um tipo por usuário).
   Ordenação `sort=recent|relevant`; relevância = reações decaindo com a
