@@ -4,19 +4,13 @@ import java.util.List;
 
 /**
  * Página do feed por cursor (keyset), sem COUNT: {@code nextCursor}
- * null = acabou. {@code content} mantém o nome do contrato anterior
- * (Page do Spring) para o front só trocar o tipo, não o consumo.
+ * null = acabou. Só o que o front consome: {@code content} +
+ * {@code nextCursor} (os campos de compatibilidade com o Page do
+ * Spring — size/numberOfElements/first/last/empty — saíram na #613).
  */
-public record FeedPage(
-        List<PostResponse> content,
-        String nextCursor,
-        int size,
-        int numberOfElements,
-        boolean first,
-        boolean last,
-        boolean empty) {
+public record FeedPage(List<PostResponse> content, String nextCursor) {
 
-    public static FeedPage of(List<PostResponse> content, String nextCursor, int size, boolean first) {
-        return new FeedPage(content, nextCursor, size, content.size(), first, nextCursor == null, content.isEmpty());
+    public static FeedPage of(List<PostResponse> content, String nextCursor) {
+        return new FeedPage(content, nextCursor);
     }
 }

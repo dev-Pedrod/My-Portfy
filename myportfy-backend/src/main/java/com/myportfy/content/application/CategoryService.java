@@ -2,7 +2,7 @@ package com.myportfy.content.application;
 
 import static java.time.LocalDateTime.now;
 
-import com.myportfy.content.api.response.CachedCategoryPage;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.myportfy.content.api.response.CategoryMapper;
 import com.myportfy.content.api.response.CategoryResponse;
 import com.myportfy.content.domain.Category;
@@ -12,9 +12,7 @@ import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import java.time.Duration;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,16 +28,21 @@ public class CategoryService {
         this.cache = cache;
     }
 
+    /**
+     * Catálogo inteiro, ordenado por nome: lista simples, sem Page —
+     * o front só lê o conteúdo e o Page custava um COUNT por chamada
+     * (#613). Cache de 1h como antes, agora sobre a lista.
+     */
     @Transactional(readOnly = true)
-    public Page<CategoryResponse> findAll(Pageable pageable) {
+    public List<CategoryResponse> findAll() {
         log.info("Returning all categories");
-        String key = "content:categories:" + pageable.getPageNumber() + ":" + pageable.getPageSize() + ":"
-                + pageable.getSort();
-        CachedCategoryPage cached = cache.getOrLoad(key, Duration.ofHours(1), CachedCategoryPage.class, () -> {
-            Page<CategoryResponse> page = categoryRepository.findAll(pageable).map(CategoryMapper::toResponse);
-            return new CachedCategoryPage(page.getContent(), page.getTotalElements());
-        });
-        return new PageImpl<>(cached.content(), pageable, cached.totalElements());
+        return cache.getOrLoad(
+                "content:categories",
+                Duration.ofHours(1),
+                new TypeReference<List<CategoryResponse>>() {},
+                () -> categoryRepository.findAll(Sort.by("name")).stream()
+                        .map(CategoryMapper::toResponse)
+                        .toList());
     }
 
     @Transactional(readOnly = true)

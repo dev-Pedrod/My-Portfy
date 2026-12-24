@@ -66,7 +66,6 @@ public class LoadFeed {
         int size = sizeRaw == null ? 20 : Math.max(1, Math.min(sizeRaw, 50));
         String term = FeedSearchTerms.normalizeSearch(search);
         String category = FeedSearchTerms.normalizeCategoryName(categoryName);
-        boolean hasCursor = cursorRaw != null && !cursorRaw.isBlank();
         if (following && currentUser.id() == null) {
             throw new InteractionException(
                     org.springframework.http.HttpStatus.UNAUTHORIZED,
@@ -75,14 +74,7 @@ public class LoadFeed {
         }
         return relevant
                 ? loadRelevantFeed(cursorRaw, size, term, categoryId, category, following)
-                : loadFeed(
-                        FeedCursors.FeedCursor.decode(cursorRaw),
-                        size,
-                        term,
-                        categoryId,
-                        category,
-                        !hasCursor,
-                        following);
+                : loadFeed(FeedCursors.FeedCursor.decode(cursorRaw), size, term, categoryId, category, following);
     }
 
     private static boolean parseSort(String sort) {
@@ -124,7 +116,7 @@ public class LoadFeed {
                 page.stream().map(FeedQueryRepository.ScoredPost::post).toList();
         String nextCursor =
                 hasNext && !page.isEmpty() ? FeedCursors.RelevantCursor.encode(asOf, page.get(page.size() - 1)) : null;
-        return FeedPage.of(content, nextCursor, size, cursor == null);
+        return FeedPage.of(content, nextCursor);
     }
 
     private static boolean parseScope(String scope) {
@@ -143,7 +135,6 @@ public class LoadFeed {
             String term,
             Long categoryId,
             String category,
-            boolean first,
             boolean followingOnly) {
         log.info("Fetching posts (search={}, categoryId={}, category={})", term, categoryId, category);
         Long me = currentUser.id();
@@ -160,7 +151,7 @@ public class LoadFeed {
         List<PostResponse> content = hasNext ? new ArrayList<>(rows.subList(0, size)) : rows;
         String nextCursor =
                 hasNext && !content.isEmpty() ? FeedCursors.FeedCursor.encode(content.get(content.size() - 1)) : null;
-        return FeedPage.of(content, nextCursor, size, first);
+        return FeedPage.of(content, nextCursor);
     }
 
     /**

@@ -6,7 +6,6 @@ export type Post = {
   /** Identificador público opaco (#474/#569): único identificador do post no front. */
   publicId?: string;
   createdAt?: string;
-  disabledAt?: string;
   updatedAt?: string;
   title: string;
   content: string;

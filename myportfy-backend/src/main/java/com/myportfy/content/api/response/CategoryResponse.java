@@ -20,8 +20,5 @@ public class CategoryResponse extends ResponseBase {
     public CategoryResponse(Category object) {
         this.name = object.getName();
         this.setId(object.getId());
-        this.setCreatedAt(object.getCreatedAt());
-        this.setDisabledAt(object.getDisabledAt());
-        this.setUpdatedAt(object.getUpdatedAt());
     }
 }
