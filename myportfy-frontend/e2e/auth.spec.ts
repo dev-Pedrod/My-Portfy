@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { PNG } from 'pngjs';
 import {
   confirmationLinkFromMailpit,
   createConfirmedUser,
@@ -54,6 +55,34 @@ test.describe('autenticação', () => {
       .fill('Primeira publicação após confirmar o e-mail.');
     await dialog.getByRole('button', { name: /^publicar$/i }).click();
     await expect(page.getByText(`Post de ${user.username}`)).toBeVisible();
+  });
+
+  test('manchas do cadastro ficam atrás do cartão no celular (#681)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/signup');
+    const card = page.locator('section', {
+      has: page.getByRole('navigation', { name: /entrar ou cadastrar/i }),
+    });
+    await expect(card).toBeVisible();
+    const box = await card.boundingBox();
+    if (!box) throw new Error('cartão do cadastro sem caixa');
+
+    // Um ponto do respiro interno do cartão (longe de texto e campos)
+    // tem que pintar na cor sólida do cartão: se a mancha passar por
+    // cima, o pixel sai lavado de menta.
+    const shot = PNG.sync.read(await page.screenshot());
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error('viewport ausente');
+    const scale = shot.width / viewport.width;
+    const x = Math.round((box.x + 10) * scale);
+    const y = Math.round((box.y + 10) * scale);
+    const idx = (y * shot.width + x) * 4;
+    const [r, g, b] = [shot.data[idx], shot.data[idx + 1], shot.data[idx + 2]];
+    expect(r).toBeGreaterThan(245);
+    expect(g).toBeGreaterThan(245);
+    expect(b).toBeGreaterThan(245);
   });
 
   test('login, logout e volta para a tela de entrada', async ({ page }) => {
