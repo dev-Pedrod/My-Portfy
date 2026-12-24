@@ -9,7 +9,11 @@ import * as Styled from './styles';
  * credencial configurada não aparece em nenhuma. O fluxo do back
  * é único (cadastro e login no mesmo callback).
  */
-export const SocialLoginButtons = () => {
+export const SocialLoginButtons = ({
+  dividerText = 'ou continue com',
+}: {
+  dividerText?: string;
+}) => {
   const providersQuery = useExternalProviders();
   const providers = providersQuery.data ?? [];
 
@@ -19,7 +23,7 @@ export const SocialLoginButtons = () => {
 
   return (
     <>
-      <Styled.Divider>ou continue com</Styled.Divider>
+      <Styled.Divider>{dividerText}</Styled.Divider>
       <Styled.ProviderList>
         {providers.map(({ provider }) => (
           <Styled.ProviderButton

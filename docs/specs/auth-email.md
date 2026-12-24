@@ -102,6 +102,18 @@
   viraria descoberta de contas. No front, a consulta é com debounce
   e a falha de rede não trava o cadastro — a conferência que vale
   é a do envio.
+- Cadastro em etapas no front (#586): 3 etapas nomeadas (Sobre
+  você / Sua conta / Sua senha) com cartão de perfil ao vivo,
+  validação por etapa reaproveitando `shared/lib/validation` e o
+  mesmo `POST /users` de sempre no fim — o back não muda. Etapa 1
+  traz os sociais no topo (atalho opcional), chips de gênero com o
+  texto livre da #589 e nascimento segmentado DD/MM/AAAA opcional;
+  etapa 2 usa a disponibilidade da #588 e mostra a prévia do
+  endereço do portfólio; etapa 3 resume os dados e traz a senha
+  animada (barra de 4 segmentos por requisito da #587). Sucesso
+  mostra a tela de confetes nas cores da casa e segue o fluxo de
+  login de sempre. No celular a coluna de boas-vindas some e as
+  abas Entrar/Cadastrar ficam sempre visíveis.
 - E-mail sai pelo provedor plug-and-play (ver providers.md);
   remetente de teste (onboarding@resend.dev) só entrega ao dono da
   conta — produção usa Brevo com sender verificado.

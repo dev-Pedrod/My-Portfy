@@ -4,6 +4,7 @@ import { Link as LinkR } from 'react-router-dom';
 import { IoPersonCircle, IoMailOutline } from 'react-icons/io5';
 import { IoMdKey, IoMdPerson, IoMdCalendar } from 'react-icons/io';
 import { GiPerson } from 'react-icons/gi';
+import { FaLock, FaLockOpen } from 'react-icons/fa';
 
 import {
   divInputStyles,
@@ -101,6 +102,17 @@ export const UsernameIcon = styled(IoPersonCircle)`
 
 export const PasswordIcon = styled(IoMdKey)`
   ${formIconStyles}
+`;
+
+/** Cadeado da senha animada (#586): aberto enquanto incompleta. */
+export const LockOpenIcon = styled(FaLockOpen)`
+  ${formIconStyles}
+`;
+
+/** Cadeado fechado e verde quando a senha fica forte (#586). */
+export const LockClosedIcon = styled(FaLock)`
+  ${formIconStyles}
+  color: ${({ theme }) => theme.colors.mintDark};
 `;
 
 export const EmailIcon = styled(IoMailOutline)`
