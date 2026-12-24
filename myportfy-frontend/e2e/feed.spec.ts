@@ -484,3 +484,97 @@ test.describe('resumo de reações ao remover (#429)', () => {
     await expect(summary).toHaveCount(0);
   });
 });
+
+test.describe('linha de ações do comentário no celular (#643)', () => {
+  test('resposta própria reagida mantém reação, Responder, Editar e Apagar numa linha só', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'a quebra da linha de ações é do layout de celular',
+    );
+    const author = await createConfirmedUser('autor643');
+    const visitor = await createConfirmedUser('visita643');
+    const id = await createPostViaApi(author, {
+      title: `Ações no celular ${author.username}`,
+      content: 'Publicação para a linha de ações dos comentários.',
+    });
+
+    // O visitante comenta e responde ao próprio comentário: a
+    // resposta é dele, então a linha dela é a mais cheia (Editar e
+    // Apagar presentes).
+    await applySession(page, visitor);
+    const dialog = await openPost(page, id);
+    await dialog.getByLabel(/novo comentário/i).fill('Comentário raiz 643');
+    await dialog.getByRole('button', { name: /^comentar$/i }).click();
+    await expect(dialog.getByText('Comentário raiz 643')).toBeVisible({
+      timeout: 20_000,
+    });
+    await dialog
+      .getByRole('button', { name: /^responder$/i })
+      .first()
+      .click();
+    await dialog
+      .getByLabel(/responder comentário/i)
+      .fill('Resposta própria 643');
+    const replyPosted = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.endsWith(`/posts/${id}/comments`) &&
+        response.request().method() === 'POST',
+      { timeout: 20_000 },
+    );
+    await dialog
+      .getByRole('button', { name: /^responder$/i })
+      .last()
+      .click();
+    expect((await replyPosted).status()).toBe(201);
+    await expect(dialog.getByText('Resposta própria 643')).toBeVisible({
+      timeout: 20_000,
+    });
+
+    // O autor reage à resposta: com o contador, a linha fica ainda
+    // mais larga — é o caso que jogava a lixeira para baixo.
+    await applySession(page, author);
+    const authorDialog = await openPost(page, id);
+    await authorDialog
+      .getByRole('button', { name: /ver mais respostas/i })
+      .click();
+    const replyForAuthor = authorDialog
+      .locator('[data-comment-id]', { hasText: 'Resposta própria 643' })
+      .last();
+    const reacted = page.waitForResponse(
+      (response) =>
+        response.url().includes('/reactions/me') &&
+        response.request().method() === 'PUT',
+      { timeout: 20_000 },
+    );
+    await replyForAuthor
+      .getByRole('button', { name: /reagir ao comentário/i })
+      .click();
+    expect((await reacted).status()).toBe(200);
+
+    // De volta como dono da resposta: os quatro itens dividem a
+    // mesma linha (mesma altura na tela, sem quebra).
+    await applySession(page, visitor);
+    const mine = await openPost(page, id);
+    await mine.getByRole('button', { name: /ver mais respostas/i }).click();
+    const reply = mine
+      .locator('[data-comment-id]', { hasText: 'Resposta própria 643' })
+      .last();
+    const names = [
+      /reagir ao comentário/i,
+      /^responder$/i,
+      /editar comentário/i,
+      /apagar comentário/i,
+    ];
+    const tops: number[] = [];
+    for (const name of names) {
+      const box = await reply.getByRole('button', { name }).boundingBox();
+      expect(box).not.toBeNull();
+      tops.push(box!.y);
+    }
+    for (const top of tops) {
+      expect(Math.abs(top - tops[0])).toBeLessThanOrEqual(2);
+    }
+  });
+});
