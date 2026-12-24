@@ -57,7 +57,10 @@ class EdgeProxyIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void viaBordaAssinadaPassa() throws Exception {
-        mockMvc.perform(get("/posts").header("x-nf-sign", validSignature())).andExpect(status().isOk());
+        // Assinatura válida atravessa a borda; quem barra é a
+        // autenticação (o feed exige login desde a #598), não o 403
+        // EDGE_PROXY_REQUIRED da borda.
+        mockMvc.perform(get("/posts").header("x-nf-sign", validSignature())).andExpect(status().isUnauthorized());
     }
 
     @Test

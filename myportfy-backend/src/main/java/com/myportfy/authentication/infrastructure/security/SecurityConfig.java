@@ -67,25 +67,13 @@ public class SecurityConfig {
         "/actuator/health",
         "/actuator/info",
         "/users/confirm-account",
-        // Portfólio público por username (somente leitura).
+        // Públicos por decisão de produto (#598): o portfólio por
+        // username e o detalhe de uma publicação (link compartilhável).
+        // Todo o resto do conteúdo — feed, comentários, reações,
+        // categorias e o perfil social — exige login desde a #598:
+        // sem sessão, o scan anônimo varria a base inteira por cursor.
         "/templates/by-username/**",
-        // Feed público (somente leitura): lista, detalhe, comentários,
-        // quem reagiu e categorias. Interações (reagir, comentar,
-        // publicar) são escrita e continuam exigindo login.
-        "/posts",
         "/posts/{id}",
-        "/posts/top-comments",
-        "/posts/{id}/comments",
-        "/posts/{id}/comments/{commentId}/replies",
-        "/posts/{id}/reactions",
-        "/categories",
-        // Listas públicas de seguidores/seguindo (somente leitura;
-        // seguir/deixar de seguir é escrita autenticada).
-        "/users/{username}/followers",
-        "/users/{username}/following",
-        "/users/{username}/profile",
-        "/users/{username}/posts",
-        "/users/{username}/activity",
         // Login social: início e callback são navegação vinda do
         // provedor, sem sessão prévia; quem protege o fluxo é o
         // state + PKCE no cookie assinado, com rate limit próprio.
@@ -143,10 +131,13 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> {
                     // Antes dos públicos: "/posts/{id}" também casaria
-                    // "/posts/mine", que é do usuário logado.
+                    // "/posts/mine", que é do usuário logado, e o
+                    // "/posts/top-comments" do lote de comentários (#598).
                     auth.requestMatchers(HttpMethod.GET, "/posts/mine")
                             .authenticated()
                             .requestMatchers(HttpMethod.GET, "/posts/favorites")
+                            .authenticated()
+                            .requestMatchers(HttpMethod.GET, "/posts/top-comments")
                             .authenticated()
                             .requestMatchers(HttpMethod.POST, PUBLIC_MATCHERS_POST)
                             .permitAll()

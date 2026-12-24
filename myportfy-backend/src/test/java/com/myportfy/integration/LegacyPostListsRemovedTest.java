@@ -14,7 +14,7 @@ class LegacyPostListsRemovedTest extends IntegrationTestSupport {
         mockMvc.perform(get("/posts/by-title/x").cookie(login.cookie())).andExpect(status().isNotFound());
         mockMvc.perform(get("/posts/by-author/1").cookie(login.cookie())).andExpect(status().isNotFound());
         mockMvc.perform(get("/posts/by-content/x").cookie(login.cookie())).andExpect(status().isNotFound());
-        mockMvc.perform(get("/posts").param("size", "10000"))
+        mockMvc.perform(get("/posts").param("size", "10000").cookie(login.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.size").value(50));
     }

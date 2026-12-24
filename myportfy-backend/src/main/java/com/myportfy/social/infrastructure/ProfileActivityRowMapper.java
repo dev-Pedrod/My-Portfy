@@ -4,6 +4,7 @@ import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.account.domain.Gender;
 import com.myportfy.engagement.api.response.CommentResponse;
 import com.myportfy.social.api.response.UserProfileResponses.ActivityResponse;
+import com.myportfy.social.infrastructure.ProfileActivityRepository.ActivityRow;
 import jakarta.persistence.Tuple;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -21,28 +22,29 @@ final class ProfileActivityRowMapper {
 
     private ProfileActivityRowMapper() {}
 
-    static List<ActivityResponse> map(List<Tuple> rows) {
-        List<ActivityResponse> items = new ArrayList<>();
+    static List<ActivityRow> map(List<Tuple> rows) {
+        List<ActivityRow> items = new ArrayList<>();
         for (Tuple row : rows) {
             if (row.get("activity_id") == null) {
                 continue;
             }
             Long postId = row.get("target_post_id") == null ? null : ((Number) row.get("target_post_id")).longValue();
             CommentResponse comment = row.get("comment_id") == null ? null : comment(row, postId);
-            items.add(new ActivityResponse(
+            items.add(new ActivityRow(
+                    new ActivityResponse(
+                            (String) row.get("activity_type"),
+                            toInstant(row.get("activity_created_at")),
+                            toUuid(row.get("post_public_id")),
+                            (String) row.get("post_title"),
+                            (String) row.get("post_author_username"),
+                            toUuid(row.get("target_user_public_id")),
+                            (String) row.get("target_username"),
+                            (String) row.get("target_full_name"),
+                            (String) row.get("target_profile_pictureurl"),
+                            null,
+                            comment),
                     ((Number) row.get("activity_id")).longValue(),
-                    (String) row.get("activity_type"),
-                    toInstant(row.get("activity_created_at")),
-                    postId,
-                    toUuid(row.get("post_public_id")),
-                    (String) row.get("post_title"),
-                    (String) row.get("post_author_username"),
-                    toUuid(row.get("target_user_public_id")),
-                    (String) row.get("target_username"),
-                    (String) row.get("target_full_name"),
-                    (String) row.get("target_profile_pictureurl"),
-                    null,
-                    comment));
+                    postId));
         }
         return items;
     }

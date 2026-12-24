@@ -93,14 +93,16 @@ class RateLimitIntegrationTest extends IntegrationTestSupport {
     @Test
     void leituraAnonimaTemTetoPorIp() throws Exception {
         String ip = "203.0.113.20";
+        // Desde a #598 a leitura anônima de conteúdo responde 401,
+        // mas o teto por IP continua contado antes da autenticação.
         for (int i = 0; i < 5; i++) {
-            mockMvc.perform(fromIp(get("/posts"), ip)).andExpect(status().isOk());
+            mockMvc.perform(fromIp(get("/posts"), ip)).andExpect(status().isUnauthorized());
         }
         mockMvc.perform(fromIp(get("/posts"), ip))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"));
         // Outro IP continua lendo (CGNAT não derruba todo mundo).
-        mockMvc.perform(fromIp(get("/posts"), "203.0.113.21")).andExpect(status().isOk());
+        mockMvc.perform(fromIp(get("/posts"), "203.0.113.21")).andExpect(status().isUnauthorized());
     }
 
     @Test

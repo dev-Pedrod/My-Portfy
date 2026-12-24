@@ -82,8 +82,8 @@ class AuthFlowIntegrationTest extends IntegrationTestSupport {
     @Test
     void acessoSemTokenEhNegado() throws Exception {
         mockMvc.perform(get("/users")).andExpect(status().isUnauthorized());
-        // Feed é público para leitura; o que é do usuário logado, não.
-        mockMvc.perform(get("/posts")).andExpect(status().isOk());
+        // Leitura de conteúdo também exige login desde a #598.
+        mockMvc.perform(get("/posts")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/posts/mine")).andExpect(status().isUnauthorized());
         // Logout é idempotente: sem sessão também retorna 204 (issue #54).
         mockMvc.perform(post("/auth/logout")).andExpect(status().isNoContent());

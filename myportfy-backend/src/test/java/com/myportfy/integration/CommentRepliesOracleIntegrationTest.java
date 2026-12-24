@@ -78,22 +78,22 @@ class CommentRepliesOracleIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void respostasDeComentarioExistenteRespondem200() throws Exception {
-        mockMvc.perform(replies(postId, commentId, null)).andExpect(status().isOk());
+        mockMvc.perform(replies(postId, commentId, reader)).andExpect(status().isOk());
+        // Anônimo nem lê desde a #598.
+        mockMvc.perform(replies(postId, commentId, null)).andExpect(status().isUnauthorized());
     }
 
     @Test
     void postInexistenteRespondePostNotFound() throws Exception {
-        mockMvc.perform(replies(MISSING_ID, commentId, null))
+        mockMvc.perform(replies(MISSING_ID, commentId, reader))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("POST_NOT_FOUND"));
     }
 
     @Test
-    void postOcultadoRespondePostNotFoundParaAnonimoETerceiro() throws Exception {
+    void postOcultadoRespondePostNotFoundParaTerceiroEAnonimoNaoLe() throws Exception {
         hidePost();
-        mockMvc.perform(replies(postId, MISSING_ID, null))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("POST_NOT_FOUND"));
+        mockMvc.perform(replies(postId, MISSING_ID, null)).andExpect(status().isUnauthorized());
         mockMvc.perform(replies(postId, MISSING_ID, reader))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("POST_NOT_FOUND"));

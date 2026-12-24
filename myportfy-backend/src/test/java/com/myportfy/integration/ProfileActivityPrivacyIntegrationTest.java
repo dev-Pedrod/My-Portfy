@@ -39,8 +39,9 @@ class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
         String commentPublicId =
                 com.jayway.jsonpath.JsonPath.read(commentResult.getResponse().getContentAsString(), "$.publicId");
 
-        // Base: anônimo vê o item com o comentário e o autor do post.
-        mockMvc.perform(get("/users/ativcomenta/activity"))
+        // Base: um terceiro logado vê o item com o comentário e o autor
+        // do post (a atividade exige login desde a #598).
+        mockMvc.perform(get("/users/ativcomenta/activity").cookie(third.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].type").value("COMMENT"))
@@ -55,14 +56,13 @@ class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
         entityManager.flush();
         entityManager.clear();
 
-        // Terceiro e anônimo não veem mais o item; o autor do
-        // comentário continua vendo a própria atividade.
+        // Terceiro logado não vê mais o item; anônimo nem entra
+        // (401 desde a #598); o autor do comentário continua vendo
+        // a própria atividade.
         mockMvc.perform(get("/users/ativcomenta/activity").cookie(third.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0));
-        mockMvc.perform(get("/users/ativcomenta/activity"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items.length()").value(0));
+        mockMvc.perform(get("/users/ativcomenta/activity")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/users/ativcomenta/activity").cookie(commenter.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1));

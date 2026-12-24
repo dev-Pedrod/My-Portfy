@@ -9,8 +9,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
- * Feed público: leitura sem login (lista, detalhe, comentários, quem
- * reagiu, categorias), escrita continua exigindo login.
+ * Leitura de conteúdo (#598): lista, comentários, quem reagiu e
+ * categorias exigem login; só o detalhe da publicação segue público.
+ * Escrita sempre exigiu login.
  */
 class PublicFeedIntegrationTest extends IntegrationTestSupport {
 
@@ -42,41 +43,46 @@ class PublicFeedIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void anonimoLeFeedDetalheComentariosReacoesECategorias() throws Exception {
-        mockMvc.perform(get("/posts"))
+    void anonimoSoLeDetalheEListasExigemLogin() throws Exception {
+        // Listas e interações: 401 para o visitante.
+        mockMvc.perform(get("/posts")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/posts/" + postId + "/comments")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/posts/" + postId + "/reactions")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/categories")).andExpect(status().isUnauthorized());
+        // O detalhe segue público (link compartilhável).
+        mockMvc.perform(get("/posts/" + postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reactedByMe").value(false));
+        // Logado, tudo volta com o conteúdo de antes.
+        mockMvc.perform(get("/posts").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].publicId").value(postId))
                 .andExpect(jsonPath("$.content[0].reactionCount").value(1))
                 .andExpect(jsonPath("$.content[0].commentCount").value(1))
                 .andExpect(jsonPath("$.content[0].reactedByMe").value(false))
                 .andExpect(jsonPath("$.content[0].myReactionType").doesNotExist());
-        mockMvc.perform(get("/posts/" + postId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reactedByMe").value(false));
-        mockMvc.perform(get("/posts/" + postId + "/comments"))
+        mockMvc.perform(get("/posts/" + postId + "/comments").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].content").value("Comentário público"))
                 .andExpect(jsonPath("$.items[0].reactedByMe").value(false));
-        mockMvc.perform(get("/posts/" + postId + "/reactions"))
+        mockMvc.perform(get("/posts/" + postId + "/reactions").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].user.username").value("outro94"));
-        mockMvc.perform(get("/categories")).andExpect(status().isOk());
+        mockMvc.perform(get("/categories").cookie(author.cookie())).andExpect(status().isOk());
     }
 
     @Test
-    void logadoVeReactedByMeCorretoEAnonimoNaoHerda() throws Exception {
+    void logadoVeReactedByMeCorretoETerceiroNaoHerda() throws Exception {
         // Quem reagiu vê a própria reação mesclada sobre a página base.
         mockMvc.perform(get("/posts").cookie(other.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].reactedByMe").value(true))
                 .andExpect(jsonPath("$.content[0].myReactionType").value("LIKE"));
-        // Outro logado e anônimo não herdam a reação alheia.
+        // Outro logado não herda a reação alheia; anônimo nem lê.
         mockMvc.perform(get("/posts").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].reactedByMe").value(false));
-        mockMvc.perform(get("/posts"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].reactedByMe").value(false));
+        mockMvc.perform(get("/posts")).andExpect(status().isUnauthorized());
     }
 
     @Test

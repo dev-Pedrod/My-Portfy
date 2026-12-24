@@ -315,13 +315,14 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         reportOk(reporter, "POST", postId, "VIOLENCE");
         hideOnlyCase();
 
-        // Leituras por id: 404 para anônimo e terceiro.
-        mockMvc.perform(get("/posts/" + postId + "/comments")).andExpect(status().isNotFound());
+        // Leituras por id: 401 para anônimo (leitura exige login,
+        // #598) e 404 para terceiro logado.
+        mockMvc.perform(get("/posts/" + postId + "/comments")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/posts/" + postId + "/comments").cookie(reporter.cookie()))
                 .andExpect(status().isNotFound());
         mockMvc.perform(get("/posts/" + postId + "/comments/" + commentId + "/replies"))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(get("/posts/" + postId + "/reactions")).andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/posts/" + postId + "/reactions")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/posts/" + postId + "/reactions").cookie(reporter.cookie()))
                 .andExpect(status().isNotFound());
         // Interações do terceiro: 404 genérico em todas.
@@ -376,7 +377,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                         .cookie(third.cookie()))
                 .andExpect(status().isNotFound());
         mockMvc.perform(get("/posts/" + postId + "/comments/" + commentId + "/replies"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized());
         // Nem o autor do post (terceiro quanto ao comentário) interage.
         mockMvc.perform(get("/posts/" + postId + "/comments/" + commentId + "/replies")
                         .cookie(author.cookie()))

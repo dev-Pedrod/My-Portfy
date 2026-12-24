@@ -213,11 +213,6 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void feedAnonimoUmaQuery() throws Exception {
-        budget("feed-anonimo", 1, get("/posts").param("size", "20"));
-    }
-
-    @Test
     void feedLogadoUmaQuery() throws Exception {
         budget("feed-logado", 1, get("/posts").param("size", "20").cookie(viewer.cookie()));
     }

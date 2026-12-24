@@ -48,10 +48,8 @@ public final class UserProfileResponses {
      * nunca o mais relevante padrão do post.
      */
     public record ActivityResponse(
-            Long id,
             String type,
             Instant createdAt,
-            Long postId,
             java.util.UUID postPublicId,
             String postTitle,
             String postAuthorUsername,
@@ -64,10 +62,8 @@ public final class UserProfileResponses {
 
         public ActivityResponse withPost(PostResponse post) {
             return new ActivityResponse(
-                    id,
                     type,
                     createdAt,
-                    postId,
                     postPublicId,
                     postTitle,
                     postAuthorUsername,
