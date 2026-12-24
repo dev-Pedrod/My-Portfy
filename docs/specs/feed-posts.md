@@ -265,6 +265,31 @@
   Perfil, Configurações) numa linha de textos que quebra
   naturalmente, sem caixas. No desktop o cartão lateral não muda.
 
+## Edição com locking otimista e regime de contadores (#665)
+
+- `Post` tem `@Version` numérico (migration V49, coluna `version`
+  em `_post`). A edição (`PUT /posts/{publicId}`) aceita `version`
+  opcional no corpo: a versão que a tela de edição carregou. Se
+  difere da atual, **409 `EDIT_CONFLICT`** sem tocar em nada; sem
+  `version` no corpo (cliente antigo), a edição segue e o
+  `@Version` protege no flush — corrida que só aparece no flush
+  também vira 409 `EDIT_CONFLICT` no handler global.
+- A `version` sai da API só onde a edição precisa: na resposta do
+  `PUT` (a versão nova) e no detalhe (`GET /posts/{publicId}`)
+  somente quando quem lê é o autor. Feed, salvos e perfil não a
+  expõem (a projeção nem a seleciona).
+- Front: o modal de edição abre buscando o detalhe (conteúdo e
+  versão atuais); no 409 `EDIT_CONFLICT`, o modal fica aberto com
+  o texto digitado, recarrega só a versão e mostra aviso inline de
+  que salvar de novo grava por cima da versão atual.
+- **Regime de contadores**: `reactionCount`/`commentCount` do post
+  (e `reactionCount` do comentário) são `updatable=false` na
+  entidade — o flush de uma edição nunca escreve contador. A
+  escrita é só dos updates atômicos dos repositórios de interação
+  (`reactionCount = reactionCount + :delta`); a leitura segue na
+  projeção/coluna de sempre. É o mesmo regime dos contadores da
+  #621 (`view_count`/`engagement_score`).
+
 ## Interação: reações e comentários
 
 - Reações: tipos `LIKE` (Curtir, coração, padrão do clique direto),
