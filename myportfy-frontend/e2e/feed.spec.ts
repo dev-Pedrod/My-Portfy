@@ -8,7 +8,7 @@ import {
   solidPng,
 } from './helpers';
 
-async function openPost(page: Page, id: number) {
+async function openPost(page: Page, id: string) {
   await page.goto(`/post/${id}`);
   const dialog = page.getByRole('dialog', { name: /publicação/i });
   await expect(dialog).toBeVisible();
