@@ -68,3 +68,31 @@ test.describe('barra inferior do celular (#542)', () => {
     await expect(panel).toBeHidden();
   });
 });
+
+test.describe('topo do celular (#543)', () => {
+  test('marca vira o "M" e a busca fica aberta, sem lupa @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'o topo com "M" e busca aberta é só do celular',
+    );
+    const user = await createConfirmedUser('topobusca');
+    await applySession(page, user);
+    await page.goto('/feed');
+
+    // A logo completa some e o "M" aparece.
+    await expect(page.locator('img.brand-full')).toBeHidden();
+    await expect(page.locator('img.brand-mark')).toBeVisible();
+
+    // A busca já nasce aberta: digitar e enviar leva à tela de busca
+    // sem nenhum toque prévio em lupa.
+    const search = page.getByRole('searchbox', {
+      name: /buscar usuários, postagens e portfólios/i,
+    });
+    await expect(search).toBeVisible();
+    await search.fill('topobusca');
+    await search.press('Enter');
+    await expect(page).toHaveURL(/\/busca\?q=topobusca/);
+  });
+});
