@@ -41,7 +41,9 @@ test.describe('autenticação', () => {
       .first()
       .click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel(/^título$/i).fill(`Post de ${user.username}`);
+    await dialog
+      .getByRole('textbox', { name: /^título$/i })
+      .fill(`Post de ${user.username}`);
     await dialog
       .getByRole('textbox', { name: /conteúdo da publicação/i })
       .fill('Primeira publicação após confirmar o e-mail.');

@@ -57,7 +57,7 @@ test.describe('feed e publicações', () => {
       .first()
       .click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel(/^título$/i).fill(title);
+    await dialog.getByRole('textbox', { name: /^título$/i }).fill(title);
     await dialog
       .getByRole('textbox', { name: /conteúdo da publicação/i })
       .fill('Conteúdo da jornada E2E #Tecnologia');
@@ -85,7 +85,7 @@ test.describe('feed e publicações', () => {
       .first()
       .click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel(/^título$/i).fill(title);
+    await dialog.getByRole('textbox', { name: /^título$/i }).fill(title);
     await dialog
       .getByRole('textbox', { name: /conteúdo da publicação/i })
       .fill('Publicação com foto de celular em resolução real.');
@@ -134,7 +134,7 @@ test.describe('feed e publicações', () => {
       .first()
       .click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel(/^título$/i).fill(title);
+    await dialog.getByRole('textbox', { name: /^título$/i }).fill(title);
     await dialog
       .getByRole('textbox', { name: /conteúdo da publicação/i })
       .fill('Publicação com o recorte ajustado na prévia do composer.');
@@ -153,7 +153,9 @@ test.describe('feed e publicações', () => {
     await expect(dialog.getByText(/título \(opcional\)/i)).toHaveCount(0);
     await preview.scrollIntoViewIfNeeded();
     const previewBox = await preview.boundingBox();
-    const titleBox = await dialog.getByLabel(/^título$/i).boundingBox();
+    const titleBox = await dialog
+      .getByRole('textbox', { name: /^título$/i })
+      .boundingBox();
     if (!previewBox || !titleBox) {
       throw new Error('composer sem caixas para comparar a posição');
     }
@@ -225,7 +227,9 @@ test.describe('feed e publicações', () => {
 
     await dialog.getByRole('button', { name: /editar publicação/i }).click();
     const editor = page.getByRole('dialog', { name: /editar publicação/i });
-    await editor.getByLabel(/^título$/i).fill(`Editado ${author.username}`);
+    await editor
+      .getByRole('textbox', { name: /^título$/i })
+      .fill(`Editado ${author.username}`);
     await editor.getByRole('button', { name: /^salvar$/i }).click();
     await expect(
       page.getByText(`Editado ${author.username}`).first(),
