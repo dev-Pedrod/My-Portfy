@@ -134,6 +134,11 @@ test.describe('perfil público', () => {
 });
 
 test.describe('perfil do dono em /u/:username (#368)', () => {
+  // O login pela interface parte deslogado, sem o estado salvo:
+  // com a sessão semente ativa, o /signin redireciona ao feed
+  // (#641) e o formulário nunca aparece.
+  test.use({ storageState: { cookies: [], origins: [] } });
+
   test('sem botão Voltar, com abas e redirect de /profile', async ({
     page,
   }) => {
