@@ -5,7 +5,21 @@ export const Strip = styled.div`
     display: flex;
     align-items: center;
     gap: 0.8rem;
-    margin-top: 1.2rem;
+    /* A faixa é a própria área de rolagem horizontal (#679): as
+       miniaturas rolam dentro dela, com a barra invisível, sem
+       vazar para o modal. O padding guarda o espaço do botão de
+       remover, que fica 0.6rem para fora de cada miniatura, e das
+       bordas de foco; a soma com a margem mantém o respiro original
+       de 1.2rem acima da faixa. */
+    margin-top: 0.2rem;
+    padding: 1rem 0.8rem 0.6rem 0;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   `}
 `;
 

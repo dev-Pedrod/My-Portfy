@@ -377,6 +377,46 @@ test.describe('feed e publicações', () => {
     await expect(detail.getByText('2/3')).toBeVisible();
   });
 
+  test('faixa de fotos do composer rola sozinha sem scroll lateral da página (#679)', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('faixa');
+    await applySession(page, author);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/feed');
+    await page
+      .getByRole('button', { name: /criar publicação/i })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel(/adicionar imagem/i).setInputFiles([
+      { name: 'f1.png', mimeType: 'image/png', buffer: solidPng(220, 40, 40) },
+      { name: 'f2.png', mimeType: 'image/png', buffer: solidPng(40, 180, 80) },
+      { name: 'f3.png', mimeType: 'image/png', buffer: solidPng(40, 80, 220) },
+      { name: 'f4.png', mimeType: 'image/png', buffer: solidPng(200, 180, 40) },
+      { name: 'f5.png', mimeType: 'image/png', buffer: solidPng(120, 40, 200) },
+    ]);
+    await expect(dialog.getByText('5 fotos')).toBeVisible();
+
+    // A página e o modal não ganham largura rolável; quem rola é a
+    // faixa, por dentro.
+    const metrics = await dialog.evaluate((root) => {
+      const thumb = root.querySelector('button[aria-label^="Foto"]');
+      const strip = thumb?.parentElement?.parentElement;
+      const doc = document.documentElement;
+      return {
+        docScrollWidth: doc.scrollWidth,
+        docClientWidth: doc.clientWidth,
+        stripScrollWidth: strip?.scrollWidth ?? 0,
+        stripClientWidth: strip?.clientWidth ?? 0,
+      };
+    });
+    expect(metrics.docScrollWidth).toBeLessThanOrEqual(
+      metrics.docClientWidth + 1,
+    );
+    expect(metrics.stripScrollWidth).toBeGreaterThan(metrics.stripClientWidth);
+  });
+
   test('editar e excluir a própria publicação', async ({ page }) => {
     const author = await createConfirmedUser('editor');
     const id = await createPostViaApi(author, {
