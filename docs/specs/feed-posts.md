@@ -107,6 +107,12 @@
   busca e seção Publicações do portfólio mostram só texto (categoria
   e opções continuam acessíveis no topo do card).
 - Só o autor (ou ADMIN) edita/deleta o próprio post/imagem.
+- No celular (até 820px), o cartão do perfil no topo do feed vira
+  uma faixa plana no modelo do post (#544): sem borda, sombra, raio
+  ou fundo de caixa; foto de 4.8rem à esquerda, nome e @usuario ao
+  lado, e os atalhos (Meu portfólio, Editar portfólio, Salvos,
+  Perfil, Configurações) numa linha de textos que quebra
+  naturalmente, sem caixas. No desktop o cartão lateral não muda.
 
 ## Interação: reações e comentários
 
