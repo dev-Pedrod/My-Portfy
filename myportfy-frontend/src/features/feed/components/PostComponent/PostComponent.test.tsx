@@ -256,21 +256,58 @@ describe('Post sem foto (#137)', () => {
   });
 });
 
-describe('Post com foto (opções do autor)', () => {
-  it('post próprio com imagem mostra o botão de opções e Editar/Excluir', async () => {
+describe('Post (ações na linha de ações, #546)', () => {
+  it('post alheio mostra a bandeira e abre o diálogo de denúncia, sem editar/excluir nem pontinhos', async () => {
+    renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user']);
+    expect(
+      screen.queryByRole('button', { name: 'Opções da publicação' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Editar publicação' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Excluir publicação' }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Denunciar publicação' }),
+    );
+    expect(
+      await screen.findByRole('dialog', { name: 'Denunciar publicação' }),
+    ).toBeInTheDocument();
+  });
+
+  it('post próprio mostra editar e excluir, sem bandeira; excluir pede confirmação', async () => {
     renderPost({ publicId: 'user-2', username: 'joao' } as AuthState['user'], {
       imageURL: 'https://exemplo.com/foto.png',
     });
-    const optionsButton = screen.getByRole('button', {
-      name: 'Opções da publicação',
-    });
-    expect(optionsButton).toBeInTheDocument();
-    await userEvent.click(optionsButton);
     expect(
-      screen.getByRole('menuitem', { name: 'Editar' }),
-    ).toBeInTheDocument();
+      screen.queryByRole('button', { name: 'Opções da publicação' }),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('menuitem', { name: 'Excluir' }),
+      screen.queryByRole('button', { name: 'Denunciar publicação' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Editar publicação' }),
     ).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Excluir publicação' }),
+    );
+    expect(
+      await screen.findByText('Você está prestes a deletar essa publicação'),
+    ).toBeInTheDocument();
+  });
+
+  it('visitante vê a bandeira e clicar nela leva ao login', async () => {
+    navigateMock.mockClear();
+    renderPost(null);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Denunciar publicação' }),
+    );
+    expect(navigateMock).toHaveBeenCalledWith('/signin');
+    expect(
+      screen.queryByRole('dialog', { name: 'Denunciar publicação' }),
+    ).not.toBeInTheDocument();
   });
 });

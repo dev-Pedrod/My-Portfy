@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import postCardStyles from './styles.ts?raw';
-import postOptionsStyles from './options-styles.ts?raw';
 import templateCardStyles from '../../../portfolio/components/TemplatesSection/styles.ts?raw';
 import portfolioStyles from '../../../portfolio/templates/generic/styles/sections.ts?raw';
 
@@ -52,16 +51,5 @@ describe('post cover image (#122)', () => {
 describe('feed divider and top comment (#361)', () => {
   it('posts are separated by a 3px gray band', () => {
     expect(postCardStyles).toContain('border-bottom: 0.3rem solid');
-  });
-});
-
-describe('post options button', () => {
-  it('options button is never absolutely positioned (stays in the author header)', () => {
-    const block = postOptionsStyles.match(
-      /export const PostOptionsDiv[^`]*`([^`]*)`/,
-    )?.[1];
-
-    expect(block).toBeDefined();
-    expect(block).not.toContain('absolute');
   });
 });
