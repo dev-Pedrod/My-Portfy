@@ -9,6 +9,11 @@ Objetivo: máxima performance e mínima memória de servidor/banco.
 Cada query extra multiplica com o número de usuários. Na dúvida,
 meça: conte statements por requisição antes e depois.
 
+Este é o núcleo: as regras de todo PR. O anexo
+`references/avancado.md` traz o detalhamento por tema (pool,
+locking, batching fino, caching, modelo) — consulte ao desenhar
+escrita em lote, concorrência, cache ou relacionamento novo.
+
 ## Regras
 
 1. **Leitura é projeção DTO, não entidade.** Endpoint que só
@@ -16,8 +21,9 @@ meça: conte statements por requisição antes e depois.
    record/DTO (JPQL constructor expression ou SQL nativo).
    Entidade é para escrita (dirty checking/lock).
 2. **Associação nasce `LAZY`. Fetch é por query.** Nunca
-   `FetchType.EAGER` global. Quem lê declara: projeção com
-   join, `JOIN FETCH` (to-one e no máximo uma coleção) ou
+   `FetchType.EAGER` global (EAGER não se desliga por query e
+   também gera N+1). Quem lê declara: projeção com join,
+   `JOIN FETCH` (to-one e no máximo uma coleção) ou
    `@EntityGraph`.
 3. **N+1 é bug.** Proibido acessar associação lazy dentro de
    loop/stream. Resolva na query: projeção > fetch join >
@@ -28,8 +34,12 @@ meça: conte statements por requisição antes e depois.
    verdade. Fetch de coleção nunca junto com paginação
    (Hibernate pagina em memória): pagine IDs, busque depois.
 5. **Transação de leitura é `readOnly`.** Serviço de leitura
-   com `@Transactional(readOnly = true)`; escrita com
-   transação curta, sem chamada externa (HTTP/e-mail) dentro.
+   com `@Transactional(readOnly = true)` (sem snapshot, sem
+   dirty checking, metade da memória por entidade); escrita
+   com transação curta, sem chamada externa (HTTP/e-mail)
+   dentro — chamada externa segurando conexão é tempo de
+   posse jogado fora e, no Postgres, transação longa ainda
+   impede o vacuum e incha a tabela.
 6. **OSIV desligado.** `spring.jpa.open-in-view=false`. Tudo
    que a tela precisa é buscado no serviço, dentro da
    transação. `LazyInitializationException` indica fetch
@@ -38,7 +48,9 @@ meça: conte statements por requisição antes e depois.
    query viram índice composto na mesma ordem, via migration
    Flyway idempotente. Valide com `EXPLAIN ANALYZE` em volume
    realista (dezenas de milhares de linhas), nunca no banco
-   vazio.
+   vazio — e, em coluna enviesada (status, tipo, flag rara),
+   rode com o valor comum **e** com o raro: plano genérico
+   pode ser o plano errado para um dos extremos.
 8. **Contador não se busca em loop.** Contagem exibida em
    lista vem agregada na mesma projeção (`COUNT`/`GROUP BY`/
    window) ou de coluna desnormalizada mantida na escrita.
@@ -50,14 +62,21 @@ meça: conte statements por requisição antes e depois.
     depois cache (Redis) do que é igual para todo mundo.
     Invalidação sem `KEYS` (bloqueante): `SCAN` ou chave
     versionada. Nunca cachear dado pessoal em chave pública.
-11. **Pool enxuto e explícito.** Hikari dimensionado para o
-    banco real (free tier = pool pequeno, timeout curto).
-    Conexão presa é memória e fila no Postgres.
+    Query cache do Hibernate e cache de 2º nível genérico
+    **não se usam** neste projeto (anexo, seção Caching).
+11. **Pool enxuto, explícito e dimensionado.** Hikari fixo e
+    pequeno: `pool ≈ taxa de pico × tempo médio de posse da
+    conexão`, timeout de aquisição curto, e p99 de aquisição/
+    posse/pendentes observados. Pool maior que o necessário
+    transfere a fila para o Postgres e piora todas as
+    respostas; encurtar a posse (queries rápidas, sem
+    ociosidade) vale tanto quanto aumentar o pool.
 12. **Orçamento de queries por endpoint.** Metas: feed ≤2,
     comentários ≤2, quem reagiu 1, notificações 1, portfólio
     público ≤2 sem cache, editor ≤2. Feature nova de leitura
     declara quantas queries faz e prova com teste/log
-    (Hibernate Statistics). Estourou a meta, justifique no PR
+    (Hibernate Statistics; proxy JDBC quando for preciso ver
+    parâmetros e batch). Estourou a meta, justifique no PR
     ou corrija antes do merge.
 13. **Migration replica a entidade inteira, inclusive a base.**
     Tabela de entidade que estende `DomainEntity` nasce com
@@ -88,6 +107,47 @@ meça: conte statements por requisição antes e depois.
     carregam o que o consumidor usa). Campo novo em DTO nasce
     junto com o consumidor no frontend; campo que perdeu o
     consumidor sai do DTO, da projeção e da query no mesmo PR.
+15. **Escrita em lote é configuração + gerador de id, não
+    esperança.** Lote via Hibernate pede `hibernate.jdbc.
+    batch_size` + `order_inserts`/`order_updates` (só agrupa
+    o **mesmo** statement; intercalar pai/filho quebra o lote)
+    — e `IDENTITY` **impede insert em lote**: o insert é
+    imediato para o id existir. Estado atual do projeto:
+    `DomainEntity` usa IDENTITY e não há batch configurado;
+    escrita em massa via entidade, portanto, **não agrupa**.
+    Massa de verdade vai por SQL em lote direto (como a
+    ingestão de visualizações) ou por bulk por predicado;
+    trocar o gerador para sequence é decisão estrutural com
+    migration, nunca tuning silencioso. Detalhes no anexo.
+16. **Concorrência se desenha, não se descobre em produção.**
+    O projeto roda em Read Committed: ler-modificar-escrever
+    sem proteção perde atualização em silêncio. Entidade
+    editável ganha `@Version` **numérico** (nunca timestamp),
+    com o conflito tratado na borda (409/recarregar), e a
+    versão viaja no DTO de edição — entidade destacada
+    religada sem a versão **não** está protegida. Contador
+    quente (reação, visualização, score) nunca é
+    ler-modificar-salvar na entidade de conteúdo: é
+    incremento atômico em SQL ou tabela própria, fora do
+    `@Version` do conteúdo (senão edição e incremento se
+    derrubam — falso conflito). Lock pessimista é exceção:
+    transação curta, escopo definido pela query, **sempre
+    com timeout** (`NOWAIT`/`SKIP LOCKED` em filas e
+    moderação), nunca atravessando tempo de pensar do
+    usuário. Detalhes no anexo.
+17. **Bulk e SQL em massa tornam o Persistence Context cego.**
+    `@Modifying`/JPQL bulk/SQL nativo de escrita executam
+    direto no banco: não disparam dirty checking, cascata
+    nem `@Version`, e o que já está gerenciado na sessão fica
+    velho. Quem usa bulk decide explicitamente sobre
+    `flushAutomatically`/`clearAutomatically` e não relê
+    entidade tocada pelo bulk na mesma transação. Delete de
+    expurgo segue a escada: filhos antes com flush → bulk
+    delete por predicado → `ON DELETE CASCADE` na FK; nunca
+    `CascadeType.REMOVE` em volume. E remover + recriar com
+    a mesma chave única na mesma transação explode (a fila
+    de ações roda insert **antes** de delete): prefira
+    atualizar a linha existente.
 
 ## Checklist antes de commit (leitura nova/alterada)
 
@@ -99,6 +159,14 @@ meça: conte statements por requisição antes e depois.
 - [ ] Statements por requisição contados e dentro da meta?
 - [ ] Migration confere campo a campo com a entidade, inclusive as colunas da classe base?
 
+## Checklist antes de commit (escrita nova/alterada)
+
+- [ ] Escrita em volume passa por lote/bulk de verdade (batch provado em log ou SQL em lote), não por loop de `save`?
+- [ ] Entidade editável com `@Version` e conflito tratado na borda? Contador quente fora da entidade de conteúdo?
+- [ ] Bulk/`@Modifying` com decisão explícita de flush/clear e sem releitura do que o bulk tocou?
+- [ ] Lock, se houver, com timeout e dentro de transação curta?
+
 Referências públicas: vladmihalcea.com — Hibernate performance
 tuning tips, Open Session in View anti-pattern, DTO projection,
-SQL Seek/Keyset Pagination.
+SQL Seek/Keyset Pagination. Detalhamento completo do estudo:
+`references/avancado.md`.
