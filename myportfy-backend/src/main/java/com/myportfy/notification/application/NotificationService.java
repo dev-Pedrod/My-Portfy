@@ -103,8 +103,8 @@ public class NotificationService {
     }
 
     /**
-     * Resolve o identificador da rota de leitura: o formato público é o
-     * publicId (#570); o numérico segue como compatibilidade interna.
+     * Resolve o identificador da rota de leitura: só o publicId
+     * (UUID, #592); id sequencial ou formato inválido é 404.
      */
     @Transactional(readOnly = true)
     public long resolveNotificationId(String raw) {
@@ -115,11 +115,7 @@ public class NotificationService {
                     .orElseThrow(() ->
                             InteractionException.notFound("NOTIFICATION_NOT_FOUND", "Notificação não encontrada."));
         } catch (IllegalArgumentException notUuid) {
-            try {
-                return Long.parseLong(raw);
-            } catch (NumberFormatException notNumber) {
-                throw InteractionException.notFound("NOTIFICATION_NOT_FOUND", "Notificação não encontrada.");
-            }
+            throw InteractionException.notFound("NOTIFICATION_NOT_FOUND", "Notificação não encontrada.");
         }
     }
 

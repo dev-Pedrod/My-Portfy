@@ -34,6 +34,6 @@ public class PostReactionController {
             @PathVariable String postId,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit) {
-        return ResponseEntity.ok(service.list(service.resolvePostId(postId), cursor, limit));
+        return ResponseEntity.ok(service.list(postId, cursor, limit));
     }
 }

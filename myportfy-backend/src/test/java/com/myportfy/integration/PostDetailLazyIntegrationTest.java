@@ -49,7 +49,7 @@ class PostDetailLazyIntegrationTest extends IntegrationTestSupport {
         post.setCreatedAt(LocalDateTime.now());
         post = postRepository.saveAndFlush(post);
         try {
-            mockMvc.perform(get("/posts/" + post.getId()))
+            mockMvc.perform(get("/posts/" + post.getPublicId()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.author.username").value(author.getUsername()))
                     .andExpect(jsonPath("$.categories[0].name").value(category.getName()));

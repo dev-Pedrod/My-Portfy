@@ -261,7 +261,7 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
         budget(
                 "comentarios",
                 2,
-                get("/posts/" + mainPost.getId() + "/comments")
+                get("/posts/" + mainPost.getPublicId() + "/comments")
                         .param("limit", "20")
                         .cookie(viewer.cookie()));
     }
@@ -271,7 +271,7 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
         budget(
                 "respostas",
                 1,
-                get("/posts/" + mainPost.getId() + "/comments/" + firstRoot.getId() + "/replies")
+                get("/posts/" + mainPost.getPublicId() + "/comments/" + firstRoot.getPublicId() + "/replies")
                         .param("limit", "20")
                         .cookie(viewer.cookie()));
     }
@@ -281,7 +281,7 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
         budget(
                 "quem-reagiu",
                 1,
-                get("/posts/" + mainPost.getId() + "/reactions")
+                get("/posts/" + mainPost.getPublicId() + "/reactions")
                         .param("limit", "20")
                         .cookie(viewer.cookie()));
     }

@@ -79,20 +79,14 @@ public class PortfolioPresetService {
         repository.delete(preset);
     }
 
-    /** Rota de preset aceita o publicId (#570); numérico é compat interna. */
+    /** Rota de preset aceita só o publicId (#592); sequencial é 404. */
     private PortfolioPreset resolve(String rawId) {
         try {
             return repository
                     .findByPublicIdAndOwnerId(java.util.UUID.fromString(rawId), currentUser.id())
                     .orElseThrow(() -> new ObjectNotFoundException("Preset não encontrado."));
         } catch (IllegalArgumentException notUuid) {
-            try {
-                return repository
-                        .findByIdAndOwnerId(Long.parseLong(rawId), currentUser.id())
-                        .orElseThrow(() -> new ObjectNotFoundException("Preset não encontrado."));
-            } catch (NumberFormatException notNumber) {
-                throw new ObjectNotFoundException("Preset não encontrado.");
-            }
+            throw new ObjectNotFoundException("Preset não encontrado.");
         }
     }
 

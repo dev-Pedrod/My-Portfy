@@ -60,7 +60,7 @@ class LoginLazyRolesIntegrationTest extends IntegrationTestSupport {
                     .andExpect(jsonPath("$.username").value(own.getUsername()));
 
             // Outro usuario: so DTO publico, sem e-mail nem roles.
-            mockMvc.perform(get("/users/" + other.getId()).cookie(login.cookie()))
+            mockMvc.perform(get("/users/" + other.getPublicId()).cookie(login.cookie()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.username").value(other.getUsername()))
                     .andExpect(jsonPath("$.email").doesNotExist())

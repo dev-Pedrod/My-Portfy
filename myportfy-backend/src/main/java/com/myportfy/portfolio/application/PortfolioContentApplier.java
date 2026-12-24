@@ -95,7 +95,10 @@ class PortfolioContentApplier {
                 // id interno que o documento guarda. PublicId
                 // desconhecido fica sem postId e a validação recusa.
                 for (PortfolioItemResponse item : itemResponses) {
-                    if (item.getPostId() == null && item.getPostPublicId() != null) {
+                    // O id interno vem SEMPRE do publicId (#592): um
+                    // postId numérico no corpo é ignorado, nunca usado.
+                    item.setPostId(null);
+                    if (item.getPostPublicId() != null) {
                         postRepository
                                 .findByPublicId(item.getPostPublicId())
                                 .ifPresent(post -> item.setPostId(post.getId()));

@@ -202,11 +202,10 @@
 - Todo post tem `public_id` (UUID, migration V40 com backfill),
   gerado na criação e único. As respostas de post (feed, detalhe,
   perfil, salvos) expõem `publicId` como identificador de link.
-- `GET /posts/{id}` aceita o UUID público e o id numérico interno
-  (compatibilidade); a escrita (update, delete, imagem) segue pelo
-  id interno autenticado. O id sequencial deixa de ser necessário
-  para endereçar publicamente um post, sem mudar FKs nem rotas
-  internas.
+- `GET /posts/{id}` aceita o UUID público; a escrita (update,
+  delete, imagem) resolve o mesmo identificador. Desde a #592 o
+  id sequencial não é aceito em nenhuma rota de usuário (número
+  é 404), sem mudar FKs nem rotas internas.
 
 ## Identificador público do usuário (#567)
 
@@ -218,8 +217,8 @@
   o alvo da atividade) expõem `publicId` — o campo `id` numérico
   não é preenchido nessas respostas.
 - O login devolve o identificador público no header
-  `user_public_id`; `GET /users/{id}` resolve o UUID público (o
-  numérico segue aceito como compatibilidade interna). FKs, eventos
+  `user_public_id`; `GET /users/{id}` resolve o UUID público
+  (desde a #592, só ele; número é 404). FKs, eventos
   e chaves internas não mudam; o cursor keyset de
   seguidores/bloqueados usa o id interno sem expô-lo (campo
   `@JsonIgnore` no DTO).
@@ -233,8 +232,8 @@
   comentário devolve `commentPublicId`.
 - As rotas de comentário resolvem o publicId (reagir, editar,
   excluir, responder e listar respostas), e o `{postId}` dessas
-  rotas aceita o publicId do post; o numérico segue como
-  compatibilidade interna nos dois casos.
+  rotas aceita o publicId do post; desde a #592, só o UUID nos
+  dois casos (número é 404).
 - A notificação carrega `commentPublicId` e o sino monta
   `?comment=<commentPublicId>`; o modal destaca o comentário pelo
   publicId. Denunciar um comentário vai com `targetPublicId` no
@@ -258,8 +257,25 @@
   publicId (edição, exclusão, imagem, reações, comentários,
   favorito, prévia de comentários em lote — que sai chaveada pelo
   publicId — e o destaque de post no portfólio, resolvido na
-  escrita para o id interno que o documento guarda). O numérico
-  segue aceito como compatibilidade interna.
+  escrita para o id interno que o documento guarda). A
+  compatibilidade numérica transitória foi removida na #592.
 - Denunciar post vai com `targetPublicId`, como já era com
   comentário. O frontend usa só o publicId: tipos, chamadas,
   chaves de lista/cache e o seletor de destaques do portfólio.
+
+## Rotas de usuário só por publicId (#592)
+
+- Os resolvedores de rota (post, comentário, usuário, notificação
+  e preset de portfólio) aceitam **somente** o UUID público: id
+  sequencial ou formato inválido responde 404 com o código estável
+  da área, igual a recurso inexistente. A compatibilidade numérica
+  transitória das migrações #567/#569/#570/#571 acabou.
+- `POST /reports` não aceita mais `targetId` numérico: post e
+  comentário são denunciados só com `targetPublicId`.
+- Salvar o portfólio (`PUT /templates/me`) ignora `postId`
+  numérico nos itens: o destaque resolve sempre pelo
+  `postPublicId`.
+- Exceções conscientes, fora desta regra: categorias (catálogo
+  público sem dado de usuário, decisão registrada) e as
+  superfícies só ADMIN (moderação e registro de e-mails). Ids
+  internos seguem no banco, nas FKs e nos cursores opacos.

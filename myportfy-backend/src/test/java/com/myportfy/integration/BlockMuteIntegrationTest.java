@@ -88,7 +88,7 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
         notification.setActor(userRepository.findByUsernameIgnoreCase(actor));
         notification.setType(NotificationType.POST_REACTION);
         notification.setPost(anaPost);
-        notification.setGroupKey("POST_REACTION:" + anaPost.getId() + ":" + actor);
+        notification.setGroupKey("POST_REACTION:" + anaPost.getPublicId() + ":" + actor);
         notification.setCreatedAt(Instant.now());
         notificationRepository.saveAndFlush(notification);
     }
@@ -140,10 +140,10 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
 
         // Thread da Ana sem o comentário do Bruno; detalhe direto do
         // post dele continua acessível, com o estado de quem olha.
-        mockMvc.perform(get("/posts/" + anaPost.getId() + "/comments").cookie(ana.cookie()))
+        mockMvc.perform(get("/posts/" + anaPost.getPublicId() + "/comments").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Bruno na thread da Ana"))));
-        mockMvc.perform(get("/posts/" + brunoPost.getId()).cookie(ana.cookie()))
+        mockMvc.perform(get("/posts/" + brunoPost.getPublicId()).cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.author.mutedByMe").value(true))
                 .andExpect(jsonPath("$.author.followedByMe").value(true));
@@ -227,9 +227,11 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
                 .andExpect(content().string(not(containsString("Post do Bruno mute"))));
         mockMvc.perform(get("/posts").cookie(bruno.cookie()))
                 .andExpect(content().string(not(containsString("Post da Ana mute"))));
-        mockMvc.perform(get("/posts/" + brunoPost.getId()).cookie(ana.cookie())).andExpect(status().isNotFound());
-        mockMvc.perform(get("/posts/" + anaPost.getId()).cookie(bruno.cookie())).andExpect(status().isNotFound());
-        mockMvc.perform(get("/posts/" + anaPost.getId() + "/comments").cookie(bruno.cookie()))
+        mockMvc.perform(get("/posts/" + brunoPost.getPublicId()).cookie(ana.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/posts/" + anaPost.getPublicId()).cookie(bruno.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/posts/" + anaPost.getPublicId() + "/comments").cookie(bruno.cookie()))
                 .andExpect(status().isNotFound());
         mockMvc.perform(get("/search").param("q", "mutebruno").cookie(ana.cookie()))
                 .andExpect(jsonPath("$.users.content.length()").value(0));
@@ -241,24 +243,24 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("INTERACTION_NOT_ALLOWED"));
         mockMvc.perform(put("/users/mutebruno/follow").cookie(ana.cookie())).andExpect(status().isForbidden());
-        mockMvc.perform(post("/posts/" + anaPost.getId() + "/comments")
+        mockMvc.perform(post("/posts/" + anaPost.getPublicId() + "/comments")
                         .cookie(bruno.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"oi\"}"))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(put("/posts/" + anaPost.getId() + "/reactions/me")
+        mockMvc.perform(put("/posts/" + anaPost.getPublicId() + "/reactions/me")
                         .cookie(bruno.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"LIKE\"}"))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(put("/posts/" + brunoPost.getId() + "/reactions/me")
+        mockMvc.perform(put("/posts/" + brunoPost.getPublicId() + "/reactions/me")
                         .cookie(ana.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"LIKE\"}"))
                 .andExpect(status().isForbidden());
 
         // Contadores públicos não mudam por causa do bloqueio.
-        mockMvc.perform(get("/posts/" + anaPost.getId()).cookie(carla.cookie()))
+        mockMvc.perform(get("/posts/" + anaPost.getPublicId()).cookie(carla.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reactionCount").value(0))
                 .andExpect(jsonPath("$.commentCount").value(0));

@@ -48,4 +48,4 @@
   (UUID, migration V44) e nenhum id sequencial — saem `id`, `postId`
   e `commentId` numéricos; ficam `postPublicId` e `commentPublicId`.
   Marcar como lida (`POST /notifications/{id}/read`) resolve o
-  `publicId` (o numérico segue como compatibilidade interna).
+  `publicId` (desde a #592, só ele; número é 404).

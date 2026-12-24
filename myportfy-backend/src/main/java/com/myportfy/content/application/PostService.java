@@ -35,25 +35,22 @@ public class PostService {
         this.feedQuery = feedQuery;
     }
 
-    public PostResponse detail(Long id) {
-        long me = currentUser.id() == null ? -1L : currentUser.id();
-        return feedQuery.detail(id, me).orElseThrow(() -> new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE));
-    }
-
     /** Detalhe pelo identificador público opaco (#474): resolve para o id interno e lê a mesma projeção. */
     @Transactional(readOnly = true)
     public PostResponse detailByPublicId(java.util.UUID publicId) {
         Post post = postRepository
                 .findByPublicId(publicId)
                 .orElseThrow(() -> new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE));
-        return detail(post.getId());
+        long me = currentUser.id() == null ? -1L : currentUser.id();
+        return feedQuery
+                .detail(post.getId(), me)
+                .orElseThrow(() -> new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE));
     }
 
     /**
-     * Resolve o identificador de publicação da rota (#569): o formato
-     * público (UUID) resolve pelo {@code publicId}; o numérico segue
-     * aceito como compatibilidade interna. Formato inválido ou
-     * publicação inexistente é 404.
+     * Resolve o identificador de publicação da rota: só o {@code publicId}
+     * (UUID) é aceito (#592) — id sequencial ou formato inválido é 404,
+     * igual a publicação inexistente.
      */
     @Transactional(readOnly = true)
     public Long resolvePostId(String raw) {
@@ -63,11 +60,7 @@ public class PostService {
                     .map(Post::getId)
                     .orElseThrow(() -> new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE));
         } catch (IllegalArgumentException notUuid) {
-            try {
-                return Long.parseLong(raw);
-            } catch (NumberFormatException notNumber) {
-                throw new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE);
-            }
+            throw new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE);
         }
     }
 

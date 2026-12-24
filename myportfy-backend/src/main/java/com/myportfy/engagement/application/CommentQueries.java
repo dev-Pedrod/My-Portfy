@@ -58,7 +58,7 @@ public class CommentQueries {
      * (a existencia vem do LEFT JOIN, sem query extra de checagem).
      */
     @Transactional(readOnly = true)
-    public CursorPage<CommentResponse> roots(Long postId, String cursorRaw, Integer limit, String sort) {
+    public CursorPage<CommentResponse> roots(String postPublicIdRaw, String cursorRaw, Integer limit, String sort) {
         int size = Cursor.clampLimit(limit);
         long me = currentUser.id() == null ? -1L : currentUser.id();
         List<CommentRow> rows;
@@ -76,7 +76,7 @@ public class CommentQueries {
                     throw InteractionException.unprocessable("INVALID_CURSOR", "Cursor de paginação inválido.");
                 }
             }
-            rows = queries.rootsByRelevance(me, postId, cursorScore, cursorId, size + 1);
+            rows = queries.rootsByRelevance(me, postPublicId(postPublicIdRaw), cursorScore, cursorId, size + 1);
             if (rows == null) throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
             boolean more = rows.size() > size;
             if (more) rows = new ArrayList<>(rows.subList(0, size));
@@ -88,7 +88,7 @@ public class CommentQueries {
             }
         } else {
             Cursor cursor = Cursor.decodeAsc(cursorRaw);
-            rows = queries.roots(me, postId, cursor.createdAt(), cursor.id(), size + 1);
+            rows = queries.roots(me, postPublicId(postPublicIdRaw), cursor.createdAt(), cursor.id(), size + 1);
             if (rows == null) throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
             boolean more = rows.size() > size;
             if (more) rows = new ArrayList<>(rows.subList(0, size));
@@ -161,11 +161,16 @@ public class CommentQueries {
     }
     /** Respostas em 1 query de projecao (existencia do pai incluida). */
     @Transactional(readOnly = true)
-    public CursorPage<CommentResponse> replies(Long postId, Long commentId, String cursorRaw, Integer limit) {
+    public CursorPage<CommentResponse> replies(
+            String postPublicIdRaw, String commentPublicIdRaw, String cursorRaw, Integer limit) {
         Cursor cursor = Cursor.decodeAsc(cursorRaw);
         int size = Cursor.clampLimit(limit);
         long me = currentUser.id() == null ? -1L : currentUser.id();
-        List<CommentRow> rows = queries.replies(me, postId, commentId, cursor.createdAt(), cursor.id(), size + 1);
+        java.util.UUID postPublicId = postPublicId(postPublicIdRaw);
+        java.util.UUID commentPublicId = parseUuid(commentPublicIdRaw);
+        List<CommentRow> rows = commentPublicId == null
+                ? null
+                : queries.replies(me, postPublicId, commentPublicId, cursor.createdAt(), cursor.id(), size + 1);
         if (rows == null) {
             // A projecao volta null tanto para post inexistente quanto
             // para post ocultado ou com bloqueio bilateral. Responder
@@ -174,7 +179,7 @@ public class CommentQueries {
             // os tres respondem o mesmo POST_NOT_FOUND, e o
             // COMMENT_NOT_FOUND fica so para post visivel sem o
             // comentario.
-            Post post = post(postId);
+            Post post = post(postPublicId);
             requirePostVisible(post, currentUser.id());
             if (blockMutes.isBlockedEitherWay(me, post.getAuthor().getId())) {
                 throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
@@ -191,9 +196,26 @@ public class CommentQueries {
         return new CursorPage<>(rows.stream().map(r -> toResponse(r, List.of())).toList(), next);
     }
 
-    private Post post(Long id) {
-        return posts.findById(id)
+    private Post post(java.util.UUID publicId) {
+        return posts.findByPublicId(publicId)
                 .orElseThrow(() -> InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada..."));
+    }
+
+    /** Identificador de post da rota: só o publicId (UUID, #592); outro formato é 404. */
+    private java.util.UUID postPublicId(String raw) {
+        java.util.UUID parsed = parseUuid(raw);
+        if (parsed == null) {
+            throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
+        }
+        return parsed;
+    }
+
+    private static java.util.UUID parseUuid(String raw) {
+        try {
+            return java.util.UUID.fromString(raw);
+        } catch (Exception notUuid) {
+            return null;
+        }
     }
 
     private void requirePostVisible(Post post, Long userId) {

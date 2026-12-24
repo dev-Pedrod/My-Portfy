@@ -3,7 +3,6 @@ package com.myportfy.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -40,11 +39,9 @@ class PostPublicIdIntegrationTest extends IntegrationTestSupport {
                 .setParameter("p", java.util.UUID.fromString(publicId))
                 .getSingleResult();
 
-        MvcResult byId = mockMvc.perform(
-                        get("/posts/" + internalId.longValue()).header("Authorization", "Bearer " + session.token()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.publicId").value(publicId))
-                .andReturn();
+        // Desde a #592 o id sequencial não é mais aceito na rota: 404.
+        mockMvc.perform(get("/posts/" + internalId.longValue()).header("Authorization", "Bearer " + session.token()))
+                .andExpect(status().isNotFound());
 
         MvcResult byPublicId = mockMvc.perform(
                         get("/posts/" + publicId).header("Authorization", "Bearer " + session.token()))
