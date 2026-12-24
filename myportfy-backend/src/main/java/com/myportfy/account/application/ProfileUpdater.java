@@ -53,9 +53,9 @@ public class ProfileUpdater {
             user.setBiography(object.getBiography().trim());
         }
         if (object.getUsername() != null && !object.getUsername().equalsIgnoreCase(user.getUsername())) {
-            User taken =
-                    userRepository.findByUsernameIgnoreCase(object.getUsername().trim());
-            if (taken != null && !taken.getId().equals(user.getId())) {
+            // O username novo difere do próprio ignorando a caixa, então
+            // qualquer correspondência é necessariamente outra conta.
+            if (userRepository.existsByUsernameIgnoreCase(object.getUsername().trim())) {
                 throw new ProfileUpdateException(
                         HttpStatus.CONFLICT, "USERNAME_TAKEN", "Este nome de usuário já está em uso.");
             }
@@ -68,8 +68,9 @@ public class ProfileUpdater {
                         "EMAIL_CONFIRMED_IMMUTABLE",
                         "O e-mail confirmado não pode ser alterado.");
             }
-            User taken = userRepository.findByEmailIgnoreCase(object.getEmail().trim());
-            if (taken != null && !taken.getId().equals(user.getId())) {
+            // Idem ao username: o e-mail novo difere do próprio
+            // ignorando a caixa, então existir = outra conta.
+            if (userRepository.existsByEmailIgnoreCase(object.getEmail().trim())) {
                 throw new ProfileUpdateException(HttpStatus.CONFLICT, "EMAIL_TAKEN", "Este e-mail já está em uso.");
             }
             user.setEmail(object.getEmail().trim());

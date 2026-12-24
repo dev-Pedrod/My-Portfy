@@ -20,8 +20,6 @@ public final class UserMapper {
         UserResponse dto = new UserResponse();
         dto.setPublicId(user.getPublicId());
         dto.setCreatedAt(user.getCreatedAt());
-        dto.setUpdatedAt(user.getUpdatedAt());
-        dto.setDisabledAt(user.getDisabledAt());
         dto.setUsername(user.getUsername());
         dto.setFullName(user.getFullName());
         dto.setProfilePictureURL(user.getProfilePictureURL());
