@@ -60,7 +60,13 @@ const storedUser = readStoredUser();
 export const useAuthStore = create<AuthState>()((set) => ({
   user: storedUser,
   authenticated: storedUser !== null,
-  loading: false,
+  // A store nasce em reconciliação: quem está logado de verdade é o
+  // /users/me do AuthProvider (a sessão é o cookie, não o storage).
+  // Até ela terminar, `loading` segura as guardas de rota — sem
+  // usuário salvo (primeiro login social), decidir antes da hora
+  // mandava uma sessão válida para a tela de login (#641). Quem
+  // encerra o loading é o AuthProvider, ao fim da reconciliação.
+  loading: true,
   login: async () => undefined,
   logout: async () => undefined,
   setUser: (nextUser) => {
@@ -78,7 +84,10 @@ export const useAuthStore = create<AuthState>()((set) => ({
     set({ user: nextUser, authenticated: nextUser !== null });
   },
   restore: () => {
+    // Relê o storage e (re)abre a janela de reconciliação: o
+    // `loading` só volta a false quando o AuthProvider termina de
+    // conferir a sessão com o /users/me.
     const user = readStoredUser();
-    set({ user, authenticated: user !== null, loading: false });
+    set({ user, authenticated: user !== null, loading: true });
   },
 }));
