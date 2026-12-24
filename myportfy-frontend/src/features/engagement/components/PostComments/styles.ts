@@ -213,6 +213,35 @@ export const ReplyContext = styled.p`
     }
   `}
 `;
+
+/** Faixa "Respondendo a" sobre o composer principal, com o cancelar. */
+export const ReplyBanner = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+`;
+
+export const ReplyCancelButton = styled.button`
+  ${({ theme }) => css`
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 2.8rem;
+    height: 2.8rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: ${theme.colors.textMuted};
+    cursor: pointer;
+
+    &:hover {
+      color: ${theme.colors.navy};
+    }
+  `}
+`;
 export const Mention = styled.span`
   ${({ theme }) => css`
     color: ${theme.colors.mintDark};

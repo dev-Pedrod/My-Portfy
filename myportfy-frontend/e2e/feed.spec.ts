@@ -531,7 +531,7 @@ test.describe('feed e publicações', () => {
   // regressao pegar (jornada fora do smoke de PR); nao rebaixar.
   test('reagir, comentar, responder em thread e mencionar @smoke', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const author = await createConfirmedUser('dono');
     const visitor = await createConfirmedUser('visitante');
     const id = await createPostViaApi(author, {
@@ -541,6 +541,13 @@ test.describe('feed e publicações', () => {
 
     await applySession(page, visitor);
     const dialog = await openPost(page, id);
+
+    // No celular a resposta é escrita no composer principal (#693);
+    // no desktop, no campo que abre dentro do comentário.
+    const replyField = () =>
+      testInfo.project.name === 'mobile-chromium'
+        ? dialog.getByLabel('Nova resposta')
+        : dialog.getByLabel(/responder comentário/i);
 
     const react = dialog.getByRole('button', { name: /reagir à publicação/i });
     // Espera a resposta da API: aria-pressed sozinho e otimista e
@@ -608,9 +615,7 @@ test.describe('feed e publicações', () => {
       .getByRole('button', { name: /^responder$/i })
       .first()
       .click();
-    await dialog
-      .getByLabel(/responder comentário/i)
-      .fill('Resposta na thread E2E');
+    await replyField().fill('Resposta na thread E2E');
     await dialog.getByLabel(/anexar imagem ou gif à resposta/i).setInputFiles({
       name: 'resposta.png',
       mimeType: 'image/png',
@@ -645,9 +650,7 @@ test.describe('feed e publicações', () => {
       .nth(1)
       .click();
     await expect(dialog.getByText(/respondendo a @/i)).toBeVisible();
-    await dialog
-      .getByLabel(/responder comentário/i)
-      .fill('Resposta da resposta E2E');
+    await replyField().fill('Resposta da resposta E2E');
     const secondReplyPosted = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname.endsWith(`/posts/${id}/comments`) &&
@@ -681,6 +684,52 @@ test.describe('feed e publicações', () => {
     await expect(afterReload.getByAltText('Imagem do comentário')).toBeVisible({
       timeout: 20_000,
     });
+  });
+
+  test('no celular, responder usa só o composer principal, com a faixa do respondido (#693)', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'no desktop a resposta abre dentro do comentário',
+    );
+    const author = await createConfirmedUser('autor');
+    const visitor = await createConfirmedUser('visitante');
+    const id = await createPostViaApi(author, {
+      title: `Resposta no celular ${author.username}`,
+      content: 'Publicação para responder pelo composer principal.',
+    });
+
+    await applySession(page, visitor);
+    const dialog = await openPost(page, id);
+
+    // Comenta pelo composer principal.
+    await dialog
+      .getByLabel('Novo comentário')
+      .fill(`Comentário de ${visitor.username}`);
+    await dialog.getByRole('button', { name: /^comentar$/i }).click();
+    const commentBlock = dialog
+      .locator('[data-comment-id]')
+      .filter({ hasText: `Comentário de ${visitor.username}` })
+      .first();
+    await expect(commentBlock).toBeVisible({ timeout: 20_000 });
+
+    // Responder NÃO abre um segundo campo: o principal vira o da
+    // resposta, com a faixa de quem está sendo respondido.
+    await commentBlock.getByRole('button', { name: 'Responder' }).click();
+    await expect(dialog.getByLabel('Responder comentário')).toHaveCount(0);
+    await expect(dialog.getByText(/respondendo a/i)).toBeVisible();
+    const replyField = dialog.getByLabel('Nova resposta');
+    await expect(replyField).toBeVisible();
+    await replyField.fill('Resposta pelo composer principal');
+    await dialog.getByRole('button', { name: /^responder$/i }).click();
+
+    await expect(
+      dialog.getByText('Resposta pelo composer principal'),
+    ).toBeVisible({ timeout: 20_000 });
+    // Enviou: a faixa some e o campo volta a ser comentário novo.
+    await expect(dialog.getByText(/respondendo a/i)).toHaveCount(0);
+    await expect(dialog.getByLabel('Novo comentário')).toBeVisible();
   });
 });
 
