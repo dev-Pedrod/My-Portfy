@@ -3,7 +3,7 @@ package com.myportfy.moderation.application;
 import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
-import com.myportfy.moderation.api.response.ModerationCaseResponse;
+import com.myportfy.moderation.infrastructure.ModerationCaseData;
 import com.myportfy.notification.application.NotificationService;
 import com.myportfy.notification.domain.Notification;
 import com.myportfy.notification.domain.NotificationType;
@@ -41,7 +41,7 @@ public class ModerationNotifier {
         this.cache = cache;
     }
 
-    public void notifyAuthor(ModerationCaseResponse moderationCase, boolean hidden) {
+    public void notifyAuthor(ModerationCaseData moderationCase, boolean hidden) {
         Notification notification = new Notification();
         notification.setRecipient(users.getReferenceById(moderationCase.targetAuthorId()));
         notification.setActor(users.getReferenceById(moderationCase.targetAuthorId()));
@@ -61,7 +61,7 @@ public class ModerationNotifier {
     }
 
     /** Remover: post sai de vez; comentário vira soft-delete. */
-    public void removeTarget(ModerationCaseResponse moderationCase) {
+    public void removeTarget(ModerationCaseData moderationCase) {
         if ("POST".equals(moderationCase.targetType())) {
             posts.deleteById(moderationCase.targetId());
             posts.flush();

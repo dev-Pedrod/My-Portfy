@@ -5,13 +5,11 @@ import com.myportfy.moderation.api.request.ReportRequest;
 import com.myportfy.moderation.api.response.ModerationCasePage;
 import com.myportfy.moderation.api.response.ModerationCaseResponse;
 import com.myportfy.moderation.api.response.ModerationLogResponse;
-import com.myportfy.moderation.api.response.ReportReceipt;
 import com.myportfy.moderation.application.ModerationQueue;
 import com.myportfy.moderation.application.ModerationService;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.CacheControl;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,11 +34,13 @@ public class ModerationController {
         this.queue = queue;
     }
 
+    /** Denúncia criada: 204 sem corpo — o recibo não tinha consumidor. */
     @PostMapping("/reports")
-    public ResponseEntity<ReportReceipt> report(@Valid @RequestBody ReportRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED)
+    public ResponseEntity<Void> report(@Valid @RequestBody ReportRequest request) {
+        moderation.report(request);
+        return ResponseEntity.noContent()
                 .cacheControl(CacheControl.noCache().cachePrivate())
-                .body(moderation.report(request));
+                .build();
     }
 
     @DeleteMapping("/reports/{id}")

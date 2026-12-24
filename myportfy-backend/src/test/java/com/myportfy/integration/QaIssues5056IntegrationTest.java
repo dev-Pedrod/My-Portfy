@@ -50,12 +50,8 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
                     .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.timeStamp").isNotEmpty())
-                    .andExpect(jsonPath("$.status").value("UNAUTHORIZED"))
-                    .andExpect(jsonPath("$.statusCode").value(401))
                     .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"))
-                    .andExpect(jsonPath("$.message").value("Usuário ou senha incorretos."))
-                    .andExpect(jsonPath("$.path").value("/login"));
+                    .andExpect(jsonPath("$.message").value("Usuário ou senha incorretos."));
         }
     }
 
@@ -89,10 +85,8 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\": \"Oi\", \"content\": \"Primeiro post\", \"categoriesId\": []}"))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.statusCode").value(403))
                 .andExpect(jsonPath("$.code").value("EMAIL_NOT_CONFIRMED"))
-                .andExpect(jsonPath("$.message").value("Você precisa confirmar seu e-mail para fazer postagens."))
-                .andExpect(jsonPath("$.path").value("/posts"));
+                .andExpect(jsonPath("$.message").value("Você precisa confirmar seu e-mail para fazer postagens."));
 
         // A sessão continua válida depois do 403.
         mockMvc.perform(get("/users/me").cookie(login.cookie()))
@@ -157,7 +151,6 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(portfolioJson("   ", "", "", "", "")))
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.statusCode").value(422))
                 .andExpect(jsonPath("$.errors[*].fieldName", hasItem("displayName")));
 
         // photoUrl com esquema perigoso -> 422

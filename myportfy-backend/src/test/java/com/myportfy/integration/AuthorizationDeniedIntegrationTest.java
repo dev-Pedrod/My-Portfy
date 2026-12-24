@@ -25,10 +25,8 @@ class AuthorizationDeniedIntegrationTest extends IntegrationTestSupport {
 
         mockMvc.perform(get("/emails").cookie(login.cookie()))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.statusCode").value(403))
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"))
-                .andExpect(jsonPath("$.message").value("Você não tem permissão para realizar esta ação."))
-                .andExpect(jsonPath("$.path").value("/emails"));
+                .andExpect(jsonPath("$.message").value("Você não tem permissão para realizar esta ação."));
 
         assertThat(output).contains("Access denied on GET \\/emails");
         assertThat(output).doesNotContain("Unexpected error");

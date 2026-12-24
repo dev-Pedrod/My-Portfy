@@ -14,7 +14,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -218,12 +217,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static void writeTooManyRequests(
             HttpServletRequest request, HttpServletResponse response, long retryAfterSeconds) throws IOException {
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("timeStamp", LocalDateTime.now().toString());
-        body.put("status", HttpStatus.TOO_MANY_REQUESTS.name());
-        body.put("statusCode", HttpStatus.TOO_MANY_REQUESTS.value());
         body.put("code", "TOO_MANY_REQUESTS");
         body.put("message", "Muitas requisições. Aguarde um pouco e tente de novo.");
-        body.put("path", request.getRequestURI());
         response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
         response.setHeader("Retry-After", String.valueOf(retryAfterSeconds));
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);

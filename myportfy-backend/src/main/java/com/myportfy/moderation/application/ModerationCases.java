@@ -3,6 +3,7 @@ package com.myportfy.moderation.application;
 import com.myportfy.account.domain.Role;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.moderation.api.response.ModerationCaseResponse;
+import com.myportfy.moderation.infrastructure.ModerationCaseData;
 import com.myportfy.moderation.infrastructure.ModerationCaseQueries;
 import com.myportfy.moderation.infrastructure.ModerationMaintenanceQueries;
 import com.myportfy.moderation.infrastructure.ModerationScoreQueries;
@@ -52,7 +53,7 @@ public class ModerationCases {
     @Transactional
     public ModerationCaseResponse dismiss(long caseId, String reason) {
         long adminId = requireAdmin();
-        ModerationCaseResponse current = openCase(caseId);
+        ModerationCaseData current = openCase(caseId);
         Instant now = Instant.now();
         if (current.targetHidden()) {
             scoreQueries.unhideTarget(current.targetType(), current.targetId());
@@ -72,7 +73,7 @@ public class ModerationCases {
     @Transactional
     public ModerationCaseResponse hide(long caseId, String reason) {
         long adminId = requireAdmin();
-        ModerationCaseResponse current = openCase(caseId);
+        ModerationCaseData current = openCase(caseId);
         Instant now = Instant.now();
         scoreQueries.hideTarget(current.targetType(), current.targetId(), now);
         scoreQueries.resolveCase(caseId, "ACTIONED", "ACTIONED", "HIDDEN", adminId, now);
@@ -87,7 +88,7 @@ public class ModerationCases {
     @Transactional
     public ModerationCaseResponse remove(long caseId, String reason) {
         long adminId = requireAdmin();
-        ModerationCaseResponse current = openCase(caseId);
+        ModerationCaseData current = openCase(caseId);
         Instant now = Instant.now();
         notifier.removeTarget(current);
         scoreQueries.resolveCase(caseId, "ACTIONED", "ACTIONED", "REMOVED", adminId, now);
@@ -108,8 +109,8 @@ public class ModerationCases {
     @Transactional
     public ModerationCaseResponse restore(long caseId, String reason) {
         long adminId = requireAdmin();
-        ModerationCaseResponse current = caseQueries
-                .caseById(caseId, Instant.now())
+        ModerationCaseData current = caseQueries
+                .caseDataById(caseId)
                 .orElseThrow(() -> InteractionException.notFound("CASE_NOT_FOUND", "Caso não encontrado."));
         boolean open = "OPEN".equals(current.status()) || "UNDER_REVIEW".equals(current.status());
         if (!open && !current.targetHidden()) {
@@ -125,9 +126,9 @@ public class ModerationCases {
         return caseQueries.caseById(caseId, now).orElseThrow();
     }
 
-    private ModerationCaseResponse openCase(long caseId) {
-        ModerationCaseResponse current = caseQueries
-                .caseById(caseId, Instant.now())
+    private ModerationCaseData openCase(long caseId) {
+        ModerationCaseData current = caseQueries
+                .caseDataById(caseId)
                 .orElseThrow(() -> InteractionException.notFound("CASE_NOT_FOUND", "Caso não encontrado."));
         if (!"OPEN".equals(current.status()) && !"UNDER_REVIEW".equals(current.status())) {
             throw new InteractionException(HttpStatus.CONFLICT, "CASE_ALREADY_RESOLVED", "Este caso já foi resolvido.");
