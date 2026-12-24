@@ -126,6 +126,26 @@ export const ErrorMessage = styled.p`
   text-align: left;
 `;
 
+/** Estado da disponibilidade do username (#588), fora do erro de campo. */
+export const AvailabilityHint = styled.p<{
+  $state: 'available' | 'taken' | 'checking';
+}>`
+  ${({ theme, $state }) => css`
+    font-size: ${theme.font.sizes.xxsmall};
+    font-weight: ${theme.font.weight.semibold};
+    color: ${
+      $state === 'available'
+        ? theme.colors.mintDark
+        : $state === 'taken'
+          ? theme.colors.crimsonDark
+          : theme.colors.textMuted
+    };
+    margin-bottom: 0.4rem;
+    min-height: 1.6rem;
+    text-align: left;
+  `}
+`;
+
 export const PWDRequisiteDiv = styled.div`
   ${({ theme }) => css`
     color: ${theme.colors.black};

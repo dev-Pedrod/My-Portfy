@@ -46,6 +46,24 @@ export async function createUser(data: User) {
   return api.post<CreateUserResponse>('/users', data);
 }
 
+export type UsernameAvailability = {
+  username: string;
+  available: boolean;
+};
+
+/**
+ * Disponibilidade de username (#588): endpoint público que devolve
+ * só o booleano — formato inválido, reservado e ocupado são a mesma
+ * resposta. Nunca haverá o equivalente para e-mail.
+ */
+export async function checkUsernameAvailability(username: string) {
+  const response = await api.get<UsernameAvailability>(
+    '/users/username-availability',
+    { params: { username } },
+  );
+  return response.data;
+}
+
 export async function resetPassword(token: string, data: Password) {
   return api.put('/users/reset-password', data, { params: { token } });
 }
