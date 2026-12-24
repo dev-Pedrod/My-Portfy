@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 
-import { applySession, createConfirmedUser, newUser } from './helpers';
+import {
+  applySession,
+  createConfirmedUser,
+  newUser,
+  SEED_POST_TITLE,
+} from './helpers';
 
 /**
  * Login social (#458) com o provedor falso do perfil e2e: a página
@@ -50,8 +55,12 @@ test.describe('login social com provedor falso (#458)', () => {
     await expect(page).toHaveURL(new RegExp(`/u/${username}`));
 
     // Segunda vez com a mesma identidade: login na mesma conta,
-    // sem duplicar (o nome de usuário sugerido é o mesmo).
+    // sem duplicar (o nome de usuário sugerido é o mesmo). O segundo
+    // login simula um navegador novo: sem cookies e sem o usuário
+    // salvo no storage — com sessão reconhecida, o /signin nem
+    // mostraria o formulário (#641).
     await page.context().clearCookies();
+    await page.evaluate(() => localStorage.clear());
     await page.goto('/signin');
     await page
       .getByRole('link', { name: /continuar com provedor de testes/i })
@@ -60,6 +69,33 @@ test.describe('login social com provedor falso (#458)', () => {
     await expect(page).toHaveURL(/\/feed/);
     await page.goto('/settings');
     await expect(page).toHaveURL(new RegExp(`/u/${username}`));
+  });
+
+  test('primeiro acesso, sem storage salvo, termina no feed @smoke', async ({
+    browser,
+  }) => {
+    const identity = fakeIdentity('primeiroacesso');
+    // Navegador novo de verdade: contexto sem cookies e sem origins
+    // salvas — nada de usuário no localStorage. É o cenário do #641:
+    // a guarda decidia antes de o /users/me reconhecer a sessão do
+    // cookie e prendia a pessoa, já logada, na tela de login.
+    const context = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto('/signin');
+      await page
+        .getByRole('link', { name: /continuar com provedor de testes/i })
+        .click();
+      await completeFakeProvider(page, identity, true);
+      await expect(page).toHaveURL(/\/feed/);
+      // O feed de verdade renderizado (publicação semente visível),
+      // não só a URL: a sessão foi reconhecida pela interface.
+      await expect(page.getByText(SEED_POST_TITLE).first()).toBeVisible();
+    } finally {
+      await context.close();
+    }
   });
 
   test('e-mail verificado de conta existente entra direto e vincula', async ({
