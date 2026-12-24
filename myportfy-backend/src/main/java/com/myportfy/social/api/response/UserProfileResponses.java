@@ -52,27 +52,14 @@ public final class UserProfileResponses {
             Instant createdAt,
             java.util.UUID postPublicId,
             String postTitle,
-            String postAuthorUsername,
-            java.util.UUID targetUserPublicId,
             String targetUsername,
             String targetFullName,
-            String targetProfilePictureURL,
             PostResponse post,
             CommentResponse comment) {
 
         public ActivityResponse withPost(PostResponse post) {
             return new ActivityResponse(
-                    type,
-                    createdAt,
-                    postPublicId,
-                    postTitle,
-                    postAuthorUsername,
-                    targetUserPublicId,
-                    targetUsername,
-                    targetFullName,
-                    targetProfilePictureURL,
-                    post,
-                    comment);
+                    type, createdAt, postPublicId, postTitle, targetUsername, targetFullName, post, comment);
         }
     }
 
