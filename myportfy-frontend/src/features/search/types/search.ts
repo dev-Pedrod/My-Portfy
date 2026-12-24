@@ -25,14 +25,12 @@ export type PostResult = {
   publicId: string;
   title: string;
   content?: string | null;
-  imageURL?: string | null;
   authorUsername: string;
   authorFullName?: string | null;
   authorProfilePictureURL?: string | null;
   categories: string[];
   reactionCount: number;
   commentCount: number;
-  createdAt?: string | null;
 };
 
 export type PortfolioResult = {

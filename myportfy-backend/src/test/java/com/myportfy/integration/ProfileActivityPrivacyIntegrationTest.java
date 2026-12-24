@@ -12,7 +12,7 @@ import org.springframework.test.web.servlet.MvcResult;
 /**
  * Privacidade da aba de atividade (#505): comentário ocultado pela
  * moderação não vaza para terceiros/anônimos, e o username de autor
- * de post com conta desativada não é exposto.
+ * de post não é exposto (o campo saiu da resposta na #616).
  */
 class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
 
@@ -39,13 +39,13 @@ class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
         String commentPublicId =
                 com.jayway.jsonpath.JsonPath.read(commentResult.getResponse().getContentAsString(), "$.publicId");
 
-        // Base: um terceiro logado vê o item com o comentário e o autor
-        // do post (a atividade exige login desde a #598).
+        // Base: um terceiro logado vê o item com o comentário e o
+        // título do post (a atividade exige login desde a #598).
         mockMvc.perform(get("/users/ativcomenta/activity").cookie(third.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].type").value("COMMENT"))
-                .andExpect(jsonPath("$.items[0].postAuthorUsername").value("ativautor"))
+                .andExpect(jsonPath("$.items[0].postTitle").value("Post da atividade"))
                 .andExpect(jsonPath("$.items[0].comment.content").value("Comentário que será ocultado"));
 
         // Moderação oculta o comentário (hidden_at preenchido).
@@ -67,7 +67,8 @@ class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1));
 
-        // Autor do post desativado: username não é mais exposto.
+        // Autor do post desativado: o item continua visível para o
+        // dono e nenhum username de autor aparece na resposta.
         entityManager
                 .createNativeQuery("update _user set disabled_at = current_timestamp where username = 'ativautor'")
                 .executeUpdate();

@@ -90,11 +90,8 @@ export type UserActivity = {
   /** Identificador público do post (#474), usado nos links. */
   postPublicId?: string | null;
   postTitle?: string | null;
-  postAuthorUsername?: string | null;
-  targetUserPublicId?: string | null;
   targetUsername?: string | null;
   targetFullName?: string | null;
-  targetProfilePictureURL?: string | null;
   /** Post interagido completo, vindo junto da interação (#369). */
   post?: Post | null;
   /** Comentário do dono do perfil na interação de comentário (#369). */
