@@ -122,6 +122,7 @@ const Private = ({ children }: { children: ReactNode }) => {
 
 const AppRoutes = () => {
   const location = useLocation();
+  const { authenticated } = useAuth();
   // Modal de publicação: /post/:id abre sobre a tela de fundo, que
   // continua montada (rolagem preservada). Sem fundo (URL direta), o
   // fundo é o feed.
@@ -173,13 +174,15 @@ const AppRoutes = () => {
           }
         />
 
-        {/* Feed público: leitura sem login; interagir exige login. */}
+        {/* Comunidade: leitura só com login desde a #598/#601. */}
         <Route
           path="/feed"
           element={
-            <Suspense fallback={<Loading />}>
-              <FeedPage />
-            </Suspense>
+            <Private>
+              <Suspense fallback={<Loading />}>
+                <FeedPage />
+              </Suspense>
+            </Private>
           }
         />
 
@@ -248,13 +251,15 @@ const AppRoutes = () => {
           }
         />
 
-        {/* Perfil público social: /u/:username (posts e interações) */}
+        {/* Perfil social: /u/:username (posts e interações), só com login */}
         <Route
           path="/u/:username"
           element={
-            <Suspense fallback={<Loading />}>
-              <PublicProfilePage />
-            </Suspense>
+            <Private>
+              <Suspense fallback={<Loading />}>
+                <PublicProfilePage />
+              </Suspense>
+            </Private>
           }
         />
 
@@ -274,7 +279,7 @@ const AppRoutes = () => {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      {isPostDetail && (
+      {isPostDetail && authenticated && (
         <Routes>
           <Route
             path="/post/:id"

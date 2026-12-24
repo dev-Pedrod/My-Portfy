@@ -16,11 +16,12 @@ async function openPost(page: Page, id: string) {
 }
 
 test.describe('feed e publicações', () => {
-  test('visitante não lê o feed @smoke', async ({ browser }) => {
-    // Desde a #598 a leitura de conteúdo exige autenticação: o
-    // visitante anônimo não vê publicação nenhuma no feed. (Levar o
-    // visitante ao login é a #601; a forma final desta jornada, a
-    // #597.)
+  test('feed pede login ao visitante e devolve ao feed @smoke', async ({
+    browser,
+  }) => {
+    // Desde a #598/#601 a leitura de conteúdo exige autenticação e a
+    // rota é privada no front: o visitante cai no login com o
+    // convite (sem "sessão expirou") e, ao entrar, volta ao feed.
     const author = await createConfirmedUser('autor');
     const title = `Feed público ${author.username}`;
     await createPostViaApi(author, {
@@ -32,10 +33,15 @@ test.describe('feed e publicações', () => {
     });
     const page = await context.newPage();
     await page.goto('/feed?scope=general');
-    // A tela termina o carregamento com erro (a API responde 401) e
-    // nenhuma publicação aparece.
-    await expect(page.getByRole('alert')).toBeVisible({ timeout: 20_000 });
+    await expect(page).toHaveURL(/\/signin/);
+    await expect(page.getByText('Faça login para continuar.')).toBeVisible();
     await expect(page.getByText(title)).toHaveCount(0);
+    // Entrar a partir do redirecionamento devolve ao destino.
+    await page.getByLabel(/nome de usuário ou e-mail/i).fill(author.username);
+    await page.getByLabel(/^senha$/i).fill(author.password);
+    await page.getByRole('button', { name: /^entrar$/i }).click();
+    await expect(page).toHaveURL(/\/feed/);
+    await expect(page.getByText(title)).toBeVisible({ timeout: 20_000 });
     await context.close();
   });
 
