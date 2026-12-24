@@ -14,7 +14,12 @@ with recursive chain as (
 update post_comments pc set root_id = chain.root
 from chain where pc.id = chain.id;
 
-alter table post_comments alter column root_id set not null;
+-- Sem NOT NULL em root_id: a escrita do comentário raiz é em
+-- dois passos na mesma transação (o id só existe após o primeiro
+-- insert, geração IDENTITY), então a coluna nasce null e é
+-- preenchida no segundo save, antes do commit. Linha commitada
+-- está sempre populada; a leitura tolera o transitório com
+-- coalesce(root_id, id).
 alter table post_comments add constraint fk_post_comments_root
   foreign key (root_id) references post_comments (id) on delete cascade;
 create index idx_post_comments_thread
