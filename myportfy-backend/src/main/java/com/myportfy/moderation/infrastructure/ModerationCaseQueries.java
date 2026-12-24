@@ -27,8 +27,7 @@ public class ModerationCaseQueries {
             double cursorScore, Instant cursorFirst, long cursorId, int limit, Instant now, boolean resolvedHidden) {
         String sql = "select mc.id as case_id, mc.target_type as target_type,"
                 + " mc.target_id as target_id,"
-                + " mc.target_author_id as target_author_id,"
-                + " au.username as author_username, mc.status as status,"
+                + " au.username as author_username,"
                 + " mc.risk_score as risk_score, mc.score_components as score_components,"
                 + " mc.distinct_reporters as distinct_reporters,"
                 + " (select r.reason from content_report r"
@@ -40,7 +39,6 @@ public class ModerationCaseQueries {
                 + " where r.case_id = mc.id order by r.created_at, r.id"
                 + " limit 1) as snapshot,"
                 + " mc.first_reported_at as first_reported_at,"
-                + " mc.last_reported_at as last_reported_at,"
                 + " mc.sla_due_at as sla_due_at, mc.auto_hidden_at as auto_hidden_at,"
                 + " mc.shadow_would_hide as shadow_would_hide,"
                 + " case when mc.target_type = 'POST'"
@@ -81,22 +79,20 @@ public class ModerationCaseQueries {
     }
 
     private ModerationCaseResponse toCaseResponse(Tuple row, Instant now) {
+        // sla_due_at segue selecionado só para derivar slaOverdue;
+        // ele e os demais campos sem consumidor não saem na resposta.
         Instant sla = row.get("sla_due_at") == null ? null : ModerationInstants.toInstant(row.get("sla_due_at"));
         return new ModerationCaseResponse(
                 ((Number) row.get("case_id")).longValue(),
                 (String) row.get("target_type"),
                 ((Number) row.get("target_id")).longValue(),
-                ((Number) row.get("target_author_id")).longValue(),
                 (String) row.get("author_username"),
-                (String) row.get("status"),
                 ((Number) row.get("risk_score")).doubleValue(),
                 (String) row.get("score_components"),
                 ((Number) row.get("distinct_reporters")).intValue(),
                 (String) row.get("top_reason"),
                 (String) row.get("snapshot"),
                 ModerationInstants.toInstant(row.get("first_reported_at")),
-                ModerationInstants.toInstant(row.get("last_reported_at")),
-                sla,
                 sla != null && sla.isBefore(now),
                 row.get("auto_hidden_at") == null ? null : ModerationInstants.toInstant(row.get("auto_hidden_at")),
                 Boolean.TRUE.equals(row.get("shadow_would_hide")),
@@ -108,8 +104,7 @@ public class ModerationCaseQueries {
         List<Tuple> rows = em.createNativeQuery(
                         "select mc.id as case_id,"
                                 + " mc.target_type as target_type, mc.target_id as target_id,"
-                                + " mc.target_author_id as target_author_id,"
-                                + " au.username as author_username, mc.status as status,"
+                                + " au.username as author_username,"
                                 + " mc.risk_score as risk_score,"
                                 + " mc.score_components as score_components,"
                                 + " mc.distinct_reporters as distinct_reporters,"
@@ -121,7 +116,6 @@ public class ModerationCaseQueries {
                                 + " where r.case_id = mc.id"
                                 + " order by r.created_at, r.id limit 1) as snapshot,"
                                 + " mc.first_reported_at as first_reported_at,"
-                                + " mc.last_reported_at as last_reported_at,"
                                 + " mc.sla_due_at as sla_due_at,"
                                 + " mc.auto_hidden_at as auto_hidden_at,"
                                 + " mc.shadow_would_hide as shadow_would_hide,"
@@ -142,13 +136,47 @@ public class ModerationCaseQueries {
         return rows.isEmpty() ? Optional.empty() : Optional.of(toCaseResponse(rows.get(0), now));
     }
 
+    /** Leitura interna completa do caso, para os fluxos de decisão. */
+    public Optional<ModerationCaseData> caseDataById(long caseId) {
+        @SuppressWarnings("unchecked")
+        List<Tuple> rows = em.createNativeQuery(
+                        "select mc.id as case_id,"
+                                + " mc.target_type as target_type, mc.target_id as target_id,"
+                                + " mc.target_author_id as target_author_id,"
+                                + " mc.status as status,"
+                                + " mc.score_components as score_components,"
+                                + " case when mc.target_type = 'POST'"
+                                + " then exists (select 1 from _post p"
+                                + " where p.id = mc.target_id"
+                                + " and p.hidden_at is not null)"
+                                + " else exists (select 1 from post_comments c"
+                                + " where c.id = mc.target_id"
+                                + " and c.hidden_at is not null) end as target_hidden"
+                                + " from moderation_case mc"
+                                + " where mc.id = :caseId",
+                        Tuple.class)
+                .setParameter("caseId", caseId)
+                .getResultList();
+        if (rows.isEmpty()) {
+            return Optional.empty();
+        }
+        Tuple row = rows.get(0);
+        return Optional.of(new ModerationCaseData(
+                ((Number) row.get("case_id")).longValue(),
+                (String) row.get("target_type"),
+                ((Number) row.get("target_id")).longValue(),
+                ((Number) row.get("target_author_id")).longValue(),
+                (String) row.get("status"),
+                (String) row.get("score_components"),
+                Boolean.TRUE.equals(row.get("target_hidden"))));
+    }
+
     public List<ModerationLogResponse> caseLog(long caseId) {
         @SuppressWarnings("unchecked")
         List<Tuple> rows = em.createNativeQuery(
                         "select id as log_id,"
                                 + " action as action, reason as reason,"
-                                + " components as components,"
-                                + " moderator_id as moderator_id, created_at as created_at"
+                                + " created_at as created_at"
                                 + " from moderation_log where case_id = :caseId"
                                 + " order by created_at asc, id asc",
                         Tuple.class)
@@ -159,8 +187,6 @@ public class ModerationCaseQueries {
                         ((Number) row.get("log_id")).longValue(),
                         (String) row.get("action"),
                         (String) row.get("reason"),
-                        (String) row.get("components"),
-                        row.get("moderator_id") == null ? null : ((Number) row.get("moderator_id")).longValue(),
                         ModerationInstants.toInstant(row.get("created_at"))))
                 .toList();
     }

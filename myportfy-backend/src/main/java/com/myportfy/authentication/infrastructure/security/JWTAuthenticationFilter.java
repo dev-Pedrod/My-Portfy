@@ -14,7 +14,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -145,16 +144,13 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         } else {
             loginMetrics.failure();
         }
-        // Mesmo formato do ControllerExceptionHandler (timeStamp/status/
-        // statusCode/code/message/path). Mapa em vez do DTO ErrorResponse para
-        // não depender de módulos Jackson fora do contexto Spring aqui.
+        // Mesmo formato do ControllerExceptionHandler (code/message).
+        // Mapa em vez do DTO ErrorResponse para não depender de módulos
+        // Jackson fora do contexto Spring aqui.
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("timeStamp", LocalDateTime.now().toString());
         HttpStatus status = throttled
                 ? HttpStatus.TOO_MANY_REQUESTS
                 : busy ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.UNAUTHORIZED;
-        body.put("status", status.name());
-        body.put("statusCode", status.value());
         body.put("code", throttled ? "TOO_MANY_REQUESTS" : busy ? "SERVICE_BUSY" : INVALID_CREDENTIALS_CODE);
         body.put(
                 "message",
@@ -163,7 +159,6 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
                         : busy
                                 ? "Muitas operações simultâneas. Tente novamente em instantes."
                                 : INVALID_CREDENTIALS_MESSAGE);
-        body.put("path", req.getRequestURI());
 
         res.setStatus(status.value());
         if ((throttled || busy)

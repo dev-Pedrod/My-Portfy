@@ -2,7 +2,6 @@ package com.myportfy.moderation.application;
 
 import com.myportfy.moderation.api.request.ReportRequest;
 import com.myportfy.moderation.api.response.ModerationCaseResponse;
-import com.myportfy.moderation.api.response.ReportReceipt;
 import org.springframework.stereotype.Service;
 
 /**
@@ -20,8 +19,8 @@ public class ModerationService {
         this.cases = cases;
     }
 
-    public ReportReceipt report(ReportRequest request) {
-        return reportContent.report(request);
+    public void report(ReportRequest request) {
+        reportContent.report(request);
     }
 
     /** Retirada pelo denunciante; caso sem denúncias abertas fecha. */

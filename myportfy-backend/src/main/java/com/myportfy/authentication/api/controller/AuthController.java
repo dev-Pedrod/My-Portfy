@@ -13,7 +13,6 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
-import java.time.LocalDateTime;
 import java.util.Arrays;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -124,12 +123,8 @@ public class AuthController {
         return switch (result.outcome()) {
             case ALREADY_CONFIRMED -> ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(ErrorResponse.builder()
-                            .timeStamp(LocalDateTime.now())
-                            .status(HttpStatus.CONFLICT)
-                            .statusCode(HttpStatus.CONFLICT.value())
                             .code("EMAIL_ALREADY_CONFIRMED")
                             .message("Seu e-mail já foi confirmado.")
-                            .path(request.getRequestURI())
                             .build());
             case THROTTLED -> ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                     .header("Retry-After", String.valueOf(result.retryAfterSeconds()))

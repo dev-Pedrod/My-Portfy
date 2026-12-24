@@ -33,17 +33,13 @@ export type ModerationCase = {
   id: number;
   targetType: ReportTargetType;
   targetId: number;
-  targetAuthorId: number;
   targetAuthorUsername?: string | null;
-  status: string;
   riskScore: number;
   scoreComponents?: string | null;
   distinctReporters: number;
   mostCommonReason?: string | null;
   snapshot?: string | null;
   firstReportedAt: string;
-  lastReportedAt: string;
-  slaDueAt?: string | null;
   slaOverdue: boolean;
   autoHiddenAt?: string | null;
   shadowWouldHide: boolean;
@@ -59,7 +55,5 @@ export type ModerationLogEntry = {
   id: number;
   action: string;
   reason?: string | null;
-  components?: string | null;
-  moderatorId?: number | null;
   createdAt: string;
 };

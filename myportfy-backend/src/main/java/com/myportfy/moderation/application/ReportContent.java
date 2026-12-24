@@ -3,8 +3,7 @@ package com.myportfy.moderation.application;
 import com.myportfy.account.application.ConfirmedUser;
 import com.myportfy.account.domain.User;
 import com.myportfy.moderation.api.request.ReportRequest;
-import com.myportfy.moderation.api.response.ModerationCaseResponse;
-import com.myportfy.moderation.api.response.ReportReceipt;
+import com.myportfy.moderation.infrastructure.ModerationCaseData;
 import com.myportfy.moderation.infrastructure.ModerationCaseQueries;
 import com.myportfy.moderation.infrastructure.ModerationMaintenanceQueries;
 import com.myportfy.moderation.infrastructure.ModerationRepository;
@@ -68,7 +67,7 @@ public class ReportContent {
     }
 
     @Transactional
-    public ReportReceipt report(ReportRequest request) {
+    public void report(ReportRequest request) {
         User reporter = confirmedUser.require();
         String targetType = ModerationText.normalizeTargetType(request.targetType());
         String reason = ModerationText.normalizeReason(request.reason());
@@ -82,19 +81,18 @@ public class ReportContent {
             throw InteractionException.unprocessable(
                     "CANNOT_REPORT_OWN_CONTENT", "Você não pode denunciar o próprio conteúdo.");
         }
-        // Denúncia repetida é idempotente: mesma resposta da primeira,
+        // Denúncia repetida é idempotente: mesmo efeito da primeira,
         // sem revelar estado interno nem distinguir nova de repetida.
         var existing = moderation.openReportId(reporter.getId(), targetType, targetId);
         if (existing.isPresent()) {
-            return new ReportReceipt(existing.get(), "OPEN");
+            return;
         }
         Instant now = Instant.now();
         long caseId = moderation
                 .openCaseId(targetType, targetId)
                 .orElseGet(() -> moderation.insertCase(targetType, targetId, target.authorId(), now));
-        long reportId;
         try {
-            reportId = moderation.insertReport(
+            moderation.insertReport(
                     reporter.getId(),
                     caseId,
                     targetType,
@@ -105,14 +103,13 @@ public class ReportContent {
                     ModerationText.truncate(target.snapshot(), 4000),
                     now);
         } catch (DataIntegrityViolationException e) {
-            // Corrida com a mesma denúncia: devolve a existente.
-            return moderation
-                    .openReportId(reporter.getId(), targetType, targetId)
-                    .map(id -> new ReportReceipt(id, "OPEN"))
-                    .orElseThrow(() -> e);
+            // Corrida com a mesma denúncia: a existente já vale.
+            if (moderation.openReportId(reporter.getId(), targetType, targetId).isEmpty()) {
+                throw e;
+            }
+            return;
         }
         risk.recalculate(caseId, targetType, targetId, target.authorId(), now);
-        return new ReportReceipt(reportId, "OPEN");
     }
 
     /** Retirada pelo denunciante; caso sem denúncias abertas fecha. */
@@ -129,8 +126,8 @@ public class ReportContent {
                 // Caso auto-ocultado sem denúncia aberta não pode
                 // ficar oculto para sempre: restaura e notifica.
                 caseQueries
-                        .caseById(caseId, now)
-                        .filter(ModerationCaseResponse::targetHidden)
+                        .caseDataById(caseId)
+                        .filter(ModerationCaseData::targetHidden)
                         .ifPresent(current -> {
                             scoreQueries.unhideTarget(current.targetType(), current.targetId());
                             maintenanceQueries.clearAutoHidden(caseId);

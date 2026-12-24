@@ -13,12 +13,10 @@ export async function reportContent(data: {
   targetPublicId?: string;
   reason: ReportReason;
   details?: string;
-}) {
-  const response = await api.post<{ id: number; status: string }>(
-    '/reports',
-    data,
-  );
-  return response.data;
+}): Promise<void> {
+  // 204 sem corpo: a confirmação para o usuário é o fechamento do
+  // diálogo, não um recibo.
+  await api.post('/reports', data);
 }
 
 export async function getModerationQueue(cursor?: string, hidden = false) {

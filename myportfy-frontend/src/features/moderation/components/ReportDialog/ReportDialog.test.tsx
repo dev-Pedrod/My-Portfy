@@ -30,7 +30,7 @@ const authValue: AuthState = {
 describe('ReportDialog (denúncia)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    reportMock.mockResolvedValue({ id: 7, status: 'OPEN' });
+    reportMock.mockResolvedValue(undefined);
   });
 
   it('envia motivo da lista fechada com detalhe opcional', async () => {

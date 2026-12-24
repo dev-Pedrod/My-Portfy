@@ -1,6 +1,5 @@
 package com.myportfy.shared.api.controller;
 
-import static java.time.LocalDateTime.now;
 import static org.springframework.http.HttpStatus.BAD_GATEWAY;
 import static org.springframework.http.HttpStatus.CONFLICT;
 import static org.springframework.http.HttpStatus.FORBIDDEN;
@@ -85,13 +84,8 @@ public class ControllerExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> validation(MethodArgumentNotValidException e, HttpServletRequest request) {
-        ValidationError validationError = ValidationError.builder()
-                .timeStamp(now())
-                .status(UNPROCESSABLE_ENTITY)
-                .statusCode(UNPROCESSABLE_ENTITY.value())
-                .message("Erro de validação.")
-                .path(request.getRequestURI())
-                .build();
+        ValidationError validationError =
+                ValidationError.builder().message("Erro de validação.").build();
         for (FieldError x : e.getBindingResult().getFieldErrors()) {
             validationError.addError(x.getField(), x.getDefaultMessage());
         }
@@ -175,13 +169,6 @@ public class ControllerExceptionHandler {
     private ResponseEntity<ErrorResponse> build(
             HttpStatus status, String code, String message, HttpServletRequest request) {
         return ResponseEntity.status(status)
-                .body(ErrorResponse.builder()
-                        .timeStamp(now())
-                        .status(status)
-                        .statusCode(status.value())
-                        .code(code)
-                        .message(message)
-                        .path(request.getRequestURI())
-                        .build());
+                .body(ErrorResponse.builder().code(code).message(message).build());
     }
 }

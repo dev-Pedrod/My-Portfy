@@ -63,7 +63,7 @@ class ModerationRisk {
         scoreQueries.hideTarget(targetType, targetId, now);
         scoreQueries.markAutoHidden(caseId, now);
         scoreQueries.log(caseId, null, "AUTO_HIDE", null, components, now);
-        caseQueries.caseById(caseId, now).ifPresent(dto -> notifier.notifyAuthor(dto, true));
+        caseQueries.caseDataById(caseId).ifPresent(data -> notifier.notifyAuthor(data, true));
     }
 
     private long slaSeconds(double score, boolean extreme) {

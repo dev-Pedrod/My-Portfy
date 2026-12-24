@@ -25,7 +25,6 @@ class ControllerExceptionHandlerTest {
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().getCode()).isEqualTo("NOT_FOUND");
         assertThat(response.getBody().getMessage()).isEqualTo("sumiu");
-        assertThat(response.getBody().getPath()).isEqualTo("/posts/1");
     }
 
     @Test
@@ -42,10 +41,8 @@ class ControllerExceptionHandlerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().getStatusCode()).isEqualTo(403);
         assertThat(response.getBody().getCode()).isEqualTo("FORBIDDEN");
         assertThat(response.getBody().getMessage()).isEqualTo("Você não tem permissão para realizar esta ação.");
-        assertThat(response.getBody().getPath()).isEqualTo("/posts/1");
     }
 
     @Test

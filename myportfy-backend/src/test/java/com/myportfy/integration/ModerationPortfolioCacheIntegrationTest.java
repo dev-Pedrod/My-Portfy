@@ -120,7 +120,7 @@ class ModerationPortfolioCacheIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"targetType\":\"POST\",\"targetPublicId\":\"" + postId + "\""
                                 + ",\"reason\":\"SPAM\",\"details\":\"detalhe\"}"))
-                .andExpect(status().isCreated());
+                .andExpect(status().isNoContent());
         MvcResult cases = mockMvc.perform(get("/moderation/cases").cookie(admin.cookie()))
                 .andExpect(status().isOk())
                 .andReturn();

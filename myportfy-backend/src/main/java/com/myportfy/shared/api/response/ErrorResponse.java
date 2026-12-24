@@ -3,21 +3,21 @@ package com.myportfy.shared.api.response;
 import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.experimental.SuperBuilder;
-import org.springframework.http.HttpStatus;
 
+/**
+ * Corpo de erro enxuto: o front lê só {@code code}, {@code message} e,
+ * na validação, {@code errors} (subclasse). Timestamp, status e path
+ * eram devolvidos sem consumidor e saíram (#617).
+ */
 @Data
 @SuperBuilder
 @AllArgsConstructor
 @JsonInclude(NON_NULL)
 public class ErrorResponse {
 
-    private LocalDateTime timeStamp;
-    private HttpStatus status;
-    private int statusCode;
     /**
      * Código estável e legível por máquina (ex.: EMAIL_NOT_CONFIRMED),
      * presente só nos erros que o front precisa distinguir sem depender
@@ -26,5 +26,4 @@ public class ErrorResponse {
     private String code;
 
     private String message;
-    private String path;
 }

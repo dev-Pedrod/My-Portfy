@@ -93,18 +93,22 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                                 + "\",\"reason\":\"" + reason
                                 + "\",\"details\":\"<b>detalhe</b>\"}"))
                 .andReturn();
-        assertThat(result.getResponse().getStatus()).isEqualTo(201);
-        return json.readTree(result.getResponse().getContentAsString())
-                .get("id")
-                .asLong();
+        assertThat(result.getResponse().getStatus()).isEqualTo(204);
+        Number id = (Number) entityManager
+                .createNativeQuery("select id from content_report order by id desc limit 1")
+                .getSingleResult();
+        return id.longValue();
     }
 
     private long reportOk(LoginResult who, String type, String targetPublicId, String reason) throws Exception {
         MvcResult result = report(who, type, targetPublicId, reason);
-        assertThat(result.getResponse().getStatus()).isEqualTo(201);
-        return json.readTree(result.getResponse().getContentAsString())
-                .get("id")
-                .asLong();
+        // 204 sem corpo (#617): o id da denúncia sai do banco, não do recibo.
+        assertThat(result.getResponse().getStatus()).isEqualTo(204);
+        assertThat(result.getResponse().getContentAsString()).isEmpty();
+        Number id = (Number) entityManager
+                .createNativeQuery("select id from content_report order by id desc limit 1")
+                .getSingleResult();
+        return id.longValue();
     }
 
     private JsonNode queue() throws Exception {
@@ -123,13 +127,16 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     @Test
     void denunciarValidoDuplicadoProprioEInvalido() throws Exception {
         long firstReport = reportOk(reporter, "POST", postId, "SPAM");
-        // Duplicada aberta: idempotente, mesmo recibo (sem oráculo).
+        // Duplicada aberta: idempotente — 204 sem corpo e nenhuma
+        // denúncia nova no banco (sem oráculo).
         MvcResult duplicate = report(reporter, "POST", postId, "SPAM");
-        assertThat(duplicate.getResponse().getStatus()).isEqualTo(201);
-        assertThat(json.readTree(duplicate.getResponse().getContentAsString())
-                        .get("id")
-                        .asLong())
-                .isEqualTo(firstReport);
+        assertThat(duplicate.getResponse().getStatus()).isEqualTo(204);
+        assertThat(duplicate.getResponse().getContentAsString()).isEmpty();
+        Number reports = (Number) entityManager
+                .createNativeQuery("select count(*) from content_report")
+                .getSingleResult();
+        assertThat(reports.longValue()).isEqualTo(1);
+        assertThat(firstReport).isPositive();
         // Próprio conteúdo: 422.
         assertThat(report(author, "POST", postId, "SPAM").getResponse().getStatus())
                 .isEqualTo(422);
@@ -184,7 +191,6 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"grave\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("ACTIONED"))
                 .andExpect(jsonPath("$.targetHidden").value(true));
 
         // Link direto: 404 para terceiros/anônimo, autor vê hidden.
@@ -206,11 +212,11 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         // Caso resolvido não aceita outra ação.
         mockMvc.perform(post("/moderation/cases/" + caseId + "/dismiss").cookie(admin.cookie()))
                 .andExpect(status().isConflict());
-        // Log registra ação e componentes.
+        // Log registra a ação e o motivo.
         mockMvc.perform(get("/moderation/cases/" + caseId + "/log").cookie(admin.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("HIDE")))
-                .andExpect(content().string(containsString("severity")));
+                .andExpect(content().string(containsString("grave")));
     }
 
     @Test
@@ -218,8 +224,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         reportOk(reporter, "POST", postId, "OTHER");
         long caseId = onlyCaseId();
         mockMvc.perform(post("/moderation/cases/" + caseId + "/dismiss").cookie(admin.cookie()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("DISMISSED"));
+                .andExpect(status().isOk());
         mockMvc.perform(get("/posts/" + postId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hidden").value(false));
@@ -237,8 +242,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         reportOk(reporter, "POST", postId, "SEXUAL");
         long caseId = onlyCaseId();
         mockMvc.perform(post("/moderation/cases/" + caseId + "/remove").cookie(admin.cookie()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("ACTIONED"));
+                .andExpect(status().isOk());
         mockMvc.perform(get("/posts/" + postId).cookie(author.cookie())).andExpect(status().isNotFound());
         mockMvc.perform(get("/notifications").cookie(author.cookie()))
                 .andExpect(content().string(containsString("MODERATION")));
@@ -442,7 +446,6 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
 
         mockMvc.perform(post("/moderation/cases/" + caseId + "/dismiss").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("DISMISSED"))
                 .andExpect(jsonPath("$.targetHidden").value(false));
 
         mockMvc.perform(get("/posts/" + postId))
@@ -478,7 +481,6 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         long caseId = onlyCaseId();
         mockMvc.perform(post("/moderation/cases/" + caseId + "/hide").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("ACTIONED"))
                 .andExpect(jsonPath("$.targetHidden").value(true));
         mockMvc.perform(get("/posts/" + postId)).andExpect(status().isNotFound());
 
