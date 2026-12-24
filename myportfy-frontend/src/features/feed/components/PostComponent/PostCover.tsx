@@ -7,6 +7,7 @@ import {
 import { cardCropStyle } from '../../../portfolio/card-crop';
 import type { Post as PostType } from '../../types/post';
 import * as Styled from './styles';
+import { PostCarousel } from './PostCarousel';
 
 type PostCoverProps = {
   post: PostType;
@@ -16,6 +17,19 @@ type PostCoverProps = {
 
 /** Imagem de capa do post; no card, clicar abre o detalhe. */
 export const PostCover = ({ post, isDetail, onOpen }: PostCoverProps) => {
+  const gallery = post.images ?? [];
+  // Galeria com mais de uma foto vira carrossel (#560); foto única
+  // segue exatamente a exibição de hoje.
+  if (gallery.length > 1) {
+    return (
+      <PostCarousel
+        post={post}
+        images={gallery}
+        isDetail={isDetail}
+        onOpen={onOpen}
+      />
+    );
+  }
   if (!post.imageURL) return null;
   return (
     <Styled.Cover

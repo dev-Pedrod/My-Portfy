@@ -1,0 +1,156 @@
+import { fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import { renderWithProviders } from '../../../../test/render';
+import type { Post } from '../../types/post';
+import { PostCover } from './PostCover';
+
+const postComTresFotos: Post = {
+  publicId: 'post-7',
+  title: 'Post com galeria',
+  content: 'Conteúdo',
+  imageURL: 'https://exemplo.com/um.png',
+  images: [
+    {
+      publicId: 'img-1',
+      url: 'https://exemplo.com/um.png',
+      position: 0,
+      imageFocusX: 0.25,
+      imageFocusY: 0.75,
+      imageScale: 2,
+    },
+    {
+      publicId: 'img-2',
+      url: 'https://exemplo.com/dois.png',
+      position: 1,
+      imageFocusX: 0.5,
+      imageFocusY: 0.5,
+      imageScale: 1,
+    },
+    {
+      publicId: 'img-3',
+      url: 'https://exemplo.com/tres.png',
+      position: 2,
+      imageFocusX: 0.5,
+      imageFocusY: 0.5,
+      imageScale: 1,
+    },
+  ],
+};
+
+function renderCover(isDetail = false, onOpen = vi.fn()) {
+  return renderWithProviders(
+    <PostCover post={postComTresFotos} isDetail={isDetail} onOpen={onOpen} />,
+  );
+}
+
+describe('PostCarousel (#560)', () => {
+  it('mostra uma foto por vez com selo de posição e setas conforme a posição', async () => {
+    renderCover();
+
+    expect(screen.getByText('1/3')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /foto anterior/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /próxima foto/i }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: /próxima foto/i }),
+    );
+    expect(screen.getByText('2/3')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /foto anterior/i }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: /próxima foto/i }),
+    );
+    expect(screen.getByText('3/3')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /próxima foto/i }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: /foto anterior/i }),
+    );
+    expect(screen.getByText('2/3')).toBeInTheDocument();
+  });
+
+  it('aplica o recorte salvo de cada foto na exibição dela', async () => {
+    const { container } = renderCover();
+    const images = container.querySelectorAll('img');
+
+    expect(images[0]?.style.objectPosition).toBe('25% 75%');
+    expect(images[0]?.style.transform).toBe('scale(2)');
+    expect(images[1]?.style.objectPosition).toBe('');
+    expect(images[1]?.style.transform).toBe('');
+  });
+
+  it('tocar sem arrastar abre o post; as setas não abrem', async () => {
+    const onOpen = vi.fn();
+    renderCover(false, onOpen);
+
+    await userEvent.click(
+      screen.getByRole('button', { name: /próxima foto/i }),
+    );
+    expect(onOpen).not.toHaveBeenCalled();
+
+    const viewport = screen.getByRole('button', {
+      name: /abrir publicação/i,
+    });
+    fireEvent.click(viewport);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('arrastar para o lado passa a foto e não abre o post', () => {
+    const onOpen = vi.fn();
+    renderCover(false, onOpen);
+    const viewport = screen.getByRole('button', {
+      name: /abrir publicação/i,
+    });
+
+    fireEvent.pointerDown(viewport, { pointerId: 3, clientX: 300 });
+    fireEvent.pointerMove(viewport, { pointerId: 3, clientX: 180 });
+    fireEvent.pointerUp(viewport, { pointerId: 3, clientX: 180 });
+    fireEvent.click(viewport);
+
+    expect(screen.getByText('2/3')).toBeInTheDocument();
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('arrastar na primeira foto para a direita tem resistência e não volta foto', () => {
+    renderCover();
+    const viewport = screen.getByRole('button', {
+      name: /abrir publicação/i,
+    });
+
+    fireEvent.pointerDown(viewport, { pointerId: 4, clientX: 100 });
+    fireEvent.pointerMove(viewport, { pointerId: 4, clientX: 400 });
+    fireEvent.pointerUp(viewport, { pointerId: 4, clientX: 400 });
+
+    expect(screen.getByText('1/3')).toBeInTheDocument();
+  });
+
+  it('no detalhe navega igual, sem abrir nada ao tocar', async () => {
+    const onOpen = vi.fn();
+    renderCover(true, onOpen);
+
+    expect(screen.getByText('1/3')).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: /próxima foto/i }),
+    );
+    expect(screen.getByText('2/3')).toBeInTheDocument();
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('no detalhe, a foto com ajuste salvo exibe o recorte dela', () => {
+    const { container } = renderCover(true);
+    const images = container.querySelectorAll('img');
+
+    expect(images[0]?.style.objectPosition).toBe('25% 75%');
+    expect(images[0]?.style.transform).toBe('scale(2)');
+  });
+});
