@@ -41,11 +41,6 @@ function wrapperWithFeedCache() {
       {
         content: [post],
         nextCursor: null,
-        size: 1,
-        numberOfElements: 1,
-        first: true,
-        last: true,
-        empty: false,
       },
     ],
     pageParams: [undefined],
