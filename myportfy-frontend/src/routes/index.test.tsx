@@ -62,17 +62,23 @@ describe('rotas da conta e guarda da comunidade', () => {
     });
   });
 
-  it('/feed deslogado abre o feed público sem ir ao login', async () => {
+  it('/feed deslogado vai ao login com convite, sem erro de sessão (#601)', async () => {
     // Deslogado = sem sessão no cookie: o /users/me da abertura falha.
     getCurrentUserMock.mockRejectedValue(new Error('401'));
     renderAt('/feed');
-    expect(await screen.findByText('Comunidade MyPortfy')).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Entrar para interagir' }),
-    ).toHaveAttribute('href', '/signin');
+      await screen.findByText('Faça login para continuar.'),
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/signin');
+  });
+
+  it('/u/:username deslogado vai ao login com convite (#601)', async () => {
+    getCurrentUserMock.mockRejectedValue(new Error('401'));
+    renderAt('/u/joao');
     expect(
-      screen.queryByText('Faça login para acessar a comunidade.'),
-    ).not.toBeInTheDocument();
+      await screen.findByText('Faça login para continuar.'),
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/signin');
   });
 
   it('/profile logado redireciona ao perfil em /u/:username na aba editar (#368)', async () => {
@@ -106,7 +112,14 @@ describe('detalhe da publicação por deep link', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    getCurrentUserMock.mockRejectedValue(new Error('401'));
+    // Logado: a sessão reconcilia com o /users/me.
+    storeUser();
+    getCurrentUserMock.mockResolvedValue({
+      username: 'joao',
+      fullName: 'João Pedro',
+      email: 'joao@example.com',
+      emailConfirmed: true,
+    });
     vi.mocked(getPostById).mockResolvedValue({
       id: 7,
       title: 'Meu projeto',
@@ -135,5 +148,18 @@ describe('detalhe da publicação por deep link', () => {
     expect(
       await screen.findByRole('dialog', { name: 'Publicação' }),
     ).toBeInTheDocument();
+  });
+
+  it('/post/<publicId> deslogado vai ao login com convite e sem modal (#601)', async () => {
+    localStorage.clear();
+    getCurrentUserMock.mockRejectedValue(new Error('401'));
+    renderAt('/post/6e264246-43f9-475d-ac33-970b04ad2daa?comment=31');
+    expect(
+      await screen.findByText('Faça login para continuar.'),
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/signin');
+    expect(
+      screen.queryByRole('dialog', { name: 'Publicação' }),
+    ).not.toBeInTheDocument();
   });
 });
