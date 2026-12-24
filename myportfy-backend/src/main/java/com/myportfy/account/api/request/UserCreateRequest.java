@@ -38,4 +38,8 @@ public class UserCreateRequest extends ResponseBase {
 
     private LocalDate birthDate;
     private Gender gender;
+
+    /** Texto livre do gênero "Outro" (#589); o back só grava com gender = OTHER. */
+    @Length(max = 60, message = "A descrição do gênero deve ter no máximo 60 caracteres.")
+    private String genderDescription;
 }

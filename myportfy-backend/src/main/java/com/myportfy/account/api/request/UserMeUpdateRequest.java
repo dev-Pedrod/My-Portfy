@@ -34,6 +34,14 @@ public class UserMeUpdateRequest {
 
     private Gender gender;
 
+    /**
+     * Texto livre do gênero "Outro" (#589); null = não altera. Só é
+     * gravado com o gênero efetivo em OTHER — trocar para MALE/FEMALE
+     * limpa o texto, mesmo sem este campo no request.
+     */
+    @Length(max = 60, message = "A descrição do gênero deve ter no máximo 60 caracteres.")
+    private String genderDescription;
+
     /** Preferência de exibição das interações; null = não altera. */
     private Boolean showInteractions;
 

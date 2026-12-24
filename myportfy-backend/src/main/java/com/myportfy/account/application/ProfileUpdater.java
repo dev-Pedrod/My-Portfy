@@ -56,6 +56,14 @@ public class ProfileUpdater {
         if (object.getGender() != null) {
             user.setGender(object.getGender());
         }
+        // Descrição do gênero (#589): mexeu no gênero ou mandou o
+        // texto, a regra reaplica sobre o gênero efetivo — trocar
+        // para MALE/FEMALE limpa o texto mesmo sem mandá-lo.
+        if (object.getGender() != null || object.getGenderDescription() != null) {
+            String candidate =
+                    object.getGenderDescription() != null ? object.getGenderDescription() : user.getGenderDescription();
+            user.setGenderDescription(User.normalizeGenderDescription(user.getGender(), candidate));
+        }
         if (object.getShowInteractions() != null) {
             user.setShowInteractions(object.getShowInteractions());
         }

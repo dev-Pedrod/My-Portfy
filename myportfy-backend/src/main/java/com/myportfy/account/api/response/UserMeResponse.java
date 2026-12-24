@@ -34,6 +34,13 @@ public class UserMeResponse {
     private LocalDate birthDate;
 
     private Gender gender;
+
+    /**
+     * Texto livre do gênero "Outro" (#589): só na resposta da própria
+     * conta — o UserResponse público nunca o carrega.
+     */
+    private String genderDescription;
+
     private Boolean emailConfirmed;
     /** Interações do perfil público visíveis (preferência do dono). */
     private Boolean showInteractions;
@@ -56,6 +63,7 @@ public class UserMeResponse {
             String profilePictureURL,
             LocalDate birthDate,
             Gender gender,
+            String genderDescription,
             Boolean isEmailEnabled,
             Boolean showInteractions,
             String biography,
@@ -67,6 +75,7 @@ public class UserMeResponse {
         this.profilePictureURL = profilePictureURL;
         this.birthDate = birthDate;
         this.gender = gender;
+        this.genderDescription = genderDescription;
         this.emailConfirmed = Boolean.TRUE.equals(isEmailEnabled);
         this.showInteractions = !Boolean.FALSE.equals(showInteractions);
         this.biography = biography;
@@ -82,6 +91,7 @@ public class UserMeResponse {
         dto.setProfilePictureURL(user.getProfilePictureURL());
         dto.setBirthDate(user.getBirthDate());
         dto.setGender(user.getGender());
+        dto.setGenderDescription(user.getGenderDescription());
         dto.setEmailConfirmed(Boolean.TRUE.equals(user.getIsEmailEnabled()));
         dto.setShowInteractions(user.isShowInteractions());
         dto.setBiography(user.getBiography());

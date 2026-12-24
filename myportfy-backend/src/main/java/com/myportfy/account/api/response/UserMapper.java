@@ -35,6 +35,7 @@ public final class UserMapper {
         user.setPassword(dto.getPassword() == null ? null : dto.getPassword().getPassword());
         user.setBirthDate(dto.getBirthDate());
         user.setGender(dto.getGender());
+        user.setGenderDescription(User.normalizeGenderDescription(dto.getGender(), dto.getGenderDescription()));
         return user;
     }
 }
