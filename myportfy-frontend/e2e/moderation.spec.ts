@@ -65,4 +65,36 @@ test.describe('denúncia e moderação', () => {
       }),
     ).toHaveCount(0);
   });
+
+  test('denunciar pelo detalhe da publicação: diálogo por cima do modal e botões alcançáveis', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('autor');
+    const visitor = await createConfirmedUser('visitante');
+    const title = `Post para denunciar no detalhe ${author.username}`;
+    const id = await createPostViaApi(author, {
+      title,
+      content: 'Conteúdo para denunciar pelo detalhe.',
+    });
+
+    await applySession(page, visitor);
+    await page.goto(`/post/${id}`);
+    const detail = page.getByRole('dialog', { name: /publicação/i });
+    await expect(detail).toBeVisible({ timeout: 20_000 });
+    await detail.getByRole('button', { name: 'Denunciar publicação' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Denunciar publicação' });
+    await expect(dialog).toBeVisible({ timeout: 20_000 });
+    // O diálogo fica por cima do modal de detalhe e cabe na viewport:
+    // o botão de enviar é atingível (rolando o diálogo, se preciso).
+    const send = dialog.getByRole('button', { name: 'Enviar denúncia' });
+    await send.scrollIntoViewIfNeeded();
+    await expect(send).toBeVisible();
+    await dialog.getByLabel('Spam').check();
+    await send.click();
+    await expect(page.getByText(/denúncia enviada/i).last()).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(dialog).toHaveCount(0);
+  });
 });

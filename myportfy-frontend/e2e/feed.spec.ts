@@ -437,6 +437,19 @@ test.describe('feed e publicações', () => {
     ).toBeVisible();
 
     await dialog.getByRole('button', { name: /excluir publicação/i }).click();
+    // A confirmação abre POR CIMA do modal de detalhe (#688): o centro
+    // do diálogo é o elemento atingível no ponto, não o detalhe atrás.
+    const confirmOnTop = await page.evaluate(() => {
+      const confirmDialog = document.getElementById('modal');
+      if (!confirmDialog) return false;
+      const rect = confirmDialog.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2,
+      );
+      return !!hit && confirmDialog.contains(hit);
+    });
+    expect(confirmOnTop).toBe(true);
     await page.getByRole('button', { name: /^confirmar$/i }).click();
     await expect(page.getByText('Publicação removida').first()).toBeVisible();
   });
