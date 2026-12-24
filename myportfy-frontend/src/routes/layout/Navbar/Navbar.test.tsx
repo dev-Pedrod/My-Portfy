@@ -4,6 +4,7 @@ import { ThemeProvider } from 'styled-components';
 import { describe, expect, it, vi } from 'vitest';
 
 import { theme } from '../../../shared/ui/styles/theme';
+import logoMRaw from '../../../assets/images/logo-m.svg?raw';
 import { Navbar } from '.';
 
 vi.mock('../../../features/auth/hooks/useAuth', () => ({
@@ -72,7 +73,7 @@ describe('Navbar', () => {
     expect(onNewPost).toHaveBeenCalledTimes(1);
   });
 
-  it('marca traz a logo completa e o "M" do celular, recorte do mesmo arquivo (#543)', () => {
+  it('marca traz a logo completa e o "M" do celular (#543, #671)', () => {
     const { container } = renderNavbar('/feed');
     const brand = screen.getByRole('link', {
       name: /myportfy — comunidade/i,
@@ -81,8 +82,24 @@ describe('Navbar', () => {
     expect(images).toHaveLength(2);
     const sources = Array.from(images).map((img) => img.getAttribute('src'));
     expect(sources.some((src) => src?.includes('logo.svg'))).toBe(true);
-    expect(sources.some((src) => src?.includes('logo-m.svg'))).toBe(true);
+    // O logo-m.svg regenerado só com o "M" ficou abaixo do limite de
+    // inline do Vite e pode virar data URI no lugar da URL do arquivo.
+    expect(
+      sources.some(
+        (src) =>
+          src?.includes('logo-m.svg') || src?.startsWith('data:image/svg+xml'),
+      ),
+    ).toBe(true);
     expect(container.querySelector('img.brand-mark')).not.toBeNull();
+  });
+
+  it('logo-m.svg só tem os caminhos do "M", sem nada do "Y" (#671)', () => {
+    // A ponta que vazava era o subpath da cópia branca do "Y" que
+    // começa em x=42.4841; o corpo do "Y" começa em x=61.8841. Nenhum
+    // dos dois pode existir no arquivo da marca do celular.
+    expect(logoMRaw).not.toContain('42.4841');
+    expect(logoMRaw).not.toContain('61.8841');
+    expect(logoMRaw).toContain('viewBox="-6 -6 50.5 39"');
   });
 
   it('logo leva à Comunidade e a busca aparece também deslogado (#367)', () => {
