@@ -7,6 +7,7 @@ import com.myportfy.account.application.MentionResolver;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.domain.Post;
+import com.myportfy.content.domain.TextTags;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.api.request.CommentRequest;
 import com.myportfy.engagement.api.request.CommentUpdateRequest;
@@ -31,8 +32,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PostCommentService {
-    private static final int FIRST_REPLIES_PER_ROOT = 5;
-
     /**
      * Resolve o identificador do post da rota de comentários: só o
      * publicId (UUID, #592); id sequencial ou formato inválido é 404.
@@ -177,12 +176,16 @@ public class PostCommentService {
         // interacao pela API; silenciar nao corta, so esconde de quem silenciou.
         blockMutes.requireInteractionAllowed(author.getId(), post.getAuthor().getId());
         if (parentAuthorId != null) blockMutes.requireInteractionAllowed(author.getId(), parentAuthorId);
+        if (parent != null) content = withAutomaticMention(content, parent, author.getId());
         PostComment comment = new PostComment();
         comment.setPost(post);
         comment.setAuthor(author);
         comment.setParent(parent);
-        // Profundidade infinita nos dados; a UI limita só a indentação visual.
-        comment.setDepth(parent == null ? 0 : parent.getDepth() + 1);
+        // Fio plano (#606): responder nunca cria nível novo — a
+        // resposta é irmã no fio da raiz, com depth congelado em 1;
+        // parent_id guarda só quem foi respondido.
+        comment.setDepth(parent == null ? 0 : 1);
+        comment.setRootId(parent == null ? null : threadRootId(parent));
         comment.setContent(content);
         comment.setImageUrl(imageUrl);
         comment.setCreatedAt(Instant.now());
@@ -190,6 +193,9 @@ public class PostCommentService {
         comments.saveAndFlush(comment);
         String segment = String.format("%012d", comment.getId());
         comment.setPath(parent == null ? segment : parent.getPath() + "." + segment);
+        // A raiz do fio é ela mesma: o root_id nasce no segundo save,
+        // quando o id já existe (mesmo padrão do path).
+        if (comment.getRootId() == null) comment.setRootId(comment.getId());
         comments.saveAndFlush(comment);
         activities.commented(author.getId(), postId, comment.getId());
         posts.addCommentCount(postId, 1);
@@ -199,8 +205,37 @@ public class PostCommentService {
                 postId, comment.getId(), author.getId(), post.getAuthor().getId(), parentAuthorId));
         List<Long> mentioned = mentions.mentionedIds(content, author.getId());
         if (!mentioned.isEmpty())
-            events.publishEvent(new UserMentionedEvent(postId, comment.getId(), author.getId(), mentioned));
+            events.publishEvent(new UserMentionedEvent(postId, comment.getId(), author.getId(), mentioned, parentAuthorId));
         return CommentResponseMapper.toResponse(comment, 0, null, List.of(), List.of());
+    }
+
+    /**
+     * Raiz do fio de um comentário pai: o root_id dele (raiz aponta
+     * para si mesma). Pai legado sem root_id preenchido só existe
+     * fora da escrita do serviço; aí a raiz é o próprio pai quando
+     * ele é raiz, senão o root_id do pai dele — nunca uma busca nova.
+     */
+    private Long threadRootId(PostComment parent) {
+        if (parent.getRootId() != null) return parent.getRootId();
+        return parent.getParent() == null ? parent.getId() : parent.getParent().getRootId();
+    }
+
+    /**
+     * Menção real automática ao autor respondido (#606): o
+     * {@code @username} dele entra prefixado ao conteúdo e a menção
+     * é registrada pelo mesmo caminho das digitadas (a extração de
+     * {@code TextTags} trabalha com conjunto, então quem já começa
+     * o texto mencionando o respondido não duplica). Responder ao
+     * próprio comentário não gera menção a si mesmo.
+     */
+    private String withAutomaticMention(String content, PostComment parent, Long authorId) {
+        User parentAuthor = parent.getAuthor();
+        if (parentAuthor.getId().equals(authorId)) return content;
+        String username = parentAuthor.getUsername();
+        boolean alreadyMentioned =
+                TextTags.mentions(content).stream().anyMatch(name -> name.equalsIgnoreCase(username));
+        if (alreadyMentioned) return content;
+        return "@" + username + (content.isEmpty() ? "" : " " + content);
     }
 
     @Transactional
@@ -221,8 +256,13 @@ public class PostCommentService {
         comment.setEditedAt(Instant.now());
         comments.saveAndFlush(comment);
         List<Long> mentioned = mentions.mentionedIds(comment.getContent(), author.getId());
-        if (!mentioned.isEmpty())
-            events.publishEvent(new UserMentionedEvent(postId, commentId, author.getId(), mentioned));
+        if (!mentioned.isEmpty()) {
+            // Editar não muda a relação de resposta: quem manda na
+            // supressão da MENTION é o parent_id salvo, não o texto.
+            Long parentAuthorId =
+                    comment.getParent() == null ? null : comment.getParent().getAuthor().getId();
+            events.publishEvent(new UserMentionedEvent(postId, commentId, author.getId(), mentioned, parentAuthorId));
+        }
         return CommentResponseMapper.toResponse(
                 comment,
                 readSupport.replyCounts(List.of(commentId)).getOrDefault(commentId, 0L),

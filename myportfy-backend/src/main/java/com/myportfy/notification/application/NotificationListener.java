@@ -88,6 +88,10 @@ public class NotificationListener {
         Set<Long> hidden = hidden(e.actorId(), e.mentionedUserIds());
         for (Long recipient : e.mentionedUserIds()) {
             if (recipient.equals(e.actorId()) || hidden.contains(recipient)) continue;
+            // #606: quem foi respondido recebe só COMMENT_REPLY; a
+            // MENTION para ele (automática ou digitada no mesmo
+            // comentário) é suprimida — um ato, um aviso só.
+            if (recipient.equals(e.parentAuthorId())) continue;
             create(
                     recipient,
                     e.actorId(),
