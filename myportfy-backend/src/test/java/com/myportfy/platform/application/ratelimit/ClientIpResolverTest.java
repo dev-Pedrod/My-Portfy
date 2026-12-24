@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test;
 class ClientIpResolverTest {
 
     // 2 proxies confiáveis: Netlify + balanceador do Render.
-    private final ClientIpResolver resolver =
-            new ClientIpResolver(new RateLimitProperties(2, 10_000, 5, 20, 5, 20, 120, 30, 60, 20, 10, 4, 120, 120));
+    private final ClientIpResolver resolver = new ClientIpResolver(
+            new RateLimitProperties(2, 10_000, 5, 20, 5, 20, 30, 120, 30, 60, 20, 10, 4, 120, 120));
 
     @Test
     void resolveClienteAtrasDosDoisProxies() {
