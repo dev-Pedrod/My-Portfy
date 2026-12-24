@@ -46,8 +46,17 @@ function notificationSuffix(notification: AppNotification) {
   }
 }
 
+type NotificationBellProps = {
+  /** Na navbar do topo o sino vira item de menu, com o rótulo
+   * "Notificações" embaixo do ícone (#558). Na barra inferior o
+   * rótulo é do item da barra, então o sino vai sem rótulo. */
+  withLabel?: boolean;
+};
+
 /** Sino com badge; polling leve do contador, pausado com a aba oculta. */
-export const NotificationBell = () => {
+export const NotificationBell = ({
+  withLabel = false,
+}: NotificationBellProps) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { showToast } = useToast();
@@ -265,6 +274,7 @@ export const NotificationBell = () => {
       <Styled.BellButton
         ref={bellRef}
         type="button"
+        $withLabel={withLabel}
         aria-label={
           unread > 0 ? `Notificações, ${unread} não lidas` : 'Notificações'
         }
@@ -272,14 +282,20 @@ export const NotificationBell = () => {
         aria-expanded={open}
         onClick={toggle}
       >
-        <FiBell aria-hidden="true" />
-        {unread > 0 && (
-          <Styled.Badge>{unread > 99 ? '99+' : unread}</Styled.Badge>
-        )}
+        <Styled.IconWrap>
+          <FiBell aria-hidden="true" />
+          {unread > 0 && (
+            <Styled.Badge $withLabel={withLabel}>
+              {unread > 99 ? '99+' : unread}
+            </Styled.Badge>
+          )}
+        </Styled.IconWrap>
+        {withLabel && <span>Notificações</span>}
       </Styled.BellButton>
       {open && !useSheet && (
         <Styled.Dropdown
           ref={dropdownRef}
+          $withLabel={withLabel}
           role="menu"
           aria-label="Notificações"
         >

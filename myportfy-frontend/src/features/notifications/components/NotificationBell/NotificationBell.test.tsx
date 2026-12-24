@@ -65,6 +65,19 @@ describe('NotificationBell', () => {
     expect(markRead).toHaveBeenCalled();
   });
 
+  it('com rótulo de menu, o sino mostra "Notificações" embaixo e o badge fica no sino (#558)', async () => {
+    renderWithProviders(<NotificationBell withLabel />);
+    const bell = await screen.findByRole('button', {
+      name: /Notificações, 1 não lidas/,
+    });
+    // O rótulo visível mora dentro do botão, como nos itens de menu
+    // da navbar; o badge (1 não lida) continua junto do sino.
+    expect(bell).toHaveTextContent('Notificações');
+    expect(bell.querySelector('span')?.textContent).toBe('1');
+    await userEvent.click(bell);
+    expect(await screen.findByText('Cecilia Xavier')).toBeInTheDocument();
+  });
+
   it('tocar de novo no sino fecha o painel, e o terceiro toque reabre', async () => {
     const user = userEvent.setup();
     renderWithProviders(<NotificationBell />);

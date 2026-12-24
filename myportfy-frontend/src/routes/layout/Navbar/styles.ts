@@ -73,16 +73,18 @@ export const Brand = styled(Link)`
   `}
 `;
 
+/**
+ * Bloco único da direita (#558): menus, Publicar, sino e foto com o
+ * mesmo respiro (0.4rem) entre todos os itens — o espaço liberado
+ * vai para a busca, que é flexível. É também a âncora do menu do
+ * usuário (Dropdown absoluto). No celular os itens de menu somem
+ * (cada um se esconde) e sobra só o botão de abrir a gaveta.
+ */
 export const NavMenu = styled.nav`
-  ${({ theme }) => css`
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-
-    @media ${theme.media.lteMedium} {
-      display: none;
-    }
-  `}
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
 `;
 
 const navItemStyles = css<{ $active?: boolean }>`
@@ -128,6 +130,12 @@ const navItemStyles = css<{ $active?: boolean }>`
         transform: scaleX(1);
       }
     }
+
+    /* No celular os itens de menu somem: a navegação é a barra
+       inferior e a gaveta (#542). */
+    @media ${theme.media.lteMedium} {
+      display: none;
+    }
   `}
 `;
 
@@ -137,6 +145,15 @@ export const NavLinkItem = styled(Link)<{ $active?: boolean }>`
 
 export const NavAnchor = styled.a<{ $active?: boolean }>`
   ${navItemStyles}
+`;
+
+/** Item de menu em botão (o Publicar, #558): mesmo desenho dos
+ * itens de link, sem a pílula de "Nova publicação". */
+export const NavButtonItem = styled.button<{ $active?: boolean }>`
+  ${navItemStyles}
+  border: none;
+  background: transparent;
+  cursor: pointer;
 `;
 
 export const SearchBox = styled.label`
@@ -190,19 +207,6 @@ export const SearchBox = styled.label`
   `}
 `;
 
-export const Actions = styled.div`
-  ${({ theme }) => css`
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 1.2rem;
-    @media ${theme.media.lteMedium} {
-      margin-left: auto;
-      gap: 0.8rem;
-    }
-  `}
-`;
-
 const primaryStyles = css`
   ${secondaryButtonStyles('medium')}
 
@@ -214,10 +218,6 @@ const primaryStyles = css`
 `;
 
 export const PrimaryLink = styled(Link)`
-  ${primaryStyles}
-`;
-
-export const PrimaryButton = styled.button`
   ${primaryStyles}
 `;
 
