@@ -50,8 +50,11 @@ class UnconfirmedEmailReadGateIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.code").value("EMAIL_NOT_CONFIRMED"));
 
         // O que a conta não confirmada precisa segue liberado: a
-        // própria conta e o detalhe público da publicação.
+        // própria conta, a leitura de usuário pelo publicId (o
+        // bootstrap da sessão no front) e o detalhe público.
         mockMvc.perform(get("/users/me").cookie(unconfirmed.cookie())).andExpect(status().isOk());
+        mockMvc.perform(get("/users/" + author.userId()).cookie(unconfirmed.cookie()))
+                .andExpect(status().isOk());
         mockMvc.perform(get("/posts/" + postPublicId).cookie(unconfirmed.cookie()))
                 .andExpect(status().isOk());
 

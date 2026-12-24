@@ -21,7 +21,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * reflete no próximo refresh/login. Fora do gate: o detalhe público
  * da publicação e o portfólio (públicos até para anônimo), os dados
  * da própria conta ({@code /users/me}, notificações, meus posts e
- * favoritos) e tudo que não é GET/HEAD.
+ * favoritos), a leitura de um usuário pelo publicId (é o bootstrap
+ * da sessão no front, logo após o login) e tudo que não é GET/HEAD.
  */
 class EmailConfirmationGateFilter extends OncePerRequestFilter {
 
@@ -35,7 +36,6 @@ class EmailConfirmationGateFilter extends OncePerRequestFilter {
             "/posts/*/reactions",
             "/categories",
             "/search",
-            "/users/*",
             "/users/*/*");
 
     @Override
