@@ -4,7 +4,10 @@
   comentários, reações, categorias e o perfil social respondem 401
   ao visitante); públicos só o detalhe (`GET /posts/{id}`) e o
   portfólio por username. Interagir (reagir, comentar, publicar)
-  sempre exigiu login. A primeira página do feed é servida em
+  sempre exigiu login. **Regra para rotas novas (#599): rota nova
+  nasce autenticada; pública só com justificativa de auth/infra
+  (cadastro, login, recuperação de senha, confirmação, OAuth,
+  health) ou decisão de produto explícita e registrada.** A primeira página do feed é servida em
   1 query com `reactedByMe`/`myReactionType` em LEFT JOIN e
   `Cache-Control: private` (o desenho antigo de página base
   anônima cacheada saiu com o fechamento da leitura pública).
@@ -21,8 +24,8 @@
 - Seguidores e feed Seguindo (#260): `PUT/DELETE
   /users/{username}/follow` idempotentes (login + e-mail confirmado,
   rate limit por conta, auto-seguir é 422, inexistente é 404);
-  `GET /users/{username}/followers|following` públicos, projeção
-  DTO keyset em 1 query. `GET /posts?scope=general|following`
+  `GET /users/{username}/followers|following` autenticados desde
+  a #598, projeção DTO keyset em 1 query. `GET /posts?scope=general|following`
   (padrão general): Seguindo exige login (401 anônimo), traz posts
   de quem sigo e os meus (fanout-on-read com EXISTS, 1 query,
   `Cache-Control: private`, sem cache compartilhado), ordenação
@@ -177,7 +180,7 @@
   404 genérico.
 - `favoritedByMe` no feed, detalhe e posts do perfil via LEFT JOIN
   na projeção existente (zero query extra), mesmo padrão do
-  `reactedByMe`. Cache público do feed nunca carrega o estado.
+  `reactedByMe`. Estado pessoal nunca entra em cache compartilhado.
 - `GET /posts/favorites`: 1 query de projeção keyset
   `(created_at, post_id)` da data do favorito, size+1, sem COUNT e
   sem OFFSET. Post excluído some por cascade; autor bloqueado some
@@ -200,9 +203,9 @@
   primeira página + score + id, para a idade não mudar entre
   páginas. Repetição/omissão rara por contador mudando durante a
   paginação é aceita nesta etapa.
-- Relevância é global no escopo geral (igual para todos), portanto a
-  primeira página anônima usa o mesmo cache público do feed recente.
-  Orçamento: 1 query de projeção nos dois modos, provado em teste.
+- Relevância é global no escopo geral (igual para todos os leitores
+  autenticados). Orçamento: 1 query de projeção nos dois modos,
+  provado em teste.
 
 ## Identificador público do post (#474)
 
