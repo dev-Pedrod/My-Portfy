@@ -64,6 +64,7 @@ export const PostComments = ({
     toggleReaction,
     loadMore: loadMoreMutation,
     loadReplies,
+    resolveThread,
   } = useComments(postId, sort);
   const comments = query.data?.items ?? [];
   const nextCursor = query.data?.nextCursor ?? null;
@@ -110,16 +111,51 @@ export const PostComments = ({
     );
   };
 
+  // Deep link para uma resposta (#650): o alvo só entra no DOM
+  // depois que o fio dele é resolvido e expandido. A resolução roda
+  // uma vez por alvo/ordenação; alvo removido desliga o destaque e
+  // alvo inexistente só deixa a publicação abrir normalmente.
+  const highlightAttemptRef = useRef<string | null>(null);
+  const highlightScrolledRef = useRef<string | null>(null);
+  const [highlightGone, setHighlightGone] = useState(false);
+  const effectiveHighlightId = highlightGone ? undefined : highlightCommentId;
+
   useEffect(() => {
-    if (!highlightCommentId || comments.length === 0) return;
+    if (!highlightCommentId || loading) return;
+    if (findComment(highlightCommentId)) return;
+    const attemptKey = `${sort}:${highlightCommentId}`;
+    if (highlightAttemptRef.current === attemptKey) return;
+    highlightAttemptRef.current = attemptKey;
+    let cancelled = false;
+    void resolveThread(highlightCommentId).then((resolution) => {
+      if (!cancelled && resolution === 'deleted') setHighlightGone(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    highlightCommentId,
+    loading,
+    comments,
+    threads,
+    sort,
+    findComment,
+    resolveThread,
+  ]);
+
+  useEffect(() => {
+    if (!effectiveHighlightId) return;
+    if (highlightScrolledRef.current === effectiveHighlightId) return;
     const timer = window.setTimeout(() => {
-      sectionRef.current
-        ?.querySelector(`[data-comment-id="${highlightCommentId}"]`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const target = sectionRef.current?.querySelector(
+        `[data-comment-id="${effectiveHighlightId}"]`,
+      );
+      if (!target) return;
+      highlightScrolledRef.current = effectiveHighlightId;
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 150);
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [highlightCommentId, comments.length]);
+  }, [effectiveHighlightId, comments, threads]);
 
   const scrollToComment = (id: string) => {
     requestAnimationFrame(() => {
@@ -335,7 +371,7 @@ export const PostComments = ({
           thread={threads[comment.publicId]}
           currentUserPublicId={user?.publicId}
           hasUser={Boolean(user)}
-          highlightCommentId={highlightCommentId}
+          highlightCommentId={effectiveHighlightId}
           editingId={editing}
           editDraft={editDraft}
           replyToId={replyTo}

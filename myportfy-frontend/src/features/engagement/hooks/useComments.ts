@@ -137,6 +137,41 @@ function replaceComment(
   };
 }
 
+/**
+ * Mescla o fio resolvido pelo deep link (#650): a raiz entra no fim
+ * da lista se ainda não estiver nas páginas carregadas (a ordem das
+ * demais não muda) e as respostas entram no fio dela, marcado como
+ * carregado — o mesmo estado de uma expansão manual.
+ */
+function mergeResolvedThread(
+  data: CommentsData,
+  root: PostComment,
+  threadItems: PostComment[],
+  nextCursor: string | null,
+): CommentsData {
+  const items = data.items.some((item) => item.publicId === root.publicId)
+    ? data.items
+    : [...data.items, root];
+  const threads = { ...threadsOf(data) };
+  const thread = threads[root.publicId] ?? {
+    items: [],
+    nextCursor: null,
+    loaded: false,
+  };
+  const seen = new Set(thread.items.map((item) => item.publicId));
+  threads[root.publicId] = {
+    items: [
+      ...thread.items,
+      ...threadItems.filter(
+        (item) => item.publicId !== root.publicId && !seen.has(item.publicId),
+      ),
+    ],
+    nextCursor,
+    loaded: true,
+  };
+  return { ...data, items, threads };
+}
+
 function removeComment(data: CommentsData, id: string): CommentsData {
   if (data.items.some((item) => item.publicId === id)) {
     const threads = { ...threadsOf(data) };
@@ -167,6 +202,16 @@ function removeComment(data: CommentsData, id: string): CommentsData {
     threads,
   };
 }
+
+/**
+ * Desfecho da resolução do fio de um deep link (#650): `found` mescla
+ * o fio no cache; `deleted` (alvo removido) e `missing` (fio
+ * inexistente) não mesclam nada — a publicação abre como sem link.
+ */
+export type ThreadResolution = 'found' | 'deleted' | 'missing';
+
+/** Teto de páginas do fio ao procurar o alvo do deep link (20/página). */
+const MAX_RESOLVE_PAGES = 10;
 
 export type CreateCommentInput = {
   content: string;
@@ -346,11 +391,19 @@ export function useComments(postId: string, sort: CommentSort) {
     },
     onSuccess: (page) => {
       if (!page) return;
-      setData((data) => ({
-        ...data,
-        items: [...data.items, ...page.items],
-        nextCursor: page.nextCursor,
-      }));
+      setData((data) => {
+        // Uma raiz trazida pela resolução do deep link (#650) pode
+        // reaparecer na página seguinte: não duplica.
+        const seen = new Set(data.items.map((item) => item.publicId));
+        return {
+          ...data,
+          items: [
+            ...data.items,
+            ...page.items.filter((item) => !seen.has(item.publicId)),
+          ],
+          nextCursor: page.nextCursor,
+        };
+      });
     },
   });
 
@@ -389,6 +442,52 @@ export function useComments(postId: string, sort: CommentSort) {
     },
   });
 
+  /**
+   * Resolve o fio de um comentário alvo de deep link (#650) a partir
+   * do próprio id dele: o endpoint de respostas aceita qualquer
+   * membro do fio como âncora e devolve o fio inteiro com a raiz
+   * primeiro. Alvo numa página seguinte do fio pagina pela raiz até
+   * achar (com teto). Só mescla no cache quando o alvo existe e não
+   * foi removido; erro de leitura vira `missing`, sem propagar.
+   */
+  const resolveThread = useCallback(
+    async (anchorId: string): Promise<ThreadResolution> => {
+      let page: CursorPage<PostComment>;
+      try {
+        page = await getReplies(postId, anchorId, null);
+      } catch {
+        return 'missing';
+      }
+      if (page.items.length === 0) return 'missing';
+      const root =
+        page.items.find((item) => item.parentPublicId === null) ??
+        page.items[0];
+      let items = page.items;
+      let nextCursor = page.nextCursor;
+      let target = items.find((item) => item.publicId === anchorId);
+      let pages = 1;
+      while (!target && nextCursor && pages < MAX_RESOLVE_PAGES) {
+        let next: CursorPage<PostComment>;
+        try {
+          next = await getReplies(postId, root.publicId, nextCursor);
+        } catch {
+          return 'missing';
+        }
+        items = [...items, ...next.items];
+        nextCursor = next.nextCursor;
+        target = items.find((item) => item.publicId === anchorId);
+        pages += 1;
+      }
+      if (!target) return 'missing';
+      if (target.deleted) return 'deleted';
+      setData((data) => mergeResolvedThread(data, root, items, nextCursor));
+      return 'found';
+    },
+    // Mesma dependência composta de setData.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [postId, sort],
+  );
+
   return {
     query,
     threads: query.data?.threads ?? {},
@@ -399,5 +498,6 @@ export function useComments(postId: string, sort: CommentSort) {
     toggleReaction,
     loadMore,
     loadReplies,
+    resolveThread,
   };
 }
