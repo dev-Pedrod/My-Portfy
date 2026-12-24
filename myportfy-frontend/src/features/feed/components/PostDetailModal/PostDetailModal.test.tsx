@@ -25,7 +25,7 @@ vi.mock('../../../engagement/api/interactions', () => ({
         content: 'Comentário no modal',
         author: { publicId: 'user-3', username: 'bia', fullName: 'Bia' },
         depth: 0,
-        replies: [],
+        replyTo: null,
         reactionCount: 0,
         reactedByMe: false,
         createdAt: new Date().toISOString(),
