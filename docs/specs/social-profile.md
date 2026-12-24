@@ -42,6 +42,14 @@
   inline; fluxos que salvam o `User` fora da edição (confirmação
   de e-mail, login social, senha, foto) não enviam versão e não
   mudam de comportamento.
+- Texto livre do gênero (#589): `_user.gender_description`
+  (varchar 60, migration V46) guarda como a pessoa se identifica
+  quando `gender = OTHER`. Cadastro e `PUT /users/me` aceitam
+  `genderDescription` (trim, máx. 60); a regra mora em
+  `User.normalizeGenderDescription`: fora de OTHER grava sempre
+  NULL — trocar o gênero limpa o texto mesmo sem mandar o campo.
+  Só o `UserMeResponse` (própria conta) devolve o campo; nenhuma
+  projeção pública o carrega.
 - Bloqueio: bloqueado vê cabeçalho e botão do portfólio, sem posts
   nem interações, e não consegue seguir nem interagir (a direção do
   bloqueio não é exposta, só `postsVisible=false`). Silenciado vê o

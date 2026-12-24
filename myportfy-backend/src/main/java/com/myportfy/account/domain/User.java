@@ -50,6 +50,28 @@ public class User extends DomainEntity {
     @Enumerated(EnumType.STRING)
     private Gender gender;
 
+    /**
+     * Texto livre do gênero "Outro" (#589): como a pessoa se
+     * identifica, escrito por ela. Só tem significado com
+     * {@code gender = OTHER}; com MALE/FEMALE fica sempre NULL.
+     * Dado pessoal da conta — nunca sai em projeção pública.
+     */
+    @Column(name = "gender_description", length = 60)
+    private String genderDescription;
+
+    /**
+     * Regra da descrição do gênero (#589): texto aparado, vazio vira
+     * null, e fora de OTHER o resultado é sempre null — nenhum texto
+     * órfão escondido atrás de MALE/FEMALE.
+     */
+    public static String normalizeGenderDescription(Gender gender, String description) {
+        if (gender != Gender.OTHER || description == null) {
+            return null;
+        }
+        String trimmed = description.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
     @Column(unique = true)
     private String email;
 
