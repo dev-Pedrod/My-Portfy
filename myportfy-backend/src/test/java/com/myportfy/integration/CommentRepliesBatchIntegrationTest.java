@@ -13,10 +13,11 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
- * Página de comentários-raiz não pode custar 1 query de respostas (mais
- * contadores e minhas reações) por raiz: o nº de statements tem que ser o
- * mesmo com 2 ou com 10 raízes, preservando limite/ordem das primeiras
- * respostas, replyCount e myReactionType de raízes e respostas.
+ * Página de comentários-raiz não pode custar queries por raiz: o nº
+ * de statements tem que ser o mesmo com 2 ou com 10 raízes. Desde a
+ * #606 a página não traz respostas aninhadas — a raiz carrega o
+ * replyCount do fio inteiro e o fio vem plano, em 1 query por
+ * página, pelo endpoint de respostas.
  */
 @TestPropertySource(
         properties = "spring.jpa.properties.hibernate.session_factory.statement_inspector="
@@ -24,6 +25,8 @@ import org.springframework.test.web.servlet.MvcResult;
 class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
 
     private LoginResult author;
+    private String firstRootPublicId;
+    private String firstReplyPublicId;
 
     private String createPost() throws Exception {
         MvcResult result = mockMvc.perform(post("/posts")
@@ -48,15 +51,20 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
         return com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.publicId");
     }
 
-    /** Raízes com 7 respostas cada (a página mostra só as 5 primeiras). */
+    /** Raízes com 7 respostas cada; a primeira ainda ganha uma resposta a resposta. */
     private String seedPostWithRoots(int roots) throws Exception {
         String postId = createPost();
         for (int r = 0; r < roots; r++) {
             String rootId = comment(postId, "raiz-" + r, null);
+            if (r == 0) {
+                firstRootPublicId = rootId;
+            }
             for (int i = 0; i < 7; i++) {
                 String replyId = comment(postId, "resposta-" + r + "-" + i, rootId);
                 if (r == 0 && i == 0) {
-                    // Resposta aninhada: replyCount da primeira resposta = 1.
+                    firstReplyPublicId = replyId;
+                    // Resposta a resposta: no fio plano vira irmã da
+                    // raiz, não um nível novo (#606).
                     comment(postId, "aninhada", replyId);
                     mockMvc.perform(put("/posts/" + postId + "/comments/" + rootId + "/reactions/me")
                                     .cookie(author.cookie())
@@ -94,7 +102,8 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
         String smallPost = seedPostWithRoots(2);
         String bigPost = seedPostWithRoots(10);
 
-        // Conteúdo preservado: limite de 5, ordem, contadores e minhas reações.
+        // Conteúdo preservado: ordem, contador do fio (7 respostas +
+        // a resposta-a-resposta, agora irmã) e minha reação na raiz.
         entityManager.flush();
         entityManager.clear();
         mockMvc.perform(get("/posts/" + bigPost + "/comments")
@@ -103,16 +112,28 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(10))
                 .andExpect(jsonPath("$.items[0].content").value("raiz-0"))
-                .andExpect(jsonPath("$.items[0].replyCount").value(7))
+                .andExpect(jsonPath("$.items[0].replyCount").value(8))
                 .andExpect(jsonPath("$.items[0].myReactionType").value("CLAP"))
-                .andExpect(jsonPath("$.items[0].replies.length()").value(5))
-                .andExpect(jsonPath("$.items[0].replies[0].content").value("resposta-0-0"))
-                .andExpect(jsonPath("$.items[0].replies[0].replyCount").value(1))
-                .andExpect(jsonPath("$.items[0].replies[0].myReactionType").value("IDEA"))
-                .andExpect(jsonPath("$.items[0].replies[4].content").value("resposta-0-4"))
+                .andExpect(jsonPath("$.items[0].replies").doesNotExist())
                 .andExpect(jsonPath("$.items[9].content").value("raiz-9"))
-                .andExpect(jsonPath("$.items[9].replies.length()").value(5))
-                .andExpect(jsonPath("$.items[9].replies[4].content").value("resposta-9-4"));
+                .andExpect(jsonPath("$.items[9].replyCount").value(7));
+
+        // O fio inteiro vem plano pelo endpoint de respostas: raiz +
+        // 8 respostas em (created_at, id), a ex-aninhada como irmã
+        // com replyTo para a resposta que a originou.
+        mockMvc.perform(get("/posts/" + bigPost + "/comments/" + firstRootPublicId + "/replies")
+                        .param("limit", "20")
+                        .cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(9))
+                .andExpect(jsonPath("$.items[0].content").value("raiz-0"))
+                .andExpect(jsonPath("$.items[1].content").value("resposta-0-0"))
+                .andExpect(jsonPath("$.items[1].myReactionType").value("IDEA"))
+                .andExpect(jsonPath("$.items[2].content").value("aninhada"))
+                .andExpect(jsonPath("$.items[2].depth").value(1))
+                .andExpect(jsonPath("$.items[2].replyTo.username").value("perfautor"))
+                .andExpect(jsonPath("$.items[2].replyTo.publicId").value(firstReplyPublicId))
+                .andExpect(jsonPath("$.items[8].content").value("resposta-0-6"));
 
         int small = statementsForCommentsPage(smallPost);
         int big = statementsForCommentsPage(bigPost);
@@ -122,8 +143,8 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
                 "statements da página não podem crescer com o nº de raízes (2 raízes=" + small + ", 10 raízes=" + big
                         + ")");
 
-        // Relevância paginada: raiz reagida primeiro, respostas em lote e
-        // cursor de score continua a página sem repetir raiz.
+        // Relevância paginada: raiz reagida primeiro e o cursor de
+        // score continua a página sem repetir raiz.
         entityManager.flush();
         entityManager.clear();
         MvcResult relevant = mockMvc.perform(get("/posts/" + bigPost + "/comments")
@@ -134,7 +155,6 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].content").value("raiz-0"))
                 .andExpect(jsonPath("$.items[0].author.username").value("perfautor"))
-                .andExpect(jsonPath("$.items[0].replies.length()").value(5))
                 .andReturn();
         String body = relevant.getResponse().getContentAsString();
         int cursorStart = body.indexOf("\"nextCursor\":\"") + 14;

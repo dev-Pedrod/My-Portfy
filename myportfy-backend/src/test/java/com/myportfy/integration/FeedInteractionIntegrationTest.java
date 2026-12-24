@@ -94,7 +94,14 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/posts/" + postId + "/comments").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].replyCount").value(1))
-                .andExpect(jsonPath("$.items[0].replies[0].content").value("Resposta"));
+                .andExpect(jsonPath("$.items[0].replies").doesNotExist());
+        // A resposta vem no fio plano, com a menção automática ao
+        // autor respondido prefixada ao conteúdo (#606).
+        mockMvc.perform(get("/posts/" + postId + "/comments/" + rootId + "/replies")
+                        .cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[1].content").value("@outro2 Resposta"))
+                .andExpect(jsonPath("$.items[1].replyTo.username").value("outro2"));
         mockMvc.perform(get("/posts").cookie(author.cookie()))
                 .andExpect(jsonPath("$.content[0].commentCount").value(2));
 
@@ -111,12 +118,14 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").value("Editado"));
 
-        // Soft delete mantém a árvore com placeholder e ajusta o contador.
+        // Soft delete mantém o fio com placeholder e ajusta o contador.
         mockMvc.perform(delete("/posts/" + postId + "/comments/" + rootId).cookie(other.cookie()))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/posts/" + postId + "/comments").cookie(author.cookie()))
-                .andExpect(jsonPath("$.items[0].deleted").value(true))
-                .andExpect(jsonPath("$.items[0].replies[0].publicId").value(replyId));
+                .andExpect(jsonPath("$.items[0].deleted").value(true));
+        mockMvc.perform(get("/posts/" + postId + "/comments/" + rootId + "/replies")
+                        .cookie(author.cookie()))
+                .andExpect(jsonPath("$.items[1].publicId").value(replyId));
         mockMvc.perform(get("/posts").cookie(author.cookie()))
                 .andExpect(jsonPath("$.content[0].commentCount").value(1));
     }
@@ -124,6 +133,8 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
     @Test
     void cadeiaDeRespostasAteProfundidade25() throws Exception {
         String parentId = null;
+        String rootPublicId = null;
+        String nivel24Id = null;
         for (int depth = 0; depth <= 25; depth++) {
             String body = parentId == null
                     ? "{\"content\":\"Nivel 0\"}"
@@ -133,17 +144,26 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(body))
                     .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.depth").value(depth))
+                    // #606: responder nunca cria nível novo — toda
+                    // resposta nasce com depth 1, irmã no mesmo fio.
+                    .andExpect(jsonPath("$.depth").value(depth == 0 ? 0 : 1))
                     .andReturn();
             parentId = extractPublicId(created);
+            if (depth == 0) rootPublicId = parentId;
+            if (depth == 24) nivel24Id = parentId;
         }
-        // replyCount conta só filhos diretos: numa cadeia cada nível tem 1,
-        // mesmo com 25 descendentes abaixo da raiz.
+        // replyCount da raiz é o fio inteiro: 25 respostas irmãs.
         mockMvc.perform(get("/posts/" + postId + "/comments").cookie(other.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[0].replyCount").value(1))
-                .andExpect(jsonPath("$.items[0].replies[0].depth").value(1))
-                .andExpect(jsonPath("$.items[0].replies[0].replyCount").value(1));
+                .andExpect(jsonPath("$.items[0].replyCount").value(25));
+        // E o fio inteiro vem plano: raiz + 25 respostas, todas depth 1.
+        mockMvc.perform(get("/posts/" + postId + "/comments/" + rootPublicId + "/replies")
+                        .param("limit", "50")
+                        .cookie(other.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(26))
+                .andExpect(jsonPath("$.items[25].depth").value(1))
+                .andExpect(jsonPath("$.items[25].replyTo.publicId").value(nivel24Id));
         mockMvc.perform(get("/posts").cookie(other.cookie()))
                 .andExpect(jsonPath("$.content[0].commentCount").value(26));
     }

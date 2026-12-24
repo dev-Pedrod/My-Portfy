@@ -67,13 +67,23 @@ class CommentPublicIdIntegrationTest extends IntegrationTestSupport {
         // Resposta pelo publicId do pai (parentPublicId).
         createComment(author, postId, "{\"content\":\"Resposta\",\"parentPublicId\":\"" + commentPublicId + "\"}");
 
-        // Lista: comentários e respostas só com publicId.
+        // Lista: raízes só com publicId e sem a árvore aninhada (#606).
         mockMvc.perform(get("/posts/" + postId + "/comments").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].publicId").value(commentPublicId))
                 .andExpect(jsonPath("$.items[0].id").doesNotExist())
-                .andExpect(jsonPath("$.items[0].replies[0].parentPublicId").value(commentPublicId))
-                .andExpect(jsonPath("$.items[0].replies[0].parentId").doesNotExist());
+                .andExpect(jsonPath("$.items[0].replies").doesNotExist());
+
+        // Fio plano: a resposta vem com parentPublicId e replyTo, sem
+        // id numérico, e com a menção automática ao autor respondido.
+        mockMvc.perform(get("/posts/" + postId + "/comments/" + commentPublicId + "/replies")
+                        .cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[1].parentPublicId").value(commentPublicId))
+                .andExpect(jsonPath("$.items[1].parentId").doesNotExist())
+                .andExpect(jsonPath("$.items[1].content").value("@com-outro Resposta"))
+                .andExpect(jsonPath("$.items[1].replyTo.username").value("com-outro"))
+                .andExpect(jsonPath("$.items[1].replyTo.publicId").value(commentPublicId));
 
         // Escrita pelo publicId: reação funciona.
         mockMvc.perform(put("/posts/" + postId + "/comments/" + commentPublicId + "/reactions/me")

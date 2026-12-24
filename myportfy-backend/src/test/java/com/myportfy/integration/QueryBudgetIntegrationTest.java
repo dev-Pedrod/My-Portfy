@@ -119,6 +119,7 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
                     mainPost, authors.get(i), null, "Raiz " + i, Instant.now().plusSeconds(i * 60L));
             commentRepository.saveAndFlush(root);
             root.setPath(String.format("%012d", root.getId()));
+            root.setRootId(root.getId());
             commentRepository.saveAndFlush(root);
             if (i == 0) {
                 firstRoot = root;
@@ -130,6 +131,7 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
                         root,
                         "Resposta " + i + "-" + j,
                         Instant.now().plusSeconds(i * 60L + j + 1));
+                reply.setRootId(root.getId());
                 commentRepository.saveAndFlush(reply);
                 reply.setPath(root.getPath() + "." + String.format("%012d", reply.getId()));
                 commentRepository.saveAndFlush(reply);
@@ -252,10 +254,12 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void comentariosDuasQueries() throws Exception {
+    void comentariosUmaQuery() throws Exception {
+        // #606: sem respostas aninhadas, a página de raízes é a
+        // projeção sozinha — o fio vem pelo endpoint de respostas.
         budget(
                 "comentarios",
-                2,
+                1,
                 get("/posts/" + mainPost.getPublicId() + "/comments")
                         .param("limit", "20")
                         .cookie(viewer.cookie()));
