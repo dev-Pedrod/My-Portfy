@@ -53,8 +53,9 @@ export const Brand = styled(Link)`
       display: block;
     }
 
-    /* No celular a marca vira só o "M" da logo (#543): o glifo real
-       recortado do logo.svg (logo-m.svg, mesmos caminhos). */
+    /* No celular a marca vira só o "M" da logo (#543): o logo-m.svg
+       contém só os caminhos do "M" do logo.svg (#671) — nada do "Y"
+       no arquivo, para nenhuma ponta vazar por recorte de viewBox. */
     img.brand-mark {
       display: none;
     }
