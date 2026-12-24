@@ -216,7 +216,16 @@ export const ProfileLinks = styled.nav`
   `}
 `;
 
-export { FilterBar, ScopeSwitch, ScopeOption } from './filter-styles';
+export {
+  FilterBar,
+  ScopeSwitch,
+  ScopeOption,
+  SortTabs,
+  SortSelect,
+  SortSelectButton,
+  SortMenu,
+  SortMenuItem,
+} from './filter-styles';
 
 export {
   CategoryList,
