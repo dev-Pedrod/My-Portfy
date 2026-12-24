@@ -11,7 +11,7 @@ import {
   cloudinaryVariant,
   imageSrcSet,
 } from '../../../../shared/lib/image-variants';
-import { cardCropStyle, hasCardCrop } from '../../../portfolio/card-crop';
+import { cardCropStyle } from '../../../portfolio/card-crop';
 import type { Post as PostType, PostImage } from '../../types/post';
 import * as Styled from './styles';
 import * as Carousel from './carousel-styles';
@@ -32,9 +32,10 @@ type PostCarouselProps = {
  * Carrossel da galeria da publicação (#560): uma foto por vez, no
  * mesmo tamanho da capa de hoje, com setinhas, arrasto lateral e
  * selo de posição. Arrastar não abre o post; tocar sem arrastar
- * abre, como hoje. Cada foto exibe o recorte salvo dela (#522); no
- * detalhe, foto sem ajuste aparece inteira, como a visualização
- * atual, e foto com ajuste aparece enquadrada no recorte.
+ * abre, como hoje. Cada foto exibe o recorte salvo dela (#522) e
+ * preenche a moldura (cover) em todos os contextos — no detalhe
+ * também, para foto de celular não ficar com barras laterais na
+ * moldura de altura fixa (#687).
  */
 export const PostCarousel = ({
   post,
@@ -157,8 +158,6 @@ export const PostCarousel = ({
           }}
         >
           {images.map((image) => {
-            const cropped = hasCardCrop(image);
-            const framed = !isDetail || cropped;
             const quality = isDetail ? 'best' : 'good';
             const widths = isDetail
               ? [800, 1200, 1600, 2048, 3200]
@@ -168,27 +167,22 @@ export const PostCarousel = ({
               isDetail ? 2048 : 1200,
               quality,
             );
-            const shared = {
-              src,
-              srcSet: imageSrcSet(image.url, widths, quality),
-              sizes: isDetail
-                ? '(max-width: 768px) 95vw, 900px'
-                : '(max-width: 768px) 95vw, 640px',
-              loading: (isDetail ? 'eager' : 'lazy') as 'eager' | 'lazy',
-              decoding: 'async' as const,
-              alt: '',
-              draggable: false,
-            };
             return (
               <Carousel.Slide key={image.publicId}>
-                {framed ? (
-                  <Carousel.SlideImageCover
-                    {...shared}
-                    style={cardCropStyle(image)}
-                  />
-                ) : (
-                  <Carousel.SlideImageContain {...shared} />
-                )}
+                <Carousel.SlideImageCover
+                  src={src}
+                  srcSet={imageSrcSet(image.url, widths, quality)}
+                  sizes={
+                    isDetail
+                      ? '(max-width: 768px) 95vw, 900px'
+                      : '(max-width: 768px) 95vw, 640px'
+                  }
+                  loading={isDetail ? 'eager' : 'lazy'}
+                  decoding="async"
+                  alt=""
+                  draggable={false}
+                  style={cardCropStyle(image)}
+                />
               </Carousel.Slide>
             );
           })}

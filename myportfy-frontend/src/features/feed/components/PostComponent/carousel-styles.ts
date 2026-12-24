@@ -6,6 +6,7 @@ import styled, { css } from 'styled-components';
  */
 export const Viewport = styled.div<{ $clickable?: boolean }>`
   position: relative;
+  z-index: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -56,45 +57,42 @@ export const SlideImageCover = styled.img`
   -webkit-user-drag: none;
 `;
 
-/** Foto inteira no detalhe (contain), como a visualização de hoje. */
-export const SlideImageContain = styled.img`
-  display: block;
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  user-select: none;
-  -webkit-user-drag: none;
-`;
-
+/**
+ * Setas de navegação (#687): só o traço da seta em navy, sem o
+ * círculo branco de fundo, com contorno branco ao redor do traço
+ * (sombras projetadas nos quatro lados) para a seta continuar
+ * visível sobre fotos escuras e pretas.
+ */
 export const NavButton = styled.button<{ $side: 'left' | 'right' }>`
   ${({ theme, $side }) => css`
     position: absolute;
     top: 50%;
-    ${$side === 'left' ? 'left: 1.2rem;' : 'right: 1.2rem;'}
+    ${$side === 'left' ? 'left: 0.6rem;' : 'right: 0.6rem;'}
     transform: translateY(-50%);
     z-index: 2;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 4rem;
-    height: 4rem;
+    width: 3.6rem;
+    height: 3.6rem;
     padding: 0;
     border: none;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.94);
+    background: transparent;
     color: ${theme.colors.navy};
-    box-shadow: ${theme.shadows.card};
     cursor: pointer;
 
     svg {
-      width: 2.2rem;
-      height: 2.2rem;
+      width: 2.6rem;
+      height: 2.6rem;
+      filter: drop-shadow(0.18rem 0 0 rgba(255, 255, 255, 0.95))
+        drop-shadow(-0.18rem 0 0 rgba(255, 255, 255, 0.95))
+        drop-shadow(0 0.18rem 0 rgba(255, 255, 255, 0.95))
+        drop-shadow(0 -0.18rem 0 rgba(255, 255, 255, 0.95))
+        drop-shadow(0 0 0.45rem rgba(255, 255, 255, 0.65));
     }
 
-    &:hover {
-      background: ${theme.colors.white};
+    &:hover svg {
+      transform: scale(1.12);
     }
 
     &:focus-visible {
