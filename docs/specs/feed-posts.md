@@ -8,7 +8,8 @@
   nasce autenticada; pública só com justificativa de auth/infra
   (cadastro, login, recuperação de senha, confirmação, OAuth,
   health) ou decisão de produto explícita e registrada.** A primeira página do feed é servida em
-  1 query com `reactedByMe`/`myReactionType` em LEFT JOIN e
+  2 queries: a projeção com `reactedByMe`/`myReactionType` em
+  LEFT JOIN e as galerias da página em lote (#559), com
   `Cache-Control: private` (o desenho antigo de página base
   anônima cacheada saiu com o fechamento da leitura pública).
 - `GET /posts` por cursor keyset `(created_at, id)` sem COUNT
@@ -93,8 +94,9 @@
   `code: EMAIL_NOT_CONFIRMED`, sessão continua válida, front oferece
   reenvio. Nunca deslogar por isso.
 - `POST /posts` retorna 201 com o **id no corpo** e `Location`;
-  imagem vai depois em `POST /posts/upload-image/{id}`. Se a imagem
-  falhar, o post permanece sem imagem e o front avisa.
+  imagem vai depois em `POST /posts/upload-image/{id}` (fluxo
+  legado de imagem única) ou pela galeria (#559, abaixo). Se a
+  imagem falhar, o post permanece sem imagem e o front avisa.
 - Imagem: o arquivo original sobe sem reencodar no browser (#523,
   teto de 15MB no back); provedor plug-and-play (ver providers.md).
   No card do feed
@@ -108,6 +110,59 @@
   busca e seção Publicações do portfólio mostram só texto (categoria
   continua acessível no topo do card).
 - Só o autor (ou ADMIN) edita/deleta o próprio post/imagem.
+
+## Galeria de imagens da publicação (#559)
+
+- Tabela `post_image` (migration V45): `post_id` FK com cascade,
+  `image_url`, `position` com unique `(post_id, position)`, foco
+  `image_focus_x`/`image_focus_y` (0..1, padrão 0.5) e
+  `image_scale` (1..4, padrão 1) do recorte, mais as colunas da
+  classe base. Backfill: cada post com `imageurl` ganha a linha da
+  posição 0. `_post.imageurl` segue como **capa denormalizada**
+  (a URL da posição 0), atualizada em toda operação que muda a
+  posição 0 — adicionar, remover e reordenar mantêm a capa em
+  sincronia, e as projeções existentes não mudam.
+- **Adaptação de identificadores (diretriz publicId):** a imagem
+  nasce com `public_id` uuid; as respostas expõem `publicId`
+  (nunca o id sequencial) e `DELETE`/`PATCH` endereçam a imagem
+  pelo `publicId`; o corpo do reorder carrega os `publicId`s. As
+  rotas seguem aceitando só o `publicId` do post (número é 404).
+- Endpoints (login + e-mail confirmado, só o autor; remover aceita
+  também ADMIN, como o delete legado):
+  - `POST /posts/{postId}/images` (multipart `file`) adiciona no
+    fim da galeria e responde 201 com a imagem. **Teto de 5
+    imagens por post**: a 6ª é 422 `POST_IMAGE_LIMIT_REACHED`,
+    imposto no back dentro da transação (linha do post travada).
+  - `DELETE /posts/{postId}/images/{imageId}` responde 204,
+    recompacta as posições e promove a próxima foto a capa quando
+    a removida era a posição 0; o arquivo sai do storage se não
+    houver outra referência.
+  - `PUT /posts/{postId}/images/order` com
+    `{"imageIds": [publicIds...]}` exige o **conjunto exato** das
+    imagens do post (senão 422 `POST_IMAGE_ORDER_MISMATCH`) e
+    aplica a nova ordem numa transação única; responde 200 com a
+    galeria já ordenada.
+  - `PATCH /posts/{postId}/images/{imageId}` ajusta o recorte
+    (parcial): `imageFocusX`/`imageFocusY` em 0..1 e
+    `imageScale` em 1..4; fora da faixa é erro de validação.
+- Formatos: os mesmos do upload de post da #523 (arquivo original,
+  teto 15MB, magic bytes) e, desde esta issue, **GIF aceito com os
+  bytes originais, sem reencodar** — mesmos limites do GIF de
+  comentário (5MB e 1600px no maior lado, lidos do cabeçalho).
+- Leitura: `PostResponse` ganha `images` (ordenadas por
+  `position`, cada uma com `publicId`, `url`, `position`, foco e
+  escala); `imageUrl` (= capa) é mantido. Feed, detalhe, salvos e
+  posts do perfil carregam as galerias da página em **uma query
+  em lote** (`post_id IN (...)` ordenada) — orçamento do feed:
+  2 queries (projeção + lote). A atividade do perfil
+  (`postsByIds`) não carrega galeria.
+- Fluxo legado de imagem única: `POST /posts/upload-image/{id}`
+  **substitui a galeria inteira** pela foto nova na posição 0 e
+  `DELETE /posts/delete-image/{id}` esvazia a galeria — assim
+  `imageurl` e `post_image` nunca divergem.
+- Expurgo (retenção e exclusão de conta) coleta as URLs também de
+  `post_image` e apaga as linhas da galeria do usuário; a checagem
+  de referências da limpeza de imagens considera `post_image`.
 - Ações da publicação (#546): não há botão de três pontinhos nem
   menu de opções, no feed nem na publicação aberta (o topo do
   detalhe fica só com o X de fechar). Na linha de ações, depois do
@@ -257,10 +312,10 @@
 - `favoritedByMe` no feed, detalhe e posts do perfil via LEFT JOIN
   na projeção existente (zero query extra), mesmo padrão do
   `reactedByMe`. Estado pessoal nunca entra em cache compartilhado.
-- `GET /posts/favorites`: 1 query de projeção keyset
-  `(created_at, post_id)` da data do favorito, size+1, sem COUNT e
-  sem OFFSET. Post excluído some por cascade; autor bloqueado some
-  da lista.
+- `GET /posts/favorites`: projeção keyset `(created_at, post_id)`
+  da data do favorito, size+1, sem COUNT e sem OFFSET, mais as
+  galerias da página em lote (#559). Post excluído some por
+  cascade; autor bloqueado some da lista.
 - Front: marcador no card e no modal, otimista com rollback;
   anônimo vai ao login. Tela `/salvos` paginada por scroll com
   estado vazio.
@@ -280,8 +335,8 @@
   páginas. Repetição/omissão rara por contador mudando durante a
   paginação é aceita nesta etapa.
 - Relevância é global no escopo geral (igual para todos os leitores
-  autenticados). Orçamento: 1 query de projeção nos dois modos,
-  provado em teste.
+  autenticados). Orçamento: projeção + galerias da página em lote
+  (2 queries nos dois modos, #559), provado em teste.
 
 ## Identificador público do post (#474)
 
