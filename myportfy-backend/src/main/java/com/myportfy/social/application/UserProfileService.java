@@ -114,24 +114,25 @@ public class UserProfileService {
         if (!result.userExists()) {
             throw InteractionException.notFound("USER_NOT_FOUND", "Usuário não encontrado.");
         }
-        List<ActivityResponse> rows = result.items();
+        List<ProfileActivityRepository.ActivityRow> rows = result.items();
         boolean hasNext = rows.size() > size;
-        List<ActivityResponse> page = hasNext ? new ArrayList<>(rows.subList(0, size)) : rows;
+        List<ProfileActivityRepository.ActivityRow> page = hasNext ? new ArrayList<>(rows.subList(0, size)) : rows;
         // O post interagido vai junto da interação em 1 query de lote,
         // para o front renderizar o componente normal de post sem
         // requisição por item.
         java.util.Set<Long> postIds = new java.util.LinkedHashSet<>();
-        for (ActivityResponse item : page) {
-            if (item.postId() != null) {
-                postIds.add(item.postId());
+        for (ProfileActivityRepository.ActivityRow row : page) {
+            if (row.postId() != null) {
+                postIds.add(row.postId());
             }
         }
         java.util.Map<Long, PostResponse> postsById =
                 postIds.isEmpty() ? java.util.Map.of() : profiles.postsByIds(postIds, viewerId());
         List<ActivityResponse> items = page.stream()
-                .map(item -> item.postId() == null ? item : item.withPost(postsById.get(item.postId())))
+                .map(row ->
+                        row.postId() == null ? row.response() : row.response().withPost(postsById.get(row.postId())))
                 .toList();
-        String nextCursor = hasNext && !items.isEmpty() ? ActivityCursor.encode(items.get(items.size() - 1)) : null;
+        String nextCursor = hasNext && !page.isEmpty() ? ActivityCursor.encode(page.get(page.size() - 1)) : null;
         return new ActivityPage(items, nextCursor);
     }
 
@@ -175,8 +176,8 @@ public class UserProfileService {
     }
 
     private record ActivityCursor(Instant at, long id) {
-        static String encode(ActivityResponse last) {
-            String raw = last.createdAt() + "|" + last.id();
+        static String encode(ProfileActivityRepository.ActivityRow last) {
+            String raw = last.response().createdAt() + "|" + last.activityId();
             return Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
         }
 

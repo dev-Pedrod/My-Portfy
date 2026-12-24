@@ -169,17 +169,15 @@ describe('PublicProfilePage', () => {
     vi.mocked(getProfileActivity).mockResolvedValue({
       items: [
         {
-          id: 1,
           type: 'FOLLOW',
           createdAt: new Date().toISOString(),
           targetUsername: 'bruno',
           targetFullName: 'Bruno Lima',
         },
         {
-          id: 2,
           type: 'REACTION',
           createdAt: new Date().toISOString(),
-          postId: 10,
+          postPublicId: 'pub-post-10',
           postTitle: 'Post da Ana',
         },
       ],

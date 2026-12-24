@@ -27,8 +27,8 @@ function activityText(activity: UserActivity) {
   return (
     <>
       {verb}{' '}
-      {activity.postId ? (
-        <Link to={`/post/${activity.postPublicId ?? activity.postId}`}>
+      {activity.postPublicId ? (
+        <Link to={`/post/${activity.postPublicId}`}>
           {activity.postTitle?.trim() || 'uma publicação'}
         </Link>
       ) : (
@@ -55,7 +55,7 @@ type ActivityListProps = {
   isFetchingNextPage: boolean;
   onShowAll: () => void;
   onLoadMore: () => void;
-  onOpenPost: (postId: number | string) => void;
+  onOpenPost: (postId: string) => void;
   onRefresh: () => void;
 };
 
@@ -82,7 +82,9 @@ export const ActivityList = ({
     {activities.length > 0 && (
       <Styled.ActivityList aria-label={`Interações de ${displayName}`}>
         {activities.map((activity) => (
-          <Styled.ActivityItem key={activity.id}>
+          <Styled.ActivityItem
+            key={`${activity.type}-${activity.createdAt}-${activity.postPublicId ?? activity.targetUsername ?? ''}`}
+          >
             {activityIcon(activity.type)}
             <span>
               <ProfileLink username={username}>{displayName}</ProfileLink>{' '}
@@ -101,8 +103,8 @@ export const ActivityList = ({
               <TopCommentPreview
                 comment={activity.comment}
                 onOpenThread={() =>
-                  (activity.post?.publicId ?? activity.postId) &&
-                  onOpenPost(activity.post?.publicId ?? activity.postId!)
+                  (activity.post?.publicId ?? activity.postPublicId) &&
+                  onOpenPost(activity.post?.publicId ?? activity.postPublicId!)
                 }
               />
             )}

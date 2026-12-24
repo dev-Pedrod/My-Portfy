@@ -49,9 +49,12 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
     @Test
     void perfilMostraCabecalhoContadoresEPostsRecentes() throws Exception {
         mockMvc.perform(put("/users/perfilana/follow").cookie(bruno.cookie())).andExpect(status().isOk());
+        LoginResult terceiro = registerConfirmAndLogin("perfilterceiro", "perfilterceiro@example.com");
 
-        // Anônimo lê o perfil; estado de quem olha vem falso.
-        mockMvc.perform(get("/users/perfilana/profile"))
+        // Terceiro sem relação lê o perfil; estado de quem olha vem
+        // falso. Anônimo nem lê desde a #598.
+        mockMvc.perform(get("/users/perfilana/profile")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/users/perfilana/profile").cookie(terceiro.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("perfilana"))
                 .andExpect(jsonPath("$.followerCount").value(1))
@@ -69,9 +72,12 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/users/perfilana/profile").cookie(ana.cookie()))
                 .andExpect(jsonPath("$.isMe").value(true));
 
-        mockMvc.perform(get("/users/naoexisteperfil/profile")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/users/naoexisteperfil/posts")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/users/naoexisteperfil/activity")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/users/naoexisteperfil/profile").cookie(ana.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/users/naoexisteperfil/posts").cookie(ana.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/users/naoexisteperfil/activity").cookie(ana.cookie()))
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -80,19 +86,23 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
             createPost(ana, "Post extra " + i);
         }
         // Recentes: só a publicação mais recente, com hasMore.
-        mockMvc.perform(get("/users/perfilana/profile"))
+        mockMvc.perform(get("/users/perfilana/profile").cookie(bruno.cookie()))
                 .andExpect(jsonPath("$.recentPosts.length()").value(1))
                 .andExpect(jsonPath("$.hasMorePosts").value(true))
                 .andExpect(jsonPath("$.postCount").value(7));
 
-        MvcResult first = mockMvc.perform(get("/users/perfilana/posts").param("size", "3"))
+        MvcResult first = mockMvc.perform(
+                        get("/users/perfilana/posts").param("size", "3").cookie(bruno.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(3))
                 .andExpect(jsonPath("$.items[0].title").value("Post extra 6"))
                 .andExpect(jsonPath("$.nextCursor").isNotEmpty())
                 .andReturn();
         String cursor = com.jayway.jsonpath.JsonPath.read(first.getResponse().getContentAsString(), "$.nextCursor");
-        mockMvc.perform(get("/users/perfilana/posts").param("size", "3").param("cursor", cursor))
+        mockMvc.perform(get("/users/perfilana/posts")
+                        .param("size", "3")
+                        .param("cursor", cursor)
+                        .cookie(bruno.cookie()))
                 .andExpect(jsonPath("$.items.length()").value(3))
                 .andExpect(jsonPath("$.items[0].title").value("Post extra 3"))
                 .andExpect(content().string(not(containsString("Post extra 6"))));
@@ -116,7 +126,7 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
         String commentId =
                 com.jayway.jsonpath.JsonPath.read(comment.getResponse().getContentAsString(), "$.publicId");
 
-        mockMvc.perform(get("/users/perfilbruno/activity"))
+        mockMvc.perform(get("/users/perfilbruno/activity").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(3))
                 .andExpect(jsonPath("$.items[0].type").value("COMMENT"))
@@ -132,7 +142,7 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk());
         mockMvc.perform(delete("/users/perfilana/follow").cookie(bruno.cookie()))
                 .andExpect(status().isOk());
-        mockMvc.perform(get("/users/perfilbruno/activity"))
+        mockMvc.perform(get("/users/perfilbruno/activity").cookie(ana.cookie()))
                 .andExpect(jsonPath("$.items.length()").value(0));
     }
 
@@ -154,11 +164,11 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/users/me").cookie(bruno.cookie()))
                 .andExpect(jsonPath("$.showInteractions").value(false));
 
-        // Terceiro e anônimo veem lista vazia; o dono continua vendo.
+        // Terceiro vê lista vazia; anônimo nem lê (#598); o dono
+        // continua vendo.
         mockMvc.perform(get("/users/perfilbruno/activity").cookie(ana.cookie()))
                 .andExpect(jsonPath("$.items.length()").value(0));
-        mockMvc.perform(get("/users/perfilbruno/activity"))
-                .andExpect(jsonPath("$.items.length()").value(0));
+        mockMvc.perform(get("/users/perfilbruno/activity")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/users/perfilbruno/activity").cookie(bruno.cookie()))
                 .andExpect(jsonPath("$.items.length()").value(1));
         mockMvc.perform(get("/users/perfilbruno/profile").cookie(ana.cookie()))

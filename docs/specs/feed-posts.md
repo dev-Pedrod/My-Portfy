@@ -1,15 +1,13 @@
 # Spec — feed e posts
 
-- Feed público: leitura sem login (`GET /posts`, `GET /posts/{id}`,
-  comentários, quem reagiu e categorias); interagir (reagir, comentar,
-  publicar) exige login e o front redireciona para `/signin`. A primeira
-  página é cacheada 60s no Redis como página base sem dado
-  personalizado, valendo só para anônimo: o feed logado filtra
-  silenciados/bloqueados na própria projeção (#264), então pagina
-  compartilhada vazaria conteúdo escondido. Anônimo 1 query (0 em
-  cache quente), logado 1 query com `reactedByMe`/`myReactionType`
-  em LEFT JOIN e `Cache-Control: private`. Criar/editar/apagar post, reação ou comentário que muda
-  contador exibido invalida a página base.
+- Leitura de conteúdo exige login desde a #598 (`GET /posts`,
+  comentários, reações, categorias e o perfil social respondem 401
+  ao visitante); públicos só o detalhe (`GET /posts/{id}`) e o
+  portfólio por username. Interagir (reagir, comentar, publicar)
+  sempre exigiu login. A primeira página do feed é servida em
+  1 query com `reactedByMe`/`myReactionType` em LEFT JOIN e
+  `Cache-Control: private` (o desenho antigo de página base
+  anônima cacheada saiu com o fechamento da leitura pública).
 - `GET /posts` por cursor keyset `(created_at, id)` sem COUNT
   (`cursor`/`size`, resposta `content` + `nextCursor`), filtros
   combináveis: `search`/`q` (título, conteúdo, descrição),

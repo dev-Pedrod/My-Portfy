@@ -16,7 +16,15 @@ public class ProfileActivityRepository {
     private EntityManager em;
 
     /** Resultado distingue 404 (sem dono) de vazio/escondido. */
-    public record ActivityList(boolean userExists, List<ActivityResponse> items) {}
+    public record ActivityList(boolean userExists, List<ActivityRow> items) {}
+
+    /**
+     * Linha interna da atividade: a resposta pública (sem ids
+     * sequenciais, #598) mais os ids internos que o serviço usa para
+     * o cursor opaco e para carregar os posts em lote — nunca saem
+     * na resposta.
+     */
+    public record ActivityRow(ActivityResponse response, long activityId, Long postId) {}
 
     /**
      * Interações do dono, recentes primeiro, keyset (created_at, id)

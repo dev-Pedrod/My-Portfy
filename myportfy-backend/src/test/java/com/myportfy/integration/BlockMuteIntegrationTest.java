@@ -123,8 +123,10 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Post do Bruno mute"))))
                 .andExpect(content().string(containsString("Post da Ana mute")));
-        // Anônimo e o próprio Bruno continuam vendo (invisível).
-        mockMvc.perform(get("/posts")).andExpect(content().string(containsString("Post do Bruno mute")));
+        // Quem não silenciou (Carla) e o próprio Bruno continuam
+        // vendo (o silenciamento é invisível); anônimo nem lê (#598).
+        mockMvc.perform(get("/posts").cookie(carla.cookie()))
+                .andExpect(content().string(containsString("Post do Bruno mute")));
         mockMvc.perform(get("/posts").cookie(bruno.cookie()))
                 .andExpect(content().string(containsString("Post da Ana mute")));
 
