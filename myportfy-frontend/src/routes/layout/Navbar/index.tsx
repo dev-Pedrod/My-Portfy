@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { FaBars, FaPlus, FaSearch } from 'react-icons/fa';
-import { FiHome, FiInfo, FiLayout, FiUsers } from 'react-icons/fi';
+import { FaBars, FaSearch } from 'react-icons/fa';
+import { FiHome, FiInfo, FiLayout, FiPlus, FiUsers } from 'react-icons/fi';
 
 import { useAuth } from '../../../features/auth/hooks/useAuth';
 import LogoMP from '../../../assets/images/logo.svg';
@@ -84,18 +84,17 @@ export const Navbar = ({
               <FiInfo aria-hidden="true" />
               <span>Sobre</span>
             </Styled.NavAnchor>
-          </Styled.NavMenu>
 
-          <Styled.Actions>
             {user ? (
               <>
                 {onNewPost && (
-                  <Styled.PrimaryButton type="button" onClick={onNewPost}>
-                    <FaPlus aria-hidden="true" /> Nova publicação
-                  </Styled.PrimaryButton>
+                  <Styled.NavButtonItem type="button" onClick={onNewPost}>
+                    <FiPlus aria-hidden="true" />
+                    <span>Publicar</span>
+                  </Styled.NavButtonItem>
                 )}
                 <Styled.TopOnly>
-                  <NotificationBell />
+                  <NotificationBell withLabel />
                 </Styled.TopOnly>
                 <Styled.ProfileButton
                   type="button"
@@ -128,7 +127,7 @@ export const Navbar = ({
             >
               <FaBars aria-hidden="true" />
             </Styled.MobileButton>
-          </Styled.Actions>
+          </Styled.NavMenu>
         </Styled.NavbarContainer>
       </Styled.Nav>
       {user && <NavbarBottom onNewPost={onNewPost} />}

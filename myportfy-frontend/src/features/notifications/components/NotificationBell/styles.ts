@@ -3,8 +3,8 @@ import styled, { css, keyframes } from 'styled-components';
 export const Wrapper = styled.div`
   position: relative;
 `;
-export const BellButton = styled.button`
-  ${({ theme }) => css`
+export const BellButton = styled.button<{ $withLabel?: boolean }>`
+  ${({ theme, $withLabel }) => css`
     position: relative;
     display: inline-flex;
     width: 4.4rem;
@@ -19,13 +19,55 @@ export const BellButton = styled.button`
     &:hover {
       color: ${theme.colors.navy};
     }
+
+    /* Na navbar do topo o sino é um item de menu como os demais
+       (#558): ícone em cima e o rótulo "Notificações" embaixo, no
+       mesmo tamanho, peso e hover dos itens Início/Comunidade. */
+    ${
+      $withLabel &&
+      css`
+        flex-direction: column;
+        gap: 0.2rem;
+        width: auto;
+        height: auto;
+        min-width: 6.4rem;
+        min-height: 5.6rem;
+        padding: 0.4rem 0.8rem;
+        border-radius: 1rem;
+        font-family: ${theme.font.family.heading};
+        font-size: 1.2rem;
+        font-weight: ${theme.font.weight.semibold};
+        transition: ${theme.transitions.fast};
+
+        svg {
+          font-size: 2.1rem;
+        }
+      `
+    }
   `}
 `;
-export const Badge = styled.span`
-  ${({ theme }) => css`
+/**
+ * Âncora do badge: o contador fica preso ao canto superior direito
+ * do sino, com ou sem o rótulo de menu embaixo (#558).
+ */
+export const IconWrap = styled.span`
+  position: relative;
+  display: inline-flex;
+`;
+export const Badge = styled.span<{ $withLabel?: boolean }>`
+  ${({ theme, $withLabel }) => css`
     position: absolute;
-    top: -0.4rem;
-    right: -0.4rem;
+    /* Posição medida a partir do sino (2rem): reproduz o canto que
+       o badge ocupava quando era ancorado no botão de 4.4rem. */
+    top: -1.6rem;
+    right: -1.6rem;
+    ${
+      $withLabel &&
+      css`
+        top: -0.7rem;
+        right: -1rem;
+      `
+    }
     min-width: 2rem;
     height: 2rem;
     padding: 0 0.5rem;
@@ -39,10 +81,12 @@ export const Badge = styled.span`
     justify-content: center;
   `}
 `;
-export const Dropdown = styled.div`
-  ${({ theme }) => css`
+export const Dropdown = styled.div<{ $withLabel?: boolean }>`
+  ${({ theme, $withLabel }) => css`
     position: absolute;
-    top: 5.2rem;
+    /* Com o rótulo de menu (#558) o botão mede 5.6rem: o painel
+       desce o equivalente para manter o respiro abaixo do sino. */
+    top: ${$withLabel ? '6.4rem' : '5.2rem'};
     right: 0;
     z-index: 120;
     width: min(36rem, calc(100vw - 3.2rem));
