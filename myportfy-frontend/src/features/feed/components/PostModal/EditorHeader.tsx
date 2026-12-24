@@ -1,4 +1,4 @@
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, ReactNode } from 'react';
 
 import type { User } from '../../../../shared/types/user';
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
@@ -13,6 +13,8 @@ type EditorHeaderProps = {
   onChange: (
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => void;
+  /** Prévia da imagem anexada: entra no topo, acima dos textos (#522). */
+  children?: ReactNode;
 };
 
 /** Cabeçalho do modal: título, autor e campo de título do post. */
@@ -22,6 +24,7 @@ export const EditorHeader = ({
   title,
   onToggle,
   onChange,
+  children,
 }: EditorHeaderProps) => (
   <>
     <Styled.Header>
@@ -33,6 +36,8 @@ export const EditorHeader = ({
       </Styled.HeaderBtn>
     </Styled.Header>
 
+    {children}
+
     <Styled.TopDiv>
       <Styled.UserDiv>
         <Styled.AuthorImage src={resolveAvatarUrl(user)} alt="" />
@@ -43,15 +48,13 @@ export const EditorHeader = ({
       </Styled.UserDiv>
 
       <Styled.PostTopDiv>
-        <Styled.FormLabel htmlFor="post-title">
-          Título (opcional)
-        </Styled.FormLabel>
         <Styled.Inputs
           id="post-title"
           type="text"
           name="title"
           value={title}
           placeholder="Título"
+          aria-label="Título"
           maxLength={50}
           onChange={onChange}
         />

@@ -126,8 +126,9 @@ export {
   AddImageInput,
   AddImage,
   InputButton,
-  ImagePreviewDiv,
-  ImagePreview,
+  ImagePreviewSlot,
+  ImagePreviewFrame,
+  ImagePreviewImg,
 } from './footer-image-styles';
 
 export {
@@ -145,7 +146,6 @@ export {
   CategoryLegend,
   ErrorBox,
   ErrorMessage,
-  FormLabel,
   Inputs,
   PostForm,
   ResendButton,

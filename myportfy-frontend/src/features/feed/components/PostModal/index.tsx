@@ -10,12 +10,20 @@ import { createPortal } from 'react-dom';
 
 import { useAuth, useResendConfirmationEmail } from '../../../auth';
 import { useToast } from '../../../../shared/ui/toast';
+import {
+  CARD_CROP_DEFAULT,
+  hasCardCrop,
+  resolveCardCrop,
+  type CardCrop,
+} from '../../../portfolio/card-crop';
 import { useCategories } from '../../hooks/useFeed';
 import {
+  useAddPostImage,
   useCreatePost,
   useDeletePostImage,
+  useRemovePostImage,
   useUpdatePost,
-  useUploadPostImage,
+  useUpdatePostImageCrop,
 } from '../../hooks/usePostMutations';
 import type { Post } from '../../types/post';
 import {
@@ -53,7 +61,9 @@ export const PostModal = ({
   const { user } = useAuth();
   const createPostMutation = useCreatePost();
   const updatePostMutation = useUpdatePost();
-  const uploadPostImageMutation = useUploadPostImage();
+  const addPostImageMutation = useAddPostImage();
+  const removePostImageMutation = useRemovePostImage();
+  const updatePostImageCropMutation = useUpdatePostImageCrop();
   const deletePostImageMutation = useDeletePostImage();
   const resendConfirmationMutation = useResendConfirmationEmail();
   const { showToast } = useToast();
@@ -66,10 +76,15 @@ export const PostModal = ({
   );
   const [isLoading, setLoading] = useState(false);
   const [loadingText, setLoadingText] = useState('processando');
-  const [fileName, setFileName] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
   const [image, setImage] = useState<File | null>(null);
+  // Ajuste de recorte da prévia (#522): vive no composer enquanto
+  // edita e salva na imagem da galeria ao publicar. Na edição, nasce
+  // do ajuste salvo da capa atual (images[0]).
+  const [crop, setCrop] = useState<CardCrop>(CARD_CROP_DEFAULT);
+  const [initialCrop, setInitialCrop] = useState<CardCrop>(CARD_CROP_DEFAULT);
+  const [coverImageId, setCoverImageId] = useState<string | null>(null);
   const { data: categories = [] } = useCategories();
   const [post, setPost] = useState<Post>({
     title: '',
@@ -84,7 +99,11 @@ export const PostModal = ({
       setPost(postProps);
       if (postProps.imageURL) {
         setImagePreview(postProps.imageURL);
-        setFileName(postProps.imageURL.substring(35, 76));
+        const cover = postProps.images?.[0];
+        setCoverImageId(cover?.publicId ?? null);
+        const savedCrop = cover ? resolveCardCrop(cover) : CARD_CROP_DEFAULT;
+        setCrop(savedCrop);
+        setInitialCrop(savedCrop);
       }
     }
   }, [postProps, isUpdate]);
@@ -104,8 +123,9 @@ export const PostModal = ({
     if (!file) {
       return;
     }
-    setFileName(file.name);
     setImage(file);
+    // Trocar a imagem anexada reseta o ajuste para o padrão (#522).
+    setCrop(CARD_CROP_DEFAULT);
     const reader = new FileReader();
     reader.onload = () => {
       if (reader.readyState === 2 && typeof reader.result === 'string') {
@@ -113,6 +133,13 @@ export const PostModal = ({
       }
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleRemoveImage = () => {
+    setRemoveImage(true);
+    setImagePreview(null);
+    setImage(null);
+    setCrop(CARD_CROP_DEFAULT);
   };
 
   function handleApiError(error: unknown) {
@@ -160,17 +187,55 @@ export const PostModal = ({
     }
   }
 
+  /** Salva o ajuste da prévia na imagem da galeria; false se falhar. */
+  async function saveCrop(postId: string, imageId: string): Promise<boolean> {
+    try {
+      await updatePostImageCropMutation.mutateAsync({
+        postId,
+        imageId,
+        crop: {
+          imageFocusX: crop.focusX,
+          imageFocusY: crop.focusY,
+          imageScale: crop.scale,
+        },
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Tira a capa atual da galeria (troca ou remoção da foto na
+   * edição). Sem o publicId da capa (post carregado sem a galeria),
+   * o fluxo legado de imagem única esvazia a galeria inteira.
+   */
+  async function clearCurrentCover(id: string) {
+    if (coverImageId) {
+      await removePostImageMutation.mutateAsync({
+        postId: id,
+        imageId: coverImageId,
+      });
+    } else if (postProps?.imageURL) {
+      await deletePostImageMutation.mutateAsync(id);
+    }
+  }
+
   async function submitImage(id: string, updating: boolean) {
     if (!image) {
       return;
     }
     setLoadingText('Processando imagem');
+    let createdImageId: string | undefined;
     try {
-      const response = await uploadPostImageMutation.mutateAsync({ id, image });
+      const response = await addPostImageMutation.mutateAsync({
+        postId: id,
+        image,
+      });
       if (response.status !== 201) {
         throw new Error('Upload de imagem não confirmado.');
       }
-      showToast(updating ? MESSAGES.update : MESSAGES.create, true);
+      createdImageId = response.data?.publicId;
     } catch {
       // O post já existe: falha de imagem (ex.: S3 não configurado)
       // não pode parecer que a publicação inteira falhou.
@@ -180,10 +245,40 @@ export const PostModal = ({
           : MESSAGES.imageFailedAfterCreate,
         false,
       );
-    } finally {
       toggle();
       toggleUpdated?.();
+      return;
     }
+    if (updating) {
+      // A foto nova já subiu: tirar a capa antiga da galeria vira
+      // limpeza. Se falhar, a galeria fica com as duas fotos e a
+      // capa continua a antiga — melhor do que perder a foto
+      // publicada se a remoção viesse antes do upload.
+      try {
+        await clearCurrentCover(id);
+      } catch {
+        // Limpeza best-effort: a troca se completa numa próxima edição.
+      }
+    }
+    // O ajuste só viaja se sair do padrão: o padrão já é o da imagem
+    // recém-criada no back.
+    const cropFields = {
+      imageFocusX: crop.focusX,
+      imageFocusY: crop.focusY,
+      imageScale: crop.scale,
+    };
+    if (createdImageId && hasCardCrop(cropFields)) {
+      const saved = await saveCrop(id, createdImageId);
+      if (!saved) {
+        showToast(MESSAGES.cropFailedAfterSave, false);
+        toggle();
+        toggleUpdated?.();
+        return;
+      }
+    }
+    showToast(updating ? MESSAGES.update : MESSAGES.create, true);
+    toggle();
+    toggleUpdated?.();
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -206,12 +301,20 @@ export const PostModal = ({
           if (image) {
             await submitImage(id, true);
           } else {
+            let saved = true;
             if (removeImage) {
-              await deletePostImageMutation.mutateAsync(id);
+              await clearCurrentCover(id);
+            } else if (coverImageId && crop !== initialCrop) {
+              // Sem foto nova, o que pode ter mudado é só o ajuste
+              // da capa: salva pelo PATCH da galeria (#559).
+              saved = await saveCrop(id, coverImageId);
             }
             toggle();
             toggleUpdated?.();
-            showToast(MESSAGES.update, true);
+            showToast(
+              saved ? MESSAGES.update : MESSAGES.cropFailedAfterSave,
+              saved,
+            );
           }
         }
       } else {
@@ -259,7 +362,18 @@ export const PostModal = ({
           title={post.title}
           onToggle={toggle}
           onChange={onChange}
-        />
+        >
+          {imagePreview && (
+            <Styled.ImagePreviewSlot>
+              <ImagePreview
+                imagePreview={imagePreview}
+                crop={crop}
+                onCrop={setCrop}
+                onRemove={handleRemoveImage}
+              />
+            </Styled.ImagePreviewSlot>
+          )}
+        </EditorHeader>
 
         <Styled.PostForm
           onSubmit={handleSubmit}
@@ -290,17 +404,6 @@ export const PostModal = ({
             emailConfirmationPending={emailConfirmationPending}
             resendState={resendState}
             onResend={() => void handleResendConfirmation()}
-          />
-
-          <ImagePreview
-            imagePreview={imagePreview}
-            fileName={fileName}
-            onRemove={() => {
-              setRemoveImage(true);
-              setImagePreview(null);
-              setImage(null);
-              setFileName(null);
-            }}
           />
 
           <EditorFooter

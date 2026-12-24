@@ -6,7 +6,6 @@ import { type AuthState } from '../../../auth/store';
 import { ToastProvider } from '../../../../shared/ui/toast';
 import { resendConfirmationEmail } from '../../../auth/api/auth';
 import { getCategories } from '../../api/categories';
-import { createPost, updatePost, uploadPostImage } from '../../api/posts';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import { PostModal } from '.';
 

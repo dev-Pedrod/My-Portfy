@@ -26,15 +26,6 @@ export const PostForm = styled.form`
   `}
 `;
 
-export const FormLabel = styled.label`
-  ${({ theme }) => css`
-    margin-bottom: 0.1rem;
-    margin-top: 0.8rem;
-    font-size: ${theme.font.sizes.xsmall};
-    color: ${theme.colors.darkGray};
-  `}
-`;
-
 export const Inputs = styled.input`
   ${({ theme }) => css`
     /* Título discreto: só a linhazinha, sem caixa nem borda verde. */

@@ -30,7 +30,7 @@
   — criados na V8 (busca global) e garantidos de forma idempotente
   para o feed na V16.
 - Seguidores e feed Seguindo (#260): `PUT/DELETE
-  /users/{username}/follow` idempotentes (login + e-mail confirmado,
+/users/{username}/follow` idempotentes (login + e-mail confirmado,
   rate limit por conta, auto-seguir é 422, inexistente é 404);
   `GET /users/{username}/followers|following` autenticados desde
   a #598, projeção DTO keyset em 1 query. `GET /posts?scope=general|following`
@@ -44,12 +44,11 @@
   na URL (`/feed?scope=following`) e preferência lembrada; anônimo
   em Seguindo vai ao login; Seguindo vazio sugere pessoas.
 - Bloquear e silenciar (#264): `PUT/DELETE
-  /users/{username}/mute` (corpo opcional
+/users/{username}/mute` (corpo opcional
   `{"duration":"SEVEN_DAYS"|"THIRTY_DAYS"|"PERMANENT"}`, padrão
   permanente; expiração resolvida na query, sem job) e
   `PUT/DELETE /users/{username}/block`, idempotentes, login +
-  rate limit por conta, auto-bloqueio/silêncio 422, inexistente
-  404. Silenciar é unilateral e invisível: posts/comentários do
+  rate limit por conta, auto-bloqueio/silêncio 422, inexistente 404. Silenciar é unilateral e invisível: posts/comentários do
   silenciado somem do feed (geral e Seguindo), busca, threads e
   notificações de quem silenciou, sem desfazer follow e sem avisar;
   portfólio e post direto continuam acessíveis. Bloquear é
@@ -94,8 +93,9 @@
   `code: EMAIL_NOT_CONFIRMED`, sessão continua válida, front oferece
   reenvio. Nunca deslogar por isso.
 - `POST /posts` retorna 201 com o **id no corpo** e `Location`;
-  imagem vai depois em `POST /posts/upload-image/{id}` (fluxo
-  legado de imagem única) ou pela galeria (#559, abaixo). Se a
+  imagem vai depois pela galeria (#559, abaixo) — é o fluxo do
+  composer atual; `POST /posts/upload-image/{id}` segue como fluxo
+  legado de imagem única. Se a
   imagem falhar, o post permanece sem imagem e o front avisa.
 - Imagem: o arquivo original sobe sem reencodar no browser (#523,
   teto de 15MB no back); provedor plug-and-play (ver providers.md).
@@ -109,6 +109,40 @@
   exibe capa, ilustração nem espaço de mídia: card do feed, modal,
   busca e seção Publicações do portfólio mostram só texto (categoria
   continua acessível no topo do card).
+
+## Composer: prévia no topo e ajuste por gestos (#522)
+
+- A imagem anexada aparece numa **prévia no topo do modal**, acima
+  do título e do conteúdo, preenchendo a área do jeito que a capa
+  sai no feed (16/9, cantos arredondados), com a remoção pelo botão
+  padrão sobre a imagem. Some a caixinha tracejada com miniatura e
+  nome do arquivo.
+- A prévia aceita o **mesmo ajuste por gestos dos cards do
+  portfólio** (#519): arrastar move o foco do recorte; bordas,
+  scroll ou pinça ajustam o zoom. A maquinaria é a do portfólio
+  (`card-crop` + hook de gestos), sem duplicar a lógica. O estado
+  do ajuste vive no composer enquanto edita; **trocar a imagem
+  anexada reseta o ajuste para o padrão** (0.5, 0.5, 1).
+- Ao publicar: o upload usa `POST /posts/{postId}/images` (#559),
+  que devolve a imagem criada com o `publicId`; se o ajuste sair
+  do padrão, um `PATCH /posts/{postId}/images/{imageId}` salva
+  foco/escala na imagem. Na edição, o ajuste inicial vem da capa
+  atual (`images[0]`): mudar só o ajuste salva pelo mesmo PATCH;
+  trocar a foto sobe a nova primeiro e remove a capa antiga da
+  galeria em seguida, como limpeza (se a remoção falhar, a troca
+  se completa numa próxima edição); remover a foto tira a capa da galeria pelo `publicId`
+  (post carregado sem a galeria cai no fluxo legado, que esvazia
+  a galeria).
+- **Exibição**: a capa do post (feed, salvos, perfil) aplica o
+  recorte salvo de `images[0]` — `object-position` pelo foco e
+  `transform: scale` pelo zoom, no padrão dos cards do portfólio.
+  Sem ajuste salvo, nenhum estilo inline: vale o comportamento
+  atual. No detalhe a imagem continua aparecendo **inteira**
+  (`contain`), sem recorte — o clique na capa segue abrindo o
+  detalhe com a imagem inteira.
+- O campo de título **não tem mais o rótulo "Título (opcional)"**:
+  fica só o placeholder "Título" (o nome acessível do campo segue
+  "Título", via `aria-label`).
 - Só o autor (ou ADMIN) edita/deleta o próprio post/imagem.
 
 ## Galeria de imagens da publicação (#559)
@@ -327,7 +361,7 @@
   front e refletida na URL; trocar a ordenação reinicia a paginação.
 - Score determinístico sobre os contadores desnormalizados, sem join
   de agregação: `(1 + ln(1 + 3*reaction_count + 5*comment_count)) /
-  (idade_horas + 2)^1.2`. A base 1 dá chance a post novo, o log evita
+(idade_horas + 2)^1.2`. A base 1 dá chance a post novo, o log evita
   domínio permanente de viral e comentário pesa mais que reação.
 - Janela de candidatos de 30 dias no modo relevância; post mais
   antigo só aparece em recentes. Cursor carrega `asOf` fixo da

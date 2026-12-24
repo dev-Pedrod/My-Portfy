@@ -57,7 +57,7 @@ test.describe('feed e publicações', () => {
       .first()
       .click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel(/título \(opcional\)/i).fill(title);
+    await dialog.getByRole('textbox', { name: /^título$/i }).fill(title);
     await dialog
       .getByRole('textbox', { name: /conteúdo da publicação/i })
       .fill('Conteúdo da jornada E2E #Tecnologia');
@@ -85,7 +85,7 @@ test.describe('feed e publicações', () => {
       .first()
       .click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel(/título \(opcional\)/i).fill(title);
+    await dialog.getByRole('textbox', { name: /^título$/i }).fill(title);
     await dialog
       .getByRole('textbox', { name: /conteúdo da publicação/i })
       .fill('Publicação com foto de celular em resolução real.');
@@ -122,6 +122,100 @@ test.describe('feed e publicações', () => {
     await expect(detail.locator('img').first()).toBeVisible();
   });
 
+  test('prévia no topo com ajuste de recorte persiste após recarregar @smoke', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('recorte');
+    await applySession(page, author);
+    const title = `Recorte ${author.username}`;
+    await page.goto('/feed');
+    await page
+      .getByRole('button', { name: /criar publicação/i })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: /^título$/i }).fill(title);
+    await dialog
+      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .fill('Publicação com o recorte ajustado na prévia do composer.');
+    await dialog.getByLabel(/adicionar imagem/i).setInputFiles({
+      name: 'recorte.png',
+      mimeType: 'image/png',
+      buffer: solidPng(),
+    });
+
+    // A prévia nasce no topo do composer, acima do campo de título,
+    // e o título não tem mais o rótulo "Título (opcional)".
+    const preview = dialog.getByRole('img', {
+      name: /prévia da imagem anexada/i,
+    });
+    await expect(preview).toBeVisible();
+    await expect(dialog.getByText(/título \(opcional\)/i)).toHaveCount(0);
+    await preview.scrollIntoViewIfNeeded();
+    const previewBox = await preview.boundingBox();
+    const titleBox = await dialog
+      .getByRole('textbox', { name: /^título$/i })
+      .boundingBox();
+    if (!previewBox || !titleBox) {
+      throw new Error('composer sem caixas para comparar a posição');
+    }
+    expect(previewBox.y + previewBox.height).toBeLessThanOrEqual(titleBox.y);
+
+    // Arrastar dentro da prévia move o foco do recorte (#522).
+    const centerX = previewBox.x + previewBox.width / 2;
+    const centerY = previewBox.y + previewBox.height / 2;
+    await page.mouse.move(centerX, centerY);
+    await page.mouse.down();
+    await page.mouse.move(centerX - 80, centerY, { steps: 10 });
+    await page.mouse.up();
+
+    await dialog.getByRole('button', { name: /^publicar$/i }).click();
+    await expect(dialog).toBeHidden({ timeout: 30_000 });
+    await expect(page.getByText(title)).toBeVisible();
+
+    // O ajuste foi salvo na imagem da galeria: foco deslocado do centro.
+    await page.getByText(title).first().click();
+    await expect(
+      page.getByRole('dialog', { name: /publicação/i }),
+    ).toBeVisible();
+    const publicId = /\/post\/([\w-]+)/.exec(page.url())?.[1];
+    expect(publicId).toBeTruthy();
+    const detailResponse = await fetch(`${API_URL}/posts/${publicId}`, {
+      headers: { Cookie: author.cookieHeader },
+    });
+    const created = (await detailResponse.json()) as {
+      imageURL?: string;
+      images?: Array<{ imageFocusX?: number; imageFocusY?: number }>;
+    };
+    expect(created.imageURL).toBeTruthy();
+    expect(created.images?.[0]?.imageFocusX).toBeGreaterThan(0.5);
+    expect(created.images?.[0]?.imageFocusY).toBeCloseTo(0.5, 5);
+    const focusX = created.images?.[0]?.imageFocusX ?? 0.5;
+
+    // A capa no feed aplica o recorte salvo — e continua aplicando
+    // depois de recarregar a página (veio da API, não do composer).
+    await page.goto('/feed');
+    const cover = page.locator(`img[src="${created.imageURL}"]`);
+    await expect(cover).toBeAttached();
+    const positionBefore = await cover.evaluate((img) =>
+      img.style.getPropertyValue('object-position'),
+    );
+    expect(positionBefore).not.toBe('');
+    expect(positionBefore).not.toBe('50% 50%');
+    // O estilo sai com a precisão cheia do foco (ex.: 67.6471%):
+    // compara o número, não o texto arredondado.
+    const positionX = Number.parseFloat(positionBefore.split(' ')[0]);
+    expect(positionX).toBeCloseTo(focusX * 100, 2);
+
+    await page.reload();
+    const reloadedCover = page.locator(`img[src="${created.imageURL}"]`);
+    await expect(reloadedCover).toBeAttached();
+    const positionAfter = await reloadedCover.evaluate((img) =>
+      img.style.getPropertyValue('object-position'),
+    );
+    expect(positionAfter).toBe(positionBefore);
+  });
+
   test('editar e excluir a própria publicação', async ({ page }) => {
     const author = await createConfirmedUser('editor');
     const id = await createPostViaApi(author, {
@@ -134,7 +228,7 @@ test.describe('feed e publicações', () => {
     await dialog.getByRole('button', { name: /editar publicação/i }).click();
     const editor = page.getByRole('dialog', { name: /editar publicação/i });
     await editor
-      .getByLabel(/título \(opcional\)/i)
+      .getByRole('textbox', { name: /^título$/i })
       .fill(`Editado ${author.username}`);
     await editor.getByRole('button', { name: /^salvar$/i }).click();
     await expect(

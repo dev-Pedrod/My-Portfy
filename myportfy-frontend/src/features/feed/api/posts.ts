@@ -1,6 +1,6 @@
 import { api, UPLOAD_TIMEOUT_MS } from '../../../shared/api/client';
 import type { FeedPage } from '../../../shared/types/feed-page';
-import type { Post } from '../types/post';
+import type { Post, PostImage } from '../types/post';
 
 export type GetPostsParams = {
   /** Termo de busca textual (título/conteúdo/descrição/autor). */
@@ -58,16 +58,39 @@ export async function deletePostImage(id: string) {
   return api.delete(`/posts/delete-image/${id}`);
 }
 
-export async function uploadPostImage(id: string, image: File) {
-  // O arquivo original sobe como está (#523): a resolução real fica
-  // guardada no provedor e a entrega por contexto deriva o tamanho
-  // de exibição a partir da URL salva.
+/**
+ * Adiciona uma imagem ao fim da galeria do post (#559) e devolve a
+ * imagem criada, com o publicId dela. O arquivo original sobe como
+ * está (#523): a resolução real fica guardada no provedor e a
+ * entrega por contexto deriva o tamanho de exibição da URL salva.
+ */
+export async function addPostImage(id: string, image: File) {
   const formData = new FormData();
   formData.append('file', image);
-  return api.post(`/posts/upload-image/${id}`, formData, {
+  return api.post<PostImage>(`/posts/${id}/images`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
     timeout: UPLOAD_TIMEOUT_MS,
   });
+}
+
+/** Remove uma imagem da galeria pelo publicId dela (#559). */
+export async function removePostImage(postId: string, imageId: string) {
+  return api.delete(`/posts/${postId}/images/${imageId}`);
+}
+
+export type PostImageCrop = {
+  imageFocusX: number;
+  imageFocusY: number;
+  imageScale: number;
+};
+
+/** Salva o ajuste de recorte (foco/escala) de uma imagem da galeria (#559). */
+export async function updatePostImageCrop(
+  postId: string,
+  imageId: string,
+  crop: PostImageCrop,
+) {
+  return api.patch<PostImage>(`/posts/${postId}/images/${imageId}`, crop);
 }
 
 export async function createPost(data: Post) {

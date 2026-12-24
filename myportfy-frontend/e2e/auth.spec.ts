@@ -42,7 +42,7 @@ test.describe('autenticação', () => {
       .click();
     const dialog = page.getByRole('dialog');
     await dialog
-      .getByLabel(/título \(opcional\)/i)
+      .getByRole('textbox', { name: /^título$/i })
       .fill(`Post de ${user.username}`);
     await dialog
       .getByRole('textbox', { name: /conteúdo da publicação/i })
