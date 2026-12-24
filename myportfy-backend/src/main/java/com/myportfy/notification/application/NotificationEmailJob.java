@@ -43,8 +43,8 @@ public class NotificationEmailJob {
             List<EmailService.NotificationDigestItem> items = group.stream()
                     .map(n -> new EmailService.NotificationDigestItem(
                             line(n),
-                            n.getPost() == null ? null : n.getPost().getId(),
-                            n.getComment() == null ? null : n.getComment().getId()))
+                            n.getPost() == null ? null : n.getPost().getPublicId(),
+                            n.getComment() == null ? null : n.getComment().getPublicId()))
                     .toList();
             try {
                 if (emailService.sendNotificationDigestItems(recipient, items)) {
