@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDialogFocus } from '../useDialogFocus';
 import { createPortal } from 'react-dom';
 
@@ -20,7 +20,24 @@ export const ConfirmAction = ({
   actionTitle,
   errors,
 }: ConfirmActionProps) => {
-  const dialogRef = useDialogFocus<HTMLDivElement>(toggle, isOpen);
+  // Enquanto a ação confirmada não termina, o diálogo mostra o envio
+  // e ignora novas ativações: confirmar duas vezes não pode disparar
+  // a ação (ex.: excluir) em dobro, e fechar no meio não é possível.
+  const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
+
+  const safeToggle = useCallback(() => {
+    if (!pendingRef.current) toggle();
+  }, [toggle]);
+  const dialogRef = useDialogFocus<HTMLDivElement>(safeToggle, isOpen);
+
+  useEffect(() => {
+    if (!isOpen) {
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen) {
       return;
@@ -32,12 +49,24 @@ export const ConfirmAction = ({
         modal !== null &&
         !modal.contains(event.target)
       ) {
-        toggle();
+        safeToggle();
       }
     };
     document.addEventListener('mouseup', closeOnOutsideClick);
     return () => document.removeEventListener('mouseup', closeOnOutsideClick);
-  }, [isOpen, toggle]);
+  }, [isOpen, safeToggle]);
+
+  const runConfirm = async () => {
+    if (pendingRef.current) return;
+    pendingRef.current = true;
+    setPending(true);
+    try {
+      await confirmAction();
+    } finally {
+      pendingRef.current = false;
+      setPending(false);
+    }
+  };
 
   if (!isOpen) {
     return null;
@@ -55,7 +84,12 @@ export const ConfirmAction = ({
       >
         <Styled.Header>
           <TextComponent>Confirmar ação</TextComponent>
-          <Styled.HeaderBtn type="button" aria-label="Fechar" onClick={toggle}>
+          <Styled.HeaderBtn
+            type="button"
+            aria-label="Fechar"
+            onClick={safeToggle}
+            disabled={pending}
+          >
             <Styled.CloseIcon />
           </Styled.HeaderBtn>
         </Styled.Header>
@@ -68,28 +102,34 @@ export const ConfirmAction = ({
           <Styled.Texts>Você tem certeza disso?</Styled.Texts>
           <Styled.Cancel
             role="button"
-            tabIndex={0}
+            tabIndex={pending ? -1 : 0}
             aria-label="Cancelar"
-            onClick={toggle}
+            aria-disabled={pending}
+            $disabled={pending}
+            onClick={safeToggle}
             onKeyDown={(event) => {
               if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
-                toggle();
+                safeToggle();
               }
             }}
           />
-          <Styled.Confirm
-            role="button"
-            tabIndex={0}
-            aria-label="Confirmar"
-            onClick={() => void confirmAction()}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                void confirmAction();
-              }
-            }}
-          />
+          {pending ? (
+            <Styled.Spinner role="status" aria-label="Aguarde" />
+          ) : (
+            <Styled.Confirm
+              role="button"
+              tabIndex={0}
+              aria-label="Confirmar"
+              onClick={() => void runConfirm()}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  void runConfirm();
+                }
+              }}
+            />
+          )}
         </Styled.Footer>
         {errors && (
           <Styled.ErrorMessage role="alert">{errors}</Styled.ErrorMessage>

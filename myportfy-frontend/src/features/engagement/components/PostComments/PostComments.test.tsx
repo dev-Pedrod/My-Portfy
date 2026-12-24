@@ -490,6 +490,38 @@ describe('PostComments thread e envio imediato', () => {
     );
   });
 
+  it('durante o envio, o botão mostra o envio e um novo clique não duplica', async () => {
+    const user = userEvent.setup();
+    let resolveCreate: (value: PostComment) => void = () => {};
+    vi.mocked(createComment).mockImplementation(
+      () =>
+        new Promise<PostComment>((resolve) => {
+          resolveCreate = resolve;
+        }),
+    );
+    renderWithProviders(
+      <>
+        {seedAuth(auth())}
+        <ToastProvider>
+          <PostComments postId="post-3" stickyComposer />
+        </ToastProvider>
+      </>,
+    );
+    await user.type(screen.getByLabelText('Novo comentário'), 'sem duplicar');
+    const send = screen.getByRole('button', { name: 'Comentar' });
+    await user.click(send);
+    expect(vi.mocked(createComment)).toHaveBeenCalledTimes(1);
+    // O envio fica visível e o botão trava: é a falta desse sinal que
+    // fazia a pessoa clicar de novo e duplicar o comentário.
+    expect(send).toBeDisabled();
+    expect(send).toHaveAttribute('aria-busy', 'true');
+    await user.click(send);
+    expect(vi.mocked(createComment)).toHaveBeenCalledTimes(1);
+    resolveCreate(comment({ publicId: 'comment-12', content: 'sem duplicar' }));
+    await waitFor(() => expect(send).toHaveAttribute('aria-busy', 'false'));
+    expect(vi.mocked(createComment)).toHaveBeenCalledTimes(1);
+  });
+
   it('comentário removido é placeholder neutro: sem foto nem link do autor (#634)', async () => {
     vi.mocked(getComments).mockResolvedValue({
       items: [

@@ -55,6 +55,7 @@ export const PostComments = ({
   const [deleteTarget, setDeleteTarget] = useState<PostComment | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
+  const actionInFlight = useRef(false);
 
   const {
     query,
@@ -170,7 +171,12 @@ export const PostComments = ({
   const submit = async (content: string, parentId: string | null) => {
     const file = parentId ? replyImageFile : imageFile;
     const preview = parentId ? replyImagePreview : imagePreview;
-    if ((!content.trim() && !file) || busy || !user) return;
+    // Guarda síncrona: uma segunda ativação no mesmo instante (clique
+    // duplo, Enter repetido) não espera o estado da mutation propagar
+    // e disparava o POST em dobro — comentário duplicado.
+    if ((!content.trim() && !file) || busy || !user || actionInFlight.current)
+      return;
+    actionInFlight.current = true;
     const parent = parentId ? findComment(parentId) : null;
     const tempId = `temp-${Date.now()}`;
     onCountChange?.(1);
@@ -203,11 +209,14 @@ export const PostComments = ({
         setDraft(content);
       }
       fail(actionError, 'Não foi possível comentar.');
+    } finally {
+      actionInFlight.current = false;
     }
   };
 
   const saveEdit = async (comment: PostComment) => {
-    if (!editDraft.trim() || busy) return;
+    if (!editDraft.trim() || busy || actionInFlight.current) return;
+    actionInFlight.current = true;
     try {
       await update.mutateAsync({
         id: comment.publicId,
@@ -216,6 +225,8 @@ export const PostComments = ({
       setEditing(null);
     } catch (actionError) {
       fail(actionError, 'Não foi possível editar o comentário.');
+    } finally {
+      actionInFlight.current = false;
     }
   };
 
@@ -227,7 +238,8 @@ export const PostComments = ({
   };
 
   const confirmRemove = async () => {
-    if (!deleteTarget || busy) return;
+    if (!deleteTarget || busy || actionInFlight.current) return;
+    actionInFlight.current = true;
     try {
       await removeMutation.mutateAsync(deleteTarget.publicId);
       setDeleteTarget(null);
@@ -239,6 +251,8 @@ export const PostComments = ({
           'Não foi possível apagar o comentário.',
         ),
       );
+    } finally {
+      actionInFlight.current = false;
     }
   };
 
@@ -356,6 +370,7 @@ export const PostComments = ({
           type="submit"
           aria-label={replyMode ? 'Responder' : 'Comentar'}
           title={replyMode ? 'Responder' : 'Comentar'}
+          aria-busy={create.isPending}
           disabled={
             busy ||
             (replyMode
@@ -363,7 +378,11 @@ export const PostComments = ({
               : !draft.trim() && !imageFile)
           }
         >
-          <IoSend aria-hidden="true" size={18} />
+          {create.isPending ? (
+            <Styled.Spinner aria-hidden="true" size={18} />
+          ) : (
+            <IoSend aria-hidden="true" size={18} />
+          )}
         </Styled.SendButton>
       </Styled.ComposerRow>
     </Styled.ComposerBar>
@@ -429,6 +448,8 @@ export const PostComments = ({
           replyToId={replyTo}
           replyDraft={replyDraft}
           busy={busy}
+          savingEdit={update.isPending}
+          sendingReply={create.isPending}
           replyImageFile={replyImageFile}
           replyImagePreview={replyImagePreview}
           inlineReply={!isMobile}

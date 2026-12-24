@@ -2,7 +2,7 @@ import styled, { css } from 'styled-components';
 
 // icons
 import { IoCloseCircle } from 'react-icons/io5';
-import { AiFillCheckCircle } from 'react-icons/ai';
+import { AiFillCheckCircle, AiOutlineLoading3Quarters } from 'react-icons/ai';
 import { MdCancel } from 'react-icons/md';
 import { iconButtonStyles } from '../styles/button-styles';
 
@@ -105,14 +105,34 @@ export const Confirm = styled(AiFillCheckCircle)`
   `}
 `;
 
-export const Cancel = styled(MdCancel)`
-  ${({ theme }) => css`
+export const Cancel = styled(MdCancel)<{ $disabled?: boolean }>`
+  ${({ theme, $disabled }) => css`
     display: flex;
     color: ${theme.colors.secondaryColor};
     height: 100%;
     width: 2.8rem;
     margin: 0 0.5rem;
-    cursor: pointer;
+    cursor: ${$disabled ? 'default' : 'pointer'};
+    opacity: ${$disabled ? 0.4 : 1};
+  `}
+`;
+
+export const Spinner = styled(AiOutlineLoading3Quarters)`
+  ${({ theme }) => css`
+    display: flex;
+    color: ${theme.colors.primaryColor_II};
+    height: 2.8rem;
+    width: 2.8rem;
+    animation: loop 1s infinite linear;
+
+    @keyframes loop {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(360deg);
+      }
+    }
   `}
 `;
 
