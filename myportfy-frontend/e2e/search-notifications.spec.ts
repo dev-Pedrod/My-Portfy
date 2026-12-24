@@ -97,4 +97,94 @@ test.describe('busca e notificações', () => {
       openedDialog.getByText('Comentário que gera notificação'),
     ).toBeVisible();
   });
+
+  test('notificação de resposta abre o fio já expandido no comentário alvo @smoke', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('respondido');
+    const visitor = await createConfirmedUser('respondente');
+    const title = `Responder ${author.username}`;
+    const id = await createPostViaApi(author, {
+      title,
+      content: 'Publicação que recebe resposta em comentário.',
+    });
+    const detail = await fetch(`${API_URL}/posts/${id}`, {
+      headers: { Cookie: author.cookieHeader },
+    });
+    const { publicId } = (await detail.json()) as { publicId: string };
+    expect(publicId).toBeTruthy();
+
+    // Visitante comenta pela tela: é o comentário que será respondido.
+    await applySession(page, visitor);
+    await page.goto(`/post/${id}`);
+    const dialog = page.getByRole('dialog', { name: /publicação/i });
+    await dialog
+      .getByLabel(/novo comentário/i)
+      .fill('Comentário que recebe resposta');
+    await dialog.getByRole('button', { name: /^comentar$/i }).click();
+    await expect(
+      dialog.getByText('Comentário que recebe resposta'),
+    ).toBeVisible();
+
+    // Autor responde ao comentário pela tela: a resposta gera a
+    // notificação de resposta para o visitante.
+    await applySession(page, author);
+    await page.goto(`/post/${id}`);
+    const authorDialog = page.getByRole('dialog', { name: /publicação/i });
+    await authorDialog
+      .getByRole('button', { name: /^responder$/i })
+      .first()
+      .click();
+    await authorDialog
+      .getByLabel(/responder comentário/i)
+      .fill('Resposta que gera notificação');
+    const replyPosted = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.endsWith(`/posts/${id}/comments`) &&
+        response.request().method() === 'POST',
+      { timeout: 20_000 },
+    );
+    await authorDialog
+      .getByRole('button', { name: /^responder$/i })
+      .last()
+      .click();
+    expect((await replyPosted).status()).toBe(201);
+
+    // Visitante clica na notificação de resposta: cai no post com
+    // ?comment= apontando para a RESPOSTA, não para a raiz.
+    await applySession(page, visitor);
+    await page.goto('/feed?notifications=1');
+    const bell = page.getByRole('button', { name: /notificações/i }).first();
+    await expect(bell).toBeVisible();
+    const menu = page.getByRole('menu', { name: /notificações/i });
+    if (!(await menu.isVisible().catch(() => false))) {
+      await bell.click();
+    }
+    await menu
+      .getByRole('button', {
+        name: new RegExp(`respondeu seu comentário.*${title}`, 'i'),
+      })
+      .click();
+    await expect(page).toHaveURL(
+      new RegExp(
+        `/post/${publicId}\\?comment=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`,
+      ),
+    );
+    const commentId = new URL(page.url()).searchParams.get('comment');
+    expect(commentId).toBeTruthy();
+
+    // #650: o fio abre sozinho — a resposta está visível sem clicar
+    // em "Ver mais respostas", rolada para a vista e destacada.
+    const openedDialog = page.getByRole('dialog', { name: /publicação/i });
+    await expect(openedDialog).toBeVisible();
+    await expect(
+      openedDialog.getByText('Resposta que gera notificação'),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(
+      openedDialog.getByRole('button', { name: /ver mais respostas/i }),
+    ).toHaveCount(0);
+    const replyItem = openedDialog.locator(`[data-comment-id="${commentId}"]`);
+    await expect(replyItem).toBeInViewport();
+    await expect(replyItem).toHaveCSS('background-color', 'rgb(228, 251, 241)');
+  });
 });

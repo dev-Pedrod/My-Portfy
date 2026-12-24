@@ -658,3 +658,94 @@ describe('PostComments thread e envio imediato', () => {
     expect(screen.getByText(/3/)).toBeInTheDocument();
   });
 });
+
+describe('PostComments deep link de comentário (#650)', () => {
+  let scrolledTo: Element[] = [];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    scrolledTo = [];
+    // jsdom não implementa scrollIntoView: registra quem rolou.
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolledTo.push(this);
+    };
+  });
+
+  function renderWithHighlight(highlightCommentId: string) {
+    return renderWithProviders(
+      <>
+        {seedAuth(auth())}
+        <ToastProvider>
+          <PostComments
+            postId="post-3"
+            highlightCommentId={highlightCommentId}
+          />
+        </ToastProvider>
+      </>,
+    );
+  }
+
+  const rootWithReply = () => comment({ replyCount: 1 });
+  const replyFromBia = () =>
+    comment({
+      publicId: 'comment-11',
+      parentPublicId: 'comment-10',
+      depth: 1,
+      content: '@joao resposta no fio',
+      replyTo: { username: 'joao', publicId: 'comment-10' },
+      author: bia,
+    });
+
+  it('resposta alvo: resolve o fio pelo id dela, expande sozinho e rola até ela', async () => {
+    const rootComment = rootWithReply();
+    vi.mocked(getComments).mockResolvedValue({
+      items: [rootComment],
+      nextCursor: null,
+    });
+    vi.mocked(getReplies).mockResolvedValue({
+      items: [rootComment, replyFromBia()],
+      nextCursor: null,
+    });
+    const { container } = renderWithHighlight('comment-11');
+
+    // A resposta aparece sem clique em "Ver mais respostas".
+    expect(await screen.findByText('resposta no fio')).toBeInTheDocument();
+    expect(getReplies).toHaveBeenCalledWith('post-3', 'comment-11', null);
+    expect(
+      screen.queryByRole('button', { name: /ver mais respostas/i }),
+    ).not.toBeInTheDocument();
+    const replyElement = container.querySelector(
+      '[data-comment-id="comment-11"]',
+    );
+    expect(replyElement).not.toBeNull();
+    // E a tela rola até a resposta destacada.
+    await waitFor(() =>
+      expect(
+        scrolledTo.some(
+          (element) => element.getAttribute('data-comment-id') === 'comment-11',
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it('alvo inexistente: abre normalmente, sem expandir, sem erro e sem rolar', async () => {
+    vi.mocked(getComments).mockResolvedValue({
+      items: [rootWithReply()],
+      nextCursor: null,
+    });
+    vi.mocked(getReplies).mockRejectedValue(new Error('404'));
+    renderWithHighlight('comment-404');
+
+    expect(await screen.findByText('pai')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(getReplies).toHaveBeenCalledWith('post-3', 'comment-404', null),
+    );
+    // O fio continua recolhido, como numa abertura comum.
+    expect(
+      screen.getByRole('button', { name: 'Ver mais respostas (1)' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(scrolledTo).toHaveLength(0);
+  });
+});
