@@ -1,7 +1,5 @@
 package com.myportfy.portfolio.application;
 
-import com.myportfy.content.domain.Post;
-import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.portfolio.api.response.PortfolioItemResponse;
 import com.myportfy.portfolio.api.response.PortfolioResponse;
 import com.myportfy.portfolio.api.response.PortfolioSectionResponse;
@@ -9,32 +7,35 @@ import com.myportfy.portfolio.domain.PortfolioItem;
 import com.myportfy.portfolio.domain.PortfolioSection;
 import com.myportfy.portfolio.domain.SectionType;
 import com.myportfy.portfolio.domain.Template;
+import com.myportfy.portfolio.infrastructure.PortfolioQueryRepository;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /** Template persistido -> payload de leitura do editor/público. */
 @Component
 class PortfolioTemplateMapper {
 
-    private final PostRepository postRepository;
+    private final PortfolioQueryRepository queries;
 
-    PortfolioTemplateMapper(PostRepository postRepository) {
-        this.postRepository = postRepository;
+    PortfolioTemplateMapper(PortfolioQueryRepository queries) {
+        this.queries = queries;
     }
 
-    PortfolioItemResponse toItemResponse(SectionType type, PortfolioItem item) {
+    PortfolioItemResponse toItemResponse(
+            SectionType type, PortfolioItem item, Map<Long, PortfolioQueryRepository.FeaturedPost> featured) {
         if (type == SectionType.POSTS) {
             if (item.getPostId() == null) return null;
-            Post post = postRepository.findById(item.getPostId()).orElse(null);
+            PortfolioQueryRepository.FeaturedPost post = featured.get(item.getPostId());
             if (post == null) return null;
             // Trecho e o content do post (sem campo description).
             PortfolioItemResponse dto = new PortfolioItemResponse(
-                    post.getTitle(), null, post.getContent(), post.getImageURL(), null, item.getSortOrder());
-            dto.setPostId(post.getId());
-            dto.setPostPublicId(post.getPublicId());
-            dto.setReactionCount(post.getReactionCount());
-            dto.setCommentCount(post.getCommentCount());
+                    post.title(), null, post.content(), post.imageUrl(), null, item.getSortOrder());
+            dto.setPostId(post.id());
+            dto.setPostPublicId(post.publicId());
+            dto.setReactionCount(post.reactionCount());
+            dto.setCommentCount(post.commentCount());
             return dto;
         }
         PortfolioItemResponse dto = new PortfolioItemResponse(
@@ -53,6 +54,16 @@ class PortfolioTemplateMapper {
     }
 
     PortfolioResponse toResponse(Template template) {
+        // Destaques de publicações resolvidos numa projeção em lote
+        // (1 query), nunca um findById por item.
+        List<Long> featuredIds = template.getSections().stream()
+                .filter(section -> section.getType() == SectionType.POSTS)
+                .flatMap(section -> section.getItems().stream())
+                .map(PortfolioItem::getPostId)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, PortfolioQueryRepository.FeaturedPost> featured = queries.featuredPosts(featuredIds);
         List<PortfolioSectionResponse> sections = template.getSections().stream()
                 .sorted(Comparator.comparing(
                         PortfolioSection::getSortOrder, Comparator.nullsLast(Comparator.naturalOrder())))
@@ -76,7 +87,7 @@ class PortfolioTemplateMapper {
                         section.getItems().stream()
                                 .sorted(Comparator.comparing(
                                         PortfolioItem::getSortOrder, Comparator.nullsLast(Comparator.naturalOrder())))
-                                .map(item -> toItemResponse(section.getType(), item))
+                                .map(item -> toItemResponse(section.getType(), item, featured))
                                 .filter(java.util.Objects::nonNull)
                                 .toList()))
                 .toList();

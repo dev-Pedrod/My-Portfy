@@ -8,9 +8,11 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Tuple;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -56,6 +58,49 @@ public class PortfolioQueryRepository {
             + " t.photo_position_y as photo_position_y,"
             + " t.photo_size as photo_size, t.photo_shape as photo_shape,"
             + " t.photo_rotation as photo_rotation";
+
+    /** Post destacado da seção de publicações, só com os campos do card. */
+    public record FeaturedPost(
+            long id,
+            UUID publicId,
+            String title,
+            String content,
+            String imageUrl,
+            Integer reactionCount,
+            Integer commentCount) {}
+
+    /** Lote de posts destacados por id (1 query de projeção, sem entidade). */
+    public Map<Long, FeaturedPost> featuredPosts(Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Map.of();
+        }
+        @SuppressWarnings("unchecked")
+        List<Tuple> rows = em.createNativeQuery(
+                        "select p.id as post_id, p.public_id as post_public_id,"
+                                + " p.title as post_title, p.content as post_content,"
+                                + " p.imageurl as post_imageurl,"
+                                + " p.reaction_count as post_reaction_count,"
+                                + " p.comment_count as post_comment_count"
+                                + " from _post p where p.id in :ids",
+                        Tuple.class)
+                .setParameter("ids", ids)
+                .getResultList();
+        Map<Long, FeaturedPost> byId = new LinkedHashMap<>();
+        for (Tuple r : rows) {
+            long id = ((Number) r.get("post_id")).longValue();
+            byId.put(
+                    id,
+                    new FeaturedPost(
+                            id,
+                            PortfolioRowMapping.uuid(r.get("post_public_id")),
+                            PortfolioRowMapping.str(r.get("post_title")),
+                            PortfolioRowMapping.str(r.get("post_content")),
+                            PortfolioRowMapping.str(r.get("post_imageurl")),
+                            PortfolioRowMapping.integer(r.get("post_reaction_count")),
+                            PortfolioRowMapping.integer(r.get("post_comment_count"))));
+        }
+        return byId;
+    }
 
     /** Editor do dono: todas as seções, inclusive ocultas. */
     public Result byOwnerId(long ownerId) {
