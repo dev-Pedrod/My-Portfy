@@ -4,6 +4,7 @@ import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.api.response.CommentResponse;
+import com.myportfy.engagement.api.response.CommentResponseMapper;
 import com.myportfy.engagement.api.response.CursorPage;
 import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.engagement.infrastructure.CommentReactionRepository;
@@ -117,29 +118,42 @@ public class CommentQueries {
 
     private CommentResponse toResponse(CommentRow r) {
         boolean deleted = r.deletedAt() != null;
+        boolean parentDeleted = r.parentDeletedAt() != null;
         return new CommentResponse(
                 r.publicId(),
                 r.postPublicId(),
                 r.parentPublicId(),
                 r.depth(),
-                deleted ? null : r.content(),
+                deleted ? null : content(r, parentDeleted),
                 deleted ? null : r.imageUrl(),
-                r.author(),
+                // Comentário removido não expõe o autor (#634): o
+                // payload guarda só o necessário ao placeholder e ao
+                // fio (publicId, datas de criação, deleted, replyCount).
+                deleted ? null : r.author(),
                 r.createdAt(),
-                r.editedAt(),
+                deleted ? null : r.editedAt(),
                 deleted,
                 r.replyCount(),
-                r.reactionCount(),
-                r.myReactionType() != null,
-                r.myReactionType(),
-                r.reactionTypes(),
-                replyTo(r),
+                deleted ? 0 : r.reactionCount(),
+                !deleted && r.myReactionType() != null,
+                deleted ? null : r.myReactionType(),
+                deleted ? List.of() : r.reactionTypes(),
+                replyTo(r, deleted, parentDeleted),
                 r.hiddenAt() != null);
     }
 
-    /** replyTo só em respostas: a quem ela responde (#606). */
-    private CommentResponse.ReplyTo replyTo(CommentRow r) {
-        if (r.parentPublicId() == null) return null;
+    private String content(CommentRow r, boolean parentDeleted) {
+        if (!parentDeleted) return r.content();
+        return CommentResponseMapper.withoutParentMention(r.content(), r.parentAuthorUsername());
+    }
+
+    /**
+     * replyTo só em respostas: a quem ela responde (#606). Some
+     * quando o comentário respondido foi removido — expor o username
+     * dele desfaz a remoção (#634).
+     */
+    private CommentResponse.ReplyTo replyTo(CommentRow r, boolean deleted, boolean parentDeleted) {
+        if (r.parentPublicId() == null || deleted || parentDeleted) return null;
         return new CommentResponse.ReplyTo(r.parentAuthorUsername(), r.parentPublicId());
     }
 
