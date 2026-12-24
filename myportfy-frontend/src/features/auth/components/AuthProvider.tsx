@@ -114,13 +114,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // pode estar ausente (primeiro login social) ou ser de outra conta
   // (navegador compartilhado). Sem sessão, a chamada falha e o
   // estado local fica como está (navegação pública não muda).
+  // A reconciliação também encerra o `loading` inicial da store: as
+  // guardas de rota só decidem depois dela, para não redirecionar
+  // ao login uma sessão válida ainda não reconhecida (#641).
   useEffect(() => {
     let cancelled = false;
     getCurrentUser()
       .then((me) => {
-        if (!cancelled) useAuthStore.getState().setUser(me);
+        if (cancelled) return;
+        useAuthStore.getState().setUser(me);
+        useAuthStore.setState({ loading: false });
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) useAuthStore.setState({ loading: false });
+      });
     return () => {
       cancelled = true;
     };

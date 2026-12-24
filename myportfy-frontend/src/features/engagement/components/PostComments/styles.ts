@@ -298,29 +298,6 @@ export const AttachmentPreview = styled.div`
   `}
 `;
 
-export const RemoveAttachment = styled.button`
-  ${({ theme }) => css`
-    position: absolute;
-    top: 0.6rem;
-    right: 0.6rem;
-    width: 4.4rem;
-    height: 4.4rem;
-    border: none;
-    border-radius: 50%;
-    background: ${theme.colors.mintStrong};
-    color: ${theme.colors.navy};
-    font-size: 1.6rem;
-    line-height: 1;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    &:hover {
-      background: ${theme.colors.mint};
-    }
-  `}
-`;
-
 export const FileLabel = styled.label`
   ${({ theme }) => css`
     display: inline-flex;
