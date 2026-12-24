@@ -2,6 +2,7 @@ package com.myportfy.integration;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -79,5 +80,56 @@ class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].postAuthorUsername").doesNotExist());
+    }
+
+    @Test
+    void interacaoNoProprioPostNaoViraAtividadeMasNoPostAlheioVira() throws Exception {
+        LoginResult author = registerConfirmAndLogin("autoautor", "autoautor@example.com");
+        LoginResult other = registerConfirmAndLogin("autooutro", "autooutro@example.com");
+
+        MvcResult ownPost = mockMvc.perform(post("/posts")
+                        .cookie(author.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Post do autor\",\"content\":\"Conteúdo\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String ownPostId = ownPost.getResponse().getContentAsString();
+        MvcResult otherPost = mockMvc.perform(post("/posts")
+                        .cookie(other.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Post do outro\",\"content\":\"Conteúdo\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String otherPostId = otherPost.getResponse().getContentAsString();
+
+        // Comentar e reagir no PRÓPRIO post: nada entra na aba.
+        mockMvc.perform(post("/posts/" + ownPostId + "/comments")
+                        .cookie(author.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Comentário no meu post\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(put("/posts/" + ownPostId + "/reactions/me")
+                        .cookie(author.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"LIKE\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/users/autoautor/activity").cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(0));
+
+        // Comentar e reagir no post ALHEIO: os dois itens aparecem.
+        mockMvc.perform(post("/posts/" + otherPostId + "/comments")
+                        .cookie(author.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Comentário no post alheio\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(put("/posts/" + otherPostId + "/reactions/me")
+                        .cookie(author.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"LIKE\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/users/autoautor/activity").cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(2));
     }
 }
