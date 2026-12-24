@@ -72,6 +72,22 @@ meça: conte statements por requisição antes e depois.
     (ou uma subida com `validate` contra Postgres). Migration
     nova = conferir o DDL campo a campo contra o mapeamento
     completo da entidade antes do commit.
+14. **Minimização de dados: a busca nasce enxuta e o DTO nasce
+    do consumo.** DTO de resposta só tem campo que o frontend
+    lê de verdade (componente, hook ou spec E2E). Campo sem
+    consumidor não entra no DTO, não entra na projeção e não
+    é selecionado no banco — remover no mapeamento sem remover
+    da query não cumpre a regra. Proibido selecionar coluna
+    que não chega a nenhum campo do DTO. Proibido carregar
+    entidade inteira para usar 1–3 campos: leitura parcial é
+    projeção com só as colunas consumidas. Proibido carregar
+    entidade para testar existência: existência é `existsBy...`
+    ou `select 1`. Vale para toda busca — endpoint, job
+    agendado, e-mail, provedor externo e comunicação interna
+    entre módulos (evento e projeção interna também só
+    carregam o que o consumidor usa). Campo novo em DTO nasce
+    junto com o consumidor no frontend; campo que perdeu o
+    consumidor sai do DTO, da projeção e da query no mesmo PR.
 
 ## Checklist antes de commit (leitura nova/alterada)
 
