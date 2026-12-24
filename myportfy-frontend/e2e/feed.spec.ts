@@ -285,12 +285,40 @@ test.describe('feed e publicações', () => {
     );
     expect(srcsAfter).toEqual([srcsBefore[1], srcsBefore[2], srcsBefore[0]]);
 
+    // As URLs que o stub de imagens devolve são aleatórias e não
+    // carregam o nome do arquivo: a ordem esperada sai das respostas
+    // de upload, que chegam na ordem da faixa (b, c, a).
+    const uploaded: Array<{ url: string; position: number }> = [];
+    page.on('response', (response) => {
+      const { pathname } = new URL(response.url());
+      if (
+        response.request().method() === 'POST' &&
+        /\/posts\/[^/]+\/images$/.test(pathname)
+      ) {
+        response
+          .json()
+          .then((body: { url?: string; position?: number }) => {
+            if (body?.url) {
+              uploaded.push({
+                url: body.url,
+                position: body.position ?? uploaded.length,
+              });
+            }
+          })
+          .catch(() => undefined);
+      }
+    });
+
     await dialog.getByRole('button', { name: /^publicar$/i }).click();
     await expect(dialog).toBeHidden({ timeout: 30_000 });
     await expect(page.getByText(title)).toBeVisible();
 
-    // A ordem persistida é a da faixa (b, c, a): na stack E2E a URL
-    // de cada foto carrega o nome do arquivo enviado.
+    // A ordem persistida é a da faixa (b, c, a), conferida contra as
+    // URLs que os uploads devolveram, ordenadas pela posição.
+    await expect.poll(() => uploaded.length, { timeout: 10_000 }).toBe(3);
+    const expectedUrls = [...uploaded]
+      .sort((a, b) => a.position - b.position)
+      .map((image) => image.url);
     const postsResponse = await fetch(
       `${API_URL}/posts?search=${encodeURIComponent(title)}`,
       { headers: { Cookie: author.cookieHeader } },
@@ -302,11 +330,7 @@ test.describe('feed e publicações', () => {
       }>;
     };
     const created = feed.content?.find((post) => post.publicId);
-    expect(created?.images?.map((image) => image.url)).toEqual([
-      expect.stringContaining('foto-b'),
-      expect.stringContaining('foto-c'),
-      expect.stringContaining('foto-a'),
-    ]);
+    expect(created?.images?.map((image) => image.url)).toEqual(expectedUrls);
     const publicId = created?.publicId;
     expect(publicId).toBeTruthy();
 
