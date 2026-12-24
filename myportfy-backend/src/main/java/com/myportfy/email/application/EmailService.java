@@ -153,11 +153,7 @@ public class EmailService {
     @Async
     public record NotificationDigestItem(String text, java.util.UUID postPublicId, java.util.UUID commentPublicId) {}
 
-    public boolean sendNotificationDigest(User user, java.util.List<String> lines) {
-        return digestSender.sendNotificationDigest(user, lines);
-    }
-
-    public boolean sendNotificationDigestItems(User user, java.util.List<NotificationDigestItem> items) {
+    public boolean sendNotificationDigestItems(DigestRecipient user, java.util.List<NotificationDigestItem> items) {
         return digestSender.sendNotificationDigestItems(
                 user,
                 items.stream()

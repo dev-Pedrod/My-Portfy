@@ -33,9 +33,21 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     java.util.Optional<Notification> findFirstByRecipientIdAndGroupKeyAndReadAtIsNullOrderByCreatedAtDesc(
             Long recipientId, String groupKey);
     // Digest nao manda ator silenciado/bloqueado: mesmo filtro da lista.
-    @Query(
-            "select n from Notification n join fetch n.recipient join fetch n.actor left join fetch n.post where n.readAt is null and n.emailSentAt is null and n.emailDueAt is not null and n.emailDueAt<=:now and not exists (select 1 from UserMute um where um.muterId=n.recipient.id and um.mutedId=n.actor.id and (um.expiresAt is null or um.expiresAt>:now)) and not exists (select 1 from UserBlock ub where (ub.blockerId=n.recipient.id and ub.blockedId=n.actor.id) or (ub.blockerId=n.actor.id and ub.blockedId=n.recipient.id)) order by n.recipient.id,n.createdAt")
-    List<Notification> findEmailDue(@Param("now") Instant now, Pageable pageable);
+    // Projeção enxuta (#619): joins comuns, sem fetch das entidades.
+    @Query("select new com.myportfy.notification.infrastructure.EmailDueNotification("
+            + "n.id, r.id, r.username, r.email, r.fullName, a.fullName, n.actorCount, n.type,"
+            + " p.publicId, c.publicId)"
+            + " from Notification n join n.recipient r join n.actor a"
+            + " left join n.post p left join n.comment c"
+            + " where n.readAt is null and n.emailSentAt is null and n.emailDueAt is not null"
+            + " and n.emailDueAt<=:now"
+            + " and not exists (select 1 from UserMute um where um.muterId=n.recipient.id"
+            + " and um.mutedId=n.actor.id and (um.expiresAt is null or um.expiresAt>:now))"
+            + " and not exists (select 1 from UserBlock ub"
+            + " where (ub.blockerId=n.recipient.id and ub.blockedId=n.actor.id)"
+            + " or (ub.blockerId=n.actor.id and ub.blockedId=n.recipient.id))"
+            + " order by n.recipient.id,n.createdAt")
+    List<EmailDueNotification> findEmailDue(@Param("now") Instant now, Pageable pageable);
 
     @org.springframework.transaction.annotation.Transactional
     @Modifying(clearAutomatically = true)

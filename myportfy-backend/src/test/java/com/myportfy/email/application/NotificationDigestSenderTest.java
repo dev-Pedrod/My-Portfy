@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.myportfy.account.domain.User;
 import com.myportfy.email.infrastructure.BrevoProperties;
 import com.myportfy.platform.infrastructure.config.AppProperties;
 import java.util.List;
@@ -29,9 +28,7 @@ class NotificationDigestSenderTest {
                 new AppProperties("https://dev-myportfy.netlify.app"),
                 new BrevoProperties(null, "https://api.brevo.com", 0L));
 
-        User user = new User();
-        user.setFullName("João Pedro");
-        user.setEmail("joao@example.com");
+        DigestRecipient user = new DigestRecipient("joao@example.com", "João Pedro", "joao");
         UUID postPublicId = UUID.fromString("6e264246-3d0c-4a4d-aea2-7eafc7ed1c5d");
         UUID commentPublicId = UUID.fromString("de4cb490-023d-44f1-833e-790c1a3011ca");
 
