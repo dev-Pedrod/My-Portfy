@@ -48,14 +48,13 @@ export const PostComments = ({
   const [replyImagePreview, setReplyImagePreview] = useState<string | null>(
     null,
   );
-  const [expandedThreads, setExpandedThreads] = useState<Set<string>>(
-    new Set(),
-  );
   const [reportCommentId, setReportCommentId] = useState<string | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
 
   const {
     query,
+    threads,
+    findComment,
     create,
     update,
     remove: removeMutation,
@@ -131,13 +130,7 @@ export const PostComments = ({
     const file = parentId ? replyImageFile : imageFile;
     const preview = parentId ? replyImagePreview : imagePreview;
     if ((!content.trim() && !file) || busy || !user) return;
-    const parent = parentId
-      ? (comments
-          .flatMap(function find(item: PostComment): PostComment[] {
-            return [item, ...item.replies.flatMap(find)];
-          })
-          .find((item) => item.publicId === parentId) ?? null)
-      : null;
+    const parent = parentId ? findComment(parentId) : null;
     const tempId = `temp-${Date.now()}`;
     onCountChange?.(1);
     if (parentId) {
@@ -309,10 +302,10 @@ export const PostComments = ({
         <CommentItem
           key={comment.publicId}
           comment={comment}
+          thread={threads[comment.publicId]}
           currentUserPublicId={user?.publicId}
           hasUser={Boolean(user)}
           highlightCommentId={highlightCommentId}
-          expandedThreads={expandedThreads}
           editingId={editing}
           editDraft={editDraft}
           replyToId={replyTo}
@@ -339,11 +332,6 @@ export const PostComments = ({
           onReplyDraftChange={setReplyDraft}
           onSubmitReply={(target) => void submit(replyDraft, target.publicId)}
           onLoadMoreReplies={(target) => void loadMoreReplies(target)}
-          onExpandThread={(target) =>
-            setExpandedThreads((current) =>
-              new Set(current).add(target.publicId),
-            )
-          }
         />
       ))}
       {nextCursor && (

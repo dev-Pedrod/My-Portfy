@@ -1,3 +1,4 @@
+import { FiEdit2, FiFlag, FiTrash2 } from 'react-icons/fi';
 import { IoSend } from 'react-icons/io5';
 
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
@@ -6,20 +7,17 @@ import { timeDifference } from '../../../../shared/lib/time-difference';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { MentionTextarea } from '../../../../shared/mentions';
 import { LinkifiedText } from '../../../../shared/mentions/LinkifiedText';
-import type { PostComment, ReactionType } from '../../types';
+import type { CommentThread, PostComment, ReactionType } from '../../types';
 import { ReactionButton } from '../ReactionButton';
 import { AttachmentButton, AttachmentPreviewBlock } from './AttachmentControl';
 import * as Styled from './styles';
 
-export const MAX_VISUAL_DEPTH = 3;
-
 export type CommentItemProps = {
   comment: PostComment;
-  visualDepth?: number;
+  thread?: CommentThread;
   currentUserPublicId?: string;
   hasUser: boolean;
   highlightCommentId?: string;
-  expandedThreads: Set<string>;
   editingId: string | null;
   editDraft: string;
   replyToId: string | null;
@@ -38,251 +36,318 @@ export type CommentItemProps = {
   onReplyDraftChange: (value: string) => void;
   onSubmitReply: (comment: PostComment) => void;
   onLoadMoreReplies: (comment: PostComment) => void;
-  onExpandThread: (comment: PostComment) => void;
 };
 
-/** Um comentário e suas respostas (recursivo, com teto visual de profundidade). */
-export const CommentItem = (props: CommentItemProps) => {
-  const { comment, visualDepth = 0 } = props;
+type CommentBodyProps = Omit<
+  CommentItemProps,
+  'comment' | 'thread' | 'onLoadMoreReplies'
+> & { comment: PostComment };
+
+/**
+ * A resposta abre com a menção ao autor respondido (#607): ela vem
+ * da projeção (`replyTo`), e o prefixo automático que o back grava
+ * no conteúdo sai do texto para não duplicar. Responder ao próprio
+ * comentário não gera menção, mesma regra do back.
+ */
+function splitReplyMention(comment: PostComment): {
+  mention: string | null;
+  text: string | null;
+} {
+  const text = comment.content;
+  const replyTo = comment.replyTo;
+  const ownUsername = comment.author?.username;
+  if (
+    !replyTo ||
+    comment.deleted ||
+    (ownUsername &&
+      replyTo.username.toLowerCase() === ownUsername.toLowerCase())
+  ) {
+    return { mention: null, text };
+  }
+  const prefix = `@${replyTo.username}`;
+  const hasPrefix =
+    text !== null &&
+    text.toLowerCase().startsWith(prefix.toLowerCase()) &&
+    (text.length === prefix.length || text[prefix.length] === ' ');
+  const rest = hasPrefix ? text.slice(prefix.length).trimStart() : text;
+  return { mention: replyTo.username, text: rest || null };
+}
+
+function CommentAvatar({
+  comment,
+  small = false,
+}: {
+  comment: PostComment;
+  small?: boolean;
+}) {
+  const avatar = (
+    <Styled.Avatar
+      $small={small}
+      src={resolveAvatarUrl(comment.author)}
+      alt=""
+    />
+  );
+  if (comment.deleted) return avatar;
+  return (
+    <ProfileLink
+      username={comment.author?.username}
+      ariaLabel={
+        comment.author ? `Ver perfil de ${comment.author.fullName}` : undefined
+      }
+    >
+      {avatar}
+    </ProfileLink>
+  );
+}
+
+/** Bolha, ações e composers de um comentário (raiz ou resposta). */
+const CommentBody = (props: CommentBodyProps) => {
+  const { comment } = props;
   const mine =
     props.currentUserPublicId !== undefined &&
     props.currentUserPublicId === comment.author?.publicId;
-  const isReply = visualDepth > 0;
-  const threadCollapsed =
-    visualDepth >= MAX_VISUAL_DEPTH &&
-    comment.replies.length > 0 &&
-    !props.expandedThreads.has(comment.publicId);
+  const replying = props.replyToId === comment.publicId;
+  const { mention, text } = splitReplyMention(comment);
+  return (
+    <>
+      <Styled.Bubble>
+        <Styled.Author>
+          {comment.deleted ? (
+            'Comentário removido'
+          ) : (
+            <ProfileLink username={comment.author?.username}>
+              {comment.author?.fullName}
+            </ProfileLink>
+          )}{' '}
+          {!comment.deleted && (
+            <span>
+              <ProfileLink username={comment.author?.username}>
+                @{comment.author?.username}
+              </ProfileLink>
+            </span>
+          )}
+          {' • '}
+          <time
+            dateTime={comment.createdAt}
+            title={new Intl.DateTimeFormat('pt-BR', {
+              dateStyle: 'short',
+              timeStyle: 'short',
+            }).format(new Date(comment.createdAt))}
+          >
+            {timeDifference(comment.createdAt)}
+          </time>
+          {comment.editedAt && !comment.deleted && <span> • editado</span>}
+        </Styled.Author>
+        {(mention || text) && (
+          <Styled.Body>
+            {comment.deleted ? (
+              'Este comentário foi removido.'
+            ) : (
+              <>
+                {mention && (
+                  <>
+                    <Styled.Mention>
+                      <ProfileLink username={mention}>@{mention}</ProfileLink>
+                    </Styled.Mention>{' '}
+                  </>
+                )}
+                {text && <LinkifiedText value={text} />}
+              </>
+            )}
+          </Styled.Body>
+        )}
+        {comment.hidden && (
+          <Styled.HiddenNotice role="status">
+            Este comentário foi ocultado pela moderação e só você o vê. Se achar
+            que foi engano, responda ao e-mail de aviso para contestar.
+          </Styled.HiddenNotice>
+        )}
+        {!comment.deleted && comment.imageUrl && (
+          <Styled.CommentImage
+            src={comment.imageUrl}
+            srcSet={imageSrcSet(comment.imageUrl, [360, 720])}
+            sizes="(max-width: 768px) 80vw, 360px"
+            loading="lazy"
+            decoding="async"
+            alt="Imagem do comentário"
+          />
+        )}
+      </Styled.Bubble>
+      {!comment.deleted && (
+        <Styled.Actions>
+          <ReactionButton
+            compact
+            showCount
+            myReaction={comment.myReactionType}
+            reactionCount={comment.reactionCount}
+            reactionTypes={comment.reactionTypes}
+            ariaLabel="Reagir ao comentário"
+            onToggle={(type) => props.onToggleReaction(comment, type)}
+          />
+          {props.hasUser && (
+            <Styled.ReplyButton
+              type="button"
+              $active={replying}
+              aria-expanded={replying}
+              onClick={() => props.onToggleReply(comment)}
+            >
+              Responder
+            </Styled.ReplyButton>
+          )}
+          {props.hasUser && !mine && (
+            <Styled.IconAction
+              type="button"
+              aria-label="Denunciar comentário"
+              title="Denunciar comentário"
+              onClick={() => props.onReport(comment)}
+            >
+              <FiFlag aria-hidden="true" size={16} />
+            </Styled.IconAction>
+          )}
+          {mine && (
+            <>
+              <Styled.IconAction
+                type="button"
+                aria-label="Editar comentário"
+                title="Editar comentário"
+                onClick={() => props.onStartEdit(comment)}
+              >
+                <FiEdit2 aria-hidden="true" size={16} />
+              </Styled.IconAction>
+              <Styled.IconAction
+                type="button"
+                $danger
+                aria-label="Apagar comentário"
+                title="Apagar comentário"
+                onClick={() => props.onRemove(comment)}
+              >
+                <FiTrash2 aria-hidden="true" size={16} />
+              </Styled.IconAction>
+            </>
+          )}
+        </Styled.Actions>
+      )}
+      {props.editingId === comment.publicId && (
+        <Styled.ComposerBar
+          onSubmit={(event) => {
+            event.preventDefault();
+            props.onSaveEdit(comment);
+          }}
+        >
+          <Styled.ComposerRow>
+            <MentionTextarea
+              bare
+              aria-label="Editar comentário"
+              value={props.editDraft}
+              maxLength={2000}
+              providers={{ categories: [] }}
+              onValueChange={props.onEditDraftChange}
+            />
+            <Styled.SendButton
+              type="submit"
+              aria-label="Salvar"
+              title="Salvar"
+              disabled={props.busy || !props.editDraft.trim()}
+            >
+              <IoSend aria-hidden="true" size={18} />
+            </Styled.SendButton>
+          </Styled.ComposerRow>
+        </Styled.ComposerBar>
+      )}
+      {replying && (
+        <Styled.ComposerBar
+          onSubmit={(event) => {
+            event.preventDefault();
+            props.onSubmitReply(comment);
+          }}
+        >
+          <Styled.ReplyContext>
+            Respondendo a{' '}
+            <ProfileLink username={comment.author?.username}>
+              @{comment.author?.username}
+            </ProfileLink>
+          </Styled.ReplyContext>
+          {props.replyImageFile && props.replyImagePreview && (
+            <AttachmentPreviewBlock
+              file={props.replyImageFile}
+              preview={props.replyImagePreview}
+              onRemove={() => props.onAttachReplyImage(null)}
+            />
+          )}
+          <Styled.ComposerRow>
+            <AttachmentButton
+              label="Anexar imagem ou GIF à resposta"
+              onAttach={props.onAttachReplyImage}
+            />
+            <MentionTextarea
+              bare
+              aria-label="Responder comentário"
+              placeholder="Escreva uma resposta... Use @ para mencionar"
+              value={props.replyDraft}
+              maxLength={2000}
+              providers={{ categories: [] }}
+              onValueChange={props.onReplyDraftChange}
+            />
+            <Styled.SendButton
+              type="submit"
+              aria-label="Responder"
+              title="Responder"
+              disabled={
+                props.busy ||
+                (!props.replyDraft.trim() && !props.replyImageFile)
+              }
+            >
+              <IoSend aria-hidden="true" size={18} />
+            </Styled.SendButton>
+          </Styled.ComposerRow>
+        </Styled.ComposerBar>
+      )}
+    </>
+  );
+};
+
+/**
+ * Um comentário raiz e o bloco plano das respostas dele (#607):
+ * dois níveis no máximo, respostas cronológicas num nível só,
+ * acompanhadas pela linha vertical do fio.
+ */
+export const CommentItem = (props: CommentItemProps) => {
+  const { comment, thread } = props;
+  const replies = thread?.items ?? [];
   return (
     <Styled.CommentItem
       data-comment-id={comment.publicId}
       $highlight={comment.publicId === props.highlightCommentId}
     >
       <Styled.AvatarColumn>
-        {comment.deleted ? (
-          <Styled.Avatar
-            $small={isReply}
-            src={resolveAvatarUrl(comment.author)}
-            alt=""
-          />
-        ) : (
-          <ProfileLink
-            username={comment.author?.username}
-            ariaLabel={
-              comment.author
-                ? `Ver perfil de ${comment.author.fullName}`
-                : undefined
-            }
-          >
-            <Styled.Avatar
-              $small={isReply}
-              src={resolveAvatarUrl(comment.author)}
-              alt=""
-            />
-          </ProfileLink>
-        )}
-        {comment.replies.length > 0 && !threadCollapsed && (
-          <Styled.ThreadLine aria-hidden="true" />
-        )}
+        <CommentAvatar comment={comment} />
+        {comment.replyCount > 0 && <Styled.ThreadLine aria-hidden="true" />}
       </Styled.AvatarColumn>
       <Styled.CommentMain>
-        <Styled.Bubble>
-          <Styled.Author>
-            {comment.deleted ? (
-              'Comentário removido'
-            ) : (
-              <ProfileLink username={comment.author?.username}>
-                {comment.author?.fullName}
-              </ProfileLink>
-            )}{' '}
-            {!comment.deleted && (
-              <span>
-                <ProfileLink username={comment.author?.username}>
-                  @{comment.author?.username}
-                </ProfileLink>
-              </span>
-            )}
-            {' • '}
-            <time
-              dateTime={comment.createdAt}
-              title={new Intl.DateTimeFormat('pt-BR', {
-                dateStyle: 'short',
-                timeStyle: 'short',
-              }).format(new Date(comment.createdAt))}
-            >
-              {timeDifference(comment.createdAt)}
-            </time>
-            {comment.editedAt && !comment.deleted && <span> • editado</span>}
-          </Styled.Author>
-          {comment.content && (
-            <Styled.Body>
-              {comment.deleted ? (
-                'Este comentário foi removido.'
-              ) : (
-                <LinkifiedText value={comment.content} />
-              )}
-            </Styled.Body>
-          )}
-          {comment.hidden && (
-            <Styled.HiddenNotice role="status">
-              Este comentário foi ocultado pela moderação e só você o vê. Se
-              achar que foi engano, responda ao e-mail de aviso para contestar.
-            </Styled.HiddenNotice>
-          )}
-          {!comment.deleted && comment.imageUrl && (
-            <Styled.CommentImage
-              src={comment.imageUrl}
-              srcSet={imageSrcSet(comment.imageUrl, [360, 720])}
-              sizes="(max-width: 768px) 80vw, 360px"
-              loading="lazy"
-              decoding="async"
-              alt="Imagem do comentário"
-            />
-          )}
-        </Styled.Bubble>
-        {!comment.deleted && (
-          <Styled.Actions>
-            <ReactionButton
-              compact
-              showCount
-              myReaction={comment.myReactionType}
-              reactionCount={comment.reactionCount}
-              reactionTypes={comment.reactionTypes}
-              ariaLabel="Reagir ao comentário"
-              onToggle={(type) => props.onToggleReaction(comment, type)}
-            />
-            {props.hasUser && (
-              <Styled.Ghost
-                type="button"
-                onClick={() => props.onToggleReply(comment)}
+        <CommentBody {...props} comment={comment} />
+        {replies.length > 0 && (
+          <Styled.Replies>
+            {replies.map((reply) => (
+              <Styled.ReplyItem
+                key={reply.publicId}
+                data-comment-id={reply.publicId}
+                $highlight={reply.publicId === props.highlightCommentId}
               >
-                Responder
-              </Styled.Ghost>
-            )}
-            {props.hasUser && !mine && (
-              <Styled.Ghost
-                type="button"
-                aria-label="Denunciar comentário"
-                onClick={() => props.onReport(comment)}
-              >
-                Denunciar
-              </Styled.Ghost>
-            )}
-            {mine && (
-              <>
-                <Styled.Ghost
-                  type="button"
-                  onClick={() => props.onStartEdit(comment)}
-                >
-                  Editar
-                </Styled.Ghost>
-                <Styled.Ghost
-                  type="button"
-                  onClick={() => props.onRemove(comment)}
-                >
-                  Apagar
-                </Styled.Ghost>
-              </>
-            )}
-          </Styled.Actions>
+                <CommentAvatar comment={reply} small />
+                <Styled.CommentMain>
+                  <CommentBody {...props} comment={reply} />
+                </Styled.CommentMain>
+              </Styled.ReplyItem>
+            ))}
+          </Styled.Replies>
         )}
-        {props.editingId === comment.publicId && (
-          <Styled.ComposerBar
-            onSubmit={(event) => {
-              event.preventDefault();
-              props.onSaveEdit(comment);
-            }}
-          >
-            <Styled.ComposerRow>
-              <MentionTextarea
-                bare
-                aria-label="Editar comentário"
-                value={props.editDraft}
-                maxLength={2000}
-                providers={{ categories: [] }}
-                onValueChange={props.onEditDraftChange}
-              />
-              <Styled.SendButton
-                type="submit"
-                aria-label="Salvar"
-                title="Salvar"
-                disabled={props.busy || !props.editDraft.trim()}
-              >
-                <IoSend aria-hidden="true" size={18} />
-              </Styled.SendButton>
-            </Styled.ComposerRow>
-          </Styled.ComposerBar>
-        )}
-        {props.replyToId === comment.publicId && (
-          <Styled.ComposerBar
-            onSubmit={(event) => {
-              event.preventDefault();
-              props.onSubmitReply(comment);
-            }}
-          >
-            {props.replyImageFile && props.replyImagePreview && (
-              <AttachmentPreviewBlock
-                file={props.replyImageFile}
-                preview={props.replyImagePreview}
-                onRemove={() => props.onAttachReplyImage(null)}
-              />
-            )}
-            <Styled.ComposerRow>
-              <AttachmentButton
-                label="Anexar imagem ou GIF à resposta"
-                onAttach={props.onAttachReplyImage}
-              />
-              <MentionTextarea
-                bare
-                aria-label="Responder comentário"
-                placeholder="Escreva uma resposta... Use @ para mencionar"
-                value={props.replyDraft}
-                maxLength={2000}
-                providers={{ categories: [] }}
-                onValueChange={props.onReplyDraftChange}
-              />
-              <Styled.SendButton
-                type="submit"
-                aria-label="Responder"
-                title="Responder"
-                disabled={
-                  props.busy ||
-                  (!props.replyDraft.trim() && !props.replyImageFile)
-                }
-              >
-                <IoSend aria-hidden="true" size={18} />
-              </Styled.SendButton>
-            </Styled.ComposerRow>
-          </Styled.ComposerBar>
-        )}
-        {comment.replyCount > comment.replies.length && (
+        {comment.replyCount > replies.length && (
           <Styled.Ghost
             type="button"
             onClick={() => props.onLoadMoreReplies(comment)}
           >
             Ver mais respostas ({comment.replyCount})
           </Styled.Ghost>
-        )}
-        {threadCollapsed ? (
-          <Styled.Ghost
-            type="button"
-            onClick={() => props.onExpandThread(comment)}
-          >
-            Continuar thread ({comment.replies.length}{' '}
-            {comment.replies.length === 1 ? 'resposta' : 'respostas'})
-          </Styled.Ghost>
-        ) : (
-          comment.replies.length > 0 && (
-            <Styled.Replies>
-              {comment.replies.map((reply) => (
-                <CommentItem
-                  key={reply.publicId}
-                  {...props}
-                  comment={reply}
-                  visualDepth={visualDepth + 1}
-                />
-              ))}
-            </Styled.Replies>
-          )
         )}
       </Styled.CommentMain>
     </Styled.CommentItem>

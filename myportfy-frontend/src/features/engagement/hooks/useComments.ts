@@ -15,6 +15,7 @@ import {
 } from '../api/interactions';
 import {
   nextReactionTypes,
+  type CommentThread,
   type CursorPage,
   type PostComment,
   type ReactionType,
@@ -22,58 +23,149 @@ import {
 
 export type CommentSort = 'recent' | 'relevant';
 
-type CommentsData = CursorPage<PostComment>;
+/**
+ * Página de comentários raiz + os fios planos já carregados, por
+ * publicId da raiz (#607). O back não aninha mais respostas: cada
+ * fio vem do endpoint próprio e mora aqui, ao lado das raízes.
+ */
+type CommentsData = CursorPage<PostComment> & {
+  threads?: Record<string, CommentThread>;
+};
 
-function insertComment(
-  items: PostComment[],
-  comment: PostComment,
-): PostComment[] {
-  if (!comment.parentPublicId) return [...items, comment];
-  return items.map((item) =>
-    item.publicId === comment.parentPublicId
-      ? {
-          ...item,
-          replyCount: item.replyCount + 1,
-          replies: [...item.replies, comment],
-        }
-      : { ...item, replies: insertComment(item.replies, comment) },
-  );
+function threadsOf(data: CommentsData): Record<string, CommentThread> {
+  return data.threads ?? {};
 }
 
-function replaceComment(
-  items: PostComment[],
-  tempId: string,
-  created: PostComment,
-): PostComment[] {
-  return items.map((item) =>
-    item.publicId === tempId
-      ? { ...created, replies: item.replies }
-      : { ...item, replies: replaceComment(item.replies, tempId, created) },
-  );
+function findComment(data: CommentsData, id: string): PostComment | null {
+  const root = data.items.find((item) => item.publicId === id);
+  if (root) return root;
+  for (const thread of Object.values(threadsOf(data))) {
+    const reply = thread.items.find((item) => item.publicId === id);
+    if (reply) return reply;
+  }
+  return null;
 }
 
-function removeComment(items: PostComment[], id: string): PostComment[] {
-  return items
-    .filter((item) => item.publicId !== id)
-    .map((item) => ({
-      ...item,
-      replyCount: item.replies.some((reply) => reply.publicId === id)
-        ? Math.max(0, item.replyCount - 1)
-        : item.replyCount,
-      replies: removeComment(item.replies, id),
-    }));
+/** Raiz do fio que contém o comentário (ele mesmo, se for raiz). */
+function rootIdOf(data: CommentsData, id: string): string | null {
+  if (data.items.some((item) => item.publicId === id)) return id;
+  for (const [rootId, thread] of Object.entries(threadsOf(data))) {
+    if (thread.items.some((item) => item.publicId === id)) return rootId;
+  }
+  return null;
 }
 
 function patchComment(
-  items: PostComment[],
+  data: CommentsData,
   id: string,
   patch: Partial<PostComment>,
-): PostComment[] {
-  return items.map((item) =>
-    item.publicId === id
-      ? { ...item, ...patch }
-      : { ...item, replies: patchComment(item.replies, id, patch) },
+): CommentsData {
+  const threads = Object.fromEntries(
+    Object.entries(threadsOf(data)).map(([rootId, thread]) => [
+      rootId,
+      {
+        ...thread,
+        items: thread.items.map((item) =>
+          item.publicId === id ? { ...item, ...patch } : item,
+        ),
+      },
+    ]),
   );
+  return {
+    ...data,
+    items: data.items.map((item) =>
+      item.publicId === id ? { ...item, ...patch } : item,
+    ),
+    threads,
+  };
+}
+
+function insertComment(
+  data: CommentsData,
+  comment: PostComment,
+  rootId: string | null,
+): CommentsData {
+  if (!comment.parentPublicId || !rootId) {
+    return { ...data, items: [...data.items, comment] };
+  }
+  const threads = { ...threadsOf(data) };
+  const thread = threads[rootId] ?? {
+    items: [],
+    nextCursor: null,
+    loaded: false,
+  };
+  const alreadyThere = thread.items.some(
+    (item) => item.publicId === comment.publicId,
+  );
+  threads[rootId] = {
+    ...thread,
+    items: alreadyThere ? thread.items : [...thread.items, comment],
+  };
+  return {
+    ...data,
+    items: data.items.map((item) =>
+      item.publicId === rootId && !alreadyThere
+        ? { ...item, replyCount: item.replyCount + 1 }
+        : item,
+    ),
+    threads,
+  };
+}
+
+function replaceComment(
+  data: CommentsData,
+  tempId: string,
+  created: PostComment,
+): CommentsData {
+  const threads = Object.fromEntries(
+    Object.entries(threadsOf(data)).map(([rootId, thread]) => [
+      rootId,
+      {
+        ...thread,
+        items: thread.items.map((item) =>
+          item.publicId === tempId ? created : item,
+        ),
+      },
+    ]),
+  );
+  return {
+    ...data,
+    items: data.items.map((item) =>
+      item.publicId === tempId ? created : item,
+    ),
+    threads,
+  };
+}
+
+function removeComment(data: CommentsData, id: string): CommentsData {
+  if (data.items.some((item) => item.publicId === id)) {
+    const threads = { ...threadsOf(data) };
+    delete threads[id];
+    return {
+      ...data,
+      items: data.items.filter((item) => item.publicId !== id),
+      threads,
+    };
+  }
+  const rootId = rootIdOf(data, id);
+  if (!rootId) return data;
+  const threads = { ...threadsOf(data) };
+  const thread = threads[rootId];
+  if (thread) {
+    threads[rootId] = {
+      ...thread,
+      items: thread.items.filter((item) => item.publicId !== id),
+    };
+  }
+  return {
+    ...data,
+    items: data.items.map((item) =>
+      item.publicId === rootId
+        ? { ...item, replyCount: Math.max(0, item.replyCount - 1) }
+        : item,
+    ),
+    threads,
+  };
 }
 
 export type CreateCommentInput = {
@@ -89,6 +181,7 @@ export type CreateCommentInput = {
  * Comentários de um post com cache por ordenação. Criar é otimista
  * (aparece na hora, troca pelo criado, desfaz se falhar); editar,
  * apagar e reagir reconciliam com a API sem recarregar a tela.
+ * Respostas moram no fio plano da raiz (ver CommentsData).
  */
 export function useComments(postId: string, sort: CommentSort) {
   const queryClient = useQueryClient();
@@ -96,7 +189,10 @@ export function useComments(postId: string, sort: CommentSort) {
 
   const query = useQuery({
     queryKey: key,
-    queryFn: () => getComments(postId, null, sort),
+    queryFn: async (): Promise<CommentsData> => {
+      const page = await getComments(postId, null, sort);
+      return { ...page, threads: {} };
+    },
     staleTime: 15_000,
   });
 
@@ -112,6 +208,16 @@ export function useComments(postId: string, sort: CommentSort) {
     [queryClient, postId, sort],
   );
 
+  const findCached = useCallback(
+    (id: string): PostComment | null => {
+      const data = queryClient.getQueryData<CommentsData>(key);
+      return data ? findComment(data, id) : null;
+    },
+    // Mesma dependência composta de setData.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [queryClient, postId, sort],
+  );
+
   const create = useMutation({
     mutationFn: async (input: CreateCommentInput & { tempId: string }) => {
       const imageUrl = input.imageFile
@@ -120,11 +226,16 @@ export function useComments(postId: string, sort: CommentSort) {
       return createComment(postId, input.content, input.parentId, imageUrl);
     },
     onMutate: (input) => {
+      const data = queryClient.getQueryData<CommentsData>(key);
+      const rootId =
+        input.parent && data
+          ? (rootIdOf(data, input.parent.publicId) ?? input.parent.publicId)
+          : null;
       const optimistic: PostComment = {
         publicId: input.tempId,
         postPublicId: '',
         parentPublicId: input.parentId,
-        depth: input.parent ? input.parent.depth + 1 : 0,
+        depth: input.parent ? 1 : 0,
         content: input.content || null,
         imageUrl: input.imagePreview,
         author: input.author,
@@ -136,24 +247,20 @@ export function useComments(postId: string, sort: CommentSort) {
         reactedByMe: false,
         myReactionType: null,
         reactionTypes: [],
-        replies: [],
+        replyTo: input.parent
+          ? {
+              username: input.parent.author?.username ?? '',
+              publicId: input.parent.publicId,
+            }
+          : null,
       };
-      setData((data) => ({
-        ...data,
-        items: insertComment(data.items, optimistic),
-      }));
+      setData((current) => insertComment(current, optimistic, rootId));
     },
     onSuccess: (created, input) => {
-      setData((data) => ({
-        ...data,
-        items: replaceComment(data.items, input.tempId, created),
-      }));
+      setData((data) => replaceComment(data, input.tempId, created));
     },
     onError: (_error, input) => {
-      setData((data) => ({
-        ...data,
-        items: removeComment(data.items, input.tempId),
-      }));
+      setData((data) => removeComment(data, input.tempId));
     },
   });
 
@@ -161,20 +268,14 @@ export function useComments(postId: string, sort: CommentSort) {
     mutationFn: ({ id, content }: { id: string; content: string }) =>
       updateComment(postId, id, content),
     onSuccess: (updated) => {
-      setData((data) => ({
-        ...data,
-        items: patchComment(data.items, updated.publicId, updated),
-      }));
+      setData((data) => patchComment(data, updated.publicId, updated));
     },
   });
 
   const remove = useMutation({
     mutationFn: (id: string) => deleteComment(postId, id),
     onSuccess: (_data, id) => {
-      setData((data) => ({
-        ...data,
-        items: removeComment(data.items, id),
-      }));
+      setData((data) => removeComment(data, id));
     },
   });
 
@@ -196,9 +297,8 @@ export function useComments(postId: string, sort: CommentSort) {
         comment.reactionCount +
           (removing ? -1 : comment.myReactionType ? 0 : 1),
       );
-      setData((data) => ({
-        ...data,
-        items: patchComment(data.items, comment.publicId, {
+      setData((data) =>
+        patchComment(data, comment.publicId, {
           reactedByMe: !removing,
           myReactionType: removing ? null : type,
           reactionCount: nextCount,
@@ -209,34 +309,32 @@ export function useComments(postId: string, sort: CommentSort) {
             nextCount,
           ),
         }),
-      }));
+      );
       return { previous: comment };
     },
     onSuccess: (result, { comment }) => {
       // O resumo da resposta é autoritativo: reflete a mutação já
       // persistida, inclusive tipos de outras pessoas.
-      setData((data) => ({
-        ...data,
-        items: patchComment(data.items, comment.publicId, {
+      setData((data) =>
+        patchComment(data, comment.publicId, {
           reactedByMe: result.reactedByMe,
           myReactionType: result.reactedByMe ? result.type : null,
           reactionCount: result.reactionCount,
           reactionTypes: result.reactionTypes,
         }),
-      }));
+      );
     },
     onError: (_error, _input, context) => {
       if (!context) return;
       const { previous } = context;
-      setData((data) => ({
-        ...data,
-        items: patchComment(data.items, previous.publicId, {
+      setData((data) =>
+        patchComment(data, previous.publicId, {
           reactedByMe: previous.reactedByMe,
           myReactionType: previous.myReactionType,
           reactionCount: previous.reactionCount,
           reactionTypes: previous.reactionTypes,
         }),
-      }));
+      );
     },
   });
 
@@ -249,6 +347,7 @@ export function useComments(postId: string, sort: CommentSort) {
     onSuccess: (page) => {
       if (!page) return;
       setData((data) => ({
+        ...data,
         items: [...data.items, ...page.items],
         nextCursor: page.nextCursor,
       }));
@@ -256,26 +355,44 @@ export function useComments(postId: string, sort: CommentSort) {
   });
 
   const loadReplies = useMutation({
-    mutationFn: (comment: PostComment) =>
-      getReplies(postId, comment.publicId, comment.repliesNextCursor),
-    onSuccess: (page, comment) => {
-      const seen = new Set(comment.replies.map((reply) => reply.publicId));
-      const replies = [
-        ...comment.replies,
-        ...page.items.filter((reply) => !seen.has(reply.publicId)),
-      ];
-      setData((data) => ({
-        ...data,
-        items: patchComment(data.items, comment.publicId, {
-          replies,
-          repliesNextCursor: page.nextCursor,
-        }),
-      }));
+    mutationFn: (root: PostComment) => {
+      const thread =
+        queryClient.getQueryData<CommentsData>(key)?.threads?.[root.publicId];
+      const cursor = thread?.loaded ? thread.nextCursor : null;
+      return getReplies(postId, root.publicId, cursor);
+    },
+    onSuccess: (page, root) => {
+      setData((data) => {
+        const threads = { ...threadsOf(data) };
+        const thread = threads[root.publicId] ?? {
+          items: [],
+          nextCursor: null,
+          loaded: false,
+        };
+        // O endpoint devolve o fio inteiro, raiz inclusive: a raiz
+        // já está na lista principal e não entra no bloco de respostas.
+        const seen = new Set(thread.items.map((item) => item.publicId));
+        const items = [
+          ...thread.items,
+          ...page.items.filter(
+            (item) =>
+              item.publicId !== root.publicId && !seen.has(item.publicId),
+          ),
+        ];
+        threads[root.publicId] = {
+          items,
+          nextCursor: page.nextCursor,
+          loaded: true,
+        };
+        return { ...data, threads };
+      });
     },
   });
 
   return {
     query,
+    threads: query.data?.threads ?? {},
+    findComment: findCached,
     create,
     update,
     remove,
