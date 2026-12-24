@@ -31,7 +31,8 @@ describe('validation', () => {
     expect(validateFullName('')).not.toBeNull();
     expect(validateEmail('joao@example.com')).toBeNull();
     expect(validateEmail('joao@')).not.toBeNull();
-    expect(validatePassword('Senha123')).toBeNull();
+    expect(validatePassword('Senha@123')).toBeNull();
+    expect(validatePassword('Senha123')).not.toBeNull();
     expect(validatePassword('senha123')).not.toBeNull();
     expect(validatePassword('SENHA123')).not.toBeNull();
     expect(validatePassword('Senha 123')).not.toBeNull();

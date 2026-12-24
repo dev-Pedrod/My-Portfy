@@ -87,6 +87,7 @@ export const PasswordFields = ({
           capsLetterFlag={checks.capsLetterCheck}
           numberFlag={checks.numberCheck}
           lengthFlag={checks.pwdLengthCheck}
+          specialCharFlag={checks.specialCharCheck}
         />
       )}
     </Styled.PWDRequisiteDiv>

@@ -25,22 +25,30 @@ export type PasswordChecks = {
   capsLetterCheck: boolean;
   numberCheck: boolean;
   pwdLengthCheck: boolean;
+  specialCharCheck: boolean;
   isValidPassword: boolean;
 };
 
-/** Requisitos da senha avaliados a cada tecla (maiúscula, número, tamanho). */
+/**
+ * Requisitos da senha avaliados a cada tecla (maiúscula, número,
+ * tamanho e caractere especial — qualquer caractere que não seja
+ * letra, número ou espaço, #587).
+ */
 export function passwordChecks(value: string): PasswordChecks {
   const capsLetterCheck = /[A-Z]/.test(value);
   const numberCheck = /[0-9]/.test(value);
   const pwdLengthCheck = value.length >= 8;
+  const specialCharCheck = /[^\p{L}\p{N}\s]/u.test(value);
   return {
     capsLetterCheck,
     numberCheck,
     pwdLengthCheck,
+    specialCharCheck,
     isValidPassword:
       capsLetterCheck &&
       numberCheck &&
       pwdLengthCheck &&
+      specialCharCheck &&
       /[a-z]/.test(value) &&
       !/\s/.test(value) &&
       value.length <= 32,

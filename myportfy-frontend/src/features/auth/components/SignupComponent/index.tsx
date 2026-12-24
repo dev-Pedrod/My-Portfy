@@ -43,6 +43,7 @@ export const Signup = () => {
     capsLetterCheck: false,
     numberCheck: false,
     pwdLengthCheck: false,
+    specialCharCheck: false,
     isValidPassword: false,
   });
 

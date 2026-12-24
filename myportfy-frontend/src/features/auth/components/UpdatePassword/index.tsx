@@ -29,6 +29,7 @@ export const UpdatePassword = () => {
     capsLetterCheck: false,
     numberCheck: false,
     pwdLengthCheck: false,
+    specialCharCheck: false,
     isValidPassword: false,
   });
 
@@ -43,11 +44,14 @@ export const UpdatePassword = () => {
     const capsLetterCheck = /[A-Z]/.test(value);
     const numberCheck = /[0-9]/.test(value);
     const pwdLengthCheck = value.length >= 8;
+    const specialCharCheck = /[^\p{L}\p{N}\s]/u.test(value);
     setChecks({
       capsLetterCheck,
       numberCheck,
       pwdLengthCheck,
-      isValidPassword: capsLetterCheck && numberCheck && pwdLengthCheck,
+      specialCharCheck,
+      isValidPassword:
+        capsLetterCheck && numberCheck && pwdLengthCheck && specialCharCheck,
     });
   };
 
@@ -118,6 +122,7 @@ export const UpdatePassword = () => {
                   capsLetterFlag={checks.capsLetterCheck}
                   numberFlag={checks.numberCheck}
                   lengthFlag={checks.pwdLengthCheck}
+                  specialCharFlag={checks.specialCharCheck}
                 />
               )}
             </PWDRequisiteDiv>
