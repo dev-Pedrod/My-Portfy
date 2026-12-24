@@ -167,7 +167,11 @@
   bandeira), alvo de toque de 3.6rem. A linha de ações nunca quebra:
   no celular os espaçamentos e a largura dos ícones apertam para
   caber tudo numa linha só, inclusive na resposta própria reagida,
-  que é a linha mais cheia (#643).
+  que é a linha mais cheia (#643). Apagar comentário pede
+  confirmação no diálogo do produto (`ConfirmAction`, o mesmo da
+  exclusão de publicação): o DELETE só sai depois do confirmar.
+  Nenhuma confirmação do front usa popup nativo do navegador
+  (`window.confirm`/`window.alert`) — é sempre o diálogo do produto.
   Responder registra a **menção real automática** ao autor
   respondido (`@username` prefixado ao conteúdo, pelo mesmo caminho
   das menções digitadas, sem duplicar se o texto já o menciona).
