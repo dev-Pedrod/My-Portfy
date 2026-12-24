@@ -3,13 +3,17 @@ package com.myportfy.content.api.controller;
 import com.myportfy.account.application.UserService;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.api.request.PostCreateRequest;
+import com.myportfy.content.api.request.PostImageCropRequest;
+import com.myportfy.content.api.request.PostImageOrderRequest;
 import com.myportfy.content.api.request.PostUpdateRequest;
 import com.myportfy.content.api.response.FeedPage;
+import com.myportfy.content.api.response.PostImageResponse;
 import com.myportfy.content.api.response.PostMapper;
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.content.application.CategoryService;
 import com.myportfy.content.application.LoadFeed;
 import com.myportfy.content.application.ManagePostImage;
+import com.myportfy.content.application.ManagePostImages;
 import com.myportfy.content.application.PostService;
 import com.myportfy.content.application.PublishPost;
 import com.myportfy.content.domain.Post;
@@ -18,6 +22,7 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -31,6 +36,7 @@ public class PostController {
     private final LoadFeed loadFeed;
     private final PublishPost publishPost;
     private final ManagePostImage postImage;
+    private final ManagePostImages postImages;
     private final CategoryService categoryService;
     private final UserService userService;
     private final CurrentUserProvider currentUser;
@@ -40,6 +46,7 @@ public class PostController {
             LoadFeed loadFeed,
             PublishPost publishPost,
             ManagePostImage postImage,
+            ManagePostImages postImages,
             CategoryService categoryService,
             UserService userService,
             CurrentUserProvider currentUser) {
@@ -48,6 +55,7 @@ public class PostController {
         this.loadFeed = loadFeed;
         this.publishPost = publishPost;
         this.postImage = postImage;
+        this.postImages = postImages;
         this.categoryService = categoryService;
         this.userService = userService;
     }
@@ -145,5 +153,39 @@ public class PostController {
     public ResponseEntity<Void> deleteImage(@PathVariable String id) {
         postImage.deleteImage(postService.findById(postService.resolvePostId(id)), currentUser.id());
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Galeria da publicação (#559): adiciona uma imagem ao fim da
+     * galeria (uma por chamada; o front sobe em sequência, na ordem
+     * escolhida). Post e imagem são endereçados pelo publicId.
+     */
+    @PostMapping("/{postId}/images")
+    public ResponseEntity<PostImageResponse> addImage(
+            @PathVariable String postId, @RequestParam(name = "file") MultipartFile file) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(postImages.addImage(postId, file));
+    }
+
+    /** Remove uma imagem da galeria e recompacta as posições. */
+    @DeleteMapping("/{postId}/images/{imageId}")
+    public ResponseEntity<Void> removeImage(@PathVariable String postId, @PathVariable String imageId) {
+        postImages.removeImage(postId, imageId);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Reordena a galeria com o conjunto exato de imagens, na ordem dada. */
+    @PutMapping("/{postId}/images/order")
+    public ResponseEntity<List<PostImageResponse>> reorderImages(
+            @PathVariable String postId, @Valid @RequestBody PostImageOrderRequest request) {
+        return ResponseEntity.ok(postImages.reorder(postId, request.getImageIds()));
+    }
+
+    /** Ajuste de recorte (foco/escala) de uma imagem da galeria. */
+    @PatchMapping("/{postId}/images/{imageId}")
+    public ResponseEntity<PostImageResponse> updateImageCrop(
+            @PathVariable String postId,
+            @PathVariable String imageId,
+            @Valid @RequestBody PostImageCropRequest request) {
+        return ResponseEntity.ok(postImages.updateCrop(postId, imageId, request));
     }
 }

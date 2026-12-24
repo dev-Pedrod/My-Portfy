@@ -1,16 +1,19 @@
 package com.myportfy.content.infrastructure;
 
+import com.myportfy.content.api.response.PostImageResponse;
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
 import jakarta.persistence.Tuple;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
@@ -79,7 +82,9 @@ public class FeedQueryRepository {
                 .setParameter("limit", limit)
                 .setParameter("me", me);
         bindFilters(query, searchPattern, categoryId, categoryName);
-        return PostProjection.collect(query);
+        List<PostResponse> posts = PostProjection.collect(query);
+        attachImages(em, posts);
+        return posts;
     }
 
     /** Post com o score de relevância, para montar o cursor. */
@@ -145,7 +150,9 @@ public class FeedQueryRepository {
                     postId, id -> new ScoredPost(toResponse(row), ((Number) row.get("page_score")).doubleValue()));
             PostProjection.addCategory(scored.post(), row);
         }
-        return new ArrayList<>(byId.values());
+        List<ScoredPost> scored = new ArrayList<>(byId.values());
+        attachImages(em, scored.stream().map(ScoredPost::post).toList());
+        return scored;
     }
 
     private void appendFilters(
@@ -214,7 +221,49 @@ public class FeedQueryRepository {
         for (Tuple row : rows) {
             PostProjection.addCategory(dto, row);
         }
+        attachImages(em, List.of(dto));
         return Optional.of(dto);
+    }
+
+    /**
+     * Galerias da página em UMA query em lote (#559): nada de uma
+     * query por post nem join que multiplique as linhas da projeção.
+     * Agrupa em memória por post e preenche {@code images} já
+     * ordenadas por posição. Página vazia não paga a query.
+     */
+    public static void attachImages(EntityManager em, List<PostResponse> posts) {
+        if (posts == null || posts.isEmpty()) {
+            return;
+        }
+        List<Long> ids =
+                posts.stream().map(PostResponse::getId).filter(Objects::nonNull).toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        @SuppressWarnings("unchecked")
+        List<Tuple> rows = em.createNativeQuery(
+                        "select post_id, public_id, image_url, position,"
+                                + " image_focus_x, image_focus_y, image_scale"
+                                + " from post_image where post_id in :ids"
+                                + " order by post_id asc, position asc",
+                        Tuple.class)
+                .setParameter("ids", ids)
+                .getResultList();
+        Map<Long, List<PostImageResponse>> byPost = new LinkedHashMap<>();
+        for (Tuple row : rows) {
+            Long postId = ((Number) row.get("post_id")).longValue();
+            byPost.computeIfAbsent(postId, id -> new ArrayList<>())
+                    .add(new PostImageResponse(
+                            PostProjection.toUuid(row.get("public_id")),
+                            (String) row.get("image_url"),
+                            ((Number) row.get("position")).intValue(),
+                            (BigDecimal) row.get("image_focus_x"),
+                            (BigDecimal) row.get("image_focus_y"),
+                            (BigDecimal) row.get("image_scale")));
+        }
+        for (PostResponse post : posts) {
+            post.setImages(byPost.getOrDefault(post.getId(), List.of()));
+        }
     }
 
     public static PostResponse toResponse(Tuple row) {

@@ -183,11 +183,12 @@ public class UserProfileRepository {
         if (rows.isEmpty()) {
             return new PostList(false, List.of());
         }
-        return new PostList(
-                true,
-                new ArrayList<>(ProfilePostRowMapper.groupByPost(
-                                rows, FeedQueryRepository::toResponse, FeedQueryRepository::addCategory)
-                        .values()));
+        List<PostResponse> items = new ArrayList<>(ProfilePostRowMapper.groupByPost(
+                        rows, FeedQueryRepository::toResponse, FeedQueryRepository::addCategory)
+                .values());
+        // Galerias da página em 1 query em lote (#559), como no feed.
+        FeedQueryRepository.attachImages(em, items);
+        return new PostList(true, items);
     }
 
     /** Lote de posts por id (1 query), mesma projeção de posts(). */

@@ -2,9 +2,11 @@ package com.myportfy.content.application;
 
 import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.account.application.SearchUsers;
+import com.myportfy.content.api.response.PostImageResponse;
 import com.myportfy.content.api.response.PostMapper;
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.content.domain.Post;
+import com.myportfy.content.infrastructure.PostImageRepository;
 import com.myportfy.content.infrastructure.PostRepository;
 import java.util.List;
 import java.util.Map;
@@ -20,10 +22,12 @@ import org.springframework.stereotype.Component;
 class PostResponses {
 
     private final PostRepository postRepository;
+    private final PostImageRepository postImageRepository;
     private final SearchUsers searchUsers;
 
-    PostResponses(PostRepository postRepository, SearchUsers searchUsers) {
+    PostResponses(PostRepository postRepository, PostImageRepository postImageRepository, SearchUsers searchUsers) {
         this.postRepository = postRepository;
+        this.postImageRepository = postImageRepository;
         this.searchUsers = searchUsers;
     }
 
@@ -36,9 +40,26 @@ class PostResponses {
                 .map(PostResponses::authorId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet()));
-        return posts.stream()
+        List<PostResponse> responses = posts.stream()
                 .map(post -> PostMapper.toResponse(post, authors.get(authorId(post))))
                 .toList();
+        attachImages(posts, responses);
+        return responses;
+    }
+
+    /** Galerias da lista em 1 query em lote (#559), agrupadas por post. */
+    private void attachImages(List<Post> posts, List<PostResponse> responses) {
+        Map<Long, List<PostImageResponse>> byPost =
+                postImageRepository
+                        .findByPostIdInOrderByPostIdAscPositionAsc(
+                                posts.stream().map(Post::getId).toList())
+                        .stream()
+                        .collect(Collectors.groupingBy(
+                                image -> image.getPost().getId(),
+                                Collectors.mapping(PostImageResponse::from, Collectors.toList())));
+        for (PostResponse response : responses) {
+            response.setImages(byPost.getOrDefault(response.getId(), List.of()));
+        }
     }
 
     private static Long authorId(Post post) {
