@@ -130,7 +130,11 @@ leitura em projeção DTO, associação `LAZY` com fetch por query,
 N+1 é bug, paginação keyset/`Slice` sem `COUNT` desnecessário,
 `readOnly` em leitura, OSIV desligado e orçamento de queries por
 endpoint (feed ≤2, comentários ≤2, quem reagiu 1, notificações 1,
-portfólio ≤2, editor ≤2).
+portfólio ≤2, editor ≤2). Minimização de dados é regra, não
+otimização: DTO só com o que o front consome, projeção só com
+as colunas do DTO, entidade inteira nunca para ler poucos
+campos nem para testar existência (regra 14 da skill de
+persistência).
 
 ## O que não fazer
 
