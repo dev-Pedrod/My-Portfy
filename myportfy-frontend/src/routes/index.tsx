@@ -120,6 +120,28 @@ const Private = ({ children }: { children: ReactNode }) => {
   return <>{children}</>;
 };
 
+const GuestOnly = ({ children }: { children: ReactNode }) => {
+  const { authenticated, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return <Loading />;
+  }
+  if (authenticated) {
+    // Quem já tem sessão não fica no formulário de login/cadastro:
+    // volta ao destino que a guarda guardou (state.from) ou ao feed.
+    // Sem isto, o retorno do login social prendia a pessoa logada na
+    // tela de login quando a guarda decidia antes da reconciliação
+    // da sessão (#641). O destino nunca é a própria tela de
+    // login/cadastro, para não criar laço de redirecionamento.
+    const from = (location.state as { from?: string } | null)?.from;
+    const target =
+      from && from !== '/signin' && from !== '/signup' ? from : '/feed';
+    return <Navigate to={target} replace />;
+  }
+  return <>{children}</>;
+};
+
 const AppRoutes = () => {
   const location = useLocation();
   const { authenticated } = useAuth();
@@ -144,17 +166,21 @@ const AppRoutes = () => {
         <Route
           path="/signin"
           element={
-            <Suspense fallback={<Loading />}>
-              <LoginPage />
-            </Suspense>
+            <GuestOnly>
+              <Suspense fallback={<Loading />}>
+                <LoginPage />
+              </Suspense>
+            </GuestOnly>
           }
         />
         <Route
           path="/signup"
           element={
-            <Suspense fallback={<Loading />}>
-              <SignupPage />
-            </Suspense>
+            <GuestOnly>
+              <Suspense fallback={<Loading />}>
+                <SignupPage />
+              </Suspense>
+            </GuestOnly>
           }
         />
         <Route
