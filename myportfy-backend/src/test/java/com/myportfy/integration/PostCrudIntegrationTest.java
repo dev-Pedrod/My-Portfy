@@ -244,20 +244,20 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
         // nenhum dos dois pode quebrar a listagem.
         mockMvc.perform(get("/posts").cookie(author.cookie()).param("sort", "createdAt,desc"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.numberOfElements").value(1))
+                .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].title").value("Meu post"));
         mockMvc.perform(get("/posts")
                         .cookie(author.cookie())
                         .param("search", "")
                         .param("sort", "createdAt,desc"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.numberOfElements").value(1));
+                .andExpect(jsonPath("$.content.length()").value(1));
         mockMvc.perform(get("/posts")
                         .cookie(author.cookie())
                         .param("search", "   ")
                         .param("sort", "createdAt,desc"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.numberOfElements").value(1));
+                .andExpect(jsonPath("$.content.length()").value(1));
     }
 
     private MockMultipartFile pngFile() throws Exception {
@@ -305,6 +305,6 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.imageURL").doesNotExist());
         mockMvc.perform(get("/posts").cookie(author.cookie()).param("sort", "createdAt,desc"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.numberOfElements").value(1));
+                .andExpect(jsonPath("$.content.length()").value(1));
     }
 }
