@@ -139,3 +139,68 @@ test.describe('faixa do perfil no feed do celular (#544)', () => {
     }
   });
 });
+
+test.describe('filtros do feed no celular (#557)', () => {
+  test('filtros numa linha só e ordenação em menu compacto @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'os filtros compactos são só do celular',
+    );
+    const user = await createConfirmedUser('filtromovel');
+    await applySession(page, user);
+    await page.goto('/feed');
+
+    const scopeGroup = page.getByRole('group', { name: 'Escopo do feed' });
+    const trigger = page.getByRole('button', {
+      name: 'Ordenação: Mais recentes',
+    });
+    await expect(scopeGroup).toBeVisible();
+    await expect(trigger).toBeVisible();
+
+    // Uma linha só: escopo e seletor alinhados na mesma altura e a
+    // faixa do escopo com a altura compacta (3.6rem), sem quebra em
+    // duas linhas como antes.
+    const scopeBox = await scopeGroup.boundingBox();
+    const triggerBox = await trigger.boundingBox();
+    expect(scopeBox).not.toBeNull();
+    expect(triggerBox).not.toBeNull();
+    const scopeCenter = scopeBox!.y + scopeBox!.height / 2;
+    const triggerCenter = triggerBox!.y + triggerBox!.height / 2;
+    expect(Math.abs(scopeCenter - triggerCenter)).toBeLessThan(4);
+    expect(scopeBox!.height).toBeLessThanOrEqual(40);
+
+    // As abas de ordenação do desktop não aparecem no celular.
+    await expect(
+      page.getByRole('group', { name: 'Ordenação do feed' }),
+    ).toBeHidden();
+
+    // O gatilho abre o menu com as duas opções e a ativa marcada.
+    await trigger.click();
+    const menu = page.getByRole('menu', { name: 'Ordenação do feed' });
+    await expect(menu).toBeVisible();
+    await expect(
+      menu.getByRole('menuitemradio', { name: 'Mais recentes' }),
+    ).toHaveAttribute('aria-checked', 'true');
+    await expect(
+      menu.getByRole('menuitemradio', { name: 'Relevância' }),
+    ).toHaveAttribute('aria-checked', 'false');
+
+    // Escolher Relevância troca a ordenação (vai para a URL) e
+    // fecha o menu; o gatilho passa a mostrar a nova ordenação.
+    await menu.getByRole('menuitemradio', { name: 'Relevância' }).click();
+    await expect(page).toHaveURL(/sort=relevant/);
+    await expect(menu).toBeHidden();
+    const activeTrigger = page.getByRole('button', {
+      name: 'Ordenação: Relevância',
+    });
+    await expect(activeTrigger).toBeVisible();
+
+    // Reabre e toca fora (na aba Geral, já ativa): o menu fecha.
+    await activeTrigger.click();
+    await expect(menu).toBeVisible();
+    await page.getByRole('button', { name: 'Geral', exact: true }).click();
+    await expect(menu).toBeHidden();
+  });
+});

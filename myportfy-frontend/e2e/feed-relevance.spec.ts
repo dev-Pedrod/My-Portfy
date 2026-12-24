@@ -1,10 +1,27 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import {
   API_URL,
   applySession,
   createConfirmedUser,
   createPostViaApi,
 } from './helpers';
+
+/**
+ * Troca a ordenação do feed: no desktop pelas abas de texto; no
+ * celular pelo seletor compacto com menu (#557).
+ */
+async function selectSort(
+  page: Page,
+  testInfo: TestInfo,
+  label: 'Mais recentes' | 'Relevância',
+) {
+  if (testInfo.project.name === 'mobile-chromium') {
+    await page.getByRole('button', { name: /ordenação:/i }).click();
+    await page.getByRole('menuitemradio', { name: label }).click();
+  } else {
+    await page.getByRole('button', { name: label }).click();
+  }
+}
 
 /**
  * Jornada de relevância (#261): padrão é mais recentes; ao trocar
@@ -14,7 +31,7 @@ import {
 test.describe('ordenação do feed', () => {
   test('relevância sobe post engajado e recentes restaura @smoke', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const author = await createConfirmedUser('autor');
     const visitor = await createConfirmedUser('visitante');
     const engagedTitle = `Post engajado ${author.username}`;
@@ -63,7 +80,7 @@ test.describe('ordenação do feed', () => {
       recentOrder.indexOf(engagedTitle),
     );
 
-    await page.getByRole('button', { name: 'Relevância' }).click();
+    await selectSort(page, testInfo, 'Relevância');
     await expect(page).toHaveURL(/sort=relevant/);
     await expect
       .poll(
@@ -75,7 +92,7 @@ test.describe('ordenação do feed', () => {
       )
       .toBe(true);
 
-    await page.getByRole('button', { name: 'Mais recentes' }).click();
+    await selectSort(page, testInfo, 'Mais recentes');
     await expect(page).not.toHaveURL(/sort=relevant/);
     await expect
       .poll(

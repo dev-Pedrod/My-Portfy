@@ -222,6 +222,14 @@
   filtra) e criadores para conhecer (autores dos posts, link pro
   perfil). Responsivo: direita some abaixo de 1180px; abaixo de
   820px vira 1 coluna com o perfil em cima.
+- Filtros do feed: escopo (Geral/Seguindo) à esquerda e ordenação
+  (Mais recentes/Relevância) à direita, como abas de texto na mesma
+  linha. No celular (≤768px) a linha é única e compacta (~3.6rem,
+  fonte 1.3rem, sem quebra) e a ordenação vira um seletor compacto:
+  mostra a ordenação atual com uma setinha e abre um menu pequeno
+  com as duas opções e ✓ na ativa, que fecha ao tocar fora (#557).
+  Trocar pelo menu é a mesma troca das abas — mesma preferência
+  lembrada e mesma URL.
 - Modais de post (criar/editar) e confirmação renderizam em portal
   no `body`: nunca dentro do card do post, cujo overflow/transform
   clipava o modal de edição.
