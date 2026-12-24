@@ -139,7 +139,9 @@
   preservada) e `logoAlignment` (`left`/`center`). Sem logo em
   imagem, a navbar mostra texto/iniciais; remover no editor volta à
   logo em texto.
-- Editor: "Descartar" pede confirmação e volta ao último estado
+- Editor: "Descartar" pede confirmação no diálogo do produto
+  (`ConfirmAction`, como a remoção de preset próprio da biblioteca)
+  e volta ao último estado
   salvo no servidor (sem refetch), limpando o rascunho local;
   desabilitado sem alterações pendentes. O rascunho local só é
   restaurado se partiu do estado atual do servidor — rascunho
