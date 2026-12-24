@@ -375,6 +375,24 @@ test.describe('feed e publicações', () => {
     await expect(detail.getByText('1/3')).toBeVisible();
     await detail.getByRole('button', { name: /próxima foto/i }).click();
     await expect(detail.getByText('2/3')).toBeVisible();
+
+    // No detalhe, a foto preenche a moldura (cover, sem barras
+    // laterais) e a seta é só o traço, sem círculo de fundo (#687).
+    const detailStyle = await detail.evaluate((root) => {
+      const photos = [...root.querySelectorAll('img')].filter((img) =>
+        (img.getAttribute('src') ?? '').includes('e2e-images'),
+      );
+      const nav = [...root.querySelectorAll('button')].find((button) =>
+        (button.getAttribute('aria-label') ?? '').includes('Próxima foto'),
+      );
+      return {
+        fits: photos.map((img) => getComputedStyle(img).objectFit),
+        navBackground: nav ? getComputedStyle(nav).backgroundColor : null,
+      };
+    });
+    expect(detailStyle.fits.length).toBeGreaterThan(0);
+    expect(detailStyle.fits.every((fit) => fit === 'cover')).toBe(true);
+    expect(detailStyle.navBackground).toBe('rgba(0, 0, 0, 0)');
   });
 
   test('faixa de fotos do composer rola sozinha sem scroll lateral da página (#679)', async ({
