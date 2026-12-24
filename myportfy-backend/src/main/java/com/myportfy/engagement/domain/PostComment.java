@@ -41,6 +41,12 @@ public class PostComment {
     @JoinColumn(name = "parent_id")
     private PostComment parent;
 
+    // Raiz do fio (#606): comentários planos têm root_id = a raiz
+    // (a própria linha, quando raiz) e parent_id só diz quem foi
+    // respondido. Preenchido na escrita; NOT NULL vem da V47.
+    @Column(name = "root_id")
+    private Long rootId;
+
     @Column(nullable = false, columnDefinition = "TEXT")
     private String path;
 
