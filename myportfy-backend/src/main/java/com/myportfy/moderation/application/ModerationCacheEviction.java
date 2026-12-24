@@ -5,8 +5,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Invalidação das visões públicas afetadas por uma ação de
- * moderação: o feed público e o portfólio público cacheado (sem
- * isso, o post moderado seguia visível na seção POSTS até o TTL).
+ * moderação: o portfólio público cacheado (sem isso, o post
+ * moderado seguia visível na seção POSTS até o TTL).
  */
 @Component
 class ModerationCacheEviction {
@@ -18,7 +18,6 @@ class ModerationCacheEviction {
     }
 
     void evictPublicViews() {
-        cache.evictByPrefix("content:feed:public:");
         cache.evictByPrefix("portfolio:public:");
     }
 }

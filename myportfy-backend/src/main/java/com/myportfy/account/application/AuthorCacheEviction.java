@@ -4,7 +4,7 @@ import com.myportfy.account.domain.User;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import org.springframework.stereotype.Component;
 
-/** Invalida caches que exibem nome/foto do autor (feed e portfólio público). */
+/** Invalida caches que exibem nome/foto do autor (portfólio público). */
 @Component
 class AuthorCacheEviction {
 
@@ -15,7 +15,6 @@ class AuthorCacheEviction {
     }
 
     void evictAuthor(User user) {
-        cache.evictByPrefix("content:feed:public:");
         if (user.getUsername() != null) {
             cache.evict("portfolio:public:" + user.getUsername().toLowerCase());
         }
