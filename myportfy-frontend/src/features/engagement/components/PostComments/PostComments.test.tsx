@@ -297,7 +297,9 @@ describe('PostComments thread e envio imediato', () => {
       true,
     );
     expect(
-      row.contains(block.getByRole('button', { name: /reagir ao comentário/i })),
+      row.contains(
+        block.getByRole('button', { name: /reagir ao comentário/i }),
+      ),
     ).toBe(true);
     expect(within(row).getByText('3')).toBeInTheDocument();
   });
