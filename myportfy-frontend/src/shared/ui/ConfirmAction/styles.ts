@@ -19,7 +19,9 @@ export const Overlay = styled.div`
     left: 0;
     right: 0;
     top: 0;
-    z-index: 98;
+    /* Camada mais alta da aplicação: a confirmação abre por cima de
+       qualquer modal aberto (o detalhe da publicação é 100). */
+    z-index: 200;
     overflow: visible;
     cursor: default;
   `}
@@ -36,7 +38,7 @@ export const ContainerModal = styled.div`
     width: min(53rem, calc(100vw - 3.2rem));
     max-height: calc(100dvh - 3.2rem);
     overflow-y: auto;
-    z-index: 99;
+    z-index: 201;
     box-shadow: ${theme.shadows.cardHover};
   `}
 `;

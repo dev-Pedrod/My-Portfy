@@ -3,19 +3,20 @@ import styled, { css } from 'styled-components';
 export const Overlay = styled.div`
   position: fixed;
   inset: 0;
-  z-index: 90;
+  /* Acima do detalhe da publicação (100) e abaixo da confirmação (200). */
+  z-index: 110;
   background: rgba(16, 21, 34, 0.45);
 `;
 
 export const Dialog = styled.div`
   ${({ theme }) => css`
     position: fixed;
-    z-index: 91;
+    z-index: 111;
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
     width: min(46rem, calc(100vw - 3.2rem));
-    max-height: calc(100vh - 3.2rem);
+    max-height: calc(100dvh - 3.2rem);
     overflow-y: auto;
     box-sizing: border-box;
     padding: 2.4rem;
