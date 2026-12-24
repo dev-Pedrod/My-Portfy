@@ -258,16 +258,52 @@ test.describe('feed e publicações', () => {
       timeout: 20_000,
     });
 
-    // Persiste apos recarregar: imagem vem do servidor.
+    // Persiste apos recarregar: a resposta e a imagem dela vem do
+    // servidor. A asserção de UI pós-reload volta na #607 (front
+    // renderizando o fio plano); por ora a persistência é provada
+    // pela API, porque o front atual lê o campo aninhado de
+    // respostas que a #606 removeu da resposta.
     await page.reload();
     const afterReload = page.getByRole('dialog', { name: /publicação/i });
     await expect(afterReload).toBeVisible({ timeout: 20_000 });
-    await expect(afterReload.getByText('Resposta na thread E2E')).toBeVisible({
-      timeout: 20_000,
+
+    type CommentItem = {
+      publicId: string;
+      content: string | null;
+      imageUrl: string | null;
+      parentPublicId: string | null;
+      replyCount: number;
+      replyTo: { username: string; publicId: string } | null;
+    };
+    const commentsResponse = await fetch(`${API_URL}/posts/${id}/comments`, {
+      headers: { Cookie: visitor.cookieHeader },
     });
-    await expect(afterReload.getByAltText('Imagem do comentário')).toBeVisible({
-      timeout: 20_000,
-    });
+    const commentsPage = (await commentsResponse.json()) as {
+      items: CommentItem[];
+    };
+    const root = commentsPage.items.find((item) =>
+      item.content?.includes(`Comentário de ${visitor.username}`),
+    );
+    expect(root).toBeTruthy();
+    expect(root?.replyCount).toBe(1);
+
+    // O fio vem plano pelo endpoint de respostas: a resposta está
+    // lá com a imagem e o replyTo apontando para o comentário raiz.
+    const threadResponse = await fetch(
+      `${API_URL}/posts/${id}/comments/${root?.publicId}/replies`,
+      { headers: { Cookie: visitor.cookieHeader } },
+    );
+    const threadPage = (await threadResponse.json()) as {
+      items: CommentItem[];
+    };
+    const reply = threadPage.items.find((item) =>
+      item.content?.includes('Resposta na thread E2E'),
+    );
+    expect(reply).toBeTruthy();
+    expect(reply?.parentPublicId).toBe(root?.publicId);
+    expect(reply?.replyTo?.username).toBe(visitor.username);
+    expect(reply?.replyTo?.publicId).toBe(root?.publicId);
+    expect(reply?.imageUrl).toBeTruthy();
   });
 });
 
