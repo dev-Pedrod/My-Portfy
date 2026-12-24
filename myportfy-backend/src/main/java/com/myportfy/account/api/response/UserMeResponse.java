@@ -40,6 +40,13 @@ public class UserMeResponse {
 
     private String biography;
 
+    /**
+     * Versão do locking otimista (#665): só existe neste DTO da
+     * própria conta — é ela que a tela de perfil devolve no PUT
+     * /users/me. O UserResponse público nunca a carrega.
+     */
+    private Long version;
+
     /** Projecao JPQL de GET /users/me: so as colunas da tela. */
     public UserMeResponse(
             java.util.UUID publicId,
@@ -51,7 +58,8 @@ public class UserMeResponse {
             Gender gender,
             Boolean isEmailEnabled,
             Boolean showInteractions,
-            String biography) {
+            String biography,
+            Long version) {
         this.publicId = publicId;
         this.username = username;
         this.fullName = fullName;
@@ -62,6 +70,7 @@ public class UserMeResponse {
         this.emailConfirmed = Boolean.TRUE.equals(isEmailEnabled);
         this.showInteractions = !Boolean.FALSE.equals(showInteractions);
         this.biography = biography;
+        this.version = version;
     }
 
     public static UserMeResponse from(User user) {
@@ -76,6 +85,7 @@ public class UserMeResponse {
         dto.setEmailConfirmed(Boolean.TRUE.equals(user.getIsEmailEnabled()));
         dto.setShowInteractions(user.isShowInteractions());
         dto.setBiography(user.getBiography());
+        dto.setVersion(user.getVersion());
         return dto;
     }
 }

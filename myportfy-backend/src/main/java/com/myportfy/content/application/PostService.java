@@ -42,9 +42,19 @@ public class PostService {
                 .findByPublicId(publicId)
                 .orElseThrow(() -> new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE));
         long me = currentUser.id() == null ? -1L : currentUser.id();
-        return feedQuery
+        PostResponse detail = feedQuery
                 .detail(post.getId(), me)
                 .orElseThrow(() -> new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE));
+        // A version do locking otimista (#665) só interessa a quem
+        // edita: sai no detalhe somente para o autor, lida da
+        // entidade já carregada (sem query a mais). Feed, salvos e
+        // perfil não a populam — a projeção nem a seleciona.
+        if (post.getAuthor() != null
+                && post.getAuthor().getId() != null
+                && post.getAuthor().getId() == me) {
+            detail.setVersion(post.getVersion());
+        }
+        return detail;
     }
 
     /**

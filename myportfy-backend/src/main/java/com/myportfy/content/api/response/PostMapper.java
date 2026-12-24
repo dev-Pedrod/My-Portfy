@@ -52,6 +52,7 @@ public final class PostMapper {
         post.setId(dto.getId());
         post.setTitle(dto.getTitle());
         post.setContent(dto.getContent());
+        post.setVersion(dto.getVersion());
         return post;
     }
 }

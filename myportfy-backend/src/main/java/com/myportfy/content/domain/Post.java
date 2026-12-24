@@ -47,10 +47,20 @@ public class Post extends DomainEntity {
 
     private String ImageURL;
 
-    @Column(nullable = false)
+    // Locking otimista da edição do dono (#665): incrementa a cada
+    // update da entidade; salvar com a versão defasada vira 409
+    // EDIT_CONFLICT em vez de sobrescrever a edição concorrente.
+    @Version
+    private Long version;
+
+    // Contadores fora do caminho de escrita da entidade (#665):
+    // updatable=false tira as colunas do UPDATE do flush — quem
+    // escreve é só o update atômico dos repositórios de interação;
+    // o insert segue gravando o 0 inicial.
+    @Column(nullable = false, updatable = false)
     private int reactionCount;
 
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private int commentCount;
     // Ocultado pela moderação: some das listagens e do link direto
     // para terceiros; o autor continua vendo com aviso.

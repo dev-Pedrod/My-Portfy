@@ -54,6 +54,25 @@ public class ControllerExceptionHandler {
     }
 
     /**
+     * Corrida que só aparece no flush do {@code @Version} (#665):
+     * outra transação gravou a entidade entre a leitura e a escrita
+     * desta. É o mesmo conflito da checagem explícita das edições —
+     * 409 EDIT_CONFLICT, sem stack trace (erro esperado do cliente).
+     */
+    @ExceptionHandler({
+        org.springframework.orm.ObjectOptimisticLockingFailureException.class,
+        jakarta.persistence.OptimisticLockException.class
+    })
+    public ResponseEntity<ErrorResponse> optimisticLock(RuntimeException e, HttpServletRequest request) {
+        log.warn("Optimistic lock conflict on {} {}", request.getMethod(), request.getRequestURI());
+        return build(
+                CONFLICT,
+                "EDIT_CONFLICT",
+                "Este conteúdo foi alterado em outro lugar. Recarregue para ver a versão atual.",
+                request);
+    }
+
+    /**
      * Negação de autorização do {@code @PreAuthorize} (ex.: usuário comum
      * em endpoint de ADMIN) é erro esperado do cliente: 403 no formato
      * padrão, com warn sem stack trace — não 500 no handler genérico.

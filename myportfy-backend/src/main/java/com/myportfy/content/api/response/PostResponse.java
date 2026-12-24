@@ -33,6 +33,13 @@ public class PostResponse extends ResponseBase {
     /** Galeria ordenada por posição (#559); {@code ImageURL} segue como a capa (posição 0). */
     private List<PostImageResponse> images = new ArrayList<>();
 
+    /**
+     * Versão do locking otimista (#665): sai da API só onde a
+     * edição precisa dela — resposta do update e detalhe lido pelo
+     * autor. Nas demais superfícies fica null e some do JSON.
+     */
+    private Long version;
+
     private UserResponse author;
     private List<CategoryResponse> categories = new ArrayList<>();
     private int reactionCount;

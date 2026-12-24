@@ -32,6 +32,12 @@ public class User extends DomainEntity {
         }
     }
 
+    // Locking otimista da edição do próprio perfil (#665): salvar
+    // o PUT /users/me com a versão defasada vira 409 EDIT_CONFLICT
+    // em vez de sobrescrever a edição concorrente em silêncio.
+    @Version
+    private Long version;
+
     @Column(unique = true)
     private String username;
 

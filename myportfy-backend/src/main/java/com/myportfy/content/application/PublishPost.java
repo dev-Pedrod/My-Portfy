@@ -15,6 +15,7 @@ import com.myportfy.media.application.ImageCleanupService;
 import com.myportfy.platform.infrastructure.config.ContentQuotaProperties;
 import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.ContentQuotaExceededException;
+import com.myportfy.shared.domain.EditConflictException;
 import com.myportfy.shared.domain.EmailNotConfirmedException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import com.myportfy.social.application.UserActivityService;
@@ -124,6 +125,15 @@ public class PublishPost {
         }
         PostVisibility.requireNotHidden(updateObject, user.hasRole(ADMIN));
 
+        // Locking otimista (#665): a tela mandou a versão que
+        // carregou; se o post mudou desde então, 409 sem tocar em
+        // nada. Sem versão no request (front antigo), quem protege
+        // é o @Version da entidade no flush.
+        if (object.getVersion() != null && !object.getVersion().equals(updateObject.getVersion())) {
+            log.warn("Stale edit on post {} by {}", updateObject.getId(), user.getUsername());
+            throw new EditConflictException();
+        }
+
         PostPreparation.normalizeContent(object);
         PostPreparation.addCategories(categoryService, object, categoriesId, false);
 
@@ -131,15 +141,15 @@ public class PublishPost {
             object.setCategories(updateObject.getCategories());
         }
 
-        int reactionCount = updateObject.getReactionCount();
-        int commentCount = updateObject.getCommentCount();
-        FillNullProperty.copyNonNullProperties(object, updateObject);
-        updateObject.setReactionCount(reactionCount);
-        updateObject.setCommentCount(commentCount);
+        // Fora da cópia (#665): a version do request é só a
+        // expectativa da tela — copiar para a entidade gerenciada
+        // desligaria a comparação do @Version no flush. E os
+        // contadores são mantidos pelas features de interação,
+        // nunca pelo update do post: as colunas são updatable=false
+        // e a escrita delas é só o update atômico dos repositórios.
+        FillNullProperty.copyNonNullProperties(object, updateObject, "version", "reactionCount", "commentCount");
 
         updateObject.setCreatedAt(createAt);
-        // Contadores são mantidos pelas features de interação, nunca pelo update do post.
-        // (FillNullProperty copia primitivos do DTO; restaurar os valores reais.)
         updateObject.setUpdatedAt(now());
         log.info("Post {} updated by {}", updateObject.getId(), user.getUsername());
         Post saved = postRepository.save(updateObject);
@@ -147,7 +157,10 @@ public class PublishPost {
         cacheEviction.evictPublicViews();
         // DTO montado na transacao: devolver a entidade serializava
         // author/categories LAZY sem sessao (open-in-view desligado).
-        return responses.toResponses(List.of(saved)).get(0);
+        PostResponse response = responses.toResponses(List.of(saved)).get(0);
+        // A tela de edição precisa da versão nova para o próximo save.
+        response.setVersion(saved.getVersion());
+        return response;
     }
 
     @Transactional

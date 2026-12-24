@@ -7,6 +7,7 @@ import com.myportfy.account.api.request.UserMeUpdateRequest;
 import com.myportfy.account.domain.User;
 import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.authentication.application.CurrentUserProvider;
+import com.myportfy.shared.domain.EditConflictException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import com.myportfy.shared.domain.ProfileUpdateException;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +40,14 @@ public class ProfileUpdater {
     @Transactional(propagation = REQUIRED)
     public User updateCurrentUserProfile(UserMeUpdateRequest object) {
         User user = loadCurrentUser();
+        // Locking otimista (#665): a tela mandou a versão que
+        // carregou; se a conta mudou desde então, 409 antes de
+        // mutar qualquer campo. Sem versão no request (cliente
+        // antigo), quem protege é o @Version no flush.
+        if (object.getVersion() != null && !object.getVersion().equals(user.getVersion())) {
+            log.warn("Stale profile edit for user {}", user.getId());
+            throw new EditConflictException();
+        }
         user.setFullName(object.getFullName().trim());
         if (object.getBirthDate() != null) {
             user.setBirthDate(object.getBirthDate());

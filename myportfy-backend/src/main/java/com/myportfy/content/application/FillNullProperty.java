@@ -12,6 +12,13 @@ public class FillNullProperty {
         BeanUtils.copyProperties(src, target, getNullPropertyNames(src));
     }
 
+    /** Como a cópia simples, mas também ignora os nomes dados em qualquer caso. */
+    public static void copyNonNullProperties(Object src, Object target, String... ignored) {
+        Set<String> names = new HashSet<>(Set.of(getNullPropertyNames(src)));
+        names.addAll(Set.of(ignored));
+        BeanUtils.copyProperties(src, target, names.toArray(new String[0]));
+    }
+
     public static String[] getNullPropertyNames(Object source) {
         final BeanWrapper src = new BeanWrapperImpl(source);
         java.beans.PropertyDescriptor[] pds = src.getPropertyDescriptors();
