@@ -118,6 +118,12 @@
   confirmação de sempre, com hover em vermelho suave), no mesmo
   padrão dos ícones de ação do comentário. Bloquear e Silenciar
   não moram no post: são ações sobre a pessoa, no perfil do autor.
+- No celular (até 820px), o cartão do perfil no topo do feed vira
+  uma faixa plana no modelo do post (#544): sem borda, sombra, raio
+  ou fundo de caixa; foto de 4.8rem à esquerda, nome e @usuario ao
+  lado, e os atalhos (Meu portfólio, Editar portfólio, Salvos,
+  Perfil, Configurações) numa linha de textos que quebra
+  naturalmente, sem caixas. No desktop o cartão lateral não muda.
 
 ## Interação: reações e comentários
 
