@@ -5,6 +5,7 @@ import { FiHome, FiInfo, FiLayout, FiUsers } from 'react-icons/fi';
 
 import { useAuth } from '../../../features/auth/hooks/useAuth';
 import LogoMP from '../../../assets/images/logo.svg';
+import LogoM from '../../../assets/images/logo-m.svg';
 import { Dropdown } from '../../../shared/ui/Dropdown';
 import { NotificationBell } from '../../../features/notifications/components/NotificationBell';
 import { NavbarBottom } from '../NavbarBottom';
@@ -42,7 +43,8 @@ export const Navbar = ({
       <Styled.Nav>
         <Styled.NavbarContainer>
           <Styled.Brand to="/feed" aria-label="MyPortfy — Comunidade">
-            <img src={LogoMP} alt="" />
+            <img className="brand-full" src={LogoMP} alt="" />
+            <img className="brand-mark" src={LogoM} alt="" />
           </Styled.Brand>
 
           <Styled.SearchBox as="form" onSubmit={submitSearch} role="search">
