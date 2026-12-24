@@ -9,6 +9,9 @@ import org.springframework.stereotype.Repository;
  * Escrita da atividade pública por IDs, na mesma transação da ação:
  * insert idempotente (WHERE NOT EXISTS, portável Postgres/H2 e sem
  * depender do índice parcial) e delete ao desfazer. O(1) indexado.
+ * Interação com o próprio conteúdo não é atividade: comentar ou
+ * reagir no próprio post (e seguir a si mesmo) não grava linha —
+ * a aba de interações lista o que a pessoa fez no conteúdo alheio.
  */
 @Repository
 public class UserActivityRepository {
@@ -22,7 +25,9 @@ public class UserActivityRepository {
                         + " select :actor, 'REACTION', :post, :now"
                         + " where not exists (select 1 from user_activity"
                         + " where actor_id = :actor and type = 'REACTION'"
-                        + " and target_post_id = :post)")
+                        + " and target_post_id = :post)"
+                        + " and exists (select 1 from _post p"
+                        + " where p.id = :post and p.user_id <> :actor)")
                 .setParameter("actor", actorId)
                 .setParameter("post", postId)
                 .setParameter("now", now)
@@ -45,7 +50,9 @@ public class UserActivityRepository {
                         + " select :actor, 'COMMENT', :post, :comment, :now"
                         + " where not exists (select 1 from user_activity"
                         + " where actor_id = :actor and type = 'COMMENT'"
-                        + " and target_comment_id = :comment)")
+                        + " and target_comment_id = :comment)"
+                        + " and exists (select 1 from _post p"
+                        + " where p.id = :post and p.user_id <> :actor)")
                 .setParameter("actor", actorId)
                 .setParameter("post", postId)
                 .setParameter("comment", commentId)
@@ -63,7 +70,8 @@ public class UserActivityRepository {
         em.createNativeQuery("insert into user_activity"
                         + " (actor_id, type, target_user_id, created_at)"
                         + " select :actor, 'FOLLOW', :target, :now"
-                        + " where not exists (select 1 from user_activity"
+                        + " where :actor <> :target"
+                        + " and not exists (select 1 from user_activity"
                         + " where actor_id = :actor and type = 'FOLLOW'"
                         + " and target_user_id = :target)")
                 .setParameter("actor", actorId)
