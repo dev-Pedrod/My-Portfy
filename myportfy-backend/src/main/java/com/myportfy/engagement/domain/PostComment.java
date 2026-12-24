@@ -41,6 +41,14 @@ public class PostComment {
     @JoinColumn(name = "parent_id")
     private PostComment parent;
 
+    // Raiz do fio (#606): comentários planos têm root_id = a raiz
+    // (a própria linha, quando raiz) e parent_id só diz quem foi
+    // respondido. A coluna é nullable no DDL (V47) porque a raiz é
+    // escrita em dois passos na mesma transação — o id só existe
+    // após o primeiro insert; linha commitada está sempre populada.
+    @Column(name = "root_id")
+    private Long rootId;
+
     @Column(nullable = false, columnDefinition = "TEXT")
     private String path;
 

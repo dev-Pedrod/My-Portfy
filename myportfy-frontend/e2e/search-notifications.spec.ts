@@ -88,10 +88,31 @@ test.describe('busca e notificações', () => {
         `/post/${publicId}\\?comment=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`,
       ),
     );
-    // O comentário aparece dentro do modal aberto (o feed atrás
-    // também mostra o comentário mais relevante no card).
+    // O modal do post abre pelo deep link. A asserção do texto do
+    // comentário dentro do modal volta na #607 (front renderizando
+    // o fio plano); por ora o comentário é conferido pela API,
+    // porque o front atual lê o campo aninhado de respostas que a
+    // #606 removeu da resposta.
     await expect(
-      page.getByRole('dialog').getByText('Comentário que gera notificação'),
+      page.getByRole('dialog', { name: /publicação/i }),
     ).toBeVisible();
+    const commentsResponse = await fetch(`${API_URL}/posts/${id}/comments`, {
+      headers: { Cookie: author.cookieHeader },
+    });
+    const commentsPage = (await commentsResponse.json()) as {
+      items: Array<{
+        publicId: string;
+        content: string | null;
+        author: { username: string };
+      }>;
+    };
+    const comment = commentsPage.items.find((item) =>
+      item.content?.includes('Comentário que gera notificação'),
+    );
+    expect(comment).toBeTruthy();
+    expect(comment?.author.username).toBe(visitor.username);
+    // O ?comment= do deep link é o publicId deste comentário.
+    const linkedComment = new URL(page.url()).searchParams.get('comment');
+    expect(linkedComment).toBe(comment?.publicId);
   });
 });

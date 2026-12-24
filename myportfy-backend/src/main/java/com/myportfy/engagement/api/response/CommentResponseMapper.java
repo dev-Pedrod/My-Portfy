@@ -11,11 +11,7 @@ public final class CommentResponseMapper {
     private CommentResponseMapper() {}
 
     public static CommentResponse toResponse(
-            PostComment c,
-            long replyCount,
-            ReactionType mine,
-            List<String> reactionTypes,
-            List<CommentResponse> replies) {
+            PostComment c, long replyCount, ReactionType mine, List<String> reactionTypes) {
         boolean deleted = c.getDeletedAt() != null;
         return new CommentResponse(
                 c.getPublicId(),
@@ -33,7 +29,13 @@ public final class CommentResponseMapper {
                 mine != null,
                 mine == null ? null : mine.name(),
                 reactionTypes,
-                replies,
+                replyTo(c),
                 c.getHiddenAt() != null);
+    }
+
+    private static CommentResponse.ReplyTo replyTo(PostComment c) {
+        if (c.getParent() == null) return null;
+        return new CommentResponse.ReplyTo(
+                c.getParent().getAuthor().getUsername(), c.getParent().getPublicId());
     }
 }

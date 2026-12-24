@@ -27,8 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CommentQueries {
 
-    private static final int FIRST_REPLIES_PER_ROOT = 5;
-
     private final PostRepository posts;
     private final PostCommentRepository comments;
     private final CommentReactionRepository commentReactions;
@@ -52,10 +50,11 @@ public class CommentQueries {
     }
 
     /**
-     * Raizes em 2 queries no pior caso: projecao das raizes (autor,
-     * contador de respostas e minha reacao no mesmo SQL) + primeiras
-     * respostas de todas elas em lote. Sem post: a projecao volta null
-     * (a existencia vem do LEFT JOIN, sem query extra de checagem).
+     * Raizes em 1 query de projecao (autor, contador do fio e minha
+     * reacao no mesmo SQL). Desde a #606 o feed nao traz respostas
+     * aninhadas: a raiz carrega so o replyCount do fio e as respostas
+     * vem planas pelo endpoint do fio. Sem post: a projecao volta
+     * null (a existencia vem do LEFT JOIN, sem query extra).
      */
     @Transactional(readOnly = true)
     public CursorPage<CommentResponse> roots(String postPublicIdRaw, String cursorRaw, Integer limit, String sort) {
@@ -98,22 +97,7 @@ public class CommentQueries {
                             rows.get(rows.size() - 1).id())
                     : null;
         }
-        Map<Long, List<CommentResponse>> firstByRoot = Map.of();
-        if (!rows.isEmpty()) {
-            firstByRoot = new HashMap<>();
-            for (CommentRow reply :
-                    queries.firstReplies(me, rows.stream().map(CommentRow::id).toList(), FIRST_REPLIES_PER_ROOT)) {
-                firstByRoot
-                        .computeIfAbsent(reply.parentId(), k -> new ArrayList<>())
-                        .add(toResponse(reply, List.of()));
-            }
-        }
-        Map<Long, List<CommentResponse>> first = firstByRoot;
-        return new CursorPage<>(
-                rows.stream()
-                        .map(r -> toResponse(r, first.getOrDefault(r.id(), List.of())))
-                        .toList(),
-                next);
+        return new CursorPage<>(rows.stream().map(this::toResponse).toList(), next);
     }
     /** Previa do feed: comentario mais relevante por post, em lote. */
     @Transactional(readOnly = true)
@@ -127,11 +111,11 @@ public class CommentQueries {
         if (ids.isEmpty()) return java.util.Map.of();
         long me = currentUser.id() == null ? -1L : currentUser.id();
         java.util.Map<Long, CommentResponse> out = new java.util.LinkedHashMap<>();
-        for (CommentRow r : queries.topComments(me, ids)) out.put(r.postId(), toResponse(r, List.of()));
+        for (CommentRow r : queries.topComments(me, ids)) out.put(r.postId(), toResponse(r));
         return out;
     }
 
-    private CommentResponse toResponse(CommentRow r, List<CommentResponse> replies) {
+    private CommentResponse toResponse(CommentRow r) {
         boolean deleted = r.deletedAt() != null;
         return new CommentResponse(
                 r.publicId(),
@@ -149,8 +133,14 @@ public class CommentQueries {
                 r.myReactionType() != null,
                 r.myReactionType(),
                 r.reactionTypes(),
-                replies,
+                replyTo(r),
                 r.hiddenAt() != null);
+    }
+
+    /** replyTo só em respostas: a quem ela responde (#606). */
+    private CommentResponse.ReplyTo replyTo(CommentRow r) {
+        if (r.parentPublicId() == null) return null;
+        return new CommentResponse.ReplyTo(r.parentAuthorUsername(), r.parentPublicId());
     }
 
     private Map<Long, ReactionType> myReactions(Collection<Long> ids) {
@@ -159,7 +149,7 @@ public class CommentQueries {
         commentReactions.findMyReactions(currentUser.id(), ids).forEach(r -> map.put((Long) r[0], (ReactionType) r[1]));
         return map;
     }
-    /** Respostas em 1 query de projecao (existencia do pai incluida). */
+    /** Fio inteiro e plano em 1 query de projecao (existencia da ancora incluida). */
     @Transactional(readOnly = true)
     public CursorPage<CommentResponse> replies(
             String postPublicIdRaw, String commentPublicIdRaw, String cursorRaw, Integer limit) {
@@ -193,7 +183,7 @@ public class CommentQueries {
                         rows.get(rows.size() - 1).createdAt(),
                         rows.get(rows.size() - 1).id())
                 : null;
-        return new CursorPage<>(rows.stream().map(r -> toResponse(r, List.of())).toList(), next);
+        return new CursorPage<>(rows.stream().map(this::toResponse).toList(), next);
     }
 
     private Post post(java.util.UUID publicId) {

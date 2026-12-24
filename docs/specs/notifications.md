@@ -11,7 +11,12 @@
   (menção em publicação/comentário, criação e edição; sem duplicar
   na mesma publicação/comentário, nunca a si mesmo). Nunca
   notifica a si mesmo; resposta notifica autor do comentário pai e
-  autor do post (sem duplicar). Reação repetida do mesmo ator no mesmo
+  autor do post (sem duplicar). **Notificação única da resposta
+  (#606):** quem foi respondido recebe só `COMMENT_REPLY` — a
+  `MENTION` para ele é suprimida no listener de menções (o evento
+  carrega o `parentAuthorId`), valendo para a menção automática e
+  para a menção digitada no mesmo comentário; terceiros mencionados
+  na resposta recebem `MENTION` normal. Reação repetida do mesmo ator no mesmo
   post não empilha notificação não lida (dedupe por `group_key`).
 - API: `GET /notifications` (cursor, recentes primeiro),
   `GET /notifications/unread-count`, `POST /notifications/{id}/read`,

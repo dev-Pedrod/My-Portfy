@@ -99,7 +99,7 @@ final class ProfileActivityRowMapper {
                 myReaction != null,
                 myReaction,
                 List.of(),
-                List.of(),
+                null,
                 false);
     }
 

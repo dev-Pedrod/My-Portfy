@@ -44,7 +44,8 @@ public class EngagementQueryRepository {
             String myReactionType,
             List<String> reactionTypes,
             double score,
-            Instant hiddenAt) {}
+            Instant hiddenAt,
+            String parentAuthorUsername) {}
 
     public record ReactionRow(Long id, UserResponse user, String type, Instant createdAt) {}
 
@@ -59,7 +60,8 @@ public class EngagementQueryRepository {
             + " a.updated_at as author_updated_at, a.disabled_at as author_disabled_at,"
             + " a.username as author_username, a.full_name as author_full_name,"
             + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
-            + " (select count(*) from post_comments r where r.parent_id = c.id) as reply_count,"
+            + " pa.username as parent_author_username,"
+            + " (select count(*) from post_comments r where r.root_id = c.id and r.id <> c.id) as reply_count,"
             + " mr.type as my_reaction_type,"
             + FeedQueryRepository.reactionTypesExpr("comment_reactions", "comment_id", "c.id")
             + " as reaction_types"
@@ -69,6 +71,10 @@ public class EngagementQueryRepository {
 
     private static final String COMMENT_JOINS = " left join _user a on a.id = c.author_id and a.disabled_at is null"
             + " left join post_comments pc on pc.id = c.parent_id"
+            // Autor respondido (replyTo): sem filtro de desativação —
+            // a atribuição da resposta sobrevive à conta desativada,
+            // como a menção aponta para o perfil mesmo assim.
+            + " left join _user pa on pa.id = pc.author_id"
             + " left join _post cp on cp.id = c.post_id"
             + " left join comment_reactions mr"
             + " on mr.comment_id = c.id and mr.user_id = :me";
@@ -126,62 +132,43 @@ public class EngagementQueryRepository {
                 .setParameter("limit", limit));
     }
 
-    /** Respostas de um pai (keyset asc). Null = pai/post inexistente. */
+    /**
+     * Fio inteiro e plano de um comentário âncora (#606): todos os
+     * comentários com root_id = raiz da âncora (a raiz inclusive),
+     * ordem (created_at, id), keyset — 1 query por página no índice
+     * (root_id, created_at, id). Null = âncora/post inexistente.
+     * Âncora ocultada pela moderação é inexistente para quem não é
+     * o autor dela (mesmo oráculo de antes: o null cai no fallback).
+     */
     public List<CommentRow> replies(
             long me,
             java.util.UUID postPublicId,
-            java.util.UUID parentPublicId,
+            java.util.UUID anchorPublicId,
             Instant cursorAt,
             long cursorId,
             int limit) {
         String sql = "select " + COMMENT_COLUMNS + ", 0 as comment_score"
-                + " from post_comments parent"
-                + " join _post p on p.id = parent.post_id"
-                + " left join post_comments c on c.parent_id = parent.id"
-                + " and c.post_id = p.id"
+                + " from post_comments anchor"
+                + " join _post p on p.id = anchor.post_id"
+                + " left join post_comments c on c.root_id = coalesce(anchor.root_id, anchor.id)"
                 + " and (c.hidden_at is null or c.author_id = :me)"
                 + " and " + BlockMuteSql.authorVisible("c.author_id")
                 + " and (c.created_at > :cursorAt"
                 + " or (c.created_at = :cursorAt and c.id > :cursorId))"
                 + COMMENT_JOINS
-                + " where parent.public_id = :parentPublicId and p.public_id = :postPublicId"
+                + " where anchor.public_id = :anchorPublicId and p.public_id = :postPublicId"
                 + " and (p.hidden_at is null or p.user_id = :me)"
-                + " and (parent.hidden_at is null"
-                + " or parent.author_id = :me)"
+                + " and (anchor.hidden_at is null"
+                + " or anchor.author_id = :me)"
                 + " and " + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by c.created_at asc, c.id asc limit :limit";
         return CommentRowMapping.commentRows(em.createNativeQuery(sql, Tuple.class)
                 .setParameter("me", me)
                 .setParameter("postPublicId", postPublicId)
-                .setParameter("parentPublicId", parentPublicId)
+                .setParameter("anchorPublicId", anchorPublicId)
                 .setParameter("cursorAt", cursorAt)
                 .setParameter("cursorId", cursorId)
                 .setParameter("limit", limit));
-    }
-
-    /**
-     * Primeiras respostas de todas as raizes da pagina numa query so:
-     * a window function corta por pai no banco (Postgres e H2), e o
-     * join externo ja traz autor/contador/minha reacao de cada uma.
-     */
-    public List<CommentRow> firstReplies(long me, Collection<Long> rootIds, int perRoot) {
-        String sql = "select " + COMMENT_COLUMNS + ", 0 as comment_score"
-                + " from (select id, row_number() over ("
-                + " partition by parent_id order by created_at asc, id asc) as rn"
-                + " from post_comments where parent_id in (:rootIds)"
-                + " and (hidden_at is null or author_id = :me)"
-                + " and " + BlockMuteSql.authorVisible("author_id")
-                + ") ranked"
-                + " join post_comments c on c.id = ranked.id"
-                + COMMENT_JOINS
-                + " where ranked.rn <= :perRoot"
-                + " order by c.parent_id asc, c.created_at asc, c.id asc";
-        List<CommentRow> rows = CommentRowMapping.commentRows(em.createNativeQuery(sql, Tuple.class)
-                .setParameter("me", me)
-                .setParameter("rootIds", rootIds)
-                .setParameter("perRoot", perRoot));
-        // Sem sentinela aqui: nenhuma resposta e lista vazia, nao 404.
-        return rows == null ? List.of() : rows;
     }
 
     /**

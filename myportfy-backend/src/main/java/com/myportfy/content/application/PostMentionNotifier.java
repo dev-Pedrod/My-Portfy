@@ -27,7 +27,7 @@ class PostMentionNotifier {
     void notifyMentions(Post post, Long actorId) {
         List<Long> mentioned = mentions.mentionedIds(RichTextSanitizer.plainText(post.getContent()), actorId);
         if (!mentioned.isEmpty()) {
-            events.publishEvent(new UserMentionedEvent(post.getId(), null, actorId, mentioned));
+            events.publishEvent(new UserMentionedEvent(post.getId(), null, actorId, mentioned, null));
         }
     }
 }
