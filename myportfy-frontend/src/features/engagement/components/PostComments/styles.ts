@@ -1,4 +1,18 @@
 import styled, { css } from 'styled-components';
+import { AiOutlineLoading3Quarters } from 'react-icons/ai';
+
+export const Spinner = styled(AiOutlineLoading3Quarters)`
+  animation: loop 1s infinite linear;
+
+  @keyframes loop {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+`;
 
 export const Section = styled.section`
   ${({ theme }) => css`

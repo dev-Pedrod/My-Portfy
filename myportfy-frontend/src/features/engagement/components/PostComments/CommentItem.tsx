@@ -23,6 +23,10 @@ export type CommentItemProps = {
   replyToId: string | null;
   replyDraft: string;
   busy: boolean;
+  /** Edição salvando: o botão Salvar mostra o envio em andamento. */
+  savingEdit?: boolean;
+  /** Resposta enviando: o botão Responder mostra o envio em andamento. */
+  sendingReply?: boolean;
   replyImageFile: File | null;
   replyImagePreview: string | null;
   /** Desktop: a resposta abre no próprio comentário. No celular ela
@@ -252,9 +256,14 @@ const CommentBody = (props: CommentBodyProps) => {
               type="submit"
               aria-label="Salvar"
               title="Salvar"
+              aria-busy={props.savingEdit}
               disabled={props.busy || !props.editDraft.trim()}
             >
-              <IoSend aria-hidden="true" size={18} />
+              {props.savingEdit ? (
+                <Styled.Spinner aria-hidden="true" size={18} />
+              ) : (
+                <IoSend aria-hidden="true" size={18} />
+              )}
             </Styled.SendButton>
           </Styled.ComposerRow>
         </Styled.ComposerBar>
@@ -297,12 +306,17 @@ const CommentBody = (props: CommentBodyProps) => {
               type="submit"
               aria-label="Responder"
               title="Responder"
+              aria-busy={props.sendingReply}
               disabled={
                 props.busy ||
                 (!props.replyDraft.trim() && !props.replyImageFile)
               }
             >
-              <IoSend aria-hidden="true" size={18} />
+              {props.sendingReply ? (
+                <Styled.Spinner aria-hidden="true" size={18} />
+              ) : (
+                <IoSend aria-hidden="true" size={18} />
+              )}
             </Styled.SendButton>
           </Styled.ComposerRow>
         </Styled.ComposerBar>
