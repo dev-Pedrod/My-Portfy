@@ -29,7 +29,8 @@ class ImageCleanupServiceTest {
         ImageStorageService storage = mock(ImageStorageService.class);
         // Referência encontrada pela chave do asset, mesmo com a URL
         // mutada (outra transformação/versão/extensão).
-        when(jdbc.queryForObject(any(String.class), eq(Boolean.class), any(), any(), any(), any(), any(), any(), any()))
+        when(jdbc.queryForObject(
+                        any(String.class), eq(Boolean.class), any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(true);
 
         new ImageCleanupService(jdbc, storage)
@@ -43,7 +44,8 @@ class ImageCleanupServiceTest {
     void imagemSemReferenciaContinuaSendoApagada() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         ImageStorageService storage = mock(ImageStorageService.class);
-        when(jdbc.queryForObject(any(String.class), eq(Boolean.class), any(), any(), any(), any(), any(), any(), any()))
+        when(jdbc.queryForObject(
+                        any(String.class), eq(Boolean.class), any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(false);
         String url = "https://res.cloudinary.com/demo/image/upload/v1/myportfy/POST-abc.jpg";
 

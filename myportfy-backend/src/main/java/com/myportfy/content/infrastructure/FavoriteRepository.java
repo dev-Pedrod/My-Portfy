@@ -132,7 +132,11 @@ public class FavoriteRepository {
                     id -> new FavoriteRow(FeedQueryRepository.toResponse(row), toInstant(row.get("favorited_at"))));
             PostProjection.addCategory(favorite.post(), row);
         }
-        return new ArrayList<>(byId.values());
+        List<FavoriteRow> favorites = new ArrayList<>(byId.values());
+        // Galerias da página em 1 query em lote (#559), como no feed.
+        FeedQueryRepository.attachImages(
+                em, favorites.stream().map(FavoriteRow::post).toList());
+        return favorites;
     }
 
     private static Instant toInstant(Object value) {

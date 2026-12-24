@@ -30,6 +30,9 @@ public class PostResponse extends ResponseBase {
     private String title;
     private String content;
     private String ImageURL;
+    /** Galeria ordenada por posição (#559); {@code ImageURL} segue como a capa (posição 0). */
+    private List<PostImageResponse> images = new ArrayList<>();
+
     private UserResponse author;
     private List<CategoryResponse> categories = new ArrayList<>();
     private int reactionCount;

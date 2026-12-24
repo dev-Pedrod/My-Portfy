@@ -31,6 +31,7 @@ public class ImageCleanupService {
             """
             select exists(select 1 from _user where profile_pictureurl like ? escape '\\')
                 or exists(select 1 from _post where imageurl like ? escape '\\')
+                or exists(select 1 from post_image where image_url like ? escape '\\')
                 or exists(select 1 from post_comments where image_url like ? escape '\\')
                 or exists(select 1 from _template
                           where photo_url like ? escape '\\'
@@ -104,7 +105,16 @@ public class ImageCleanupService {
         try {
             String pattern = "%" + escapeLike(assetKey(url)) + "%";
             Boolean referenced = jdbc.queryForObject(
-                    REFERENCE_SQL, Boolean.class, pattern, pattern, pattern, pattern, pattern, pattern, pattern);
+                    REFERENCE_SQL,
+                    Boolean.class,
+                    pattern,
+                    pattern,
+                    pattern,
+                    pattern,
+                    pattern,
+                    pattern,
+                    pattern,
+                    pattern);
             if (Boolean.TRUE.equals(referenced)) {
                 log.debug("Imagem ainda referenciada, mantida no provedor: {}", url);
                 return;

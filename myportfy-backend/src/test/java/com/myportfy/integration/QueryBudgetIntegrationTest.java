@@ -41,8 +41,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * Orcamento de statements por endpoint quente (Hibernate Statistics,
  * contando tambem a autenticacao). Regressao de N+1/count/offset
  * quebra o build aqui, nao a producao. Os tetos sao as metas da
- * skill high-performance-persistence; o feed logado hoje mede 1
- * (projecao com LEFT JOIN), abaixo da meta de 2.
+ * skill high-performance-persistence; o feed logado mede 2 desde a
+ * #559 (projecao com LEFT JOIN + galerias da pagina em lote).
  */
 class QueryBudgetIntegrationTest extends IntegrationTestSupport {
 
@@ -215,15 +215,16 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void feedLogadoUmaQuery() throws Exception {
-        budget("feed-logado", 1, get("/posts").param("size", "20").cookie(viewer.cookie()));
+    void feedLogadoDuasQueries() throws Exception {
+        // #559: projecao (1) + galerias da pagina em lote (1).
+        budget("feed-logado", 2, get("/posts").param("size", "20").cookie(viewer.cookie()));
     }
 
     @Test
-    void feedSeguindoUmaQuery() throws Exception {
+    void feedSeguindoDuasQueries() throws Exception {
         budget(
                 "feed-seguindo",
-                1,
+                2,
                 get("/posts").param("scope", "following").param("size", "20").cookie(viewer.cookie()));
     }
 
@@ -315,15 +316,18 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void perfilPublicoDuasQueries() throws Exception {
-        budget("perfil-publico", 2, get("/users/budgetauthor9/profile").cookie(viewer.cookie()));
+    void perfilPublicoTresQueries() throws Exception {
+        // #559: cabecalho (1) + projecao da publicacao recente (1) +
+        // galeria dela em lote (1). Sem N+1: continua 1 lote por pagina.
+        budget("perfil-publico", 3, get("/users/budgetauthor9/profile").cookie(viewer.cookie()));
     }
 
     @Test
-    void postsDoPerfilUmaQuery() throws Exception {
+    void postsDoPerfilDuasQueries() throws Exception {
+        // #559: projecao (1) + galerias da pagina em lote (1).
         budget(
                 "perfil-posts",
-                1,
+                2,
                 get("/users/budgetauthor9/posts").param("size", "20").cookie(viewer.cookie()));
     }
 
@@ -336,15 +340,16 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void salvosUmaQuery() throws Exception {
-        budget("salvos", 1, get("/posts/favorites").param("size", "20").cookie(viewer.cookie()));
+    void salvosDuasQueries() throws Exception {
+        // #559: projecao (1) + galerias da pagina em lote (1).
+        budget("salvos", 2, get("/posts/favorites").param("size", "20").cookie(viewer.cookie()));
     }
 
     @Test
-    void feedRelevanciaUmaQuery() throws Exception {
+    void feedRelevanciaDuasQueries() throws Exception {
         budget(
                 "feed-relevancia",
-                1,
+                2,
                 get("/posts").param("sort", "relevant").param("size", "20").cookie(viewer.cookie()));
     }
 
