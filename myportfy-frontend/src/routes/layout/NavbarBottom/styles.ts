@@ -65,6 +65,17 @@ export const Item = styled(Link)<{ $active?: boolean }>`
 
 export const BellItem = styled.div`
   ${itemStyles}
+
+  /* O botão do sino embutido mede 4.4rem: ícone + rótulo estouram
+     os 5.6rem do item e o rótulo vazava para fora da barra. Aqui o
+     botão encolhe para perto da caixa dos ícones dos demais itens
+     (o seletor é só o botão do sino, filho direto do invólucro —
+     os botões do painel ficam fora). O alvo de toque continua
+     sendo o item inteiro, que repassa o clique ao sino (#608). */
+  > div > button {
+    width: 2.8rem;
+    height: 2.8rem;
+  }
 `;
 
 export const CreateSlot = styled.div`

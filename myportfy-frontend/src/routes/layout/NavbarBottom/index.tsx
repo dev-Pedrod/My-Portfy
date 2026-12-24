@@ -63,7 +63,7 @@ type NavbarBottomProps = {
 
 /**
  * Navegação inferior do celular: Comunidade, Portfólio, criar no centro
- * elevado, Avisos e Perfil. Só aparece logado e nas páginas com a
+ * elevado, Notificações e Perfil. Só aparece logado e nas páginas com a
  * navbar principal — o portfólio público tem navegação própria.
  */
 export const NavbarBottom = ({ onNewPost }: NavbarBottomProps) => {
@@ -139,7 +139,7 @@ export const NavbarBottom = ({ onNewPost }: NavbarBottomProps) => {
           onClick={forwardBellClick}
         >
           <NotificationBell />
-          <span>Avisos</span>
+          <span>Notificações</span>
         </Styled.BellItem>
         <Styled.Item
           to={profilePath}
