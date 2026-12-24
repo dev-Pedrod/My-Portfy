@@ -20,13 +20,15 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
     /** Resolução do identificador público opaco (#474) para o id interno. */
     java.util.Optional<Post> findByPublicId(java.util.UUID publicId);
 
-    /** Meus posts recentes com busca e teto no banco (sem materializar tudo). */
-    @Query("SELECT obj FROM _post obj WHERE obj.author.id = :authorId"
+    /** Meus posts recentes com busca e teto no banco, em projeção enxuta (#618). */
+    @Query("SELECT new com.myportfy.content.api.response.MinePostResponse("
+            + "obj.publicId, obj.title, obj.content, obj.ImageURL, obj.reactionCount, obj.commentCount)"
+            + " FROM _post obj WHERE obj.author.id = :authorId"
             + " AND (:pattern = ''"
             + " OR lower(obj.title) LIKE :pattern ESCAPE '\\'"
             + " OR lower(obj.content) LIKE :pattern ESCAPE '\\')"
             + " ORDER BY obj.createdAt DESC NULLS LAST, obj.id DESC")
-    List<Post> findMine(
+    List<com.myportfy.content.api.response.MinePostResponse> findMine(
             @org.springframework.data.repository.query.Param("authorId") Long authorId,
             @org.springframework.data.repository.query.Param("pattern") String pattern,
             org.springframework.data.domain.Pageable pageable);

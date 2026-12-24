@@ -73,7 +73,6 @@ describe('GenericTemplate (descartar e round-trip #110 #111 #116)', () => {
       {
         publicId: 'post-7',
         title: 'Post longo',
-        description: null,
         content: 'texto '.repeat(400),
         imageURL: 'https://exemplo.com/post.png',
         reactionCount: 0,

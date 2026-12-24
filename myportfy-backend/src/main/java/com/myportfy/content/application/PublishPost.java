@@ -7,6 +7,7 @@ import com.myportfy.account.application.UserService;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.authentication.application.UserPrincipal;
+import com.myportfy.content.api.response.MinePostResponse;
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.domain.PostCreatedEvent;
@@ -183,14 +184,13 @@ public class PublishPost {
 
     /** Posts do usuário logado (seletor de destaques do portfólio), recentes primeiro. */
     @Transactional(readOnly = true)
-    public List<PostResponse> findMine(String search) {
+    public List<MinePostResponse> findMine(String search) {
         String term = search == null ? "" : search.trim().toLowerCase();
         String pattern = term.isEmpty()
                 ? ""
                 : "%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-        List<Post> mine = postRepository.findMine(
+        return postRepository.findMine(
                 currentUser.id(), pattern, org.springframework.data.domain.PageRequest.of(0, 50));
-        return responses.toResponses(mine);
     }
 
     private Post findById(Long id) {
