@@ -28,7 +28,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /** Busca pública por prefixo do username. */
     @Query(
             value = "select new com.myportfy.account.api.response.UserResponse(u.publicId, u.createdAt, "
-                    + "u.updatedAt, u.disabledAt, u.username, u.fullName, "
+                    + "u.username, u.fullName, "
                     + "u.profilePictureURL, u.gender) from _user u "
                     + "where u.disabledAt is null "
                     + "and lower(u.username) like lower(concat(:username, '%')) "
@@ -75,7 +75,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * não carrega a entidade (nem roles) por autor nas listagens.
      */
     @Query("select new com.myportfy.account.api.response.UserResponse(u.publicId, u.createdAt, "
-            + "u.updatedAt, u.disabledAt, u.username, u.fullName, "
+            + "u.username, u.fullName, "
             + "u.profilePictureURL, u.gender) from _user u where u.id in :ids")
     List<UserResponse> findAuthorProjections(@Param("ids") Collection<Long> ids);
 

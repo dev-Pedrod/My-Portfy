@@ -217,8 +217,6 @@ public class LoadFeed {
             UserResponse author = new UserResponse(
                     dto.getAuthor().getPublicId(),
                     dto.getAuthor().getCreatedAt(),
-                    dto.getAuthor().getUpdatedAt(),
-                    dto.getAuthor().getDisabledAt(),
                     dto.getAuthor().getUsername(),
                     dto.getAuthor().getFullName(),
                     dto.getAuthor().getProfilePictureURL(),

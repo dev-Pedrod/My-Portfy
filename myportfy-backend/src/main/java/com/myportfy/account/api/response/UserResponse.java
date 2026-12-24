@@ -33,16 +33,12 @@ public class UserResponse extends ResponseBase {
     public UserResponse(
             java.util.UUID publicId,
             java.time.LocalDateTime createdAt,
-            java.time.LocalDateTime updatedAt,
-            java.time.LocalDateTime disabledAt,
             String username,
             String fullName,
             String profilePictureURL,
             Gender gender) {
         this.publicId = publicId;
         setCreatedAt(createdAt);
-        setUpdatedAt(updatedAt);
-        setDisabledAt(disabledAt);
         this.username = username;
         this.fullName = fullName;
         this.profilePictureURL = profilePictureURL;

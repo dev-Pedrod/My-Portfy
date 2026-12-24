@@ -75,9 +75,9 @@ final class CommentRowMapping {
     }
 
     /**
-     * Autor pela família de aliases {@code <prefixo>_*}: id, created_at,
-     * updated_at, disabled_at, username, full_name, profile_pictureurl,
-     * gender, muted_by_me e blocked_by_me.
+     * Autor pela família de aliases {@code <prefixo>_*}: public_id,
+     * created_at, username, full_name, profile_pictureurl, gender,
+     * muted_by_me e blocked_by_me.
      */
     static UserResponse author(Tuple row, String prefix) {
         if (row.get(prefix + "_public_id") == null) {
@@ -86,8 +86,6 @@ final class CommentRowMapping {
         UserResponse dto = new UserResponse(
                 toUuid(row.get(prefix + "_public_id")),
                 FeedQueryRepository.toLocalDateTime(row.get(prefix + "_created_at")),
-                FeedQueryRepository.toLocalDateTime(row.get(prefix + "_updated_at")),
-                FeedQueryRepository.toLocalDateTime(row.get(prefix + "_disabled_at")),
                 (String) row.get(prefix + "_username"),
                 (String) row.get(prefix + "_full_name"),
                 (String) row.get(prefix + "_profile_pictureurl"),
