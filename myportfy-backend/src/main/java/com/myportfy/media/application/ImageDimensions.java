@@ -1,6 +1,6 @@
 package com.myportfy.media.application;
 
-/** Dimensões lidas do cabeçalho PNG/JPEG/WebP sem decodificar a imagem. */
+/** Dimensões lidas do cabeçalho PNG/JPEG/WebP/GIF sem decodificar a imagem. */
 final class ImageDimensions {
 
     private ImageDimensions() {}
@@ -59,6 +59,15 @@ final class ImageDimensions {
                     : null;
             default -> null;
         };
+    }
+
+    static long[] gifDimensions(byte[] b) {
+        // Cabeçalho lógico da tela: largura/altura little-endian
+        // em 6/8, logo após a assinatura "GIF8xa".
+        if (b.length < 10 || b[0] != 'G' || b[1] != 'I' || b[2] != 'F' || b[3] != '8') {
+            return null;
+        }
+        return new long[] {uint16le(b, 6), uint16le(b, 8)};
     }
 
     static long uint32be(byte[] b, int offset) {

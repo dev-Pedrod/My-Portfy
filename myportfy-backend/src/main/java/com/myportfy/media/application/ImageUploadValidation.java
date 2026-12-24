@@ -75,6 +75,74 @@ public final class ImageUploadValidation {
         return ImageMetadataStripper.strip(bytes, expectedContentType);
     }
 
+    /** Upload de imagem da galeria do post já validado (#559). */
+    public record PostImageUpload(byte[] bytes, String contentType, String extension) {}
+
+    /** Teto do GIF de post (#559): o mesmo das imagens de comentário. */
+    public static final long MAX_GIF_SIZE_BYTES = 5L * 1024 * 1024;
+
+    /** Maior lado permitido do GIF de post (#559), como nos comentários. */
+    public static final long MAX_GIF_DIMENSION = 1600L;
+
+    /**
+     * Valida o upload de uma imagem da galeria do post (#559). PNG,
+     * JPG e WebP seguem o fluxo das demais imagens (arquivo original
+     * validado, sem metadados). GIF é aceito guardando os bytes
+     * originais, sem reencodar para JPG — mesmo comportamento das
+     * imagens de comentário — com os tetos de GIF dos comentários:
+     * 5MB e 1600px no maior lado.
+     */
+    public static PostImageUpload validatePostImageUpload(MultipartFile uploadedFile) {
+        if (uploadedFile == null || uploadedFile.isEmpty()) {
+            throw new FileException("Nenhum arquivo de imagem foi enviado.");
+        }
+        String contentType = uploadedFile.getContentType() == null
+                ? ""
+                : uploadedFile.getContentType().toLowerCase(Locale.ROOT);
+        if ("image/gif".equals(contentType)) {
+            return validatePostGif(uploadedFile);
+        }
+        byte[] bytes = validateImageUpload(uploadedFile);
+        String extension =
+                switch (contentType) {
+                    case "image/png" -> "png";
+                    case "image/webp" -> "webp";
+                    default -> "jpg";
+                };
+        return new PostImageUpload(bytes, contentType, extension);
+    }
+
+    private static PostImageUpload validatePostGif(MultipartFile uploadedFile) {
+        String filename = uploadedFile.getOriginalFilename();
+        String ext =
+                filename == null ? "" : FilenameUtils.getExtension(filename).toLowerCase(Locale.ROOT);
+        if (!"gif".equals(ext)) {
+            throw new FileException("A extensão do arquivo não corresponde a uma imagem GIF.");
+        }
+        if (uploadedFile.getSize() > MAX_GIF_SIZE_BYTES) {
+            throw new FileException("O GIF deve ter no máximo 5MB.");
+        }
+        final byte[] bytes;
+        try {
+            bytes = uploadedFile.getBytes();
+        } catch (IOException e) {
+            throw new FileException("Erro ao ler arquivo.");
+        }
+        if (bytes.length < 6 || bytes[0] != 'G' || bytes[1] != 'I' || bytes[2] != 'F' || bytes[3] != '8') {
+            throw new FileException("O conteúdo do arquivo não corresponde ao formato de imagem informado.");
+        }
+        long[] dimensions = ImageDimensions.gifDimensions(bytes);
+        if (dimensions == null || dimensions[0] <= 0 || dimensions[1] <= 0) {
+            throw new FileException("Não foi possível decodificar a imagem enviada.");
+        }
+        if (dimensions[0] > MAX_GIF_DIMENSION || dimensions[1] > MAX_GIF_DIMENSION) {
+            throw new FileException("O GIF deve ter no máximo 1600px no maior lado.");
+        }
+        // GIF não carrega EXIF/XMP: os bytes originais sobem intactos,
+        // com a animação preservada.
+        return new PostImageUpload(bytes, "image/gif", "gif");
+    }
+
     /** Arquivo de logo já validado (e, no SVG, sanitizado). */
     public record LogoUpload(byte[] bytes, String contentType, String extension) {}
 
