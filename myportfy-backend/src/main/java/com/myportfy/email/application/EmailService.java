@@ -151,7 +151,7 @@ public class EmailService {
     }
 
     @Async
-    public record NotificationDigestItem(String text, Long postId, Long commentId) {}
+    public record NotificationDigestItem(String text, java.util.UUID postPublicId, java.util.UUID commentPublicId) {}
 
     public boolean sendNotificationDigest(User user, java.util.List<String> lines) {
         return digestSender.sendNotificationDigest(user, lines);
@@ -162,7 +162,7 @@ public class EmailService {
                 user,
                 items.stream()
                         .map(item -> new NotificationDigestSender.NotificationDigestItem(
-                                item.text(), item.postId(), item.commentId()))
+                                item.text(), item.postPublicId(), item.commentPublicId()))
                         .toList());
     }
 

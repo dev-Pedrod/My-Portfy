@@ -29,7 +29,7 @@ public class NotificationDigestSender {
     }
 
     /** Linha do digest com o alvo do deep link (post e, se houver, comentário). */
-    public record NotificationDigestItem(String text, Long postId, Long commentId) {}
+    public record NotificationDigestItem(String text, java.util.UUID postPublicId, java.util.UUID commentPublicId) {}
 
     public boolean sendNotificationDigest(User user, java.util.List<String> lines) {
         return sendNotificationDigestItems(
@@ -99,10 +99,10 @@ public class NotificationDigestSender {
     }
 
     private String deepLink(NotificationDigestItem item) {
-        if (item.postId() == null) {
+        if (item.postPublicId() == null) {
             return null;
         }
-        String url = frontBaseUrl + "/post/" + item.postId();
-        return item.commentId() == null ? url : url + "?comment=" + item.commentId();
+        String url = frontBaseUrl + "/post/" + item.postPublicId();
+        return item.commentPublicId() == null ? url : url + "?comment=" + item.commentPublicId();
     }
 }
