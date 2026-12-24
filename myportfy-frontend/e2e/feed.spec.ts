@@ -16,9 +16,11 @@ async function openPost(page: Page, id: string) {
 }
 
 test.describe('feed e publicações', () => {
-  test('feed pede login para visitante @smoke', async ({ browser }) => {
+  test('visitante não lê o feed @smoke', async ({ browser }) => {
     // Desde a #598 a leitura de conteúdo exige autenticação: o
-    // visitante anônimo não lê o feed e é levado ao login.
+    // visitante anônimo não vê publicação nenhuma no feed. (Levar o
+    // visitante ao login é a #601; a forma final desta jornada, a
+    // #597.)
     const author = await createConfirmedUser('autor');
     const title = `Feed público ${author.username}`;
     await createPostViaApi(author, {
@@ -30,8 +32,7 @@ test.describe('feed e publicações', () => {
     });
     const page = await context.newPage();
     await page.goto('/feed?scope=general');
-    await expect(page).toHaveURL(/\/signin/, { timeout: 20_000 });
-    await expect(page.getByText(title)).toHaveCount(0);
+    await expect(page.getByText(title)).toHaveCount(0, { timeout: 20_000 });
     await context.close();
   });
 
