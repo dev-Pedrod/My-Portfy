@@ -1,11 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import {
-  applySession,
-  createConfirmedUser,
-  newUser,
-  SEED_POST_TITLE,
-} from './helpers';
+import { applySession, createConfirmedUser, newUser } from './helpers';
 
 /**
  * Login social (#458) com o provedor falso do perfil e2e: a página
@@ -96,9 +91,23 @@ test.describe('login social com provedor falso (#458)', () => {
         .click();
       await completeFakeProvider(page, identity, true);
       await expect(page).toHaveURL(/\/feed/);
-      // O feed de verdade renderizado (publicação semente visível),
-      // não só a URL: a sessão foi reconhecida pela interface.
-      await expect(page.getByText(SEED_POST_TITLE).first()).toBeVisible();
+      // A interface logada, e não só a URL, prova que a sessão foi
+      // reconhecida: abas do feed, entrada de criação e um cartão
+      // renderizado. A publicação semente não serve aqui: o feed
+      // geral é compartilhado pela suíte e a primeira página muda
+      // com os posts criados pelos testes anteriores.
+      await expect(
+        page.getByRole('button', { name: 'Geral', exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Seguindo', exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Criar publicação', exact: true }),
+      ).toBeVisible();
+      await expect(page.locator('article').first()).toBeVisible({
+        timeout: 20_000,
+      });
     } finally {
       await context.close();
     }
