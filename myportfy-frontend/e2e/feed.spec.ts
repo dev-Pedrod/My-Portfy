@@ -32,7 +32,10 @@ test.describe('feed e publicações', () => {
     });
     const page = await context.newPage();
     await page.goto('/feed?scope=general');
-    await expect(page.getByText(title)).toHaveCount(0, { timeout: 20_000 });
+    // A tela termina o carregamento com erro (a API responde 401) e
+    // nenhuma publicação aparece.
+    await expect(page.getByRole('alert')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(title)).toHaveCount(0);
     await context.close();
   });
 
