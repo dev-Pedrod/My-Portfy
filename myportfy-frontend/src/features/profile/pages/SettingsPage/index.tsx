@@ -15,7 +15,11 @@ import {
   useUpdateCurrentUser,
 } from '../../hooks/useProfile';
 import type { User } from '../../../../shared/types/user';
-import { getApiErrorMessage } from '../../../../shared/api/api-error';
+import {
+  getApiErrorCode,
+  getApiErrorMessage,
+} from '../../../../shared/api/api-error';
+import { getCurrentUser } from '../../api/user';
 import {
   validatePassword,
   validatePasswordConfirmation,
@@ -74,6 +78,8 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
       const updated = await updateUserMutation.mutateAsync({
         fullName: account.fullName,
         showInteractions: next,
+        // Locking otimista (#665): devolve a versão carregada.
+        ...(account.version !== undefined ? { version: account.version } : {}),
       });
       setAccount(updated);
       showToast(
@@ -83,7 +89,17 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
         true,
       );
     } catch (error) {
-      setAccount({ ...account, showInteractions: !next });
+      if (getApiErrorCode(error) === 'EDIT_CONFLICT') {
+        // A conta mudou em outro lugar: recarrega o "me" (versão e
+        // preferência atuais) em vez de só desfazer no escuro.
+        try {
+          setAccount(await getCurrentUser());
+        } catch {
+          setAccount({ ...account, showInteractions: !next });
+        }
+      } else {
+        setAccount({ ...account, showInteractions: !next });
+      }
       showToast(
         getApiErrorMessage(
           error,

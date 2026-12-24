@@ -22,4 +22,11 @@ public class PostUpdateRequest extends ResponseBase {
     private String content;
 
     private Set<Long> categoriesId = new HashSet<>();
+
+    /**
+     * Versão que a tela de edição carregou (#665). Opcional: front
+     * antigo não manda e a edição segue sem a checagem do cliente —
+     * o {@code @Version} da entidade continua protegendo no flush.
+     */
+    private Long version;
 }

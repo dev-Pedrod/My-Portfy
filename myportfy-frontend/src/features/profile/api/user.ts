@@ -15,6 +15,8 @@ export type UpdateCurrentUserData = {
   username?: string;
   email?: string;
   biography?: string;
+  /** Versão carregada no GET /users/me (#665); defasada = 409. */
+  version?: number;
 };
 
 /** Atualiza os dados básicos do usuário logado (PUT /api/users/me). */

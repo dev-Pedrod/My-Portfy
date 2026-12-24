@@ -22,6 +22,11 @@ export type User = {
   /** Interações do perfil público visíveis (GET /users/me). */
   showInteractions?: boolean;
   biography?: string;
+  /**
+   * Versão do locking otimista (#665): só vem no GET /users/me e a
+   * edição do perfil a devolve no PUT /users/me.
+   */
+  version?: number;
 };
 
 export enum Gender {

@@ -58,7 +58,10 @@ public class PostComment {
     @Column(name = "image_url", length = 1024)
     private String imageUrl;
 
-    @Column(nullable = false)
+    // Fora do caminho de escrita da entidade (#665): quem escreve é
+    // só o update atômico do repositório de reações; a edição do
+    // comentário nunca regrava o contador lido.
+    @Column(nullable = false, updatable = false)
     private int reactionCount;
 
     @Column(nullable = false, columnDefinition = "TEXT")

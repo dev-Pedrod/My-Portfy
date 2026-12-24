@@ -24,6 +24,7 @@ vi.mock('../../../engagement/api/interactions', () => ({
 }));
 
 vi.mock('../../api/posts', () => ({
+  getPostById: vi.fn(),
   deletePost: vi.fn(),
 }));
 

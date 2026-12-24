@@ -50,4 +50,11 @@ public class UserMeUpdateRequest {
     /** Biografia do perfil social (não é a headline do portfólio); null = não altera. */
     @Length(max = 160, message = "A biografia deve ter no máximo 160 caracteres.")
     private String biography;
+
+    /**
+     * Versão que a tela carregou no GET /users/me (#665). Opcional:
+     * cliente antigo não manda e a edição segue sem a checagem dele —
+     * o {@code @Version} da entidade continua protegendo no flush.
+     */
+    private Long version;
 }

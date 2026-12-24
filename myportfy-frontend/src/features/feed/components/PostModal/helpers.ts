@@ -16,7 +16,20 @@ export const MESSAGES = {
     'Alterações salvas, mas não foi possível enviar a imagem.',
   cropFailedAfterSave:
     'Publicação salva, mas não foi possível salvar o ajuste da imagem.',
+  editConflict:
+    'Esta publicação foi alterada em outro lugar. Seu texto está mantido aqui: salvar de novo grava o seu texto por cima da versão atual.',
 } as const;
+
+/**
+ * 409 EDIT_CONFLICT do locking otimista (#665): a publicação mudou
+ * desde que a edição abriu. O modal fica aberto com o texto
+ * digitado; só a versão guardada é recarregada.
+ */
+export function isEditConflictError(error: unknown): boolean {
+  return (
+    getApiStatus(error) === 409 && getApiErrorCode(error) === 'EDIT_CONFLICT'
+  );
+}
 
 /**
  * 403 de e-mail não confirmado: a sessão é válida, só falta confirmar

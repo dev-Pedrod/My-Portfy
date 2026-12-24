@@ -31,6 +31,17 @@
   configurações (`PUT /users/me` com `showInteractions`). Desligado,
   a API retorna lista vazia para terceiros e o dono continua vendo;
   a aba some para terceiros.
+- Locking otimista da própria conta (#665): `_user` tem `@Version`
+  numérico (migration V49). `GET /users/me` devolve `version` no
+  `UserMeResponse` (só neste DTO da própria conta; o `UserResponse`
+  público nunca a carrega) e o `PUT /users/me` aceita `version`
+  opcional: diferente da atual é **409 `EDIT_CONFLICT`** antes de
+  qualquer mutação; ausente (cliente antigo), quem protege é o
+  `@Version` no flush. No front, o conflito mantém os dados
+  digitados, recarrega o "me" para atualizar a versão e avisa
+  inline; fluxos que salvam o `User` fora da edição (confirmação
+  de e-mail, login social, senha, foto) não enviam versão e não
+  mudam de comportamento.
 - Bloqueio: bloqueado vê cabeçalho e botão do portfólio, sem posts
   nem interações, e não consegue seguir nem interagir (a direção do
   bloqueio não é exposta, só `postsVisible=false`). Silenciado vê o
