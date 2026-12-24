@@ -164,7 +164,10 @@
   comentário em uma linha só, junto da reação: Responder em texto
   cinza discreto (destaque menta suave ao abrir) e Editar/Apagar/
   Denunciar em ícones de linha (lápis, lixeira com hover vermelho,
-  bandeira), alvo de toque de 3.6rem.
+  bandeira), alvo de toque de 3.6rem. A linha de ações nunca quebra:
+  no celular os espaçamentos e a largura dos ícones apertam para
+  caber tudo numa linha só, inclusive na resposta própria reagida,
+  que é a linha mais cheia (#643).
   Responder registra a **menção real automática** ao autor
   respondido (`@username` prefixado ao conteúdo, pelo mesmo caminho
   das menções digitadas, sem duplicar se o texto já o menciona).
