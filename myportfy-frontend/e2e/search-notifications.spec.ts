@@ -100,7 +100,7 @@ test.describe('busca e notificações', () => {
 
   test('notificação de resposta abre o fio já expandido no comentário alvo @smoke', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const author = await createConfirmedUser('respondido');
     const visitor = await createConfirmedUser('respondente');
     const title = `Responder ${author.username}`;
@@ -135,9 +135,13 @@ test.describe('busca e notificações', () => {
       .getByRole('button', { name: /^responder$/i })
       .first()
       .click();
-    await authorDialog
-      .getByLabel(/responder comentário/i)
-      .fill('Resposta que gera notificação');
+    // No celular a resposta é escrita no composer principal (#693);
+    // no desktop, no campo que abre dentro do comentário.
+    await (
+      testInfo.project.name === 'mobile-chromium'
+        ? authorDialog.getByLabel('Nova resposta')
+        : authorDialog.getByLabel(/responder comentário/i)
+    ).fill('Resposta que gera notificação');
     const replyPosted = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname.endsWith(`/posts/${id}/comments`) &&

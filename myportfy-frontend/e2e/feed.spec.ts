@@ -500,7 +500,7 @@ test.describe('feed e publicações', () => {
   // regressao pegar (jornada fora do smoke de PR); nao rebaixar.
   test('reagir, comentar, responder em thread e mencionar @smoke', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const author = await createConfirmedUser('dono');
     const visitor = await createConfirmedUser('visitante');
     const id = await createPostViaApi(author, {
@@ -510,6 +510,13 @@ test.describe('feed e publicações', () => {
 
     await applySession(page, visitor);
     const dialog = await openPost(page, id);
+
+    // No celular a resposta é escrita no composer principal (#693);
+    // no desktop, no campo que abre dentro do comentário.
+    const replyField = () =>
+      testInfo.project.name === 'mobile-chromium'
+        ? dialog.getByLabel('Nova resposta')
+        : dialog.getByLabel(/responder comentário/i);
 
     const react = dialog.getByRole('button', { name: /reagir à publicação/i });
     // Espera a resposta da API: aria-pressed sozinho e otimista e
@@ -577,9 +584,7 @@ test.describe('feed e publicações', () => {
       .getByRole('button', { name: /^responder$/i })
       .first()
       .click();
-    await dialog
-      .getByLabel(/responder comentário/i)
-      .fill('Resposta na thread E2E');
+    await replyField().fill('Resposta na thread E2E');
     await dialog.getByLabel(/anexar imagem ou gif à resposta/i).setInputFiles({
       name: 'resposta.png',
       mimeType: 'image/png',
@@ -614,9 +619,7 @@ test.describe('feed e publicações', () => {
       .nth(1)
       .click();
     await expect(dialog.getByText(/respondendo a @/i)).toBeVisible();
-    await dialog
-      .getByLabel(/responder comentário/i)
-      .fill('Resposta da resposta E2E');
+    await replyField().fill('Resposta da resposta E2E');
     const secondReplyPosted = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname.endsWith(`/posts/${id}/comments`) &&
