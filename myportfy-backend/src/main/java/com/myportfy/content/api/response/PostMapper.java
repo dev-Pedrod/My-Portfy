@@ -26,7 +26,6 @@ public final class PostMapper {
         dto.setPublicId(post.getPublicId());
         dto.setCreatedAt(post.getCreatedAt());
         dto.setUpdatedAt(post.getUpdatedAt());
-        dto.setDisabledAt(post.getDisabledAt());
         dto.setTitle(post.getTitle());
         dto.setContent(post.getContent());
         dto.setImageURL(post.getImageURL());

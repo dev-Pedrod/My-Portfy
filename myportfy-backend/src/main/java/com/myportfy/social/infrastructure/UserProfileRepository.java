@@ -140,7 +140,7 @@ public class UserProfileRepository {
                 + " order by p.created_at desc, p.id desc limit :limit";
         String sql = "select owner.id as profile_owner_id,"
                 + " p.id as post_id, p.public_id as post_public_id, p.created_at as post_created_at,"
-                + " p.updated_at as post_updated_at, p.disabled_at as post_disabled_at,"
+                + " p.updated_at as post_updated_at,"
                 + " p.title as post_title, p.content as post_content,"
                 + " p.imageurl as post_imageurl,"
                 + " p.reaction_count as post_reaction_count,"
@@ -149,9 +149,7 @@ public class UserProfileRepository {
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
                 + " mr.type as my_reaction_type,"
-                + " c.id as category_id, c.created_at as category_created_at,"
-                + " c.updated_at as category_updated_at, c.disabled_at as category_disabled_at,"
-                + " c.name as category_name,"
+                + " c.id as category_id, c.name as category_name,"
                 + FeedQueryRepository.reactionTypesExpr("post_reactions", "post_id", "p.id")
                 + " as reaction_types"
                 + ", case when mf.follower_id is null then false else true end as author_followed_by_me"
@@ -204,7 +202,7 @@ public class UserProfileRepository {
                 + " and " + BlockMuteSql.noBlockEitherWay("p.user_id", ":viewer");
         String sql = "select 0 as profile_owner_id,"
                 + " p.id as post_id, p.public_id as post_public_id, p.created_at as post_created_at,"
-                + " p.updated_at as post_updated_at, p.disabled_at as post_disabled_at,"
+                + " p.updated_at as post_updated_at,"
                 + " p.title as post_title, p.content as post_content,"
                 + " p.imageurl as post_imageurl,"
                 + " p.reaction_count as post_reaction_count,"
@@ -213,9 +211,7 @@ public class UserProfileRepository {
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
                 + " mr.type as my_reaction_type,"
-                + " c.id as category_id, c.created_at as category_created_at,"
-                + " c.updated_at as category_updated_at, c.disabled_at as category_disabled_at,"
-                + " c.name as category_name,"
+                + " c.id as category_id, c.name as category_name,"
                 + FeedQueryRepository.reactionTypesExpr("post_reactions", "post_id", "p.id")
                 + " as reaction_types"
                 + ", case when mf.follower_id is null then false else true end as author_followed_by_me"

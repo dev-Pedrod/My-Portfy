@@ -24,16 +24,14 @@ final class PostProjection {
     /** Colunas da projeção do post, com aliases lidos em {@link #toResponse(Tuple)}. */
     static String columns() {
         return "p.id as post_id, p.public_id as post_public_id, p.created_at as post_created_at,"
-                + " p.updated_at as post_updated_at, p.disabled_at as post_disabled_at,"
+                + " p.updated_at as post_updated_at,"
                 + " p.title as post_title, p.content as post_content, p.imageurl as post_imageurl,"
                 + " p.reaction_count as post_reaction_count, p.comment_count as post_comment_count,"
                 + " a.public_id as author_public_id, a.created_at as author_created_at,"
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
                 + " mr.type as my_reaction_type,"
-                + " c.id as category_id, c.created_at as category_created_at,"
-                + " c.updated_at as category_updated_at, c.disabled_at as category_disabled_at,"
-                + " c.name as category_name,"
+                + " c.id as category_id, c.name as category_name,"
                 + reactionTypesExpr("post_reactions", "post_id", "p.id") + " as reaction_types,"
                 + " case when mf.follower_id is null then false else true end as author_followed_by_me,"
                 + " " + BlockMuteSql.mutedByMeExpr("p.user_id") + " as author_muted_by_me,"
@@ -76,9 +74,6 @@ final class PostProjection {
         if (row.get("category_id") != null) {
             CategoryResponse category = new CategoryResponse();
             category.setId(((Number) row.get("category_id")).longValue());
-            category.setCreatedAt(toLocalDateTime(row.get("category_created_at")));
-            category.setUpdatedAt(toLocalDateTime(row.get("category_updated_at")));
-            category.setDisabledAt(toLocalDateTime(row.get("category_disabled_at")));
             category.setName((String) row.get("category_name"));
             dto.getCategories().add(category);
         }
@@ -86,9 +81,9 @@ final class PostProjection {
 
     /**
      * Linha da projeção de post (feed/detalhe/perfil/salvos) para DTO,
-     * lida pelos aliases de {@link #columns()}: post(9) autor(8)
-     * minhaReação categorias(5) tipos seguido silenciado bloqueado
-     * favoritado.
+     * lida pelos aliases de {@link #columns()}: post, autor,
+     * minhaReação, categorias (id e nome), tipos, seguido, silenciado,
+     * bloqueado, favoritado.
      */
     public static PostResponse toResponse(Tuple row) {
         PostResponse dto = new PostResponse();
@@ -96,7 +91,6 @@ final class PostProjection {
         dto.setPublicId(toUuid(row.get("post_public_id")));
         dto.setCreatedAt(toLocalDateTime(row.get("post_created_at")));
         dto.setUpdatedAt(toLocalDateTime(row.get("post_updated_at")));
-        dto.setDisabledAt(toLocalDateTime(row.get("post_disabled_at")));
         dto.setTitle((String) row.get("post_title"));
         dto.setContent((String) row.get("post_content"));
         dto.setImageURL((String) row.get("post_imageurl"));
