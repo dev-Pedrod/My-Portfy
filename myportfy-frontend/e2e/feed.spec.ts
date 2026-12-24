@@ -148,6 +148,61 @@ test.describe('feed e publicações', () => {
     await expect(page.getByText('Publicação removida').first()).toBeVisible();
   });
 
+  test('excluir o próprio comentário pede confirmação no diálogo do produto', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('comentarista');
+    const id = await createPostViaApi(author, {
+      title: `Comentários ${author.username}`,
+      content: 'Publicação para excluir comentário.',
+    });
+    await applySession(page, author);
+    const dialog = await openPost(page, id);
+
+    const commentText = `Comentário de ${author.username} para apagar`;
+    await dialog.getByLabel(/novo comentário/i).fill(commentText);
+    const commentPosted = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.endsWith(`/posts/${id}/comments`) &&
+        response.request().method() === 'POST',
+      { timeout: 20_000 },
+    );
+    await dialog.getByRole('button', { name: /^comentar$/i }).click();
+    expect((await commentPosted).status()).toBe(201);
+    await expect(dialog.getByText(commentText)).toBeVisible({
+      timeout: 20_000,
+    });
+
+    // Apagar abre o diálogo do produto (#637) e o comentário segue
+    // na tela: nenhum DELETE sai antes do confirmar.
+    await dialog.getByRole('button', { name: /apagar comentário/i }).click();
+    const confirmDialog = page.getByRole('alertdialog', {
+      name: /confirmar ação/i,
+    });
+    await expect(confirmDialog).toBeVisible();
+    await expect(
+      confirmDialog.getByText(/você está prestes a deletar esse comentário/i),
+    ).toBeVisible();
+    await expect(dialog.getByText(commentText)).toBeVisible();
+
+    // Cancelar no diálogo mantém o comentário.
+    await confirmDialog.getByRole('button', { name: /^cancelar$/i }).click();
+    await expect(confirmDialog).toBeHidden();
+    await expect(dialog.getByText(commentText)).toBeVisible();
+
+    // Confirmar chama o DELETE e o comentário some da lista.
+    const commentDeleted = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.includes(`/posts/${id}/comments/`) &&
+        response.request().method() === 'DELETE',
+      { timeout: 20_000 },
+    );
+    await dialog.getByRole('button', { name: /apagar comentário/i }).click();
+    await page.getByRole('button', { name: /^confirmar$/i }).click();
+    expect((await commentDeleted).status()).toBe(204);
+    await expect(dialog.getByText(commentText)).toHaveCount(0);
+  });
+
   // @smoke: registrar reacao ja quebrou em producao sem a rede de
   // regressao pegar (jornada fora do smoke de PR); nao rebaixar.
   test('reagir, comentar, responder em thread e mencionar @smoke', async ({
