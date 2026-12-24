@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import postCardStyles from './styles.ts?raw';
+import authorStyles from './author-styles.ts?raw';
 import templateCardStyles from '../../../portfolio/components/TemplatesSection/styles.ts?raw';
 import portfolioStyles from '../../../portfolio/templates/generic/styles/sections.ts?raw';
 
@@ -51,5 +52,15 @@ describe('post cover image (#122)', () => {
 describe('feed divider and top comment (#361)', () => {
   it('posts are separated by a 3px gray band', () => {
     expect(postCardStyles).toContain('border-bottom: 0.3rem solid');
+  });
+});
+
+describe('post header author row', () => {
+  it('nome do autor fica colado na foto: sem margem automática no último filho', () => {
+    // A margem automática empurrava o menu de opções (três pontos)
+    // para a direita; o menu saiu do cabeçalho na #546 e a regra
+    // órfã passou a empurrar o bloco do nome. Não pode voltar.
+    expect(authorStyles).not.toContain('margin-left: auto');
+    expect(authorStyles).not.toContain(':last-child');
   });
 });
