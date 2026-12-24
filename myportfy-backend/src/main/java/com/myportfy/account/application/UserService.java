@@ -95,11 +95,7 @@ public class UserService implements org.springframework.security.core.userdetail
                     .map(User::getId)
                     .orElseThrow(() -> new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE));
         } catch (IllegalArgumentException notUuid) {
-            try {
-                return Long.parseLong(raw);
-            } catch (NumberFormatException notNumber) {
-                throw new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE);
-            }
+            throw new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE);
         }
     }
 

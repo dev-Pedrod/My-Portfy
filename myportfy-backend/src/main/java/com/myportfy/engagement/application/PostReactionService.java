@@ -61,9 +61,8 @@ public class PostReactionService {
     }
 
     /**
-     * Resolve o identificador de publicação da rota (#569): UUID
-     * pelo {@code publicId}; numérico como compatibilidade interna;
-     * inválido ou inexistente é 404.
+     * Resolve o identificador de publicação da rota: só o {@code publicId}
+     * (UUID, #592); id sequencial ou formato inválido é 404.
      */
     @Transactional(readOnly = true)
     public Long resolvePostId(String raw) {
@@ -73,11 +72,7 @@ public class PostReactionService {
                     .orElseThrow(
                             () -> InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada..."));
         } catch (IllegalArgumentException notUuid) {
-            try {
-                return Long.parseLong(raw);
-            } catch (NumberFormatException notNumber) {
-                throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
-            }
+            throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
         }
     }
 
@@ -135,13 +130,23 @@ public class PostReactionService {
         Integer c = posts.reactionCount(postId);
         return c == null ? 0 : c;
     }
-    /** Quem reagiu em 1 query de projecao (reacao + usuario em join). */
+    /** Quem reagiu em 1 query de projecao (reacao + usuario em join, pelo publicId). */
     @Transactional(readOnly = true)
-    public CursorPage<ReactionUserResponse> list(Long postId, String cursorRaw, Integer limit) {
+    public CursorPage<ReactionUserResponse> list(String postPublicIdRaw, String cursorRaw, Integer limit) {
+        java.util.UUID postPublicId;
+        try {
+            postPublicId = java.util.UUID.fromString(postPublicIdRaw);
+        } catch (IllegalArgumentException notUuid) {
+            throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
+        }
         Cursor cursor = Cursor.decodeDesc(cursorRaw);
         int size = Cursor.clampLimit(limit);
         var rows = queries.reactions(
-                currentUser.id() == null ? -1L : currentUser.id(), postId, cursor.createdAt(), cursor.id(), size + 1);
+                currentUser.id() == null ? -1L : currentUser.id(),
+                postPublicId,
+                cursor.createdAt(),
+                cursor.id(),
+                size + 1);
         if (rows == null) throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
         // Usuario desativado nao aparece na lista (como no join fetch anterior).
         rows = rows.stream().filter(r -> r.user() != null).toList();

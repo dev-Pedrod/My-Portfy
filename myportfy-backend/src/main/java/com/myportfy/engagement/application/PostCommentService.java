@@ -34,8 +34,8 @@ public class PostCommentService {
     private static final int FIRST_REPLIES_PER_ROOT = 5;
 
     /**
-     * Resolve o identificador do post da rota de comentários: aceita o
-     * publicId (UUID, #474) e o numérico (compatibilidade interna).
+     * Resolve o identificador do post da rota de comentários: só o
+     * publicId (UUID, #592); id sequencial ou formato inválido é 404.
      */
     @Transactional(readOnly = true)
     public Long resolvePostId(String raw) {
@@ -45,18 +45,13 @@ public class PostCommentService {
                     .orElseThrow(
                             () -> InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada..."));
         } catch (IllegalArgumentException notUuid) {
-            try {
-                return Long.parseLong(raw);
-            } catch (NumberFormatException notNumber) {
-                throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
-            }
+            throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
         }
     }
 
     /**
-     * Resolve o identificador de comentário da rota: o formato público
-     * é o publicId (UUID, #571); o numérico segue aceito como
-     * compatibilidade interna. Desconhecido ou mal formado é 404.
+     * Resolve o identificador de comentário da rota: só o publicId
+     * (UUID, #592). Desconhecido, sequencial ou mal formado é 404.
      */
     @Transactional(readOnly = true)
     public Long resolveCommentId(String raw) {
@@ -66,32 +61,7 @@ public class PostCommentService {
                     .orElseThrow(
                             () -> InteractionException.notFound("COMMENT_NOT_FOUND", "Comentário não encontrado."));
         } catch (IllegalArgumentException notUuid) {
-            try {
-                return Long.parseLong(raw);
-            } catch (NumberFormatException notNumber) {
-                throw InteractionException.notFound("COMMENT_NOT_FOUND", "Comentário não encontrado.");
-            }
-        }
-    }
-
-    /**
-     * Resolução tolerante usada só pela listagem de respostas: comentário
-     * inexistente vira -1 em vez de erro, porque quem decide entre
-     * POST_NOT_FOUND e COMMENT_NOT_FOUND é a consulta (o post ocultado ou com
-     * bloqueio responde POST_NOT_FOUND mesmo sem o comentário — responder
-     * COMMENT_NOT_FOUND vazaria o estado do post).
-     */
-    public Long resolveCommentIdLenient(String raw) {
-        try {
-            return comments.findByPublicId(java.util.UUID.fromString(raw))
-                    .map(PostComment::getId)
-                    .orElse(-1L);
-        } catch (IllegalArgumentException notUuid) {
-            try {
-                return Long.parseLong(raw);
-            } catch (NumberFormatException notNumber) {
-                return -1L;
-            }
+            throw InteractionException.notFound("COMMENT_NOT_FOUND", "Comentário não encontrado.");
         }
     }
 

@@ -74,7 +74,7 @@ public class EngagementQueryRepository {
             + " on mr.comment_id = c.id and mr.user_id = :me";
 
     /** Raizes recentes-primeiro (keyset asc). Null = post inexistente. */
-    public List<CommentRow> roots(long me, long postId, Instant cursorAt, long cursorId, int limit) {
+    public List<CommentRow> roots(long me, java.util.UUID postPublicId, Instant cursorAt, long cursorId, int limit) {
         String sql = "select " + COMMENT_COLUMNS + ", 0 as comment_score"
                 + " from _post p"
                 + " left join post_comments c on c.post_id = p.id"
@@ -87,20 +87,21 @@ public class EngagementQueryRepository {
                 + " or (c.created_at = :cursorAt and c.id > :cursorId))"
                 + COMMENT_JOINS
                 // Bloqueio com o autor do post esconde a thread (404).
-                + " where p.id = :postId"
+                + " where p.public_id = :postPublicId"
                 + " and (p.hidden_at is null or p.user_id = :me) and "
                 + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by c.created_at asc, c.id asc limit :limit";
         return CommentRowMapping.commentRows(em.createNativeQuery(sql, Tuple.class)
                 .setParameter("me", me)
-                .setParameter("postId", postId)
+                .setParameter("postPublicId", postPublicId)
                 .setParameter("cursorAt", cursorAt)
                 .setParameter("cursorId", cursorId)
                 .setParameter("limit", limit));
     }
 
     /** Raizes por relevancia: reacoes decaindo com a idade (score/hora). */
-    public List<CommentRow> rootsByRelevance(long me, long postId, double cursorScore, long cursorId, int limit) {
+    public List<CommentRow> rootsByRelevance(
+            long me, java.util.UUID postPublicId, double cursorScore, long cursorId, int limit) {
         String score = "(c.reaction_count * 1.0 / power("
                 + "(extract(epoch from now()) - extract(epoch from c.created_at))"
                 + " / 3600.0 + 2, 1.5))";
@@ -113,31 +114,37 @@ public class EngagementQueryRepository {
                 + " and (" + score + " < :cursorScore"
                 + " or (" + score + " = :cursorScore and c.id > :cursorId))"
                 + COMMENT_JOINS
-                + " where p.id = :postId"
+                + " where p.public_id = :postPublicId"
                 + " and (p.hidden_at is null or p.user_id = :me) and "
                 + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by " + score + " desc, c.id asc limit :limit";
         return CommentRowMapping.commentRows(em.createNativeQuery(sql, Tuple.class)
                 .setParameter("me", me)
-                .setParameter("postId", postId)
+                .setParameter("postPublicId", postPublicId)
                 .setParameter("cursorScore", cursorScore)
                 .setParameter("cursorId", cursorId)
                 .setParameter("limit", limit));
     }
 
     /** Respostas de um pai (keyset asc). Null = pai/post inexistente. */
-    public List<CommentRow> replies(long me, long postId, long parentId, Instant cursorAt, long cursorId, int limit) {
+    public List<CommentRow> replies(
+            long me,
+            java.util.UUID postPublicId,
+            java.util.UUID parentPublicId,
+            Instant cursorAt,
+            long cursorId,
+            int limit) {
         String sql = "select " + COMMENT_COLUMNS + ", 0 as comment_score"
                 + " from post_comments parent"
                 + " join _post p on p.id = parent.post_id"
                 + " left join post_comments c on c.parent_id = parent.id"
-                + " and c.post_id = :postId"
+                + " and c.post_id = p.id"
                 + " and (c.hidden_at is null or c.author_id = :me)"
                 + " and " + BlockMuteSql.authorVisible("c.author_id")
                 + " and (c.created_at > :cursorAt"
                 + " or (c.created_at = :cursorAt and c.id > :cursorId))"
                 + COMMENT_JOINS
-                + " where parent.id = :parentId and parent.post_id = :postId"
+                + " where parent.public_id = :parentPublicId and p.public_id = :postPublicId"
                 + " and (p.hidden_at is null or p.user_id = :me)"
                 + " and (parent.hidden_at is null"
                 + " or parent.author_id = :me)"
@@ -145,8 +152,8 @@ public class EngagementQueryRepository {
                 + " order by c.created_at asc, c.id asc limit :limit";
         return CommentRowMapping.commentRows(em.createNativeQuery(sql, Tuple.class)
                 .setParameter("me", me)
-                .setParameter("postId", postId)
-                .setParameter("parentId", parentId)
+                .setParameter("postPublicId", postPublicId)
+                .setParameter("parentPublicId", parentPublicId)
                 .setParameter("cursorAt", cursorAt)
                 .setParameter("cursorId", cursorId)
                 .setParameter("limit", limit));
@@ -210,7 +217,8 @@ public class EngagementQueryRepository {
     }
 
     /** Quem reagiu (keyset desc). Null = post inexistente. */
-    public List<ReactionRow> reactions(long me, long postId, Instant cursorAt, long cursorId, int limit) {
+    public List<ReactionRow> reactions(
+            long me, java.util.UUID postPublicId, Instant cursorAt, long cursorId, int limit) {
         String sql = "select r.id as reaction_id, r.type as reaction_type,"
                 + " r.created_at as reaction_created_at,"
                 + " u.public_id as user_public_id, u.created_at as user_created_at,"
@@ -225,14 +233,14 @@ public class EngagementQueryRepository {
                 + " and (r.created_at < :cursorAt"
                 + " or (r.created_at = :cursorAt and r.id < :cursorId))"
                 + " left join _user u on u.id = r.user_id and u.disabled_at is null"
-                + " where p.id = :postId"
+                + " where p.public_id = :postPublicId"
                 + " and (p.hidden_at is null or p.user_id = :me) and "
                 + BlockMuteSql.noBlockEitherWay("p.user_id")
                 + " order by r.created_at desc, r.id desc limit :limit";
         @SuppressWarnings("unchecked")
         List<Tuple> rows = em.createNativeQuery(sql, Tuple.class)
                 .setParameter("me", me)
-                .setParameter("postId", postId)
+                .setParameter("postPublicId", postPublicId)
                 .setParameter("cursorAt", cursorAt)
                 .setParameter("cursorId", cursorId)
                 .setParameter("limit", limit)

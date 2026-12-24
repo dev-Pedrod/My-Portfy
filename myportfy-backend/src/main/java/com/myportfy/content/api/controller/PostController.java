@@ -89,20 +89,15 @@ public class PostController {
     }
 
     /**
-     * Leitura pública do post: aceita o id interno (número) e o
-     * identificador público opaco (#474, UUID). A escrita segue
-     * pelo id interno autenticado.
+     * Leitura pública do post: só pelo identificador público opaco
+     * (UUID, #474); id sequencial é 404 (#592).
      */
     @GetMapping("/{id}")
     public ResponseEntity<PostResponse> getById(@PathVariable String id) {
         try {
             return ResponseEntity.ok(postService.detailByPublicId(UUID.fromString(id)));
         } catch (IllegalArgumentException notUuid) {
-            try {
-                return ResponseEntity.ok(postService.detail(Long.parseLong(id)));
-            } catch (NumberFormatException notNumeric) {
-                throw new com.myportfy.shared.domain.ObjectNotFoundException("Nenhuma postagem encontrada...");
-            }
+            throw new com.myportfy.shared.domain.ObjectNotFoundException("Nenhuma postagem encontrada...");
         }
     }
 

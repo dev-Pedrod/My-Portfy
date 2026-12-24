@@ -39,7 +39,11 @@ describe('ReportDialog (denúncia)', () => {
       <>
         {seedAuth(authValue)}
         <ToastProvider>
-          <ReportDialog targetType="POST" targetId={42} onClose={onClose} />
+          <ReportDialog
+            targetType="POST"
+            targetPublicId="post-42"
+            onClose={onClose}
+          />
         </ToastProvider>
       </>,
       '/feed',
@@ -57,7 +61,7 @@ describe('ReportDialog (denúncia)', () => {
     );
     expect(reportMock).toHaveBeenCalledWith({
       targetType: 'POST',
-      targetId: 42,
+      targetPublicId: 'post-42',
       reason: 'HARASSMENT',
       details: 'Perseguição nos comentários.',
     });
@@ -78,7 +82,11 @@ describe('ReportDialog (denúncia)', () => {
       <>
         {seedAuth(authValue)}
         <ToastProvider>
-          <ReportDialog targetType="COMMENT" targetId={9} onClose={onClose} />
+          <ReportDialog
+            targetType="COMMENT"
+            targetPublicId="comment-9"
+            onClose={onClose}
+          />
         </ToastProvider>
       </>,
       '/feed',

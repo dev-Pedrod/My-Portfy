@@ -36,7 +36,7 @@ public class PostCommentController {
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit,
             @RequestParam(required = false) String sort) {
-        return ResponseEntity.ok(queries.roots(service.resolvePostId(postId), cursor, limit, sort));
+        return ResponseEntity.ok(queries.roots(postId, cursor, limit, sort));
     }
 
     @GetMapping("/{commentId}/replies")
@@ -45,8 +45,7 @@ public class PostCommentController {
             @PathVariable String commentId,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit) {
-        return ResponseEntity.ok(queries.replies(
-                service.resolvePostId(postId), service.resolveCommentIdLenient(commentId), cursor, limit));
+        return ResponseEntity.ok(queries.replies(postId, commentId, cursor, limit));
     }
 
     @PostMapping

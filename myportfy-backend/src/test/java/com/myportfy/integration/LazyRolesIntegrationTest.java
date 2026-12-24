@@ -60,7 +60,7 @@ class LazyRolesIntegrationTest extends IntegrationTestSupport {
     private BCryptPasswordEncoder passwordEncoder;
 
     private LoginResult author;
-    private long postId;
+    private java.util.UUID postId;
     private long authorId;
 
     private User newUser(String username, Set<Role> roles) {
@@ -87,7 +87,7 @@ class LazyRolesIntegrationTest extends IntegrationTestSupport {
         post.setContent("Conteudo");
         post.setAuthor(authorUser);
         post = postRepository.saveAndFlush(post);
-        postId = post.getId();
+        postId = post.getPublicId();
 
         for (User other : others) {
             reactionRepository.save(new PostReaction(post, other, ReactionType.LIGHTNING));

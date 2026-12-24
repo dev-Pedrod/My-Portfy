@@ -9,7 +9,6 @@ import type {
 
 export async function reportContent(data: {
   targetType: ReportTargetType;
-  targetId?: number;
   /** Comentário é denunciado pelo identificador público (#571). */
   targetPublicId?: string;
   reason: ReportReason;

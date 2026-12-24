@@ -64,10 +64,7 @@ public class ReportContent {
                     .commentIdByPublicId(request.targetPublicId())
                     .orElseThrow(() -> InteractionException.notFound("TARGET_NOT_FOUND", "Conteúdo não encontrado."));
         }
-        if (request.targetId() == null) {
-            throw InteractionException.notFound("TARGET_NOT_FOUND", "Conteúdo não encontrado.");
-        }
-        return request.targetId();
+        throw InteractionException.notFound("TARGET_NOT_FOUND", "Conteúdo não encontrado.");
     }
 
     @Transactional
