@@ -159,15 +159,6 @@ export const HiddenNotice = styled.p`
 `;
 
 export {
-  PostOptionsDiv,
-  PostOptionsButton,
-  PostOptionsWrapper,
-  DivOptions,
-  DivIcon,
-  DivText,
-} from './options-styles';
-
-export {
   AuthorRow,
   AuthorImage,
   AuthorContentDiv,
@@ -178,6 +169,7 @@ export {
   MetaRow,
   Count,
   CommentButton,
+  IconAction,
   ReactionWrap,
   CountButton,
   ReactorsList,

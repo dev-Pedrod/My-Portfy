@@ -1,8 +1,7 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { BsThreeDotsVertical, BsTrashFill } from 'react-icons/bs';
-import { MdEdit, MdReport } from 'react-icons/md';
 import { FaRegComment } from 'react-icons/fa';
+import { FiEdit2, FiFlag, FiTrash2 } from 'react-icons/fi';
 
 import { useAuth } from '../../../auth';
 import { useToast } from '../../../../shared/ui/toast';
@@ -25,10 +24,8 @@ import { imageSrcSet } from '../../../../shared/lib/image-variants';
 import { timeDifference } from '../../../../shared/lib/time-difference';
 import { useCloseOnOutside } from '../../../../shared/ui/useCloseOnOutside';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
-import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { PostModal } from '../PostModal';
 import { FavoriteButton } from '../FavoriteButton';
-import { BlockMuteMenuItems } from '../../../social';
 import { ReportDialog } from '../../../moderation';
 import { RichText } from '../../../../shared/rich-text/RichText';
 import { richTextPlainText } from '../../../../shared/rich-text/rich-text';
@@ -69,7 +66,6 @@ export const Post = ({
   const deletePostMutation = useDeletePost();
   const { showToast } = useToast();
   const [error, setError] = useState<string | null>(null);
-  const [showOptions, setShowOptions] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [showUpdate, setShowUpdate] = useState(false);
   const [showMore, setShowMore] = useState(
@@ -131,97 +127,24 @@ export const Post = ({
     setShowReactors((value) => !value);
   };
   // Popup de quem reagiu no padrão do produto: clicar fora ou Esc
-  // fecha (#574), como o menu de opções acima.
+  // fecha (#574).
   const reactorsRef = useCloseOnOutside<HTMLDivElement>(showReactors, () =>
     setShowReactors(false),
   );
 
   const isAuthor =
     user?.publicId !== undefined && user.publicId === props.author?.publicId;
-  const optionsRef = useCloseOnOutside<HTMLDivElement>(showOptions, () =>
-    setShowOptions(false),
-  );
-  const postOptions = (
-    <Styled.PostOptionsDiv ref={optionsRef}>
-      <Styled.PostOptionsButton
-        type="button"
-        aria-label="Opções da publicação"
-        aria-haspopup="menu"
-        aria-expanded={showOptions}
-        onClick={(event) => {
-          event.stopPropagation();
-          setShowOptions((value) => !value);
-        }}
-      >
-        <BsThreeDotsVertical aria-hidden="true" />
-      </Styled.PostOptionsButton>
-      <Styled.PostOptionsWrapper
-        $isOpen={showOptions}
-        role="menu"
-        aria-label="Opções da publicação"
-      >
-        {!isAuthor && (
-          <Styled.DivOptions
-            type="button"
-            role="menuitem"
-            aria-label="Denunciar publicação"
-            onClick={() => {
-              setShowOptions(false);
-              if (!user) {
-                navigate('/signin');
-                return;
-              }
-              setShowReport(true);
-            }}
-          >
-            <Styled.DivIcon>
-              <MdReport aria-hidden="true" />
-            </Styled.DivIcon>
-            <Styled.DivText>Denunciar</Styled.DivText>
-          </Styled.DivOptions>
-        )}
-        {!isAuthor && user && props.author?.username && (
-          <BlockMuteMenuItems
-            username={props.author.username}
-            displayName={props.author.fullName}
-            mutedByMe={props.author.mutedByMe}
-            blockedByMe={props.author.blockedByMe}
-            onCloseMenu={() => setShowOptions(false)}
-          />
-        )}
-        {isAuthor && (
-          <>
-            <Styled.DivOptions
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setShowOptions(false);
-                setShowUpdate(true);
-              }}
-            >
-              <Styled.DivIcon>
-                <MdEdit aria-hidden="true" />
-              </Styled.DivIcon>
-              <Styled.DivText>Editar</Styled.DivText>
-            </Styled.DivOptions>
-            <Styled.DivOptions
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setShowOptions(false);
-                setShowDelete(true);
-              }}
-            >
-              <Styled.DivIcon>
-                <BsTrashFill aria-hidden="true" />
-              </Styled.DivIcon>
-              <Styled.DivText>Excluir</Styled.DivText>
-            </Styled.DivOptions>
-          </>
-        )}
-      </Styled.PostOptionsWrapper>
-    </Styled.PostOptionsDiv>
-  );
+  // Ações da publicação moram na linha de ações, depois de salvar
+  // (#546): post alheio ganha a bandeira de denúncia; o próprio post
+  // ganha editar/excluir. Sem login, a bandeira leva ao login, como
+  // fazia o item Denunciar do menu antigo.
+  const handleReport = () => {
+    if (!user) {
+      navigate('/signin');
+      return;
+    }
+    setShowReport(true);
+  };
 
   const handleDelete = async () => {
     if (props.publicId === undefined) {
@@ -297,7 +220,7 @@ export const Post = ({
           />
         )}
 
-        <PostHeader post={props} isAuthor={isAuthor} options={postOptions} />
+        <PostHeader post={props} isAuthor={isAuthor} />
 
         <Styled.PostContent>
           {props.title &&
@@ -366,10 +289,52 @@ export const Post = ({
               {commentCount > 0 && <Styled.Count>{commentCount}</Styled.Count>}
             </Styled.CommentButton>
             {props.publicId !== undefined && (
-              <FavoriteButton
-                postId={props.publicId}
-                favoritedByMe={props.favoritedByMe}
-              />
+              <>
+                <FavoriteButton
+                  postId={props.publicId}
+                  favoritedByMe={props.favoritedByMe}
+                />
+                {!isAuthor && (
+                  <Styled.IconAction
+                    type="button"
+                    aria-label="Denunciar publicação"
+                    title="Denunciar publicação"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handleReport();
+                    }}
+                  >
+                    <FiFlag aria-hidden="true" />
+                  </Styled.IconAction>
+                )}
+                {isAuthor && (
+                  <>
+                    <Styled.IconAction
+                      type="button"
+                      aria-label="Editar publicação"
+                      title="Editar publicação"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setShowUpdate(true);
+                      }}
+                    >
+                      <FiEdit2 aria-hidden="true" />
+                    </Styled.IconAction>
+                    <Styled.IconAction
+                      type="button"
+                      $danger
+                      aria-label="Excluir publicação"
+                      title="Excluir publicação"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setShowDelete(true);
+                      }}
+                    >
+                      <FiTrash2 aria-hidden="true" />
+                    </Styled.IconAction>
+                  </>
+                )}
+              </>
             )}
           </Styled.MetaRow>
         </Styled.BottomDiv>
