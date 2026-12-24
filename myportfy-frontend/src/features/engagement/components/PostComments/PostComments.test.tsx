@@ -6,6 +6,7 @@ import { type AuthState } from '../../../auth/store';
 import { ToastProvider } from '../../../../shared/ui/toast';
 import {
   createComment,
+  deleteComment,
   getComments,
   getReplies,
   uploadCommentImage,
@@ -480,6 +481,109 @@ describe('PostComments thread e envio imediato', () => {
       const el = container.querySelector('[data-comment-id="comment-31"]');
       expect(el?.textContent).toContain('Comentário removido');
     });
+  });
+
+  it('apagar comentário abre o diálogo do produto sem chamar o DELETE', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getComments).mockResolvedValue({
+      items: [comment({})],
+      nextCursor: null,
+    });
+    renderComments();
+    await screen.findByText('pai');
+    await user.click(screen.getByRole('button', { name: 'Apagar comentário' }));
+
+    expect(
+      await screen.findByText('Você está prestes a deletar esse comentário'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('alertdialog', { name: 'Confirmar ação' }),
+    ).toBeInTheDocument();
+    expect(deleteComment).not.toHaveBeenCalled();
+    expect(screen.getByText('pai')).toBeInTheDocument();
+  });
+
+  it('cancelar a exclusão do comentário não chama a API e mantém o comentário', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getComments).mockResolvedValue({
+      items: [comment({})],
+      nextCursor: null,
+    });
+    renderComments();
+    await screen.findByText('pai');
+    await user.click(screen.getByRole('button', { name: 'Apagar comentário' }));
+    await screen.findByText('Você está prestes a deletar esse comentário');
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    expect(deleteComment).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(
+        screen.queryByText('Você está prestes a deletar esse comentário'),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText('pai')).toBeInTheDocument();
+  });
+
+  it('confirmar a exclusão chama o DELETE uma única vez e some com o comentário', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getComments).mockResolvedValue({
+      items: [comment({})],
+      nextCursor: null,
+    });
+    vi.mocked(deleteComment).mockResolvedValue(undefined);
+    renderComments();
+    await screen.findByText('pai');
+    await user.click(screen.getByRole('button', { name: 'Apagar comentário' }));
+    await screen.findByText('Você está prestes a deletar esse comentário');
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+
+    await waitFor(() => expect(deleteComment).toHaveBeenCalledTimes(1));
+    expect(deleteComment).toHaveBeenCalledWith('post-3', 'comment-10');
+    await waitFor(() =>
+      expect(screen.queryByText('pai')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('apagar uma resposta também pede confirmação no diálogo', async () => {
+    const user = userEvent.setup();
+    const rootComment = comment({ replyCount: 1 });
+    const myReply = comment({
+      publicId: 'comment-11',
+      parentPublicId: 'comment-10',
+      depth: 1,
+      content: '@joao minha resposta',
+      replyTo: { username: 'joao', publicId: 'comment-10' },
+    });
+    vi.mocked(getComments).mockResolvedValue({
+      items: [rootComment],
+      nextCursor: null,
+    });
+    vi.mocked(getReplies).mockResolvedValue({
+      items: [rootComment, myReply],
+      nextCursor: null,
+    });
+    vi.mocked(deleteComment).mockResolvedValue(undefined);
+    const { container } = renderComments();
+    await screen.findByText('pai');
+    await user.click(
+      screen.getByRole('button', { name: 'Ver mais respostas (1)' }),
+    );
+    const replyBlock = container.querySelector(
+      '[data-comment-id="comment-11"]',
+    ) as HTMLElement;
+    await user.click(
+      await within(replyBlock).findByRole('button', {
+        name: 'Apagar comentário',
+      }),
+    );
+
+    expect(
+      await screen.findByText('Você está prestes a deletar esse comentário'),
+    ).toBeInTheDocument();
+    expect(deleteComment).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => expect(deleteComment).toHaveBeenCalledTimes(1));
+    expect(deleteComment).toHaveBeenCalledWith('post-3', 'comment-11');
   });
 
   it('exibe tempo do comentário e ícones dos tipos de reação presentes', async () => {
