@@ -1,7 +1,6 @@
 import styled, { css } from 'styled-components';
 
 // components
-import { Container as Text } from '../../../../shared/ui/TextComponent/styles';
 import {
   chipButtonStyles,
   iconButtonStyles,
@@ -70,38 +69,57 @@ export const InputButton = styled.button`
   margin-left: auto;
 `;
 
-export const ImagePreviewDiv = styled.div`
+/** Faixa do topo do modal onde a prévia entra, acima dos textos (#522). */
+export const ImagePreviewSlot = styled.div`
   ${({ theme }) => css`
-    position: relative;
-    display: flex;
-    cursor: default;
-    height: 5rem;
-    padding: 0.5rem 3.4rem 0.5rem 0.5rem;
-    gap: 1rem;
-    align-items: center;
-    justify-content: flex-start;
-    width: 100%;
-    border: 1px dashed gray;
-    margin-bottom: 0.5rem;
+    padding: 1.6rem 2rem 0;
 
-    ${Text} {
-      @media ${theme.media.lteMedium} {
-        font-size: ${theme.font.sizes.xsmall};
-      }
+    @media ${theme.media.lteMedium} {
+      padding: 1.6rem 1.6rem 0;
     }
   `}
 `;
 
-export const ImagePreview = styled.img`
+/**
+ * Moldura da prévia no topo do composer (#522): mesma apresentação
+ * da capa do feed (16/9, cantos arredondados, imagem absoluta fora
+ * do fluxo para o espaço já nascer reservado).
+ */
+export const ImagePreviewFrame = styled.div`
   ${({ theme }) => css`
-    height: 100%;
-    width: auto;
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 42rem;
+    border-radius: 1.2rem;
+    background: linear-gradient(
+      135deg,
+      ${theme.colors.mintSoft},
+      ${theme.colors.mint}
+    );
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
   `}
+`;
+
+export const ImagePreviewImg = styled.img`
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
 `;
 
 export {
   PostForm,
-  FormLabel,
   Inputs,
   TextArea,
   ErrorMessage,

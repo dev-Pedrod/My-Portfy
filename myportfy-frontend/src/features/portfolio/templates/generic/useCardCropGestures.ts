@@ -31,19 +31,28 @@ type Gesture = {
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   Math.hypot(a.x - b.x, a.y - b.y);
 
+/** Campos de recorte que os gestos leem (card do portfólio, imagem do post). */
+export type CropFields = Pick<
+  PortfolioItem,
+  'imageFocusX' | 'imageFocusY' | 'imageScale'
+>;
+
 /**
  * Gestos de ajuste do recorte sobre a imagem do card no editor (#519):
  * arrastar dentro move o foco; arrastar a partir das bordas, scroll do
  * mouse ou pinça ajustam o zoom. Um clique limpo (sem arrasto) segue
  * abrindo o seletor de foto — o clique pós-arrasto é suprimido.
+ * Reusado na prévia do composer de publicação (#522), sobre um div.
  */
-export const useCardCropGestures = (
-  item: PortfolioItem,
+export const useCardCropGestures = <
+  TElement extends HTMLElement = HTMLButtonElement,
+>(
+  item: CropFields,
   onCrop: (crop: CardCrop) => void,
 ) => {
   const gestureRef = useRef<Gesture | null>(null);
   const suppressClickRef = useRef(false);
-  const elementRef = useRef<HTMLButtonElement | null>(null);
+  const elementRef = useRef<TElement | null>(null);
   const itemRef = useRef(item);
   const onCropRef = useRef(onCrop);
   itemRef.current = item;
@@ -67,7 +76,7 @@ export const useCardCropGestures = (
     return () => element.removeEventListener('wheel', onWheel);
   }, []);
 
-  const onPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+  const onPointerDown = (event: ReactPointerEvent<TElement>) => {
     const element = event.currentTarget;
     element.setPointerCapture(event.pointerId);
     const gesture = gestureRef.current;
@@ -103,7 +112,7 @@ export const useCardCropGestures = (
     };
   };
 
-  const onPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+  const onPointerMove = (event: ReactPointerEvent<TElement>) => {
     const gesture = gestureRef.current;
     if (!gesture || !gesture.pointers.has(event.pointerId)) return;
     gesture.pointers.set(event.pointerId, {
@@ -139,7 +148,7 @@ export const useCardCropGestures = (
     }
   };
 
-  const endPointer = (event: ReactPointerEvent<HTMLButtonElement>) => {
+  const endPointer = (event: ReactPointerEvent<TElement>) => {
     const gesture = gestureRef.current;
     if (!gesture) return;
     gesture.pointers.delete(event.pointerId);
@@ -147,7 +156,7 @@ export const useCardCropGestures = (
     if (gesture.pointers.size === 0) gestureRef.current = null;
   };
 
-  const onClickCapture = (event: ReactMouseEvent<HTMLButtonElement>) => {
+  const onClickCapture = (event: ReactMouseEvent<TElement>) => {
     if (!suppressClickRef.current) return;
     suppressClickRef.current = false;
     event.preventDefault();
