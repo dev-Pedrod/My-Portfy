@@ -16,7 +16,7 @@ class PublicFeedIntegrationTest extends IntegrationTestSupport {
 
     private LoginResult author;
     private LoginResult other;
-    private long postId;
+    private String postId;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -28,7 +28,7 @@ class PublicFeedIntegrationTest extends IntegrationTestSupport {
                         .content("{\"title\":\"Post público\",\"content\":\"Conteudo\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        postId = Long.parseLong(result.getResponse().getContentAsString());
+        postId = result.getResponse().getContentAsString();
         mockMvc.perform(put("/posts/" + postId + "/reactions/me")
                         .cookie(other.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -45,7 +45,7 @@ class PublicFeedIntegrationTest extends IntegrationTestSupport {
     void anonimoLeFeedDetalheComentariosReacoesECategorias() throws Exception {
         mockMvc.perform(get("/posts"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].id").value(postId))
+                .andExpect(jsonPath("$.content[0].publicId").value(postId))
                 .andExpect(jsonPath("$.content[0].reactionCount").value(1))
                 .andExpect(jsonPath("$.content[0].commentCount").value(1))
                 .andExpect(jsonPath("$.content[0].reactedByMe").value(false))

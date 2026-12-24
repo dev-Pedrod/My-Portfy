@@ -148,13 +148,13 @@ describe('biblioteca etapa 2', () => {
           imageUrl: null,
           linkUrl: null,
           sortOrder: 0,
-          postId: 42,
+          postPublicId: 'post-42',
           kind: 'CARD',
         },
       ],
     });
     expect(preset.id).toBeNull();
-    expect(preset.items[0].postId).toBeNull();
+    expect(preset.items[0].postPublicId).toBeNull();
     expect(preset.items[0].kind).toBe('CARD');
   });
 });

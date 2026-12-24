@@ -160,7 +160,7 @@ export const PostModal = ({
     }
   }
 
-  async function submitImage(id: number, updating: boolean) {
+  async function submitImage(id: string, updating: boolean) {
     if (!image) {
       return;
     }
@@ -191,7 +191,7 @@ export const PostModal = ({
     setLoading(true);
     try {
       if (isUpdate) {
-        const id = postProps?.id;
+        const id = postProps?.publicId;
         if (id === undefined) {
           throw new Error('Publicação sem id para edição.');
         }

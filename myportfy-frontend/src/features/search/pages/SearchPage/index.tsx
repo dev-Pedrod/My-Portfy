@@ -220,7 +220,7 @@ export const SearchPage = () => {
                   const heading =
                     post.title?.trim() || excerpt || 'Publicação sem título';
                   return (
-                    <Styled.PostCard key={post.id}>
+                    <Styled.PostCard key={post.publicId}>
                       <ProfileLink
                         username={post.authorUsername}
                         ariaLabel={`Ver perfil de ${post.authorFullName || post.authorUsername}`}
@@ -235,7 +235,7 @@ export const SearchPage = () => {
                       <div>
                         <h3>
                           <Link
-                            to={`/post/${post.publicId ?? post.id}`}
+                            to={`/post/${post.publicId}`}
                             state={{ background: location }}
                             aria-label={`Abrir publicação ${heading}`}
                           >

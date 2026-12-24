@@ -460,7 +460,7 @@ export const SectionRenderer = ({
               if (editing) {
                 return (
                   <Styled.ProjectCard
-                    key={item.postId ?? itemIndex}
+                    key={item.postPublicId ?? itemIndex}
                     {...itemDropProps(section, index, itemIndex)}
                   >
                     {card}
@@ -470,8 +470,8 @@ export const SectionRenderer = ({
               }
               return (
                 <Styled.FeaturedPostCard
-                  key={item.postId ?? itemIndex}
-                  to={`/post/${item.postPublicId ?? item.postId}`}
+                  key={item.postPublicId ?? itemIndex}
+                  to={`/post/${item.postPublicId}`}
                   state={{ background: location }}
                   aria-label={`Abrir publicação ${heading}`}
                 >
@@ -499,10 +499,10 @@ export const SectionRenderer = ({
                 <ul>
                   {myPosts.map((post) => {
                     const selected = section.items.some(
-                      (item) => item.postId === post.id,
+                      (item) => item.postPublicId === post.publicId,
                     );
                     return (
-                      <li key={post.id}>
+                      <li key={post.publicId}>
                         <button
                           type="button"
                           aria-pressed={selected}

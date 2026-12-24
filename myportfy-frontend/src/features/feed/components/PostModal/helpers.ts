@@ -31,22 +31,20 @@ export function isEmailConfirmationError(error: unknown): boolean {
 }
 
 /**
- * Id do post criado: corpo numérico da resposta ou, em APIs antigas,
- * o header Location. Nunca 0/NaN (isso chamava upload-image/0 e o
- * back respondia "Nenhuma postagem encontrada").
+ * PublicId do post criado (#569): corpo da resposta ou o fim do
+ * header Location. Vazio vira null (isso chamava upload-image sem
+ * id e o back respondia "Nenhuma postagem encontrada").
  */
 export function createdPostId(response: {
   data?: unknown;
   headers?: Record<string, unknown>;
-}): number | null {
-  const fromBody = Number(response.data);
-  if (Number.isInteger(fromBody) && fromBody > 0) return fromBody;
+}): string | null {
+  if (typeof response.data === 'string' && response.data) {
+    return response.data;
+  }
   const location = response.headers?.location;
   if (typeof location === 'string') {
-    const fromLocation = Number(location.split('/').filter(Boolean).pop());
-    if (Number.isInteger(fromLocation) && fromLocation > 0) {
-      return fromLocation;
-    }
+    return location.split('/').filter(Boolean).pop() ?? null;
   }
   return null;
 }

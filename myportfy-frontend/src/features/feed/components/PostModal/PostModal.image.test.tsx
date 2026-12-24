@@ -48,7 +48,7 @@ describe('PostModal - imagem', () => {
     vi.mocked(createPost).mockResolvedValue({
       status: 201,
       data: '',
-      headers: { location: 'https://api.example.com/posts/42' },
+      headers: { location: 'https://api.example.com/posts/post-42' },
     } as never);
     vi.mocked(uploadPostImage).mockResolvedValue({ status: 201 } as never);
 
@@ -56,7 +56,7 @@ describe('PostModal - imagem', () => {
     await fillAndAttachImage(container);
     await userEvent.click(screen.getByRole('button', { name: 'Publicar' }));
 
-    expect(uploadPostImage).toHaveBeenCalledWith(42, expect.any(File));
+    expect(uploadPostImage).toHaveBeenCalledWith('post-42', expect.any(File));
     expect(
       await screen.findByText(/publicação bem-sucedida/i),
     ).toBeInTheDocument();
@@ -64,7 +64,10 @@ describe('PostModal - imagem', () => {
 
   it('falha no upload avisa que o post foi criado sem imagem e fecha', async () => {
     const toggle = vi.fn();
-    vi.mocked(createPost).mockResolvedValue({ status: 201, data: 7 } as never);
+    vi.mocked(createPost).mockResolvedValue({
+      status: 201,
+      data: 'post-7',
+    } as never);
     vi.mocked(uploadPostImage).mockRejectedValue({
       isAxiosError: true,
       response: {
@@ -80,7 +83,7 @@ describe('PostModal - imagem', () => {
     await fillAndAttachImage(container);
     await userEvent.click(screen.getByRole('button', { name: 'Publicar' }));
 
-    expect(uploadPostImage).toHaveBeenCalledWith(7, expect.any(File));
+    expect(uploadPostImage).toHaveBeenCalledWith('post-7', expect.any(File));
     expect(
       await screen.findByText(
         /publicação criada, mas não foi possível enviar a imagem/i,

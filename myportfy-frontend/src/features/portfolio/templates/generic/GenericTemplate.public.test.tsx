@@ -94,7 +94,6 @@ describe('GenericTemplate (público)', () => {
               imageUrl: null,
               linkUrl: null,
               sortOrder: 0,
-              postId: 7,
               postPublicId: 'pub-uuid-7',
               reactionCount: 0,
               commentCount: 0,

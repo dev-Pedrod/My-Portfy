@@ -39,7 +39,7 @@ describe('post image mutations', () => {
 
     await act(async () => {
       await result.current.mutateAsync({
-        id: 7,
+        id: 'post-7',
         image: new File(['x'], 'foto.png', { type: 'image/png' }),
       });
     });
@@ -47,7 +47,7 @@ describe('post image mutations', () => {
     await waitFor(() => {
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['feed'] });
       expect(invalidate).toHaveBeenCalledWith({
-        queryKey: queryKeys.post(7),
+        queryKey: queryKeys.post('post-7'),
       });
     });
   });
@@ -57,13 +57,13 @@ describe('post image mutations', () => {
     const { result } = renderHook(() => useDeletePostImage(), { wrapper });
 
     await act(async () => {
-      await result.current.mutateAsync(9);
+      await result.current.mutateAsync('post-9');
     });
 
     await waitFor(() => {
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ['feed'] });
       expect(invalidate).toHaveBeenCalledWith({
-        queryKey: queryKeys.post(9),
+        queryKey: queryKeys.post('post-9'),
       });
     });
   });

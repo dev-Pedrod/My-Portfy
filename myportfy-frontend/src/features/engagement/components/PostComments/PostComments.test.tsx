@@ -71,7 +71,7 @@ function renderComments() {
     <>
       {seedAuth(auth())}
       <ToastProvider>
-        <PostComments postId={3} />
+        <PostComments postId="post-3" />
       </ToastProvider>
     </>,
   );
@@ -91,7 +91,7 @@ describe('PostComments attachment', () => {
       <>
         {seedAuth(auth())}
         <ToastProvider>
-          <PostComments postId={3} />
+          <PostComments postId="post-3" />
         </ToastProvider>
       </>,
     );
@@ -235,7 +235,7 @@ describe('PostComments thread e envio imediato', () => {
     );
     await waitFor(() =>
       expect(createComment).toHaveBeenCalledWith(
-        3,
+        'post-3',
         'com imagem',
         'comment-10',
         'https://cdn.example.com/resposta.jpg',
@@ -255,7 +255,7 @@ describe('PostComments thread e envio imediato', () => {
       <>
         {seedAuth(auth())}
         <ToastProvider>
-          <PostComments postId={3} stickyComposer />
+          <PostComments postId="post-3" stickyComposer />
         </ToastProvider>
       </>,
     );
@@ -266,7 +266,7 @@ describe('PostComments thread e envio imediato', () => {
     await user.click(send);
     await waitFor(() =>
       expect(vi.mocked(createComment)).toHaveBeenCalledWith(
-        3,
+        'post-3',
         'pelo rodapé',
         null,
         null,

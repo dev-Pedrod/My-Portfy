@@ -41,15 +41,15 @@ class ReactionUniquePerUserIntegrationTest extends IntegrationTestSupport {
                         .content("{\"title\":\"Post\",\"content\":\"Conteudo\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        long postId = Long.parseLong(created.getResponse().getContentAsString());
+        String postPublicId = created.getResponse().getContentAsString();
 
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
+        mockMvc.perform(put("/posts/" + postPublicId + "/reactions/me")
                         .cookie(other.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"LIGHTNING\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reactionCount").value(1));
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
+        mockMvc.perform(put("/posts/" + postPublicId + "/reactions/me")
                         .cookie(other.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"type\":\"LIKE\"}"))
@@ -59,7 +59,9 @@ class ReactionUniquePerUserIntegrationTest extends IntegrationTestSupport {
 
         // Direto no banco: segunda linha do mesmo usuario, mesmo com
         // outro tipo, viola a unique (post_id, user_id).
-        Post post = postRepository.findById(postId).orElseThrow();
+        Post post = postRepository
+                .findByPublicId(java.util.UUID.fromString(postPublicId))
+                .orElseThrow();
         User user = userRepository.findByUsernameIgnoreCase("unique-outro");
         assertThrows(
                 DataIntegrityViolationException.class,

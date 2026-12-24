@@ -42,7 +42,7 @@ describe('GenericTemplate (editor)', () => {
     mockedSave.mockImplementation(async (data) => data);
     mockedGetMyPosts.mockResolvedValue([
       {
-        id: 7,
+        publicId: 'post-7',
         title: 'Meu post destaque',
         description: 'Resumo',
         content: 'Texto',
@@ -121,7 +121,7 @@ describe('GenericTemplate (editor)', () => {
       await waitFor(() => expect(mockedSave).toHaveBeenCalled());
       const saved = mockedSave.mock.calls.at(-1)![0];
       const posts = saved.sections.find((section) => section.type === 'POSTS');
-      expect(posts?.items[0].postId).toBe(7);
+      expect(posts?.items[0].postPublicId).toBe('post-7');
     },
   );
 

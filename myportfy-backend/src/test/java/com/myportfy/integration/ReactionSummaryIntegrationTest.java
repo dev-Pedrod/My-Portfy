@@ -28,7 +28,7 @@ class ReactionSummaryIntegrationTest extends IntegrationTestSupport {
                         .content("{\"title\":\"Post\",\"content\":\"Conteudo\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        long postId = Long.parseLong(created.getResponse().getContentAsString());
+        String postId = created.getResponse().getContentAsString();
 
         reactPost(ana, postId, "CLAP", 1, "CLAP");
         reactPost(beto, postId, "LIKE", 2, "LIKE", "CLAP");
@@ -56,7 +56,7 @@ class ReactionSummaryIntegrationTest extends IntegrationTestSupport {
                         .content("{\"title\":\"Post\",\"content\":\"Conteudo\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        long postId = Long.parseLong(created.getResponse().getContentAsString());
+        String postId = created.getResponse().getContentAsString();
 
         MvcResult comment = mockMvc.perform(post("/posts/" + postId + "/comments")
                         .cookie(beto.cookie())
@@ -80,7 +80,7 @@ class ReactionSummaryIntegrationTest extends IntegrationTestSupport {
         reactComment(ana, postId, commentId, "IDEA", 2, "LIKE", "IDEA");
     }
 
-    private void reactPost(LoginResult user, long postId, String type, int count, String... types) throws Exception {
+    private void reactPost(LoginResult user, String postId, String type, int count, String... types) throws Exception {
         var result = mockMvc.perform(put("/posts/" + postId + "/reactions/me")
                         .cookie(user.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -93,7 +93,8 @@ class ReactionSummaryIntegrationTest extends IntegrationTestSupport {
         }
     }
 
-    private void reactComment(LoginResult user, long postId, String commentId, String type, int count, String... types)
+    private void reactComment(
+            LoginResult user, String postId, String commentId, String type, int count, String... types)
             throws Exception {
         var result = mockMvc.perform(put("/posts/" + postId + "/comments/" + commentId + "/reactions/me")
                         .cookie(user.cookie())

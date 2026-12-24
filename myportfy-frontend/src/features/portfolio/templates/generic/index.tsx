@@ -480,10 +480,14 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     sectionIndex: number,
     post: MyPost,
   ) => {
-    const selected = section.items.some((item) => item.postId === post.id);
+    const selected = section.items.some(
+      (item) => item.postPublicId === post.publicId,
+    );
     if (selected) {
       patchSection(sectionIndex, {
-        items: section.items.filter((item) => item.postId !== post.id),
+        items: section.items.filter(
+          (item) => item.postPublicId !== post.publicId,
+        ),
       });
       return;
     }
@@ -501,7 +505,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           imageUrl: post.imageURL,
           linkUrl: null,
           sortOrder: section.items.length,
-          postId: post.id,
+          postPublicId: post.publicId,
           reactionCount: post.reactionCount,
           commentCount: post.commentCount,
         },

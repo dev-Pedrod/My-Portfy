@@ -3,8 +3,7 @@ import { Category } from './category';
 import type { ReactionType } from '../../engagement';
 
 export type Post = {
-  id?: number;
-  /** Identificador público opaco (#474): identificador de link do post. */
+  /** Identificador público opaco (#474/#569): único identificador do post no front. */
   publicId?: string;
   createdAt?: string;
   disabledAt?: string;

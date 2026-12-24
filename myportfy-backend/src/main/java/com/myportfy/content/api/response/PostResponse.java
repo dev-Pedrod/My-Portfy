@@ -16,6 +16,14 @@ import lombok.Setter;
 @NoArgsConstructor
 @JsonInclude(NON_NULL)
 public class PostResponse extends ResponseBase {
+    /**
+     * Id interno herdado, usado só pelos cursores keyset (feed e
+     * salvos): nunca serializado (#569) — quem sai da API é o
+     * {@code publicId}.
+     */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private Long id;
+
     /** Identificador público opaco (#474): o identificador de link do post. */
     private java.util.UUID publicId;
 

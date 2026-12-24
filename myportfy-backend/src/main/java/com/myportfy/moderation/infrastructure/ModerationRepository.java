@@ -49,6 +49,17 @@ public class ModerationRepository {
     }
 
     /** Id interno do comentário pelo identificador público (#571). */
+    /** Id interno da publicação pelo identificador público (#569). */
+    public Optional<Long> postIdByPublicId(java.util.UUID publicId) {
+        @SuppressWarnings("unchecked")
+        List<Tuple> rows = em.createNativeQuery("select p.id as id from _post p where p.public_id = :pid", Tuple.class)
+                .setParameter("pid", publicId)
+                .getResultList();
+        return rows.isEmpty()
+                ? Optional.empty()
+                : Optional.of(((Number) rows.get(0).get("id")).longValue());
+    }
+
     public Optional<Long> commentIdByPublicId(java.util.UUID publicId) {
         @SuppressWarnings("unchecked")
         List<Tuple> rows = em.createNativeQuery(

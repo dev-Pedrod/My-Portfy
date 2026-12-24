@@ -48,9 +48,7 @@ export type PortfolioItem = {
   imageUrl: string | null;
   linkUrl: string | null;
   sortOrder: number | null;
-  /** Post destacado (seção POSTS); null nos demais itens. */
-  postId?: number | null;
-  /** Identificador público do post destacado; links usam ele (#536). */
+  /** Identificador público do post destacado (#569); links e a escrita usam ele. */
   postPublicId?: string | null;
   reactionCount?: number | null;
   commentCount?: number | null;

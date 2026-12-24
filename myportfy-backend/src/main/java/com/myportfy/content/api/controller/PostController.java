@@ -107,43 +107,48 @@ public class PostController {
     }
 
     @PostMapping
-    public ResponseEntity<Long> createPost(@Valid @RequestBody PostCreateRequest object) {
+    public ResponseEntity<String> createPost(@Valid @RequestBody PostCreateRequest object) {
         Post post = PostMapper.toEntity(object);
         publishPost.create(post, object.getCategoriesId());
+        // O corpo e a Location expõem só o publicId (#569): o id
+        // sequencial não sai da API.
         return ResponseEntity.created(ServletUriComponentsBuilder.fromCurrentRequest()
                         .path("/{id}")
-                        .buildAndExpand(post.getId())
+                        .buildAndExpand(post.getPublicId())
                         .toUri())
-                .body(post.getId());
+                .body(post.getPublicId().toString());
     }
 
     @PostMapping("/upload-image/{postId}")
     public ResponseEntity<Void> uploadImage(
-            @RequestParam(name = "file") MultipartFile image, @PathVariable Long postId) {
+            @RequestParam(name = "file") MultipartFile image, @PathVariable String postId) {
         String fileName = "POST-" + UUID.randomUUID();
         URI uri = postImage.uploadImage(
-                ImageConversion.getJpgImageFromFile(image), postService.findById(postId), fileName, currentUser.id());
+                ImageConversion.getJpgImageFromFile(image),
+                postService.findById(postService.resolvePostId(postId)),
+                fileName,
+                currentUser.id());
         return ResponseEntity.created(uri).build();
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<PostResponse> UpdatePost(
-            @Valid @RequestBody PostUpdateRequest object, @PathVariable Long id) {
-        object.setId(id);
+            @Valid @RequestBody PostUpdateRequest object, @PathVariable String id) {
+        object.setId(postService.resolvePostId(id));
         Post post = PostMapper.toEntity(object);
         post.getCategories().clear();
         return ResponseEntity.ok(publishPost.update(post, object.getCategoriesId()));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletePost(@PathVariable Long id) {
-        publishPost.delete(id);
+    public ResponseEntity<Void> deletePost(@PathVariable String id) {
+        publishPost.delete(postService.resolvePostId(id));
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/delete-image/{id}")
-    public ResponseEntity<Void> deleteImage(@PathVariable Long id) {
-        postImage.deleteImage(postService.findById(id), currentUser.id());
+    public ResponseEntity<Void> deleteImage(@PathVariable String id) {
+        postImage.deleteImage(postService.findById(postService.resolvePostId(id)), currentUser.id());
         return ResponseEntity.noContent().build();
     }
 }

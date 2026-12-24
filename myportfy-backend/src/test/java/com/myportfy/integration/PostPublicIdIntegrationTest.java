@@ -31,23 +31,28 @@ class PostPublicIdIntegrationTest extends IntegrationTestSupport {
                         .content("{\"title\":\"Post opaco\",\"content\":\"<p>conteudo</p>\",\"categoriesId\":[]}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        long internalId = Long.parseLong(created.getResponse().getContentAsString());
+        // Desde a #569 a criação devolve o próprio publicId.
+        String publicId = created.getResponse().getContentAsString();
+        assertThat(publicId).isNotBlank();
+
+        Number internalId = (Number) entityManager
+                .createNativeQuery("select id from _post where public_id = :p")
+                .setParameter("p", java.util.UUID.fromString(publicId))
+                .getSingleResult();
 
         MvcResult byId = mockMvc.perform(
-                        get("/posts/" + internalId).header("Authorization", "Bearer " + session.token()))
+                        get("/posts/" + internalId.longValue()).header("Authorization", "Bearer " + session.token()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.publicId").isString())
+                .andExpect(jsonPath("$.publicId").value(publicId))
                 .andReturn();
-        JsonNode byIdJson = objectMapper.readTree(byId.getResponse().getContentAsString());
-        String publicId = byIdJson.get("publicId").asText();
-        assertThat(publicId).isNotBlank();
 
         MvcResult byPublicId = mockMvc.perform(
                         get("/posts/" + publicId).header("Authorization", "Bearer " + session.token()))
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode byPublicIdJson = objectMapper.readTree(byPublicId.getResponse().getContentAsString());
-        assertThat(byPublicIdJson.get("id").asLong()).isEqualTo(internalId);
+        // O id sequencial não sai mais da API (#569).
+        assertThat(byPublicIdJson.get("id")).isNull();
         assertThat(byPublicIdJson.get("title").asText()).isEqualTo("Post opaco");
         assertThat(byPublicIdJson.get("publicId").asText()).isEqualTo(publicId);
     }
@@ -72,7 +77,7 @@ class PostPublicIdIntegrationTest extends IntegrationTestSupport {
                         .content("{\"title\":\"" + title + "\",\"content\":\"<p>x</p>\",\"categoriesId\":[]}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        long id = Long.parseLong(created.getResponse().getContentAsString());
+        String id = created.getResponse().getContentAsString();
         MvcResult detail = mockMvc.perform(get("/posts/" + id).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andReturn();

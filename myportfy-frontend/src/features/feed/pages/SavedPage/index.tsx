@@ -65,7 +65,7 @@ export const SavedPage = () => {
           <Styled.List aria-label="Posts salvos">
             {posts.map((post) => (
               <PostComponent
-                key={post.id}
+                key={post.publicId}
                 props={post}
                 toggleUpdated={() => void query.refetch()}
               />

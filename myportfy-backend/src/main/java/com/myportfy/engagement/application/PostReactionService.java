@@ -60,6 +60,27 @@ public class PostReactionService {
         this.support = support;
     }
 
+    /**
+     * Resolve o identificador de publicação da rota (#569): UUID
+     * pelo {@code publicId}; numérico como compatibilidade interna;
+     * inválido ou inexistente é 404.
+     */
+    @Transactional(readOnly = true)
+    public Long resolvePostId(String raw) {
+        try {
+            return posts.findByPublicId(java.util.UUID.fromString(raw))
+                    .map(com.myportfy.content.domain.Post::getId)
+                    .orElseThrow(
+                            () -> InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada..."));
+        } catch (IllegalArgumentException notUuid) {
+            try {
+                return Long.parseLong(raw);
+            } catch (NumberFormatException notNumber) {
+                throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
+            }
+        }
+    }
+
     @Transactional
     public ReactionResponse react(Long postId, String typeRaw) {
         ReactionType type = support.parseType(typeRaw);
@@ -84,7 +105,7 @@ public class PostReactionService {
             existing.get().setType(type);
             reactions.saveAndFlush(existing.get());
         }
-        return new ReactionResponse(postId, count(postId), true, type, presentTypes(postId));
+        return new ReactionResponse(post.getPublicId(), count(postId), true, type, presentTypes(postId));
     }
 
     @Transactional
@@ -102,7 +123,7 @@ public class PostReactionService {
             posts.addReactionCount(postId, -1);
             cache.evictByPrefix("content:feed:public:");
         }
-        return new ReactionResponse(postId, count(postId), false, type, presentTypes(postId));
+        return new ReactionResponse(post.getPublicId(), count(postId), false, type, presentTypes(postId));
     }
 
     /** Tipos presentes após a mutação: o front usa como resumo autoritativo dos emojis. */

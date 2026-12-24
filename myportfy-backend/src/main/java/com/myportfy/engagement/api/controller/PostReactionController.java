@@ -19,21 +19,21 @@ public class PostReactionController {
 
     @PutMapping("/me")
     public ResponseEntity<ReactionResponse> react(
-            @PathVariable Long postId, @RequestBody(required = false) ReactionRequest body) {
-        return ResponseEntity.ok(service.react(postId, body == null ? null : body.type()));
+            @PathVariable String postId, @RequestBody(required = false) ReactionRequest body) {
+        return ResponseEntity.ok(service.react(service.resolvePostId(postId), body == null ? null : body.type()));
     }
 
     @DeleteMapping("/me")
     public ResponseEntity<ReactionResponse> unreact(
-            @PathVariable Long postId, @RequestParam(required = false) String type) {
-        return ResponseEntity.ok(service.unreact(postId, type));
+            @PathVariable String postId, @RequestParam(required = false) String type) {
+        return ResponseEntity.ok(service.unreact(service.resolvePostId(postId), type));
     }
 
     @GetMapping
     public ResponseEntity<CursorPage<ReactionUserResponse>> list(
-            @PathVariable Long postId,
+            @PathVariable String postId,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit) {
-        return ResponseEntity.ok(service.list(postId, cursor, limit));
+        return ResponseEntity.ok(service.list(service.resolvePostId(postId), cursor, limit));
     }
 }

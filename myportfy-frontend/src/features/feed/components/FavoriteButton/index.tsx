@@ -10,7 +10,7 @@ import { favoritePost, unfavoritePost } from '../../api/favorites';
 import * as Styled from './styles';
 
 type FavoriteButtonProps = {
-  postId: number;
+  postId: string;
   favoritedByMe?: boolean;
 };
 

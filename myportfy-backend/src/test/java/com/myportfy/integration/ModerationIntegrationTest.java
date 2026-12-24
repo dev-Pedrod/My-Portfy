@@ -46,7 +46,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     private LoginResult author;
     private LoginResult reporter;
     private LoginResult admin;
-    private long postId;
+    private String postId;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -63,23 +63,23 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         postId = createPost(author, "Post denunciavel moderacao");
     }
 
-    private long createPost(LoginResult who, String title) throws Exception {
+    private String createPost(LoginResult who, String title) throws Exception {
         MvcResult result = mockMvc.perform(post("/posts")
                         .cookie(who.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"" + title + "\",\"content\":\"Conteudo do post\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        return Long.parseLong(result.getResponse().getContentAsString());
+        return result.getResponse().getContentAsString();
     }
 
-    private MvcResult report(LoginResult who, String type, long targetId, String reason) throws Exception {
+    private MvcResult report(LoginResult who, String type, String targetPublicId, String reason) throws Exception {
         return mockMvc.perform(post("/reports")
                         .cookie(who.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"targetType\":\"" + type
-                                + "\",\"targetId\":" + targetId
-                                + ",\"reason\":\"" + reason
+                                + "\",\"targetPublicId\":\"" + targetPublicId
+                                + "\",\"reason\":\"" + reason
                                 + "\",\"details\":\"<b>detalhe</b>\"}"))
                 .andReturn();
     }
@@ -99,8 +99,8 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                 .asLong();
     }
 
-    private long reportOk(LoginResult who, String type, long targetId, String reason) throws Exception {
-        MvcResult result = report(who, type, targetId, reason);
+    private long reportOk(LoginResult who, String type, String targetPublicId, String reason) throws Exception {
+        MvcResult result = report(who, type, targetPublicId, reason);
         assertThat(result.getResponse().getStatus()).isEqualTo(201);
         return json.readTree(result.getResponse().getContentAsString())
                 .get("id")
@@ -136,11 +136,13 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         // Motivo inválido: 422. Alvo inexistente: 404. Sem login: 401.
         assertThat(report(reporter, "POST", postId, "NOPE").getResponse().getStatus())
                 .isEqualTo(422);
-        assertThat(report(reporter, "POST", 999999L, "SPAM").getResponse().getStatus())
+        assertThat(report(reporter, "POST", "00000000-0000-0000-0000-000000000000", "SPAM")
+                        .getResponse()
+                        .getStatus())
                 .isEqualTo(404);
         mockMvc.perform(post("/reports")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"targetType\":\"POST\",\"targetId\":" + postId + ",\"reason\":\"SPAM\"}"))
+                        .content("{\"targetType\":\"POST\",\"targetPublicId\":\"" + postId + "\",\"reason\":\"SPAM\"}"))
                 .andExpect(status().isUnauthorized());
         // Autor não é notificado da denúncia e nada muda para ele.
         mockMvc.perform(get("/notifications/unread-count").cookie(author.cookie()))
@@ -291,6 +293,10 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     private void hideOnlyCase() throws Exception {
         mockMvc.perform(post("/moderation/cases/" + onlyCaseId() + "/hide").cookie(admin.cookie()))
                 .andExpect(status().isOk());
+        // O hide é update nativo em massa: limpa o contexto para as próximas
+        // requisições do teste enxergarem o hidden_at (idem simulateAutoHide).
+        entityManager.flush();
+        entityManager.clear();
     }
 
     /** #294: post oculto é inexistente para terceiro/anônimo por id. */
@@ -404,9 +410,9 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
 
     private void simulateAutoHide(long caseId) {
         entityManager
-                .createNativeQuery("update _post set hidden_at = :when where id = :id")
+                .createNativeQuery("update _post set hidden_at = :when where public_id = :id")
                 .setParameter("when", Instant.now())
-                .setParameter("id", postId)
+                .setParameter("id", java.util.UUID.fromString(postId))
                 .executeUpdate();
         entityManager
                 .createNativeQuery("update moderation_case set auto_hidden_at = :when" + " where id = :id")
@@ -554,9 +560,9 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
 
         // Simula auto-ocultação antiga: manutenção restaura em 24h.
         entityManager
-                .createNativeQuery("update _post set hidden_at = :when where id = :id")
+                .createNativeQuery("update _post set hidden_at = :when where public_id = :id")
                 .setParameter("when", Instant.now().minusSeconds(25 * 3600))
-                .setParameter("id", postId)
+                .setParameter("id", java.util.UUID.fromString(postId))
                 .executeUpdate();
         entityManager
                 .createNativeQuery("update moderation_case set auto_hidden_at = :when" + " where id = :id")
@@ -628,7 +634,9 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         LoginResult third = registerConfirmAndLogin("modthird", "modthird@example.com");
         assertThat(report(third, "POST", postId, "SPAM").getResponse().getStatus())
                 .isEqualTo(404);
-        assertThat(report(third, "POST", 999999L, "SPAM").getResponse().getStatus())
+        assertThat(report(third, "POST", "00000000-0000-0000-0000-000000000000", "SPAM")
+                        .getResponse()
+                        .getStatus())
                 .isEqualTo(404);
     }
 

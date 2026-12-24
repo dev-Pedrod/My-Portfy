@@ -47,7 +47,7 @@ describe('PostModal - edição (portal)', () => {
               isUpdate
               postProps={
                 {
-                  id: 7,
+                  publicId: 'post-7',
                   title: 'Título antigo',
                   content: 'Conteúdo antigo',
                   categories: [{ id: 2, name: 'Tecnologia' }],
@@ -75,7 +75,7 @@ describe('PostModal - edição (portal)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(updatePost).toHaveBeenCalledWith(
-      7,
+      'post-7',
       expect.objectContaining({
         content: expect.stringContaining('Conteúdo editado'),
         categoriesId: [],

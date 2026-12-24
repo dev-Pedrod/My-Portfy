@@ -42,7 +42,7 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
         otherUser = registerConfirmAndLogin("outro", "outro@example.com");
     }
 
-    private long createPost(LoginResult login) throws Exception {
+    private String createPost(LoginResult login) throws Exception {
         String body =
                 """
                 {
@@ -60,17 +60,16 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
         String location = result.getResponse().getHeader(HttpHeaders.LOCATION);
         assertThat(location).isNotBlank();
-        long idFromLocation = Long.parseLong(location.substring(location.lastIndexOf('/') + 1));
-        // Contrato usado pelo front para o upload de imagem: id no corpo.
-        assertThat(Long.parseLong(result.getResponse().getContentAsString()))
-                .isEqualTo(idFromLocation)
-                .isPositive();
+        String idFromLocation = location.substring(location.lastIndexOf('/') + 1);
+        // Contrato usado pelo front para o upload de imagem: o
+        // publicId no corpo (#569).
+        assertThat(result.getResponse().getContentAsString()).isEqualTo(idFromLocation);
         return idFromLocation;
     }
 
     @Test
     void autorCriaLeAtualizaEDeletaPost() throws Exception {
-        long postId = createPost(author);
+        String postId = createPost(author);
 
         mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
                 .andExpect(status().isOk())
@@ -103,7 +102,7 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void outroUsuarioNaoEditaNemDeletaPostAlheio() throws Exception {
-        long postId = createPost(author);
+        String postId = createPost(author);
 
         String update =
                 """
@@ -133,7 +132,7 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
         // Cliente antigo ainda manda description (#326): o campo nao
         // existe mais no DTO, o Jackson ignora a propriedade
         // desconhecida e a resposta nao traz description.
-        long postId = createPostRaw(
+        String postId = createPostRaw(
                 author,
                 """
                 {
@@ -181,7 +180,7 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isUnauthorized());
     }
 
-    private long createPostRaw(LoginResult login, String body) throws Exception {
+    private String createPostRaw(LoginResult login, String body) throws Exception {
         MvcResult result = mockMvc.perform(post("/posts")
                         .cookie(login.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -190,7 +189,7 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
         String location = result.getResponse().getHeader(HttpHeaders.LOCATION);
         assertThat(location).isNotBlank();
-        return Long.parseLong(location.substring(location.lastIndexOf('/') + 1));
+        return location.substring(location.lastIndexOf('/') + 1);
     }
 
     @Test
@@ -199,7 +198,7 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
         // deve ser criado e a categoria base "Geral" criada/usada.
         categoryRepository.deleteAll();
 
-        long postId = createPostRaw(author, "{\"title\": \"Sem categoria\", \"content\": \"Conteudo\"}");
+        String postId = createPostRaw(author, "{\"title\": \"Sem categoria\", \"content\": \"Conteudo\"}");
 
         mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
                 .andExpect(status().isOk())
@@ -212,7 +211,7 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
         Long tecnologiaId =
                 categoryRepository.saveAndFlush(new Category("Tecnologia")).getId();
 
-        long postId = createPostRaw(
+        String postId = createPostRaw(
                 author,
                 """
                 {"title": "Tech", "content": "Conteudo", "categoriesId": [%d]}
@@ -226,7 +225,7 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void criarPostComCategoriaInexistenteNaoQuebra() throws Exception {
-        long postId = createPostRaw(
+        String postId = createPostRaw(
                 author,
                 """
                 {"title": "Invalida", "content": "Conteudo", "categoriesId": [999999]}
@@ -270,7 +269,7 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void uploadDeImagemNoPostCriadoPersisteUrl() throws Exception {
-        long postId = createPost(author);
+        String postId = createPost(author);
         when(imageStorageService.uploadFile(any(), anyString(), anyString()))
                 .thenReturn(URI.create("https://cdn.example.com/POST-teste.jpg"));
 
@@ -286,7 +285,7 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void falhaDeUploadNaoApagaPostCriado() throws Exception {
-        long postId = createPost(author);
+        String postId = createPost(author);
         when(imageStorageService.uploadFile(any(), anyString(), anyString()))
                 .thenThrow(new com.myportfy.shared.domain.FileException(
                         "Upload de imagens não está configurado no servidor (S3_BUCKET ausente).",

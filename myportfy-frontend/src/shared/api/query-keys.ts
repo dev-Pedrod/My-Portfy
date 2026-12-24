@@ -3,9 +3,9 @@ export const queryKeys = {
   feed: (search: string) => ['feed', search] as const,
   post: (id: number | string) => ['post', id] as const,
   categories: ['categories'] as const,
-  comments: (postId: number, sort: string) =>
+  comments: (postId: string, sort: string) =>
     ['comments', postId, sort] as const,
-  reactors: (postId: number) => ['reactors', postId] as const,
+  reactors: (postId: string) => ['reactors', postId] as const,
   notifications: ['notifications'] as const,
   unreadCount: ['notifications', 'unread-count'] as const,
   myPortfolio: ['portfolio', 'me'] as const,

@@ -141,12 +141,13 @@ export const FeedPage = () => {
     staleTime: 60_000,
   });
   const page = useMemo(() => {
-    const seen = new Set<number | undefined>();
+    const seen = new Set<string | undefined>();
     const content = (data?.pages ?? [])
       .flatMap((item) => item.content)
       .filter((post) => {
-        if (post.id !== undefined && seen.has(post.id)) return false;
-        seen.add(post.id);
+        if (post.publicId !== undefined && seen.has(post.publicId))
+          return false;
+        seen.add(post.publicId);
         return true;
       });
     return { content };
@@ -165,8 +166,10 @@ export const FeedPage = () => {
   // Prévia do comentário mais relevante: 1 requisição em lote para a
   // página inteira (sem N+1 e sem inchar a projeção do feed).
   const topCommentIds = visiblePosts
-    .filter((post) => (post.commentCount ?? 0) > 0 && post.id !== undefined)
-    .map((post) => post.id as number);
+    .filter(
+      (post) => (post.commentCount ?? 0) > 0 && post.publicId !== undefined,
+    )
+    .map((post) => post.publicId as string);
   const topCommentsQuery = useQuery({
     queryKey: ['feed', 'top-comments', topCommentIds.join(',')],
     queryFn: () => getTopComments(topCommentIds),
@@ -265,12 +268,12 @@ export const FeedPage = () => {
             <Styled.Grid>
               {visiblePosts.map((post) => (
                 <PostComponent
-                  key={post.id}
+                  key={post.publicId}
                   props={post}
                   toggleUpdated={toggleUpdated}
                   topComment={
-                    post.id !== undefined
-                      ? (topCommentsQuery.data?.[String(post.id)] ?? null)
+                    post.publicId !== undefined
+                      ? (topCommentsQuery.data?.[post.publicId] ?? null)
                       : null
                   }
                 />

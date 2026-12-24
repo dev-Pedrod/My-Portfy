@@ -191,7 +191,7 @@ export async function applySession(page: Page, user: E2eUser): Promise<void> {
 export async function createPostViaApi(
   user: E2eUser,
   data: { title: string; content: string; description?: string },
-): Promise<number> {
+): Promise<string> {
   const response = await api('/posts', {
     method: 'POST',
     headers: { Cookie: user.cookieHeader },
@@ -202,8 +202,8 @@ export async function createPostViaApi(
     }),
   });
   await expectOk(response, `criação de post de ${user.username}`);
-  const body = (await response.json()) as number | { id: number };
-  return typeof body === 'number' ? body : body.id;
+  // Desde a #569 a criação devolve o publicId (texto puro).
+  return (await response.text()).trim();
 }
 
 /**

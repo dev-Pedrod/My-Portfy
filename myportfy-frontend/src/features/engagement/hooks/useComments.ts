@@ -90,7 +90,7 @@ export type CreateCommentInput = {
  * (aparece na hora, troca pelo criado, desfaz se falhar); editar,
  * apagar e reagir reconciliam com a API sem recarregar a tela.
  */
-export function useComments(postId: number, sort: CommentSort) {
+export function useComments(postId: string, sort: CommentSort) {
   const queryClient = useQueryClient();
   const key = queryKeys.comments(postId, sort);
 

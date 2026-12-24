@@ -54,7 +54,7 @@ describe('SearchPage', () => {
         ...emptyPage,
         content: [
           {
-            id: 4,
+            publicId: 'post-4',
             title: 'Guia de React',
             authorUsername: 'maria',
             categories: ['Tecnologia'],
@@ -75,7 +75,7 @@ describe('SearchPage', () => {
     expect(screen.getByText('Especialista React')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Abrir publicação Guia de React' }),
-    ).toHaveAttribute('href', '/post/4');
+    ).toHaveAttribute('href', '/post/post-4');
     expect(searchAll).toHaveBeenCalledWith('react', 'all', 0);
   });
 
@@ -88,7 +88,7 @@ describe('SearchPage', () => {
         ...emptyPage,
         content: [
           {
-            id: 7,
+            publicId: 'post-7',
             title: '',
             content: 'carro',
             authorUsername: 'maria',
@@ -109,7 +109,7 @@ describe('SearchPage', () => {
     );
     expect(
       await screen.findByRole('link', { name: 'Abrir publicação carro' }),
-    ).toHaveAttribute('href', '/post/7');
+    ).toHaveAttribute('href', '/post/post-7');
     expect(screen.getByRole('link', { name: 'Maria' })).toHaveAttribute(
       'href',
       '/u/maria',

@@ -35,7 +35,11 @@ export const PostsSection = ({
         <Styled.Message>Nenhuma publicação por aqui ainda.</Styled.Message>
       )}
       {posts.map((post) => (
-        <PostComponent key={post.id} props={post} toggleUpdated={onRefresh} />
+        <PostComponent
+          key={post.publicId}
+          props={post}
+          toggleUpdated={onRefresh}
+        />
       ))}
       {!showAll && hasMorePosts && (
         <Styled.LoadMore type="button" onClick={onShowAll}>

@@ -244,3 +244,22 @@
   portfólio (post), usuários em todas as respostas (usuário) e
   comentários em lista, respostas, mais relevante e atividade
   (comentário).
+
+## Publicações só por publicId (#569)
+
+- Nenhum id sequencial de publicação sai da API: `PostResponse`
+  não serializa o `id` (o campo interno segue no DTO com
+  `@JsonIgnore`, só para os cursores keyset do feed e dos salvos);
+  a busca devolve só `publicId`; o estado do favorito devolve
+  `postPublicId`; a resposta de reação devolve `postPublicId`; o
+  item de portfólio não serializa o `postId` interno e a criação
+  de post devolve o `publicId` no corpo e na `Location`.
+- Todas as rotas de escrita e leitura de publicação aceitam o
+  publicId (edição, exclusão, imagem, reações, comentários,
+  favorito, prévia de comentários em lote — que sai chaveada pelo
+  publicId — e o destaque de post no portfólio, resolvido na
+  escrita para o id interno que o documento guarda). O numérico
+  segue aceito como compatibilidade interna.
+- Denunciar post vai com `targetPublicId`, como já era com
+  comentário. O frontend usa só o publicId: tipos, chamadas,
+  chaves de lista/cache e o seletor de destaques do portfólio.

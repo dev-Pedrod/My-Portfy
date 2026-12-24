@@ -52,8 +52,13 @@ public class ReportContent {
         this.cacheEviction = cacheEviction;
     }
 
-    /** Comentário é denunciado pelo publicId (#571); post segue pelo id até a #569. */
+    /** Post e comentário são denunciados pelo publicId (#569/#571). */
     private long resolveTargetId(ReportRequest request, String targetType) {
+        if ("POST".equals(targetType) && request.targetPublicId() != null) {
+            return moderation
+                    .postIdByPublicId(request.targetPublicId())
+                    .orElseThrow(() -> InteractionException.notFound("TARGET_NOT_FOUND", "Conteúdo não encontrado."));
+        }
         if ("COMMENT".equals(targetType) && request.targetPublicId() != null) {
             return moderation
                     .commentIdByPublicId(request.targetPublicId())

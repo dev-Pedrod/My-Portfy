@@ -25,14 +25,14 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 class CommentRepliesOracleIntegrationTest extends IntegrationTestSupport {
 
-    private static final long MISSING_ID = 999_999L;
+    private static final String MISSING_ID = "00000000-0000-0000-0000-000000000000";
 
     @Autowired
     private PostRepository postRepository;
 
     private LoginResult author;
     private LoginResult reader;
-    private long postId;
+    private String postId;
     private String commentId;
 
     @BeforeEach
@@ -43,17 +43,17 @@ class CommentRepliesOracleIntegrationTest extends IntegrationTestSupport {
         commentId = comment(postId, "raiz");
     }
 
-    private long createPost() throws Exception {
+    private String createPost() throws Exception {
         MvcResult result = mockMvc.perform(post("/posts")
                         .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Post\",\"content\":\"Conteudo\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        return Long.parseLong(result.getResponse().getContentAsString());
+        return result.getResponse().getContentAsString();
     }
 
-    private String comment(long post, String content) throws Exception {
+    private String comment(String post, String content) throws Exception {
         MvcResult result = mockMvc.perform(post("/posts/" + post + "/comments")
                         .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -64,13 +64,14 @@ class CommentRepliesOracleIntegrationTest extends IntegrationTestSupport {
     }
 
     private void hidePost() {
-        Post post = postRepository.findById(postId).orElseThrow();
+        Post post =
+                postRepository.findByPublicId(java.util.UUID.fromString(postId)).orElseThrow();
         post.setHiddenAt(Instant.now());
         postRepository.saveAndFlush(post);
         entityManager.clear();
     }
 
-    private MockHttpServletRequestBuilder replies(long post, Object comment, LoginResult who) {
+    private MockHttpServletRequestBuilder replies(Object post, Object comment, LoginResult who) {
         MockHttpServletRequestBuilder request = get("/posts/" + post + "/comments/" + comment + "/replies");
         return who == null ? request : request.cookie(who.cookie());
     }

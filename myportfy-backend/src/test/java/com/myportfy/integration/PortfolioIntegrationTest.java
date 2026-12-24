@@ -279,29 +279,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().is4xxClientError());
     }
 
-    private String publicIdOf(long postId) {
-        Object raw = entityManager
-                .createNativeQuery("select public_id from _post where id = :id")
-                .setParameter("id", postId)
-                .getSingleResult();
-        if (raw instanceof java.util.UUID uuid) {
-            return uuid.toString();
-        }
-        if (raw instanceof byte[] bytes && bytes.length == 16) {
-            long high = 0;
-            long low = 0;
-            for (int i = 0; i < 8; i++) {
-                high = (high << 8) | (bytes[i] & 0xFFL);
-            }
-            for (int i = 8; i < 16; i++) {
-                low = (low << 8) | (bytes[i] & 0xFFL);
-            }
-            return new java.util.UUID(high, low).toString();
-        }
-        return raw.toString();
-    }
-
-    private long createPost(LoginResult login, String title) throws Exception {
+    private String createPost(LoginResult login, String title) throws Exception {
         String body = """
                 {"title": "%s", "content": "Conteudo", "categoriesId": []}
                 """
@@ -314,16 +292,16 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-        return Long.parseLong(response);
+        return response.trim();
     }
 
-    private String featuredJson(long... postIds) {
+    private String featuredJson(String... postIds) {
         StringBuilder items = new StringBuilder();
         for (int i = 0; i < postIds.length; i++) {
             if (i > 0) items.append(",");
-            items.append("{\"postId\": ")
+            items.append("{\"postPublicId\": \"")
                     .append(postIds[i])
-                    .append(", \"sortOrder\": ")
+                    .append("\", \"sortOrder\": ")
                     .append(i)
                     .append("}");
         }
@@ -337,8 +315,8 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void secaoPublicacoesComPostsEscolhidos() throws Exception {
-        long first = createPost(owner, "Primeiro post");
-        long second = createPost(owner, "Segundo post");
+        String first = createPost(owner, "Primeiro post");
+        String second = createPost(owner, "Segundo post");
 
         mockMvc.perform(put("/templates/me")
                         .cookie(owner.cookie())
@@ -347,8 +325,8 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sections[0].type").value("POSTS"))
                 .andExpect(jsonPath("$.sections[0].items", hasSize(2)))
-                .andExpect(jsonPath("$.sections[0].items[0].postId").value((int) second))
-                .andExpect(jsonPath("$.sections[0].items[0].postPublicId").value(publicIdOf(second)))
+                .andExpect(jsonPath("$.sections[0].items[0].postId").doesNotExist())
+                .andExpect(jsonPath("$.sections[0].items[0].postPublicId").value(second))
                 .andExpect(jsonPath("$.sections[0].items[0].title").value("Segundo post"))
                 .andExpect(jsonPath("$.sections[0].items[0].description").value("Conteudo"))
                 .andExpect(jsonPath("$.sections[0].items[1].title").value("Primeiro post"));
@@ -356,7 +334,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
         // Público vê os destaques sem login, com contadores.
         mockMvc.perform(get("/templates/by-username/maria"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.sections[0].items[0].postPublicId").value(publicIdOf(second)))
+                .andExpect(jsonPath("$.sections[0].items[0].postPublicId").value(second))
                 .andExpect(jsonPath("$.sections[0].items[0].reactionCount").value(0));
 
         // Seletor lista só os posts do dono, com busca.
@@ -368,14 +346,14 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void secaoPublicacoesRejeitaPostDeOutroELimite() throws Exception {
-        long othersPost = createPost(otherUser, "Post do outro");
+        String othersPost = createPost(otherUser, "Post do outro");
         mockMvc.perform(put("/templates/me")
                         .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(featuredJson(othersPost)))
                 .andExpect(status().isUnprocessableEntity());
 
-        long[] many = new long[7];
+        String[] many = new String[7];
         for (int i = 0; i < many.length; i++) many[i] = createPost(owner, "Post " + i);
         mockMvc.perform(put("/templates/me")
                         .cookie(owner.cookie())
@@ -386,7 +364,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void postApagadoSomeDaSecaoSemQuebrar() throws Exception {
-        long postId = createPost(owner, "Vai sumir");
+        String postId = createPost(owner, "Vai sumir");
         mockMvc.perform(put("/templates/me")
                         .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -417,7 +395,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-        long postId = Long.parseLong(response);
+        String postId = response.trim();
 
         String json =
                 """
@@ -427,7 +405,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                  "photoPositionY": 20.0, "photoSize": 90,
                  "sections": [
                    {"type": "POSTS", "title": "Publicações", "visible": true,
-                    "sortOrder": 0, "items": [{"postId": %d, "sortOrder": 0}]},
+                    "sortOrder": 0, "items": [{"postPublicId": "%s", "sortOrder": 0}]},
                    {"type": "CONTACT", "title": "Contato", "visible": true,
                     "sortOrder": 1, "items": [
                       {"title": "GitHub", "linkUrl": "https://github.com/maria",
@@ -441,7 +419,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                         .content(json))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.photoUrl").value("https://example.com/foto.png"))
-                .andExpect(jsonPath("$.sections[0].items[0].postId").value((int) postId))
+                .andExpect(jsonPath("$.sections[0].items[0].postPublicId").value(postId))
                 .andExpect(jsonPath("$.sections[0].items[0].title").value("Post longo"))
                 .andExpect(jsonPath("$.sections[1].items[0].linkUrl").value("https://github.com/maria"));
 

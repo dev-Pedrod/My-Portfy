@@ -92,7 +92,7 @@ export function sectionAsPreset(section: PortfolioSection): PortfolioSection {
     sortOrder: null,
     items: section.items.map((sectionItem) => ({
       ...sectionItem,
-      postId: null,
+      postPublicId: null,
       reactionCount: null,
       commentCount: null,
     })),

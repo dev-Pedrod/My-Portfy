@@ -20,7 +20,7 @@ import { AttachmentButton, AttachmentPreviewBlock } from './AttachmentControl';
 import { CommentItem } from './CommentItem';
 
 type Props = {
-  postId: number;
+  postId: string;
   highlightCommentId?: string;
   onCountChange?: (delta: number) => void;
   /** Publicação aberta: o composer principal fica ancorado no rodapé. */

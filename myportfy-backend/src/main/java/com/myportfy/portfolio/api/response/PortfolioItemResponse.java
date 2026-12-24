@@ -36,6 +36,8 @@ public class PortfolioItemResponse {
 
     private Integer sortOrder;
     /** Post destacado (seção POSTS); null nos demais itens. */
+    /** Interno (documento salvo e validação); nunca serializado (#569). */
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private Long postId;
     /** Identificador público do post destacado; links usam ele (#536). */
     private UUID postPublicId;

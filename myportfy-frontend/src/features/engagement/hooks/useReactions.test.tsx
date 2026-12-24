@@ -14,7 +14,7 @@ vi.mock('../api/interactions', () => ({
 }));
 
 const post: Post = {
-  id: 7,
+  publicId: 'pub-uuid-7',
   title: 'Post',
   content: 'Conteúdo',
   reactionCount: 2,
@@ -80,7 +80,7 @@ describe('useToggleReaction', () => {
 
   it('reconcilia com a resposta da API', async () => {
     vi.mocked(reactToPost).mockResolvedValue({
-      postId: 7,
+      postPublicId: 'pub-uuid-7',
       reactionCount: 5,
       reactedByMe: true,
       type: 'CLAP',
@@ -99,7 +99,7 @@ describe('useToggleReaction', () => {
 
   it('registra com o feed em cache no formato infinite', async () => {
     vi.mocked(reactToPost).mockResolvedValue({
-      postId: 7,
+      postPublicId: 'pub-uuid-7',
       reactionCount: 3,
       reactedByMe: true,
       type: 'LIKE',
@@ -114,7 +114,7 @@ describe('useToggleReaction', () => {
       await result.current.toggle('LIKE');
     });
 
-    expect(reactToPost).toHaveBeenCalledWith(7, 'LIKE');
+    expect(reactToPost).toHaveBeenCalledWith('pub-uuid-7', 'LIKE');
     const cached = client.getQueryData<{
       pages: Array<{ content: Post[] }>;
     }>(['feed', '', '', 'general']);
@@ -127,7 +127,7 @@ describe('useToggleReaction', () => {
 
   it('remover sendo o único do tipo esvazia o resumo', async () => {
     vi.mocked(unreactToPost).mockResolvedValue({
-      postId: 7,
+      postPublicId: 'pub-uuid-7',
       reactionCount: 0,
       reactedByMe: false,
       type: 'CLAP',
@@ -153,7 +153,7 @@ describe('useToggleReaction', () => {
 
   it('trocar de tipo tira o antigo do resumo e entra o novo', async () => {
     vi.mocked(reactToPost).mockResolvedValue({
-      postId: 7,
+      postPublicId: 'pub-uuid-7',
       reactionCount: 3,
       reactedByMe: true,
       type: 'IDEA',
@@ -180,7 +180,7 @@ describe('useToggleReaction', () => {
     // Outra pessoa também aplaudiu: o otimista tira o meu CLAP, mas a
     // resposta do servidor o mantém no resumo.
     vi.mocked(unreactToPost).mockResolvedValue({
-      postId: 7,
+      postPublicId: 'pub-uuid-7',
       reactionCount: 1,
       reactedByMe: false,
       type: 'CLAP',

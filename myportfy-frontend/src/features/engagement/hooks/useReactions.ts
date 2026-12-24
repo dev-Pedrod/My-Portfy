@@ -27,7 +27,7 @@ import { nextReactionTypes, type ReactionType } from '../types';
  */
 function patchFeedPost(
   queryClient: ReturnType<typeof useQueryClient>,
-  postId: number,
+  postId: string,
   patch: Partial<Post>,
 ) {
   queryClient.setQueriesData<InfiniteData<FeedPage<Post>>>(
@@ -39,7 +39,7 @@ function patchFeedPost(
             pages: data.pages.map((page) => ({
               ...page,
               content: page.content.map((item) =>
-                item.id === postId ? { ...item, ...patch } : item,
+                item.publicId === postId ? { ...item, ...patch } : item,
               ),
             })),
           }
@@ -81,10 +81,10 @@ export function useToggleReaction(post: Post) {
     // A intenção (remover ou reagir) é capturada no clique: o
     // estado otimista muda myReaction antes da mutation executar.
     mutationFn: async (input: { type: ReactionType; removing: boolean }) => {
-      if (post.id === undefined) throw new Error('Post sem id.');
+      if (post.publicId === undefined) throw new Error('Post sem id.');
       return input.removing
-        ? unreactToPost(post.id)
-        : reactToPost(post.id, input.type);
+        ? unreactToPost(post.publicId)
+        : reactToPost(post.publicId, input.type);
     },
     onMutate: async ({ type }) => {
       const previous = {
@@ -115,14 +115,14 @@ export function useToggleReaction(post: Post) {
       let previousFeed: Array<
         [readonly unknown[], InfiniteData<FeedPage<Post>> | undefined]
       > = [];
-      if (post.id !== undefined) {
+      if (post.publicId !== undefined) {
         await queryClient.cancelQueries({ queryKey: ['feed'] });
         previousFeed = queryClient.getQueriesData<InfiniteData<FeedPage<Post>>>(
           {
             queryKey: ['feed'],
           },
         );
-        patchFeedPost(queryClient, post.id, {
+        patchFeedPost(queryClient, post.publicId, {
           ...next,
           reactionTypes: nextTypes,
         });
@@ -146,15 +146,15 @@ export function useToggleReaction(post: Post) {
       // O resumo da resposta é autoritativo: reflete a mutação já
       // persistida, inclusive tipos de outras pessoas.
       setReactionTypes(result.reactionTypes);
-      if (post.id !== undefined) {
-        patchFeedPost(queryClient, post.id, {
+      if (post.publicId !== undefined) {
+        patchFeedPost(queryClient, post.publicId, {
           reactedByMe: result.reactedByMe,
           myReactionType: result.reactedByMe ? result.type : null,
           reactionCount: result.reactionCount,
           reactionTypes: result.reactionTypes,
         });
         void queryClient.invalidateQueries({
-          queryKey: queryKeys.reactors(post.id),
+          queryKey: queryKeys.reactors(post.publicId),
         });
       }
     },
@@ -172,10 +172,10 @@ export function useToggleReaction(post: Post) {
 }
 
 /** Quem reagiu, buscado só quando a lista abre, paginado por cursor. */
-export function useReactors(postId: number | undefined, enabled: boolean) {
+export function useReactors(postId: string | undefined, enabled: boolean) {
   return useInfiniteQuery({
-    queryKey: queryKeys.reactors(postId ?? 0),
-    queryFn: ({ pageParam }) => getPostReactions(postId as number, pageParam),
+    queryKey: queryKeys.reactors(postId ?? ''),
+    queryFn: ({ pageParam }) => getPostReactions(postId as string, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: enabled && postId !== undefined,

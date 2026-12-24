@@ -58,7 +58,7 @@ export async function uploadPortfolioPhoto(file: File): Promise<string> {
 
 /** Post do dono, para o seletor de publicações destacadas. */
 export type MyPost = {
-  id: number;
+  publicId: string;
   title: string;
   description: string | null;
   content: string | null;
