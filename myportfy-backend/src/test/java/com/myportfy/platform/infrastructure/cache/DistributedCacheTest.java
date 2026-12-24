@@ -81,14 +81,14 @@ class DistributedCacheTest {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
         Cursor<String> cursor = mock(Cursor.class);
         var keys = java.util.stream.IntStream.range(0, 250)
-                .mapToObj(i -> "content:feed:public:" + i)
+                .mapToObj(i -> "portfolio:public:" + i)
                 .toList();
         var iterator = keys.iterator();
         when(cursor.hasNext()).thenAnswer(invocation -> iterator.hasNext());
         when(cursor.next()).thenAnswer(invocation -> iterator.next());
         when(redis.scan(any(ScanOptions.class))).thenReturn(cursor);
 
-        new DistributedCache(redis, mapper).evictByPrefix("content:feed:public:");
+        new DistributedCache(redis, mapper).evictByPrefix("portfolio:public:");
 
         verify(redis, never()).keys(anyString());
         var captor = org.mockito.ArgumentCaptor.forClass(java.util.Collection.class);
@@ -105,8 +105,8 @@ class DistributedCacheTest {
         DistributedCache cache = new DistributedCache(redis, mapper);
         org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
         try {
-            cache.evict("content:feed:public:0");
-            cache.evictByPrefix("content:feed:public:");
+            cache.evict("portfolio:public:0");
+            cache.evictByPrefix("portfolio:public:");
             // Nada invalidado antes do commit: leitura concorrente
             // não repovoa com dado pré-commit e rollback não invalida.
             verify(redis, never()).delete(anyString());
@@ -114,7 +114,7 @@ class DistributedCacheTest {
             var syncs = org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations();
             assertEquals(2, syncs.size());
             syncs.forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
-            verify(redis).delete("content:feed:public:0");
+            verify(redis).delete("portfolio:public:0");
             verify(redis).scan(any(ScanOptions.class));
         } finally {
             org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
