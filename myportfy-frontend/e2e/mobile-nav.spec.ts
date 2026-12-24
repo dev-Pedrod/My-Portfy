@@ -68,3 +68,46 @@ test.describe('barra inferior do celular (#542)', () => {
     await expect(panel).toBeHidden();
   });
 });
+
+test.describe('faixa do perfil no feed do celular (#544)', () => {
+  test('cartão vira faixa plana com os atalhos em linha de textos @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'a faixa do perfil é só do celular',
+    );
+    const user = await createConfirmedUser('faixaperfil');
+    await applySession(page, user);
+    await page.goto('/feed');
+
+    const card = page.locator('aside[aria-label="Seu perfil"]');
+    await expect(card).toBeVisible();
+
+    // Faixa plana: sem sombra e sem borda, como um post.
+    const style = await card.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { shadow: cs.boxShadow, borderTop: cs.borderTopWidth };
+    });
+    expect(style.shadow).toBe('none');
+    expect(style.borderTop).toBe('0px');
+
+    // Foto pequena ao lado do nome, e os cinco atalhos acessíveis.
+    const avatar = card.locator('img').first();
+    const avatarBox = await avatar.boundingBox();
+    expect(avatarBox).not.toBeNull();
+    expect(avatarBox!.height).toBeGreaterThanOrEqual(40);
+    expect(avatarBox!.height).toBeLessThanOrEqual(56);
+    for (const label of [
+      'Meu portfólio',
+      'Editar portfólio',
+      'Salvos',
+      'Perfil',
+      'Configurações',
+    ]) {
+      await expect(
+        card.getByRole('link', { name: label, exact: true }),
+      ).toBeVisible();
+    }
+  });
+});
