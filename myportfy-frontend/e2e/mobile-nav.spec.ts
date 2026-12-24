@@ -28,4 +28,43 @@ test.describe('barra inferior do celular (#542)', () => {
     ).toBeVisible();
     await expect(bar).toBeHidden();
   });
+
+  test('painel de notificações sobe da barra inferior e fecha tocando fora @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'a folha de notificações é só do celular',
+    );
+    const user = await createConfirmedUser('avisosmovel');
+    await applySession(page, user);
+    await page.goto('/feed');
+
+    const bar = page.getByRole('navigation', { name: /navegação inferior/i });
+    const panel = page.getByRole('menu', { name: /notificações/i });
+    const bell = bar.getByRole('button', { name: /notificações/i });
+
+    await bell.click();
+    await expect(panel).toBeVisible();
+
+    // Folha ancorada embaixo: a caixa do painel fica na metade
+    // inferior da tela, acima da barra — não colada no topo.
+    const box = await panel.boundingBox();
+    const viewport = page.viewportSize();
+    expect(box).not.toBeNull();
+    expect(viewport).not.toBeNull();
+    expect(box!.y).toBeGreaterThan(viewport!.height / 2);
+
+    // Tocar fora fecha: a aba Geral já está ativa, então o clique
+    // nela só serve de toque fora do painel, sem mudar a tela.
+    await page.getByRole('button', { name: 'Geral' }).click();
+    await expect(panel).toBeHidden();
+
+    // Reabre pelo sino e fecha tocando no rótulo do item: o clique
+    // repassado ao sino alterna uma vez só, sem fechar-e-reabrir.
+    await bell.click();
+    await expect(panel).toBeVisible();
+    await bar.getByText('Avisos').click();
+    await expect(panel).toBeHidden();
+  });
 });
