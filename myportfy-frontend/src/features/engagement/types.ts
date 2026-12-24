@@ -50,7 +50,8 @@ export type PostComment = {
   depth: number;
   content: string | null;
   imageUrl: string | null;
-  author?: User;
+  /** Comentário removido vem sem autor (`null`, #634). */
+  author?: User | null;
   createdAt: string;
   editedAt: string | null;
   deleted: boolean;
