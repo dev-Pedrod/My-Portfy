@@ -1,4 +1,5 @@
 import type { ChangeEvent, ReactNode } from 'react';
+import { FaTimes } from 'react-icons/fa';
 
 import type { User } from '../../../../shared/types/user';
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
@@ -31,9 +32,9 @@ export const EditorHeader = ({
       <TextComponent>
         {isUpdate ? 'Editar publicação' : 'Criar publicação'}
       </TextComponent>
-      <Styled.HeaderBtn type="button" aria-label="Fechar" onClick={onToggle}>
-        <Styled.CloseIcon />
-      </Styled.HeaderBtn>
+      <Styled.CloseButton type="button" aria-label="Fechar" onClick={onToggle}>
+        <FaTimes aria-hidden="true" />
+      </Styled.CloseButton>
     </Styled.Header>
 
     {children}

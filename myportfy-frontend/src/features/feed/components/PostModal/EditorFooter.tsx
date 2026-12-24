@@ -22,7 +22,8 @@ export const EditorFooter = ({
       Foto
       <Styled.AddImageInput
         type="file"
-        accept="image/jpeg, image/png, image/webp"
+        multiple
+        accept="image/jpeg, image/png, image/webp, image/gif"
         title="Clique para adicionar"
         aria-label="Adicionar imagem"
         onChange={onImageChange}

@@ -6,6 +6,7 @@ import {
   deletePost,
   deletePostImage,
   removePostImage,
+  reorderPostImages,
   updatePost,
   updatePostImageCrop,
   type PostImageCrop,
@@ -87,6 +88,20 @@ export function useUpdatePostImageCrop() {
       imageId: string;
       crop: PostImageCrop;
     }) => updatePostImageCrop(postId, imageId, crop),
+    onSuccess: invalidate,
+  });
+}
+
+export function useReorderPostImages() {
+  const invalidate = useInvalidatePostOnSuccess();
+  return useMutation({
+    mutationFn: ({
+      postId,
+      imageIds,
+    }: {
+      postId: string;
+      imageIds: string[];
+    }) => reorderPostImages(postId, imageIds),
     onSuccess: invalidate,
   });
 }

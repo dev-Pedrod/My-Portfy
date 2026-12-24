@@ -22,6 +22,7 @@ vi.mock('../../api/posts', () => ({
   addPostImage: vi.fn(),
   removePostImage: vi.fn(),
   updatePostImageCrop: vi.fn(),
+  reorderPostImages: vi.fn(),
 }));
 
 describe('PostModal - imagem', () => {
@@ -153,7 +154,7 @@ describe('PostModal - imagem', () => {
     ).toBeInTheDocument();
   });
 
-  it('trocar a imagem anexada reseta o ajuste para o padrão', async () => {
+  it('anexar outra foto mantém o ajuste da primeira e a nova nasce no padrão (#560)', async () => {
     vi.mocked(createPost).mockResolvedValue({
       status: 201,
       data: 'post-7',
@@ -168,8 +169,15 @@ describe('PostModal - imagem', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Publicar' }));
 
-    expect(addPostImage).toHaveBeenCalledWith('post-7', expect.any(File));
-    expect(updatePostImageCrop).not.toHaveBeenCalled();
+    // As duas fotos sobem em sequência, na ordem da faixa; só a
+    // primeira, que teve o ajuste mexido, recebe o PATCH de recorte.
+    expect(addPostImage).toHaveBeenCalledTimes(2);
+    expect(updatePostImageCrop).toHaveBeenCalledTimes(1);
+    expect(updatePostImageCrop).toHaveBeenCalledWith('post-7', 'img-1', {
+      imageFocusX: 0.5,
+      imageFocusY: 0.5,
+      imageScale: expect.closeTo(Math.E, 5),
+    });
   });
 
   it('remover a prévia publica sem imagem', async () => {

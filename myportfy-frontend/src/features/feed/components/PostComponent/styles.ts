@@ -20,8 +20,8 @@ export const Container = styled.article`
  * não há salto de layout enquanto a imagem carrega.
  * No detalhe (modal) a imagem aparece inteira, sem recorte.
  */
-export const Cover = styled.div<{ $detail?: boolean }>`
-  ${({ theme, $detail }) => css`
+export const Cover = styled.div<{ $detail?: boolean; $gallery?: boolean }>`
+  ${({ theme, $detail, $gallery }) => css`
     position: relative;
     overflow: hidden;
     margin: 1.6rem 2rem 0;
@@ -37,6 +37,15 @@ export const Cover = styled.div<{ $detail?: boolean }>`
             justify-content: center;
             max-height: min(72vh, 64rem);
             background: ${theme.colors.navy};
+            ${
+              /* Carrossel no detalhe (#560): a moldura tem altura
+               fixa para a foto vizinha não mudar o layout ao passar. */
+              $gallery &&
+              css`
+                display: block;
+                height: min(72vh, 64rem);
+              `
+            }
           `
         : css`
             aspect-ratio: 16 / 9;

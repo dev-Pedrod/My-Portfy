@@ -10,18 +10,15 @@ import { createPortal } from 'react-dom';
 
 import { useAuth, useResendConfirmationEmail } from '../../../auth';
 import { useToast } from '../../../../shared/ui/toast';
-import {
-  CARD_CROP_DEFAULT,
-  hasCardCrop,
-  resolveCardCrop,
-  type CardCrop,
-} from '../../../portfolio/card-crop';
+import { assertGifWithinLimits } from '../../../../shared/lib/gif-image';
+import { CARD_CROP_DEFAULT, type CardCrop } from '../../../portfolio/card-crop';
 import { useCategories } from '../../hooks/useFeed';
 import {
   useAddPostImage,
   useCreatePost,
   useDeletePostImage,
   useRemovePostImage,
+  useReorderPostImages,
   useUpdatePost,
   useUpdatePostImageCrop,
 } from '../../hooks/usePostMutations';
@@ -32,11 +29,21 @@ import {
   getApiStatus,
 } from '../../../../shared/api/api-error';
 import { createdPostId, isEmailConfirmationError, MESSAGES } from './helpers';
+import {
+  MAX_POST_IMAGES,
+  composerImageFromFile,
+  initialComposerImages,
+  moveItem,
+  sameCrop,
+  selectionAfterMove,
+  selectionAfterRemoval,
+  type ComposerImage,
+} from './composer-images';
 import { EditorHeader } from './EditorHeader';
 import { ImagePreview } from './ImagePreview';
+import { GalleryStrip } from './GalleryStrip';
 import { EditorFooter } from './EditorFooter';
 import { ErrorNotice } from './ErrorNotice';
-import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { TextComponent } from '../../../../shared/ui/TextComponent';
 import { useDialogFocus } from '../../../../shared/ui/useDialogFocus';
 import * as Styled from './styles';
@@ -52,6 +59,20 @@ type PostModalProps = {
   toggleUpdated?: () => void;
 };
 
+const readFileAsDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Não foi possível ler a imagem.'));
+      }
+    };
+    reader.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
+    reader.readAsDataURL(file);
+  });
+
 export const PostModal = ({
   toggle,
   isUpdate = false,
@@ -63,6 +84,7 @@ export const PostModal = ({
   const updatePostMutation = useUpdatePost();
   const addPostImageMutation = useAddPostImage();
   const removePostImageMutation = useRemovePostImage();
+  const reorderPostImagesMutation = useReorderPostImages();
   const updatePostImageCropMutation = useUpdatePostImageCrop();
   const deletePostImageMutation = useDeletePostImage();
   const resendConfirmationMutation = useResendConfirmationEmail();
@@ -76,15 +98,13 @@ export const PostModal = ({
   );
   const [isLoading, setLoading] = useState(false);
   const [loadingText, setLoadingText] = useState('processando');
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [removeImage, setRemoveImage] = useState(false);
-  const [image, setImage] = useState<File | null>(null);
-  // Ajuste de recorte da prévia (#522): vive no composer enquanto
-  // edita e salva na imagem da galeria ao publicar. Na edição, nasce
-  // do ajuste salvo da capa atual (images[0]).
-  const [crop, setCrop] = useState<CardCrop>(CARD_CROP_DEFAULT);
-  const [initialCrop, setInitialCrop] = useState<CardCrop>(CARD_CROP_DEFAULT);
-  const [coverImageId, setCoverImageId] = useState<string | null>(null);
+  // Galeria em edição (#560): até 5 fotos, cada uma com o próprio
+  // ajuste de recorte; a selecionada é a que aparece na prévia grande.
+  const [gallery, setGallery] = useState<ComposerImage[]>([]);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  // Post antigo carregado sem a galeria (só a capa em imageURL):
+  // segue o fluxo legado de imagem única da #522.
+  const [hasLegacyCover, setHasLegacyCover] = useState(false);
   const { data: categories = [] } = useCategories();
   const [post, setPost] = useState<Post>({
     title: '',
@@ -97,14 +117,10 @@ export const PostModal = ({
   useEffect(() => {
     if (isUpdate && postProps) {
       setPost(postProps);
-      if (postProps.imageURL) {
-        setImagePreview(postProps.imageURL);
-        const cover = postProps.images?.[0];
-        setCoverImageId(cover?.publicId ?? null);
-        const savedCrop = cover ? resolveCardCrop(cover) : CARD_CROP_DEFAULT;
-        setCrop(savedCrop);
-        setInitialCrop(savedCrop);
-      }
+      const initial = initialComposerImages(postProps);
+      setGallery(initial);
+      setHasLegacyCover(initial.some((image) => image.origin === 'legacy'));
+      setSelectedIndex(0);
     }
   }, [postProps, isUpdate]);
 
@@ -118,28 +134,56 @@ export const PostModal = ({
     }
   }
 
-  const imageHandler = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
-    setImage(file);
-    // Trocar a imagem anexada reseta o ajuste para o padrão (#522).
-    setCrop(CARD_CROP_DEFAULT);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (reader.readyState === 2 && typeof reader.result === 'string') {
-        setImagePreview(reader.result);
+  /**
+   * Anexa arquivos à galeria (botão Foto e tile "+" da faixa), até o
+   * teto de 5: o que passa do teto nem entra na lista. GIF passa
+   * pelos limites dele (5MB/1600px) antes de entrar.
+   */
+  const handleAddFiles = async (files: FileList) => {
+    const room = MAX_POST_IMAGES - gallery.length;
+    if (room <= 0) return;
+    const accepted: ComposerImage[] = [];
+    for (const file of Array.from(files).slice(0, room)) {
+      try {
+        await assertGifWithinLimits(file);
+        const url = await readFileAsDataUrl(file);
+        accepted.push(composerImageFromFile(file, url));
+      } catch (error) {
+        setErrors(error instanceof Error ? error.message : MESSAGES.error);
       }
-    };
-    reader.readAsDataURL(file);
+    }
+    if (accepted.length > 0) {
+      const firstNewIndex = gallery.length;
+      setGallery((current) => [...current, ...accepted]);
+      setSelectedIndex(firstNewIndex);
+    }
   };
 
-  const handleRemoveImage = () => {
-    setRemoveImage(true);
-    setImagePreview(null);
-    setImage(null);
-    setCrop(CARD_CROP_DEFAULT);
+  const imageHandler = (event: ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files && event.target.files.length > 0) {
+      void handleAddFiles(event.target.files);
+    }
+  };
+
+  const handleRemoveAt = (index: number) => {
+    const next = gallery.filter((_, i) => i !== index);
+    setGallery(next);
+    setSelectedIndex((selected) =>
+      selectionAfterRemoval(selected, index, next.length),
+    );
+  };
+
+  const handleReorder = (from: number, to: number) => {
+    setGallery((current) => moveItem(current, from, to));
+    setSelectedIndex((selected) => selectionAfterMove(selected, from, to));
+  };
+
+  const handleCropChange = (crop: CardCrop) => {
+    setGallery((current) =>
+      current.map((image, index) =>
+        index === selectedIndex ? { ...image, crop } : image,
+      ),
+    );
   };
 
   function handleApiError(error: unknown) {
@@ -187,98 +231,260 @@ export const PostModal = ({
     }
   }
 
-  /** Salva o ajuste da prévia na imagem da galeria; false se falhar. */
-  async function saveCrop(postId: string, imageId: string): Promise<boolean> {
-    try {
-      await updatePostImageCropMutation.mutateAsync({
-        postId,
-        imageId,
-        crop: {
-          imageFocusX: crop.focusX,
-          imageFocusY: crop.focusY,
-          imageScale: crop.scale,
-        },
-      });
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
   /**
-   * Tira a capa atual da galeria (troca ou remoção da foto na
-   * edição). Sem o publicId da capa (post carregado sem a galeria),
-   * o fluxo legado de imagem única esvazia a galeria inteira.
+   * Sobe as fotos novas em sequência, na ordem da faixa: a ordem de
+   * chegada no back já é a ordem escolhida, sem chamada de reordem
+   * na criação. Falha de um arquivo não perde os outros.
    */
-  async function clearCurrentCover(id: string) {
-    if (coverImageId) {
-      await removePostImageMutation.mutateAsync({
-        postId: id,
-        imageId: coverImageId,
-      });
-    } else if (postProps?.imageURL) {
-      await deletePostImageMutation.mutateAsync(id);
+  async function uploadNewImages(
+    postId: string,
+    items: ComposerImage[],
+  ): Promise<{ createdIds: Map<string, string>; failures: number }> {
+    const createdIds = new Map<string, string>();
+    let failures = 0;
+    for (let index = 0; index < items.length; index += 1) {
+      const item = items[index];
+      if (!item.file) continue;
+      setLoadingText(
+        items.length > 1
+          ? `Enviando foto ${index + 1} de ${items.length}`
+          : 'Processando imagem',
+      );
+      try {
+        const response = await addPostImageMutation.mutateAsync({
+          postId,
+          image: item.file,
+        });
+        if (response.status !== 201 || !response.data?.publicId) {
+          throw new Error('Upload de imagem não confirmado.');
+        }
+        createdIds.set(item.key, response.data.publicId);
+      } catch {
+        failures += 1;
+      }
     }
+    return { createdIds, failures };
   }
 
-  async function submitImage(id: string, updating: boolean) {
-    if (!image) {
+  /** Salva ajustes de recorte um a um; false se algum falhar. */
+  async function saveCrops(
+    postId: string,
+    targets: Array<{ imageId: string; crop: CardCrop }>,
+  ): Promise<boolean> {
+    let saved = true;
+    for (const target of targets) {
+      try {
+        await updatePostImageCropMutation.mutateAsync({
+          postId,
+          imageId: target.imageId,
+          crop: {
+            imageFocusX: target.crop.focusX,
+            imageFocusY: target.crop.focusY,
+            imageScale: target.crop.scale,
+          },
+        });
+      } catch {
+        saved = false;
+      }
+    }
+    return saved;
+  }
+
+  async function submitCreate() {
+    window.scrollTo(0, 0);
+    const response = await createPostMutation.mutateAsync({
+      ...post,
+      categoriesId: [],
+    });
+    if (response.status !== 201) return;
+    const newItems = gallery.filter((image) => image.origin === 'new');
+    if (newItems.length === 0) {
+      showToast(MESSAGES.create, true);
+      toggle();
       return;
     }
-    setLoadingText('Processando imagem');
-    let createdImageId: string | undefined;
-    try {
-      const response = await addPostImageMutation.mutateAsync({
-        postId: id,
-        image,
-      });
-      if (response.status !== 201) {
-        throw new Error('Upload de imagem não confirmado.');
-      }
-      createdImageId = response.data?.publicId;
-    } catch {
-      // O post já existe: falha de imagem (ex.: S3 não configurado)
-      // não pode parecer que a publicação inteira falhou.
-      showToast(
-        updating
-          ? MESSAGES.imageFailedAfterUpdate
-          : MESSAGES.imageFailedAfterCreate,
-        false,
-      );
+    const postId = createdPostId(response);
+    if (postId === null) {
+      // O post já existe: falha de imagem não pode parecer que a
+      // publicação inteira falhou.
+      showToast(MESSAGES.imageFailedAfterCreate, false);
       toggle();
       toggleUpdated?.();
       return;
     }
-    if (updating) {
-      // A foto nova já subiu: tirar a capa antiga da galeria vira
-      // limpeza. Se falhar, a galeria fica com as duas fotos e a
-      // capa continua a antiga — melhor do que perder a foto
-      // publicada se a remoção viesse antes do upload.
-      try {
-        await clearCurrentCover(id);
-      } catch {
-        // Limpeza best-effort: a troca se completa numa próxima edição.
+    const { createdIds, failures } = await uploadNewImages(postId, newItems);
+    if (failures > 0) {
+      showToast(MESSAGES.imageFailedAfterCreate, false);
+      toggle();
+      toggleUpdated?.();
+      return;
+    }
+    const cropTargets = newItems
+      .filter((image) => !sameCrop(image.crop, CARD_CROP_DEFAULT))
+      .map((image) => ({
+        imageId: createdIds.get(image.key) ?? '',
+        crop: image.crop,
+      }))
+      .filter((target) => target.imageId !== '');
+    const cropsSaved = await saveCrops(postId, cropTargets);
+    showToast(
+      cropsSaved ? MESSAGES.create : MESSAGES.cropFailedAfterSave,
+      cropsSaved,
+    );
+    toggle();
+    toggleUpdated?.();
+  }
+
+  /**
+   * Edição de post antigo sem galeria carregada (#522): a capa
+   * legada sai pelo fluxo de imagem única e as fotos novas sobem
+   * pela galeria.
+   */
+  async function syncLegacyCoverOnUpdate(id: string) {
+    const legacyKept = gallery.some((image) => image.origin === 'legacy');
+    const newItems = gallery.filter((image) => image.origin === 'new');
+    if (!legacyKept && newItems.length === 0) {
+      await deletePostImageMutation.mutateAsync(id);
+      return;
+    }
+    if (newItems.length > 0) {
+      const { failures } = await uploadNewImages(id, newItems);
+      if (!legacyKept) {
+        // Limpeza best-effort, como na #522: se falhar, a troca se
+        // completa numa próxima edição.
+        try {
+          await deletePostImageMutation.mutateAsync(id);
+        } catch {
+          // A foto nova já subiu; a capa antiga sai na próxima edição.
+        }
+      }
+      if (failures > 0) {
+        showToast(MESSAGES.imageFailedAfterUpdate, false);
+        toggle();
+        toggleUpdated?.();
+        return;
       }
     }
-    // O ajuste só viaja se sair do padrão: o padrão já é o da imagem
-    // recém-criada no back.
-    const cropFields = {
-      imageFocusX: crop.focusX,
-      imageFocusY: crop.focusY,
-      imageScale: crop.scale,
-    };
-    if (createdImageId && hasCardCrop(cropFields)) {
-      const saved = await saveCrop(id, createdImageId);
-      if (!saved) {
+    showToast(MESSAGES.update, true);
+    toggle();
+    toggleUpdated?.();
+  }
+
+  /**
+   * Sincroniza a galeria na edição (#560): remoções primeiro (libera
+   * o teto e o conjunto exato da reordem), uploads em sequência,
+   * uma reordem com o conjunto final se a ordem mudou e, por fim,
+   * os ajustes de recorte que mudaram.
+   */
+  async function syncGalleryOnUpdate(id: string) {
+    const initialSavedIds = (postProps?.images ?? []).map(
+      (image) => image.publicId,
+    );
+    const savedItems = gallery.filter((image) => image.origin === 'saved');
+    const newItems = gallery.filter((image) => image.origin === 'new');
+    const keptIds = savedItems
+      .map((image) => image.publicId)
+      .filter((imageId): imageId is string => imageId !== undefined);
+    const removedIds = initialSavedIds.filter(
+      (imageId) => !keptIds.includes(imageId),
+    );
+
+    let syncFailed = false;
+    for (const imageId of removedIds) {
+      try {
+        await removePostImageMutation.mutateAsync({ postId: id, imageId });
+      } catch {
+        syncFailed = true;
+      }
+    }
+
+    let createdIds = new Map<string, string>();
+    if (!syncFailed && newItems.length > 0) {
+      const uploaded = await uploadNewImages(id, newItems);
+      createdIds = uploaded.createdIds;
+      if (uploaded.failures > 0) syncFailed = true;
+    }
+
+    if (!syncFailed) {
+      const desiredOrder = gallery
+        .map((image) =>
+          image.origin === 'saved' ? image.publicId : createdIds.get(image.key),
+        )
+        .filter((imageId): imageId is string => imageId !== undefined);
+      const serverOrder = [
+        ...initialSavedIds.filter((imageId) => keptIds.includes(imageId)),
+        ...newItems
+          .map((image) => createdIds.get(image.key))
+          .filter((imageId): imageId is string => imageId !== undefined),
+      ];
+      if (
+        desiredOrder.length === serverOrder.length &&
+        desiredOrder.some((imageId, index) => imageId !== serverOrder[index])
+      ) {
+        try {
+          await reorderPostImagesMutation.mutateAsync({
+            postId: id,
+            imageIds: desiredOrder,
+          });
+        } catch {
+          syncFailed = true;
+        }
+      }
+    }
+
+    if (!syncFailed) {
+      const cropTargets = [
+        ...savedItems
+          .filter((image) => !sameCrop(image.crop, image.savedCrop))
+          .map((image) => ({
+            imageId: image.publicId ?? '',
+            crop: image.crop,
+          })),
+        ...newItems
+          .filter((image) => !sameCrop(image.crop, CARD_CROP_DEFAULT))
+          .map((image) => ({
+            imageId: createdIds.get(image.key) ?? '',
+            crop: image.crop,
+          })),
+      ].filter((target) => target.imageId !== '');
+      const cropsSaved = await saveCrops(id, cropTargets);
+      if (!cropsSaved) {
         showToast(MESSAGES.cropFailedAfterSave, false);
         toggle();
         toggleUpdated?.();
         return;
       }
     }
-    showToast(updating ? MESSAGES.update : MESSAGES.create, true);
+
+    if (syncFailed) {
+      showToast(MESSAGES.imageFailedAfterUpdate, false);
+      toggle();
+      toggleUpdated?.();
+      return;
+    }
+    showToast(MESSAGES.update, true);
     toggle();
     toggleUpdated?.();
+  }
+
+  async function submitUpdate() {
+    const id = postProps?.publicId;
+    if (id === undefined) {
+      throw new Error('Publicação sem id para edição.');
+    }
+    const response = await updatePostMutation.mutateAsync({
+      id,
+      post: {
+        ...post,
+        categoriesId: [],
+      },
+    });
+    if (response.status !== 200) return;
+    if (hasLegacyCover) {
+      await syncLegacyCoverOnUpdate(id);
+    } else {
+      await syncGalleryOnUpdate(id);
+    }
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -286,56 +492,9 @@ export const PostModal = ({
     setLoading(true);
     try {
       if (isUpdate) {
-        const id = postProps?.publicId;
-        if (id === undefined) {
-          throw new Error('Publicação sem id para edição.');
-        }
-        const response = await updatePostMutation.mutateAsync({
-          id,
-          post: {
-            ...post,
-            categoriesId: [],
-          },
-        });
-        if (response.status === 200) {
-          if (image) {
-            await submitImage(id, true);
-          } else {
-            let saved = true;
-            if (removeImage) {
-              await clearCurrentCover(id);
-            } else if (coverImageId && crop !== initialCrop) {
-              // Sem foto nova, o que pode ter mudado é só o ajuste
-              // da capa: salva pelo PATCH da galeria (#559).
-              saved = await saveCrop(id, coverImageId);
-            }
-            toggle();
-            toggleUpdated?.();
-            showToast(
-              saved ? MESSAGES.update : MESSAGES.cropFailedAfterSave,
-              saved,
-            );
-          }
-        }
+        await submitUpdate();
       } else {
-        window.scrollTo(0, 0);
-        const response = await createPostMutation.mutateAsync({
-          ...post,
-          categoriesId: [],
-        });
-        if (response.status === 201) {
-          const postId = createdPostId(response);
-          if (image && postId !== null) {
-            await submitImage(postId, false);
-          } else if (image) {
-            showToast(MESSAGES.imageFailedAfterCreate, false);
-            toggle();
-            toggleUpdated?.();
-          } else {
-            showToast(MESSAGES.create, true);
-            toggle();
-          }
-        }
+        await submitCreate();
       }
     } catch (error) {
       handleApiError(error);
@@ -343,6 +502,8 @@ export const PostModal = ({
       setLoading(false);
     }
   };
+
+  const selectedImage = gallery[selectedIndex];
 
   // Portal no body: o modal é fixed e não pode ficar preso/clipado
   // dentro do card do post (overflow hidden + transform no hover
@@ -363,13 +524,21 @@ export const PostModal = ({
           onToggle={toggle}
           onChange={onChange}
         >
-          {imagePreview && (
+          {selectedImage && (
             <Styled.ImagePreviewSlot>
               <ImagePreview
-                imagePreview={imagePreview}
-                crop={crop}
-                onCrop={setCrop}
-                onRemove={handleRemoveImage}
+                imagePreview={selectedImage.url}
+                crop={selectedImage.crop}
+                onCrop={handleCropChange}
+                onRemove={() => handleRemoveAt(selectedIndex)}
+              />
+              <GalleryStrip
+                images={gallery}
+                selectedIndex={selectedIndex}
+                onSelect={setSelectedIndex}
+                onRemove={handleRemoveAt}
+                onReorder={handleReorder}
+                onAddFiles={(files) => void handleAddFiles(files)}
               />
             </Styled.ImagePreviewSlot>
           )}

@@ -31,6 +31,7 @@ vi.mock('../../api/posts', () => ({
   addPostImage: vi.fn(),
   removePostImage: vi.fn(),
   updatePostImageCrop: vi.fn(),
+  reorderPostImages: vi.fn(),
 }));
 
 const postComCapa = {
@@ -182,7 +183,7 @@ describe('PostModal - edição (portal)', () => {
     expect(addPostImage).not.toHaveBeenCalled();
   });
 
-  it('trocar a foto na edição remove a capa antiga e sobe a nova', async () => {
+  it('adicionar foto na edição mantém a capa e sobe a nova ao fim da galeria (#560)', async () => {
     renderEditModal(postComCapa);
 
     const input =
@@ -194,8 +195,8 @@ describe('PostModal - edição (portal)', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(removePostImage).toHaveBeenCalledWith('post-7', 'img-9');
     expect(addPostImage).toHaveBeenCalledWith('post-7', expect.any(File));
+    expect(removePostImage).not.toHaveBeenCalled();
     // A foto nova nasce com o ajuste padrão: nenhum PATCH.
     expect(updatePostImageCrop).not.toHaveBeenCalled();
   });
