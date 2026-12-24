@@ -169,7 +169,11 @@ export const ReplyButton = styled.button<{ $active?: boolean }>`
     color: ${$active ? theme.colors.navy : theme.colors.textMuted};
     font-size: 1.35rem;
     font-weight: ${theme.font.weight.medium};
+    white-space: nowrap;
     cursor: pointer;
+    @media ${theme.media.lteMedium} {
+      padding: 0 0.6rem;
+    }
     &:hover {
       background: ${theme.colors.mintSoft};
       color: ${theme.colors.navy};
@@ -181,6 +185,9 @@ export const IconAction = styled.button<{ $danger?: boolean }>`
     flex: 0 0 auto;
     width: 3.6rem;
     height: 3.6rem;
+    @media ${theme.media.lteMedium} {
+      width: 3.2rem;
+    }
     border: none;
     border-radius: 50%;
     background: transparent;
@@ -245,11 +252,17 @@ export const Body = styled.p`
   `}
 `;
 export const Actions = styled.div`
-  display: flex;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-  align-items: center;
-  margin-top: 0.4rem;
+  ${({ theme }) => css`
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: nowrap;
+    align-items: center;
+    margin-top: 0.4rem;
+    min-width: 0;
+    @media ${theme.media.lteMedium} {
+      gap: 0.2rem;
+    }
+  `}
 `;
 export const Message = styled.p`
   ${({ theme }) => css`
