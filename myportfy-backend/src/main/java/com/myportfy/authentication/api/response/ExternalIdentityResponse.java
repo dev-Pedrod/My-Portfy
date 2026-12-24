@@ -5,18 +5,13 @@ import java.time.LocalDateTime;
 
 /**
  * Vínculo externo como a tela de contas conectadas exibe: provedor,
- * e-mail informado no vínculo e datas. Sem id do provedor nem dado
- * interno.
+ * e-mail informado no vínculo e a data do vínculo. Sem id do provedor
+ * nem dado interno.
  */
-public record ExternalIdentityResponse(
-        String provider, String emailAtLink, boolean emailVerified, LocalDateTime linkedAt, LocalDateTime lastLoginAt) {
+public record ExternalIdentityResponse(String provider, String emailAtLink, LocalDateTime linkedAt) {
 
     public static ExternalIdentityResponse from(ExternalIdentity identity) {
         return new ExternalIdentityResponse(
-                identity.getProvider().name(),
-                identity.getEmailAtLink(),
-                identity.isEmailVerified(),
-                identity.getCreatedAt(),
-                identity.getLastLoginAt());
+                identity.getProvider().name(), identity.getEmailAtLink(), identity.getCreatedAt());
     }
 }

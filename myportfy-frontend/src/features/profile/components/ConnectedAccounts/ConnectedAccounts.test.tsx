@@ -46,9 +46,7 @@ describe('ConnectedAccounts', () => {
       {
         provider: 'GITHUB',
         emailAtLink: 'joao@github.example.com',
-        emailVerified: true,
         linkedAt: '2026-12-20T10:00:00',
-        lastLoginAt: null,
       },
     ]);
     providersMock.mockResolvedValue([{ provider: 'GITHUB' }]);
@@ -93,9 +91,7 @@ describe('ConnectedAccounts', () => {
       {
         provider: 'GOOGLE',
         emailAtLink: 'joao@gmail.example.com',
-        emailVerified: true,
         linkedAt: '2026-12-20T10:00:00',
-        lastLoginAt: null,
       },
     ]);
     providersMock.mockResolvedValue([{ provider: 'GOOGLE' }]);
