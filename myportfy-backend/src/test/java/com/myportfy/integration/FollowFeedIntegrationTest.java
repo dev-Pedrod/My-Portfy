@@ -81,15 +81,15 @@ class FollowFeedIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.items[0].username").value("followbruno"))
                 .andExpect(jsonPath("$.items[0].followedByMe").value(true));
 
-        // Portfólio público: contadores e estado de quem olha.
-        mockMvc.perform(get("/templates/by-username/followbruno").cookie(ana.cookie()))
+        // Contadores e estado de quem olha vivem na resposta do
+        // perfil; o portfólio público segue acessível, sem eles.
+        mockMvc.perform(get("/users/followbruno/profile").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.followerCount").value(1))
                 .andExpect(jsonPath("$.followedByMe").value(true));
-        mockMvc.perform(get("/templates/by-username/followbruno"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.followerCount").value(1))
-                .andExpect(jsonPath("$.followedByMe").value(false));
+        mockMvc.perform(get("/templates/by-username/followbruno").cookie(ana.cookie()))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/templates/by-username/followbruno")).andExpect(status().isOk());
 
         // Busca de usuários traz o estado na mesma resposta.
         mockMvc.perform(get("/search")

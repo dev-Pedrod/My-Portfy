@@ -45,7 +45,8 @@ public class EngagementQueryRepository {
             List<String> reactionTypes,
             double score,
             Instant hiddenAt,
-            String parentAuthorUsername) {}
+            String parentAuthorUsername,
+            Instant parentDeletedAt) {}
 
     public record ReactionRow(Long id, UserResponse user, String type, Instant createdAt) {}
 
@@ -59,7 +60,7 @@ public class EngagementQueryRepository {
             + " a.public_id as author_public_id, a.created_at as author_created_at,"
             + " a.username as author_username, a.full_name as author_full_name,"
             + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
-            + " pa.username as parent_author_username,"
+            + " pa.username as parent_author_username, pc.deleted_at as parent_deleted_at,"
             + " (select count(*) from post_comments r where r.root_id = c.id and r.id <> c.id) as reply_count,"
             + " mr.type as my_reaction_type,"
             + FeedQueryRepository.reactionTypesExpr("comment_reactions", "comment_id", "c.id")

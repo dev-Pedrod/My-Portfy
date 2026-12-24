@@ -43,6 +43,25 @@ const LogoutButton = () => {
   );
 };
 
+const SessionProbe = () => {
+  const { user, loading } = useAuth();
+  if (loading) return <span>carregando</span>;
+  return <span>{user ? `logado:${user.username}` : 'deslogado'}</span>;
+};
+
+function renderProbe() {
+  return renderWithProviders(
+    <ToastProvider>
+      <AuthProvider>
+        <Routes>
+          <Route path="/feed" element={<SessionProbe />} />
+        </Routes>
+      </AuthProvider>
+    </ToastProvider>,
+    '/feed',
+  );
+}
+
 function renderAuth() {
   localStorage.setItem(
     'my-portfy:_current',
@@ -157,5 +176,25 @@ describe('reconciliação da sessão com o cookie (login social)', () => {
     getCurrentUserMock.mockRejectedValue(new Error('401'));
     renderAuth();
     expect(await screen.findByText('logado:joao')).toBeInTheDocument();
+  });
+
+  it('mantém o loading até a reconciliação terminar (#641)', async () => {
+    let resolveMe!: (user: unknown) => void;
+    getCurrentUserMock.mockReturnValue(
+      new Promise<unknown>((resolve) => {
+        resolveMe = resolve;
+      }) as never,
+    );
+    renderProbe();
+    expect(await screen.findByText('carregando')).toBeInTheDocument();
+
+    resolveMe({ id: 9, username: 'maria', fullName: 'Maria' });
+    expect(await screen.findByText('logado:maria')).toBeInTheDocument();
+  });
+
+  it('encerra o loading sem sessão quando a reconciliação falha (#641)', async () => {
+    getCurrentUserMock.mockRejectedValue(new Error('401'));
+    renderProbe();
+    expect(await screen.findByText('deslogado')).toBeInTheDocument();
   });
 });

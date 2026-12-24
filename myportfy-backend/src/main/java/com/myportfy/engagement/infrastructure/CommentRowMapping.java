@@ -71,7 +71,8 @@ final class CommentRowMapping {
                 FeedQueryRepository.parseReactionTypes((String) row.get("reaction_types")),
                 row.get("comment_score") == null ? 0 : ((Number) row.get("comment_score")).doubleValue(),
                 toInstant(row.get("comment_hidden_at")),
-                (String) row.get("parent_author_username"));
+                (String) row.get("parent_author_username"),
+                toInstant(row.get("parent_deleted_at")));
     }
 
     /**

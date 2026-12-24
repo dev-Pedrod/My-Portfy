@@ -51,11 +51,6 @@ final class PortfolioRowMapping {
         dto.setPhotoSize(integer(r.get("photo_size")));
         dto.setPhotoShape(str(r.get("photo_shape")));
         dto.setPhotoRotation(dbl(r.get("photo_rotation")));
-        dto.setFollowerCount(num(r.get("follower_count")));
-        dto.setFollowingCount(num(r.get("following_count")));
-        dto.setFollowedByMe(bool(r.get("followed_by_me")));
-        dto.setMutedByMe(bool(r.get("muted_by_me")));
-        dto.setBlockedByMe(bool(r.get("blocked_by_me")));
         return dto;
     }
 

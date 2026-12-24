@@ -74,6 +74,9 @@ final class ProfileActivityRowMapper {
     private static CommentResponse comment(Tuple row, Long postId) {
         // postId interno nao sai da API (#571): a resposta usa o
         // publicId do post que a propria projecao ja traz.
+        // Comentário removido não expõe autor nem conteúdo (#634),
+        // como nas leituras de comentários.
+        boolean deleted = row.get("comment_deleted_at") != null;
         var author = new UserResponse();
         author.setPublicId(toUuid(row.get("owner_public_id")));
         author.setUsername((String) row.get("owner_username"));
@@ -88,16 +91,18 @@ final class ProfileActivityRowMapper {
                 toUuid(row.get("post_public_id")),
                 toUuid(row.get("comment_parent_public_id")),
                 row.get("comment_depth") == null ? 0 : ((Number) row.get("comment_depth")).intValue(),
-                (String) row.get("comment_content"),
-                (String) row.get("comment_image_url"),
-                author,
+                deleted ? null : (String) row.get("comment_content"),
+                deleted ? null : (String) row.get("comment_image_url"),
+                deleted ? null : author,
                 toInstant(row.get("comment_created_at")),
-                row.get("comment_edited_at") == null ? null : toInstant(row.get("comment_edited_at")),
-                row.get("comment_deleted_at") != null,
+                deleted || row.get("comment_edited_at") == null ? null : toInstant(row.get("comment_edited_at")),
+                deleted,
                 row.get("comment_reply_count") == null ? 0 : ((Number) row.get("comment_reply_count")).longValue(),
-                row.get("comment_reaction_count") == null ? 0 : ((Number) row.get("comment_reaction_count")).intValue(),
-                myReaction != null,
-                myReaction,
+                deleted || row.get("comment_reaction_count") == null
+                        ? 0
+                        : ((Number) row.get("comment_reaction_count")).intValue(),
+                !deleted && myReaction != null,
+                deleted ? null : myReaction,
                 List.of(),
                 null,
                 false);
