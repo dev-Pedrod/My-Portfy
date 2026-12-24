@@ -61,10 +61,11 @@
   Filtros são NOT EXISTS nas PKs dentro da mesma projeção (feed 1
   query, comentários no máximo 2, notificações 1); proibido lista
   de IDs + NOT IN. Autor traz `mutedByMe`/`blockedByMe` (só a
-  direção de quem olha). Menu do autor no card e barra social do
-  portfólio têm Silenciar/Bloquear com confirmação; Configurações
-  lista silenciados/bloqueados (`GET /users/me/muted|blocked`
-  keyset 1 query) com desfazer.
+  direção de quem olha). Silenciar/Bloquear moram no menu do autor
+  no perfil público e na barra social do portfólio, com
+  confirmação — o card da publicação não tem menu (#546);
+  Configurações lista silenciados/bloqueados
+  (`GET /users/me/muted|blocked` keyset 1 query) com desfazer.
 - Conteúdo da publicação é texto rico leve (negrito, itálico,
   sublinhado, títulos, listas, links) em formato versionado
   `rich:v1:<html sanitizado>`; texto puro antigo sem prefixo
@@ -105,8 +106,18 @@
   altura e variantes do tamanho exibido. Publicação sem foto não
   exibe capa, ilustração nem espaço de mídia: card do feed, modal,
   busca e seção Publicações do portfólio mostram só texto (categoria
-  e opções continuam acessíveis no topo do card).
+  continua acessível no topo do card).
 - Só o autor (ou ADMIN) edita/deleta o próprio post/imagem.
+- Ações da publicação (#546): não há botão de três pontinhos nem
+  menu de opções, no feed nem na publicação aberta (o topo do
+  detalhe fica só com o X de fechar). Na linha de ações, depois do
+  botão de salvar: publicação de outra pessoa mostra o ícone de
+  bandeira, que abre direto o diálogo de denúncia (visitante sem
+  login é levado ao login); a própria publicação mostra lápis
+  (editar, no modal de edição de sempre) e lixeira (excluir, na
+  confirmação de sempre, com hover em vermelho suave), no mesmo
+  padrão dos ícones de ação do comentário. Bloquear e Silenciar
+  não moram no post: são ações sobre a pessoa, no perfil do autor.
 - No celular (até 820px), o cartão do perfil no topo do feed vira
   uma faixa plana no modelo do post (#544): sem borda, sombra, raio
   ou fundo de caixa; foto de 4.8rem à esquerda, nome e @usuario ao

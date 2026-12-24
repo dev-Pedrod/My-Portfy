@@ -131,8 +131,7 @@ test.describe('feed e publicações', () => {
     await applySession(page, author);
     const dialog = await openPost(page, id);
 
-    await dialog.getByRole('button', { name: /opções da publicação/i }).click();
-    await dialog.getByRole('menuitem', { name: /^editar$/i }).click();
+    await dialog.getByRole('button', { name: /editar publicação/i }).click();
     const editor = page.getByRole('dialog', { name: /editar publicação/i });
     await editor
       .getByLabel(/título \(opcional\)/i)
@@ -142,8 +141,7 @@ test.describe('feed e publicações', () => {
       page.getByText(`Editado ${author.username}`).first(),
     ).toBeVisible();
 
-    await dialog.getByRole('button', { name: /opções da publicação/i }).click();
-    await dialog.getByRole('menuitem', { name: /^excluir$/i }).click();
+    await dialog.getByRole('button', { name: /excluir publicação/i }).click();
     await page.getByRole('button', { name: /^confirmar$/i }).click();
     await expect(page.getByText('Publicação removida').first()).toBeVisible();
   });

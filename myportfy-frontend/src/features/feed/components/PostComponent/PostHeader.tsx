@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { timeDifference } from '../../../../shared/lib/time-difference';
@@ -9,11 +7,10 @@ import * as Styled from './styles';
 type PostHeaderProps = {
   post: PostType;
   isAuthor: boolean;
-  options: ReactNode;
 };
 
-/** Cabeçalho do post: avatar, nome, @usuario, tempo e menu de opções. */
-export const PostHeader = ({ post, isAuthor, options }: PostHeaderProps) => (
+/** Cabeçalho do post: avatar, nome, @usuario e tempo. */
+export const PostHeader = ({ post, isAuthor }: PostHeaderProps) => (
   <Styled.AuthorRow>
     <ProfileLink
       username={post.author?.username}
@@ -38,6 +35,5 @@ export const PostHeader = ({ post, isAuthor, options }: PostHeaderProps) => (
         {post.updatedAt && ' • Editado'}
       </Styled.Texts>
     </Styled.AuthorContentDiv>
-    {options}
   </Styled.AuthorRow>
 );
