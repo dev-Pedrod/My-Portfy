@@ -18,7 +18,6 @@ import com.myportfy.engagement.domain.PostCommentedEvent;
 import com.myportfy.engagement.domain.UserMentionedEvent;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
 import com.myportfy.media.application.ImageCleanupService;
-import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import com.myportfy.platform.infrastructure.config.ContentQuotaProperties;
 import com.myportfy.shared.domain.ContentQuotaExceededException;
 import com.myportfy.shared.domain.InteractionException;
@@ -70,7 +69,6 @@ public class PostCommentService {
     private final CurrentUserProvider currentUser;
     private final ApplicationEventPublisher events;
     private final ImageCleanupService imageCleanup;
-    private final DistributedCache cache;
     private final CommentReadSupport readSupport;
     private final MentionResolver mentions;
     private final ContentQuotaProperties quotas;
@@ -84,7 +82,6 @@ public class PostCommentService {
             CurrentUserProvider cur,
             ApplicationEventPublisher e,
             ImageCleanupService cleanup,
-            DistributedCache cache,
             CommentReadSupport readSupport,
             MentionResolver mentions,
             ContentQuotaProperties quotas,
@@ -96,7 +93,6 @@ public class PostCommentService {
         currentUser = cur;
         events = e;
         imageCleanup = cleanup;
-        this.cache = cache;
         this.readSupport = readSupport;
         this.mentions = mentions;
         this.quotas = quotas;
@@ -199,8 +195,6 @@ public class PostCommentService {
         comments.saveAndFlush(comment);
         activities.commented(author.getId(), postId, comment.getId());
         posts.addCommentCount(postId, 1);
-        // Contador exibido no feed público mudou: invalida a página base.
-        cache.evictByPrefix("content:feed:public:");
         events.publishEvent(new PostCommentedEvent(
                 postId, comment.getId(), author.getId(), post.getAuthor().getId(), parentAuthorId));
         List<Long> mentioned = mentions.mentionedIds(content, author.getId());
@@ -292,6 +286,5 @@ public class PostCommentService {
         activities.commentDeleted(commentId);
         imageCleanup.deleteIfUnreferenced(previousImage);
         posts.addCommentCount(postId, -1);
-        cache.evictByPrefix("content:feed:public:");
     }
 }

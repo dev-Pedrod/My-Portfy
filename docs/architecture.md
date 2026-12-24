@@ -83,7 +83,6 @@ Só dado público/compartilhável entra no cache:
 |---|---|---|---|
 | Portfólio público | `portfolio:public:{username}` | 10 min | salvar portfólio |
 | Categorias | `content:categories:*` | 1 h | TTL (catálogo semeado por migration; escrita removida na #500) |
-| Feed público (anônimo, 1ª página) | `content:feed:public:*` | 60 s | escrita de post/perfil |
 | Projeção de autor | `identity:author:{userId}` | 10 min | editar perfil/foto |
 
 TTL com jitter de até 10% contra expiração em massa; contadores de

@@ -13,7 +13,6 @@ import com.myportfy.engagement.domain.PostReaction;
 import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
-import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import com.myportfy.shared.api.response.Cursor;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.social.application.BlockMuteService;
@@ -30,7 +29,6 @@ public class PostReactionService {
     private final PostReactionRepository reactions;
     private final ConfirmedUser confirmedUser;
     private final ApplicationEventPublisher events;
-    private final DistributedCache cache;
     private final EngagementQueryRepository queries;
     private final BlockMuteService blockMutes;
     private final CurrentUserProvider currentUser;
@@ -42,7 +40,6 @@ public class PostReactionService {
             PostReactionRepository r,
             ConfirmedUser c,
             ApplicationEventPublisher e,
-            DistributedCache cache,
             EngagementQueryRepository queries,
             BlockMuteService blockMutes,
             CurrentUserProvider currentUser,
@@ -52,7 +49,6 @@ public class PostReactionService {
         reactions = r;
         confirmedUser = c;
         events = e;
-        this.cache = cache;
         this.queries = queries;
         this.blockMutes = blockMutes;
         this.currentUser = currentUser;
@@ -92,8 +88,6 @@ public class PostReactionService {
             reactions.saveAndFlush(new PostReaction(post, user, type));
             activities.reacted(user.getId(), postId);
             posts.addReactionCount(postId, 1);
-            // Contador exibido no feed público mudou: invalida a página base.
-            cache.evictByPrefix("content:feed:public:");
             events.publishEvent(new PostReactedEvent(postId, user.getId(), authorId, type, Instant.now()));
         } else if (existing.get().getType() != type) {
             // Um tipo por usuário: trocar substitui, contador não muda, sem nova notificação.
@@ -116,7 +110,6 @@ public class PostReactionService {
             reactions.flush();
             activities.unreacted(user.getId(), postId);
             posts.addReactionCount(postId, -1);
-            cache.evictByPrefix("content:feed:public:");
         }
         return new ReactionResponse(post.getPublicId(), count(postId), false, type, presentTypes(postId));
     }

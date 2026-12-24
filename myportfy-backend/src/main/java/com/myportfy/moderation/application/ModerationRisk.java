@@ -2,7 +2,6 @@ package com.myportfy.moderation.application;
 
 import com.myportfy.moderation.infrastructure.ModerationCaseQueries;
 import com.myportfy.moderation.infrastructure.ModerationScoreQueries;
-import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import java.time.Instant;
 import org.springframework.stereotype.Component;
 
@@ -14,19 +13,16 @@ class ModerationRisk {
     private final ModerationCaseQueries caseQueries;
     private final ModerationProperties properties;
     private final ModerationNotifier notifier;
-    private final DistributedCache cache;
 
     ModerationRisk(
             ModerationScoreQueries scoreQueries,
             ModerationCaseQueries caseQueries,
             ModerationProperties properties,
-            ModerationNotifier notifier,
-            DistributedCache cache) {
+            ModerationNotifier notifier) {
         this.scoreQueries = scoreQueries;
         this.caseQueries = caseQueries;
         this.properties = properties;
         this.notifier = notifier;
-        this.cache = cache;
     }
 
     void recalculate(long caseId, String targetType, long targetId, long authorId, Instant now) {
@@ -68,7 +64,6 @@ class ModerationRisk {
         scoreQueries.markAutoHidden(caseId, now);
         scoreQueries.log(caseId, null, "AUTO_HIDE", null, components, now);
         caseQueries.caseById(caseId, now).ifPresent(dto -> notifier.notifyAuthor(dto, true));
-        cache.evictByPrefix("content:feed:public:");
     }
 
     private long slaSeconds(double score, boolean extreme) {
