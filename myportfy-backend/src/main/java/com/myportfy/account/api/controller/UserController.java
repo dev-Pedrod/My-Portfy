@@ -14,8 +14,11 @@ import com.myportfy.account.application.ManageProfilePicture;
 import com.myportfy.account.application.SearchUsers;
 import com.myportfy.account.application.UserService;
 import com.myportfy.account.domain.User;
+import com.myportfy.authentication.application.AuthSessionService;
 import com.myportfy.authentication.application.CurrentUserProvider;
+import com.myportfy.authentication.application.UserPrincipal;
 import com.myportfy.media.application.ImageConversion;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -38,6 +41,7 @@ public class UserController {
     private final SearchUsers searchUsers;
     private final ManageProfilePicture profilePicture;
     private final ChangePassword changePassword;
+    private final AuthSessionService authSessions;
 
     public UserController(
             UserService userService,
@@ -45,13 +49,15 @@ public class UserController {
             CurrentUserProvider currentUser,
             SearchUsers searchUsers,
             ManageProfilePicture profilePicture,
-            ChangePassword changePassword) {
+            ChangePassword changePassword,
+            AuthSessionService authSessions) {
         this.currentUser = currentUser;
         this.userService = userService;
         this.tokenService = tokenService;
         this.searchUsers = searchUsers;
         this.profilePicture = profilePicture;
         this.changePassword = changePassword;
+        this.authSessions = authSessions;
     }
     /** Dados da conta do usuário logado (Perfil/Configurações). */
     @GetMapping("/me")
@@ -116,9 +122,24 @@ public class UserController {
     }
 
     @GetMapping("/confirm-account")
-    public ResponseEntity<String> confirmAccount(@RequestParam("token") String token) {
-        tokenService.validateAndConfirmAccount(token);
+    public ResponseEntity<String> confirmAccount(@RequestParam("token") String token, HttpServletResponse response) {
+        User confirmed = tokenService.validateAndConfirmAccount(token);
+        refreshSessionIfSameUser(confirmed, response);
         return ResponseEntity.ok("Confirmed!");
+    }
+
+    /**
+     * Quem clica no link de confirmação com a própria sessão aberta
+     * ganha um access token novo na resposta: a flag de confirmação
+     * viaja no token (#600), e sem a troca a leitura continuaria
+     * barrada até o próximo refresh mesmo com a conta confirmada.
+     */
+    private void refreshSessionIfSameUser(User confirmed, HttpServletResponse response) {
+        Long sessionUserId = currentUser.id();
+        if (sessionUserId != null && sessionUserId.equals(confirmed.getId())) {
+            UserPrincipal principal = (UserPrincipal) userService.loadUserByUsername(confirmed.getUsername());
+            authSessions.addAuthCookie(response, authSessions.issueAccessToken(principal));
+        }
     }
 
     @PutMapping("/reset-password")

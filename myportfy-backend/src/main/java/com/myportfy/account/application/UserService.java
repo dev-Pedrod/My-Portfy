@@ -230,7 +230,9 @@ public class UserService implements org.springframework.security.core.userdetail
             log.error("Username not found");
             throw new UsernameNotFoundException("Username não encontrado: " + identifier);
         }
-        return new UserPrincipal(
+        UserPrincipal principal = new UserPrincipal(
                 user.getId(), user.getUsername(), user.getPassword(), user.getRoles(), user.getTokenVersion());
+        principal.setEmailConfirmed(Boolean.TRUE.equals(user.getIsEmailEnabled()));
+        return principal;
     }
 }

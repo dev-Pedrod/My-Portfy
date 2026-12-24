@@ -37,9 +37,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
  *   <li>pós-auth por conta: escrita em geral e, mais apertados,
  *       criação de conteúdo (post, comentário, reação) e upload de
  *       imagem (comentário, post, foto do portfólio/perfil e logo),
- *       que consome banda e storage a cada requisição; e leitura
+ *       que consome banda e storage a cada requisição; leitura
  *       endereçada por id numérico, contra enumeração sequencial
- *       da base por uma conta qualquer.</li>
+ *       da base por uma conta qualquer; e leitura de lista
+ *       paginável, contra a varredura página a página (#596).</li>
  * </ul>
  *
  * Login tem limite próprio no {@link JWTAuthenticationFilter} (chave
@@ -57,6 +58,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
     // Qualquer segmento de caminho só de dígitos é um id endereçável:
     // /users/42, /posts/7/comments/9/replies, /moderation/cases/3/log.
     private static final Pattern ID_SEGMENT = Pattern.compile(".*/\\d+(/.*)?$");
+    // Leituras de lista autenticadas e pagináveis (#596): feed,
+    // lote de comentários, comentários/respostas/quem reagiu, posts
+    // e atividade do perfil, seguidores/seguindo e busca.
+    private static final Pattern READ_LIST =
+            Pattern.compile("^(/posts|/posts/top-comments|/posts/[^/]+/(comments(/[^/]+/replies)?|reactions)|/search"
+                    + "|/users/[^/]+/(posts|activity|followers|following))$");
     // Seguir gera notificação; bloquear/silenciar é escrita social
     // sensível: mesmo bucket apertado por conta da criação de
     // conteúdo, não só o genérico de escrita.
@@ -151,9 +158,18 @@ public class RateLimitFilter extends OncePerRequestFilter {
             scope = "read-id";
             decision = rateLimiter.tryAcquire(
                     "read-id:account:" + accountId, properties.readByIdPerAccountPerMinute(), Duration.ofMinutes(1));
+        } else if (("GET".equals(method) || "HEAD".equals(method))
+                && READ_LIST.matcher(path).matches()) {
+            // Leitura de lista autenticada (#596): paginável por
+            // cursor/username, é a superfície de varredura que sobra
+            // com as rotas públicas fechadas. Teto por conta no mesmo
+            // patamar do read-id; HEAD entra junto (#508).
+            scope = "read-list";
+            decision = rateLimiter.tryAcquire(
+                    "read-list:account:" + accountId, properties.readListPerAccountPerMinute(), Duration.ofMinutes(1));
         } else {
-            // Leitura autenticada sem id no caminho: barata e
-            // cacheada, sem teto aqui.
+            // Leitura autenticada fora das listas (detalhe, perfil,
+            // dados da própria conta): barata e cacheada, sem teto.
             chain.doFilter(request, response);
             return;
         }

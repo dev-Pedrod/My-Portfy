@@ -53,15 +53,10 @@ public class CompleteExternalLogin {
     public record Result(Outcome outcome, User user, UserPrincipal principal) {
 
         static Result loggedIn(User user) {
-            return new Result(
-                    Outcome.LOGGED_IN,
-                    user,
-                    new UserPrincipal(
-                            user.getId(),
-                            user.getUsername(),
-                            user.getPassword(),
-                            user.getRoles(),
-                            user.getTokenVersion()));
+            UserPrincipal principal = new UserPrincipal(
+                    user.getId(), user.getUsername(), user.getPassword(), user.getRoles(), user.getTokenVersion());
+            principal.setEmailConfirmed(Boolean.TRUE.equals(user.getIsEmailEnabled()));
+            return new Result(Outcome.LOGGED_IN, user, principal);
         }
     }
 

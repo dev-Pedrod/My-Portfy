@@ -14,6 +14,7 @@ public class UserPrincipal implements UserDetails {
     private String password;
     private Set<Role> roles = Set.of();
     private long tokenVersion;
+    private boolean emailConfirmed;
     private Collection<? extends GrantedAuthority> authorities;
 
     public UserPrincipal() {}
@@ -40,6 +41,15 @@ public class UserPrincipal implements UserDetails {
 
     public long getTokenVersion() {
         return tokenVersion;
+    }
+
+    /** E-mail confirmado na emissão do token (claim {@code ec}, #600). */
+    public boolean isEmailConfirmed() {
+        return emailConfirmed;
+    }
+
+    public void setEmailConfirmed(boolean emailConfirmed) {
+        this.emailConfirmed = emailConfirmed;
     }
 
     public Set<Role> getRoles() {

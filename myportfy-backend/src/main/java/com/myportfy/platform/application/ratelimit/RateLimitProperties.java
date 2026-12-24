@@ -35,4 +35,9 @@ public record RateLimitProperties(
         // (enumeração). O teto é folgado para uso humano (abrir posts,
         // perfis e comentários) e a rejeição sai na métrica com o
         // escopo read-id, que é o sinal de varredura no Grafana.
-        @DefaultValue("120") int readByIdPerAccountPerMinute) {}
+        @DefaultValue("120") int readByIdPerAccountPerMinute,
+        // Leituras de lista autenticadas (feed, comentários, posts do
+        // perfil, seguidores, atividade, busca): sem teto, uma conta
+        // confirmada varre a plataforma página a página. Mesmo patamar
+        // do read-id, com escopo próprio na métrica (read-list).
+        @DefaultValue("120") int readListPerAccountPerMinute) {}
