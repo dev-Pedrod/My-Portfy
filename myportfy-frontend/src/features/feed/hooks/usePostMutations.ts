@@ -1,11 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
+  addPostImage,
   createPost,
   deletePost,
   deletePostImage,
+  removePostImage,
   updatePost,
-  uploadPostImage,
+  updatePostImageCrop,
+  type PostImageCrop,
 } from '../api/posts';
 import { queryKeys } from '../../../shared/api/query-keys';
 import type { Post } from '../types/post';
@@ -42,17 +45,49 @@ export function useDeletePost() {
   });
 }
 
-export function useUploadPostImage() {
+function useInvalidatePostOnSuccess() {
   const queryClient = useQueryClient();
+  return (_data: unknown, { postId }: { postId: string }) => {
+    void queryClient.invalidateQueries({ queryKey: ['feed'] });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.post(postId),
+    });
+  };
+}
+
+export function useAddPostImage() {
+  const invalidate = useInvalidatePostOnSuccess();
   return useMutation({
-    mutationFn: ({ id, image }: { id: string; image: File }) =>
-      uploadPostImage(id, image),
+    mutationFn: ({ postId, image }: { postId: string; image: File }) =>
+      addPostImage(postId, image),
     // O upload acontece depois da criação do post (precisa do id):
     // sem invalidar aqui, a imagem só aparecia ao recarregar a página.
-    onSuccess: (_data, { id }) => {
-      void queryClient.invalidateQueries({ queryKey: ['feed'] });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.post(id) });
-    },
+    onSuccess: invalidate,
+  });
+}
+
+export function useRemovePostImage() {
+  const invalidate = useInvalidatePostOnSuccess();
+  return useMutation({
+    mutationFn: ({ postId, imageId }: { postId: string; imageId: string }) =>
+      removePostImage(postId, imageId),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdatePostImageCrop() {
+  const invalidate = useInvalidatePostOnSuccess();
+  return useMutation({
+    mutationFn: ({
+      postId,
+      imageId,
+      crop,
+    }: {
+      postId: string;
+      imageId: string;
+      crop: PostImageCrop;
+    }) => updatePostImageCrop(postId, imageId, crop),
+    onSuccess: invalidate,
   });
 }
 

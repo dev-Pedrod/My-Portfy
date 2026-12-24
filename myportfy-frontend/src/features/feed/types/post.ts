@@ -2,6 +2,17 @@ import { User } from '../../../shared/types/user';
 import { Category } from './category';
 import type { ReactionType } from '../../engagement';
 
+/** Imagem da galeria da publicação (#559), com o ajuste de recorte dela. */
+export type PostImage = {
+  /** Identificador público opaco da imagem: único id dela no front. */
+  publicId: string;
+  url: string;
+  position: number;
+  imageFocusX?: number;
+  imageFocusY?: number;
+  imageScale?: number;
+};
+
 export type Post = {
   /** Identificador público opaco (#474/#569): único identificador do post no front. */
   publicId?: string;
@@ -11,6 +22,8 @@ export type Post = {
   content: string;
   author?: User;
   imageURL?: string;
+  /** Galeria ordenada por posição (#559); a posição 0 é a capa. */
+  images?: Array<PostImage>;
   categories?: Array<Category>;
   categoriesId?: Array<number>;
   reactionCount?: number;

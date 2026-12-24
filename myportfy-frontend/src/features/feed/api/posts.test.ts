@@ -1,32 +1,50 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../../../shared/api/client';
-import { uploadPostImage } from './posts';
+import { addPostImage, removePostImage, updatePostImageCrop } from './posts';
 
 vi.mock('../../../shared/api/client', () => ({
-  api: { post: vi.fn() },
+  api: { post: vi.fn(), delete: vi.fn(), patch: vi.fn() },
   UPLOAD_TIMEOUT_MS: 180_000,
 }));
 
 const postMock = vi.mocked(api.post);
+const deleteMock = vi.mocked(api.delete);
+const patchMock = vi.mocked(api.patch);
 
-describe('uploadPostImage', () => {
+describe('galeria de imagens do post (#559)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     postMock.mockResolvedValue({ status: 201 } as never);
+    deleteMock.mockResolvedValue({ status: 204 } as never);
+    patchMock.mockResolvedValue({ status: 200 } as never);
   });
 
-  it('envia o arquivo original no FormData, sem reencodar (#523)', async () => {
+  it('adiciona a imagem enviando o arquivo original no FormData, sem reencodar (#523)', async () => {
     const original = new File(['original'], 'foto.jpg', {
       type: 'image/jpeg',
     });
 
-    await uploadPostImage('post-7', original);
+    await addPostImage('post-7', original);
 
     expect(postMock).toHaveBeenCalledTimes(1);
     const [url, body] = postMock.mock.calls[0];
-    expect(url).toBe('/posts/upload-image/post-7');
+    expect(url).toBe('/posts/post-7/images');
     expect(body).toBeInstanceOf(FormData);
     expect((body as FormData).get('file')).toBe(original);
+  });
+
+  it('remove a imagem da galeria pelo publicId dela', async () => {
+    await removePostImage('post-7', 'img-1');
+
+    expect(deleteMock).toHaveBeenCalledWith('/posts/post-7/images/img-1');
+  });
+
+  it('salva o ajuste de recorte da imagem pelo PATCH da galeria', async () => {
+    const crop = { imageFocusX: 0.25, imageFocusY: 0.75, imageScale: 2 };
+
+    await updatePostImageCrop('post-7', 'img-1', crop);
+
+    expect(patchMock).toHaveBeenCalledWith('/posts/post-7/images/img-1', crop);
   });
 });

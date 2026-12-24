@@ -15,7 +15,9 @@ vi.mock('../features/feed/api/posts', () => ({
   getPostById: vi.fn(),
   deletePost: vi.fn(),
   deletePostImage: vi.fn(),
-  uploadPostImage: vi.fn(),
+  addPostImage: vi.fn(),
+  removePostImage: vi.fn(),
+  updatePostImageCrop: vi.fn(),
   createPost: vi.fn(),
   updatePost: vi.fn(),
 }));
