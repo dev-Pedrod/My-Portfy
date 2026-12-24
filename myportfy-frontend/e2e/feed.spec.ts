@@ -216,6 +216,143 @@ test.describe('feed e publicações', () => {
     expect(positionAfter).toBe(positionBefore);
   });
 
+  test('várias fotos: reordenar no composer e navegar no carrossel @smoke', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('galeria');
+    await applySession(page, author);
+    const title = `Galeria ${author.username}`;
+    await page.goto('/feed');
+    await page
+      .getByRole('button', { name: /criar publicação/i })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: /^título$/i }).fill(title);
+    await dialog
+      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .fill('Publicação com três fotos reordenadas no composer.');
+    await dialog.getByLabel(/adicionar imagem/i).setInputFiles([
+      {
+        name: 'foto-a.png',
+        mimeType: 'image/png',
+        buffer: solidPng(220, 40, 40),
+      },
+      {
+        name: 'foto-b.png',
+        mimeType: 'image/png',
+        buffer: solidPng(40, 180, 80),
+      },
+      {
+        name: 'foto-c.png',
+        mimeType: 'image/png',
+        buffer: solidPng(40, 80, 220),
+      },
+    ]);
+
+    // A faixa mostra as três fotos, com a primeira como capa.
+    await expect(dialog.getByText('3 fotos')).toBeVisible();
+    const thumbs = dialog.getByRole('button', { name: /foto \d+ de 3/i });
+    await expect(thumbs).toHaveCount(3);
+    const srcsBefore = await thumbs.evaluateAll((buttons) =>
+      buttons.map(
+        (button) => button.querySelector('img')?.getAttribute('src') ?? '',
+      ),
+    );
+
+    // Arrasta a primeira miniatura até a última posição: as outras
+    // abrem espaço ao vivo e a ordem confirma ao soltar.
+    const firstBox = await thumbs.first().boundingBox();
+    const lastBox = await thumbs.last().boundingBox();
+    if (!firstBox || !lastBox) {
+      throw new Error('faixa de fotos sem caixas para arrastar');
+    }
+    await page.mouse.move(
+      firstBox.x + firstBox.width / 2,
+      firstBox.y + firstBox.height / 2,
+    );
+    await page.mouse.down();
+    await page.mouse.move(
+      lastBox.x + lastBox.width / 2,
+      lastBox.y + lastBox.height / 2,
+      { steps: 12 },
+    );
+    await page.mouse.up();
+    const srcsAfter = await thumbs.evaluateAll((buttons) =>
+      buttons.map(
+        (button) => button.querySelector('img')?.getAttribute('src') ?? '',
+      ),
+    );
+    expect(srcsAfter).toEqual([srcsBefore[1], srcsBefore[2], srcsBefore[0]]);
+
+    await dialog.getByRole('button', { name: /^publicar$/i }).click();
+    await expect(dialog).toBeHidden({ timeout: 30_000 });
+    await expect(page.getByText(title)).toBeVisible();
+
+    // A ordem persistida é a da faixa (b, c, a): na stack E2E a URL
+    // de cada foto carrega o nome do arquivo enviado.
+    const postsResponse = await fetch(
+      `${API_URL}/posts?search=${encodeURIComponent(title)}`,
+      { headers: { Cookie: author.cookieHeader } },
+    );
+    const feed = (await postsResponse.json()) as {
+      content?: Array<{
+        publicId?: string;
+        images?: Array<{ url: string; position: number }>;
+      }>;
+    };
+    const created = feed.content?.find((post) => post.publicId);
+    expect(created?.images?.map((image) => image.url)).toEqual([
+      expect.stringContaining('foto-b'),
+      expect.stringContaining('foto-c'),
+      expect.stringContaining('foto-a'),
+    ]);
+    const publicId = created?.publicId;
+    expect(publicId).toBeTruthy();
+
+    // No feed, o carrossel mostra uma foto por vez com selo e setas.
+    const card = page.locator(`#post-${publicId}`);
+    await expect(card.getByText('1/3')).toBeVisible();
+    await expect(
+      card.getByRole('button', { name: /foto anterior/i }),
+    ).toHaveCount(0);
+    await card.getByRole('button', { name: /próxima foto/i }).click();
+    await expect(card.getByText('2/3')).toBeVisible();
+    await card.getByRole('button', { name: /próxima foto/i }).click();
+    await expect(card.getByText('3/3')).toBeVisible();
+    await expect(
+      card.getByRole('button', { name: /próxima foto/i }),
+    ).toHaveCount(0);
+    await card.getByRole('button', { name: /foto anterior/i }).click();
+    await expect(card.getByText('2/3')).toBeVisible();
+
+    // Arrastar a foto para o lado também passa, sem abrir o post.
+    await card.scrollIntoViewIfNeeded();
+    const coverBox = await card
+      .getByRole('button', { name: /abrir publicação/i })
+      .boundingBox();
+    if (!coverBox) throw new Error('capa do post sem caixa para arrastar');
+    const coverY = coverBox.y + coverBox.height / 2;
+    await page.mouse.move(coverBox.x + coverBox.width * 0.7, coverY);
+    await page.mouse.down();
+    await page.mouse.move(coverBox.x + coverBox.width * 0.2, coverY, {
+      steps: 12,
+    });
+    await page.mouse.up();
+    await expect(card.getByText('3/3')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: /publicação/i })).toHaveCount(
+      0,
+    );
+
+    // Na publicação aberta, o mesmo carrossel em tamanho maior.
+    await card.getByText(title).first().click();
+    const detail = page.getByRole('dialog', { name: /publicação/i });
+    await expect(detail).toBeVisible();
+    await expect(detail.getByText('1/3')).toBeVisible();
+    await detail.getByRole('button', { name: /próxima foto/i }).click();
+    await expect(detail.getByText('2/3')).toBeVisible();
+  });
+
   test('editar e excluir a própria publicação', async ({ page }) => {
     const author = await createConfirmedUser('editor');
     const id = await createPostViaApi(author, {
