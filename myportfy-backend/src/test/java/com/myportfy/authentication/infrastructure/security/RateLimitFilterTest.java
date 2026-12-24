@@ -27,9 +27,10 @@ class RateLimitFilterTest {
 
     // Mesmos padrões de produção: signup 5/h, reset 20/h, escrita
     // 60/min, conteúdo 20/min, upload de imagem 10/min, leitura por
-    // id 120/min.
+    // id 120/min. Só a leitura de lista fica em 3/min aqui, para o
+    // teste do teto (#596) não disparar centenas de requisições.
     private static final RateLimitProperties PROPERTIES =
-            new RateLimitProperties(0, 10_000, 5, 20, 5, 20, 120, 30, 60, 20, 10, 4, 120);
+            new RateLimitProperties(0, 10_000, 5, 20, 5, 20, 120, 30, 60, 20, 10, 4, 120, 3);
 
     private enum Auth {
         NONE,
@@ -180,16 +181,63 @@ class RateLimitFilterTest {
     }
 
     @Test
-    void leituraSemSegmentoDeIdNaoTemTeto() throws Exception {
-        // Lista, feed e rota por username não são leitura por id:
-        // seguem sem teto para a conta autenticada.
+    void leituraSemSegmentoDeIdForaDasListasNaoTemTeto() throws Exception {
+        // Detalhe e rota por username não são leitura por id nem de
+        // lista: seguem sem teto para a conta autenticada.
         RateLimitFilter filter = newFilter();
         MockHttpServletResponse[] last = new MockHttpServletResponse[1];
-        int lists = fire(filter, "GET", "/posts", "203.0.113.13", Auth.AUTHENTICATED, 200, last);
+        int detail = fire(
+                filter,
+                "GET",
+                "/posts/9d3f1c2e-0000-4000-8000-000000000000",
+                "203.0.113.13",
+                Auth.AUTHENTICATED,
+                200,
+                last);
         int byUsername =
                 fire(filter, "GET", "/users/by-username/alguem", "203.0.113.13", Auth.AUTHENTICATED, 200, last);
-        assertThat(lists).isEqualTo(200);
+        assertThat(detail).isEqualTo(200);
         assertThat(byUsername).isEqualTo(200);
+    }
+
+    @Test
+    void leituraDeListaTemTetoPorContaContraVarredura() throws Exception {
+        // #596: as listas pagináveis compartilham um bucket só por
+        // conta (3/min neste teste): trocar de lista não multiplica
+        // a cota, a rejeição sai 429 com Retry-After e a métrica
+        // registra o escopo read-list.
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        RateLimitFilter filter = new RateLimitFilter(
+                new RateLimiter(PROPERTIES), new ClientIpResolver(PROPERTIES), PROPERTIES, registry);
+        MockHttpServletResponse[] last = new MockHttpServletResponse[1];
+        int passed = fire(filter, "GET", "/posts", "203.0.113.15", Auth.AUTHENTICATED, 1, last);
+        passed += fire(filter, "GET", "/users/alguem/followers", "203.0.113.15", Auth.AUTHENTICATED, 1, last);
+        passed += fire(filter, "GET", "/search", "203.0.113.15", Auth.AUTHENTICATED, 1, last);
+        passed += fire(filter, "GET", "/posts", "203.0.113.15", Auth.AUTHENTICATED, 1, last);
+        assertThat(passed).isEqualTo(3);
+        assertThat(last[0].getStatus()).isEqualTo(429);
+        assertThat(last[0].getHeader("Retry-After")).isNotNull();
+        assertThat(registry.find("myportfy.rate_limit.rejected")
+                        .tag("scope", "read-list")
+                        .counter()
+                        .count())
+                .isEqualTo(1.0);
+        // Escopos independentes: detalhe (sem teto) e escrita da
+        // mesma conta continuam passando.
+        int detail = fire(
+                filter,
+                "GET",
+                "/posts/9d3f1c2e-0000-4000-8000-000000000000",
+                "203.0.113.15",
+                Auth.AUTHENTICATED,
+                1,
+                last);
+        int write = fire(filter, "POST", "/posts", "203.0.113.15", Auth.AUTHENTICATED, 1, last);
+        assertThat(detail).isEqualTo(1);
+        assertThat(write).isEqualTo(1);
+        // Anônimo não consome o bucket da conta (cai no anon-read).
+        int anon = fire(filter, "GET", "/posts", "203.0.113.15", Auth.NONE, 5, last);
+        assertThat(anon).isEqualTo(5);
     }
 
     @Test

@@ -72,7 +72,9 @@
 - Ler conteúdo compartilhado também exige e-mail confirmado
   desde a #600: a flag viaja na claim `ec` do access token (sem
   consulta por requisição; reflete no próximo refresh, como o
-  `token_version`) e o gate responde 403 `EMAIL_NOT_CONFIRMED` no
+  `token_version` — e na hora quando o link de confirmação é
+  clicado com a sessão aberta, que renova o access token) e o gate
+  responde 403 `EMAIL_NOT_CONFIRMED` no
   feed, comentários, respostas, quem reagiu, categorias, busca e
   perfil social. Fora do gate: `/users/me`, o link de confirmação,
   o detalhe público e os dados da própria conta.

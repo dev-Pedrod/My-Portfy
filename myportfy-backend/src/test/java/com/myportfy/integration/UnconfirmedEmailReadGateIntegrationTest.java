@@ -5,6 +5,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.myportfy.account.domain.ConfirmationToken;
+import com.myportfy.account.domain.TokenPurpose;
+import com.myportfy.account.domain.User;
+import jakarta.servlet.http.Cookie;
+import java.time.LocalDateTime;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
@@ -58,8 +64,29 @@ class UnconfirmedEmailReadGateIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/posts/" + postPublicId).cookie(unconfirmed.cookie()))
                 .andExpect(status().isOk());
 
+        // Confirmar clicando no link COM a sessão aberta renova o
+        // access token na resposta: a leitura libera na hora, sem
+        // relogar — é a jornada real de quem se cadastra e confirma.
+        User reader = userRepository.findByUsernameIgnoreCase("leitorcru");
+        String token = UUID.randomUUID().toString();
+        confirmationTokenRepository.saveAndFlush(new ConfirmationToken(
+                token, LocalDateTime.now().plusMinutes(20), reader, TokenPurpose.ACCOUNT_CONFIRMATION));
+        // O enableUser é UPDATE em massa: sem limpar o contexto, a
+        // entidade já carregada neste teste esconderia o estado novo
+        // da reemissão de token dentro da confirmação.
+        entityManager.flush();
+        entityManager.clear();
+        MvcResult confirmResult = mockMvc.perform(
+                        get("/users/confirm-account").param("token", token).cookie(unconfirmed.cookie()))
+                .andExpect(status().isOk())
+                .andReturn();
+        entityManager.flush();
+        entityManager.clear();
+        Cookie renewed = confirmResult.getResponse().getCookie("myportfy_token");
+        org.assertj.core.api.Assertions.assertThat(renewed).isNotNull();
+        mockMvc.perform(get("/posts").cookie(renewed)).andExpect(status().isOk());
+
         // Confirmou, entrou de novo: lê tudo.
-        confirmAccount("leitorcru");
         LoginResult confirmed = login("leitorcru");
         mockMvc.perform(get("/posts").cookie(confirmed.cookie())).andExpect(status().isOk());
         mockMvc.perform(get("/users/autorleitura/profile").cookie(confirmed.cookie()))

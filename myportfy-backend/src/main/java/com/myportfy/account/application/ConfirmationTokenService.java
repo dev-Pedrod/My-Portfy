@@ -5,6 +5,7 @@ import static java.time.LocalDateTime.now;
 import com.myportfy.account.api.request.PasswordRequest;
 import com.myportfy.account.domain.ConfirmationToken;
 import com.myportfy.account.domain.TokenPurpose;
+import com.myportfy.account.domain.User;
 import com.myportfy.account.infrastructure.ConfirmationTokenRepository;
 import com.myportfy.shared.domain.ConfirmationTokenException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
@@ -57,7 +58,7 @@ public class ConfirmationTokenService {
     }
 
     @Transactional
-    public void validateAndConfirmAccount(String token) {
+    public User validateAndConfirmAccount(String token) {
         ConfirmationToken cToken = findByToken(token);
         if (isValidToken(cToken, TokenPurpose.ACCOUNT_CONFIRMATION)) {
             cToken.setConfirmedAt(now());
@@ -65,6 +66,7 @@ public class ConfirmationTokenService {
             userService.enableUser(cToken.getUser().getId());
             log.info("Confirmed token and enabled user: {}", cToken.getUser().getUsername());
         }
+        return cToken.getUser();
     }
 
     @Transactional
