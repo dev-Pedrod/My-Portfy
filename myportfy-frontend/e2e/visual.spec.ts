@@ -39,6 +39,9 @@ test.describe('regressão visual e acessibilidade', () => {
   });
 
   test('feed sem violação crítica de acessibilidade', async ({ page }) => {
+    // O feed é privado desde a #601: a auditoria roda com sessão.
+    const user = await createConfirmedUser('visual');
+    await applySession(page, user);
     await page.goto('/feed');
     await expect(
       page.getByRole('button', { name: /criar publicação/i }).first(),
