@@ -36,20 +36,40 @@ describe('Navbar', () => {
   it('fora do feed, Comunidade aparece uma vez só, sem botão verde duplicado', () => {
     renderNavbar('/');
     expect(screen.getAllByRole('link', { name: 'Comunidade' })).toHaveLength(1);
+    // Sem onNewPost (só o feed passa a prop), o item Publicar não
+    // aparece — mesmo comportamento da pílula antiga (#558).
     expect(
       screen.queryByRole('button', { name: /nova publicação/i }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Publicar' }),
+    ).not.toBeInTheDocument();
   });
 
-  it('no feed, marca Comunidade como página atual e mostra Nova publicação', () => {
+  it('no feed, marca Comunidade como página atual e mostra o item Publicar', () => {
     renderNavbar('/feed', vi.fn());
     expect(screen.getByRole('link', { name: 'Comunidade' })).toHaveAttribute(
       'aria-current',
       'page',
     );
+    // Publicar é item de menu (ícone + rótulo), sem a pílula antiga
+    // de "Nova publicação" (#558).
     expect(
-      screen.getByRole('button', { name: /nova publicação/i }),
+      screen.getByRole('button', { name: 'Publicar' }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /nova publicação/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('clicar em Publicar chama o onNewPost da página (#558)', async () => {
+    const onNewPost = vi.fn();
+    const { default: userEvent } = await import('@testing-library/user-event');
+    renderNavbar('/feed', onNewPost);
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Publicar' }));
+    expect(onNewPost).toHaveBeenCalledTimes(1);
   });
 
   it('marca traz a logo completa e o "M" do celular, recorte do mesmo arquivo (#543)', () => {

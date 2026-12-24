@@ -18,7 +18,7 @@ test.describe('barra inferior do celular (#542)', () => {
     await expect(bar).toBeVisible();
     await expect(bar.getByRole('link', { name: /comunidade/i })).toBeVisible();
     await expect(bar.getByRole('link', { name: /portfólio/i })).toBeVisible();
-    await expect(bar.getByText('Avisos')).toBeVisible();
+    await expect(bar.getByText('Notificações')).toBeVisible();
     await expect(bar.getByRole('link', { name: /perfil/i })).toBeVisible();
 
     // O criar da barra abre o composer; com o diálogo aberto, a barra some.
@@ -64,7 +64,7 @@ test.describe('barra inferior do celular (#542)', () => {
     // repassado ao sino alterna uma vez só, sem fechar-e-reabrir.
     await bell.click();
     await expect(panel).toBeVisible();
-    await bar.getByText('Avisos').click();
+    await bar.getByText('Notificações').click();
     await expect(panel).toBeHidden();
   });
 });

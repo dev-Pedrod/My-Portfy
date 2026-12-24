@@ -38,7 +38,7 @@ describe('NavbarBottom', () => {
     bellClicks.mockClear();
   });
 
-  it('mostra Comunidade, Portfólio, criar, Avisos e Perfil', () => {
+  it('mostra Comunidade, Portfólio, criar, Notificações e Perfil', () => {
     renderBar('/feed');
     expect(
       screen.getByRole('link', { name: /comunidade/i, hidden: true }),
@@ -49,7 +49,7 @@ describe('NavbarBottom', () => {
     expect(
       screen.getByRole('button', { name: /nova publicação/i, hidden: true }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Avisos')).toBeInTheDocument();
+    expect(screen.getByText('Notificações')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: /perfil/i, hidden: true }),
     ).toHaveAttribute('href', '/u/joao');
@@ -67,10 +67,10 @@ describe('NavbarBottom', () => {
     expect(onNewPost).toHaveBeenCalledTimes(1);
   });
 
-  it('tocar no rótulo Avisos repassa o clique ao sino uma única vez (#608)', async () => {
+  it('tocar no rótulo Notificações repassa o clique ao sino uma única vez (#608)', async () => {
     const { default: userEvent } = await import('@testing-library/user-event');
     renderBar('/feed');
-    await userEvent.setup().click(screen.getByText('Avisos'));
+    await userEvent.setup().click(screen.getByText('Notificações'));
     expect(bellClicks).toHaveBeenCalledTimes(1);
   });
 
