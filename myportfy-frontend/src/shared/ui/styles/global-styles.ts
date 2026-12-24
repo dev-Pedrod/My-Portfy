@@ -53,6 +53,20 @@ export const GlobalStyles = createGlobalStyle`
       font-family: inherit;
     }
 
+    /* iOS dá zoom automático ao focar campo com fonte menor que
+       16px — e não desfaz ao sair do campo. Em aparelho de toque,
+       todo campo editável tem pelo menos 16px (#692). O !important
+       é necessário porque a classe do componente vence o seletor
+       de elemento; travar o zoom da página (maximum-scale no
+       viewport) não é opção, pois prejudica a acessibilidade. */
+    @media (pointer: coarse) {
+      input,
+      select,
+      textarea {
+        font-size: 1.6rem !important;
+      }
+    }
+
     /* Campos (input/textarea/select) indicam o foco na borda do
        wrapper ou na própria borda; o anel global aqui criaria uma
        segunda borda interna ao redor do texto. */
