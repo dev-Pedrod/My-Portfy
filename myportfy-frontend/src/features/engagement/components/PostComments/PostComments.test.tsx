@@ -250,6 +250,57 @@ describe('PostComments thread e envio imediato', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('resposta própria reagida: reação, Responder, Editar e Apagar na mesma linha de ações', async () => {
+    const user = userEvent.setup();
+    const rootComment = comment({
+      replyCount: 1,
+      content: 'da bia',
+      author: bia,
+    });
+    const ownReply = comment({
+      publicId: 'comment-11',
+      parentPublicId: 'comment-10',
+      depth: 1,
+      content: '@bia minha resposta',
+      replyTo: { username: 'bia', publicId: 'comment-10' },
+      reactionCount: 3,
+      reactionTypes: ['LIKE'],
+    });
+    vi.mocked(getComments).mockResolvedValue({
+      items: [rootComment],
+      nextCursor: null,
+    });
+    vi.mocked(getReplies).mockResolvedValue({
+      items: [rootComment, ownReply],
+      nextCursor: null,
+    });
+    const { container } = renderComments();
+    expect(await screen.findByText('da bia')).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Ver mais respostas (1)' }),
+    );
+    const reply = container.querySelector(
+      '[data-comment-id="comment-11"]',
+    ) as HTMLElement;
+    expect(reply).not.toBeNull();
+    const block = within(reply);
+    const remove = block.getByRole('button', { name: 'Apagar comentário' });
+    const row = remove.parentElement as HTMLElement;
+    // A linha completa divide o mesmo contêiner de ações: é esse
+    // contêiner, em linha única, que impede a lixeira de cair para a
+    // linha de baixo no celular (#643).
+    expect(
+      row.contains(block.getByRole('button', { name: 'Editar comentário' })),
+    ).toBe(true);
+    expect(row.contains(block.getByRole('button', { name: 'Responder' }))).toBe(
+      true,
+    );
+    expect(
+      row.contains(block.getByRole('button', { name: /reagir ao comentário/i })),
+    ).toBe(true);
+    expect(within(row).getByText('3')).toBeInTheDocument();
+  });
+
   it('responder a uma resposta abre o composer no mesmo nível, com contexto', async () => {
     const user = userEvent.setup();
     const rootComment = comment({ replyCount: 1 });
