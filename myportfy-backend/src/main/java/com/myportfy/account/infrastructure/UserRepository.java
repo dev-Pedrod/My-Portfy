@@ -45,6 +45,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     User findByUsernameIgnoreCase(String username);
 
+    /** Existência sem carregar a entidade (só para os fluxos de conflito). */
+    boolean existsByEmailIgnoreCase(String email);
+
+    boolean existsByUsernameIgnoreCase(String username);
+
     /** Resolução do identificador público opaco (#567) para a rota de leitura. */
     java.util.Optional<User> findByPublicId(java.util.UUID publicId);
 
