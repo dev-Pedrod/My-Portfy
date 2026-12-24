@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { IoSend } from 'react-icons/io5';
+import { IoClose, IoSend } from 'react-icons/io5';
 
 import { useAuth } from '../../../auth';
 import { useToast } from '../../../../shared/ui/toast';
+import { useMobileViewport } from '../../../../shared/ui/useMobileViewport';
 import { useComments, type CommentSort } from '../../hooks/useComments';
 import type { PostComment, ReactionType } from '../../types';
 import { getApiErrorMessage } from '../../../../shared/api/api-error';
@@ -37,6 +38,7 @@ export const PostComments = ({
   const { user } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const isMobile = useMobileViewport();
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [replyDraft, setReplyDraft] = useState('');
@@ -245,6 +247,12 @@ export const PostComments = ({
     setDeleteError(null);
   };
 
+  const cancelReply = () => {
+    setReplyTo(null);
+    setReplyDraft('');
+    attachReplyImage(null);
+  };
+
   const loadMoreReplies = async (comment: PostComment) => {
     try {
       await loadReplies.mutateAsync(comment);
@@ -277,39 +285,83 @@ export const PostComments = ({
     }
   };
 
+  // No celular, responder não abre um segundo campo dentro do
+  // comentário: o composer principal vira o campo da resposta, com
+  // a faixa "Respondendo a @autor" sobre ele (#693). No desktop, a
+  // resposta continua abrindo no próprio comentário.
+  const replyTarget = replyTo ? findComment(replyTo) : null;
+  const replyMode = isMobile && replyTarget !== null;
+  const activeFile = replyMode ? replyImageFile : imageFile;
+  const activePreview = replyMode ? replyImagePreview : imagePreview;
+
   const composer = user ? (
     <Styled.ComposerBar
       onSubmit={(event) => {
         event.preventDefault();
-        void submit(draft, null);
+        void submit(replyMode ? replyDraft : draft, replyMode ? replyTo : null);
       }}
     >
-      {imageFile && imagePreview && (
+      {replyMode && replyTarget && (
+        <Styled.ReplyBanner>
+          <Styled.ReplyContext>
+            Respondendo a{' '}
+            <ProfileLink username={replyTarget.author?.username}>
+              @{replyTarget.author?.username}
+            </ProfileLink>
+          </Styled.ReplyContext>
+          <Styled.ReplyCancelButton
+            type="button"
+            aria-label="Cancelar resposta"
+            title="Cancelar resposta"
+            onClick={cancelReply}
+          >
+            <IoClose aria-hidden="true" size={18} />
+          </Styled.ReplyCancelButton>
+        </Styled.ReplyBanner>
+      )}
+      {activeFile && activePreview && (
         <AttachmentPreviewBlock
-          file={imageFile}
-          preview={imagePreview}
-          onRemove={() => attachImage(null)}
+          file={activeFile}
+          preview={activePreview}
+          onRemove={() =>
+            replyMode ? attachReplyImage(null) : attachImage(null)
+          }
         />
       )}
       <Styled.ComposerRow>
         <AttachmentButton
-          label="Anexar imagem ou GIF ao comentário"
-          onAttach={attachImage}
+          label={
+            replyMode
+              ? 'Anexar imagem ou GIF à resposta'
+              : 'Anexar imagem ou GIF ao comentário'
+          }
+          onAttach={replyMode ? attachReplyImage : attachImage}
         />
         <MentionTextarea
+          key={replyMode ? 'reply' : 'new'}
           bare
-          aria-label="Novo comentário"
-          placeholder="Escreva um comentário... Use @ para mencionar"
-          value={draft}
+          autoFocus={replyMode}
+          aria-label={replyMode ? 'Nova resposta' : 'Novo comentário'}
+          placeholder={
+            replyMode
+              ? 'Escreva uma resposta... Use @ para mencionar'
+              : 'Escreva um comentário... Use @ para mencionar'
+          }
+          value={replyMode ? replyDraft : draft}
           maxLength={2000}
           providers={{ categories: [] }}
-          onValueChange={setDraft}
+          onValueChange={replyMode ? setReplyDraft : setDraft}
         />
         <Styled.SendButton
           type="submit"
-          aria-label="Comentar"
-          title="Comentar"
-          disabled={busy || (!draft.trim() && !imageFile)}
+          aria-label={replyMode ? 'Responder' : 'Comentar'}
+          title={replyMode ? 'Responder' : 'Comentar'}
+          disabled={
+            busy ||
+            (replyMode
+              ? !replyDraft.trim() && !replyImageFile
+              : !draft.trim() && !imageFile)
+          }
         >
           <IoSend aria-hidden="true" size={18} />
         </Styled.SendButton>
@@ -379,6 +431,7 @@ export const PostComments = ({
           busy={busy}
           replyImageFile={replyImageFile}
           replyImagePreview={replyImagePreview}
+          inlineReply={!isMobile}
           onAttachReplyImage={attachReplyImage}
           onToggleReaction={(target, type) =>
             void toggleCommentReaction(target, type)

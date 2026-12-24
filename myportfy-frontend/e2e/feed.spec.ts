@@ -651,6 +651,52 @@ test.describe('feed e publicações', () => {
       timeout: 20_000,
     });
   });
+
+  test('no celular, responder usa só o composer principal, com a faixa do respondido (#693)', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'no desktop a resposta abre dentro do comentário',
+    );
+    const author = await createConfirmedUser('autor');
+    const visitor = await createConfirmedUser('visitante');
+    const id = await createPostViaApi(author, {
+      title: `Resposta no celular ${author.username}`,
+      content: 'Publicação para responder pelo composer principal.',
+    });
+
+    await applySession(page, visitor);
+    const dialog = await openPost(page, id);
+
+    // Comenta pelo composer principal.
+    await dialog
+      .getByLabel('Novo comentário')
+      .fill(`Comentário de ${visitor.username}`);
+    await dialog.getByRole('button', { name: /^comentar$/i }).click();
+    const commentBlock = dialog
+      .locator('[data-comment-id]')
+      .filter({ hasText: `Comentário de ${visitor.username}` })
+      .first();
+    await expect(commentBlock).toBeVisible({ timeout: 20_000 });
+
+    // Responder NÃO abre um segundo campo: o principal vira o da
+    // resposta, com a faixa de quem está sendo respondido.
+    await commentBlock.getByRole('button', { name: 'Responder' }).click();
+    await expect(dialog.getByLabel('Responder comentário')).toHaveCount(0);
+    await expect(dialog.getByText(/respondendo a/i)).toBeVisible();
+    const replyField = dialog.getByLabel('Nova resposta');
+    await expect(replyField).toBeVisible();
+    await replyField.fill('Resposta pelo composer principal');
+    await dialog.getByRole('button', { name: /^responder$/i }).click();
+
+    await expect(
+      dialog.getByText('Resposta pelo composer principal'),
+    ).toBeVisible({ timeout: 20_000 });
+    // Enviou: a faixa some e o campo volta a ser comentário novo.
+    await expect(dialog.getByText(/respondendo a/i)).toHaveCount(0);
+    await expect(dialog.getByLabel('Novo comentário')).toBeVisible();
+  });
 });
 
 test.describe('scroll infinito do feed (#468)', () => {

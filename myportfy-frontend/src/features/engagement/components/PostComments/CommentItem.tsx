@@ -25,6 +25,9 @@ export type CommentItemProps = {
   busy: boolean;
   replyImageFile: File | null;
   replyImagePreview: string | null;
+  /** Desktop: a resposta abre no próprio comentário. No celular ela
+      usa o composer principal, e esta prop vem desligada. */
+  inlineReply: boolean;
   onAttachReplyImage: (file: File | null) => void;
   onToggleReaction: (comment: PostComment, type: ReactionType) => void;
   onToggleReply: (comment: PostComment) => void;
@@ -256,7 +259,7 @@ const CommentBody = (props: CommentBodyProps) => {
           </Styled.ComposerRow>
         </Styled.ComposerBar>
       )}
-      {replying && (
+      {replying && props.inlineReply && (
         <Styled.ComposerBar
           onSubmit={(event) => {
             event.preventDefault();

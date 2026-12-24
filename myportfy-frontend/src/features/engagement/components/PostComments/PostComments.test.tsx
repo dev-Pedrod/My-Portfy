@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type AuthState } from '../../../auth/store';
 import { ToastProvider } from '../../../../shared/ui/toast';
@@ -24,6 +24,11 @@ vi.mock('../../api/interactions', () => ({
   reactToComment: vi.fn(),
   unreactToComment: vi.fn(),
   uploadCommentImage: vi.fn(),
+}));
+
+const mobileMock = vi.hoisted(() => ({ value: false }));
+vi.mock('../../../../shared/ui/useMobileViewport', () => ({
+  useMobileViewport: () => mobileMock.value,
 }));
 
 function auth(): AuthState {
@@ -747,5 +752,83 @@ describe('PostComments deep link de comentário (#650)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(scrolledTo).toHaveLength(0);
+  });
+});
+
+describe('PostComments no celular (#693)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mobileMock.value = true;
+    URL.createObjectURL = vi.fn(() => 'blob:preview');
+    URL.revokeObjectURL = vi.fn();
+    vi.mocked(getComments).mockResolvedValue({
+      items: [
+        comment({
+          publicId: 'comment-20',
+          content: 'comentário da bia',
+          author: bia,
+        }),
+      ],
+      nextCursor: null,
+    });
+    vi.mocked(createComment).mockResolvedValue(
+      comment({
+        publicId: 'comment-21',
+        parentPublicId: 'comment-20',
+        depth: 1,
+        content: 'resposta pelo composer principal',
+      }),
+    );
+  });
+
+  afterEach(() => {
+    mobileMock.value = false;
+  });
+
+  it('responder usa só o composer principal, com a faixa do respondido', async () => {
+    const user = userEvent.setup();
+    renderComments();
+    await screen.findByText('comentário da bia');
+
+    await user.click(screen.getByRole('button', { name: 'Responder' }));
+
+    // Nenhum segundo campo abre dentro do comentário.
+    expect(
+      screen.queryByLabelText('Responder comentário'),
+    ).not.toBeInTheDocument();
+    // O composer principal vira o campo da resposta, anunciando a quem.
+    const field = screen.getByLabelText('Nova resposta');
+    expect(screen.getByText(/Respondendo a/).textContent).toContain('@bia');
+    await user.type(field, 'resposta pelo composer principal');
+    const form = field.closest('form') as HTMLElement;
+    await user.click(within(form).getByRole('button', { name: 'Responder' }));
+
+    await waitFor(() =>
+      expect(createComment).toHaveBeenCalledWith(
+        'post-3',
+        'resposta pelo composer principal',
+        'comment-20',
+        null,
+      ),
+    );
+    // Enviou: a faixa sai e o campo volta a ser comentário novo.
+    await waitFor(() =>
+      expect(screen.queryByText(/Respondendo a/)).not.toBeInTheDocument(),
+    );
+    expect(screen.getByLabelText('Novo comentário')).toBeInTheDocument();
+  });
+
+  it('cancelar a resposta limpa a faixa e volta ao comentário novo', async () => {
+    const user = userEvent.setup();
+    renderComments();
+    await screen.findByText('comentário da bia');
+
+    await user.click(screen.getByRole('button', { name: 'Responder' }));
+    expect(screen.getByText(/Respondendo a/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar resposta' }));
+    expect(screen.queryByText(/Respondendo a/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Novo comentário')).toBeInTheDocument();
+    expect(createComment).not.toHaveBeenCalled();
   });
 });
