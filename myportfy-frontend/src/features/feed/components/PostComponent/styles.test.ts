@@ -36,10 +36,14 @@ describe('card hover (#88)', () => {
 });
 
 describe('post cover image (#122)', () => {
-  it('card trava proporção/altura e imagem fica fora do fluxo', () => {
+  it('card trava proporção/altura e a imagem preenche a moldura no fluxo', () => {
     expect(postCardStyles).toContain('aspect-ratio: 16 / 9');
     expect(postCardStyles).toContain('max-height: 42rem');
-    expect(postCardStyles).toContain('position: absolute');
+    // A imagem é dimensionada PELA moldura (100% x 100%), nunca o
+    // contrário: o tamanho intrínseco dela não estica o card (#122)
+    // e ela não deixa sobra da moldura aparecendo embaixo (#687).
+    expect(postCardStyles).toContain('width: 100%');
+    expect(postCardStyles).toContain('height: 100%');
     expect(postCardStyles).toContain('object-fit: cover');
   });
 

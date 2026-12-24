@@ -50,11 +50,11 @@ export const Cover = styled.div<{ $detail?: boolean; $gallery?: boolean }>`
         : css`
             aspect-ratio: 16 / 9;
             max-height: 42rem;
-            background: linear-gradient(
-              135deg,
-              ${theme.colors.mintSoft},
-              ${theme.colors.mint}
-            );
+            /* Fundo navy, como no detalhe: se a foto não preencher a
+               moldura em algum aparelho, a sobra é a letterbox escura
+               de qualquer visualizador — nunca uma faixa colorida
+               sob a foto (#687). */
+            background: ${theme.colors.navy};
           `
     }
   `}
@@ -72,13 +72,11 @@ export const PostImage = styled.img<{ $detail?: boolean }>`
           object-fit: contain;
         `
       : css`
-          position: absolute;
-          inset: 0;
+          display: block;
           width: 100%;
           height: 100%;
           object-fit: cover;
           object-position: center;
-          display: block;
         `}
 `;
 

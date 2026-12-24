@@ -46,13 +46,11 @@ export const Slide = styled.div`
 
 /** Foto enquadrada (cover) com o recorte salvo aplicado por cima. */
 export const SlideImageCover = styled.img`
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
-  display: block;
   user-select: none;
   -webkit-user-drag: none;
 `;
