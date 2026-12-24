@@ -135,11 +135,5 @@ export type Portfolio = {
   photoShape?:
     'blob' | 'circle' | 'rounded' | 'arch' | 'rectangle' | 'none' | null;
   photoRotation?: number | null;
-  /** Contadores sociais (somente leitura). */
-  followerCount?: number | null;
-  followingCount?: number | null;
-  followedByMe?: boolean | null;
-  mutedByMe?: boolean | null;
-  blockedByMe?: boolean | null;
   sections: PortfolioSection[];
 };

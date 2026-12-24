@@ -9,7 +9,6 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
 import jakarta.persistence.Tuple;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -160,13 +159,12 @@ public class SearchRepository {
         List<Tuple> rows = bind(
                         em.createQuery(
                                 "select post.id as post_id, post.publicId as post_public_id, post.title as post_title,"
-                                        + " post.content as post_content, post.ImageURL as post_imageurl,"
+                                        + " post.content as post_content,"
                                         + " author.username as author_username,"
                                         + " author.fullName as author_full_name,"
                                         + " author.profilePictureURL as author_profile_pictureurl,"
                                         + " post.reactionCount as post_reaction_count,"
-                                        + " post.commentCount as post_comment_count,"
-                                        + " post.createdAt as post_created_at" + where
+                                        + " post.commentCount as post_comment_count" + where
                                         + " order by case when lower(post.title) = :exact then 0"
                                         + " when lower(post.title) like :prefix escape '\\' then 1 else 2 end,"
                                         + " post.createdAt desc",
@@ -183,14 +181,12 @@ public class SearchRepository {
                         (java.util.UUID) r.get("post_public_id"),
                         (String) r.get("post_title"),
                         (String) r.get("post_content"),
-                        (String) r.get("post_imageurl"),
                         (String) r.get("author_username"),
                         (String) r.get("author_full_name"),
                         (String) r.get("author_profile_pictureurl"),
                         categories.getOrDefault((Long) r.get("post_id"), List.of()),
                         ((Number) r.get("post_reaction_count")).intValue(),
-                        ((Number) r.get("post_comment_count")).intValue(),
-                        (LocalDateTime) r.get("post_created_at")))
+                        ((Number) r.get("post_comment_count")).intValue()))
                 .toList();
         return page(content, page, size);
     }

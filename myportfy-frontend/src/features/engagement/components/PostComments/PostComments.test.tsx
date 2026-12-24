@@ -431,6 +431,57 @@ describe('PostComments thread e envio imediato', () => {
     );
   });
 
+  it('comentário removido é placeholder neutro: sem foto nem link do autor (#634)', async () => {
+    vi.mocked(getComments).mockResolvedValue({
+      items: [
+        comment({
+          publicId: 'comment-30',
+          content: null,
+          deleted: true,
+          author: {
+            ...bia,
+            profilePictureURL: 'https://cdn.example.com/foto-da-bia.jpg',
+          },
+        }),
+      ],
+      nextCursor: null,
+    });
+    const { container } = renderComments();
+    const block = await waitFor(() => {
+      const el = container.querySelector('[data-comment-id="comment-30"]');
+      expect(el?.textContent).toContain('Comentário removido');
+      return el as HTMLElement;
+    });
+    // O avatar do placeholder é o neutro: a foto de quem escreveu
+    // não aparece, e nada no bloco linka para o perfil dela.
+    const avatar = block.querySelector('img');
+    expect(avatar?.getAttribute('src')).not.toContain('foto-da-bia');
+    expect(avatar?.getAttribute('src')).not.toContain('cdn.example.com');
+    expect(
+      within(block).queryByRole('link', { name: /Ver perfil/ }),
+    ).not.toBeInTheDocument();
+    expect(block.textContent).not.toContain('Bia');
+  });
+
+  it('comentário removido sem autor (author: null) renderiza o placeholder (#634)', async () => {
+    vi.mocked(getComments).mockResolvedValue({
+      items: [
+        comment({
+          publicId: 'comment-31',
+          content: null,
+          deleted: true,
+          author: null,
+        }),
+      ],
+      nextCursor: null,
+    });
+    const { container } = renderComments();
+    await waitFor(() => {
+      const el = container.querySelector('[data-comment-id="comment-31"]');
+      expect(el?.textContent).toContain('Comentário removido');
+    });
+  });
+
   it('exibe tempo do comentário e ícones dos tipos de reação presentes', async () => {
     vi.mocked(getComments).mockResolvedValue({
       items: [

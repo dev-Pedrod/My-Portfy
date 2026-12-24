@@ -128,8 +128,6 @@ export {
   InputButton,
   ImagePreviewDiv,
   ImagePreview,
-  RemoveImageButton,
-  ImageTrash,
 } from './footer-image-styles';
 
 export {

@@ -90,7 +90,6 @@ public class UserProfileRepository {
                                 + " then true else false end as posts_visible,"
                                 + " u.show_interactions as show_interactions"
                                 + " from _user u"
-                                + " left join _template t on t.owner_id = u.id"
                                 + " where lower(u.username) = lower(:username)"
                                 + " and u.disabled_at is null",
                         Tuple.class)

@@ -1,6 +1,6 @@
 import { BsCardImage } from 'react-icons/bs';
-import { IoClose } from 'react-icons/io5';
 
+import { RemoveAttachmentButton } from '../../../../shared/ui/RemoveAttachmentButton';
 import * as Styled from './styles';
 
 type AttachmentButtonProps = {
@@ -41,14 +41,7 @@ export const AttachmentPreviewBlock = ({
 }: AttachmentPreviewBlockProps) => (
   <Styled.AttachmentPreview>
     <img src={preview} alt="Pré-visualização do anexo" />
-    <Styled.RemoveAttachment
-      type="button"
-      aria-label="Remover imagem anexada"
-      title="Remover imagem"
-      onClick={onRemove}
-    >
-      <IoClose aria-hidden="true" size={18} />
-    </Styled.RemoveAttachment>
+    <RemoveAttachmentButton onClick={onRemove} />
     <span>{file.name}</span>
   </Styled.AttachmentPreview>
 );
