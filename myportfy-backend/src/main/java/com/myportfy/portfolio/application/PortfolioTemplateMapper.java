@@ -119,11 +119,6 @@ class PortfolioTemplateMapper {
                 template.getPhotoSize(),
                 template.getPhotoShape(),
                 template.getPhotoRotation(),
-                null,
-                null,
-                null,
-                null,
-                null,
                 sections);
     }
 }

@@ -69,8 +69,6 @@ class ArchitectureBoundaryTest {
             "portfolio.application.PortfolioContentApplier -> content.infrastructure.PostRepository",
             "portfolio.application.PortfolioTemplateMapper -> content.infrastructure.PostRepository",
             "portfolio.application.PortfolioTemplates -> account.infrastructure.UserRepository",
-            "portfolio.application.PublicPortfolioReader -> social.infrastructure.FollowRepository",
-            "portfolio.infrastructure.PortfolioQueryRepository -> social.infrastructure.BlockMuteSql",
             "search.infrastructure.SearchRepository -> social.infrastructure.BlockMuteSql",
             "social.infrastructure.BlockMuteRepository -> engagement.infrastructure.EngagementQueryRepository",
             "social.infrastructure.FollowRepository -> engagement.infrastructure.EngagementQueryRepository",

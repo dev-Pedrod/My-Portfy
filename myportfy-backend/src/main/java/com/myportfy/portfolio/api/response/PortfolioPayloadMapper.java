@@ -51,11 +51,6 @@ public final class PortfolioPayloadMapper {
         response.setPhotoSize(request.getPhotoSize());
         response.setPhotoShape(request.getPhotoShape());
         response.setPhotoRotation(request.getPhotoRotation());
-        response.setFollowerCount(request.getFollowerCount());
-        response.setFollowingCount(request.getFollowingCount());
-        response.setFollowedByMe(request.getFollowedByMe());
-        response.setMutedByMe(request.getMutedByMe());
-        response.setBlockedByMe(request.getBlockedByMe());
         response.setSections(
                 request.getSections() == null
                         ? null

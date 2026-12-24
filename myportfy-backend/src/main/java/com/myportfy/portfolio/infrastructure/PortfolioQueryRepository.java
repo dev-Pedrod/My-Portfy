@@ -4,7 +4,6 @@ import com.myportfy.portfolio.api.response.PortfolioItemResponse;
 import com.myportfy.portfolio.api.response.PortfolioResponse;
 import com.myportfy.portfolio.api.response.PortfolioSectionResponse;
 import com.myportfy.portfolio.domain.SectionType;
-import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Tuple;
@@ -56,35 +55,19 @@ public class PortfolioQueryRepository {
             + " t.photo_zoom as photo_zoom, t.photo_position_x as photo_position_x,"
             + " t.photo_position_y as photo_position_y,"
             + " t.photo_size as photo_size, t.photo_shape as photo_shape,"
-            + " t.photo_rotation as photo_rotation,"
-            // Contadores sociais agregados na mesma query do
-            // cabecalho (sem N+1, orcamento de 2 mantido).
-            + " (select count(*) from user_follow f"
-            + " where f.following_id = u.id) as follower_count,"
-            + " (select count(*) from user_follow f"
-            + " where f.follower_id = u.id) as following_count,"
-            + " case when exists (select 1 from user_follow f"
-            + " where f.follower_id = :viewer"
-            + " and f.following_id = u.id)"
-            + " then true else false end as followed_by_me,"
-            + " " + BlockMuteSql.mutedByMeExpr("u.id", ":viewer") + " as muted_by_me,"
-            + " " + BlockMuteSql.blockedByMeExpr("u.id", ":viewer") + " as blocked_by_me";
+            + " t.photo_rotation as photo_rotation";
 
     /** Editor do dono: todas as seções, inclusive ocultas. */
     public Result byOwnerId(long ownerId) {
-        return load("where u.id = :key", ownerId, false, ownerId);
+        return load("where u.id = :key", ownerId, false);
     }
 
-    /**
-     * Público: seção oculta não sai nem no JSON.
-     *
-     * @param viewerId id de quem olha, ou -1 para anônimo
-     */
-    public Result byUsername(String username, long viewerId) {
-        return load("where lower(u.username) = lower(:key)", username, true, viewerId);
+    /** Público: seção oculta não sai nem no JSON. */
+    public Result byUsername(String username) {
+        return load("where lower(u.username) = lower(:key)", username, true);
     }
 
-    private Result load(String where, Object key, boolean publicView, long viewerId) {
+    private Result load(String where, Object key, boolean publicView) {
         @SuppressWarnings("unchecked")
         List<Tuple> rows = em.createNativeQuery(
                         "select " + HEADER_COLUMNS
@@ -94,7 +77,6 @@ public class PortfolioQueryRepository {
                                 + " " + where + " and u.disabled_at is null",
                         Tuple.class)
                 .setParameter("key", key)
-                .setParameter("viewer", viewerId)
                 .getResultList();
         if (rows.isEmpty()) {
             return new Result(false, null);

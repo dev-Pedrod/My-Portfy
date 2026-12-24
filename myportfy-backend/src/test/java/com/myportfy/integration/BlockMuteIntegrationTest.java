@@ -157,12 +157,17 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/notifications/unread-count").cookie(ana.cookie()))
                 .andExpect(jsonPath("$.unread").value(0));
 
-        // Portfólio direto continua visível, com estado só de quem olha.
+        // Portfólio direto continua visível; o estado de quem olha
+        // vive na resposta do perfil, não no payload do portfólio.
         mockMvc.perform(get("/templates/by-username/mutebruno").cookie(ana.cookie()))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/users/mutebruno/profile").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mutedByMe").value(true))
                 .andExpect(jsonPath("$.followerCount").value(1));
         mockMvc.perform(get("/templates/by-username/muteana").cookie(bruno.cookie()))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/users/muteana/profile").cookie(bruno.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mutedByMe").value(false));
 
@@ -212,6 +217,8 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
 
         // Follows dos dois lados removidos; contadores acompanham.
         mockMvc.perform(get("/templates/by-username/mutebruno").cookie(ana.cookie()))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/users/mutebruno/profile").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.blockedByMe").value(true))
                 .andExpect(jsonPath("$.followedByMe").value(false))
@@ -220,6 +227,8 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
         // Portfólio continua visível para o bloqueado logado, sem
         // revelar o estado inverso.
         mockMvc.perform(get("/templates/by-username/muteana").cookie(bruno.cookie()))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/users/muteana/profile").cookie(bruno.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.blockedByMe").value(false))
                 .andExpect(jsonPath("$.followerCount").value(0));
@@ -274,7 +283,8 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(delete("/users/mutebruno/block").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.blockedByMe").value(false));
-        mockMvc.perform(get("/templates/by-username/mutebruno").cookie(ana.cookie()))
+        mockMvc.perform(get("/users/mutebruno/profile").cookie(ana.cookie()))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.followerCount").value(0))
                 .andExpect(jsonPath("$.followedByMe").value(false));
         mockMvc.perform(get("/posts").cookie(ana.cookie()))
