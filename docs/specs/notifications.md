@@ -22,7 +22,19 @@
   `GET /notifications/unread-count`, `POST /notifications/{id}/read`,
   `POST /notifications/read-all`. Notificação de outro usuário é 404.
 - Front: sino com badge e dropdown na navbar, polling leve de 60s do
-  contador (pausado com aba oculta). O dropdown abre com as 5
+  contador (pausado com aba oculta). No celular (≤768px), o painel
+  abre como folha de baixo para cima a partir da barra inferior
+  (#608): renderizado via portal no `document.body` (o
+  `backdrop-filter` da navbar prende o `position: fixed` dos
+  filhos), ancorado ~0.8rem acima da barra com a `safe-area`, altura
+  máxima `min(54rem, 100svh - 18rem)` e a lista rolando por dentro.
+  A pontinha na borda inferior aponta para o item Notificações com
+  a posição medida no clique (centro real do item na barra).
+  Tocar de novo no item fecha o painel (o fechamento por
+  clique-fora ignora o item marcado, senão o clique repassado ao
+  sino reabriria), e o painel fecha junto quando a barra inferior
+  se esconde (diálogo aberto ou campo focado). No desktop, o
+  dropdown ancorado no sino não muda. O dropdown abre com as 5
   notificações mais recentes (`limit=5`, cursor opaco) e carrega as
   próximas páginas ao rolar até perto do fim (sentinel com
   IntersectionObserver, sem requisição concorrente nem item duplicado);
