@@ -34,6 +34,11 @@ export const TopBar = styled.div`
 
 export const Split = styled.div`
   ${({ theme }) => css`
+    /* Camada própria acima das manchas do cadastro (#681): as
+       manchas são posicionadas (fixed, z-index 0) e pintavam sobre
+       este conteúdo não-posicionado, lavando o cartão de menta. */
+    position: relative;
+    z-index: 1;
     display: grid;
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     align-items: center;
