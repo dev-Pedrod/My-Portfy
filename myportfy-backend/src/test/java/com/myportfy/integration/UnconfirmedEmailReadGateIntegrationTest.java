@@ -1,0 +1,65 @@
+package com.myportfy.integration;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
+
+/**
+ * Leitura autenticada exige e-mail confirmado (#600): o gate de
+ * confirmação que já cobria as escritas passa a cobrir também as
+ * leituras de conteúdo. A conta não confirmada mantém o que precisa
+ * para se confirmar e sair: {@code GET /users/me} e o logout; o
+ * detalhe público da publicação segue público para qualquer um.
+ */
+class UnconfirmedEmailReadGateIntegrationTest extends IntegrationTestSupport {
+
+    @Test
+    void naoConfirmadoNaoLeConteudoMasConfirmaELe() throws Exception {
+        LoginResult author = registerConfirmAndLogin("autorleitura", "autorleitura@example.com");
+        MvcResult postResult = mockMvc.perform(post("/posts")
+                        .cookie(author.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Post do gate\",\"content\":\"Conteúdo\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String postPublicId = postResult.getResponse().getContentAsString();
+
+        registerUser("leitorcru", "leitorcru@example.com");
+        LoginResult unconfirmed = login("leitorcru");
+
+        // Leituras de conteúdo: 403 EMAIL_NOT_CONFIRMED.
+        mockMvc.perform(get("/posts").cookie(unconfirmed.cookie()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("EMAIL_NOT_CONFIRMED"));
+        mockMvc.perform(get("/users/autorleitura/profile").cookie(unconfirmed.cookie()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("EMAIL_NOT_CONFIRMED"));
+        mockMvc.perform(get("/posts/" + postPublicId + "/comments").cookie(unconfirmed.cookie()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("EMAIL_NOT_CONFIRMED"));
+        mockMvc.perform(get("/categories").cookie(unconfirmed.cookie()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("EMAIL_NOT_CONFIRMED"));
+        mockMvc.perform(get("/search").param("q", "gate").cookie(unconfirmed.cookie()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("EMAIL_NOT_CONFIRMED"));
+
+        // O que a conta não confirmada precisa segue liberado: a
+        // própria conta e o detalhe público da publicação.
+        mockMvc.perform(get("/users/me").cookie(unconfirmed.cookie())).andExpect(status().isOk());
+        mockMvc.perform(get("/posts/" + postPublicId).cookie(unconfirmed.cookie()))
+                .andExpect(status().isOk());
+
+        // Confirmou, entrou de novo: lê tudo.
+        confirmAccount("leitorcru");
+        LoginResult confirmed = login("leitorcru");
+        mockMvc.perform(get("/posts").cookie(confirmed.cookie())).andExpect(status().isOk());
+        mockMvc.perform(get("/users/autorleitura/profile").cookie(confirmed.cookie()))
+                .andExpect(status().isOk());
+    }
+}

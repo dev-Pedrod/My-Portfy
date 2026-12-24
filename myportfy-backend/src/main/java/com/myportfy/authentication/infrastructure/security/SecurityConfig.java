@@ -160,6 +160,10 @@ public class SecurityConfig {
                 .addFilterAfter(
                         new RateLimitFilter(rateLimiter, clientIp, rateLimitProperties, meters),
                         JWTAuthorizationFilter.class)
+                // Leitura de conteúdo exige e-mail confirmado (#600):
+                // depois da autenticação, a claim ec do token barra a
+                // conta não confirmada nas leituras compartilhadas.
+                .addFilterAfter(new EmailConfirmationGateFilter(), RateLimitFilter.class)
                 .addFilter(new JWTAuthenticationFilter(
                         authenticationManager,
                         jwtTokenService,

@@ -85,6 +85,7 @@ public class JwtTokenService {
                         "roles",
                         principal.getRoles().stream().map(Role::name).sorted().toList())
                 .claim("tv", principal.getTokenVersion())
+                .claim("ec", principal.isEmailConfirmed())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusMillis(expiration)))
                 .signWith(signingKey, Jwts.SIG.HS512)
@@ -107,7 +108,8 @@ public class JwtTokenService {
         }
         Object uid = claims.get("uid");
         Object roles = claims.get("roles");
-        if (!(uid instanceof Number) || !(roles instanceof List<?> roleNames)) {
+        Object emailConfirmed = claims.get("ec");
+        if (!(uid instanceof Number) || !(roles instanceof List<?> roleNames) || !(emailConfirmed instanceof Boolean)) {
             return null;
         }
         try {
@@ -116,7 +118,10 @@ public class JwtTokenService {
                     .collect(Collectors.toSet());
             Object tv = claims.get("tv");
             long tokenVersion = tv instanceof Number n ? n.longValue() : 0L;
-            return new UserPrincipal(((Number) uid).longValue(), claims.getSubject(), null, parsed, tokenVersion);
+            UserPrincipal principal =
+                    new UserPrincipal(((Number) uid).longValue(), claims.getSubject(), null, parsed, tokenVersion);
+            principal.setEmailConfirmed((Boolean) emailConfirmed);
+            return principal;
         } catch (IllegalArgumentException e) {
             return null;
         }
