@@ -22,6 +22,7 @@ vi.mock('../../api/posts', () => ({
   addPostImage: vi.fn(),
   removePostImage: vi.fn(),
   updatePostImageCrop: vi.fn(),
+  reorderPostImages: vi.fn(),
 }));
 
 describe('PostModal - categoria', () => {

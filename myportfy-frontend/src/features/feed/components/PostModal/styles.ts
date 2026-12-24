@@ -2,16 +2,6 @@ import styled, { css } from 'styled-components';
 
 // components
 import { Container as Text } from '../../../../shared/ui/TextComponent/styles';
-import {
-  chipButtonStyles,
-  iconButtonStyles,
-  primaryButtonStyles,
-  secondaryButtonStyles,
-} from '../../../../shared/ui/styles/button-styles';
-
-// icons
-import { BsCardImage } from 'react-icons/bs';
-import { FaTrash } from 'react-icons/fa';
 
 export const Overlay = styled.div`
   ${({ theme }) => css`
@@ -45,6 +35,41 @@ export const ContainerModal = styled.div`
     overflow-y: auto;
     z-index: 99;
     box-shadow: ${theme.shadows.cardHover};
+  `}
+`;
+
+/**
+ * Fechar do composer no padrão do X da visualização do post (#560):
+ * só o ×, sem círculo, cinza com hover navy.
+ */
+export const CloseButton = styled.button`
+  ${({ theme }) => css`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 4.4rem;
+    height: 4.4rem;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: ${theme.colors.darkGray};
+    cursor: pointer;
+    transition: ${theme.transitions.fast};
+
+    svg {
+      width: 2rem;
+      height: 2rem;
+    }
+
+    &:hover {
+      color: ${theme.colors.navy};
+    }
+
+    &:focus-visible {
+      outline: 0.3rem solid ${theme.colors.focusRing};
+      outline-offset: 0.2rem;
+    }
   `}
 `;
 
@@ -132,8 +157,6 @@ export {
 } from './footer-image-styles';
 
 export {
-  CloseIcon,
-  HeaderBtn,
   Loading,
   LoadingDiv,
   LoadingText,
