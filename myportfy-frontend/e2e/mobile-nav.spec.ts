@@ -204,3 +204,40 @@ test.describe('filtros do feed no celular (#557)', () => {
     await expect(menu).toBeHidden();
   });
 });
+
+test.describe('campos no celular sem zoom automático (#692)', () => {
+  test('todo campo editável tem fonte de pelo menos 16px no toque', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'o zoom automático ao focar campo é comportamento do iOS',
+    );
+    const author = await createConfirmedUser('semzoom');
+    await applySession(page, author);
+    await page.goto('/feed');
+
+    const feedSizes = await page.evaluate(() =>
+      [...document.querySelectorAll('input, textarea, select')].map((field) =>
+        Number.parseFloat(getComputedStyle(field).fontSize),
+      ),
+    );
+    expect(feedSizes.length).toBeGreaterThan(0);
+    expect(feedSizes.every((size) => size >= 16)).toBe(true);
+
+    // O composer concentra os campos mais usados (título e conteúdo).
+    await page
+      .getByRole('button', { name: /criar publicação/i })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog', { name: /criar publicação/i });
+    await expect(dialog).toBeVisible();
+    const dialogSizes = await dialog.evaluate((root) =>
+      [...root.querySelectorAll('input, textarea, select')].map((field) =>
+        Number.parseFloat(getComputedStyle(field).fontSize),
+      ),
+    );
+    expect(dialogSizes.length).toBeGreaterThan(0);
+    expect(dialogSizes.every((size) => size >= 16)).toBe(true);
+  });
+});
