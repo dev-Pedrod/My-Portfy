@@ -57,7 +57,6 @@ public class ManagePostImage {
         post.setImageURL(uri.toString());
         postRepository.saveAndFlush(post);
         imageCleanup.deleteIfUnreferenced(previous);
-        cache.evictByPrefix("content:feed:public:");
         cache.evictByPrefix("portfolio:public:");
         log.info("Image added to post: {}", post.getId());
         return uri;
@@ -78,7 +77,6 @@ public class ManagePostImage {
         post.setImageURL(null);
         postRepository.saveAndFlush(post);
         imageCleanup.deleteIfUnreferenced(previous);
-        cache.evictByPrefix("content:feed:public:");
         cache.evictByPrefix("portfolio:public:");
         log.info("Image deleted from post: {}", post.getId());
     }
