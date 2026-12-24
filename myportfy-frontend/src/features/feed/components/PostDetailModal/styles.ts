@@ -27,8 +27,9 @@ export const Dialog = styled.div`
 
     @media (max-width: 820px) {
       width: 100%;
-      height: 100dvh;
-      max-height: 100dvh;
+      /* 100% do overlay, que acompanha a viewport visual (teclado). */
+      height: 100%;
+      max-height: 100%;
       border-radius: 0;
     }
   `}
