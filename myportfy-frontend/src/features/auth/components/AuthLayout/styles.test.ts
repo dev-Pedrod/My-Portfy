@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import authLayoutStyles from './styles.ts?raw';
-import signupPageStyles from '../../pages/SignupPage/styles.ts?raw';
 
 /**
  * As manchas do cadastro são uma camada posicionada atrás do
  * conteúdo (#681): sem camada própria, o Split (não-posicionado)
- * pintava abaixo delas e a tinta translúcida cobria o cartão.
+ * pintava abaixo delas e a tinta translúcida cobria o cartão. As
+ * manchas moram nestes estilos desde a #594 (o login usa a mesma
+ * camada), então é daqui que o teste as confere.
  */
 function splitBlock(source: string): string {
   const match = source.match(/export const Split = styled\.div`([\s\S]*?)`;/);
@@ -21,8 +22,8 @@ describe('auth layout layers (#681)', () => {
   });
 
   it('as manchas seguem posicionadas atrás, sem eventos de ponteiro', () => {
-    expect(signupPageStyles).toContain('position: fixed');
-    expect(signupPageStyles).toContain('z-index: 0');
-    expect(signupPageStyles).toContain('pointer-events: none');
+    expect(authLayoutStyles).toContain('position: fixed');
+    expect(authLayoutStyles).toContain('z-index: 0');
+    expect(authLayoutStyles).toContain('pointer-events: none');
   });
 });

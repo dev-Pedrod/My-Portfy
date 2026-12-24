@@ -11,8 +11,10 @@ import * as Styled from './styles';
  */
 export const SocialLoginButtons = ({
   dividerText = 'ou continue com',
+  dividerPosition = 'before',
 }: {
   dividerText?: string;
+  dividerPosition?: 'before' | 'after';
 }) => {
   const providersQuery = useExternalProviders();
   const providers = providersQuery.data ?? [];
@@ -21,9 +23,10 @@ export const SocialLoginButtons = ({
     return null;
   }
 
+  const divider = <Styled.Divider>{dividerText}</Styled.Divider>;
   return (
     <>
-      <Styled.Divider>{dividerText}</Styled.Divider>
+      {dividerPosition === 'before' && divider}
       <Styled.ProviderList>
         {providers.map(({ provider }) => (
           <Styled.ProviderButton
@@ -35,6 +38,7 @@ export const SocialLoginButtons = ({
           </Styled.ProviderButton>
         ))}
       </Styled.ProviderList>
+      {dividerPosition === 'after' && divider}
     </>
   );
 };

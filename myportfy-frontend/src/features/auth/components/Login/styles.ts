@@ -1,12 +1,12 @@
 import { iconButtonStyles } from '../../../../shared/ui/styles/button-styles';
-import styled, { css } from 'styled-components';
+import styled, { css, keyframes } from 'styled-components';
 import { Link as LinkR } from 'react-router-dom';
 import { IoPersonCircle } from 'react-icons/io5';
 import { IoMdKey } from 'react-icons/io';
+import { FaArrowRight } from 'react-icons/fa';
 
 import {
   divInputStyles,
-  errorMessageStyles,
   formButtonStyles,
   formIconStyles,
   formInputStyles,
@@ -15,8 +15,27 @@ import {
 
 export const LoginContainer = styled.div``;
 
-export const Form = styled.form`
+/** Tremidinha do formulário quando a credencial falha (#594). */
+const shake = keyframes`
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-0.7rem); }
+  40% { transform: translateX(0.6rem); }
+  60% { transform: translateX(-0.4rem); }
+  80% { transform: translateX(0.3rem); }
+`;
+
+export const Form = styled.form<{ $error?: boolean }>`
   display: grid;
+
+  ${({ $error }) =>
+    $error &&
+    css`
+      animation: ${shake} 0.4s ease;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+    `}
 `;
 
 export const FormTitle = styled.h1`
@@ -61,17 +80,45 @@ export const ForgotRow = styled.div`
   margin: -0.4rem 0 1.6rem;
 `;
 
+/** Erro de credencial numa caixinha suave (#594), não mais texto solto. */
 export const ErrorMessage = styled.p`
-  ${errorMessageStyles}
-  margin-bottom: 0.8rem;
-  min-height: 2rem;
-  text-align: left;
+  ${({ theme }) => css`
+    margin: 0 0 1.6rem;
+    padding: 1.2rem 1.6rem;
+    border: 0.1rem solid
+      color-mix(in srgb, ${theme.colors.crimson} 35%, transparent);
+    border-radius: 1.2rem;
+    background: color-mix(in srgb, ${theme.colors.crimson} 7%, white);
+    color: ${theme.colors.crimsonDark};
+    font-size: 1.45rem;
+    font-weight: ${theme.font.weight.semibold};
+    text-align: center;
+  `}
+`;
+
+export const ArrowIcon = styled(FaArrowRight)`
+  font-size: 1.5rem;
+  transition: transform 0.2s ease;
 `;
 
 export const FormButton = styled.button`
   ${formButtonStyles}
   width: 100%;
   font-size: 1.6rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+
+  &:hover ${ArrowIcon} {
+    transform: translateX(0.3rem);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover ${ArrowIcon} {
+      transform: none;
+    }
+  }
 `;
 
 export const SwitchText = styled.p`

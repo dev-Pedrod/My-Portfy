@@ -192,4 +192,52 @@ describe('Login', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/ou continue com/i)).not.toBeInTheDocument();
   });
+
+  it('sociais no topo, com o divisor depois dos botões (#594)', async () => {
+    providersMock.mockResolvedValue([{ provider: 'GOOGLE' }]);
+    renderLogin(vi.fn(async () => undefined));
+
+    const providerButton = await screen.findByRole('link', {
+      name: /continuar com google/i,
+    });
+    const divider = screen.getByText('ou com seu usuário e senha');
+    // O divisor separa os sociais dos campos de usuário e senha:
+    // vem depois dos botões e antes do campo de usuário.
+    const usernameField = screen.getByLabelText(/nome de usuário ou e-mail/i);
+    expect(
+      providerButton.compareDocumentPosition(divider) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      divider.compareDocumentPosition(usernameField) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('erro de credencial aparece como alerta na caixinha (#594)', async () => {
+    const login = vi.fn(async () => {
+      throw new AxiosError(
+        'Unauthorized',
+        'ERR_BAD_REQUEST',
+        undefined,
+        undefined,
+        {
+          status: 401,
+          statusText: 'Unauthorized',
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: { message: 'Usuário ou senha incorretos.' },
+        },
+      );
+    });
+    renderLogin(login);
+
+    await userEvent.type(screen.getByLabelText(/nome de usuário/i), 'alguem');
+    await userEvent.type(screen.getByLabelText(/^senha$/i), 'errada');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /usuário ou senha incorretos/i,
+    );
+  });
 });

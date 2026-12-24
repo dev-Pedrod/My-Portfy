@@ -10,6 +10,7 @@ import {
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
 
 import { AuthTabs } from '../AuthLayout';
+import { PulseWrap } from '../SignupComponent/wizard-styles';
 import * as Styled from './styles';
 
 type LoginLocationState = {
@@ -68,7 +69,7 @@ export const Login = () => {
   return (
     <Styled.LoginContainer>
       <AuthTabs active="signin" />
-      <Styled.Form onSubmit={handleSubmit} noValidate>
+      <Styled.Form onSubmit={handleSubmit} noValidate $error={error !== null}>
         <Styled.FormTitle>Que bom te ver de novo</Styled.FormTitle>
         <Styled.FormSubtitle>
           Entre para continuar construindo seu portfólio.
@@ -81,6 +82,10 @@ export const Login = () => {
         {externalMessage && (
           <Styled.Notice role="status">{externalMessage}</Styled.Notice>
         )}
+        <SocialLoginButtons
+          dividerText="ou com seu usuário e senha"
+          dividerPosition="after"
+        />
 
         <Styled.FormLabel htmlFor="username">
           Nome de usuário ou e-mail
@@ -133,20 +138,27 @@ export const Login = () => {
           <Styled.Link to="/forgot">Esqueci a senha</Styled.Link>
         </Styled.ForgotRow>
 
-        <Styled.ErrorMessage role={error ? 'alert' : undefined}>
-          {error}
-        </Styled.ErrorMessage>
-        <Styled.FormButton
-          type="submit"
-          disabled={submitting}
-          aria-busy={submitting || undefined}
-        >
-          {submitting ? 'Entrando...' : 'Entrar'}
-        </Styled.FormButton>
+        {error && (
+          <Styled.ErrorMessage role="alert">{error}</Styled.ErrorMessage>
+        )}
+        <PulseWrap $pulse={!submitting && !!username.trim() && !!password}>
+          <Styled.FormButton
+            type="submit"
+            disabled={submitting}
+            aria-busy={submitting || undefined}
+          >
+            {submitting ? (
+              'Entrando...'
+            ) : (
+              <>
+                Entrar <Styled.ArrowIcon aria-hidden="true" />
+              </>
+            )}
+          </Styled.FormButton>
+        </PulseWrap>
         <Styled.SwitchText>
           Novo por aqui? <Styled.Link to="/signup">Criar conta</Styled.Link>
         </Styled.SwitchText>
-        <SocialLoginButtons />
       </Styled.Form>
     </Styled.LoginContainer>
   );
