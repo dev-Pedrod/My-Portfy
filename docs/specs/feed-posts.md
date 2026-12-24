@@ -17,6 +17,13 @@
   `categoryId`, `category` (nome exato). Projeção DTO única
   (post + autor + categorias + minha reação) em 1 query; não voltar
   a entidade + Page/COUNT + OFFSET no feed.
+- Payloads enxutos (#613, regra de minimização da #593): a resposta
+  do feed é só `content` + `nextCursor` (sem os campos de
+  compatibilidade do Page), `PostResponse` não traz `disabledAt`,
+  `CategoryResponse` não traz timestamps (só `id` + `name`) e
+  `GET /categories` devolve a lista do catálogo ordenada por nome,
+  sem Page/COUNT. Campo sem consumidor sai do DTO, da projeção e
+  da query ao mesmo tempo.
   A busca é `lower(...) like '%termo%'` nos três campos, atendida por
   índices GIN trigram (`pg_trgm`) sobre `lower(title/content/description)`
   — criados na V8 (busca global) e garantidos de forma idempotente
