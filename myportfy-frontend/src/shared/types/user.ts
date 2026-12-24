@@ -7,6 +7,8 @@ export type User = {
   fullName: string;
   birthDate?: string;
   gender?: Gender;
+  /** Texto livre do gênero "Outro" (#589); só vai ao back com gender = OTHER. */
+  genderDescription?: string;
   email: string;
   profilePictureURL?: string;
   /** Quem olha segue este usuário (botão Seguir/Seguindo). */
@@ -47,5 +49,6 @@ export type UserError = {
   fullName?: string | null;
   birthDate?: string | null;
   gender?: string | null;
+  genderDescription?: string | null;
   email?: string | null;
 };

@@ -1,0 +1,447 @@
+import styled, { css, keyframes } from 'styled-components';
+
+/**
+ * Estilos do cadastro em etapas (#586): indicador de etapas, cartão
+ * de perfil ao vivo, chips de gênero, nascimento segmentado, senha
+ * animada e a tela de sucesso com confetes.
+ */
+
+const pop = keyframes`
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+`;
+
+const slideIn = keyframes`
+  from { opacity: 0; transform: translateX(1.6rem); }
+  to { opacity: 1; transform: translateX(0); }
+`;
+
+const pulseRing = keyframes`
+  0% { box-shadow: 0 0 0 0 rgba(92, 235, 174, 0.55); }
+  70% { box-shadow: 0 0 0 1rem rgba(92, 235, 174, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(92, 235, 174, 0); }
+`;
+
+const confettiFall = keyframes`
+  0% { transform: translateY(-10%) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(34rem) rotate(560deg); opacity: 0; }
+`;
+
+export const StepSlide = styled.div`
+  animation: ${slideIn} 0.28s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+export const StepsBar = styled.ol`
+  ${({ theme }) => css`
+    display: flex;
+    align-items: flex-start;
+    list-style: none;
+    margin: 0 0 0.8rem;
+    padding: 0;
+  `}
+`;
+
+export const StepItem = styled.li<{ $state: 'done' | 'current' | 'todo' }>`
+  ${({ theme, $state }) => css`
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    position: relative;
+    text-align: center;
+    font-family: ${theme.font.family.heading};
+    font-size: 1.25rem;
+    font-weight: ${theme.font.weight.bold};
+    color: ${$state === 'todo' ? theme.colors.textMuted : theme.colors.navy};
+
+    /* Linha que liga as etapas: pinta de menta ao avançar. */
+    &::before {
+      content: '';
+      position: absolute;
+      top: 1.7rem;
+      left: calc(-50% + 2rem);
+      width: calc(100% - 4rem);
+      height: 0.3rem;
+      border-radius: ${theme.radii.pill};
+      background: ${
+        $state === 'todo' ? theme.colors.border : theme.colors.mintStrong
+      };
+    }
+
+    &:first-child::before {
+      content: none;
+    }
+  `}
+`;
+
+export const StepIcon = styled.span<{ $state: 'done' | 'current' | 'todo' }>`
+  ${({ theme, $state }) => css`
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.4rem;
+    height: 3.4rem;
+    border-radius: 50%;
+    font-size: 1.6rem;
+    background: ${
+      $state === 'todo' ? theme.colors.mediumGray : theme.colors.mint
+    };
+    color: ${theme.colors.navy};
+    border: 0.2rem solid
+      ${$state === 'todo' ? theme.colors.border : theme.colors.mintStrong};
+    z-index: 1;
+  `}
+`;
+
+export const StepCount = styled.p`
+  ${({ theme }) => css`
+    margin-bottom: 1.6rem;
+    font-size: 1.3rem;
+    font-weight: ${theme.font.weight.semibold};
+    color: ${theme.colors.textMuted};
+    text-align: center;
+  `}
+`;
+
+export const PreviewCard = styled.div`
+  ${({ theme }) => css`
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    padding: 1.2rem 1.6rem;
+    margin-bottom: 2.4rem;
+    border: 0.1rem dashed ${theme.colors.mintStrong};
+    border-radius: 1.6rem;
+    background: ${theme.colors.mintSoft};
+    min-width: 0;
+  `}
+`;
+
+export const PreviewAvatar = styled.span`
+  ${({ theme }) => css`
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 4.8rem;
+    height: 4.8rem;
+    border-radius: 50%;
+    background: ${theme.colors.mint};
+    color: ${theme.colors.navy};
+    font-family: ${theme.font.family.heading};
+    font-size: 1.8rem;
+    font-weight: 800;
+  `}
+`;
+
+export const PreviewInfo = styled.div`
+  min-width: 0;
+
+  strong {
+    display: block;
+    font-size: 1.55rem;
+    /* O nome aparece inteiro, quebrando em duas linhas se preciso —
+       nada de cortar com "..." o que a pessoa está digitando. */
+    overflow-wrap: anywhere;
+  }
+
+  span {
+    display: block;
+    font-size: 1.3rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+`;
+
+export const NewBadge = styled.span`
+  ${({ theme }) => css`
+    flex: none;
+    margin-left: auto;
+    padding: 0.3rem 0.9rem;
+    border-radius: ${theme.radii.pill};
+    background: ${theme.colors.navy};
+    color: ${theme.colors.white};
+    font-size: 1.1rem;
+    font-weight: ${theme.font.weight.bold};
+    white-space: nowrap;
+  `}
+`;
+
+export const GenderChips = styled.div`
+  display: flex;
+  gap: 0.8rem;
+  margin-bottom: 0.8rem;
+`;
+
+export const GenderChip = styled.button<{ $selected: boolean }>`
+  ${({ theme, $selected }) => css`
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 4.4rem;
+    padding: 0 0.6rem;
+    border-radius: 1.2rem;
+    border: 0.2rem solid
+      ${$selected ? theme.colors.mintStrong : theme.colors.border};
+    background: ${$selected ? theme.colors.mintSoft : theme.colors.white};
+    color: ${theme.colors.navy};
+    font-family: ${theme.font.family.heading};
+    font-size: 1.4rem;
+    font-weight: ${theme.font.weight.bold};
+    white-space: nowrap;
+    cursor: pointer;
+    transition: ${theme.transitions.fast};
+
+    &:hover {
+      border-color: ${theme.colors.mintStrong};
+    }
+  `}
+`;
+
+export const Expandable = styled.div<{ $open: boolean }>`
+  display: grid;
+  grid-template-rows: ${({ $open }) => ($open ? '1fr' : '0fr')};
+  opacity: ${({ $open }) => ($open ? 1 : 0)};
+  transition:
+    grid-template-rows 0.25s ease,
+    opacity 0.25s ease;
+
+  > div {
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+export const BirthRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 0.8rem;
+
+  span {
+    font-size: 1.8rem;
+    font-weight: 700;
+  }
+`;
+
+export const BirthInput = styled.input<{ $wide?: boolean }>`
+  ${({ theme, $wide }) => css`
+    width: 100%;
+    min-width: 0;
+    flex: ${$wide ? '1.4' : '1'};
+    min-height: 4.4rem;
+    padding: 0 0.8rem;
+    border: 0.2rem solid ${theme.colors.border};
+    border-radius: 1.2rem;
+    background: ${theme.colors.white};
+    color: ${theme.colors.navy};
+    font-size: 1.6rem;
+    text-align: center;
+
+    &:focus {
+      outline: none;
+      border-color: ${theme.colors.mintStrong};
+    }
+  `}
+`;
+
+export const BirthPreview = styled.p`
+  ${({ theme }) => css`
+    min-height: 1.6rem;
+    margin-bottom: 0.4rem;
+    font-size: 1.3rem;
+    font-weight: ${theme.font.weight.semibold};
+    color: ${theme.colors.mintDark};
+    text-align: left;
+  `}
+`;
+
+export const UsernamePrefix = styled.span`
+  ${({ theme }) => css`
+    padding-left: 1.2rem;
+    font-size: 1.6rem;
+    font-weight: ${theme.font.weight.bold};
+    color: ${theme.colors.textMuted};
+  `}
+`;
+
+export const PortfolioPreview = styled.p`
+  ${({ theme }) => css`
+    min-height: 1.6rem;
+    margin-bottom: 0.4rem;
+    font-size: 1.3rem;
+    color: ${theme.colors.textMuted};
+    text-align: left;
+
+    strong {
+      color: ${theme.colors.mintDark};
+    }
+  `}
+`;
+
+export const SummaryList = styled.dl`
+  ${({ theme }) => css`
+    display: grid;
+    gap: 0.6rem;
+    margin-bottom: 1.6rem;
+    padding: 1.2rem 1.6rem;
+    border-radius: 1.2rem;
+    background: ${theme.colors.mintSoft};
+    font-size: 1.4rem;
+
+    div {
+      display: flex;
+      gap: 0.8rem;
+      min-width: 0;
+    }
+
+    dt {
+      flex: none;
+      font-weight: ${theme.font.weight.bold};
+      color: ${theme.colors.navy};
+    }
+
+    dd {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  `}
+`;
+
+const SEGMENT_COLORS = ['#E8862A', '#D9A404', '#5CEBAE', '#0E7A4F'];
+
+export const StrengthBar = styled.div`
+  display: flex;
+  gap: 0.6rem;
+  margin: 0.4rem 0 0.8rem;
+`;
+
+export const StrengthSegment = styled.span<{
+  $index: number;
+  $lit: boolean;
+}>`
+  ${({ $index, $lit }) => css`
+    flex: 1;
+    height: 0.8rem;
+    border-radius: 999px;
+    background: ${$lit ? SEGMENT_COLORS[$index] : '#E5E7EB'};
+    ${
+      $lit &&
+      css`
+        animation: ${pop} 0.3s ease;
+      `
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  `}
+`;
+
+export const StrongText = styled.p`
+  ${({ theme }) => css`
+    min-height: 1.6rem;
+    margin-bottom: 0.4rem;
+    font-size: 1.35rem;
+    font-weight: ${theme.font.weight.bold};
+    color: ${theme.colors.mintDark};
+    text-align: left;
+  `}
+`;
+
+export const StepNav = styled.div`
+  display: flex;
+  gap: 1.2rem;
+  margin-top: 1.2rem;
+
+  > button {
+    flex: 1;
+  }
+`;
+
+export const BackButton = styled.button`
+  ${({ theme }) => css`
+    min-height: 4.8rem;
+    border-radius: 1.2rem;
+    border: 0.2rem solid ${theme.colors.border};
+    background: ${theme.colors.white};
+    color: ${theme.colors.navy};
+    font-family: ${theme.font.family.heading};
+    font-size: 1.5rem;
+    font-weight: ${theme.font.weight.bold};
+    cursor: pointer;
+
+    &:hover {
+      border-color: ${theme.colors.mintStrong};
+    }
+  `}
+`;
+
+export const PulseWrap = styled.div<{ $pulse: boolean }>`
+  ${({ $pulse }) =>
+    $pulse &&
+    css`
+      button[type='submit'] {
+        animation: ${pulseRing} 1.6s ease-out infinite;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        button[type='submit'] {
+          animation: none;
+        }
+      }
+    `}
+`;
+
+export const SuccessBox = styled.div`
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  padding: 2.4rem 0.8rem;
+
+  h2 {
+    font-size: 2.4rem;
+    font-weight: 800;
+    margin-bottom: 0.8rem;
+  }
+
+  p {
+    font-size: 1.5rem;
+    margin-bottom: 2rem;
+  }
+`;
+
+export const ConfettiPiece = styled.span<{
+  $left: number;
+  $delay: number;
+  $color: string;
+  $round?: boolean;
+}>`
+  ${({ $left, $delay, $color, $round }) => css`
+    position: absolute;
+    top: -1.2rem;
+    left: ${$left}%;
+    width: 0.9rem;
+    height: ${$round ? '0.9rem' : '1.4rem'};
+    border-radius: ${$round ? '50%' : '0.2rem'};
+    background: ${$color};
+    animation: ${confettiFall} 2.6s ease-in ${$delay}s both;
+    pointer-events: none;
+
+    @media (prefers-reduced-motion: reduce) {
+      display: none;
+    }
+  `}
+`;

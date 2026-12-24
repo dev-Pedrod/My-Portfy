@@ -43,7 +43,7 @@ export const Split = styled.div`
     padding: 2.4rem 2.4rem 6.4rem;
 
     @media ${theme.media.lteMedium} {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 2.4rem;
       padding: 0 2rem 4.8rem;
     }
@@ -67,14 +67,9 @@ export const Welcome = styled.section`
       color: ${theme.colors.textMuted};
     }
 
+    /* No celular fica só o formulário (#586). */
     @media ${theme.media.lteMedium} {
-      h2 {
-        margin-top: 1.2rem;
-        font-size: 2.4rem;
-      }
-      p {
-        font-size: 1.5rem;
-      }
+      display: none;
     }
   `}
 `;
@@ -102,6 +97,23 @@ export const WelcomeArt = styled.div`
       width: 100%;
       max-height: 40rem;
       object-fit: contain;
+      animation: welcomeFloat 5s ease-in-out infinite;
+    }
+
+    @keyframes welcomeFloat {
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(-0.8rem);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      img {
+        animation: none;
+      }
     }
 
     @media ${theme.media.lteMedium} {
@@ -137,6 +149,7 @@ export const Dots = styled.div`
 
 export const Card = styled.section`
   ${({ theme }) => css`
+    min-width: 0;
     padding: 3.6rem;
     border: 0.1rem solid ${theme.colors.border};
     border-radius: 2.4rem;
