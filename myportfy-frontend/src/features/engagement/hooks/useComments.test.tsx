@@ -12,7 +12,7 @@ import {
   unreactToComment,
 } from '../api/interactions';
 import type { CommentThread, CursorPage, PostComment } from '../types';
-import { useComments } from './useComments';
+import { useComments, type ThreadResolution } from './useComments';
 
 vi.mock('../api/interactions', () => ({
   createComment: vi.fn(),
@@ -367,5 +367,138 @@ describe('useComments fio plano (#607)', () => {
     expect(updated.reactedByMe).toBe(true);
     expect(updated.myReactionType).toBe('LIKE');
     expect(updated.reactionCount).toBe(1);
+  });
+});
+
+describe('useComments resolveThread do deep link (#650)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const root = () => comment({ publicId: 'comment-10', replyCount: 1 });
+  const reply = (partial: Partial<PostComment>) =>
+    comment({
+      publicId: 'comment-11',
+      parentPublicId: 'comment-10',
+      depth: 1,
+      content: '@joao resposta',
+      replyTo: { username: 'joao', publicId: 'comment-10' },
+      author: {
+        publicId: 'user-2',
+        username: 'bia',
+        fullName: 'Bia',
+        email: '',
+      },
+      ...partial,
+    });
+
+  it('resolve o fio pelo id da resposta e mescla expandido', async () => {
+    vi.mocked(getReplies).mockResolvedValue({
+      items: [root(), reply({})],
+      nextCursor: null,
+    });
+    const { result, data } = setupPage([root()]);
+
+    let resolution: ThreadResolution | undefined;
+    await act(async () => {
+      resolution = await result.current.resolveThread('comment-11');
+    });
+
+    expect(resolution).toBe('found');
+    expect(getReplies).toHaveBeenCalledWith('post-3', 'comment-11', null);
+    const thread = data()?.threads?.['comment-10'];
+    expect(thread?.loaded).toBe(true);
+    expect(thread?.items.map((item) => item.publicId)).toEqual(['comment-11']);
+    expect(data()?.items.map((item) => item.publicId)).toEqual(['comment-10']);
+  });
+
+  it('raiz fora das páginas carregadas entra no fim da lista, sem reordenar as demais', async () => {
+    vi.mocked(getReplies).mockResolvedValue({
+      items: [root(), reply({})],
+      nextCursor: null,
+    });
+    const other = comment({ publicId: 'comment-99', content: 'outro' });
+    const { result, data } = setupPage([other]);
+
+    let resolution: ThreadResolution | undefined;
+    await act(async () => {
+      resolution = await result.current.resolveThread('comment-11');
+    });
+
+    expect(resolution).toBe('found');
+    expect(data()?.items.map((item) => item.publicId)).toEqual([
+      'comment-99',
+      'comment-10',
+    ]);
+    expect(data()?.threads?.['comment-10']?.items).toHaveLength(1);
+  });
+
+  it('alvo numa página seguinte do fio pagina pela raiz até achar', async () => {
+    const firstPageReply = reply({ publicId: 'comment-12' });
+    const target = reply({ publicId: 'comment-13' });
+    vi.mocked(getReplies)
+      .mockResolvedValueOnce({
+        items: [root(), firstPageReply],
+        nextCursor: 'cursor-2',
+      })
+      .mockResolvedValueOnce({
+        items: [root(), target],
+        nextCursor: null,
+      });
+    const { result, data } = setupPage([root()]);
+
+    let resolution: ThreadResolution | undefined;
+    await act(async () => {
+      resolution = await result.current.resolveThread('comment-13');
+    });
+
+    expect(resolution).toBe('found');
+    expect(getReplies).toHaveBeenNthCalledWith(1, 'post-3', 'comment-13', null);
+    expect(getReplies).toHaveBeenNthCalledWith(
+      2,
+      'post-3',
+      'comment-10',
+      'cursor-2',
+    );
+    expect(
+      data()?.threads?.['comment-10']?.items.map((item) => item.publicId),
+    ).toEqual(['comment-12', 'comment-13']);
+  });
+
+  it('alvo removido resolve deleted e não mescla nada', async () => {
+    vi.mocked(getReplies).mockResolvedValue({
+      items: [
+        root(),
+        reply({
+          deleted: true,
+          content: null,
+          author: null,
+          replyTo: null,
+        }),
+      ],
+      nextCursor: null,
+    });
+    const { result, data } = setupPage([root()]);
+
+    let resolution: ThreadResolution | undefined;
+    await act(async () => {
+      resolution = await result.current.resolveThread('comment-11');
+    });
+
+    expect(resolution).toBe('deleted');
+    expect(data()?.threads?.['comment-10']).toBeUndefined();
+    expect(data()?.items.map((item) => item.publicId)).toEqual(['comment-10']);
+  });
+
+  it('alvo inexistente resolve missing sem propagar o erro', async () => {
+    vi.mocked(getReplies).mockRejectedValue(new Error('404'));
+    const { result, data } = setupPage([root()]);
+
+    let resolution: ThreadResolution | undefined;
+    await act(async () => {
+      resolution = await result.current.resolveThread('comment-404');
+    });
+
+    expect(resolution).toBe('missing');
+    expect(data()?.threads?.['comment-10']).toBeUndefined();
+    expect(data()?.items.map((item) => item.publicId)).toEqual(['comment-10']);
   });
 });
