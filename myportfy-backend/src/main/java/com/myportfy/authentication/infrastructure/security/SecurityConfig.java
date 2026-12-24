@@ -67,6 +67,10 @@ public class SecurityConfig {
         "/actuator/health",
         "/actuator/info",
         "/users/confirm-account",
+        // Disponibilidade de username do cadastro (#588): pública
+        // por desenho (o cadastro é pré-login), só devolve booleano
+        // e tem rate limit próprio apertado por IP no filtro.
+        "/users/username-availability",
         // Públicos por decisão de produto (#598): o portfólio por
         // username e o detalhe de uma publicação (link compartilhável).
         // Todo o resto do conteúdo — feed, comentários, reações,

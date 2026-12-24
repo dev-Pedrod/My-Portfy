@@ -2,6 +2,7 @@ package com.myportfy.account.application;
 
 import com.myportfy.account.api.request.UserCreate;
 import com.myportfy.account.api.request.UserCreateRequest;
+import com.myportfy.account.domain.ReservedUsernames;
 import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.platform.api.validation.NameValidator;
 import com.myportfy.shared.api.response.FieldMessage;
@@ -37,7 +38,11 @@ public class UserCreateValidator implements ConstraintValidator<UserCreate, User
         if (!NameValidator.validateUsername(object.getUsername())) {
             fieldMessages.add(new FieldMessage("username", "Use somente letras, números e .-_ entre as letras."));
         }
-        if (object.getUsername() != null && userRepository.existsByUsernameIgnoreCase(object.getUsername())) {
+        // Reservado responde igual a ocupado (#588): a lista é a
+        // mesma consultada pelo endpoint de disponibilidade.
+        if (object.getUsername() != null
+                && (ReservedUsernames.isReserved(object.getUsername())
+                        || userRepository.existsByUsernameIgnoreCase(object.getUsername()))) {
             fieldMessages.add(new FieldMessage("username", "Este nome de usuário já esta em uso."));
         }
 

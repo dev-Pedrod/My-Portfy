@@ -8,7 +8,9 @@ import com.myportfy.account.api.response.UserMapper;
 import com.myportfy.account.api.response.UserMeResponse;
 import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.account.api.response.UserSuggestionResponse;
+import com.myportfy.account.api.response.UsernameAvailabilityResponse;
 import com.myportfy.account.application.ChangePassword;
+import com.myportfy.account.application.CheckUsernameAvailability;
 import com.myportfy.account.application.ConfirmationTokenService;
 import com.myportfy.account.application.ManageProfilePicture;
 import com.myportfy.account.application.SearchUsers;
@@ -42,6 +44,7 @@ public class UserController {
     private final ManageProfilePicture profilePicture;
     private final ChangePassword changePassword;
     private final AuthSessionService authSessions;
+    private final CheckUsernameAvailability usernameAvailability;
 
     public UserController(
             UserService userService,
@@ -50,7 +53,8 @@ public class UserController {
             SearchUsers searchUsers,
             ManageProfilePicture profilePicture,
             ChangePassword changePassword,
-            AuthSessionService authSessions) {
+            AuthSessionService authSessions,
+            CheckUsernameAvailability usernameAvailability) {
         this.currentUser = currentUser;
         this.userService = userService;
         this.tokenService = tokenService;
@@ -58,6 +62,18 @@ public class UserController {
         this.profilePicture = profilePicture;
         this.changePassword = changePassword;
         this.authSessions = authSessions;
+        this.usernameAvailability = usernameAvailability;
+    }
+
+    /**
+     * Disponibilidade de username para o cadastro (#588): público,
+     * responde só o booleano — formato inválido, reservado e ocupado
+     * são a mesma resposta. Nunca haverá o equivalente para e-mail.
+     */
+    @GetMapping("/username-availability")
+    public ResponseEntity<UsernameAvailabilityResponse> usernameAvailability(
+            @RequestParam("username") String username) {
+        return ResponseEntity.ok(usernameAvailability.check(username));
     }
     /** Dados da conta do usuário logado (Perfil/Configurações). */
     @GetMapping("/me")

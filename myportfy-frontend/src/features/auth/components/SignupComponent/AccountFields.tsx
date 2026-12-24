@@ -1,6 +1,7 @@
 import type { ChangeEvent } from 'react';
 
 import type { UserError } from '../../../../shared/types/user';
+import type { UsernameAvailabilityState } from '../../hooks/useUsernameAvailability';
 import type { SignupForm } from './signup-form';
 import * as Styled from './styles';
 
@@ -8,6 +9,7 @@ type AccountFieldsProps = {
   data: SignupForm;
   errors: UserError;
   onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
+  usernameAvailability?: UsernameAvailabilityState;
 };
 
 /** Campos da conta: e-mail, nome, usuário, nascimento e gênero. */
@@ -15,6 +17,7 @@ export const AccountFields = ({
   data,
   errors,
   onChange,
+  usernameAvailability = 'idle',
 }: AccountFieldsProps) => (
   <>
     <Styled.FormLabel htmlFor="email">E-mail*</Styled.FormLabel>
@@ -89,5 +92,20 @@ export const AccountFields = ({
     >
       {errors.username}
     </Styled.ErrorMessage>
+    {!errors.username && usernameAvailability === 'checking' && (
+      <Styled.AvailabilityHint $state="checking">
+        Verificando disponibilidade do nome...
+      </Styled.AvailabilityHint>
+    )}
+    {!errors.username && usernameAvailability === 'available' && (
+      <Styled.AvailabilityHint $state="available">
+        @{data.username.trim().toLowerCase()} está livre.
+      </Styled.AvailabilityHint>
+    )}
+    {!errors.username && usernameAvailability === 'taken' && (
+      <Styled.AvailabilityHint $state="taken" role="alert">
+        Este nome de usuário já está em uso.
+      </Styled.AvailabilityHint>
+    )}
   </>
 );

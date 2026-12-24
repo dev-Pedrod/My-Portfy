@@ -91,6 +91,17 @@
   baratas.
 - Validação de cadastro espelhada front/back (username, e-mail,
   nome, senha, confirmação), erros inline + 422 do servidor.
+- Disponibilidade de username (#588):
+  `GET /users/username-availability?username=` é público e devolve
+  só `{username, available}` — formato inválido, nome reservado e
+  nome ocupado são a mesma resposta (`false`), com rate limit
+  próprio de 30/min por IP. A lista de reservados do produto vive
+  em `ReservedUsernames` (fonte única do cadastro, da troca de
+  username no perfil e deste endpoint). **Nunca** haverá o
+  equivalente para e-mail: e-mail é dado privado e o endpoint
+  viraria descoberta de contas. No front, a consulta é com debounce
+  e a falha de rede não trava o cadastro — a conferência que vale
+  é a do envio.
 - E-mail sai pelo provedor plug-and-play (ver providers.md);
   remetente de teste (onboarding@resend.dev) só entrega ao dono da
   conta — produção usa Brevo com sender verificado.

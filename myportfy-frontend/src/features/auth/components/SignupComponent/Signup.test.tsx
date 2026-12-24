@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.setConfig({ testTimeout: 20000 });
 import { type AuthState } from '../../store';
 import { ToastProvider } from '../../../../shared/ui/toast';
-import { createUser } from '../../api/auth';
+import { checkUsernameAvailability, createUser } from '../../api/auth';
 import { getExternalProviders } from '../../api/external';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import { todayISODate } from '../../../../shared/lib/validation';
@@ -14,6 +14,10 @@ import { Signup } from '.';
 
 vi.mock('../../api/auth', () => ({
   createUser: vi.fn(),
+  checkUsernameAvailability: vi.fn(async (username: string) => ({
+    username: username.toLowerCase(),
+    available: true,
+  })),
 }));
 
 vi.mock('../../api/external', () => ({
@@ -23,6 +27,7 @@ vi.mock('../../api/external', () => ({
 }));
 
 const createUserMock = vi.mocked(createUser);
+const availabilityMock = vi.mocked(checkUsernameAvailability);
 const providersMock = vi.mocked(getExternalProviders);
 
 function renderSignup() {
@@ -235,5 +240,48 @@ describe('Signup', () => {
       await screen.findByRole('button', { name: 'Cadastrar' }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/ou continue com/i)).not.toBeInTheDocument();
+  });
+
+  it('mostra o @ livre ao digitar um nome de usuário disponível (#588)', async () => {
+    availabilityMock.mockResolvedValue({
+      username: 'joao.pedro',
+      available: true,
+    });
+    renderSignup();
+
+    await userEvent.type(
+      screen.getByLabelText(/nome de usuário/i),
+      'joao.pedro',
+    );
+
+    expect(await screen.findByText(/@joao\.pedro está livre/i)).toBeVisible();
+  });
+
+  it('mostra o @ em uso quando a disponibilidade responde ocupado (#588)', async () => {
+    availabilityMock.mockResolvedValue({ username: 'feed', available: false });
+    renderSignup();
+
+    await userEvent.type(screen.getByLabelText(/nome de usuário/i), 'feed');
+
+    expect(
+      await screen.findByText(/este nome de usuário já está em uso/i),
+    ).toBeVisible();
+  });
+
+  it('falha na disponibilidade não trava o cadastro (#588)', async () => {
+    availabilityMock.mockRejectedValue(new Error('rede fora'));
+    renderSignup();
+
+    await userEvent.type(
+      screen.getByLabelText(/nome de usuário/i),
+      'joao.pedro',
+    );
+
+    // Sem dica de livre/em uso e o formulário segue utilizável: a
+    // conferência que vale é a do envio.
+    expect(
+      screen.queryByText(/está livre|já está em uso/i),
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/nome de usuário/i)).toHaveValue('joao.pedro');
   });
 });

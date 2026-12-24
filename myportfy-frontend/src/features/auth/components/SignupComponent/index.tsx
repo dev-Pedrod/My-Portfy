@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 
 import { useAuth } from '../../hooks/useAuth';
+import { useUsernameAvailability } from '../../hooks/useUsernameAvailability';
 import { useToast } from '../../../../shared/ui/toast';
 import { useSignup } from '../../hooks/useAuthMutations';
 import type { Password, User, UserError } from '../../../../shared/types/user';
@@ -46,6 +47,7 @@ export const Signup = () => {
     specialCharCheck: false,
     isValidPassword: false,
   });
+  const usernameAvailability = useUsernameAvailability(data.username);
 
   function onChange(event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
     const { name, value } = event.target;
@@ -125,7 +127,12 @@ export const Signup = () => {
         <Styled.FormSubtitle>
           Em poucos minutos seu portfólio está no ar.
         </Styled.FormSubtitle>
-        <AccountFields data={data} errors={errors} onChange={onChange} />
+        <AccountFields
+          data={data}
+          errors={errors}
+          onChange={onChange}
+          usernameAvailability={usernameAvailability}
+        />
         <PasswordFields
           password={password}
           errors={errors}

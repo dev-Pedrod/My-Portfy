@@ -4,6 +4,7 @@ import static java.time.LocalDateTime.now;
 import static org.springframework.transaction.annotation.Propagation.REQUIRED;
 
 import com.myportfy.account.api.request.UserMeUpdateRequest;
+import com.myportfy.account.domain.ReservedUsernames;
 import com.myportfy.account.domain.User;
 import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.authentication.application.CurrentUserProvider;
@@ -64,7 +65,10 @@ public class ProfileUpdater {
         if (object.getUsername() != null && !object.getUsername().equalsIgnoreCase(user.getUsername())) {
             // O username novo difere do próprio ignorando a caixa, então
             // qualquer correspondência é necessariamente outra conta.
-            if (userRepository.existsByUsernameIgnoreCase(object.getUsername().trim())) {
+            // Nome reservado do produto entra na mesma recusa (#588).
+            if (ReservedUsernames.isReserved(object.getUsername())
+                    || userRepository.existsByUsernameIgnoreCase(
+                            object.getUsername().trim())) {
                 throw new ProfileUpdateException(
                         HttpStatus.CONFLICT, "USERNAME_TAKEN", "Este nome de usuário já está em uso.");
             }

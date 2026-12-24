@@ -24,6 +24,11 @@ public record RateLimitProperties(
         @DefaultValue("20") int loginPerIpPerMinute,
         @DefaultValue("5") int signupPerIpPerHour,
         @DefaultValue("20") int passwordResetPerIpPerHour,
+        // Disponibilidade de username (#588): endpoint público e
+        // barato de chamar em laço, então o teto é por IP e curto —
+        // 30/min cobre a digitação com debounce de uma pessoa e
+        // barra a varredura de nomes.
+        @DefaultValue("30") int usernameAvailabilityPerIpPerMinute,
         @DefaultValue("120") int anonReadPerIpPerMinute,
         @DefaultValue("30") int anonWritePerIpPerMinute,
         @DefaultValue("60") int writePerAccountPerMinute,

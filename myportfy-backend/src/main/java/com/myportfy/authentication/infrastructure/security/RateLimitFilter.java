@@ -121,6 +121,16 @@ public class RateLimitFilter extends OncePerRequestFilter {
                     "password-reset:ip:" + clientIp.resolve(request),
                     properties.passwordResetPerIpPerHour(),
                     Duration.ofHours(1));
+        } else if ("GET".equals(method) && "/users/username-availability".equals(path)) {
+            // Consulta pública de disponibilidade de username (#588):
+            // barata de chamar em laço, então teto curto por IP,
+            // exista ou não autenticação — antes dos buckets de
+            // leitura, que são mais folgados.
+            scope = "username-availability";
+            decision = rateLimiter.tryAcquire(
+                    "username-availability:ip:" + clientIp.resolve(request),
+                    properties.usernameAvailabilityPerIpPerMinute(),
+                    Duration.ofMinutes(1));
         } else if (accountId != null && write) {
             scope = "write";
             decision = rateLimiter.tryAcquire(
