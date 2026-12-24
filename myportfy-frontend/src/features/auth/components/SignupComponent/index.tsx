@@ -6,6 +6,7 @@ import { useSignup } from '../../hooks/useAuthMutations';
 import type { Password, User, UserError } from '../../../../shared/types/user';
 import { getApiErrorMessage } from '../../../../shared/api/api-error';
 import { AuthTabs } from '../AuthLayout';
+import { SocialLoginButtons } from '../SocialLoginButtons';
 import { AccountFields } from './AccountFields';
 import { PasswordFields } from './PasswordFields';
 import { PersonalFields } from './PersonalFields';
@@ -150,6 +151,7 @@ export const Signup = () => {
         <Styled.SwitchText>
           Já tem conta? <Styled.Link to="/signin">Entrar</Styled.Link>
         </Styled.SwitchText>
+        <SocialLoginButtons />
       </Styled.Form>
     </Styled.SignupContainer>
   );
