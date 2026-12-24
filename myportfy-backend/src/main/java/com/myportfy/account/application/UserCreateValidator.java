@@ -2,7 +2,6 @@ package com.myportfy.account.application;
 
 import com.myportfy.account.api.request.UserCreate;
 import com.myportfy.account.api.request.UserCreateRequest;
-import com.myportfy.account.domain.User;
 import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.platform.api.validation.NameValidator;
 import com.myportfy.shared.api.response.FieldMessage;
@@ -31,15 +30,14 @@ public class UserCreateValidator implements ConstraintValidator<UserCreate, User
         // Null e tamanho são rejeitados pelas constraints do DTO no
         // mesmo passe; aqui só não pode quebrar (NPE) nem ir ao banco
         // com entrada que já vai ser recusada.
-        User userAux = object.getEmail() == null ? null : userRepository.findByEmailIgnoreCase(object.getEmail());
-        if (userAux != null) {
+        if (object.getEmail() != null && userRepository.existsByEmailIgnoreCase(object.getEmail())) {
             fieldMessages.add(new FieldMessage("email", "Este e-mail já esta em uso."));
         }
 
         if (!NameValidator.validateUsername(object.getUsername())) {
             fieldMessages.add(new FieldMessage("username", "Use somente letras, números e .-_ entre as letras."));
         }
-        if (object.getUsername() != null && userRepository.findByUsernameIgnoreCase(object.getUsername()) != null) {
+        if (object.getUsername() != null && userRepository.existsByUsernameIgnoreCase(object.getUsername())) {
             fieldMessages.add(new FieldMessage("username", "Este nome de usuário já esta em uso."));
         }
 

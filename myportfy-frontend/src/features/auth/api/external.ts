@@ -9,9 +9,7 @@ export type ExternalProvider = {
 export type ExternalIdentity = {
   provider: ExternalProviderName;
   emailAtLink: string | null;
-  emailVerified: boolean;
   linkedAt: string | null;
-  lastLoginAt: string | null;
 };
 
 const API_BASE_URL =

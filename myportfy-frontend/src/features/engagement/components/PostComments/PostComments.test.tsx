@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,6 +7,7 @@ import { ToastProvider } from '../../../../shared/ui/toast';
 import {
   createComment,
   getComments,
+  getReplies,
   uploadCommentImage,
 } from '../../api/interactions';
 import type { PostComment } from '../../types';
@@ -62,10 +63,17 @@ function comment(partial: Partial<PostComment>): PostComment {
     reactedByMe: false,
     myReactionType: null,
     reactionTypes: [],
-    replies: [],
+    replyTo: null,
     ...partial,
   };
 }
+
+const bia = {
+  publicId: 'user-2',
+  username: 'bia',
+  fullName: 'Bia',
+  email: '',
+};
 function renderComments() {
   return renderWithProviders(
     <>
@@ -141,24 +149,171 @@ describe('PostComments thread e envio imediato', () => {
     expect(container.textContent).not.toContain('🖼️');
   });
 
-  it('renderiza respostas aninhadas na thread com avatar', async () => {
-    const reply = comment({
+  it('carrega o fio plano: respostas irmãs no mesmo nível, com menção inicial', async () => {
+    const user = userEvent.setup();
+    const rootComment = comment({ replyCount: 2 });
+    const firstReply = comment({
       publicId: 'comment-11',
       parentPublicId: 'comment-10',
       depth: 1,
-      content: 'resposta',
+      content: '@joao resposta um',
+      replyTo: { username: 'joao', publicId: 'comment-10' },
+      author: bia,
+    });
+    const secondReply = comment({
+      publicId: 'comment-12',
+      parentPublicId: 'comment-11',
+      depth: 1,
+      content: '@bia resposta dois',
+      replyTo: { username: 'bia', publicId: 'comment-11' },
     });
     vi.mocked(getComments).mockResolvedValue({
-      items: [comment({ replyCount: 1, replies: [reply] })],
+      items: [rootComment],
+      nextCursor: null,
+    });
+    // O endpoint do fio devolve o fio inteiro, raiz inclusive.
+    vi.mocked(getReplies).mockResolvedValue({
+      items: [rootComment, firstReply, secondReply],
       nextCursor: null,
     });
     const { container } = renderComments();
     expect(await screen.findByText('pai')).toBeInTheDocument();
-    expect(screen.getByText('resposta')).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Ver mais respostas (2)' }),
+    );
+
     const parent = container.querySelector('[data-comment-id="comment-10"]');
-    const child = container.querySelector('[data-comment-id="comment-11"]');
-    expect(parent?.contains(child)).toBe(true);
-    expect(parent?.querySelectorAll('img').length).toBeGreaterThanOrEqual(2);
+    const first = container.querySelector('[data-comment-id="comment-11"]');
+    const second = container.querySelector('[data-comment-id="comment-12"]');
+    expect(await screen.findByText('resposta um')).toBeInTheDocument();
+    expect(screen.getByText('resposta dois')).toBeInTheDocument();
+    // As duas respostas estão no bloco da raiz, como irmãs: nenhuma
+    // contém a outra (nada de aninhamento novo ao responder resposta).
+    expect(parent?.contains(first)).toBe(true);
+    expect(parent?.contains(second)).toBe(true);
+    expect(first?.contains(second)).toBe(false);
+    expect(second?.contains(first)).toBe(false);
+    // A raiz não se repete dentro do bloco de respostas.
+    expect(parent?.querySelectorAll('[data-comment-id]')).toHaveLength(2);
+    // Menção inicial é link para o perfil do respondido, sem duplicar
+    // o prefixo que o back grava no conteúdo.
+    const firstBlock = within(first as HTMLElement);
+    expect(
+      firstBlock.getByRole('link', { name: 'Ver perfil de @joao' }),
+    ).toHaveAttribute('href', '/u/joao');
+    expect(first?.textContent).not.toContain('@joao @joao');
+    const secondBlock = within(second as HTMLElement);
+    expect(
+      secondBlock.getByRole('link', { name: 'Ver perfil de @bia' }),
+    ).toHaveAttribute('href', '/u/bia');
+  });
+
+  it('ações híbridas: Responder em texto, Editar/Apagar/Denunciar em ícones', async () => {
+    vi.mocked(getComments).mockResolvedValue({
+      items: [
+        comment({ publicId: 'comment-10' }),
+        comment({ publicId: 'comment-20', content: 'da bia', author: bia }),
+      ],
+      nextCursor: null,
+    });
+    const { container } = renderComments();
+    await screen.findByText('pai');
+    const mine = within(
+      container.querySelector('[data-comment-id="comment-10"]') as HTMLElement,
+    );
+    const theirs = within(
+      container.querySelector('[data-comment-id="comment-20"]') as HTMLElement,
+    );
+
+    // Responder é texto nos dois; o restante é ícone com nome acessível.
+    expect(mine.getByRole('button', { name: 'Responder' })).toBeInTheDocument();
+    expect(
+      mine.getByRole('button', { name: 'Editar comentário' }),
+    ).toBeInTheDocument();
+    expect(
+      mine.getByRole('button', { name: 'Apagar comentário' }),
+    ).toBeInTheDocument();
+    expect(
+      mine.queryByRole('button', { name: 'Denunciar comentário' }),
+    ).not.toBeInTheDocument();
+    expect(
+      theirs.getByRole('button', { name: 'Responder' }),
+    ).toBeInTheDocument();
+    expect(
+      theirs.getByRole('button', { name: 'Denunciar comentário' }),
+    ).toBeInTheDocument();
+    expect(
+      theirs.queryByRole('button', { name: 'Editar comentário' }),
+    ).not.toBeInTheDocument();
+    expect(
+      theirs.queryByRole('button', { name: 'Apagar comentário' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('responder a uma resposta abre o composer no mesmo nível, com contexto', async () => {
+    const user = userEvent.setup();
+    const rootComment = comment({ replyCount: 1 });
+    const replyFromBia = comment({
+      publicId: 'comment-11',
+      parentPublicId: 'comment-10',
+      depth: 1,
+      content: '@joao resposta da bia',
+      replyTo: { username: 'joao', publicId: 'comment-10' },
+      author: bia,
+    });
+    vi.mocked(getComments).mockResolvedValue({
+      items: [rootComment],
+      nextCursor: null,
+    });
+    vi.mocked(getReplies).mockResolvedValue({
+      items: [rootComment, replyFromBia],
+      nextCursor: null,
+    });
+    vi.mocked(createComment).mockResolvedValue(
+      comment({
+        publicId: 'comment-12',
+        parentPublicId: 'comment-11',
+        depth: 1,
+        content: '@bia resposta da resposta',
+        replyTo: { username: 'bia', publicId: 'comment-11' },
+      }),
+    );
+    const { container } = renderComments();
+    await screen.findByText('pai');
+    await user.click(
+      screen.getByRole('button', { name: 'Ver mais respostas (1)' }),
+    );
+    const replyBlock = container.querySelector(
+      '[data-comment-id="comment-11"]',
+    ) as HTMLElement;
+    await user.click(
+      within(replyBlock).getByRole('button', { name: 'Responder' }),
+    );
+
+    // O composer abre dentro do bloco da resposta respondida (mesmo
+    // nível), anunciando a quem se responde.
+    const context = within(replyBlock).getByText(/Respondendo a/);
+    expect(context.textContent).toContain('@bia');
+    const composer = within(replyBlock).getByLabelText('Responder comentário');
+    await user.type(composer, 'resposta da resposta');
+    await user.click(
+      screen.getAllByRole('button', { name: 'Responder' }).at(-1)!,
+    );
+
+    // A resposta nova entra como irmã no mesmo fio (parent é a
+    // resposta da Bia) e aparece no bloco da raiz.
+    await waitFor(() =>
+      expect(createComment).toHaveBeenCalledWith(
+        'post-3',
+        'resposta da resposta',
+        'comment-11',
+        null,
+      ),
+    );
+    const rootBlock = container.querySelector('[data-comment-id="comment-10"]');
+    expect(
+      await within(rootBlock as HTMLElement).findByText('resposta da resposta'),
+    ).toBeInTheDocument();
   });
 
   it('mostra o comentário na hora, antes da API responder', async () => {
@@ -218,6 +373,8 @@ describe('PostComments thread e envio imediato', () => {
     renderComments();
     await screen.findByText('pai');
     await user.click(screen.getByRole('button', { name: 'Responder' }));
+    // O composer de resposta anuncia a quem se responde (#607).
+    expect(screen.getByText(/Respondendo a/)).toBeInTheDocument();
     const input = screen.getByLabelText('Anexar imagem ou GIF à resposta');
     await user.upload(
       input,

@@ -1,4 +1,4 @@
-import styled, { css } from 'styled-components';
+import styled, { css, keyframes } from 'styled-components';
 
 export const Wrapper = styled.div`
   position: relative;
@@ -65,6 +65,69 @@ export const Dropdown = styled.div`
       width: auto;
       max-height: calc(100svh - 9.6rem);
     }
+  `}
+`;
+const sheetIn = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(1.2rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+`;
+
+/**
+ * Folha do celular (#608): renderizada via portal no body (o
+ * backdrop-filter da navbar prende o fixed dos filhos), ancorada
+ * acima da barra inferior (5.6rem + safe-area) com respiro de 0.8rem.
+ * Sem overflow próprio: quem rola é o SheetScroll, para a pontinha
+ * não ser cortada.
+ */
+export const Sheet = styled.div`
+  ${({ theme }) => css`
+    position: fixed;
+    right: 1.2rem;
+    bottom: calc(5.6rem + 0.8rem + env(safe-area-inset-bottom));
+    left: 1.2rem;
+    z-index: 120;
+    max-height: min(54rem, calc(100svh - 18rem));
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 1.6rem;
+    background: ${theme.colors.surface};
+    box-shadow: ${theme.shadows.cardHover};
+    animation: ${sheetIn} 0.22s ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  `}
+`;
+export const SheetScroll = styled.div`
+  max-height: inherit;
+  overflow-y: auto;
+  padding: 1rem;
+  border-radius: inherit;
+`;
+/**
+ * Pontinha da folha: quadradinho rotacionado com o centro sobre a
+ * borda inferior do painel; a posição horizontal (left, em px) é
+ * medida no clique a partir do centro real do item Notificações.
+ */
+export const Tip = styled.span`
+  ${({ theme }) => css`
+    position: absolute;
+    bottom: -0.8rem;
+    width: 1.6rem;
+    height: 1.6rem;
+    transform: translateX(-50%) rotate(45deg);
+    border-right: 0.1rem solid ${theme.colors.border};
+    border-bottom: 0.1rem solid ${theme.colors.border};
+    border-bottom-right-radius: 0.4rem;
+    background: ${theme.colors.surface};
+    box-shadow: 0.3rem 0.3rem 0.5rem rgba(16, 21, 34, 0.08);
+    pointer-events: none;
   `}
 `;
 export const Header = styled.div`

@@ -30,12 +30,12 @@ public class ExternalUserRegistration {
 
     @Transactional(readOnly = true)
     public boolean emailInUse(String email) {
-        return email != null && userRepository.findByEmailIgnoreCase(email) != null;
+        return email != null && userRepository.existsByEmailIgnoreCase(email);
     }
 
     @Transactional(readOnly = true)
     public boolean usernameInUse(String username) {
-        return username != null && userRepository.findByUsernameIgnoreCase(username) != null;
+        return username != null && userRepository.existsByUsernameIgnoreCase(username);
     }
 
     /**
