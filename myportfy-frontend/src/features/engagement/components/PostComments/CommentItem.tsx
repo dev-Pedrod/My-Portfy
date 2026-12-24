@@ -80,10 +80,12 @@ function CommentAvatar({
   comment: PostComment;
   small?: boolean;
 }) {
+  // Comentário removido é placeholder neutro: nunca a foto de quem
+  // escreveu (#634), mesmo se um payload antigo trouxer o autor.
   const avatar = (
     <Styled.Avatar
       $small={small}
-      src={resolveAvatarUrl(comment.author)}
+      src={resolveAvatarUrl(comment.deleted ? null : comment.author)}
       alt=""
     />
   );
