@@ -31,7 +31,7 @@ export const NavbarContainer = styled.div`
     padding: 0 2.4rem;
 
     @media ${theme.media.lteMedium} {
-      gap: 1.6rem;
+      gap: 1.2rem;
       padding: 0 1.6rem;
     }
   `}
@@ -45,7 +45,7 @@ export const Brand = styled(Link)`
     padding: 0.6rem 0.4rem;
     border-radius: 1.2rem;
 
-    img {
+    img.brand-full {
       /* O SVG da logo tem viewBox largo (273x33); dimensionar pela
          largura evita a marca renderizar pequena na navbar. */
       width: 18.5rem;
@@ -53,9 +53,21 @@ export const Brand = styled(Link)`
       display: block;
     }
 
+    /* No celular a marca vira só o "M" da logo (#543): o glifo real
+       recortado do logo.svg (logo-m.svg, mesmos caminhos). */
+    img.brand-mark {
+      display: none;
+    }
+
     @media ${theme.media.lteMedium} {
-      img {
-        width: 12.5rem;
+      img.brand-full {
+        display: none;
+      }
+
+      img.brand-mark {
+        display: block;
+        width: 3.9rem;
+        height: auto;
       }
     }
   `}
@@ -168,8 +180,12 @@ export const SearchBox = styled.label`
       }
     }
 
+    /* No celular a busca fica sempre aberta no topo (#543), entre
+       a marca "M" e a borda — sem lupa nem linha expansível. */
     @media ${theme.media.lteMedium} {
-      display: none;
+      min-width: 0;
+      height: 4rem;
+      padding: 0 1.2rem;
     }
   `}
 `;

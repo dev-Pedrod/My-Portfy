@@ -52,6 +52,19 @@ describe('Navbar', () => {
     ).toBeInTheDocument();
   });
 
+  it('marca traz a logo completa e o "M" do celular, recorte do mesmo arquivo (#543)', () => {
+    const { container } = renderNavbar('/feed');
+    const brand = screen.getByRole('link', {
+      name: /myportfy — comunidade/i,
+    });
+    const images = brand.querySelectorAll('img');
+    expect(images).toHaveLength(2);
+    const sources = Array.from(images).map((img) => img.getAttribute('src'));
+    expect(sources.some((src) => src?.includes('logo.svg'))).toBe(true);
+    expect(sources.some((src) => src?.includes('logo-m.svg'))).toBe(true);
+    expect(container.querySelector('img.brand-mark')).not.toBeNull();
+  });
+
   it('logo leva à Comunidade e a busca aparece também deslogado (#367)', () => {
     renderNavbar('/');
     expect(
