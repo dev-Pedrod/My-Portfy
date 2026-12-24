@@ -88,31 +88,13 @@ test.describe('busca e notificações', () => {
         `/post/${publicId}\\?comment=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`,
       ),
     );
-    // O modal do post abre pelo deep link. A asserção do texto do
-    // comentário dentro do modal volta na #607 (front renderizando
-    // o fio plano); por ora o comentário é conferido pela API,
-    // porque o front atual lê o campo aninhado de respostas que a
-    // #606 removeu da resposta.
+    // O modal do post abre pelo deep link já mostrando o comentário
+    // da notificação (#607: a lista de comentários lê o contrato
+    // plano da #606).
+    const openedDialog = page.getByRole('dialog', { name: /publicação/i });
+    await expect(openedDialog).toBeVisible();
     await expect(
-      page.getByRole('dialog', { name: /publicação/i }),
+      openedDialog.getByText('Comentário que gera notificação'),
     ).toBeVisible();
-    const commentsResponse = await fetch(`${API_URL}/posts/${id}/comments`, {
-      headers: { Cookie: author.cookieHeader },
-    });
-    const commentsPage = (await commentsResponse.json()) as {
-      items: Array<{
-        publicId: string;
-        content: string | null;
-        author: { username: string };
-      }>;
-    };
-    const comment = commentsPage.items.find((item) =>
-      item.content?.includes('Comentário que gera notificação'),
-    );
-    expect(comment).toBeTruthy();
-    expect(comment?.author.username).toBe(visitor.username);
-    // O ?comment= do deep link é o publicId deste comentário.
-    const linkedComment = new URL(page.url()).searchParams.get('comment');
-    expect(linkedComment).toBe(comment?.publicId);
   });
 });

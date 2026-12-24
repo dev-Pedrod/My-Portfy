@@ -143,6 +143,21 @@
   resposta traz `replyTo` {username, publicId do respondido} e a
   lista de raízes não traz mais respostas aninhadas — só o
   `replyCount` do fio (orçamento da página de comentários: 1 query).
+  **Exibição plana (#607):** o front mostra dois níveis no máximo —
+  a raiz e todas as respostas num único nível recuado, em ordem
+  cronológica, acompanhadas só pela linha vertical do fio (sem
+  curva). "Ver mais respostas" carrega o fio pelo endpoint plano
+  (que devolve a raiz junto; o front a descarta do bloco). A
+  menção que abre cada resposta vem da projeção (`replyTo`), como
+  link para o perfil do respondido; o prefixo automático gravado
+  no conteúdo não se repete na tela. Responder (raiz ou resposta)
+  abre o composer no mesmo nível, logo abaixo do comentário
+  respondido, com o contexto "Respondendo a @usuario" — o front
+  não prefixa menção ao enviar, quem prefixa é o back. Ações do
+  comentário em uma linha só, junto da reação: Responder em texto
+  cinza discreto (destaque menta suave ao abrir) e Editar/Apagar/
+  Denunciar em ícones de linha (lápis, lixeira com hover vermelho,
+  bandeira), alvo de toque de 3.6rem.
   Responder registra a **menção real automática** ao autor
   respondido (`@username` prefixado ao conteúdo, pelo mesmo caminho
   das menções digitadas, sem duplicar se o texto já o menciona).

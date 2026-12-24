@@ -144,9 +144,76 @@ export const Replies = styled.div`
   flex-direction: column;
   gap: 1rem;
   margin-top: 0.8rem;
-  margin-left: -2rem;
-  padding-left: 2rem;
   min-width: 0;
+`;
+export const ReplyItem = styled.div<{ $highlight?: boolean }>`
+  ${({ theme, $highlight }) => css`
+    display: flex;
+    gap: 0.8rem;
+    min-width: 0;
+    border-radius: 1.2rem;
+    ${
+      $highlight
+        ? `background: ${theme.colors.mintSoft}; outline: 0.2rem solid ${theme.colors.mintStrong}; outline-offset: 0.4rem;`
+        : ''
+    }
+  `}
+`;
+export const ReplyButton = styled.button<{ $active?: boolean }>`
+  ${({ theme, $active }) => css`
+    min-height: 3.6rem;
+    padding: 0 0.8rem;
+    border: none;
+    border-radius: ${theme.radii.pill};
+    background: ${$active ? theme.colors.mintSoft : 'transparent'};
+    color: ${$active ? theme.colors.navy : theme.colors.textMuted};
+    font-size: 1.35rem;
+    font-weight: ${theme.font.weight.medium};
+    cursor: pointer;
+    &:hover {
+      background: ${theme.colors.mintSoft};
+      color: ${theme.colors.navy};
+    }
+  `}
+`;
+export const IconAction = styled.button<{ $danger?: boolean }>`
+  ${({ theme, $danger }) => css`
+    flex: 0 0 auto;
+    width: 3.6rem;
+    height: 3.6rem;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: ${theme.colors.textMuted};
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    &:hover {
+      background: ${theme.colors.mintSoft};
+      color: ${$danger ? theme.colors.crimson : theme.colors.navy};
+    }
+  `}
+`;
+export const ReplyContext = styled.p`
+  ${({ theme }) => css`
+    padding: 0.2rem 0.4rem 0;
+    font-size: 1.3rem;
+    color: ${theme.colors.textMuted};
+    a {
+      color: ${theme.colors.navy};
+      font-weight: ${theme.font.weight.semibold};
+    }
+  `}
+`;
+export const Mention = styled.span`
+  ${({ theme }) => css`
+    color: ${theme.colors.mintDark};
+    font-weight: ${theme.font.weight.bold};
+    a {
+      color: inherit;
+    }
+  `}
 `;
 export const Author = styled.p`
   ${({ theme }) => css`
@@ -181,6 +248,7 @@ export const Actions = styled.div`
   display: flex;
   gap: 0.4rem;
   flex-wrap: wrap;
+  align-items: center;
   margin-top: 0.4rem;
 `;
 export const Message = styled.p`

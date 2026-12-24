@@ -37,6 +37,12 @@ export type CommentReactionResponse = {
   reactionTypes: ReactionType[];
 };
 
+/** A quem uma resposta responde (#606): autor e comentário respondidos. */
+export type CommentReplyTo = {
+  username: string;
+  publicId: string;
+};
+
 export type PostComment = {
   publicId: string;
   postPublicId: string;
@@ -53,10 +59,21 @@ export type PostComment = {
   reactedByMe: boolean;
   myReactionType: ReactionType | null;
   reactionTypes: ReactionType[];
-  replies: PostComment[];
+  /** Só em respostas; raiz traz null. */
+  replyTo: CommentReplyTo | null;
   /** Ocultado pela moderação; só o autor recebe assim. */
   hidden?: boolean;
-  repliesNextCursor?: string | null;
+};
+
+/**
+ * Fio plano de um comentário raiz (#607): as respostas carregadas
+ * pelo endpoint de fio (sem a própria raiz) e o cursor da próxima
+ * página. `loaded` distingue "nunca buscado" de "buscado e vazio".
+ */
+export type CommentThread = {
+  items: PostComment[];
+  nextCursor: string | null;
+  loaded: boolean;
 };
 
 /**

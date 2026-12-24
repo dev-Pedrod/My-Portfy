@@ -35,7 +35,7 @@ const comment = {
   reactedByMe: false,
   myReactionType: null,
   reactionTypes: ['LIKE'],
-  replies: [],
+  replyTo: null,
 } as unknown as PostComment;
 
 describe('TopCommentPreview', () => {
