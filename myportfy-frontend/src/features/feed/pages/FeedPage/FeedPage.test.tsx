@@ -39,7 +39,7 @@ const authValue: AuthState = {
 
 const posts: Post[] = [
   {
-    id: 1,
+    publicId: 'post-1',
     title: 'Meu projeto em React',
     content: 'Lancei um projeto novo com React e TypeScript.',
     author: {
@@ -50,7 +50,7 @@ const posts: Post[] = [
     categories: [],
   },
   {
-    id: 2,
+    publicId: 'post-2',
     title: 'Projeto em Vue',
     content: 'Outro projeto, agora com Vue.',
     author: {
@@ -61,7 +61,7 @@ const posts: Post[] = [
     categories: [],
   },
   {
-    id: 3,
+    publicId: 'post-3',
     title: 'Feedback do meu React',
     content: 'Quero feedback sobre este layout em React.',
     author: {

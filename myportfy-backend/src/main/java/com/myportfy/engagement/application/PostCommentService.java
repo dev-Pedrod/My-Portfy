@@ -74,6 +74,27 @@ public class PostCommentService {
         }
     }
 
+    /**
+     * Resolução tolerante usada só pela listagem de respostas: comentário
+     * inexistente vira -1 em vez de erro, porque quem decide entre
+     * POST_NOT_FOUND e COMMENT_NOT_FOUND é a consulta (o post ocultado ou com
+     * bloqueio responde POST_NOT_FOUND mesmo sem o comentário — responder
+     * COMMENT_NOT_FOUND vazaria o estado do post).
+     */
+    public Long resolveCommentIdLenient(String raw) {
+        try {
+            return comments.findByPublicId(java.util.UUID.fromString(raw))
+                    .map(PostComment::getId)
+                    .orElse(-1L);
+        } catch (IllegalArgumentException notUuid) {
+            try {
+                return Long.parseLong(raw);
+            } catch (NumberFormatException notNumber) {
+                return -1L;
+            }
+        }
+    }
+
     private final PostRepository posts;
     private final PostCommentRepository comments;
     private final ConfirmedUser confirmedUser;

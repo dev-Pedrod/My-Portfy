@@ -104,21 +104,21 @@ class ModerationPortfolioCacheIntegrationTest extends IntegrationTestSupport {
         admin = login("adminmodcache");
     }
 
-    private long createPost() throws Exception {
+    private String createPost() throws Exception {
         MvcResult result = mockMvc.perform(post("/posts")
                         .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Post\",\"content\":\"Conteudo\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        return Long.parseLong(result.getResponse().getContentAsString());
+        return result.getResponse().getContentAsString();
     }
 
-    private long reportAndOpenCase(long postId) throws Exception {
+    private long reportAndOpenCase(String postId) throws Exception {
         mockMvc.perform(post("/reports")
                         .cookie(reporter.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"targetType\":\"POST\",\"targetId\":" + postId
+                        .content("{\"targetType\":\"POST\",\"targetPublicId\":\"" + postId + "\""
                                 + ",\"reason\":\"SPAM\",\"details\":\"detalhe\"}"))
                 .andExpect(status().isCreated());
         MvcResult cases = mockMvc.perform(get("/moderation/cases").cookie(admin.cookie()))
@@ -136,7 +136,7 @@ class ModerationPortfolioCacheIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void ocultarERestaurarPostInvalidaCachePublicoDoPortfolio() throws Exception {
-        long postId = createPost();
+        String postId = createPost();
         long caseId = reportAndOpenCase(postId);
 
         warmPortfolioCache();

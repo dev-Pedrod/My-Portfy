@@ -45,8 +45,8 @@ public class PostCommentController {
             @PathVariable String commentId,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit) {
-        return ResponseEntity.ok(
-                queries.replies(service.resolvePostId(postId), service.resolveCommentId(commentId), cursor, limit));
+        return ResponseEntity.ok(queries.replies(
+                service.resolvePostId(postId), service.resolveCommentIdLenient(commentId), cursor, limit));
     }
 
     @PostMapping

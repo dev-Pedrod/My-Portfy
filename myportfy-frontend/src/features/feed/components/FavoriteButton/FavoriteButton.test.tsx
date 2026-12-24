@@ -28,13 +28,13 @@ describe('FavoriteButton', () => {
 
   it('salva otimista e confirma com o servidor', async () => {
     vi.mocked(favoritePost).mockResolvedValue({
-      postId: 7,
+      postPublicId: 'post-7',
       favoritedByMe: true,
     });
     renderWithProviders(
       <>
         {seedAuth(authValue)}
-        <FavoriteButton postId={7} />
+        <FavoriteButton postId="post-7" />
       </>,
     );
     const button = screen.getByRole('button', { name: 'Salvar post' });
@@ -42,7 +42,7 @@ describe('FavoriteButton', () => {
     expect(
       await screen.findByRole('button', { name: 'Remover dos salvos' }),
     ).toHaveAttribute('aria-pressed', 'true');
-    expect(favoritePost).toHaveBeenCalledWith(7);
+    expect(favoritePost).toHaveBeenCalledWith('post-7');
   });
 
   it('falha desfaz o estado otimista', async () => {
@@ -50,7 +50,7 @@ describe('FavoriteButton', () => {
     renderWithProviders(
       <>
         {seedAuth(authValue)}
-        <FavoriteButton postId={7} />
+        <FavoriteButton postId="post-7" />
       </>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Salvar post' }));

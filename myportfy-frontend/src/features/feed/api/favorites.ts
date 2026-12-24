@@ -2,7 +2,7 @@ import { api } from '../../../shared/api/client';
 import type { Post } from '../types/post';
 
 export type FavoriteState = {
-  postId: number;
+  postPublicId: string | null;
   favoritedByMe: boolean;
 };
 
@@ -12,12 +12,12 @@ export type FavoritePage = {
 };
 
 /** Favoritar é idempotente no servidor (PUT/DELETE), privado. */
-export async function favoritePost(postId: number) {
+export async function favoritePost(postId: string) {
   const response = await api.put<FavoriteState>(`/posts/${postId}/favorite`);
   return response.data;
 }
 
-export async function unfavoritePost(postId: number) {
+export async function unfavoritePost(postId: string) {
   const response = await api.delete<FavoriteState>(`/posts/${postId}/favorite`);
   return response.data;
 }

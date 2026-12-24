@@ -28,7 +28,7 @@ class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
                         .content("{\"title\":\"Post da atividade\",\"content\":\"Conteúdo\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        long postId = Long.parseLong(postResult.getResponse().getContentAsString());
+        String postId = postResult.getResponse().getContentAsString();
 
         MvcResult commentResult = mockMvc.perform(post("/posts/" + postId + "/comments")
                         .cookie(commenter.cookie())

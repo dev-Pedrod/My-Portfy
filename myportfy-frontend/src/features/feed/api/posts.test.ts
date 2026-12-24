@@ -21,11 +21,11 @@ describe('uploadPostImage', () => {
       type: 'image/jpeg',
     });
 
-    await uploadPostImage(7, original);
+    await uploadPostImage('post-7', original);
 
     expect(postMock).toHaveBeenCalledTimes(1);
     const [url, body] = postMock.mock.calls[0];
-    expect(url).toBe('/posts/upload-image/7');
+    expect(url).toBe('/posts/upload-image/post-7');
     expect(body).toBeInstanceOf(FormData);
     expect((body as FormData).get('file')).toBe(original);
   });

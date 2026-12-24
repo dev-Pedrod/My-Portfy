@@ -180,7 +180,6 @@ public class SearchRepository {
                 rows.stream().limit(size).map(r -> (Long) r.get("post_id")).toList());
         List<PostResult> content = rows.stream()
                 .map(r -> new PostResult(
-                        (Long) r.get("post_id"),
                         (java.util.UUID) r.get("post_public_id"),
                         (String) r.get("post_title"),
                         (String) r.get("post_content"),

@@ -91,6 +91,16 @@ class PortfolioContentApplier {
             List<PortfolioItemResponse> itemResponses =
                     sectionResponse.getItems() != null ? sectionResponse.getItems() : List.of();
             if (sectionResponse.getType() == SectionType.POSTS) {
+                // A escrita chega pelo publicId (#569): resolve para o
+                // id interno que o documento guarda. PublicId
+                // desconhecido fica sem postId e a validação recusa.
+                for (PortfolioItemResponse item : itemResponses) {
+                    if (item.getPostId() == null && item.getPostPublicId() != null) {
+                        postRepository
+                                .findByPublicId(item.getPostPublicId())
+                                .ifPresent(post -> item.setPostId(post.getId()));
+                    }
+                }
                 validateFeaturedPosts(template, itemResponses);
             }
             boolean postsSection = sectionResponse.getType() == SectionType.POSTS;

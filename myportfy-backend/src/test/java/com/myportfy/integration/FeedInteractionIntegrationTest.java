@@ -13,7 +13,7 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
 
     private LoginResult author;
     private LoginResult other;
-    private long postId;
+    private String postId;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -25,7 +25,7 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                         .content("{\"title\":\"Post\",\"content\":\"Conteudo\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        postId = Long.parseLong(result.getResponse().getContentAsString());
+        postId = result.getResponse().getContentAsString();
     }
 
     @Test

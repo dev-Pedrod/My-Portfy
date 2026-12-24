@@ -103,6 +103,7 @@ public final class PortfolioPayloadMapper {
         response.setLinkUrl(request.getLinkUrl());
         response.setSortOrder(request.getSortOrder());
         response.setPostId(request.getPostId());
+        response.setPostPublicId(request.getPostPublicId());
         response.setReactionCount(request.getReactionCount());
         response.setCommentCount(request.getCommentCount());
         response.setIcon(request.getIcon());

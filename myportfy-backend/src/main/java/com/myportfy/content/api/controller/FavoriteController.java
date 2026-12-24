@@ -3,6 +3,7 @@ package com.myportfy.content.api.controller;
 import com.myportfy.content.api.response.FavoriteResponses.FavoritePage;
 import com.myportfy.content.api.response.FavoriteResponses.FavoriteState;
 import com.myportfy.content.application.FavoriteService;
+import com.myportfy.content.application.PostService;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,19 +21,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class FavoriteController {
 
     private final FavoriteService favorites;
+    private final PostService posts;
 
-    public FavoriteController(FavoriteService favorites) {
+    public FavoriteController(FavoriteService favorites, PostService posts) {
         this.favorites = favorites;
+        this.posts = posts;
     }
 
     @PutMapping("/posts/{id}/favorite")
-    public ResponseEntity<FavoriteState> favorite(@PathVariable long id) {
-        return ResponseEntity.ok(favorites.favorite(id));
+    public ResponseEntity<FavoriteState> favorite(@PathVariable String id) {
+        return ResponseEntity.ok(favorites.favorite(posts.resolvePostId(id)));
     }
 
     @DeleteMapping("/posts/{id}/favorite")
-    public ResponseEntity<FavoriteState> unfavorite(@PathVariable long id) {
-        return ResponseEntity.ok(favorites.unfavorite(id));
+    public ResponseEntity<FavoriteState> unfavorite(@PathVariable String id) {
+        return ResponseEntity.ok(favorites.unfavorite(posts.resolvePostId(id)));
     }
 
     @GetMapping("/posts/favorites")

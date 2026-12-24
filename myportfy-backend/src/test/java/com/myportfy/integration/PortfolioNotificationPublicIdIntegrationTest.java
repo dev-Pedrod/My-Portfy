@@ -71,7 +71,7 @@ class PortfolioNotificationPublicIdIntegrationTest extends IntegrationTestSuppor
                         .content("{\"title\":\"Post da notificacao publica\",\"content\":\"texto\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        long postId = Long.parseLong(created.getResponse().getContentAsString());
+        String postId = created.getResponse().getContentAsString();
         mockMvc.perform(post("/posts/" + postId + "/comments")
                         .cookie(other.cookie())
                         .contentType(MediaType.APPLICATION_JSON)

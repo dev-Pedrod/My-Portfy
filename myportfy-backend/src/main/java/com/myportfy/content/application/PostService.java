@@ -49,6 +49,28 @@ public class PostService {
         return detail(post.getId());
     }
 
+    /**
+     * Resolve o identificador de publicação da rota (#569): o formato
+     * público (UUID) resolve pelo {@code publicId}; o numérico segue
+     * aceito como compatibilidade interna. Formato inválido ou
+     * publicação inexistente é 404.
+     */
+    @Transactional(readOnly = true)
+    public Long resolvePostId(String raw) {
+        try {
+            return postRepository
+                    .findByPublicId(java.util.UUID.fromString(raw))
+                    .map(Post::getId)
+                    .orElseThrow(() -> new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE));
+        } catch (IllegalArgumentException notUuid) {
+            try {
+                return Long.parseLong(raw);
+            } catch (NumberFormatException notNumber) {
+                throw new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE);
+            }
+        }
+    }
+
     @Transactional(readOnly = true)
     public Post findById(Long id) {
         log.info("Fetching post by id {}", id);

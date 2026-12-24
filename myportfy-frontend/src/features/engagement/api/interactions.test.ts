@@ -22,10 +22,15 @@ describe('reactToPost', () => {
     vi.mocked(api.put)
       .mockRejectedValueOnce(httpError(503))
       .mockResolvedValueOnce({
-        data: { postId: 7, reactionCount: 1, reactedByMe: true, type: 'LIKE' },
+        data: {
+          postPublicId: 'post-7',
+          reactionCount: 1,
+          reactedByMe: true,
+          type: 'LIKE',
+        },
       });
 
-    const promise = reactToPost(7, 'LIKE');
+    const promise = reactToPost('post-7', 'LIKE');
     await vi.advanceTimersByTimeAsync(800);
 
     await expect(promise).resolves.toMatchObject({ reactionCount: 1 });
@@ -36,7 +41,7 @@ describe('reactToPost', () => {
   it('não tenta de novo em erro de permissão', async () => {
     vi.mocked(api.put).mockRejectedValue(httpError(403));
 
-    await expect(reactToPost(7, 'LIKE')).rejects.toMatchObject({
+    await expect(reactToPost('post-7', 'LIKE')).rejects.toMatchObject({
       response: { status: 403 },
     });
     expect(api.put).toHaveBeenCalledTimes(1);

@@ -42,24 +42,23 @@ export async function getAllPosts(params: GetPostsParams = {}) {
 }
 
 /**
- * Detalhe de uma publicação (modal compartilhável /post/:id).
- * A leitura usa o identificador público (publicId) quando o chamador
- * o tem; a API também aceita o id numérico (#474).
+ * Detalhe de uma publicação (modal compartilhável /post/:id), pelo
+ * identificador público (#569).
  */
-export async function getPostById(id: number | string) {
+export async function getPostById(id: string) {
   const response = await api.get<Post>(`/posts/${id}`);
   return response.data;
 }
 
-export async function deletePost(id: number) {
+export async function deletePost(id: string) {
   return api.delete(`/posts/${id}`);
 }
 
-export async function deletePostImage(id: number) {
+export async function deletePostImage(id: string) {
   return api.delete(`/posts/delete-image/${id}`);
 }
 
-export async function uploadPostImage(id: number, image: File) {
+export async function uploadPostImage(id: string, image: File) {
   // O arquivo original sobe como está (#523): a resolução real fica
   // guardada no provedor e a entrega por contexto deriva o tamanho
   // de exibição a partir da URL salva.
@@ -72,10 +71,10 @@ export async function uploadPostImage(id: number, image: File) {
 }
 
 export async function createPost(data: Post) {
-  // Contrato: 201 com o id criado no corpo e Location /posts/{id}.
-  return api.post<number>('/posts', data);
+  // Contrato: 201 com o publicId criado no corpo e na Location.
+  return api.post<string>('/posts', data);
 }
 
-export async function updatePost(id: number, data: Post) {
+export async function updatePost(id: string, data: Post) {
   return api.put(`/posts/${id}`, data);
 }

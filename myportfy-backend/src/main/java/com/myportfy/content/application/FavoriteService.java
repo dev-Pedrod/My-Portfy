@@ -35,11 +35,17 @@ public class FavoriteService {
     private final ConfirmedUser confirmedUser;
     private final CurrentUserProvider currentUser;
     private final FavoriteRepository favorites;
+    private final com.myportfy.content.infrastructure.PostRepository posts;
 
-    public FavoriteService(ConfirmedUser confirmedUser, CurrentUserProvider currentUser, FavoriteRepository favorites) {
+    public FavoriteService(
+            ConfirmedUser confirmedUser,
+            CurrentUserProvider currentUser,
+            FavoriteRepository favorites,
+            com.myportfy.content.infrastructure.PostRepository posts) {
         this.confirmedUser = confirmedUser;
         this.currentUser = currentUser;
         this.favorites = favorites;
+        this.posts = posts;
     }
 
     /** Favoritar é idempotente: repetir não duplica nem muda a ordem. */
@@ -52,7 +58,7 @@ public class FavoriteService {
             // sem anunciar o motivo.
             throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
         }
-        return new FavoriteState(postId, true);
+        return new FavoriteState(publicIdOf(postId), true);
     }
 
     /** Desfavoritar é idempotente, mesmo se o post já sumiu. */
@@ -60,7 +66,14 @@ public class FavoriteService {
     public FavoriteState unfavorite(long postId) {
         User me = confirmedUser.require();
         favorites.delete(me.getId(), postId);
-        return new FavoriteState(postId, false);
+        return new FavoriteState(publicIdOf(postId), false);
+    }
+
+    /** O estado devolve o identificador público (#569); post já removido devolve null. */
+    private java.util.UUID publicIdOf(long postId) {
+        return posts.findById(postId)
+                .map(com.myportfy.content.domain.Post::getPublicId)
+                .orElse(null);
     }
 
     @Transactional(readOnly = true)

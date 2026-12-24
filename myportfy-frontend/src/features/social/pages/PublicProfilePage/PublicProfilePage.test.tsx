@@ -47,7 +47,7 @@ const profile: UserProfile = {
   portfolioSlug: 'ana',
   recentPosts: [
     {
-      id: 10,
+      publicId: 'post-10',
       title: 'Post da Ana',
       content: 'Conteúdo',
       author: {
@@ -73,7 +73,7 @@ const ownProfile: UserProfile = {
   portfolioSlug: 'visitante',
   recentPosts: [
     {
-      id: 11,
+      publicId: 'post-11',
       title: 'Meu post recente',
       content: 'Conteúdo',
       author: {

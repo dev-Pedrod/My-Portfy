@@ -23,7 +23,7 @@ class BlockCheckGapsIntegrationTest extends IntegrationTestSupport {
     private LoginResult fan;
     private LoginResult owner;
     private LoginResult viewer;
-    private long postId;
+    private String postId;
 
     @BeforeEach
     void seed() throws Exception {
@@ -34,14 +34,14 @@ class BlockCheckGapsIntegrationTest extends IntegrationTestSupport {
         postId = createPost();
     }
 
-    private long createPost() throws Exception {
+    private String createPost() throws Exception {
         MvcResult result = mockMvc.perform(post("/posts")
                         .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Post do autor lacuna\",\"content\":\"Conteudo\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        return Long.parseLong(result.getResponse().getContentAsString());
+        return result.getResponse().getContentAsString();
     }
 
     @Test

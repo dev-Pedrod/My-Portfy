@@ -34,7 +34,6 @@ vi.mock('react-router-dom', async (importOriginal) => {
 });
 
 const post: PostType = {
-  id: 7,
   publicId: 'pub-uuid-7',
   title: 'Meu projeto',
   content: 'Conteúdo do post',
@@ -84,7 +83,7 @@ describe('Post reactions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(reactToPost).mockResolvedValue({
-      postId: 7,
+      postPublicId: 'pub-uuid-7',
       reactionCount: 1,
       reactedByMe: true,
       type: 'LIKE',
@@ -126,7 +125,7 @@ describe('Post reactions', () => {
       await screen.findByRole('menuitem', { name: /Impulsionar/ }),
     );
     await waitFor(() =>
-      expect(reactToPost).toHaveBeenCalledWith(7, 'LIGHTNING'),
+      expect(reactToPost).toHaveBeenCalledWith('pub-uuid-7', 'LIGHTNING'),
     );
 
     await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
@@ -173,7 +172,7 @@ describe('Post reactions', () => {
     expect(
       screen.queryByRole('button', { name: 'Ver mais' }),
     ).not.toBeInTheDocument();
-    expect(getPostReactions).toHaveBeenLastCalledWith(7, 'cursor-2');
+    expect(getPostReactions).toHaveBeenLastCalledWith('pub-uuid-7', 'cursor-2');
   });
 
   it('popup de quem reagiu fecha ao clicar fora e com Esc (#574)', async () => {
@@ -212,7 +211,9 @@ describe('Post (reação padrão)', () => {
   it('clique direto curte com coração (LIKE)', async () => {
     renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user']);
     await userEvent.click(screen.getByLabelText(/Reagir à publicação/));
-    await waitFor(() => expect(reactToPost).toHaveBeenCalledWith(7, 'LIKE'));
+    await waitFor(() =>
+      expect(reactToPost).toHaveBeenCalledWith('pub-uuid-7', 'LIKE'),
+    );
   });
 });
 

@@ -26,7 +26,7 @@ class FunnyReactionIntegrationTest extends IntegrationTestSupport {
                         .content("{\"title\":\"Post\",\"content\":\"Conteudo\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        long postId = Long.parseLong(created.getResponse().getContentAsString());
+        String postId = created.getResponse().getContentAsString();
 
         mockMvc.perform(put("/posts/" + postId + "/reactions/me")
                         .cookie(other.cookie())

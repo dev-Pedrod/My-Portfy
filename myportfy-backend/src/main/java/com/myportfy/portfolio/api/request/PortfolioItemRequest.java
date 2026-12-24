@@ -38,6 +38,9 @@ public class PortfolioItemRequest {
     private Integer sortOrder;
     /** Post destacado (seção POSTS); null nos demais itens. */
     private Long postId;
+
+    /** Identificador público do post destacado (#569): a escrita usa ele; o postId é resolvido no servidor. */
+    private java.util.UUID postPublicId;
     /** Contadores atuais do post destacado (somente leitura). */
     private Integer reactionCount;
 
@@ -73,6 +76,7 @@ public class PortfolioItemRequest {
                 imageUrl,
                 linkUrl,
                 sortOrder,
+                null,
                 null,
                 null,
                 null,

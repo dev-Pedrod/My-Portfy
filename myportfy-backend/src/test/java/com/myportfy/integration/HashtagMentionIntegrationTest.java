@@ -36,7 +36,7 @@ class HashtagMentionIntegrationTest extends IntegrationTestSupport {
                                         "{\"title\":\"Oi\",\"content\":\"rich:v1:<p>Oi @mencionada #Tecnologia #Inventada</p>\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        long postId = Long.parseLong(created.getResponse().getContentAsString());
+        String postId = created.getResponse().getContentAsString();
 
         mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
                 .andExpect(status().isOk())

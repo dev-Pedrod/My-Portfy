@@ -19,7 +19,7 @@ export const PostCover = ({ post, isDetail, onOpen }: PostCoverProps) => {
   return (
     <Styled.Cover
       $detail={isDetail}
-      {...(!isDetail && post.id !== undefined
+      {...(!isDetail && post.publicId !== undefined
         ? {
             role: 'button',
             tabIndex: 0,

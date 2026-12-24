@@ -20,7 +20,7 @@ export type ReactionUser = {
 };
 
 export type ReactionResponse = {
-  postId: number;
+  postPublicId: string;
   reactionCount: number;
   reactedByMe: boolean;
   type: ReactionType;

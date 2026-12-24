@@ -25,17 +25,17 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
 
     private LoginResult author;
 
-    private long createPost() throws Exception {
+    private String createPost() throws Exception {
         MvcResult result = mockMvc.perform(post("/posts")
                         .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Post\",\"content\":\"Conteudo\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        return Long.parseLong(result.getResponse().getContentAsString());
+        return result.getResponse().getContentAsString();
     }
 
-    private String comment(long postId, String content, String parentPublicId) throws Exception {
+    private String comment(String postId, String content, String parentPublicId) throws Exception {
         String body = parentPublicId == null
                 ? "{\"content\":\"" + content + "\"}"
                 : "{\"content\":\"" + content + "\",\"parentPublicId\":\"" + parentPublicId + "\"}";
@@ -49,8 +49,8 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
     }
 
     /** Raízes com 7 respostas cada (a página mostra só as 5 primeiras). */
-    private long seedPostWithRoots(int roots) throws Exception {
-        long postId = createPost();
+    private String seedPostWithRoots(int roots) throws Exception {
+        String postId = createPost();
         for (int r = 0; r < roots; r++) {
             String rootId = comment(postId, "raiz-" + r, null);
             for (int i = 0; i < 7; i++) {
@@ -74,7 +74,7 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
         return postId;
     }
 
-    private int statementsForCommentsPage(long postId) throws Exception {
+    private int statementsForCommentsPage(String postId) throws Exception {
         entityManager.flush();
         entityManager.clear();
         CountingStatementInspector.reset();
@@ -91,8 +91,8 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
     @Test
     void paginaDeComentariosNaoEscalaQueriesComNumeroDeRaizes() throws Exception {
         author = registerConfirmAndLogin("perfautor", "perfautor@example.com");
-        long smallPost = seedPostWithRoots(2);
-        long bigPost = seedPostWithRoots(10);
+        String smallPost = seedPostWithRoots(2);
+        String bigPost = seedPostWithRoots(10);
 
         // Conteúdo preservado: limite de 5, ordem, contadores e minhas reações.
         entityManager.flush();
@@ -152,8 +152,8 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
     @Test
     void topCommentsEmLoteTrazOMaisRelevantePorPost() throws Exception {
         author = registerConfirmAndLogin("topautor", "topautor@example.com");
-        long postA = createPost();
-        long postB = createPost();
+        String postA = createPost();
+        String postB = createPost();
         comment(postA, "sem reacao", null);
         String relevante = comment(postA, "mais relevante", null);
         comment(postB, "unico do B", null);

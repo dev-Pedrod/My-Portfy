@@ -25,8 +25,8 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
 
     private LoginResult ana;
     private LoginResult bruno;
-    private long anaPostId;
-    private long brunoPostId;
+    private String anaPostId;
+    private String brunoPostId;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -36,14 +36,14 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
         brunoPostId = createPost(bruno, "Post do Bruno perfil");
     }
 
-    private long createPost(LoginResult author, String title) throws Exception {
+    private String createPost(LoginResult author, String title) throws Exception {
         MvcResult result = mockMvc.perform(post("/posts")
                         .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"" + title + "\",\"content\":\"Conteúdo\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        return Long.parseLong(result.getResponse().getContentAsString());
+        return result.getResponse().getContentAsString();
     }
 
     @Test

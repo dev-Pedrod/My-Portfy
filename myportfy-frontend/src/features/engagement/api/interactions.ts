@@ -35,7 +35,7 @@ async function withTransientRetry<T>(operation: () => Promise<T>): Promise<T> {
   }
 }
 
-export async function reactToPost(postId: number, type: ReactionType = 'LIKE') {
+export async function reactToPost(postId: string, type: ReactionType = 'LIKE') {
   return withTransientRetry(async () => {
     const response = await api.put<ReactionResponse>(
       `/posts/${postId}/reactions/me`,
@@ -45,7 +45,7 @@ export async function reactToPost(postId: number, type: ReactionType = 'LIKE') {
   });
 }
 
-export async function getPostReactions(postId: number, cursor?: string) {
+export async function getPostReactions(postId: string, cursor?: string) {
   const response = await api.get<CursorPage<ReactionUser>>(
     `/posts/${postId}/reactions`,
     { params: { limit: 50, ...(cursor ? { cursor } : {}) } },
@@ -53,7 +53,7 @@ export async function getPostReactions(postId: number, cursor?: string) {
   return response.data;
 }
 
-export async function unreactToPost(postId: number) {
+export async function unreactToPost(postId: string) {
   return withTransientRetry(async () => {
     const response = await api.delete<ReactionResponse>(
       `/posts/${postId}/reactions/me`,
@@ -62,7 +62,7 @@ export async function unreactToPost(postId: number) {
   });
 }
 
-export async function getTopComments(postIds: number[]) {
+export async function getTopComments(postIds: string[]) {
   if (postIds.length === 0) return {} as Record<string, PostComment>;
   const response = await api.get<Record<string, PostComment>>(
     '/posts/top-comments',
@@ -72,7 +72,7 @@ export async function getTopComments(postIds: number[]) {
 }
 
 export async function getComments(
-  postId: number,
+  postId: string,
   cursor?: string | null,
   sort: 'recent' | 'relevant' = 'recent',
 ) {
@@ -83,7 +83,7 @@ export async function getComments(
   return response.data;
 }
 
-export async function uploadCommentImage(postId: number | string, image: File) {
+export async function uploadCommentImage(postId: string, image: File) {
   const { assertGifWithinLimits } =
     await import('../../../shared/lib/gif-image');
   // O arquivo original sobe como está (#523). GIF animado não é
@@ -103,7 +103,7 @@ export async function uploadCommentImage(postId: number | string, image: File) {
 }
 
 export async function reactToComment(
-  postId: number | string,
+  postId: string,
   commentPublicId: string,
   type: ReactionType = 'LIKE',
 ) {
@@ -117,7 +117,7 @@ export async function reactToComment(
 }
 
 export async function unreactToComment(
-  postId: number | string,
+  postId: string,
   commentPublicId: string,
 ) {
   return withTransientRetry(async () => {
@@ -129,7 +129,7 @@ export async function unreactToComment(
 }
 
 export async function getReplies(
-  postId: number | string,
+  postId: string,
   commentPublicId: string,
   cursor?: string | null,
 ) {
@@ -141,7 +141,7 @@ export async function getReplies(
 }
 
 export async function createComment(
-  postId: number | string,
+  postId: string,
   content: string,
   parentPublicId?: string | null,
   imageUrl?: string | null,
@@ -155,7 +155,7 @@ export async function createComment(
 }
 
 export async function updateComment(
-  postId: number | string,
+  postId: string,
   commentPublicId: string,
   content: string,
 ) {
@@ -166,9 +166,6 @@ export async function updateComment(
   return response.data;
 }
 
-export async function deleteComment(
-  postId: number | string,
-  commentPublicId: string,
-) {
+export async function deleteComment(postId: string, commentPublicId: string) {
   await api.delete(`/posts/${postId}/comments/${commentPublicId}`);
 }

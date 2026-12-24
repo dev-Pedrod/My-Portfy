@@ -19,9 +19,11 @@ vi.mock('../../../engagement/api/interactions', () => ({
   getComments: vi.fn(async () => ({
     items: [
       {
-        id: 1,
+        publicId: 'comment-1',
+        postPublicId: 'post-7',
+        parentPublicId: null,
         content: 'Comentário no modal',
-        author: { id: 3, username: 'bia', fullName: 'Bia' },
+        author: { publicId: 'user-3', username: 'bia', fullName: 'Bia' },
         depth: 0,
         replies: [],
         reactionCount: 0,
@@ -38,10 +40,10 @@ vi.mock('../../../engagement/api/interactions', () => ({
 }));
 
 const post = {
-  id: 7,
+  publicId: 'post-7',
   title: 'Meu projeto',
   content: 'Conteúdo completo da publicação',
-  author: { id: 2, username: 'joao', fullName: 'João' },
+  author: { publicId: 'user-2', username: 'joao', fullName: 'João' },
   categories: [],
   reactionCount: 1,
   reactedByMe: false,
@@ -52,7 +54,11 @@ describe('PostDetailModal', () => {
   beforeEach(() => {
     vi.mocked(getPostById).mockResolvedValue(post as never);
     seedAuth({
-      user: { id: 9, username: 'leitor', fullName: 'Leitor' } as never,
+      user: {
+        publicId: 'user-9',
+        username: 'leitor',
+        fullName: 'Leitor',
+      } as never,
       authenticated: true,
       loading: false,
       login: vi.fn(async () => undefined),

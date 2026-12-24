@@ -23,8 +23,8 @@ class FavoriteIntegrationTest extends IntegrationTestSupport {
 
     private LoginResult ana;
     private LoginResult bruno;
-    private long anaPostId;
-    private long brunoPostId;
+    private String anaPostId;
+    private String brunoPostId;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -34,14 +34,14 @@ class FavoriteIntegrationTest extends IntegrationTestSupport {
         brunoPostId = createPost(bruno, "Post do Bruno favorito");
     }
 
-    private long createPost(LoginResult author, String title) throws Exception {
+    private String createPost(LoginResult author, String title) throws Exception {
         MvcResult result = mockMvc.perform(post("/posts")
                         .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"" + title + "\",\"content\":\"Conteúdo\"}"))
                 .andExpect(status().isCreated())
                 .andReturn();
-        return Long.parseLong(result.getResponse().getContentAsString());
+        return result.getResponse().getContentAsString();
     }
 
     @Test
@@ -89,7 +89,7 @@ class FavoriteIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void salvosOrdenamPelaDataDoFavoritoEPaginam() throws Exception {
-        long extraId = createPost(bruno, "Post extra favorito");
+        String extraId = createPost(bruno, "Post extra favorito");
         mockMvc.perform(put("/posts/" + brunoPostId + "/favorite").cookie(ana.cookie()))
                 .andExpect(status().isOk());
         mockMvc.perform(put("/posts/" + extraId + "/favorite").cookie(ana.cookie()))

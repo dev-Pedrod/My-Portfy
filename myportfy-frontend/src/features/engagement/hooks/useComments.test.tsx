@@ -51,16 +51,18 @@ function setup(initial: PostComment) {
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   client.setQueryData<CursorPage<PostComment>>(
-    queryKeys.comments(3, 'recent'),
+    queryKeys.comments('post-3', 'recent'),
     { items: [initial], nextCursor: null },
   );
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  const { result } = renderHook(() => useComments(3, 'recent'), { wrapper });
+  const { result } = renderHook(() => useComments('post-3', 'recent'), {
+    wrapper,
+  });
   const cached = () =>
     client.getQueryData<CursorPage<PostComment>>(
-      queryKeys.comments(3, 'recent'),
+      queryKeys.comments('post-3', 'recent'),
     )?.items[0];
   return { result, cached };
 }

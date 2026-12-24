@@ -70,7 +70,7 @@ describe('GenericTemplate (descartar e round-trip #110 #111 #116)', () => {
     mockedSave.mockImplementation(async (data) => data);
     mockedGetMyPosts.mockResolvedValue([
       {
-        id: 7,
+        publicId: 'post-7',
         title: 'Post longo',
         description: null,
         content: 'texto '.repeat(400),
@@ -147,7 +147,7 @@ describe('GenericTemplate (descartar e round-trip #110 #111 #116)', () => {
   );
 
   it(
-    'publicações salvam só o postId, sem cópia do texto do post',
+    'publicações salvam só o postPublicId, sem cópia do texto do post',
     { timeout: 20000 },
     async () => {
       const user = userEvent.setup();
@@ -165,7 +165,7 @@ describe('GenericTemplate (descartar e round-trip #110 #111 #116)', () => {
       const posts = payload.sections.find(
         (section) => section.type === 'POSTS',
       );
-      expect(posts?.items[0].postId).toBe(7);
+      expect(posts?.items[0].postPublicId).toBe('post-7');
       expect(posts?.items[0].description).toBeNull();
       expect(posts?.items[0].title).toBeNull();
       // Foto e contatos intactos no mesmo salvar.

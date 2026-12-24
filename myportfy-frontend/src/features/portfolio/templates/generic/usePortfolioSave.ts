@@ -37,7 +37,7 @@ export const buildSavePayload = (portfolio: Portfolio): Portfolio => ({
     if (section.type === 'POSTS') {
       return {
         ...section,
-        // Só o postId vai para o servidor: título/descrição/
+        // Só o postPublicId vai para o servidor: título/descrição/
         // imagem são derivados do post atual na leitura.
         // Enviar a cópia fazia o salvar falhar quando o texto
         // do post passava do limite de descrição do item.
@@ -48,7 +48,7 @@ export const buildSavePayload = (portfolio: Portfolio): Portfolio => ({
           imageUrl: null,
           linkUrl: null,
           sortOrder: index,
-          postId: item.postId ?? null,
+          postPublicId: item.postPublicId ?? null,
           icon: null,
         })),
       };

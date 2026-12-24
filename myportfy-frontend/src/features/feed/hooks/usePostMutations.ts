@@ -28,7 +28,7 @@ export function useCreatePost() {
 export function useUpdatePost() {
   const invalidate = useInvalidateFeedOnSuccess();
   return useMutation({
-    mutationFn: ({ id, post }: { id: number; post: Post }) =>
+    mutationFn: ({ id, post }: { id: string; post: Post }) =>
       updatePost(id, post),
     onSuccess: invalidate,
   });
@@ -37,7 +37,7 @@ export function useUpdatePost() {
 export function useDeletePost() {
   const invalidate = useInvalidateFeedOnSuccess();
   return useMutation({
-    mutationFn: (id: number) => deletePost(id),
+    mutationFn: (id: string) => deletePost(id),
     onSuccess: invalidate,
   });
 }
@@ -45,7 +45,7 @@ export function useDeletePost() {
 export function useUploadPostImage() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, image }: { id: number; image: File }) =>
+    mutationFn: ({ id, image }: { id: string; image: File }) =>
       uploadPostImage(id, image),
     // O upload acontece depois da criação do post (precisa do id):
     // sem invalidar aqui, a imagem só aparecia ao recarregar a página.
@@ -59,7 +59,7 @@ export function useUploadPostImage() {
 export function useDeletePostImage() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => deletePostImage(id),
+    mutationFn: (id: string) => deletePostImage(id),
     onSuccess: (_data, id) => {
       void queryClient.invalidateQueries({ queryKey: ['feed'] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.post(id) });

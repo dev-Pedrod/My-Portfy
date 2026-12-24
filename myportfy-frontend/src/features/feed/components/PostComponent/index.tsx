@@ -60,8 +60,8 @@ export const Post = ({
   // Abre o modal sobre a tela atual: a URL vira /post/:id
   // (compartilhável) e o fundo continua montado, preservando a rolagem.
   const openDetail = () => {
-    if (isDetail || props.id === undefined) return;
-    navigate(`/post/${props.publicId ?? props.id}`, {
+    if (isDetail || props.publicId === undefined) return;
+    navigate(`/post/${props.publicId}`, {
       state: { background: location },
     });
   };
@@ -87,7 +87,7 @@ export const Post = ({
     isPending: reacting,
     toggle: toggleReactionMutation,
   } = useToggleReaction(props);
-  const reactorsQuery = useReactors(props.id, showReactors);
+  const reactorsQuery = useReactors(props.publicId, showReactors);
   const reactors =
     reactorsQuery.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -108,7 +108,7 @@ export const Post = ({
   }, [reactorsQuery.isError, reactorsQuery.error, showToast]);
 
   const toggleReaction = async (type: ReactionType = 'LIKE') => {
-    if (props.id === undefined || reacting) return;
+    if (props.publicId === undefined || reacting) return;
     if (!user) {
       navigate('/signin');
       return;
@@ -127,7 +127,7 @@ export const Post = ({
   };
 
   const toggleReactors = () => {
-    if (props.id === undefined) return;
+    if (props.publicId === undefined) return;
     setShowReactors((value) => !value);
   };
   // Popup de quem reagiu no padrão do produto: clicar fora ou Esc
@@ -224,11 +224,11 @@ export const Post = ({
   );
 
   const handleDelete = async () => {
-    if (props.id === undefined) {
+    if (props.publicId === undefined) {
       return;
     }
     try {
-      const response = await deletePostMutation.mutateAsync(props.id);
+      const response = await deletePostMutation.mutateAsync(props.publicId);
       if (response.status === 204) {
         setDeleted(true);
         setShowDelete(false);
@@ -272,14 +272,16 @@ export const Post = ({
           errors={error}
         />
       )}
-      {showReport && props.id !== undefined && (
+      {showReport && props.publicId !== undefined && (
         <ReportDialog
           targetType="POST"
-          targetId={props.id}
+          targetPublicId={props.publicId}
           onClose={() => setShowReport(false)}
         />
       )}
-      <Styled.Container id={props.id ? `post-${props.id}` : undefined}>
+      <Styled.Container
+        id={props.publicId ? `post-${props.publicId}` : undefined}
+      >
         {props.hidden && (
           <Styled.HiddenNotice role="status">
             Esta publicação foi ocultada pela moderação e só você a vê. Se achar
@@ -363,9 +365,9 @@ export const Post = ({
               <FaRegComment aria-hidden="true" size={18} />
               {commentCount > 0 && <Styled.Count>{commentCount}</Styled.Count>}
             </Styled.CommentButton>
-            {props.id !== undefined && (
+            {props.publicId !== undefined && (
               <FavoriteButton
-                postId={props.id}
+                postId={props.publicId}
                 favoritedByMe={props.favoritedByMe}
               />
             )}
@@ -377,9 +379,9 @@ export const Post = ({
             onOpenThread={() => setShowComments(true)}
           />
         )}
-        {showComments && props.id !== undefined && (
+        {showComments && props.publicId !== undefined && (
           <PostComments
-            postId={props.id}
+            postId={props.publicId}
             stickyComposer={isDetail}
             highlightCommentId={highlightCommentId}
             onCountChange={(delta) =>
