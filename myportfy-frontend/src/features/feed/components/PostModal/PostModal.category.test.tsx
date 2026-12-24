@@ -16,6 +16,7 @@ vi.mock('../../../auth/api/auth', () => ({
 }));
 
 vi.mock('../../api/posts', () => ({
+  getPostById: vi.fn(),
   createPost: vi.fn(),
   updatePost: vi.fn(),
   deletePostImage: vi.fn(),

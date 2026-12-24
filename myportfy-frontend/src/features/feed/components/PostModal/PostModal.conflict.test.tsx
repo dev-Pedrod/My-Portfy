@@ -1,0 +1,117 @@
+import { configure, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.setConfig({ testTimeout: 20000 });
+configure({ asyncUtilTimeout: 10000 });
+
+import { resendConfirmationEmail } from '../../../auth/api/auth';
+import { getCategories } from '../../api/categories';
+import { getPostById, updatePost } from '../../api/posts';
+import { ToastProvider } from '../../../../shared/ui/toast';
+import { renderWithProviders, seedAuth } from '../../../../test/render';
+import { PostModal } from '.';
+import { authValue } from './PostModal.test-utils';
+
+vi.mock('../../api/categories', () => ({
+  getCategories: vi.fn(),
+}));
+
+vi.mock('../../../auth/api/auth', () => ({
+  resendConfirmationEmail: vi.fn(),
+}));
+
+vi.mock('../../api/posts', () => ({
+  getPostById: vi.fn(),
+  createPost: vi.fn(),
+  updatePost: vi.fn(),
+  deletePostImage: vi.fn(),
+  addPostImage: vi.fn(),
+  removePostImage: vi.fn(),
+  updatePostImageCrop: vi.fn(),
+  reorderPostImages: vi.fn(),
+}));
+
+const basePost = {
+  publicId: 'post-7',
+  title: 'Título antigo',
+  content: 'Conteúdo antigo',
+  categories: [{ id: 2, name: 'Tecnologia' }],
+};
+
+const conflictError = {
+  isAxiosError: true,
+  response: {
+    status: 409,
+    data: {
+      code: 'EDIT_CONFLICT',
+      message:
+        'Este conteúdo foi alterado em outro lugar. Recarregue para ver a versão atual.',
+    },
+  },
+};
+
+describe('PostModal - conflito de edição (#665)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getCategories).mockResolvedValue([
+      { id: 1, name: 'Geral' },
+      { id: 2, name: 'Tecnologia' },
+    ] as never);
+    vi.mocked(resendConfirmationEmail).mockResolvedValue({} as never);
+    // Detalhe ao abrir: versão 3. No refetch do conflito: versão 4.
+    vi.mocked(getPostById)
+      .mockResolvedValueOnce({ ...basePost, version: 3 } as never)
+      .mockResolvedValue({ ...basePost, version: 4 } as never);
+    vi.mocked(updatePost)
+      .mockRejectedValueOnce(conflictError)
+      .mockResolvedValue({
+        status: 200,
+        data: { ...basePost, version: 5 },
+      } as never);
+  });
+
+  it('409 mantém o modal aberto com o texto digitado e o próximo salvar usa a versão recarregada', async () => {
+    const toggle = vi.fn();
+    renderWithProviders(
+      <>
+        {seedAuth(authValue)}
+        <ToastProvider>
+          <PostModal toggle={toggle} isUpdate postProps={basePost as never} />
+        </ToastProvider>
+      </>,
+      '/feed',
+    );
+
+    const content = await screen.findByLabelText(/conteúdo da publicação/i);
+    await waitFor(() => expect(getPostById).toHaveBeenCalledWith('post-7'));
+    await userEvent.clear(content);
+    await userEvent.type(content, 'Conteúdo digitado por mim');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    // Conflito: aviso inline, modal aberto e texto preservado.
+    expect(
+      await screen.findByText(/foi alterada em outro lugar/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(toggle).not.toHaveBeenCalled();
+    expect(content).toHaveTextContent('Conteúdo digitado por mim');
+    // A versão foi recarregada do detalhe.
+    await waitFor(() => expect(getPostById).toHaveBeenCalledTimes(2));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(updatePost).toHaveBeenCalledTimes(2);
+    expect(updatePost).toHaveBeenNthCalledWith(
+      1,
+      'post-7',
+      expect.objectContaining({ version: 3 }),
+    );
+    expect(updatePost).toHaveBeenNthCalledWith(
+      2,
+      'post-7',
+      expect.objectContaining({ version: 4 }),
+    );
+    await waitFor(() => expect(toggle).toHaveBeenCalled());
+  });
+});

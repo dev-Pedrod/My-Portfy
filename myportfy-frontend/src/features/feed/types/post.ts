@@ -35,4 +35,9 @@ export type Post = {
   favoritedByMe?: boolean;
   /** Ocultada pela moderação; só o autor recebe assim. */
   hidden?: boolean;
+  /**
+   * Versão do locking otimista (#665): só vem no detalhe para o
+   * autor e na resposta da edição; a edição a devolve no update.
+   */
+  version?: number;
 };

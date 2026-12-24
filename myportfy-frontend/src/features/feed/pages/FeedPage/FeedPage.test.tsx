@@ -10,6 +10,7 @@ import type { Post } from '../../types/post';
 import { FeedPage } from '.';
 
 vi.mock('../../api/posts', () => ({
+  getPostById: vi.fn(),
   getAllPosts: vi.fn(),
   deletePost: vi.fn(),
 }));

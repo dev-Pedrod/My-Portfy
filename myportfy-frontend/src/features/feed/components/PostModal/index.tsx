@@ -2,6 +2,7 @@ import {
   Suspense,
   lazy,
   useEffect,
+  useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
@@ -13,6 +14,7 @@ import { useToast } from '../../../../shared/ui/toast';
 import { assertGifWithinLimits } from '../../../../shared/lib/gif-image';
 import { CARD_CROP_DEFAULT, type CardCrop } from '../../../portfolio/card-crop';
 import { useCategories } from '../../hooks/useFeed';
+import { usePostDetail } from '../../hooks/usePostDetail';
 import {
   useAddPostImage,
   useCreatePost,
@@ -28,7 +30,12 @@ import {
   getApiFieldErrors,
   getApiStatus,
 } from '../../../../shared/api/api-error';
-import { createdPostId, isEmailConfirmationError, MESSAGES } from './helpers';
+import {
+  createdPostId,
+  isEditConflictError,
+  isEmailConfirmationError,
+  MESSAGES,
+} from './helpers';
 import {
   MAX_POST_IMAGES,
   composerImageFromFile,
@@ -110,6 +117,13 @@ export const PostModal = ({
     title: '',
     content: '',
   });
+  // Locking otimista (#665): a edição trabalha com a versão atual
+  // do detalhe; no conflito, o texto digitado fica e só a versão
+  // guardada é recarregada para o próximo salvar.
+  const [editVersion, setEditVersion] = useState<number | undefined>(undefined);
+  const [editConflict, setEditConflict] = useState(false);
+  const postDetail = usePostDetail(isUpdate ? (postProps?.publicId ?? '') : '');
+  const appliedDetailFor = useRef<string | null>(null);
 
   // Categorias vêm das #hashtags do texto; sem hashtag válida o
   // back usa a categoria base "Geral" (criação) ou mantém (edição).
@@ -121,8 +135,27 @@ export const PostModal = ({
       setGallery(initial);
       setHasLegacyCover(initial.some((image) => image.origin === 'legacy'));
       setSelectedIndex(0);
+      setEditVersion(postProps.version);
+      setEditConflict(false);
+      appliedDetailFor.current = null;
     }
   }, [postProps, isUpdate]);
+
+  // Detalhe fresco ao abrir a edição: conteúdo, galeria e versão
+  // atuais (o card do feed pode estar defasado). Aplica uma vez por
+  // abertura; refetch posterior (o do conflito) só lê a versão.
+  useEffect(() => {
+    const detail = postDetail.data;
+    if (!isUpdate || !detail || !postProps?.publicId) return;
+    if (appliedDetailFor.current === postProps.publicId) return;
+    appliedDetailFor.current = postProps.publicId;
+    setPost(detail);
+    const initial = initialComposerImages(detail);
+    setGallery(initial);
+    setHasLegacyCover(initial.some((image) => image.origin === 'legacy'));
+    setSelectedIndex(0);
+    setEditVersion(detail.version);
+  }, [postDetail.data, isUpdate, postProps?.publicId]);
 
   function onChange(
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -189,7 +222,17 @@ export const PostModal = ({
   function handleApiError(error: unknown) {
     const status = getApiStatus(error);
     const fieldErrors = getApiFieldErrors(error);
-    if (isEmailConfirmationError(error)) {
+    if (isEditConflictError(error)) {
+      // A publicação mudou em outro lugar (#665): o modal fica
+      // aberto com o texto digitado; recarrega só a versão para o
+      // próximo salvar e avisa inline.
+      setEditConflict(true);
+      void postDetail.refetch().then((result) => {
+        if (result.data?.version !== undefined) {
+          setEditVersion(result.data.version);
+        }
+      });
+    } else if (isEmailConfirmationError(error)) {
       // Sessão válida, só falta confirmar o e-mail: mantém o usuário
       // logado, mostra o aviso no modal e oferece o reenvio (#50).
       setErrors(getApiErrorMessage(error, MESSAGES.emailConfirmation));
@@ -477,9 +520,14 @@ export const PostModal = ({
       post: {
         ...post,
         categoriesId: [],
+        ...(editVersion !== undefined ? { version: editVersion } : {}),
       },
     });
     if (response.status !== 200) return;
+    const savedVersion = (response.data as Post | undefined)?.version;
+    if (savedVersion !== undefined) {
+      setEditVersion(savedVersion);
+    }
     if (hasLegacyCover) {
       await syncLegacyCoverOnUpdate(id);
     } else {
@@ -489,6 +537,7 @@ export const PostModal = ({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setEditConflict(false);
     setLoading(true);
     try {
       if (isUpdate) {
@@ -568,6 +617,13 @@ export const PostModal = ({
               }}
             />
           </Suspense>
+          {editConflict && (
+            <Styled.ErrorBox>
+              <Styled.ErrorMessage role="alert">
+                {MESSAGES.editConflict}
+              </Styled.ErrorMessage>
+            </Styled.ErrorBox>
+          )}
           <ErrorNotice
             errors={errors}
             emailConfirmationPending={emailConfirmationPending}

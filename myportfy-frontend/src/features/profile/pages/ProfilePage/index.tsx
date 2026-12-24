@@ -20,9 +20,12 @@ import {
 } from '../../hooks/useProfile';
 import { Gender, type User } from '../../../../shared/types/user';
 import {
+  getApiErrorCode,
   getApiErrorMessage,
   getApiFieldErrors,
+  getApiStatus,
 } from '../../../../shared/api/api-error';
+import { getCurrentUser } from '../../api/user';
 import {
   LEGACY_DEFAULT_AVATAR_URL,
   resolveAvatarUrl,
@@ -60,6 +63,9 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
   });
   const [errors, setErrors] = useState<ProfileErrors>({});
   const [resent, setResent] = useState(false);
+  // Locking otimista (#665): conflito ao salvar mantém o que foi
+  // digitado, recarrega só a versão e avisa inline.
+  const [editConflict, setEditConflict] = useState(false);
   const applyUser = useCallback((me: User) => {
     setAccount(me);
     setForm({
@@ -116,6 +122,7 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
       return;
     }
 
+    setEditConflict(false);
     try {
       const updated = await updateMutation.mutateAsync({
         fullName: form.fullName.trim(),
@@ -124,6 +131,7 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
         username: form.username.trim(),
         biography: form.biography.trim(),
         ...(confirmed === false ? { email: form.email.trim() } : {}),
+        ...(account?.version !== undefined ? { version: account.version } : {}),
       });
       const merged: User = {
         ...contextUser,
@@ -138,6 +146,24 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
       setUser(merged);
       showToast('Perfil atualizado com sucesso!', true);
     } catch (error) {
+      if (
+        getApiStatus(error) === 409 &&
+        getApiErrorCode(error) === 'EDIT_CONFLICT'
+      ) {
+        // O perfil mudou em outro lugar (#665): mantém o que foi
+        // digitado, recarrega só a versão atual e avisa inline —
+        // salvar de novo grava por cima.
+        try {
+          const fresh = await getCurrentUser();
+          setAccount((current) =>
+            current ? { ...current, version: fresh.version } : fresh,
+          );
+        } catch {
+          // Sem o "me" fresco, a versão antiga fica e o aviso vale.
+        }
+        setEditConflict(true);
+        return;
+      }
       const fieldErrors: ProfileErrors = {};
       getApiFieldErrors(error).forEach((item) => {
         if (item.fieldName in form) {
@@ -231,6 +257,14 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
               onCancelPhoto={clearPendingPhoto}
               onRemovePhoto={() => void handleRemovePhoto()}
             />
+
+            {editConflict && (
+              <Styled.FormError role="alert">
+                Seu perfil foi alterado em outro lugar. O que você digitou está
+                mantido aqui: salvar de novo grava os seus dados por cima da
+                versão atual.
+              </Styled.FormError>
+            )}
 
             <ProfileFormFields
               form={form}
