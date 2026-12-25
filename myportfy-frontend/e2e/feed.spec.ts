@@ -359,9 +359,12 @@ test.describe('feed e publicações', () => {
       .boundingBox();
     if (!coverBox) throw new Error('capa do post sem caixa para arrastar');
     const coverY = coverBox.y + coverBox.height / 2;
-    await page.mouse.move(coverBox.x + coverBox.width * 0.7, coverY);
+    // Arrasto largo (70% da largura): o gesto do carrossel confirma
+    // a troca ao cruzar metade da largura — parar exatamente no
+    // limiar deixava o teste refém de arredondamento de pixel.
+    await page.mouse.move(coverBox.x + coverBox.width * 0.85, coverY);
     await page.mouse.down();
-    await page.mouse.move(coverBox.x + coverBox.width * 0.2, coverY, {
+    await page.mouse.move(coverBox.x + coverBox.width * 0.15, coverY, {
       steps: 12,
     });
     await page.mouse.up();
