@@ -563,9 +563,13 @@
   vezes o aproveitamento `min(1, sqrt((25 + eng) / (25 +
   visualizações)))` (o piso de 25 impede post novo de nascer
   punido), vezes o fator pessoal de quem lê, na mesma query
-  (LEFT JOIN `post_view`): nunca viu ×1, viu sem interagir ×0.5,
-  já interagiu ×0.1. O orçamento do feed segue ≤2 queries e a
-  ordenação é pessoal — sem cache compartilhado entre usuários.
+  (LEFT JOIN `post_view`): nunca viu ×1, viu e interagiu ×0.8,
+  viu sem interagir ×0.5 e, passadas 48h da primeira vista sem
+  interação, ×0.25 (#731: o fator mede interesse — quem interagiu
+  faz parte da conversa e só perde uma rotação leve; quem afunda
+  é o post visto e ignorado com o tempo). O orçamento do feed
+  segue ≤2 queries e a ordenação é pessoal — sem cache
+  compartilhado entre usuários.
 - Contador de visualizações (`viewCount`): pessoas únicas, sai na
   projeção só quando quem olha pode ver — o autor sempre; os
   demais, quando a preferência do autor (`view_count_visibility`,
