@@ -38,6 +38,7 @@ test.describe('busca e notificações', () => {
     ).toBeVisible();
   });
 
+  // Regressão da #187 — coberto por este teste (auditoria #734).
   test('notificação de comentário abre o post pelo deep link @smoke', async ({
     page,
   }) => {
