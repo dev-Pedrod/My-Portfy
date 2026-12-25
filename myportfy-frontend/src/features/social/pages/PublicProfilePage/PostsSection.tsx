@@ -1,5 +1,6 @@
 import { VirtualPostList } from '../../../feed/components/VirtualPostList';
 import { ImpressionsProvider } from '../../../feed/impressions/ImpressionsContext';
+import { PostSkeleton } from '../../../../shared/ui/Skeleton';
 import type { Post } from '../../../feed/types/post';
 import * as Styled from './styles';
 
@@ -32,6 +33,7 @@ export const PostsSection = ({
   <>
     <Styled.SectionTitle>Posts</Styled.SectionTitle>
     <Styled.PostList aria-label={`Publicações de ${displayName}`}>
+      {isLoading && posts.length === 0 && <PostSkeleton count={2} />}
       {posts.length === 0 && !isLoading && (
         <Styled.Message>Nenhuma publicação por aqui ainda.</Styled.Message>
       )}

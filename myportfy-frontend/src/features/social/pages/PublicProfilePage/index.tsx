@@ -29,6 +29,7 @@ import { SettingsPage } from '../../../profile/pages/SettingsPage';
 import * as Styled from './styles';
 import { ActivityList } from './ActivityList';
 import { PostsSection } from './PostsSection';
+import { ProfileSkeleton } from '../../../../shared/ui/Skeleton';
 import { ProfileHeader } from './ProfileHeader';
 import { ProfileTabs } from './ProfileTabs';
 
@@ -119,7 +120,7 @@ export const PublicProfilePage = () => {
   );
 
   if (profile.isLoading && !data) {
-    return shell(<Styled.Message>Carregando perfil...</Styled.Message>);
+    return shell(<ProfileSkeleton />);
   }
   // Falha transitória (rede/5xx) não é perfil inexistente: só 404
   // mostra "não existe". Com dado já carregado, ele continua na
