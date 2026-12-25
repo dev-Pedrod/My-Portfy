@@ -133,7 +133,12 @@ export const PostComments = ({
   const highlightAttemptRef = useRef<string | null>(null);
   const highlightScrolledRef = useRef<string | null>(null);
   const [highlightGone, setHighlightGone] = useState(false);
-  const effectiveHighlightId = highlightGone ? undefined : highlightCommentId;
+  // Salto interno (#651): clicar em "Respondendo a @…" destaca e
+  // rola até o comentário respondido, pelo mesmo mecanismo do deep
+  // link de notificação.
+  const [jumpHighlightId, setJumpHighlightId] = useState<string | null>(null);
+  const effectiveHighlightId =
+    jumpHighlightId ?? (highlightGone ? undefined : highlightCommentId);
 
   useEffect(() => {
     if (!highlightCommentId || loading) return;
@@ -192,6 +197,12 @@ export const PostComments = ({
         ?.querySelector(`[data-comment-id="${id}"]`)
         ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
+  };
+
+  const jumpToComment = (targetPublicId: string) => {
+    highlightScrolledRef.current = targetPublicId;
+    setJumpHighlightId(targetPublicId);
+    scrollToComment(targetPublicId);
   };
 
   const submit = async (content: string, parentId: string | null) => {
@@ -539,6 +550,7 @@ export const PostComments = ({
           onLoadMoreReplies={(target) => void loadMoreReplies(target)}
           threadOpen={Boolean(openThreads[comment.publicId])}
           onToggleThread={(target) => void toggleThread(target)}
+          onJumpToComment={jumpToComment}
         />
       ))}
       {nextCursor && (

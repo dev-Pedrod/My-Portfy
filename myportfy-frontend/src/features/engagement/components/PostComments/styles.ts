@@ -291,6 +291,36 @@ export const Mention = styled.span`
     }
   `}
 `;
+
+/**
+ * Linha de contexto da resposta (#651): "Respondendo a @usuario"
+ * acima do texto; o clique rola até o comentário respondido e o
+ * destaca. Discreta, em cinza — o @ em navy semibold, como na faixa
+ * do composer.
+ */
+export const ReplyContextLine = styled.button`
+  ${({ theme }) => css`
+    display: block;
+    margin: 0.2rem 0 0.2rem;
+    padding: 0.2rem 0.4rem;
+    margin-left: -0.4rem;
+    border: none;
+    border-radius: 0.8rem;
+    background: none;
+    font: inherit;
+    font-size: 1.3rem;
+    text-align: left;
+    color: ${theme.colors.textMuted};
+    cursor: pointer;
+    span {
+      color: ${theme.colors.navy};
+      font-weight: ${theme.font.weight.semibold};
+    }
+    &:hover {
+      background: ${theme.colors.mediumGray};
+    }
+  `}
+`;
 export const Author = styled.p`
   ${({ theme }) => css`
     font-family: ${theme.font.family.heading};

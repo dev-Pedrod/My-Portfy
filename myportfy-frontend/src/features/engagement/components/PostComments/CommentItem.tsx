@@ -37,6 +37,8 @@ export type CommentItemProps = {
   /** Fio aberto (respostas visíveis) — #639. */
   threadOpen?: boolean;
   onToggleThread: (comment: PostComment) => void;
+  /** Clique na linha "Respondendo a @…" (#651): rola e destaca o respondido. */
+  onJumpToComment: (targetPublicId: string) => void;
   onAttachReplyImage: (file: File | null) => void;
   onToggleReaction: (comment: PostComment, type: ReactionType) => void;
   onToggleReply: (comment: PostComment) => void;
@@ -157,21 +159,25 @@ const CommentBody = (props: CommentBodyProps) => {
           </time>
           {comment.editedAt && !comment.deleted && <span> • editado</span>}
         </Styled.Author>
+        {mention && !comment.deleted && (
+          <Styled.ReplyContextLine
+            type="button"
+            aria-label={`Ir para o comentário de @${mention}`}
+            onClick={() => {
+              if (comment.parentPublicId) {
+                props.onJumpToComment(comment.parentPublicId);
+              }
+            }}
+          >
+            Respondendo a <span>@{mention}</span>
+          </Styled.ReplyContextLine>
+        )}
         {(mention || text) && (
           <Styled.Body>
             {comment.deleted ? (
               'Este comentário foi removido.'
             ) : (
-              <>
-                {mention && (
-                  <>
-                    <Styled.Mention>
-                      <ProfileLink username={mention}>@{mention}</ProfileLink>
-                    </Styled.Mention>{' '}
-                  </>
-                )}
-                {text && <LinkifiedText value={text} />}
-              </>
+              <>{text && <LinkifiedText value={text} />}</>
             )}
           </Styled.Body>
         )}
