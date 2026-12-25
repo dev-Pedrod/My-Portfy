@@ -597,3 +597,40 @@
   para o mesmo lote — o total de idas ao banco não mudou, e uma
   chamada a menos é feita). Os demais endpoints seguem nos
   tetos da regra 12 da skill de persistência.
+
+## Cache do cliente e prefetch por intenção (#629)
+
+Tempos de cache (`staleTime` do TanStack Query) por superfície,
+revisados em 2026-12-24. O critério é o ritmo de mudança do dado:
+quanto mais rápido ele muda na mão de outras pessoas, menor o tempo.
+O padrão global do cliente é 30s (`shared/api/query-client.ts`);
+a tabela registra quem foge dele e por quê. Mudança nesses valores
+passa por atualizar esta tabela no mesmo PR.
+
+| Superfície                         | staleTime                    | Justificativa                                                                                                        |
+| ---------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Feed (lista)                       | 30s                          | Posts novos chegam por outras pessoas; voltar à aba em seguida aproveita o cache, e passar disso já mostra novidade. |
+| Categorias do feed                 | 10 min                       | Lista quase fixa, muda por curadoria rara.                                                                           |
+| Sugestões de quem seguir           | 60s                          | Mudam com seguidores novos; 1 min equilibra frescor e custo.                                                         |
+| Comentário em destaque do card     | 30s                          | Acompanha o ritmo do feed.                                                                                           |
+| Detalhe da publicação              | 30s                          | Reações e edições invalidam na hora; o cache cobre a reabertura rápida.                                              |
+| Comentários                        | 15s                          | Conversa viva: é o dado que o usuário mais espera ver fresco ao reabrir.                                             |
+| Quem reagiu                        | 30s                          | Lista social, muda com as reações dos outros.                                                                        |
+| Notificações                       | 60s (poll) / 15s (não lidas) | A lista se atualiza por polling de 60s; o contador de não lidas é mais curto para o selo não mentir.                 |
+| Salvos                             | 30s                          | Mudam pela própria pessoa (invalidação local cobre); 30s é o padrão.                                                 |
+| Busca                              | 30s                          | Resultado pode mudar com posts novos; curto o bastante para não repetir busca idêntica.                              |
+| Perfil público                     | 30s                          | Contadores e posts mudam por terceiros; padrão.                                                                      |
+| Meu perfil (`/users/me`)           | 60s                          | Muda quase só pela própria pessoa, que invalida ao salvar.                                                           |
+| Portfólio (template)               | 5 min                        | Conteúdo editado raramente, pelo dono.                                                                               |
+| Portfólio (dados)                  | 30s                          | Acompanha o padrão das superfícies sociais.                                                                          |
+| Provedores de login social         | 5 min                        | Configuração estável do ambiente.                                                                                    |
+| Vínculos sociais da conta          | 60s                          | Mudam só por ação da própria pessoa.                                                                                 |
+| Bloqueios/silenciamentos e follows | 30s                          | Padrão; ações próprias invalidam na hora.                                                                            |
+
+Prefetch por intenção (`usePostIntentPrefetch`, #629): mouse parado
+75ms sobre o card ou toque iniciando antecipa detalhe, primeira
+página de comentários (ordenação `recent`, a padrão) e o chunk do
+modal, nas mesmas chaves e `staleTime` da tabela. Com `saveData`
+ligado ou `effectiveType` em `2g`/`slow-2g`, nada é antecipado.
+Rolagem rápida não dispara: sem parada de 75ms, sem prefetch.
+=======
