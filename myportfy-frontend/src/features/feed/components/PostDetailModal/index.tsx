@@ -10,6 +10,7 @@ import { FaTimes } from 'react-icons/fa';
 
 import { Loading } from '../../../../shared/ui/Loading';
 import { useDialogFocus } from '../../../../shared/ui/useDialogFocus';
+import { useVisualViewportBox } from '../../../../shared/ui/useVisualViewportBox';
 import { useInvalidateFeed } from '../../hooks/useFeed';
 import { usePostDetail } from '../../hooks/usePostDetail';
 import { Post } from '../PostComponent';
@@ -44,6 +45,10 @@ export const PostDetailModal = () => {
   }, [hasBackground, navigate]);
 
   const dialogRef = useDialogFocus<HTMLDivElement>(close);
+  // No celular com o teclado aberto, a viewport visual encolhe e o
+  // diálogo fixo em 100dvh deixava o feed de trás aparecendo numa
+  // faixa: o overlay acompanha a área realmente visível.
+  const viewportBox = useVisualViewportBox();
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -56,6 +61,11 @@ export const PostDetailModal = () => {
   return createPortal(
     <Styled.Overlay
       role="presentation"
+      style={
+        viewportBox
+          ? { top: viewportBox.top, height: viewportBox.height }
+          : undefined
+      }
       onClick={(event) => {
         if (event.target === event.currentTarget) close();
       }}
