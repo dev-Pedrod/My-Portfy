@@ -272,3 +272,25 @@ describe('FeedPage - filtros', () => {
     expect(authValue.logout).not.toHaveBeenCalled();
   });
 });
+
+describe('FeedPage - skeleton (#636)', () => {
+  it('mostra o skeleton da lista durante a busca e troca pelo conteúdo', async () => {
+    let resolveFeed: (value: unknown) => void = () => undefined;
+    vi.mocked(getAllPosts).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveFeed = resolve as (value: unknown) => void;
+        }) as never,
+    );
+    renderFeed();
+    expect(await screen.findByRole('status', { name: '' })).toBeInTheDocument();
+    expect(screen.getByText('Carregando publicações')).toBeInTheDocument();
+    await act(async () => {
+      resolveFeed({ content: [posts[0]], nextCursor: null });
+    });
+    expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Carregando publicações'),
+    ).not.toBeInTheDocument();
+  });
+});

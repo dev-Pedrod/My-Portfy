@@ -6,6 +6,11 @@ export const AuthorRow = styled.div`
   gap: 1rem;
   min-width: 0;
   padding: 0 2rem;
+
+  /* Respiro interno do post no mobile (#673). */
+  @media (max-width: 820px) {
+    padding: 0 1.6rem;
+  }
 `;
 
 export const AuthorImage = styled.img`

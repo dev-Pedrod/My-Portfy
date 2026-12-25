@@ -36,8 +36,9 @@ import {
 
 import logo from '../../../../assets/images/logo.svg';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
-import { PromptDialog } from '../../../../shared/ui/PromptDialog';
 import { Loading } from '../../../../shared/ui/Loading';
+import { PromptDialog } from '../../../../shared/ui/PromptDialog';
+import { PortfolioSkeleton } from '../../../../shared/ui/Skeleton';
 import { useToast } from '../../../../shared/ui/toast';
 import {
   useMyPortfolio,
@@ -1054,7 +1055,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   };
 
   if (loading) {
-    return <Loading />;
+    return <PortfolioSkeleton />;
   }
 
   if (notFound) {
