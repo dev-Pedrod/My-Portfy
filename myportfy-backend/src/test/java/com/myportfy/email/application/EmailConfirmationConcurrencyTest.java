@@ -8,7 +8,6 @@ import com.myportfy.account.application.UserService;
 import com.myportfy.account.domain.User;
 import com.myportfy.email.infrastructure.EmailMessage;
 import com.myportfy.email.infrastructure.EmailProvider;
-import com.myportfy.email.infrastructure.EmailRepository;
 import com.myportfy.platform.infrastructure.config.AppProperties;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -55,7 +54,6 @@ class EmailConfirmationConcurrencyTest {
             }
         };
         EmailService service = new EmailService(
-                mock(EmailRepository.class),
                 mock(UserService.class),
                 mock(ConfirmationTokenService.class),
                 List.of(slow),

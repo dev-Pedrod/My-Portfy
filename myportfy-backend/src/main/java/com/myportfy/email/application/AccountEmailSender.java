@@ -9,7 +9,6 @@ import com.myportfy.account.application.UserService;
 import com.myportfy.account.domain.ConfirmationToken;
 import com.myportfy.account.domain.TokenPurpose;
 import com.myportfy.account.domain.User;
-import com.myportfy.email.domain.Email;
 import com.myportfy.shared.domain.EmailException;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
@@ -55,10 +54,10 @@ public class AccountEmailSender {
         tokenService.create(
                 new ConfirmationToken(token, now().plusMinutes(20), user, TokenPurpose.ACCOUNT_CONFIRMATION));
         log.info("Sending confirmation email to user: {}", user.getUsername());
-        sendSystemEmail(new Email(
+        sendSystemEmail(
                 user.getEmail(),
                 "Confirmação de conta",
-                buildEmailConfirmAccount(user.getUsername(), urlConfirmAccount + token)));
+                buildEmailConfirmAccount(user.getUsername(), urlConfirmAccount + token));
     }
 
     public void sendResetPassword(User user) {
@@ -66,19 +65,18 @@ public class AccountEmailSender {
         tokenService.create(new ConfirmationToken(token, now().plusMinutes(10), user, TokenPurpose.PASSWORD_RESET));
         log.info("Sending password reset confirmation email to user: {}", user.getUsername());
 
-        sendSystemEmail(new Email(
+        sendSystemEmail(
                 user.getEmail(),
                 "Recuperar conta",
-                buildEmailResetPassword(user.getUsername(), urlResetPassword + token)));
+                buildEmailResetPassword(user.getUsername(), urlResetPassword + token));
     }
 
-    private void sendSystemEmail(Email email) {
-        userService.findByEmailIgnoreCase(email.getEmailTo());
+    private void sendSystemEmail(String emailTo, String subject, String content) {
+        userService.findByEmailIgnoreCase(emailTo);
         try {
-            delivery.deliver(
-                    null, email.getEmailTo(), email.getSubject(), email.getContent(), EmailBudget.Priority.ESSENTIAL);
+            delivery.deliver(null, emailTo, subject, content, EmailBudget.Priority.ESSENTIAL);
         } catch (Exception e) {
-            log.error("Failed to send system email with subject {}", email.getSubject(), e);
+            log.error("Failed to send system email with subject {}", subject, e);
             throw new EmailException("Houve um erro ao tentar enviar este email...");
         }
     }

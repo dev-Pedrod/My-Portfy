@@ -3,36 +3,24 @@ package com.myportfy.email.application;
 import com.myportfy.account.application.ConfirmationTokenService;
 import com.myportfy.account.application.UserService;
 import com.myportfy.account.domain.User;
-import com.myportfy.email.api.response.EmailMapper;
-import com.myportfy.email.api.response.EmailResponse;
-import com.myportfy.email.domain.Email;
 import com.myportfy.email.infrastructure.BrevoProperties;
 import com.myportfy.email.infrastructure.EmailProvider;
-import com.myportfy.email.infrastructure.EmailRepository;
 import com.myportfy.platform.infrastructure.config.AppProperties;
 import com.myportfy.shared.domain.EmailException;
-import com.myportfy.shared.domain.ObjectNotFoundException;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.tracing.Tracer;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Slf4j
 public class EmailService {
 
-    private final String EMAIL_NOT_FOUND_MESSAGE = "Nenhum email encontrado.";
-    private final String AUTHORIZATION_EXCEPTION_MESSAGE = "Você precisa confirmar sua conta para enviar emails!";
     private final String EMAIL_EXCEPTION_MESSAGE = "Houve um erro ao tentar enviar este email...";
 
-    private final EmailRepository emailRepository;
     private final UserService userService;
 
     /**
@@ -55,7 +43,6 @@ public class EmailService {
     private final AccountEmailSender accountSender;
 
     public EmailService(
-            EmailRepository emailRepository,
             UserService userService,
             ConfirmationTokenService tokenService,
             List<EmailProvider> providers,
@@ -63,7 +50,6 @@ public class EmailService {
             MeterRegistry meters,
             Tracer tracer) {
         this(
-                emailRepository,
                 userService,
                 tokenService,
                 providers,
@@ -76,7 +62,6 @@ public class EmailService {
 
     @org.springframework.beans.factory.annotation.Autowired
     public EmailService(
-            EmailRepository emailRepository,
             UserService userService,
             ConfirmationTokenService tokenService,
             List<EmailProvider> providers,
@@ -88,7 +73,6 @@ public class EmailService {
         this.budget = budget;
         this.meters = meters;
         this.tracer = tracer;
-        this.emailRepository = emailRepository;
         this.userService = userService;
         this.providers = providers.stream()
                 .sorted(Comparator.comparingInt(EmailProvider::priority))
@@ -107,35 +91,18 @@ public class EmailService {
                 new AccountEmailSender(tokenService, userService, this.delivery, urlConfirmAccount, urlResetPassword);
     }
 
-    @Transactional(readOnly = true)
-    public Page<EmailResponse> findAll(Pageable pageable) {
-        log.info("Fetching all emails");
-        return emailRepository.findAll(pageable).map(EmailMapper::toResponse);
-    }
-
-    @Transactional(readOnly = true)
-    public EmailResponse findResponseById(Long id) {
-        return EmailMapper.toResponse(findById(id));
-    }
-
-    @Transactional(readOnly = true)
-    public Email findById(Long id) {
-        Optional<Email> email = emailRepository.findById(id);
-        log.info("Fetching email by id: {}", id);
-        return email.orElseThrow(() -> {
-            log.error("Email with id {} not found.", id);
-            return new ObjectNotFoundException(EMAIL_NOT_FOUND_MESSAGE);
-        });
-    }
-
+    /**
+     * Envio de sistema: nenhum e-mail é persistido (a tabela _email e a
+     * superfície /emails saíram na #750 — decisão de não guardar
+     * e-mails); o objeto é só os três valores do envio, em memória.
+     */
     @Async
-    public void sendSystemEmail(Email email) {
-        userService.findByEmailIgnoreCase(email.getEmailTo());
+    public void sendSystemEmail(String emailTo, String subject, String content) {
+        userService.findByEmailIgnoreCase(emailTo);
         try {
-            delivery.deliver(
-                    null, email.getEmailTo(), email.getSubject(), email.getContent(), EmailBudget.Priority.ESSENTIAL);
+            delivery.deliver(null, emailTo, subject, content, EmailBudget.Priority.ESSENTIAL);
         } catch (Exception e) {
-            log.error("Failed to send system email with subject {}", email.getSubject(), e);
+            log.error("Failed to send system email with subject {}", subject, e);
             throw new EmailException(EMAIL_EXCEPTION_MESSAGE);
         }
     }
