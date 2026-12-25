@@ -11,8 +11,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const LIMIT_BYTES = 128 * 1024;
+// O script vive dentro de myportfy-frontend/scripts: todo contexto
+// de build (local, Netlify e a imagem Docker da stack E2E) enxerga
+// este diretório, o que não vale para a raiz do repositório.
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const dist = join(root, "myportfy-frontend", "dist");
+const dist = join(root, "dist");
 const html = readFileSync(join(dist, "index.html"), "utf8");
 const match = html.match(/<script[^>]+type="module"[^>]+src="([^"]+)"/);
 if (!match) {
