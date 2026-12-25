@@ -656,10 +656,12 @@ test.describe('feed e publicações', () => {
 
     // Responder a uma resposta: o composer abre no mesmo nível, com
     // o contexto de quem se responde, e a resposta nova entra como
-    // irmã no mesmo fio (#607) — sem aninhar um nível novo.
+    // irmã no mesmo fio (#607) — sem aninhar um nível novo. Com o
+    // controle único (#730), a raiz virou "Responder (1)" e o único
+    // /^responder$/ restante é o da própria resposta.
     await dialog
       .getByRole('button', { name: /^responder$/i })
-      .nth(1)
+      .first()
       .click();
     await expect(dialog.getByText(/respondendo a @/i)).toBeVisible();
     await replyField().fill('Resposta da resposta E2E');
