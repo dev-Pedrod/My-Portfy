@@ -1,11 +1,13 @@
 package com.myportfy.moderation.infrastructure;
 
+import com.myportfy.moderation.api.response.MyReportResponse;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Tuple;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -157,10 +159,10 @@ public class ModerationRepository {
         em.createNativeQuery("insert into content_report (reporter_id, case_id,"
                         + " target_type, target_id, target_author_id,"
                         + " reason, details, snapshot, status,"
-                        + " created_at)"
+                        + " created_at, public_id)"
                         + " values (:reporter, :caseId, :type, :target,"
                         + " :author, :reason, :details, :snapshot,"
-                        + " 'OPEN', :now)")
+                        + " 'OPEN', :now, :publicId)")
                 .setParameter("reporter", reporterId)
                 .setParameter("caseId", caseId)
                 .setParameter("type", targetType)
@@ -170,6 +172,7 @@ public class ModerationRepository {
                 .setParameter("details", details)
                 .setParameter("snapshot", snapshot)
                 .setParameter("now", now)
+                .setParameter("publicId", UUID.randomUUID())
                 .executeUpdate();
         Number id = (Number) em.createNativeQuery("select id from content_report"
                         + " where reporter_id = :reporter"
@@ -181,6 +184,58 @@ public class ModerationRepository {
                 .setParameter("target", targetId)
                 .getSingleResult();
         return id.longValue();
+    }
+
+    /** As denúncias do próprio denunciante, recentes primeiro (#757). */
+    public List<MyReportResponse> myReports(long reporterId) {
+        @SuppressWarnings("unchecked")
+        List<Tuple> rows = em.createNativeQuery(
+                        "select public_id, target_type, snapshot, reason, status, created_at"
+                                + " from content_report where reporter_id = :reporter"
+                                + " order by created_at desc, id desc",
+                        Tuple.class)
+                .setParameter("reporter", reporterId)
+                .getResultList();
+        return rows.stream()
+                .map(row -> new MyReportResponse(
+                        toUuid(row.get("public_id")),
+                        (String) row.get("target_type"),
+                        excerpt((String) row.get("snapshot")),
+                        (String) row.get("reason"),
+                        (String) row.get("status"),
+                        ModerationInstants.toInstant(row.get("created_at"))))
+                .toList();
+    }
+
+    private static final int SNAPSHOT_EXCERPT = 140;
+
+    private static String excerpt(String snapshot) {
+        if (snapshot == null) {
+            return null;
+        }
+        String text = snapshot.strip();
+        return text.length() <= SNAPSHOT_EXCERPT ? text : text.substring(0, SNAPSHOT_EXCERPT) + "…";
+    }
+
+    /** Resolve o publicId da denúncia para o id interno, sem vazar existência. */
+    public Optional<Long> reportIdByPublicId(UUID publicId) {
+        @SuppressWarnings("unchecked")
+        List<Object> rows = em.createNativeQuery("select id from content_report where public_id = :publicId")
+                .setParameter("publicId", publicId)
+                .getResultList();
+        return rows.isEmpty() ? Optional.empty() : Optional.of(((Number) rows.get(0)).longValue());
+    }
+
+    private static UUID toUuid(Object value) {
+        if (value instanceof UUID uuid) {
+            return uuid;
+        }
+        if (value instanceof byte[] bytes && bytes.length == 16) {
+            // H2 devolve a coluna UUID como bytes; o Postgres, como UUID.
+            java.nio.ByteBuffer buffer = java.nio.ByteBuffer.wrap(bytes);
+            return new UUID(buffer.getLong(), buffer.getLong());
+        }
+        return UUID.fromString(String.valueOf(value));
     }
 
     /** Agregados do caso para o score, em 1 query indexada. */

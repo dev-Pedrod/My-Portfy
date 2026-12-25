@@ -2,6 +2,8 @@ package com.myportfy.moderation.application;
 
 import com.myportfy.moderation.api.request.ReportRequest;
 import com.myportfy.moderation.api.response.ModerationCaseResponse;
+import com.myportfy.moderation.api.response.MyReportResponse;
+import java.util.List;
 import org.springframework.stereotype.Service;
 
 /**
@@ -24,8 +26,13 @@ public class ModerationService {
     }
 
     /** Retirada pelo denunciante; caso sem denúncias abertas fecha. */
-    public void withdraw(long reportId) {
-        reportContent.withdraw(reportId);
+    public void withdraw(String reportRef) {
+        reportContent.withdraw(reportRef);
+    }
+
+    /** Denúncias do próprio usuário (Configurações, #757). */
+    public List<MyReportResponse> myReports() {
+        return reportContent.myReports();
     }
 
     public ModerationCaseResponse dismiss(long caseId, String reason) {

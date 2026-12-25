@@ -3,6 +3,7 @@ package com.myportfy.moderation.application;
 import com.myportfy.account.application.ConfirmedUser;
 import com.myportfy.account.domain.User;
 import com.myportfy.moderation.api.request.ReportRequest;
+import com.myportfy.moderation.api.response.MyReportResponse;
 import com.myportfy.moderation.infrastructure.ModerationCaseData;
 import com.myportfy.moderation.infrastructure.ModerationCaseQueries;
 import com.myportfy.moderation.infrastructure.ModerationMaintenanceQueries;
@@ -10,6 +11,9 @@ import com.myportfy.moderation.infrastructure.ModerationRepository;
 import com.myportfy.moderation.infrastructure.ModerationScoreQueries;
 import com.myportfy.shared.domain.InteractionException;
 import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -112,10 +116,40 @@ public class ReportContent {
         risk.recalculate(caseId, targetType, targetId, target.authorId(), now);
     }
 
-    /** Retirada pelo denunciante; caso sem denúncias abertas fecha. */
+    /**
+     * Retirada pelo denunciante endereçada pelo publicId (#757);
+     * caso sem denúncias abertas fecha. Referência que não é UUID,
+     * ou UUID sem denúncia, responde o mesmo 404 — id sequencial
+     * não endereça mais denúncia nenhuma.
+     */
     @Transactional
-    public void withdraw(long reportId) {
+    public void withdraw(String reportRef) {
         User reporter = confirmedUser.require();
+        long reportId = parsePublicId(reportRef)
+                .flatMap(moderation::reportIdByPublicId)
+                .orElseThrow(() -> InteractionException.notFound("REPORT_NOT_FOUND", "Denúncia não encontrada."));
+        withdrawResolved(reportId, reporter);
+    }
+
+    /** As denúncias do próprio usuário, para a tela de Configurações (#757). */
+    @Transactional(readOnly = true)
+    public List<MyReportResponse> myReports() {
+        User reporter = confirmedUser.require();
+        return moderation.myReports(reporter.getId());
+    }
+
+    private static Optional<UUID> parsePublicId(String ref) {
+        if (ref == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(UUID.fromString(ref));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    private void withdrawResolved(long reportId, User reporter) {
         Instant now = Instant.now();
         int updated = maintenanceQueries.withdrawReport(reportId, reporter.getId(), now);
         if (updated == 0) {

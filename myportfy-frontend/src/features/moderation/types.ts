@@ -29,6 +29,23 @@ export function reasonLabel(reason?: string | null): string {
   );
 }
 
+/** Denúncia do próprio usuário (GET /reports/me, #757). */
+export type MyReport = {
+  publicId: string;
+  targetType: ReportTargetType;
+  snapshot: string | null;
+  reason: string;
+  status: string;
+  createdAt: string;
+};
+
+/** Status da denúncia em linguagem simples para a tela (#757). */
+export function reportStatusLabel(status: string): string {
+  if (status === 'OPEN' || status === 'UNDER_REVIEW') return 'Em análise';
+  if (status === 'WITHDRAWN') return 'Retirada';
+  return 'Concluída';
+}
+
 export type ModerationCase = {
   id: number;
   targetType: ReportTargetType;
