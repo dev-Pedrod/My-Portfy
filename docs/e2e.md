@@ -11,12 +11,12 @@ portão de merge.
 
 `docker-compose.e2e.yml` sobe tudo local e descartável:
 
-| Serviço    | O quê                                                        |
-|------------|--------------------------------------------------------------|
+| Serviço    | O quê                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------- |
 | `frontend` | Build do front servido em `http://localhost:3000`, com proxy `/api` para o back (como na Netlify) |
-| `backend`  | Back em `http://localhost:8080`, perfis `dev,e2e`            |
-| `db`       | Postgres 16 em tmpfs (sem volume: derrubou, sumiu)           |
-| `mailpit`  | Stub SMTP + caixa de entrada em `http://localhost:8025`       |
+| `backend`  | Back em `http://localhost:8080`, perfis `dev,e2e`                                                 |
+| `db`       | Postgres 16 em tmpfs (sem volume: derrubou, sumiu)                                                |
+| `mailpit`  | Stub SMTP + caixa de entrada em `http://localhost:8025`                                           |
 
 Provedores externos não gastam cota real: e-mail vai para o Mailpit
 e imagem usa o `E2eImageStorageProvider` (perfil `e2e`, URL local
@@ -123,3 +123,25 @@ texto do botão "Publicar" ou o destino do login) faz o job
 `E2E smoke` falhar com trace anexado no artefato. Se um dia o smoke
 passar com a jornada quebrada, o portão está furado e isso é bug da
 suíte, com prioridade de correção.
+
+## Smoke pós-publicação (ambiente real, #630)
+
+A suíte do CI roda contra a stack descartável — ela nunca vê a
+combinação que o usuário usa depois do merge (back novo × front
+ainda antigo, na janela entre os dois deploys). A suíte
+`e2e-live/smoke.spec.ts`, com a config `playwright.live.config.ts`,
+roda contra o ambiente dev publicado
+(`https://dev-myportfy.netlify.app`, sobrescrevível por
+`SMOKE_BASE_URL`):
+
+```bash
+npx playwright test -c playwright.live.config.ts
+```
+
+Jornadas públicas (login renderiza, portfólio público abre) rodam
+sempre. As autenticadas (feed, detalhe com comentários, publicar e
+apagar) exigem `SMOKE_USERNAME`/`SMOKE_PASSWORD` de uma conta
+dedicada de smoke no ambiente — sem as variáveis, são puladas, e a
+rotina de monitoramento alerta nessa condição também. A rotina roda
+a suíte a cada 30 minutos e alerta só na transição (passou a falhar
+/ voltou a passar), sem repetir o mesmo alerta.

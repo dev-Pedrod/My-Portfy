@@ -184,9 +184,10 @@ test.describe('busca e notificações', () => {
     await expect(
       openedDialog.getByText('Resposta que gera notificação'),
     ).toBeVisible({ timeout: 20_000 });
-    // Fio aberto sozinho: o "(N)" está expandido (aria), sem clique.
+    // Fio aberto sozinho: a resposta está visível sem clique, sob o
+    // controle único "Responder (N)" (#730).
     await expect(
-      openedDialog.getByRole('button', { name: 'Ocultar respostas' }),
+      openedDialog.getByRole('button', { name: 'Responder (1)' }),
     ).toHaveCount(1);
     const replyItem = openedDialog.locator(`[data-comment-id="${commentId}"]`);
     await expect(replyItem).toBeInViewport();
