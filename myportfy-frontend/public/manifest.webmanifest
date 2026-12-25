@@ -1,0 +1,21 @@
+{
+  "background_color": "#ffffff",
+  "description": "MyPortfy — crie e compartilhe seu portfólio profissional.",
+  "display": "standalone",
+  "icons": [
+    { "sizes": "192x192", "src": "/icon-192.png", "type": "image/png" },
+    { "sizes": "512x512", "src": "/icon-512.png", "type": "image/png" },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "/icon-maskable-512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "My-Portfy",
+  "scope": "/",
+  "short_name": "My-Portfy",
+  "start_url": "/",
+  "theme_color": "#ffffff"
+}
