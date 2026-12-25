@@ -8,11 +8,10 @@ import {
   deleteComment,
   getComments,
   getReplies,
-  reactToComment,
-  unreactToComment,
   updateComment,
   uploadCommentImage,
 } from '../api/interactions';
+import { getPendingReaction, setDesiredReaction } from '../reactions/queue';
 import {
   nextReactionTypes,
   type CommentThread,
@@ -324,64 +323,46 @@ export function useComments(postId: string, sort: CommentSort) {
     },
   });
 
-  const toggleReaction = useMutation({
-    mutationFn: ({
-      comment,
-      type,
-    }: {
-      comment: PostComment;
-      type: ReactionType;
-    }) =>
-      comment.myReactionType === type
-        ? unreactToComment(postId, comment.publicId)
-        : reactToComment(postId, comment.publicId, type),
-    onMutate: ({ comment, type }) => {
-      const removing = comment.myReactionType === type;
+  /**
+   * Reagir a comentário pela fila em lote (#788): síncrono e
+   * otimista — registra o estado desejado na fila e pinta o overlay
+   * no cache; quem reconcilia com o resumo do lote (ou reverte em
+   * silêncio) é o provider da fila, pelos eventos dela.
+   */
+  const toggleReaction = useCallback(
+    (comment: PostComment, type: ReactionType) => {
+      // O comentário pode estar desatualizado entre cliques em
+      // rajada: o estado de reação de referência é o do cache.
+      const latest = findCached(comment.publicId) ?? comment;
+      const target = { kind: 'COMMENT' as const, id: latest.publicId };
+      const pendingItem = getPendingReaction(target);
+      const removing = latest.myReactionType === type;
+      const desired = removing ? null : type;
+      setDesiredReaction(
+        target,
+        desired,
+        pendingItem?.base ?? latest.myReactionType,
+      );
       const nextCount = Math.max(
         0,
-        comment.reactionCount +
-          (removing ? -1 : comment.myReactionType ? 0 : 1),
+        latest.reactionCount + (removing ? -1 : latest.myReactionType ? 0 : 1),
       );
       setData((data) =>
-        patchComment(data, comment.publicId, {
+        patchComment(data, latest.publicId, {
           reactedByMe: !removing,
-          myReactionType: removing ? null : type,
+          myReactionType: desired,
           reactionCount: nextCount,
           reactionTypes: nextReactionTypes(
-            comment.reactionTypes,
-            comment.myReactionType,
-            removing ? null : type,
+            latest.reactionTypes,
+            latest.myReactionType,
+            desired,
             nextCount,
           ),
         }),
       );
-      return { previous: comment };
     },
-    onSuccess: (result, { comment }) => {
-      // O resumo da resposta é autoritativo: reflete a mutação já
-      // persistida, inclusive tipos de outras pessoas.
-      setData((data) =>
-        patchComment(data, comment.publicId, {
-          reactedByMe: result.reactedByMe,
-          myReactionType: result.reactedByMe ? result.type : null,
-          reactionCount: result.reactionCount,
-          reactionTypes: result.reactionTypes,
-        }),
-      );
-    },
-    onError: (_error, _input, context) => {
-      if (!context) return;
-      const { previous } = context;
-      setData((data) =>
-        patchComment(data, previous.publicId, {
-          reactedByMe: previous.reactedByMe,
-          myReactionType: previous.myReactionType,
-          reactionCount: previous.reactionCount,
-          reactionTypes: previous.reactionTypes,
-        }),
-      );
-    },
-  });
+    [findCached, setData],
+  );
 
   const loadMore = useMutation({
     mutationFn: async () => {

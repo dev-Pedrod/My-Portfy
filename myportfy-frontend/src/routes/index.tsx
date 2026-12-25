@@ -11,6 +11,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 
 import { Loading } from '../shared/ui/Loading';
 import { AuthProvider } from '../features/auth/components/AuthProvider';
+import { ReactionQueueProvider } from '../features/engagement/reactions/ReactionQueueContext';
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { ToastProvider } from '../shared/ui/toast';
 import { queryClient } from '../shared/api/query-client';
@@ -353,7 +354,9 @@ export const MyRoutes = () => {
       <Router>
         <ToastProvider>
           <AuthProvider>
-            <AppRoutes />
+            <ReactionQueueProvider>
+              <AppRoutes />
+            </ReactionQueueProvider>
           </AuthProvider>
         </ToastProvider>
       </Router>

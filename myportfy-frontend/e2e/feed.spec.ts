@@ -556,16 +556,18 @@ test.describe('feed e publicações', () => {
         `${response.request().method()} ${response.url()} ${response.status()}`,
       );
     });
+    // Desde a #788 a reação sai em lote (POST /posts/reactions/batch,
+    // flush de 10s): a resposta do lote é a prova de registro.
     const registered = page.waitForResponse(
       (response) =>
-        response.url().includes(`/posts/${id}/reactions/me`) &&
-        response.request().method() === 'PUT',
-      { timeout: 20_000 },
+        new URL(response.url()).pathname.endsWith('/posts/reactions/batch') &&
+        response.request().method() === 'POST',
+      { timeout: 30_000 },
     );
     await react.click();
     const response = await registered.catch(async () => {
       throw new Error(
-        `PUT de reacao nao aconteceu; url=${page.url()} ` +
+        `Lote de reacao nao aconteceu; url=${page.url()} ` +
           `aria-pressed=${await react.getAttribute('aria-pressed').catch(() => '?')} ` +
           `respostas=${seen.slice(-15).join(' | ')}`,
       );
@@ -848,8 +850,9 @@ test.describe('reação Engraçado (#372)', () => {
     await expect(funny).toContainText('😂');
     const registered = page.waitForResponse(
       (response) =>
-        response.url().includes(`/posts/${id}/reactions/me`) &&
-        response.request().method() === 'PUT',
+        new URL(response.url()).pathname.endsWith('/posts/reactions/batch') &&
+        response.request().method() === 'POST',
+      { timeout: 30_000 },
     );
     await funny.click();
     expect((await registered).status()).toBe(200);
@@ -875,8 +878,9 @@ test.describe('resumo de reações ao remover (#429)', () => {
     await expect(clap).toBeVisible();
     const registered = page.waitForResponse(
       (response) =>
-        response.url().includes(`/posts/${id}/reactions/me`) &&
-        response.request().method() === 'PUT',
+        new URL(response.url()).pathname.endsWith('/posts/reactions/batch') &&
+        response.request().method() === 'POST',
+      { timeout: 30_000 },
     );
     await clap.click();
     expect((await registered).status()).toBe(200);
@@ -884,14 +888,81 @@ test.describe('resumo de reações ao remover (#429)', () => {
 
     const removed = page.waitForResponse(
       (response) =>
-        response.url().includes(`/posts/${id}/reactions/me`) &&
-        response.request().method() === 'DELETE',
+        new URL(response.url()).pathname.endsWith('/posts/reactions/batch') &&
+        response.request().method() === 'POST',
+      { timeout: 30_000 },
     );
     await dialog.getByRole('button', { name: /remover reação/i }).click();
     expect((await removed).status()).toBe(200);
     // Sem nenhuma reação restante, o resumo some — o emoji removido
     // não continua ao lado do contador.
     await expect(summary).toHaveCount(0);
+  });
+});
+
+test.describe('reações em lote (#788)', () => {
+  test('rajada de cliques vira um lote só, sem esperar a rede', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('lote788');
+    const id = await createPostViaApi(author, {
+      title: `Post do lote ${author.username}`,
+      content: 'Publicação para a rajada de reações.',
+    });
+
+    // O lote é segurado na rede: os cliques precisam pintar e
+    // colapsar sem nenhuma resposta — e sair num pedido só, com o
+    // estado final (CLAP), não um pedido por clique.
+    type BatchBody = {
+      items: Array<{
+        target: string;
+        id: string;
+        type: string | null;
+      }>;
+    };
+    const batches: BatchBody[] = [];
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/posts/reactions/batch', async (route) => {
+      const body = route.request().postDataJSON() as BatchBody;
+      batches.push(body);
+      await gate;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          results: body.items.map((item) => ({
+            target: item.target,
+            id: item.id,
+            status: 'APPLIED',
+            reactionCount: item.type ? 1 : 0,
+            reactedByMe: Boolean(item.type),
+            type: item.type,
+            reactionTypes: item.type ? [item.type] : [],
+          })),
+        }),
+      });
+    });
+
+    await applySession(page, author);
+    const dialog = await openPost(page, id);
+    const react = dialog.getByRole('button', { name: /reagir à publicação/i });
+    await react.click();
+    await expect(react).toHaveAttribute('aria-pressed', 'true');
+    await react.hover();
+    await dialog.getByRole('menuitem', { name: /aplaudir/i }).click();
+
+    // O flush (10s) sai com os dois gestos já colapsados.
+    await expect.poll(() => batches.length, { timeout: 20_000 }).toBe(1);
+    expect(batches[0].items).toHaveLength(1);
+    expect(batches[0].items[0].type).toBe('CLAP');
+
+    release();
+    await expect(
+      dialog.getByRole('button', { name: /remover reação/i }),
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 });
 
@@ -952,9 +1023,9 @@ test.describe('linha de ações do comentário no celular (#643)', () => {
       .last();
     const reacted = page.waitForResponse(
       (response) =>
-        response.url().includes('/reactions/me') &&
-        response.request().method() === 'PUT',
-      { timeout: 20_000 },
+        new URL(response.url()).pathname.endsWith('/posts/reactions/batch') &&
+        response.request().method() === 'POST',
+      { timeout: 30_000 },
     );
     await replyForAuthor
       .getByRole('button', { name: /reagir ao comentário/i })
