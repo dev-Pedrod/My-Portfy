@@ -6,6 +6,7 @@ import { Post as PostComponent } from '../../../feed/components/PostComponent';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { TopCommentPreview } from '../../../engagement/components/TopCommentPreview';
 import type { UserActivity } from '../../types';
+import { NotificationSkeleton } from '../../../../shared/ui/Skeleton';
 import * as Styled from './styles';
 
 function activityText(activity: UserActivity) {
@@ -76,6 +77,7 @@ export const ActivityList = ({
 }: ActivityListProps) => (
   <>
     <Styled.SectionTitle>Interações</Styled.SectionTitle>
+    {isLoading && activities.length === 0 && <NotificationSkeleton count={3} />}
     {activities.length === 0 && !isLoading && (
       <Styled.Message>Nenhuma interação pública por aqui ainda.</Styled.Message>
     )}

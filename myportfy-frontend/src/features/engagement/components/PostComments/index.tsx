@@ -17,6 +17,7 @@ import { MentionTextarea } from '../../../../shared/mentions';
 import { LinkifiedText } from '../../../../shared/mentions/LinkifiedText';
 import { ReportDialog } from '../../../moderation';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
+import { CommentSkeleton } from '../../../../shared/ui/Skeleton';
 import * as Styled from './styles';
 import { AttachmentButton, AttachmentPreviewBlock } from './AttachmentControl';
 import { CommentItem } from './CommentItem';
@@ -496,7 +497,7 @@ export const PostComments = ({
           <Link to="/signin">Entre</Link> para comentar.
         </Styled.Message>
       )}
-      {loading && <Styled.Message>Carregando comentários...</Styled.Message>}
+      {loading && <CommentSkeleton count={3} />}
       {error && <Styled.Message role="alert">{error}</Styled.Message>}
       {!loading && !error && comments.length === 0 && (
         <Styled.Message>

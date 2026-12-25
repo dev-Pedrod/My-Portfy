@@ -6,7 +6,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 
-import { Loading } from '../../../../shared/ui/Loading';
+import { PostSkeleton } from '../../../../shared/ui/Skeleton';
 import { Navbar } from '../../../../routes/layout/Navbar';
 import { VirtualPostList } from '../../components/VirtualPostList';
 import { ImpressionsProvider } from '../../impressions/ImpressionsContext';
@@ -189,10 +189,8 @@ export const FeedPage = () => {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
   }, [page]);
 
-  if (loading) {
-    return <Loading />;
-  }
-
+  // Carga inicial do feed: a casca renderiza e a região da lista
+  // mostra o skeleton (#636) — sem tela cheia de carregamento.
   return (
     <>
       <Navbar
@@ -232,6 +230,7 @@ export const FeedPage = () => {
               <Styled.FeedMessage role="alert">{loadError}</Styled.FeedMessage>
             )}
             {!loadError &&
+              !loading &&
               page?.content.length === 0 &&
               scope === 'general' && (
                 <Styled.FeedMessage>
@@ -239,6 +238,7 @@ export const FeedPage = () => {
                 </Styled.FeedMessage>
               )}
             {!loadError &&
+              !loading &&
               page?.content.length === 0 &&
               scope === 'following' && (
                 <EmptyFollowing suggestedAuthors={suggestedAuthors} />
@@ -252,6 +252,7 @@ export const FeedPage = () => {
                 </Styled.FeedMessage>
               )}
 
+            {loading && <PostSkeleton count={3} />}
             <ImpressionsProvider>
               <VirtualPostList
                 posts={visiblePosts}
@@ -259,14 +260,11 @@ export const FeedPage = () => {
               />
             </ImpressionsProvider>
             <div ref={sentinelRef} />
-            {hasNextPage && (
+            {isFetchingNextPage && <PostSkeleton count={1} />}
+            {hasNextPage && !isFetchingNextPage && (
               <Styled.FeedMessage>
-                <button
-                  type="button"
-                  disabled={isFetchingNextPage}
-                  onClick={() => void fetchNextPage()}
-                >
-                  {isFetchingNextPage ? 'Carregando...' : 'Carregar mais'}
+                <button type="button" onClick={() => void fetchNextPage()}>
+                  Carregar mais
                 </button>
               </Styled.FeedMessage>
             )}
