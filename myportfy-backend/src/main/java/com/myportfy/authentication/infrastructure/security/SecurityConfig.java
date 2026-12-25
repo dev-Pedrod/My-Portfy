@@ -135,13 +135,10 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> {
                     // Antes dos públicos: "/posts/{id}" também casaria
-                    // "/posts/mine", que é do usuário logado, e o
-                    // "/posts/top-comments" do lote de comentários (#598).
+                    // "/posts/mine", que é do usuário logado (#598).
                     auth.requestMatchers(HttpMethod.GET, "/posts/mine")
                             .authenticated()
                             .requestMatchers(HttpMethod.GET, "/posts/favorites")
-                            .authenticated()
-                            .requestMatchers(HttpMethod.GET, "/posts/top-comments")
                             .authenticated()
                             .requestMatchers(HttpMethod.POST, PUBLIC_MATCHERS_POST)
                             .permitAll()
