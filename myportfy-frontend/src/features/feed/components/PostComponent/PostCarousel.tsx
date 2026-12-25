@@ -2,6 +2,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
@@ -23,6 +24,8 @@ type PostCarouselProps = {
   images: PostImage[];
   isDetail: boolean;
   onOpen: () => void;
+  /** Selo renderizado dentro da moldura (#737), no canto da foto. */
+  badge?: ReactNode;
 };
 
 /**
@@ -41,6 +44,7 @@ export const PostCarousel = ({
   images,
   isDetail,
   onOpen,
+  badge,
 }: PostCarouselProps) => {
   const [index, setIndex] = useState(0);
   const [dragOffset, setDragOffset] = useState(0);
@@ -230,6 +234,7 @@ export const PostCarousel = ({
           {current + 1}/{count}
         </Carousel.PositionBadge>
       )}
+      {badge}
     </Styled.Cover>
   );
 };

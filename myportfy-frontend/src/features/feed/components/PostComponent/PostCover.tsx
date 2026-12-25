@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 
 import {
   cloudinaryVariant,
@@ -12,10 +12,17 @@ type PostCoverProps = {
   post: PostType;
   isDetail: boolean;
   onOpen: () => void;
+  /** Selo renderizado dentro da moldura (#737), no canto da foto. */
+  badge?: ReactNode;
 };
 
 /** Imagem de capa do post; no card, clicar abre o detalhe. */
-export const PostCover = ({ post, isDetail, onOpen }: PostCoverProps) => {
+export const PostCover = ({
+  post,
+  isDetail,
+  onOpen,
+  badge,
+}: PostCoverProps) => {
   const gallery = post.images ?? [];
   // Galeria com mais de uma foto vira carrossel (#560); foto única
   // segue exatamente a exibição de hoje.
@@ -26,6 +33,7 @@ export const PostCover = ({ post, isDetail, onOpen }: PostCoverProps) => {
         images={gallery}
         isDetail={isDetail}
         onOpen={onOpen}
+        badge={badge}
       />
     );
   }
@@ -73,6 +81,7 @@ export const PostCover = ({ post, isDetail, onOpen }: PostCoverProps) => {
         decoding="async"
         alt=""
       />
+      {badge}
     </Styled.Cover>
   );
 };
