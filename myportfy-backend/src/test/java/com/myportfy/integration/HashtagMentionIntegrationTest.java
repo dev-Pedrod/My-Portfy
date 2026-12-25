@@ -20,6 +20,7 @@ class HashtagMentionIntegrationTest extends IntegrationTestSupport {
     @Autowired
     CategoryRepository categories;
 
+    // Regressão da #188 — coberto por este teste (auditoria #734).
     @Test
     void hashtagVinculaCategoriaEMencaoNotifica() throws Exception {
         Category tecnologia = new Category("Tecnologia");

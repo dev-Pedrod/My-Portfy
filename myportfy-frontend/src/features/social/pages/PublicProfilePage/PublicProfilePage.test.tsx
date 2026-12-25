@@ -164,6 +164,7 @@ describe('PublicProfilePage', () => {
     expect(await screen.findByText('Meu post recente')).toBeInTheDocument();
   });
 
+  // Regressão da #298 — coberto por este teste (auditoria #734).
   it('seção Interações na mesma página lista atividade pública', async () => {
     vi.mocked(getUserProfile).mockResolvedValue(profile);
     vi.mocked(getProfileActivity).mockResolvedValue({
@@ -231,6 +232,7 @@ describe('PublicProfilePage', () => {
     ).not.toBeInTheDocument();
   });
 
+  // Regressão da #323 — coberto por este teste (auditoria #734).
   it('404 mostra perfil inexistente; 5xx mostra erro com retry', async () => {
     vi.mocked(getUserProfile).mockRejectedValueOnce(
       new AxiosError('404', 'ERR_BAD_REQUEST', undefined, undefined, {

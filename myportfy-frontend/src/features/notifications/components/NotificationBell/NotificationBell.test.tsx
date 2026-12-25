@@ -44,6 +44,7 @@ describe('NotificationBell', () => {
     });
   });
 
+  // Regressão da #187 — coberto por este teste (auditoria #734).
   it('clique na notificação marca lida e leva ao post com o comentário', async () => {
     renderWithProviders(
       <Routes>

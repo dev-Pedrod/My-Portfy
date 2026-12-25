@@ -158,6 +158,7 @@ test.describe('perfil do dono em /u/:username (#368)', () => {
 });
 
 test.describe('interações do perfil (#369)', () => {
+  // Regressão da #298 — coberto por este teste (auditoria #734).
   test('prévia mostra só o post mais recente e interações em publicações', async ({
     page,
   }) => {
