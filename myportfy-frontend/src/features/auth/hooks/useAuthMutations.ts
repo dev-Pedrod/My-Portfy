@@ -4,6 +4,7 @@ import type { Password, User } from '../../../shared/types/user';
 import {
   createUser,
   forgotPassword,
+  requestReactivation,
   resendConfirmationEmail,
   resetPassword,
 } from '../api/auth';
@@ -17,6 +18,12 @@ export function useSignup() {
 export function useForgotPassword() {
   return useMutation({
     mutationFn: (email: string) => forgotPassword(email),
+  });
+}
+
+export function useRequestReactivation() {
+  return useMutation({
+    mutationFn: (email: string) => requestReactivation(email),
   });
 }
 

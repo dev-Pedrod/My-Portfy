@@ -392,9 +392,10 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
       <Styled.Card>
         <Styled.CardTitle>Excluir conta</Styled.CardTitle>
         <Styled.CardText>
-          Excluir a conta apaga suas publicações e desativa seu perfil de forma
-          permanente, e encerra suas sessões em todos os dispositivos. Não dá
-          para desfazer.
+          Excluir a conta apaga suas publicações e desativa seu perfil, e
+          encerra suas sessões em todos os dispositivos. Você tem 30 dias para
+          voltar com o link que enviaremos ao seu e-mail; depois desse prazo, a
+          exclusão é definitiva e seu @ e seu e-mail voltam a ficar disponíveis.
         </Styled.CardText>
         <Styled.DangerButton
           type="button"
@@ -413,7 +414,7 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
           actionTitle="Excluir minha conta"
           errors={deleteError}
           tone="danger"
-          description="Suas publicações serão apagadas e a conta, desativada para sempre. Você sai de todos os dispositivos."
+          description="Suas publicações serão apagadas e a conta, desativada. Você sai de todos os dispositivos e tem 30 dias para voltar pelo link que enviaremos ao seu e-mail; depois, a exclusão é definitiva."
         />
       </Styled.Card>
     </>

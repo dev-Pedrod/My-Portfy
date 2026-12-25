@@ -25,6 +25,20 @@ export async function forgotPassword(email: string) {
 }
 
 /**
+ * Pedido de reativacao de conta excluida (#763): a resposta e
+ * generica por desenho (anti-enumeracao) — o front mostra a mesma
+ * mensagem exista ou nao conta na janela de 30 dias.
+ */
+export async function requestReactivation(email: string) {
+  return api.post('/auth/reactivate', null, { params: { email } });
+}
+
+/** Retorno do link de reativacao (#763): valida o token de uso unico. */
+export async function reactivateUser(token: string) {
+  return api.get('/users/reactivate-user', { params: { token } });
+}
+
+/**
  * Reenvia o e-mail de confirmação para o usuário logado (sessão pelo
  * cookie httpOnly). Usado quando uma ação é bloqueada com 403 por
  * e-mail ainda não confirmado — a sessão continua válida.
