@@ -10,6 +10,7 @@ import {
 } from '../../../shared/api/client';
 import { useToast } from '../../../shared/ui/toast';
 import { authenticate, getUserByPublicId, logoutSession } from '../api/auth';
+import { clearReactionQueue } from '../../engagement/reactions/queue';
 import { getCurrentUser } from '../../profile/api/user';
 import { clearSessionStorage, useAuthStore } from '../store';
 import { usePortfolioDraftStore } from '../../portfolio/store';
@@ -52,6 +53,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       useAuthStore.getState().setUser(null);
       usePortfolioDraftStore.getState().clearDraft();
+      // Reação pendente não vaza para outra conta (#788).
+      clearReactionQueue();
       clearSessionStorage();
       queryClient.clear();
       navigate('/signin', { replace: true });
@@ -78,6 +81,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const from = `${location.pathname}${location.search}`;
     useAuthStore.getState().setUser(null);
     usePortfolioDraftStore.getState().clearDraft();
+    // Reação pendente não vaza para outra conta (#788).
+    clearReactionQueue();
     clearSessionStorage();
     queryClient.clear();
     showToast('Sua sessão expirou. Faça login novamente.', false);

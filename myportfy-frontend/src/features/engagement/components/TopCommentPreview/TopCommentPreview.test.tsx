@@ -1,10 +1,11 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import { ToastProvider } from '../../../../shared/ui/toast';
 import type { AuthState } from '../../../auth/store';
+import { getPendingReaction, resetReactionQueue } from '../../reactions/queue';
 import type { PostComment } from '../../types';
 import { TopCommentPreview } from '.';
 import topCommentStyles from './index.tsx?raw';
@@ -21,6 +22,8 @@ const authValue = {
 
 const comment = {
   id: 9,
+  publicId: 'comment-9',
+  postPublicId: 'post-3',
   postId: 3,
   parentId: null,
   depth: 0,
@@ -39,6 +42,11 @@ const comment = {
 } as unknown as PostComment;
 
 describe('TopCommentPreview', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetReactionQueue();
+  });
+
   it('mostra o comentário aberto e Ver mais abre a conversa', async () => {
     const onOpenThread = vi.fn();
     renderWithProviders(
@@ -57,6 +65,24 @@ describe('TopCommentPreview', () => {
       screen.getByRole('button', { name: 'Ver mais comentários' }),
     );
     expect(onOpenThread).toHaveBeenCalledTimes(1);
+  });
+
+  it('reagir é otimista pela fila (#788): pinta na hora, sem esperar rede', async () => {
+    renderWithProviders(
+      <>
+        {seedAuth(authValue)}
+        <TopCommentPreview comment={comment} onOpenThread={vi.fn()} />
+      </>,
+      '/feed',
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: /Reagir ao comentário/ }),
+    );
+    // O contador anda na hora e o gesto fica pendente na fila.
+    expect(screen.getByText('5')).toBeInTheDocument();
+    expect(
+      getPendingReaction({ kind: 'COMMENT', id: comment.publicId })?.desired,
+    ).toBe('LIKE');
   });
 });
 

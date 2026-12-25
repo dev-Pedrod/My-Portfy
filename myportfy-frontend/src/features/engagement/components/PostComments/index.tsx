@@ -342,19 +342,14 @@ export const PostComments = ({
     setOpenThreads((current) => ({ ...current, [id]: true }));
   };
 
-  const toggleCommentReaction = async (
-    comment: PostComment,
-    type: ReactionType,
-  ) => {
+  // Reação é síncrona pela fila (#788): sem await, sem toast — a
+  // reversão de erro definitivo é silenciosa e a própria fila faz.
+  const toggleCommentReaction = (comment: PostComment, type: ReactionType) => {
     if (!user) {
       navigate('/signin');
       return;
     }
-    try {
-      await toggleReaction.mutateAsync({ comment, type });
-    } catch (actionError) {
-      fail(actionError, 'Não foi possível registrar a reação.');
-    }
+    toggleReaction(comment, type);
   };
 
   const loadMore = async () => {
@@ -535,7 +530,7 @@ export const PostComments = ({
           inlineReply={!stickyReplyMode}
           onAttachReplyImage={attachReplyImage}
           onToggleReaction={(target, type) =>
-            void toggleCommentReaction(target, type)
+            toggleCommentReaction(target, type)
           }
           onToggleReply={(target) => {
             // Controle único "Responder (N)" (#730): abrir a

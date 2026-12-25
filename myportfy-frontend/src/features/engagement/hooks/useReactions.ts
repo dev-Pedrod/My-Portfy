@@ -1,20 +1,17 @@
 import {
   useInfiniteQuery,
-  useMutation,
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import { queryKeys } from '../../../shared/api/query-keys';
 import type { FeedPage } from '../../../shared/types/feed-page';
 import type { Post } from '../../feed/types/post';
-import {
-  getPostReactions,
-  reactToPost,
-  unreactToPost,
-} from '../api/interactions';
-import { nextReactionTypes, type ReactionType } from '../types';
+import { getPostReactions } from '../api/interactions';
+import { subscribeReactionQueue } from '../reactions/queue';
+import { useQueuedReaction } from '../reactions/useQueuedReaction';
+import type { ReactionType } from '../types';
 
 /**
  * Atualiza o post em todas as páginas do feed em cache. O feed é
@@ -48,126 +45,65 @@ function patchFeedPost(
 }
 
 /**
- * Reagir com optimistic update: acende na hora (estado local e
- * cache do feed), reconcilia com a resposta da API e desfaz tudo
- * se falhar.
+ * Reagir a post pela fila em lote (#788): o clique só registra o
+ * estado desejado na fila e pinta o overlay — nada de mutation por
+ * clique, botão desabilitado ou espera de rede. A reconciliação
+ * (resumo autoritativo, reversão silenciosa) chega pelos eventos da
+ * fila e é espelhada no cache do feed a cada mudança de exibição.
  */
 export function useToggleReaction(post: Post) {
   const queryClient = useQueryClient();
-  const [isLiked, setLike] = useState(Boolean(post.reactedByMe));
-  const [myReaction, setMyReaction] = useState<ReactionType | null>(
-    post.myReactionType ?? (post.reactedByMe ? 'LIKE' : null),
-  );
-  const [reactionCount, setReactionCount] = useState(post.reactionCount ?? 0);
-  const [reactionTypes, setReactionTypes] = useState<ReactionType[]>(
-    post.reactionTypes ?? [],
-  );
-
-  useEffect(() => {
-    setLike(Boolean(post.reactedByMe));
-    setMyReaction(post.myReactionType ?? (post.reactedByMe ? 'LIKE' : null));
-    setReactionCount(post.reactionCount ?? 0);
-    setReactionTypes(post.reactionTypes ?? []);
-    // reactionTypes é array novo a cada render do pai; comparar conteúdo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    post.reactedByMe,
-    post.myReactionType,
-    post.reactionCount,
-    (post.reactionTypes ?? []).join(','),
-  ]);
-
-  const mutation = useMutation({
-    // A intenção (remover ou reagir) é capturada no clique: o
-    // estado otimista muda myReaction antes da mutation executar.
-    mutationFn: async (input: { type: ReactionType; removing: boolean }) => {
-      if (post.publicId === undefined) throw new Error('Post sem id.');
-      return input.removing
-        ? unreactToPost(post.publicId)
-        : reactToPost(post.publicId, input.type);
-    },
-    onMutate: async ({ type }) => {
-      const previous = {
-        liked: isLiked,
-        count: reactionCount,
-        mine: myReaction,
-        types: reactionTypes,
-      };
-      const removing = previous.mine === type;
-      const next = {
-        reactedByMe: !removing,
-        myReactionType: removing ? null : type,
-        reactionCount: Math.max(
-          0,
-          previous.count + (removing ? -1 : previous.mine ? 0 : 1),
-        ),
-      };
-      const nextTypes = nextReactionTypes(
-        previous.types,
-        previous.mine,
-        next.myReactionType,
-        next.reactionCount,
-      );
-      setLike(next.reactedByMe);
-      setMyReaction(next.myReactionType);
-      setReactionCount(next.reactionCount);
-      setReactionTypes(nextTypes);
-      let previousFeed: Array<
-        [readonly unknown[], InfiniteData<FeedPage<Post>> | undefined]
-      > = [];
-      if (post.publicId !== undefined) {
-        await queryClient.cancelQueries({ queryKey: ['feed'] });
-        previousFeed = queryClient.getQueriesData<InfiniteData<FeedPage<Post>>>(
-          {
-            queryKey: ['feed'],
-          },
-        );
-        patchFeedPost(queryClient, post.publicId, {
-          ...next,
-          reactionTypes: nextTypes,
-        });
-      }
-      return { previous, previousFeed };
-    },
-    onError: (_error, _type, context) => {
-      if (!context) return;
-      setLike(context.previous.liked);
-      setMyReaction(context.previous.mine);
-      setReactionCount(context.previous.count);
-      setReactionTypes(context.previous.types);
-      context.previousFeed.forEach(([key, data]) =>
-        queryClient.setQueryData(key, data),
-      );
-    },
-    onSuccess: (result) => {
-      setLike(result.reactedByMe);
-      setMyReaction(result.reactedByMe ? result.type : null);
-      setReactionCount(result.reactionCount);
-      // O resumo da resposta é autoritativo: reflete a mutação já
-      // persistida, inclusive tipos de outras pessoas.
-      setReactionTypes(result.reactionTypes);
-      if (post.publicId !== undefined) {
-        patchFeedPost(queryClient, post.publicId, {
-          reactedByMe: result.reactedByMe,
-          myReactionType: result.reactedByMe ? result.type : null,
-          reactionCount: result.reactionCount,
-          reactionTypes: result.reactionTypes,
-        });
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.reactors(post.publicId),
-        });
-      }
-    },
+  const target =
+    post.publicId !== undefined
+      ? ({ kind: 'POST', id: post.publicId } as const)
+      : null;
+  const queued = useQueuedReaction(target, {
+    mine: post.myReactionType ?? (post.reactedByMe ? 'LIKE' : null),
+    count: post.reactionCount ?? 0,
+    types: post.reactionTypes ?? [],
   });
+  const { myReaction, reactionCount, reactionTypes } = queued;
+
+  // O cache do feed acompanha o que a tela mostra (otimista,
+  // reconciliado ou revertido): é o mesmo patch para todos os
+  // desfechos, sem snapshot/rollback manual.
+  const displayKey = `${myReaction ?? ''}|${reactionCount}|${reactionTypes.join(',')}`;
+  useEffect(() => {
+    if (post.publicId === undefined) return;
+    patchFeedPost(queryClient, post.publicId, {
+      reactedByMe: myReaction !== null,
+      myReactionType: myReaction,
+      reactionCount,
+      reactionTypes,
+    });
+    // A identidade muda a cada render; a chave serializada é a
+    // dependência real (mesmo padrão do sync de props).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayKey, post.publicId, queryClient]);
+
+  // Quem reagiu pode ter mudado quando o lote confirma: invalida a
+  // lista para a próxima abertura buscar o resumo autoritativo.
+  useEffect(() => {
+    if (!target) return;
+    return subscribeReactionQueue((event) => {
+      if (
+        event.type === 'applied' &&
+        event.target.kind === 'POST' &&
+        event.target.id === target.id
+      ) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.reactors(target.id),
+        });
+      }
+    });
+  }, [queryClient, target]);
 
   return {
-    isLiked,
+    isLiked: queued.isLiked,
     myReaction,
     reactionCount,
     reactionTypes,
-    isPending: mutation.isPending,
-    toggle: (type: ReactionType = 'LIKE') =>
-      mutation.mutateAsync({ type, removing: myReaction === type }),
+    toggle: (type: ReactionType = 'LIKE') => queued.toggle(type),
   };
 }
 

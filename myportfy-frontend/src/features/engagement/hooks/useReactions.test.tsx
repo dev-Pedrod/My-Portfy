@@ -1,17 +1,22 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { api } from '../../../shared/api/client';
 import type { Post } from '../../feed/types/post';
-import { reactToPost, unreactToPost } from '../api/interactions';
+import { flushReactionQueue, resetReactionQueue } from '../reactions/queue';
 import { useToggleReaction } from './useReactions';
 
 vi.mock('../api/interactions', () => ({
-  reactToPost: vi.fn(),
-  unreactToPost: vi.fn(),
   getPostReactions: vi.fn(),
 }));
+
+vi.mock('../../../shared/api/client', () => ({
+  api: { post: vi.fn() },
+}));
+
+const batchPost = vi.mocked(api.post);
 
 const post: Post = {
   publicId: 'pub-uuid-7',
@@ -34,8 +39,7 @@ function wrapperWithFeedCache() {
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   // Formato real do cache do feed (infinite query), como o useFeed
-  // grava: { pages, pageParams }. Era esse formato que quebrava o
-  // onMutate e impedia a reação de chegar à API.
+  // grava: { pages, pageParams }.
   client.setQueryData(['feed', '', '', 'general'], {
     pages: [
       {
@@ -55,36 +59,59 @@ function wrapperWithFeedCache() {
   };
 }
 
-describe('useToggleReaction', () => {
-  beforeEach(() => vi.clearAllMocks());
+function batchSummary(overrides: Record<string, unknown> = {}) {
+  return {
+    data: {
+      results: [
+        {
+          target: 'POST',
+          id: 'pub-uuid-7',
+          status: 'APPLIED',
+          postPublicId: 'pub-uuid-7',
+          reactionCount: 3,
+          reactedByMe: true,
+          type: 'LIKE',
+          reactionTypes: ['LIKE'],
+          ...overrides,
+        },
+      ],
+    },
+  } as never;
+}
 
-  it('aplica otimista e desfaz quando a API falha', async () => {
-    vi.mocked(reactToPost).mockRejectedValue(new Error('offline'));
-    const { result } = renderHook(() => useToggleReaction(post), { wrapper });
-
-    await act(async () => {
-      await expect(result.current.toggle('LIKE')).rejects.toThrow('offline');
-    });
-
-    await waitFor(() => {
-      expect(result.current.isLiked).toBe(false);
-      expect(result.current.myReaction).toBeNull();
-      expect(result.current.reactionCount).toBe(2);
-    });
+describe('useToggleReaction (#788)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    resetReactionQueue();
+    batchPost.mockResolvedValue({ data: { results: [] } } as never);
   });
 
-  it('reconcilia com a resposta da API', async () => {
-    vi.mocked(reactToPost).mockResolvedValue({
-      postPublicId: 'pub-uuid-7',
-      reactionCount: 5,
-      reactedByMe: true,
-      type: 'CLAP',
-      reactionTypes: ['CLAP'],
-    });
+  it('clique é síncrono e otimista: não espera a rede', () => {
     const { result } = renderHook(() => useToggleReaction(post), { wrapper });
 
+    act(() => {
+      result.current.toggle('LIKE');
+    });
+
+    expect(result.current.isLiked).toBe(true);
+    expect(result.current.myReaction).toBe('LIKE');
+    expect(result.current.reactionCount).toBe(3);
+    // Nada foi enviado ainda: o lote sai no ritmo da fila.
+    expect(batchPost).not.toHaveBeenCalled();
+  });
+
+  it('reconcilia com o resumo autoritativo quando o lote volta', async () => {
+    batchPost.mockResolvedValue(
+      batchSummary({ reactionCount: 5, type: 'CLAP', reactionTypes: ['CLAP'] }),
+    );
+    const { result } = renderHook(() => useToggleReaction(post), { wrapper });
+
+    act(() => {
+      result.current.toggle('CLAP');
+    });
     await act(async () => {
-      await result.current.toggle('CLAP');
+      await flushReactionQueue();
     });
 
     expect(result.current.isLiked).toBe(true);
@@ -92,24 +119,60 @@ describe('useToggleReaction', () => {
     expect(result.current.reactionCount).toBe(5);
   });
 
-  it('registra com o feed em cache no formato infinite', async () => {
-    vi.mocked(reactToPost).mockResolvedValue({
-      postPublicId: 'pub-uuid-7',
-      reactionCount: 3,
-      reactedByMe: true,
-      type: 'LIKE',
-      reactionTypes: ['LIKE'],
+  it('descarte definitivo do lote reverte em silêncio', async () => {
+    batchPost.mockResolvedValue({
+      data: {
+        results: [
+          {
+            target: 'POST',
+            id: 'pub-uuid-7',
+            status: 'DISCARDED',
+            code: 'TARGET_NOT_FOUND',
+          },
+        ],
+      },
+    } as never);
+    const { result } = renderHook(() => useToggleReaction(post), { wrapper });
+
+    act(() => {
+      result.current.toggle('LIKE');
     });
+    expect(result.current.reactionCount).toBe(3);
+
+    await act(async () => {
+      await flushReactionQueue();
+    });
+
+    expect(result.current.isLiked).toBe(false);
+    expect(result.current.myReaction).toBeNull();
+    expect(result.current.reactionCount).toBe(2);
+  });
+
+  it('falha transitória do lote mantém o otimista', async () => {
+    batchPost.mockRejectedValue(new Error('offline'));
+    const { result } = renderHook(() => useToggleReaction(post), { wrapper });
+
+    act(() => {
+      result.current.toggle('LIKE');
+    });
+    await act(async () => {
+      await flushReactionQueue();
+    });
+
+    expect(result.current.myReaction).toBe('LIKE');
+    expect(result.current.reactionCount).toBe(3);
+  });
+
+  it('espelha o otimista no cache do feed em formato infinite', () => {
     const { client, wrapper: feedWrapper } = wrapperWithFeedCache();
     const { result } = renderHook(() => useToggleReaction(post), {
       wrapper: feedWrapper,
     });
 
-    await act(async () => {
-      await result.current.toggle('LIKE');
+    act(() => {
+      result.current.toggle('LIKE');
     });
 
-    expect(reactToPost).toHaveBeenCalledWith('pub-uuid-7', 'LIKE');
     const cached = client.getQueryData<{
       pages: Array<{ content: Post[] }>;
     }>(['feed', '', '', 'general']);
@@ -120,14 +183,7 @@ describe('useToggleReaction', () => {
     ]);
   });
 
-  it('remover sendo o único do tipo esvazia o resumo', async () => {
-    vi.mocked(unreactToPost).mockResolvedValue({
-      postPublicId: 'pub-uuid-7',
-      reactionCount: 0,
-      reactedByMe: false,
-      type: 'CLAP',
-      reactionTypes: [],
-    });
+  it('remover sendo o único do tipo esvazia o resumo', () => {
     const mine: Post = {
       ...post,
       reactionCount: 1,
@@ -137,8 +193,8 @@ describe('useToggleReaction', () => {
     };
     const { result } = renderHook(() => useToggleReaction(mine), { wrapper });
 
-    await act(async () => {
-      await result.current.toggle('CLAP');
+    act(() => {
+      result.current.toggle('CLAP');
     });
 
     expect(result.current.myReaction).toBeNull();
@@ -146,14 +202,7 @@ describe('useToggleReaction', () => {
     expect(result.current.reactionTypes).toEqual([]);
   });
 
-  it('trocar de tipo tira o antigo do resumo e entra o novo', async () => {
-    vi.mocked(reactToPost).mockResolvedValue({
-      postPublicId: 'pub-uuid-7',
-      reactionCount: 3,
-      reactedByMe: true,
-      type: 'IDEA',
-      reactionTypes: ['LIKE', 'IDEA'],
-    });
+  it('trocar de tipo tira o antigo do resumo e entra o novo', () => {
     const mine: Post = {
       ...post,
       reactionCount: 3,
@@ -163,39 +212,28 @@ describe('useToggleReaction', () => {
     };
     const { result } = renderHook(() => useToggleReaction(mine), { wrapper });
 
-    await act(async () => {
-      await result.current.toggle('IDEA');
+    act(() => {
+      result.current.toggle('IDEA');
     });
 
     expect(result.current.myReaction).toBe('IDEA');
     expect(result.current.reactionTypes).toEqual(['LIKE', 'IDEA']);
   });
 
-  it('resumo da resposta prevalece sobre o otimista ao remover', async () => {
-    // Outra pessoa também aplaudiu: o otimista tira o meu CLAP, mas a
-    // resposta do servidor o mantém no resumo.
-    vi.mocked(unreactToPost).mockResolvedValue({
-      postPublicId: 'pub-uuid-7',
-      reactionCount: 1,
-      reactedByMe: false,
-      type: 'CLAP',
-      reactionTypes: ['CLAP'],
-    });
-    const mine: Post = {
-      ...post,
-      reactionCount: 2,
-      reactedByMe: true,
-      myReactionType: 'CLAP',
-      reactionTypes: ['CLAP'],
-    };
-    const { result } = renderHook(() => useToggleReaction(mine), { wrapper });
+  it('rajada de cliques colapsa: reagir e desfazer não gera tráfego', async () => {
+    const { result } = renderHook(() => useToggleReaction(post), { wrapper });
 
-    await act(async () => {
-      await result.current.toggle('CLAP');
+    act(() => {
+      result.current.toggle('LIKE');
+      result.current.toggle('CLAP');
+      result.current.toggle('CLAP');
     });
 
     expect(result.current.myReaction).toBeNull();
-    expect(result.current.reactionCount).toBe(1);
-    expect(result.current.reactionTypes).toEqual(['CLAP']);
+    expect(result.current.reactionCount).toBe(2);
+    await act(async () => {
+      await flushReactionQueue();
+    });
+    expect(batchPost).not.toHaveBeenCalled();
   });
 });

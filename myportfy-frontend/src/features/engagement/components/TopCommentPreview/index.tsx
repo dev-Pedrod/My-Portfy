@@ -1,14 +1,11 @@
-import { useState } from 'react';
 import styled, { css } from 'styled-components';
 
 import { useAuth } from '../../../auth';
-import { useToast } from '../../../../shared/ui/toast';
-import { getApiErrorMessage } from '../../../../shared/api/api-error';
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { timeDifference } from '../../../../shared/lib/time-difference';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { LinkifiedText } from '../../../../shared/mentions/LinkifiedText';
-import { reactToComment, unreactToComment } from '../../api/interactions';
+import { useQueuedReaction } from '../../reactions/useQueuedReaction';
 import type { PostComment, ReactionType } from '../../types';
 import { ReactionButton } from '../ReactionButton';
 
@@ -25,35 +22,24 @@ export const TopCommentPreview = ({
   onOpenThread: () => void;
 }) => {
   const { user } = useAuth();
-  const { showToast } = useToast();
-  const [myReaction, setMyReaction] = useState<ReactionType | null>(
-    comment.myReactionType,
+  // Reação pela fila em lote (#788): a prévia, que nem otimista era,
+  // ganha o mesmo clique síncrono com overlay e reversão silenciosa
+  // dos demais alvos.
+  const { myReaction, reactionCount, toggle } = useQueuedReaction(
+    { kind: 'COMMENT', id: comment.publicId },
+    {
+      mine: comment.myReactionType,
+      count: comment.reactionCount,
+      types: comment.reactionTypes,
+    },
   );
-  const [reactionCount, setReactionCount] = useState(comment.reactionCount);
-  const [busy, setBusy] = useState(false);
 
-  const toggle = async (type: ReactionType) => {
+  const handleToggle = (type: ReactionType) => {
     if (!user) {
       onOpenThread();
       return;
     }
-    if (busy) return;
-    setBusy(true);
-    try {
-      const result =
-        myReaction === type
-          ? await unreactToComment(comment.postPublicId, comment.publicId)
-          : await reactToComment(comment.postPublicId, comment.publicId, type);
-      setReactionCount(result.reactionCount);
-      setMyReaction(result.reactedByMe ? result.type : null);
-    } catch (error) {
-      showToast(
-        getApiErrorMessage(error, 'Não foi possível reagir ao comentário.'),
-        false,
-      );
-    } finally {
-      setBusy(false);
-    }
+    toggle(type);
   };
 
   return (
@@ -96,8 +82,7 @@ export const TopCommentPreview = ({
               myReaction={myReaction}
               reactionCount={reactionCount}
               ariaLabel="Reagir ao comentário"
-              disabled={busy}
-              onToggle={(type) => void toggle(type)}
+              onToggle={handleToggle}
             />
             {reactionCount > 0 && <Count>{reactionCount}</Count>}
             <ActionButton type="button" onClick={onOpenThread}>

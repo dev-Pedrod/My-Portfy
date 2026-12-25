@@ -10,6 +10,7 @@ import {
   PostComments,
   TopCommentPreview,
   ReactionButton,
+  ReactionEmailNotice,
   ReactionIcon,
   ReactionTypeIcons,
   useReactors,
@@ -98,8 +99,7 @@ export const Post = ({
     myReaction,
     reactionCount,
     reactionTypes,
-    isPending: reacting,
-    toggle: toggleReactionMutation,
+    toggle: toggleReaction,
   } = useToggleReaction(props);
   const reactorsQuery = useReactors(props.publicId, showReactors);
   const reactors =
@@ -121,23 +121,16 @@ export const Post = ({
     }
   }, [reactorsQuery.isError, reactorsQuery.error, showToast]);
 
-  const toggleReaction = async (type: ReactionType = 'LIKE') => {
-    if (props.publicId === undefined || reacting) return;
+  // Clique 100% síncrono pela fila (#788): sem guarda anti-clique,
+  // sem disabled, sem await e sem toast — erro definitivo reverte
+  // em silêncio na própria fila.
+  const handleToggleReaction = (type: ReactionType = 'LIKE') => {
+    if (props.publicId === undefined) return;
     if (!user) {
       navigate('/signin');
       return;
     }
-    try {
-      await toggleReactionMutation(type);
-    } catch (reactionError) {
-      showToast(
-        getApiErrorMessage(
-          reactionError,
-          'Não foi possível registrar a reação.',
-        ),
-        false,
-      );
-    }
+    toggleReaction(type);
   };
 
   const toggleReactors = () => {
@@ -311,8 +304,7 @@ export const Post = ({
               myReaction={myReaction}
               reactionCount={reactionCount}
               reactionTypes={reactionTypes}
-              reacting={reacting}
-              onToggleReaction={(type) => void toggleReaction(type)}
+              onToggleReaction={handleToggleReaction}
               showReactors={showReactors}
               reactors={reactors}
               onToggleReactors={toggleReactors}
@@ -380,6 +372,7 @@ export const Post = ({
             )}
           </Styled.MetaRow>
         </Styled.BottomDiv>
+        <ReactionEmailNotice />
         {!isDetail && !showComments && topComment && (
           <TopCommentPreview
             comment={topComment}

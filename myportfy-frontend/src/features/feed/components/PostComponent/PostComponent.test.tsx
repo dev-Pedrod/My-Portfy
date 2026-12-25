@@ -4,17 +4,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type AuthState } from '../../../auth/store';
 import { ToastProvider } from '../../../../shared/ui/toast';
+import { getPostReactions } from '../../../engagement/api/interactions';
 import {
-  getPostReactions,
-  reactToPost,
-} from '../../../engagement/api/interactions';
+  getPendingReaction,
+  resetReactionQueue,
+} from '../../../engagement/reactions/queue';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import type { Post as PostType } from '../../types/post';
 import { Post } from '.';
 
 vi.mock('../../../engagement/api/interactions', () => ({
-  reactToPost: vi.fn(),
-  unreactToPost: vi.fn(),
   getPostReactions: vi.fn(),
   getComments: vi.fn(async () => ({ items: [], nextCursor: null })),
   getReplies: vi.fn(),
@@ -83,13 +82,8 @@ function renderPost(
 describe('Post reactions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(reactToPost).mockResolvedValue({
-      postPublicId: 'pub-uuid-7',
-      reactionCount: 1,
-      reactedByMe: true,
-      type: 'LIKE',
-      reactionTypes: ['LIKE'],
-    });
+    localStorage.clear();
+    resetReactionQueue();
     vi.mocked(getPostReactions).mockResolvedValue({
       items: [
         {
@@ -111,7 +105,10 @@ describe('Post reactions', () => {
     expect(screen.queryByLabelText(/Ver quem reagiu/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByLabelText(/Reagir à publicação/));
     expect(navigateMock).toHaveBeenCalledWith('/signin');
-    expect(reactToPost).not.toHaveBeenCalled();
+    // Visitante não enfileira reação nenhuma (#788).
+    expect(
+      getPendingReaction({ kind: 'POST', id: 'pub-uuid-7' }),
+    ).toBeUndefined();
   });
 
   it('hover abre as reações, sem setinha, e mostra quem reagiu', async () => {
@@ -125,8 +122,11 @@ describe('Post reactions', () => {
     await userEvent.click(
       await screen.findByRole('menuitem', { name: /Impulsionar/ }),
     );
+    // O clique só registra o estado desejado na fila (#788).
     await waitFor(() =>
-      expect(reactToPost).toHaveBeenCalledWith('pub-uuid-7', 'LIGHTNING'),
+      expect(
+        getPendingReaction({ kind: 'POST', id: 'pub-uuid-7' })?.desired,
+      ).toBe('LIGHTNING'),
     );
 
     await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
@@ -196,6 +196,11 @@ describe('Post reactions', () => {
 });
 
 describe('Post (reação padrão)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetReactionQueue();
+  });
+
   it('mostra ícones dos tipos de reação presentes ao lado do contador', () => {
     renderPost(null, {
       reactionCount: 3,
@@ -213,7 +218,9 @@ describe('Post (reação padrão)', () => {
     renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user']);
     await userEvent.click(screen.getByLabelText(/Reagir à publicação/));
     await waitFor(() =>
-      expect(reactToPost).toHaveBeenCalledWith('pub-uuid-7', 'LIKE'),
+      expect(
+        getPendingReaction({ kind: 'POST', id: 'pub-uuid-7' })?.desired,
+      ).toBe('LIKE'),
     );
   });
 });

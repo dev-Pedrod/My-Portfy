@@ -4,13 +4,9 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { queryKeys } from '../../../shared/api/query-keys';
-import {
-  createComment,
-  deleteComment,
-  getReplies,
-  reactToComment,
-  unreactToComment,
-} from '../api/interactions';
+import { createComment, deleteComment, getReplies } from '../api/interactions';
+import { ReactionQueueProvider } from '../reactions/ReactionQueueContext';
+import { flushReactionQueue, resetReactionQueue } from '../reactions/queue';
 import type { CommentThread, CursorPage, PostComment } from '../types';
 import { useComments, type ThreadResolution } from './useComments';
 
@@ -19,11 +15,16 @@ vi.mock('../api/interactions', () => ({
   deleteComment: vi.fn(),
   getComments: vi.fn(),
   getReplies: vi.fn(),
-  reactToComment: vi.fn(),
-  unreactToComment: vi.fn(),
   updateComment: vi.fn(),
   uploadCommentImage: vi.fn(),
 }));
+
+vi.mock('../../../shared/api/client', () => ({
+  api: { post: vi.fn() },
+}));
+
+import { api } from '../../../shared/api/client';
+const batchPost = vi.mocked(api.post);
 
 function comment(partial: Partial<PostComment>): PostComment {
   return {
@@ -84,7 +85,9 @@ function setup(initial: PostComment) {
     { items: [initial], nextCursor: null },
   );
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    <QueryClientProvider client={client}>
+      <ReactionQueueProvider>{children}</ReactionQueueProvider>
+    </QueryClientProvider>
   );
   const { result } = renderHook(() => useComments('post-3', 'recent'), {
     wrapper,
@@ -97,16 +100,13 @@ function setup(initial: PostComment) {
 }
 
 describe('useComments toggleReaction', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    resetReactionQueue();
+  });
 
   it('remover sendo o único do tipo esvazia o resumo', async () => {
-    vi.mocked(unreactToComment).mockResolvedValue({
-      commentPublicId: 'comment-10',
-      reactionCount: 0,
-      reactedByMe: false,
-      type: 'CLAP',
-      reactionTypes: [],
-    });
     const mine = comment({
       reactionCount: 1,
       reactedByMe: true,
@@ -115,11 +115,8 @@ describe('useComments toggleReaction', () => {
     });
     const { result, cached } = setup(mine);
 
-    await act(async () => {
-      await result.current.toggleReaction.mutateAsync({
-        comment: mine,
-        type: 'CLAP',
-      });
+    act(() => {
+      result.current.toggleReaction(mine, 'CLAP');
     });
 
     expect(cached()?.myReactionType).toBeNull();
@@ -128,13 +125,6 @@ describe('useComments toggleReaction', () => {
   });
 
   it('trocar de tipo tira o antigo do resumo e entra o novo', async () => {
-    vi.mocked(reactToComment).mockResolvedValue({
-      commentPublicId: 'comment-10',
-      reactionCount: 3,
-      reactedByMe: true,
-      type: 'IDEA',
-      reactionTypes: ['LIKE', 'IDEA'],
-    });
     const mine = comment({
       reactionCount: 3,
       reactedByMe: true,
@@ -143,11 +133,8 @@ describe('useComments toggleReaction', () => {
     });
     const { result, cached } = setup(mine);
 
-    await act(async () => {
-      await result.current.toggleReaction.mutateAsync({
-        comment: mine,
-        type: 'IDEA',
-      });
+    act(() => {
+      result.current.toggleReaction(mine, 'IDEA');
     });
 
     expect(cached()?.myReactionType).toBe('IDEA');
@@ -155,15 +142,24 @@ describe('useComments toggleReaction', () => {
   });
 
   it('resumo da resposta prevalece sobre o otimista ao remover', async () => {
-    // Outra pessoa também aplaudiu: o otimista tira o meu CLAP, mas a
-    // resposta do servidor o mantém no resumo.
-    vi.mocked(unreactToComment).mockResolvedValue({
-      commentPublicId: 'comment-10',
-      reactionCount: 1,
-      reactedByMe: false,
-      type: 'CLAP',
-      reactionTypes: ['CLAP'],
-    });
+    // Outra pessoa também aplaudiu: o otimista tira o meu CLAP, mas o
+    // resumo do lote (#788) o mantém ao reconciliar.
+    batchPost.mockResolvedValue({
+      data: {
+        results: [
+          {
+            target: 'COMMENT',
+            id: 'comment-10',
+            status: 'APPLIED',
+            commentPublicId: 'comment-10',
+            reactionCount: 1,
+            reactedByMe: false,
+            type: 'CLAP',
+            reactionTypes: ['CLAP'],
+          },
+        ],
+      },
+    } as never);
     const mine = comment({
       reactionCount: 2,
       reactedByMe: true,
@@ -172,11 +168,14 @@ describe('useComments toggleReaction', () => {
     });
     const { result, cached } = setup(mine);
 
+    act(() => {
+      result.current.toggleReaction(mine, 'CLAP');
+    });
+    // Otimista: meu CLAP some do resumo até o lote confirmar.
+    expect(cached()?.reactionTypes).toEqual([]);
+
     await act(async () => {
-      await result.current.toggleReaction.mutateAsync({
-        comment: mine,
-        type: 'CLAP',
-      });
+      await flushReactionQueue();
     });
 
     expect(cached()?.myReactionType).toBeNull();
@@ -186,7 +185,11 @@ describe('useComments toggleReaction', () => {
 });
 
 describe('useComments fio plano (#607)', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    resetReactionQueue();
+  });
 
   const root = () => comment({ publicId: 'comment-10', replyCount: 0 });
   const reply = (partial: Partial<PostComment>) =>
@@ -336,13 +339,6 @@ describe('useComments fio plano (#607)', () => {
   });
 
   it('reagir numa resposta reconcilia dentro do fio', async () => {
-    vi.mocked(reactToComment).mockResolvedValue({
-      commentPublicId: 'comment-11',
-      reactionCount: 1,
-      reactedByMe: true,
-      type: 'LIKE',
-      reactionTypes: ['LIKE'],
-    });
     vi.mocked(getReplies).mockResolvedValue({
       items: [root(), reply({})],
       nextCursor: null,
@@ -357,11 +353,8 @@ describe('useComments fio plano (#607)', () => {
     });
     const target = data()!.threads!['comment-10'].items[0];
 
-    await act(async () => {
-      await result.current.toggleReaction.mutateAsync({
-        comment: target,
-        type: 'LIKE',
-      });
+    act(() => {
+      result.current.toggleReaction(target, 'LIKE');
     });
 
     const updated = data()!.threads!['comment-10'].items[0];
@@ -372,7 +365,11 @@ describe('useComments fio plano (#607)', () => {
 });
 
 describe('useComments resolveThread do deep link (#650)', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    resetReactionQueue();
+  });
 
   const root = () => comment({ publicId: 'comment-10', replyCount: 1 });
   const reply = (partial: Partial<PostComment>) =>

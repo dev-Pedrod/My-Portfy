@@ -17,7 +17,6 @@ type PostReactionsProps = {
   myReaction: ReactionType | null;
   reactionCount: number;
   reactionTypes: ReactionType[];
-  reacting: boolean;
   onToggleReaction: (type: ReactionType) => void;
   showReactors: boolean;
   reactors: Reactor[];
@@ -35,7 +34,6 @@ export const PostReactions = ({
   myReaction,
   reactionCount,
   reactionTypes,
-  reacting,
   onToggleReaction,
   showReactors,
   reactors,
@@ -50,7 +48,6 @@ export const PostReactions = ({
       myReaction={myReaction}
       reactionCount={reactionCount}
       ariaLabel="Reagir à publicação"
-      disabled={reacting}
       onToggle={(type) => onToggleReaction(type)}
     />
     {reactionCount > 0 && (
