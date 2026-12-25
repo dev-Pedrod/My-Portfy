@@ -35,6 +35,7 @@ import { PostHeader } from './PostHeader';
 import { PostReactions } from './PostReactions';
 import { ViewCount } from './ViewCount';
 import { useImpressionRegister } from '../../impressions/ImpressionsContext';
+import { usePostIntentPrefetch } from '../../hooks/usePostIntentPrefetch';
 
 type PostProps = {
   props: PostType;
@@ -76,6 +77,10 @@ export const Post = ({
     registerImpression(element, props.publicId);
     return () => registerImpression(null, props.publicId);
   }, [registerImpression, isDetail, props.publicId]);
+  // Prefetch por intenção do detalhe (#629): só fora do detalhe.
+  const intentHandlers = usePostIntentPrefetch(
+    isDetail ? undefined : props.publicId,
+  );
   const { showToast } = useToast();
   const [error, setError] = useState<string | null>(null);
   const [showDelete, setShowDelete] = useState(false);
@@ -218,6 +223,7 @@ export const Post = ({
       <Styled.Container
         ref={cardRef}
         id={props.publicId ? `post-${props.publicId}` : undefined}
+        {...intentHandlers}
       >
         {props.hidden && (
           <Styled.HiddenNotice role="status">
