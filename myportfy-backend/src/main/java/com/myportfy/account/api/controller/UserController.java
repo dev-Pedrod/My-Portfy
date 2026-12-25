@@ -120,9 +120,9 @@ public class UserController {
                 .body(Map.of("emailConfirmationSent", emailConfirmationSent));
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteUser(@PathVariable String id) {
-        Long userId = userService.resolveUserId(id);
+    @DeleteMapping("/{publicId}")
+    public ResponseEntity<Void> deleteUser(@PathVariable String publicId) {
+        Long userId = userService.resolveUserId(publicId);
         userService.isCurrentUserLoggedIn(userId);
         userService.delete(userId);
         return ResponseEntity.noContent().build();
