@@ -98,6 +98,27 @@ describe('PostModal - galeria de fotos (#560)', () => {
     vi.mocked(updatePost).mockResolvedValue({ status: 200 } as never);
   });
 
+  it('soltar ou colar fotos no modal anexa pelo mesmo caminho (#638)', async () => {
+    renderModal();
+    await fillContent();
+    const dialog = screen.getByRole('dialog');
+
+    fireEvent.drop(dialog, {
+      dataTransfer: {
+        types: ['Files'],
+        files: [file('solta.png')],
+        dropEffect: 'copy',
+      },
+    });
+    expect(await screen.findByText('1 foto')).toBeInTheDocument();
+
+    fireEvent.paste(dialog, {
+      clipboardData: { files: [file('colada.png')] },
+    });
+    expect(await screen.findByText('2 fotos')).toBeInTheDocument();
+    expect(thumbButtons()).toHaveLength(2);
+  });
+
   it('anexar várias fotos de uma vez mostra a faixa com contador e selo de capa', async () => {
     renderModal();
     await fillContent();

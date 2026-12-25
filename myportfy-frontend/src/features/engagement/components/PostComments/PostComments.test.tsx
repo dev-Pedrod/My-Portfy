@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -135,6 +135,47 @@ describe('PostComments attachment', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText('foto-grande.jpg')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Comentar' })).toBeDisabled();
+  });
+
+  it('colar ou soltar imagem no composer anexa pelo mesmo caminho (#638)', async () => {
+    renderComments();
+    await waitFor(() =>
+      expect(screen.getByText(/Nenhum comentário ainda/)).toBeInTheDocument(),
+    );
+    URL.createObjectURL = vi.fn(() => 'blob:preview');
+
+    const campo = screen.getByLabelText('Novo comentário');
+    const form = campo.closest('form');
+    expect(form).not.toBeNull();
+
+    // Colar (Ctrl+V) com imagem na área de transferência.
+    const colada = new File([new Uint8Array(8)], 'colada.png', {
+      type: 'image/png',
+    });
+    fireEvent.paste(campo, { clipboardData: { files: [colada] } });
+    expect(
+      await screen.findByAltText('Pré-visualização do anexo'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('colada.png')).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remover imagem anexada' }),
+    );
+    expect(
+      screen.queryByAltText('Pré-visualização do anexo'),
+    ).not.toBeInTheDocument();
+
+    // Soltar um arquivo sobre o composer.
+    const solta = new File([new Uint8Array(8)], 'solta.jpg', {
+      type: 'image/jpeg',
+    });
+    fireEvent.drop(form as HTMLElement, {
+      dataTransfer: { types: ['Files'], files: [solta], dropEffect: 'copy' },
+    });
+    expect(
+      await screen.findByAltText('Pré-visualização do anexo'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('solta.jpg')).toBeInTheDocument();
   });
 });
 

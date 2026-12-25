@@ -20,6 +20,11 @@ import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
 import * as Styled from './styles';
 import { AttachmentButton, AttachmentPreviewBlock } from './AttachmentControl';
 import { CommentItem } from './CommentItem';
+import { DropOverlay } from '../../../../shared/ui/FileDrop';
+import {
+  useFileDrop,
+  useWindowFileDropGuard,
+} from '../../../../shared/ui/FileDrop/useFileDrop';
 
 type Props = {
   postId: string;
@@ -101,6 +106,10 @@ export const PostComments = ({
     setReplyImageFile(file);
     setReplyImagePreview(file ? URL.createObjectURL(file) : null);
   };
+
+  // Arrastar/soltar e colar no composer principal (#638): 1 anexo,
+  // pelo mesmo caminho do botão de anexar. O hook fica depois do
+  // replyMode porque o destino (comentário ou resposta) depende dele.
 
   const fail = (actionError: unknown, fallback: string) => {
     const apiMessage = getApiErrorMessage(actionError, fallback);
@@ -308,13 +317,23 @@ export const PostComments = ({
   const activeFile = replyMode ? replyImageFile : imageFile;
   const activePreview = replyMode ? replyImagePreview : imagePreview;
 
+  useWindowFileDropGuard();
+  const commentDrop = useFileDrop((files) => {
+    const file = files[0] ?? null;
+    if (!file) return;
+    if (replyMode) attachReplyImage(file);
+    else attachImage(file);
+  });
+
   const composer = user ? (
     <Styled.ComposerBar
       onSubmit={(event) => {
         event.preventDefault();
         void submit(replyMode ? replyDraft : draft, replyMode ? replyTo : null);
       }}
+      {...commentDrop.handlers}
     >
+      {commentDrop.dragging && <DropOverlay />}
       {replyMode && replyTarget && (
         <Styled.ReplyBanner>
           <Styled.ReplyContext>
