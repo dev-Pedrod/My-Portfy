@@ -11,6 +11,7 @@ import com.myportfy.engagement.infrastructure.CommentReactionRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository.CommentRow;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
+import com.myportfy.media.application.CommentImageDelivery;
 import com.myportfy.shared.api.response.Cursor;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.social.application.BlockMuteService;
@@ -125,7 +126,8 @@ public class CommentQueries {
                 r.parentPublicId(),
                 r.depth(),
                 deleted ? null : content(r, parentDeleted),
-                deleted ? null : r.imageUrl(),
+                // Imagem entregue na medida da exibição (#640).
+                deleted ? null : CommentImageDelivery.derive(r.imageUrl()),
                 // Comentário removido não expõe o autor (#634): o
                 // payload guarda só o necessário ao placeholder e ao
                 // fio (publicId, datas de criação, deleted, replyCount).
