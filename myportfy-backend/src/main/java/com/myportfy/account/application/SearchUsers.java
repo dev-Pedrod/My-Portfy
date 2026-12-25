@@ -4,15 +4,12 @@ import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.account.api.response.UserSuggestionResponse;
 import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.authentication.application.CurrentUserProvider;
-import com.myportfy.shared.domain.ObjectNotFoundException;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SearchUsers {
 
-    private static final int MAX_SEARCH_PAGE_SIZE = 20;
     private static final String USER_NOT_FOUND_MESSAGE = "Não encontrei nenhum usuário..";
 
     private final UserRepository userRepository;
@@ -47,25 +43,7 @@ public class SearchUsers {
                 .collect(Collectors.toMap(UserResponse::getId, response -> response));
     }
 
-    @Transactional(readOnly = true)
-    public Page<UserResponse> findByUsername(String username, Pageable pageable) {
-        String term = sanitize(username);
-        if (term.isEmpty()) {
-            throw new ObjectNotFoundException("Não encontrei nenhum usuário com este nome de usuário");
-        }
-        Page<UserResponse> page = userRepository.findPublicByUsernamePrefix(term, cappedSearchPage(pageable));
-        if (page.getTotalElements() == 0) {
-            throw new ObjectNotFoundException("Não encontrei nenhum usuário com este nome de usuário");
-        }
-        return page;
-    }
-
     private static String sanitize(String term) {
         return term == null ? "" : term.trim().replace("%", "").replace("_", "");
-    }
-
-    private static Pageable cappedSearchPage(Pageable pageable) {
-        int size = Math.min(Math.max(pageable.getPageSize(), 1), MAX_SEARCH_PAGE_SIZE);
-        return PageRequest.of(Math.max(pageable.getPageNumber(), 0), size);
     }
 }

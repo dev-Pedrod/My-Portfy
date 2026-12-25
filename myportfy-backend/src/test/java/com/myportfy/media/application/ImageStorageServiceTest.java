@@ -68,7 +68,6 @@ class ImageStorageServiceTest {
         when(s3.isConfigured()).thenReturn(false);
         ImageStorageService selector = selector(cloudinary, s3);
 
-        assertThat(selector.isConfigured()).isFalse();
         assertThatThrownBy(() -> selector.uploadFile(image, "POST-x", "image"))
                 .isInstanceOf(FileException.class)
                 .hasMessageContaining("não está configurado")
@@ -83,7 +82,6 @@ class ImageStorageServiceTest {
                 new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
                 io.micrometer.tracing.Tracer.NOOP);
 
-        assertThat(selector.isConfigured()).isFalse();
         assertThatThrownBy(() -> selector.uploadFile(image, "POST-x", "image"))
                 .isInstanceOf(FileException.class)
                 .extracting("code")

@@ -7,7 +7,6 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
 import jakarta.persistence.Tuple;
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -261,8 +260,7 @@ public class FeedQueryRepository {
         }
         @SuppressWarnings("unchecked")
         List<Tuple> rows = em.createNativeQuery(
-                        "select post_id, public_id, image_url, position,"
-                                + " image_focus_x, image_focus_y, image_scale"
+                        "select post_id, public_id, image_url, position"
                                 + " from post_image where post_id in :ids"
                                 + " order by post_id asc, position asc",
                         Tuple.class)
@@ -275,10 +273,7 @@ public class FeedQueryRepository {
                     .add(new PostImageResponse(
                             PostProjection.toUuid(row.get("public_id")),
                             (String) row.get("image_url"),
-                            ((Number) row.get("position")).intValue(),
-                            (BigDecimal) row.get("image_focus_x"),
-                            (BigDecimal) row.get("image_focus_y"),
-                            (BigDecimal) row.get("image_scale")));
+                            ((Number) row.get("position")).intValue()));
         }
         for (PostResponse post : posts) {
             post.setImages(byPost.getOrDefault(post.getId(), List.of()));

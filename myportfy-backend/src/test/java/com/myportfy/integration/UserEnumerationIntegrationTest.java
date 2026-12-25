@@ -2,7 +2,6 @@ package com.myportfy.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.myportfy.account.domain.User;
@@ -46,23 +45,20 @@ class UserEnumerationIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void buscaPorUsernameTemTetoDe20ESemEmailDeTerceiros() throws Exception {
+    void buscaPorUsernameFoiRemovida() throws Exception {
         seedUsers(25);
         LoginResult login = registerConfirmAndLogin("comum", "comum@example.com");
 
-        mockMvc.perform(get("/users/by-username/alvo").param("size", "100").cookie(login.cookie()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content.length()").value(20))
-                .andExpect(jsonPath("$.content[0].username").value("alvo00"))
-                .andExpect(jsonPath("$.content[0].email").doesNotExist())
-                .andExpect(jsonPath("$.content[0].roles").doesNotExist());
-
-        // O restante só vem na página seguinte, também limitada.
-        mockMvc.perform(get("/users/by-username/alvo")
-                        .param("page", "1")
-                        .param("size", "100")
-                        .cookie(login.cookie()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content.length()").value(5));
+        // A busca paginada por username saiu na #751 (sem consumidor
+        // no front: a busca viva é /search e o perfil público é
+        // /users/{username}/profile). Nada da superfície volta —
+        // nem a listagem, nem os dados dos usuários semeados.
+        String body = mockMvc.perform(
+                        get("/users/by-username/alvo").param("size", "100").cookie(login.cookie()))
+                .andExpect(status().isNotFound())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertThat(body).doesNotContain("alvo00").doesNotContain("Alvo Numero");
     }
 }

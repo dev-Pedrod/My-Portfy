@@ -109,8 +109,10 @@ class GenderDescriptionIntegrationTest extends IntegrationTestSupport {
         registerConfirmAndLogin("exposta", "exposta@example.com", "OTHER", "só meu");
         LoginResult visitor = registerConfirmAndLogin("visita", "visita@example.com");
 
-        mockMvc.perform(get("/users/by-username/exposta").cookie(visitor.cookie()))
+        // Superfície viva do perfil público (#751): a antiga busca
+        // por username saiu; quem guarda o campo é /users/{username}/profile.
+        mockMvc.perform(get("/users/exposta/profile").cookie(visitor.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].genderDescription").doesNotExist());
+                .andExpect(jsonPath("$.genderDescription").doesNotExist());
     }
 }

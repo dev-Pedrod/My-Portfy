@@ -9,8 +9,6 @@ import com.myportfy.account.domain.User;
 import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -26,17 +24,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * e-mail ou roles), paginada pelo chamador com teto de 20.
      */
     /** Busca pública por prefixo do username. */
-    @Query(
-            value = "select new com.myportfy.account.api.response.UserResponse(u.publicId, u.createdAt, "
-                    + "u.username, u.fullName, "
-                    + "u.profilePictureURL, u.gender) from _user u "
-                    + "where u.disabledAt is null "
-                    + "and lower(u.username) like lower(concat(:username, '%')) "
-                    + "order by u.username",
-            countQuery = "select count(u) from _user u where u.disabledAt is null "
-                    + "and lower(u.username) like lower(concat(:username, '%'))")
-    Page<UserResponse> findPublicByUsernamePrefix(@Param("username") String username, Pageable pageable);
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from _user u where u.id = :id")
     java.util.Optional<User> findByIdForUpdate(@Param("id") Long id);
