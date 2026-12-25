@@ -6,4 +6,3 @@ export { useToggleReaction, useReactors } from './hooks/useReactions';
 export { REACTION_OPTIONS } from './types';
 export type { PostComment, ReactionType } from './types';
 export { TopCommentPreview } from './components/TopCommentPreview';
-export { getTopComments } from './api/interactions';

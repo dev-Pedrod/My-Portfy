@@ -71,7 +71,10 @@ escrita em lote, concorrência, cache ou relacionamento novo.
     transfere a fila para o Postgres e piora todas as
     respostas; encurtar a posse (queries rápidas, sem
     ociosidade) vale tanto quanto aumentar o pool.
-12. **Orçamento de queries por endpoint.** Metas: feed ≤2,
+12. **Orçamento de queries por endpoint.** Metas: feed ≤3
+    (exceção registrada da #644: projeção + galerias +
+    comentário relevante embutido na resposta; o teto geral
+    segue ≤2 e a exceção vale só para o feed),
     comentários ≤2, quem reagiu 1, notificações 1, portfólio
     público ≤2 sem cache, editor ≤2. Feature nova de leitura
     declara quantas queries faz e prova com teste/log
@@ -113,8 +116,10 @@ escrita em lote, concorrência, cache ou relacionamento novo.
     o **mesmo** statement; intercalar pai/filho quebra o lote)
     — e `IDENTITY` **impede insert em lote**: o insert é
     imediato para o id existir. Estado atual do projeto:
-    `DomainEntity` usa IDENTITY e não há batch configurado;
-    escrita em massa via entidade, portanto, **não agrupa**.
+    `DomainEntity` usa IDENTITY; o batch está **ligado**
+    (`jdbc.batch_size=30` + `order_inserts`/`order_updates`,
+    #666) — updates e deletes da mesma entidade agrupam;
+    insert via entidade, portanto, **não agrupa**.
     Massa de verdade vai por SQL em lote direto (como a
     ingestão de visualizações) ou por bulk por predicado;
     trocar o gerador para sequence é decisão estrutural com

@@ -1,7 +1,6 @@
 import { useRef } from 'react';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 
-import type { PostComment } from '../../../engagement';
 import type { Post } from '../../types/post';
 import { Post as PostComponent } from '../PostComponent';
 
@@ -18,7 +17,6 @@ import { Post as PostComponent } from '../PostComponent';
 type VirtualPostListProps = {
   posts: Post[];
   toggleUpdated: () => void;
-  topComments?: Record<string, PostComment | null>;
 };
 
 const ESTIMATED_POST_HEIGHT = 560;
@@ -27,7 +25,6 @@ const OVERSCAN_POSTS = 3;
 export function VirtualPostList({
   posts,
   toggleUpdated,
-  topComments,
 }: VirtualPostListProps) {
   const listRef = useRef<HTMLDivElement | null>(null);
   const scrollMargin = listRef.current?.offsetTop ?? 0;
@@ -67,11 +64,7 @@ export function VirtualPostList({
               <PostComponent
                 props={post}
                 toggleUpdated={toggleUpdated}
-                topComment={
-                  post.publicId !== undefined
-                    ? (topComments?.[post.publicId] ?? null)
-                    : null
-                }
+                topComment={post.topComment ?? null}
               />
             </div>
           );

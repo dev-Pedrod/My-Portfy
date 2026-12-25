@@ -61,4 +61,11 @@ public class PostResponse extends ResponseBase {
     private boolean favoritedByMe;
     /** Ocultado pela moderação (só o autor recebe o post assim). */
     private boolean hidden;
+    /**
+     * Comentário relevante da publicação (#644): só a resposta do
+     * feed preenche, resolvido em lote dentro do próprio caso de uso
+     * (1 query para a página). Nas demais superfícies fica null e
+     * some do JSON.
+     */
+    private com.myportfy.engagement.api.response.CommentResponse topComment;
 }

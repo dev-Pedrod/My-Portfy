@@ -14,6 +14,40 @@ const apiProxy = {
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        // Vendor estável em chunks próprios (#626): react/roteador,
+        // dados e UI mudam pouco entre deploys e ganham cache longo;
+        // o chunk de entrada fica só com o código do app. Ícones
+        // (react-icons) ficam fora de propósito: são por página e o
+        // Rollup já os divide pelo uso.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (
+            /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(
+              id,
+            )
+          ) {
+            return 'vendor-react';
+          }
+          if (
+            /[\\/]node_modules[\\/](@tanstack[\\/]react-query|@tanstack[\\/]query-core|axios|zustand)[\\/]/.test(
+              id,
+            )
+          ) {
+            return 'vendor-data';
+          }
+          if (
+            /[\\/]node_modules[\\/](styled-components|sonner)[\\/]/.test(id)
+          ) {
+            return 'vendor-ui';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
   server: {
     port: 3000,
     proxy: apiProxy,
@@ -31,6 +65,10 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/setupTests.ts'],
+    // Suítes pesadas de jsdom (editor, perfil público) estouram o
+    // padrão de 5s em runner compartilhado sem erro de asserção —
+    // timeout de 15s para o render, não para a lógica.
+    testTimeout: 15000,
     // E2E é do Playwright (e2e/), nunca do Vitest.
     exclude: ['**/node_modules/**', 'e2e/**'],
   },

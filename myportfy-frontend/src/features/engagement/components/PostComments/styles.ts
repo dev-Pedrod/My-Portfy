@@ -26,6 +26,7 @@ export const Section = styled.section`
 `;
 export const ComposerBar = styled.form`
   ${({ theme }) => css`
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
@@ -86,12 +87,13 @@ export const Ghost = styled.button`
     border: none;
     border-radius: ${theme.radii.pill};
     background: transparent;
-    color: ${theme.colors.mintDark};
+    color: ${theme.colors.textMuted};
     font-size: 1.35rem;
     font-weight: ${theme.font.weight.bold};
     cursor: pointer;
     &:hover {
-      background: ${theme.colors.mintSoft};
+      background: ${theme.colors.mediumGray};
+      color: ${theme.colors.navy};
     }
   `}
 `;
@@ -179,7 +181,7 @@ export const ReplyButton = styled.button<{ $active?: boolean }>`
     padding: 0 0.8rem;
     border: none;
     border-radius: ${theme.radii.pill};
-    background: ${$active ? theme.colors.mintSoft : 'transparent'};
+    background: ${$active ? theme.colors.mediumGray : 'transparent'};
     color: ${$active ? theme.colors.navy : theme.colors.textMuted};
     font-size: 1.35rem;
     font-weight: ${theme.font.weight.medium};
@@ -189,7 +191,31 @@ export const ReplyButton = styled.button<{ $active?: boolean }>`
       padding: 0 0.6rem;
     }
     &:hover {
-      background: ${theme.colors.mintSoft};
+      background: ${theme.colors.mediumGray};
+      color: ${theme.colors.navy};
+    }
+  `}
+`;
+
+/**
+ * Segmento "(N)" ao lado de Responder (#639): é o controle do fio —
+ * expandir/recolher mora no aria (aria-expanded/aria-label); o texto
+ * visível nunca muda. Cinza neutro como o Responder.
+ */
+export const ThreadToggle = styled.button`
+  ${({ theme }) => css`
+    min-height: 3.6rem;
+    padding: 0 0.6rem;
+    border: none;
+    border-radius: ${theme.radii.pill};
+    background: transparent;
+    color: ${theme.colors.textMuted};
+    font-size: 1.35rem;
+    font-weight: ${theme.font.weight.medium};
+    white-space: nowrap;
+    cursor: pointer;
+    &:hover {
+      background: ${theme.colors.mediumGray};
       color: ${theme.colors.navy};
     }
   `}

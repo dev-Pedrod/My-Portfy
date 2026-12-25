@@ -112,11 +112,18 @@ relacionamento novo, job/varredura ou tuning de pool.
   `INCREMENT BY` da sequence). Gerador por **tabela** é o
   pior dos mundos (lock de linha + transação separada por
   alocação): nunca no Postgres.
-  - *Estado do projeto:* `DomainEntity` usa IDENTITY e não há
-    `batch_size` configurado. Ligar batch+order já destrava
-    update/delete em lote; insert em massa continua por SQL
-    direto (padrão atual das visualizações) até uma eventual
-    decisão estrutural de migrar para sequence.
+  - *Estado do projeto:* `DomainEntity` usa IDENTITY;
+    batch+order **ligados** em 2026-12-24 (#666:
+    `jdbc.batch_size=30`, `order_inserts`/`order_updates`),
+    então update/delete em lote agrupam (provado por teste
+    de contagem de statements); insert em massa continua por
+    SQL direto (padrão atual das visualizações) até uma
+    eventual decisão estrutural de migrar para sequence.
+    Varredura dos fluxos de escrita em lote na mesma data:
+    expurgo (`ExpiredDataPurge`) e marcação do digest
+    (`markEmailSent`) já são bulk por predicado; a ingestão
+    de visualizações já é SQL em lote; nenhum fluxo escreve
+    em massa por loop de entidade hoje.
   - *Driver Postgres:* com `rewriteBatchedStatements=true` na
     URL, inserts em lote viram um comando multi-valores só —
     avaliar medindo, junto do batch do Hibernate.
