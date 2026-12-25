@@ -2,7 +2,6 @@ package com.myportfy.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.myportfy.account.domain.User;
@@ -54,7 +53,8 @@ class UserEnumerationIntegrationTest extends IntegrationTestSupport {
         // no front: a busca viva é /search e o perfil público é
         // /users/{username}/profile). Nada da superfície volta —
         // nem a listagem, nem os dados dos usuários semeados.
-        String body = mockMvc.perform(get("/users/by-username/alvo").param("size", "100").cookie(login.cookie()))
+        String body = mockMvc.perform(
+                        get("/users/by-username/alvo").param("size", "100").cookie(login.cookie()))
                 .andExpect(status().isNotFound())
                 .andReturn()
                 .getResponse()
