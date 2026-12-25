@@ -119,11 +119,6 @@ public class PostViewRepository {
         markFlag(userId, postId, "reacted", reacted, now);
     }
 
-    /** Marca/desmarca o gesto de comentário (binário por pessoa). */
-    public void markCommented(long userId, long postId, boolean commented, Instant now) {
-        markFlag(userId, postId, "commented", commented, now);
-    }
-
     /** Marca/desmarca o gesto de salvar (binário por pessoa). */
     public void markSaved(long userId, long postId, boolean saved, Instant now) {
         markFlag(userId, postId, "saved", saved, now);
