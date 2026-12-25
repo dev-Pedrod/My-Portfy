@@ -1,6 +1,5 @@
 package com.myportfy.email.application;
 
-import com.myportfy.account.domain.User;
 import com.myportfy.email.infrastructure.BrevoProperties;
 import com.myportfy.email.infrastructure.NotificationDigestHtml;
 import com.myportfy.platform.infrastructure.config.AppProperties;
@@ -31,14 +30,6 @@ public class NotificationDigestSender {
     /** Linha do digest com o alvo do deep link (post e, se houver, comentário). */
     public record NotificationDigestItem(String text, java.util.UUID postPublicId, java.util.UUID commentPublicId) {}
 
-    public boolean sendNotificationDigest(User user, java.util.List<String> lines) {
-        return sendNotificationDigestItems(
-                user,
-                lines.stream()
-                        .map(line -> new NotificationDigestItem(line, null, null))
-                        .toList());
-    }
-
     /**
      * Digest de notificações não vistas: e-mail menta/navy com deep
      * link por item (post/comentário) e botão para as notificações.
@@ -52,14 +43,14 @@ public class NotificationDigestSender {
      * {@code text}/{@code url}), {@code notificationsUrl} e
      * {@code deepLink} (primeiro item, ou as notificações).
      */
-    public boolean sendNotificationDigestItems(User user, java.util.List<NotificationDigestItem> items) {
+    public boolean sendNotificationDigestItems(DigestRecipient user, java.util.List<NotificationDigestItem> items) {
         String notificationsUrl = frontBaseUrl + "/feed?notifications=1";
         java.util.List<NotificationDigestHtml.DigestItem> digestItems = items.stream()
                 .map(item -> new NotificationDigestHtml.DigestItem(item.text(), deepLink(item)))
                 .toList();
-        String html = NotificationDigestHtml.buildNotificationDigest(user.getFullName(), digestItems, notificationsUrl);
+        String html = NotificationDigestHtml.buildNotificationDigest(user.fullName(), digestItems, notificationsUrl);
         java.util.Map<String, Object> params = new java.util.LinkedHashMap<>();
-        params.put("recipientName", user.getFullName() == null ? "" : user.getFullName());
+        params.put("recipientName", user.fullName() == null ? "" : user.fullName());
         params.put("notificationCount", digestItems.size());
         params.put(
                 "notifications",
@@ -78,7 +69,7 @@ public class NotificationDigestSender {
         try {
             if (!delivery.deliver(
                     null,
-                    user.getEmail(),
+                    user.email(),
                     "Suas notificações no My-Portfy",
                     html,
                     EmailBudget.Priority.NON_ESSENTIAL,
@@ -89,7 +80,7 @@ public class NotificationDigestSender {
             }
             return true;
         } catch (Exception e) {
-            log.error("Failed to send notification digest to user {}", user.getUsername(), e);
+            log.error("Failed to send notification digest to user {}", user.username(), e);
             throw new EmailException(EMAIL_EXCEPTION_MESSAGE);
         }
     }
