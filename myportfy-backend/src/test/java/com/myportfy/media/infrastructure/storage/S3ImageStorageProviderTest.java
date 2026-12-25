@@ -24,6 +24,30 @@ class S3ImageStorageProviderTest {
                 .isEqualTo(FileException.IMAGE_STORAGE_NOT_CONFIGURED);
     }
 
+    // Regressão da #748: a régua de validação é a URL exata do nosso
+    // bucket — bucket de terceiros no mesmo amazonaws.com não passa.
+    @Test
+    void ownsUploadedUrlSoAceitaUrlDoProprioBucket() {
+        S3ImageStorageProvider configured =
+                new S3ImageStorageProvider(mock(S3Client.class), new S3Properties("meu-bucket", "sa-east-1"));
+        S3ImageStorageProvider unconfigured =
+                new S3ImageStorageProvider(mock(S3Client.class), new S3Properties("", "sa-east-1"));
+
+        assertThat(configured.ownsUploadedUrl("https://meu-bucket.s3.sa-east-1.amazonaws.com/comments/foto.jpg"))
+                .isTrue();
+        assertThat(configured.ownsUploadedUrl("https://meu-bucket.s3.amazonaws.com/comments/foto.jpg"))
+                .isTrue();
+        assertThat(configured.ownsUploadedUrl("https://bucket-alheio.s3.sa-east-1.amazonaws.com/pixel.png"))
+                .isFalse();
+        assertThat(configured.ownsUploadedUrl("http://meu-bucket.s3.sa-east-1.amazonaws.com/comments/foto.jpg"))
+                .isFalse();
+        assertThat(configured.ownsUploadedUrl("https://tracker.example.com/pixel.png"))
+                .isFalse();
+        assertThat(unconfigured.ownsUploadedUrl("https://meu-bucket.s3.sa-east-1.amazonaws.com/comments/foto.jpg"))
+                .isFalse();
+        assertThat(configured.ownsUploadedUrl(null)).isFalse();
+    }
+
     @Test
     void ownsReconheceUrlDoS3EChaveLegadaQuandoConfigurado() {
         S3ImageStorageProvider configured =

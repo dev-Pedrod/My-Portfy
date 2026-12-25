@@ -3,17 +3,33 @@ package com.myportfy.integration;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.myportfy.media.application.ImageStorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.transaction.TestTransaction;
 import org.springframework.test.web.servlet.MvcResult;
 
 class FeedInteractionIntegrationTest extends IntegrationTestSupport {
 
+    // URL de upload do storage (fixture): desde a #748 a imageUrl de
+    // comentário só aceita URL dos provedores — o stub reconhece esta.
+    private static final String COMMENT_IMAGE_URL = "https://myportfy-test.s3.sa-east-1.amazonaws.com/comments/a.gif";
+
+    @MockitoBean
+    private ImageStorageService storage;
+
     private LoginResult author;
     private LoginResult other;
     private String postId;
+
+    @BeforeEach
+    void stubStorage() {
+        org.mockito.Mockito.lenient()
+                .when(storage.isStorageUrl(org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(invocation -> COMMENT_IMAGE_URL.equals(invocation.getArgument(0)));
+    }
 
     @BeforeEach
     void setUp() throws Exception {
@@ -250,9 +266,9 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
         MvcResult created = mockMvc.perform(post("/posts/" + postId + "/comments")
                         .cookie(other.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"content\":\"Com imagem\",\"imageUrl\":\"https://example.com/a.gif\"}"))
+                        .content("{\"content\":\"Com imagem\",\"imageUrl\":\"" + COMMENT_IMAGE_URL + "\"}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.imageUrl").value("https://example.com/a.gif"))
+                .andExpect(jsonPath("$.imageUrl").value(COMMENT_IMAGE_URL))
                 .andReturn();
         String commentId = extractPublicId(created);
         mockMvc.perform(put("/posts/" + postId + "/comments/" + commentId + "/reactions/me")

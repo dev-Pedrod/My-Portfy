@@ -48,6 +48,17 @@ public class ImageStorageService {
         return activeProvider().isPresent();
     }
 
+    /**
+     * True quando a URL é URL de upload de algum provedor registrado
+     * (a régua estrita de {@link ImageStorageProvider#ownsUploadedUrl},
+     * não a de deleção). É a validação de URLs de imagem que chegam de
+     * fora (ex.: {@code imageUrl} de comentário, #748): URL de storage
+     * de terceiros ou host arbitrário não é imagem nossa.
+     */
+    public boolean isStorageUrl(String url) {
+        return url != null && providers.stream().anyMatch(provider -> provider.ownsUploadedUrl(url));
+    }
+
     public URI uploadFile(InputStream is, String fileName, String contentType) {
         Timer.Sample sample = Timer.start(meters);
         Span span = startProviderSpan("image_upload");
