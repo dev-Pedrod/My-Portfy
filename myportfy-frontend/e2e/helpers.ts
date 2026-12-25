@@ -132,6 +132,65 @@ export async function confirmEmail(user: E2eUser): Promise<void> {
   await expectOk(response, `confirmação de ${user.username}`);
 }
 
+/**
+ * Lê o e-mail de reativação (#763) no Mailpit e devolve o link da
+ * página de retorno exatamente como o usuário receberia.
+ */
+export async function reactivationLinkFromMailpit(
+  email: string,
+): Promise<string> {
+  const deadline = Date.now() + 30_000;
+  let lastError = '';
+  while (Date.now() < deadline) {
+    try {
+      const search = await fetch(
+        `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
+      );
+      const data = (await search.json()) as {
+        messages?: Array<{ ID: string }>;
+      };
+      for (const summary of data.messages ?? []) {
+        const message = await fetch(
+          `${MAILPIT_URL}/api/v1/message/${summary.ID}`,
+        );
+        const body = (await message.json()) as { HTML?: string; Text?: string };
+        const content = `${body.HTML ?? ''}\n${body.Text ?? ''}`.replaceAll(
+          '&amp;',
+          '&',
+        );
+        const match = content.match(
+          /https?:\/\/[^\s"'<>]*reativar-conta\/confirmar\?token=[^\s"'<>]+/,
+        );
+        if (match) return match[0];
+        lastError = 'e-mails encontrados sem link de reativação';
+      }
+    } catch (error) {
+      lastError = String(error);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(
+    `e-mail de reativação para ${email} não chegou ao Mailpit: ${lastError}`,
+  );
+}
+
+/** Exclui a própria conta pela API (DELETE por publicId, #754/#767). */
+export async function deleteAccountViaApi(user: E2eUser): Promise<void> {
+  const me = await api('/users/me', {
+    headers: { Cookie: user.cookieHeader },
+  });
+  await expectOk(me, `perfil de ${user.username}`);
+  const profile = (await me.json()) as { publicId?: string };
+  if (!profile.publicId) {
+    throw new Error(`perfil de ${user.username} sem publicId`);
+  }
+  const response = await api(`/users/${encodeURIComponent(profile.publicId)}`, {
+    method: 'DELETE',
+    headers: { Cookie: user.cookieHeader },
+  });
+  await expectOk(response, `exclusão de ${user.username}`);
+}
+
 /** Login via API; guarda os cookies de sessão no usuário. */
 export async function loginViaApi(user: E2eUser): Promise<E2eUser> {
   const response = await api('/login', {
