@@ -24,10 +24,7 @@ describe('Reactivate (#763)', () => {
     requestMock.mockResolvedValue({} as never);
     renderWithProviders(<Reactivate />);
 
-    await userEvent.type(
-      screen.getByLabelText('E-mail'),
-      'conta@example.com',
-    );
+    await userEvent.type(screen.getByLabelText('E-mail'), 'conta@example.com');
     await userEvent.click(
       screen.getByRole('button', { name: 'Enviar link de reativação' }),
     );

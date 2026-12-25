@@ -41,9 +41,9 @@ export const Reactivate = () => {
             <>
               <Styled.FormH1>Verifique seu email</Styled.FormH1>
               <Styled.FormSubtitle>
-                Se houver uma conta excluída com esse e-mail dentro do
-                prazo de 30 dias, enviamos o link para reativá-la. O link
-                vale por 1 hora.
+                Se houver uma conta excluída com esse e-mail dentro do prazo de
+                30 dias, enviamos o link para reativá-la. O link vale por 1
+                hora.
               </Styled.FormSubtitle>
               <Styled.SwitchText>
                 Lembrou a senha? <Link to="/signin">Voltar para entrar</Link>
@@ -53,8 +53,8 @@ export const Reactivate = () => {
             <Styled.Form onSubmit={handleSubmit}>
               <Styled.FormH1>Digite o e-mail da conta excluída</Styled.FormH1>
               <Styled.FormSubtitle>
-                Enviaremos um link para você voltar. A reativação só vale
-                nos 30 dias após a exclusão.
+                Enviaremos um link para você voltar. A reativação só vale nos 30
+                dias após a exclusão.
               </Styled.FormSubtitle>
               <Styled.DivInput $hasError={error != null}>
                 <Styled.EmailIcon aria-hidden="true" />

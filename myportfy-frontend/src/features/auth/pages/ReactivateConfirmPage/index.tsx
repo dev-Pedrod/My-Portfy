@@ -58,8 +58,8 @@ export const ReactivateConfirmPage = () => {
           <>
             <Styled.FormH1>Sua conta foi reativada!</Styled.FormH1>
             <Styled.FormSubtitle>
-              Que bom te ver de novo. Suas sessões antigas não voltam —
-              é só entrar com a sua senha.
+              Que bom te ver de novo. Suas sessões antigas não voltam — é só
+              entrar com a sua senha.
             </Styled.FormSubtitle>
             <Styled.SwitchText>
               <Link to="/signin">Entrar agora</Link>
@@ -70,9 +70,9 @@ export const ReactivateConfirmPage = () => {
           <>
             <Styled.FormH1>Este link não vale mais</Styled.FormH1>
             <Styled.FormSubtitle>
-              Ele pode ter expirado (vale 1 hora), já ter sido usado ou a
-              janela de 30 dias ter fechado. Você pode pedir um link novo
-              enquanto estiver no prazo.
+              Ele pode ter expirado (vale 1 hora), já ter sido usado ou a janela
+              de 30 dias ter fechado. Você pode pedir um link novo enquanto
+              estiver no prazo.
             </Styled.FormSubtitle>
             <Styled.SwitchText>
               <Link to="/reativar-conta">Pedir um link novo</Link>
