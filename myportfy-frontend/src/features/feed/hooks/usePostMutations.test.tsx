@@ -9,14 +9,12 @@ import {
   deletePostImage,
   removePostImage,
   reorderPostImages,
-  updatePostImageCrop,
 } from '../api/posts';
 import {
   useAddPostImage,
   useDeletePostImage,
   useRemovePostImage,
   useReorderPostImages,
-  useUpdatePostImageCrop,
 } from './usePostMutations';
 
 vi.mock('../api/posts', () => ({
@@ -27,7 +25,6 @@ vi.mock('../api/posts', () => ({
   addPostImage: vi.fn(),
   removePostImage: vi.fn(),
   reorderPostImages: vi.fn(),
-  updatePostImageCrop: vi.fn(),
 }));
 
 function makeWrapper() {
@@ -48,7 +45,6 @@ describe('post image mutations', () => {
     vi.mocked(deletePostImage).mockResolvedValue({ status: 200 } as never);
     vi.mocked(removePostImage).mockResolvedValue({ status: 204 } as never);
     vi.mocked(reorderPostImages).mockResolvedValue({ status: 200 } as never);
-    vi.mocked(updatePostImageCrop).mockResolvedValue({ status: 200 } as never);
   });
 
   it('adding an image invalidates the feed and the post detail', async () => {
@@ -76,26 +72,6 @@ describe('post image mutations', () => {
 
     await act(async () => {
       await result.current.mutateAsync({ postId: 'post-7', imageId: 'img-1' });
-    });
-
-    await waitFor(() => {
-      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['feed'] });
-      expect(invalidate).toHaveBeenCalledWith({
-        queryKey: queryKeys.post('post-7'),
-      });
-    });
-  });
-
-  it('saving the crop invalidates the feed and the post detail', async () => {
-    const { wrapper, invalidate } = makeWrapper();
-    const { result } = renderHook(() => useUpdatePostImageCrop(), { wrapper });
-
-    await act(async () => {
-      await result.current.mutateAsync({
-        postId: 'post-7',
-        imageId: 'img-1',
-        crop: { imageFocusX: 0.25, imageFocusY: 0.75, imageScale: 2 },
-      });
     });
 
     await waitFor(() => {

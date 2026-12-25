@@ -76,12 +76,12 @@ describe('PostCarousel (#560)', () => {
     expectActiveDot(1);
   });
 
-  it('aplica o recorte salvo de cada foto na exibição dela', async () => {
+  it('não aplica o recorte salvo de nenhuma foto (#709)', async () => {
     const { container } = renderCover();
     const images = container.querySelectorAll('img');
 
-    expect(images[0]?.style.objectPosition).toBe('25% 75%');
-    expect(images[0]?.style.transform).toBe('scale(2)');
+    expect(images[0]?.style.objectPosition).toBe('');
+    expect(images[0]?.style.transform).toBe('');
     expect(images[1]?.style.objectPosition).toBe('');
     expect(images[1]?.style.transform).toBe('');
   });
@@ -139,11 +139,11 @@ describe('PostCarousel (#560)', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
-  it('no detalhe, a foto com ajuste salvo exibe o recorte dela', () => {
+  it('no detalhe, a foto com ajuste salvo também sai inteira (#709)', () => {
     const { container } = renderCover(true);
     const images = container.querySelectorAll('img');
 
-    expect(images[0]?.style.objectPosition).toBe('25% 75%');
-    expect(images[0]?.style.transform).toBe('scale(2)');
+    expect(images[0]?.style.objectPosition).toBe('');
+    expect(images[0]?.style.transform).toBe('');
   });
 });

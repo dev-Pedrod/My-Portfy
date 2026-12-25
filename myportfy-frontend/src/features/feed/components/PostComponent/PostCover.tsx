@@ -4,7 +4,6 @@ import {
   cloudinaryVariant,
   imageSrcSet,
 } from '../../../../shared/lib/image-variants';
-import { cardCropStyle } from '../../../portfolio/card-crop';
 import type { Post as PostType } from '../../types/post';
 import * as Styled from './styles';
 import { PostCarousel } from './PostCarousel';
@@ -51,12 +50,6 @@ export const PostCover = ({ post, isDetail, onOpen }: PostCoverProps) => {
     >
       <Styled.PostImage
         $detail={isDetail}
-        style={
-          // A capa exibe o recorte salvo da imagem (#522), no mesmo
-          // padrão dos cards do portfólio. No detalhe a imagem
-          // aparece inteira, sem recorte.
-          isDetail ? undefined : cardCropStyle(post.images?.[0] ?? {})
-        }
         src={
           post.imageURL
             ? cloudinaryVariant(

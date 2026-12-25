@@ -22,7 +22,6 @@ vi.mock('../../api/posts', () => ({
   deletePostImage: vi.fn(),
   addPostImage: vi.fn(),
   removePostImage: vi.fn(),
-  updatePostImageCrop: vi.fn(),
   reorderPostImages: vi.fn(),
 }));
 

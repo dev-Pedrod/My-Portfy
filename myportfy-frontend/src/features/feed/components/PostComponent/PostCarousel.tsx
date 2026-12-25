@@ -9,7 +9,6 @@ import {
   cloudinaryVariant,
   imageSrcSet,
 } from '../../../../shared/lib/image-variants';
-import { cardCropStyle } from '../../../portfolio/card-crop';
 import type { Post as PostType, PostImage } from '../../types/post';
 import * as Styled from './styles';
 import * as Carousel from './carousel-styles';
@@ -27,13 +26,13 @@ type PostCarouselProps = {
 };
 
 /**
- * Carrossel da galeria da publicação (#560): uma foto por vez, no
- * mesmo tamanho da capa de hoje, com bolinhas de posição, arrasto
- * lateral e toque. Arrastar não abre o post; tocar sem arrastar
- * abre, como hoje. Cada foto exibe o recorte salvo dela (#522) e
- * preenche a moldura (cover) em todos os contextos — no detalhe
- * também, para foto de celular não ficar com barras laterais na
- * moldura de altura fixa (#687). As setas laterais saíram em
+ * Carrossel da galeria da publicação (#560): uma foto por vez, com
+ * bolinhas de posição, arrasto lateral e toque. Arrastar não abre
+ * o post; tocar sem arrastar abre, como hoje. Desde a #709 a
+ * moldura assume o formato da **primeira foto** da galeria e as
+ * demais aparecem inteiras dentro dela (contain) — sem corte e
+ * sem salto de altura ao passar; o recorte salvo não se aplica
+ * mais à exibição de posts. As setas laterais saíram em
  * 2026-12-24 (efeito neon rejeitado): navegação é por arrasto e
  * pelas bolinhas, no padrão dos apps de foto.
  */
@@ -46,6 +45,9 @@ export const PostCarousel = ({
   const [index, setIndex] = useState(0);
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  // Formato da moldura = formato da primeira foto (#709), medido
+  // quando ela carrega; antes disso a moldura usa 4/3 provisório.
+  const [frameRatio, setFrameRatio] = useState<number | null>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const gestureRef = useRef<{
     pointerId: number;
@@ -134,7 +136,11 @@ export const PostCarousel = ({
   };
 
   return (
-    <Styled.Cover $detail={isDetail} $gallery>
+    <Styled.Cover
+      $detail={isDetail}
+      $gallery
+      style={{ aspectRatio: frameRatio ?? 4 / 3 }}
+    >
       <Carousel.Viewport
         ref={viewportRef}
         $clickable={canOpen}
@@ -174,14 +180,23 @@ export const PostCarousel = ({
                   srcSet={imageSrcSet(image.url, widths, quality)}
                   sizes={
                     isDetail
-                      ? '(max-width: 768px) 95vw, 900px'
-                      : '(max-width: 768px) 95vw, 640px'
+                      ? '(max-width: 820px) 100vw, 900px'
+                      : '(max-width: 820px) 100vw, 640px'
                   }
                   loading={isDetail ? 'eager' : 'lazy'}
                   decoding="async"
                   alt=""
                   draggable={false}
-                  style={cardCropStyle(image)}
+                  onLoad={
+                    image === images[0]
+                      ? (event) => {
+                          const img = event.currentTarget;
+                          if (img.naturalWidth > 0) {
+                            setFrameRatio(img.naturalWidth / img.naturalHeight);
+                          }
+                        }
+                      : undefined
+                  }
                 />
               </Carousel.Slide>
             );

@@ -9,7 +9,6 @@ import {
   createPost,
   removePostImage,
   updatePost,
-  updatePostImageCrop,
 } from '../../api/posts';
 import { ToastProvider } from '../../../../shared/ui/toast';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
@@ -31,7 +30,6 @@ vi.mock('../../api/posts', () => ({
   deletePostImage: vi.fn(),
   addPostImage: vi.fn(),
   removePostImage: vi.fn(),
-  updatePostImageCrop: vi.fn(),
   reorderPostImages: vi.fn(),
 }));
 
@@ -82,7 +80,6 @@ describe('PostModal - edição (portal)', () => {
       },
     } as never);
     vi.mocked(removePostImage).mockResolvedValue({ status: 204 } as never);
-    vi.mocked(updatePostImageCrop).mockResolvedValue({ status: 200 } as never);
   });
 
   it('edita de verdade e renderiza em portal no body, fora do card', async () => {
@@ -134,41 +131,25 @@ describe('PostModal - edição (portal)', () => {
     expect(toggle).toHaveBeenCalled();
   });
 
-  it('prévia da edição nasce com o recorte salvo da capa', async () => {
+  it('prévia da edição mostra a foto inteira, sem o recorte salvo (#709)', async () => {
     renderEditModal(postComCapa);
 
-    const preview = await screen.findByRole('img', {
-      name: /prévia da imagem anexada/i,
-    });
-    const image = preview.querySelector('img');
-    expect(image?.style.objectPosition).toBe('25% 50%');
+    await screen.findByRole('button', { name: 'Salvar' });
+    const image = document.querySelector<HTMLImageElement>(
+      'img[src="https://cdn.test/capa.png"]',
+    );
+    expect(image).not.toBeNull();
+    expect(image?.style.objectPosition).toBe('');
+    expect(image?.style.transform).toBe('');
   });
 
-  it('mudar só o ajuste salva pelo PATCH da capa atual, sem upload novo', async () => {
+  it('sem mexer nas fotos, salvar não chama mutação de imagem', async () => {
     renderEditModal(postComCapa);
 
-    const preview = await screen.findByRole('img', {
-      name: /prévia da imagem anexada/i,
-    });
-    fireEvent.wheel(preview, { deltaY: -300 });
+    await screen.findByRole('button', { name: 'Salvar' });
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(addPostImage).not.toHaveBeenCalled();
-    expect(removePostImage).not.toHaveBeenCalled();
-    expect(updatePostImageCrop).toHaveBeenCalledWith('post-7', 'img-9', {
-      imageFocusX: 0.25,
-      imageFocusY: 0.5,
-      imageScale: expect.closeTo(Math.E, 5),
-    });
-  });
-
-  it('sem mexer no ajuste, salvar não chama o PATCH de recorte', async () => {
-    renderEditModal(postComCapa);
-
-    await screen.findByRole('img', { name: /prévia da imagem anexada/i });
-    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-
-    expect(updatePostImageCrop).not.toHaveBeenCalled();
     expect(removePostImage).not.toHaveBeenCalled();
   });
 
@@ -198,7 +179,5 @@ describe('PostModal - edição (portal)', () => {
 
     expect(addPostImage).toHaveBeenCalledWith('post-7', expect.any(File));
     expect(removePostImage).not.toHaveBeenCalled();
-    // A foto nova nasce com o ajuste padrão: nenhum PATCH.
-    expect(updatePostImageCrop).not.toHaveBeenCalled();
   });
 });

@@ -14,8 +14,6 @@ export const MESSAGES = {
     'Publicação criada, mas não foi possível enviar a imagem. Ela foi publicada sem imagem.',
   imageFailedAfterUpdate:
     'Alterações salvas, mas não foi possível enviar a imagem.',
-  cropFailedAfterSave:
-    'Publicação salva, mas não foi possível salvar o ajuste da imagem.',
   editConflict:
     'Esta publicação foi alterada em outro lugar. Seu texto está mantido aqui: salvar de novo grava o seu texto por cima da versão atual.',
 } as const;
