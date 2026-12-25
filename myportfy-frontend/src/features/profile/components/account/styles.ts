@@ -200,3 +200,46 @@ export {
   SkeletonCard,
   SkeletonBar,
 } from './profile-styles';
+
+export const OptionLabel = styled.p`
+  ${({ theme }) => css`
+    margin-top: 1.6rem;
+    color: ${theme.colors.navy};
+    font-family: ${theme.font.family.heading};
+    font-size: 1.5rem;
+    font-weight: ${theme.font.weight.semibold};
+  `}
+`;
+
+export const OptionRow = styled.div`
+  display: flex;
+  gap: 2rem;
+  margin-top: 0.8rem;
+`;
+
+export const TextOption = styled.button<{ $active: boolean }>`
+  ${({ theme, $active }) => css`
+    padding: 0.4rem 0.2rem;
+    border: none;
+    border-bottom: 0.25rem solid
+      ${$active ? theme.colors.mintStrong : 'transparent'};
+    background: transparent;
+    color: ${$active ? theme.colors.navy : theme.colors.textMuted};
+    font-family: ${theme.font.family.heading};
+    font-size: 1.45rem;
+    font-weight: ${
+      $active ? theme.font.weight.bold : theme.font.weight.semibold
+    };
+    cursor: pointer;
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+
+    &:focus-visible {
+      outline: 0.3rem solid ${theme.colors.focusRing};
+      outline-offset: 0.2rem;
+    }
+  `}
+`;

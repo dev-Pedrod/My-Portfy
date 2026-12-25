@@ -31,6 +31,12 @@ export type Post = {
   myReactionType?: ReactionType | null;
   reactionTypes?: ReactionType[];
   commentCount?: number;
+  /**
+   * Pessoas únicas que visualizaram (#621/#622); só vem quando quem
+   * olha pode ver (o autor sempre; os demais, com a configuração do
+   * autor em público). Ausente = contador não aparece.
+   */
+  viewCount?: number;
   /** Salvo por quem olha (privado). */
   favoritedByMe?: boolean;
   /** Ocultada pela moderação; só o autor recebe assim. */

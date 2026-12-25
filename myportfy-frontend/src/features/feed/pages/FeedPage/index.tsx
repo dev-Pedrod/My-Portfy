@@ -9,6 +9,7 @@ import {
 import { Loading } from '../../../../shared/ui/Loading';
 import { Navbar } from '../../../../routes/layout/Navbar';
 import { Post as PostComponent } from '../../components/PostComponent';
+import { ImpressionsProvider } from '../../impressions/ImpressionsContext';
 import { PostInputComponent } from '../../components/PostInput';
 import { Sidebar } from '../../../../routes/layout/Sidebar';
 import { useAuth } from '../../../auth';
@@ -265,20 +266,22 @@ export const FeedPage = () => {
                 </Styled.FeedMessage>
               )}
 
-            <Styled.Grid>
-              {visiblePosts.map((post) => (
-                <PostComponent
-                  key={post.publicId}
-                  props={post}
-                  toggleUpdated={toggleUpdated}
-                  topComment={
-                    post.publicId !== undefined
-                      ? (topCommentsQuery.data?.[post.publicId] ?? null)
-                      : null
-                  }
-                />
-              ))}
-            </Styled.Grid>
+            <ImpressionsProvider>
+              <Styled.Grid>
+                {visiblePosts.map((post) => (
+                  <PostComponent
+                    key={post.publicId}
+                    props={post}
+                    toggleUpdated={toggleUpdated}
+                    topComment={
+                      post.publicId !== undefined
+                        ? (topCommentsQuery.data?.[post.publicId] ?? null)
+                        : null
+                    }
+                  />
+                ))}
+              </Styled.Grid>
+            </ImpressionsProvider>
             <div ref={sentinelRef} />
             {hasNextPage && (
               <Styled.FeedMessage>

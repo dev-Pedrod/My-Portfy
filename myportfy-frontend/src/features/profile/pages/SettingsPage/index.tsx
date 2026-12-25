@@ -68,6 +68,45 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
   const changePasswordMutation = useChangePassword();
   const updateUserMutation = useUpdateCurrentUser();
   const showInteractions = account?.showInteractions !== false;
+  const viewCountVisibility = account?.viewCountVisibility ?? 'PUBLIC';
+
+  async function onSelectViewCountVisibility(next: 'PUBLIC' | 'ONLY_AUTHOR') {
+    if (!account?.fullName || next === viewCountVisibility) return;
+    // Otimista: a opção responde na hora; erro desfaz.
+    setAccount({ ...account, viewCountVisibility: next });
+    try {
+      const updated = await updateUserMutation.mutateAsync({
+        fullName: account.fullName,
+        viewCountVisibility: next,
+        // Locking otimista (#665): devolve a versão carregada.
+        ...(account.version !== undefined ? { version: account.version } : {}),
+      });
+      setAccount(updated);
+      showToast(
+        next === 'PUBLIC'
+          ? 'Contador de visualizações visível para todos.'
+          : 'Contador de visualizações visível só para você.',
+        true,
+      );
+    } catch (error) {
+      if (getApiErrorCode(error) === 'EDIT_CONFLICT') {
+        try {
+          setAccount(await getCurrentUser());
+        } catch {
+          setAccount({ ...account, viewCountVisibility });
+        }
+      } else {
+        setAccount({ ...account, viewCountVisibility });
+      }
+      showToast(
+        getApiErrorMessage(
+          error,
+          'Não foi possível salvar a preferência do contador.',
+        ),
+        false,
+      );
+    }
+  }
 
   async function onToggleInteractions(event: ChangeEvent<HTMLInputElement>) {
     const next = event.target.checked;
@@ -265,6 +304,30 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
           />{' '}
           Mostrar minhas interações no perfil
         </label>
+        <Styled.OptionLabel>Contador de visualizações</Styled.OptionLabel>
+        <Styled.CardText>
+          Quem pode ver quantas pessoas visualizaram suas publicações.
+        </Styled.CardText>
+        <Styled.OptionRow role="group" aria-label="Contador de visualizações">
+          <Styled.TextOption
+            type="button"
+            $active={viewCountVisibility === 'PUBLIC'}
+            aria-pressed={viewCountVisibility === 'PUBLIC'}
+            disabled={updateUserMutation.isPending || !account?.fullName}
+            onClick={() => void onSelectViewCountVisibility('PUBLIC')}
+          >
+            Todos
+          </Styled.TextOption>
+          <Styled.TextOption
+            type="button"
+            $active={viewCountVisibility === 'ONLY_AUTHOR'}
+            aria-pressed={viewCountVisibility === 'ONLY_AUTHOR'}
+            disabled={updateUserMutation.isPending || !account?.fullName}
+            onClick={() => void onSelectViewCountVisibility('ONLY_AUTHOR')}
+          >
+            Só eu
+          </Styled.TextOption>
+        </Styled.OptionRow>
       </Styled.Card>
 
       <ConnectedAccountsSection />

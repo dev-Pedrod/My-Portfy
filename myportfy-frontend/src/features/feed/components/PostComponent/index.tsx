@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { FaRegComment } from 'react-icons/fa';
 import { FiEdit2, FiFlag, FiTrash2 } from 'react-icons/fi';
@@ -33,6 +33,8 @@ import * as Styled from './styles';
 import { PostCover } from './PostCover';
 import { PostHeader } from './PostHeader';
 import { PostReactions } from './PostReactions';
+import { ViewCount } from './ViewCount';
+import { useImpressionRegister } from '../../impressions/ImpressionsContext';
 
 type PostProps = {
   props: PostType;
@@ -64,6 +66,16 @@ export const Post = ({
   };
   const { user } = useAuth();
   const deletePostMutation = useDeletePost();
+  // Tracker de impressões da lista (#622): sem provider (detalhe,
+  // busca, salvos), o card não registra exibição.
+  const registerImpression = useImpressionRegister();
+  const cardRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const element = cardRef.current;
+    if (!element || isDetail || !registerImpression) return;
+    registerImpression(element, props.publicId);
+    return () => registerImpression(null, props.publicId);
+  }, [registerImpression, isDetail, props.publicId]);
   const { showToast } = useToast();
   const [error, setError] = useState<string | null>(null);
   const [showDelete, setShowDelete] = useState(false);
@@ -203,6 +215,7 @@ export const Post = ({
         />
       )}
       <Styled.Container
+        ref={cardRef}
         id={props.publicId ? `post-${props.publicId}` : undefined}
       >
         {props.hidden && (
@@ -294,6 +307,9 @@ export const Post = ({
                   postId={props.publicId}
                   favoritedByMe={props.favoritedByMe}
                 />
+                {props.viewCount !== undefined && (
+                  <ViewCount count={props.viewCount} />
+                )}
                 {!isAuthor && (
                   <Styled.IconAction
                     type="button"

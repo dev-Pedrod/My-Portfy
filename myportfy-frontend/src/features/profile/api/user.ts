@@ -12,6 +12,8 @@ export type UpdateCurrentUserData = {
   birthDate?: string;
   gender?: Gender;
   showInteractions?: boolean;
+  /** Quem vê o contador de visualizações dos posts (#621/#622). */
+  viewCountVisibility?: 'PUBLIC' | 'ONLY_AUTHOR';
   username?: string;
   email?: string;
   biography?: string;
