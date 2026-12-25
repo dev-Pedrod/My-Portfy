@@ -77,6 +77,7 @@ export const TogglePassword = styled.button`
 export const ForgotRow = styled.div`
   display: flex;
   justify-content: flex-end;
+  gap: 1.6rem;
   margin: -0.4rem 0 1.6rem;
 `;
 

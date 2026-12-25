@@ -19,6 +19,7 @@ import com.myportfy.authentication.application.AuthSessionService;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.authentication.application.UserPrincipal;
 import com.myportfy.media.application.ImageConversion;
+import com.myportfy.shared.domain.ConfirmationTokenException;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -133,6 +134,23 @@ public class UserController {
         User confirmed = tokenService.validateAndConfirmAccount(token);
         refreshSessionIfSameUser(confirmed, response);
         return ResponseEntity.ok("Confirmed!");
+    }
+
+    /**
+     * Retorno do link de reativacao (#763): valida o token de uso
+     * unico e limpa o disabledAt. As sessoes revogadas na exclusao
+     * nao voltam — a pessoa entra de novo com a senha.
+     */
+    @GetMapping("/reactivate-user")
+    public ResponseEntity<String> reactivateUser(@RequestParam(value = "token", required = false) String token) {
+        if (token == null || token.isBlank()) {
+            // Sem o parâmetro, o Spring lançaria MissingServletRequestParameter
+            // e o handler genérico responderia 500 (#763): token ausente é
+            // token inválido, 400 como os demais erros de token.
+            throw new ConfirmationTokenException("Token de reativação ausente.");
+        }
+        tokenService.validateAndReactivateUser(token);
+        return ResponseEntity.ok("Reactivated!");
     }
 
     /**

@@ -3,6 +3,7 @@ package com.myportfy.authentication.api.controller;
 import com.myportfy.authentication.application.AuthSessionService;
 import com.myportfy.authentication.application.RefreshRequestGuard;
 import com.myportfy.authentication.application.RefreshTokenService;
+import com.myportfy.authentication.application.RequestAccountReactivation;
 import com.myportfy.authentication.application.RequestPasswordReset;
 import com.myportfy.authentication.application.ResendConfirmation;
 import com.myportfy.platform.application.ratelimit.ClientIpResolver;
@@ -31,6 +32,7 @@ public class AuthController {
     private final ClientIpResolver clientIp;
     private final RefreshRequestGuard requestGuard;
     private final RequestPasswordReset passwordReset;
+    private final RequestAccountReactivation accountReactivation;
     private final ResendConfirmation resendConfirmation;
 
     public AuthController(
@@ -40,6 +42,7 @@ public class AuthController {
             ClientIpResolver clientIp,
             RefreshRequestGuard requestGuard,
             RequestPasswordReset passwordReset,
+            RequestAccountReactivation accountReactivation,
             ResendConfirmation resendConfirmation) {
         this.authSession = authSession;
         this.refreshTokens = refreshTokens;
@@ -47,6 +50,7 @@ public class AuthController {
         this.clientIp = clientIp;
         this.requestGuard = requestGuard;
         this.passwordReset = passwordReset;
+        this.accountReactivation = accountReactivation;
         this.resendConfirmation = resendConfirmation;
     }
 
@@ -142,6 +146,19 @@ public class AuthController {
     @PostMapping("/forgot-password")
     public ResponseEntity<Void> forgotPassword(@RequestParam String email, HttpServletRequest request) {
         passwordReset.requestReset(email, request);
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Pedido de reativacao de conta excluida (#763): a resposta e
+     * sempre a mesma, exista ou nao conta desativada dentro da
+     * janela naquele e-mail — sem enumeracao e sem email bombing
+     * (tetos por e-mail+IP e por IP no caso de uso).
+     */
+    @PostMapping("/reactivate")
+    public ResponseEntity<Void> reactivate(
+            @RequestParam(value = "email", required = false) String email, HttpServletRequest request) {
+        accountReactivation.requestReactivation(email, request);
         return ResponseEntity.ok().build();
     }
 }

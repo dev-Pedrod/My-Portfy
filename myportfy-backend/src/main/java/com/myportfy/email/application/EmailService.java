@@ -84,11 +84,19 @@ public class EmailService {
         this.frontBaseUrl = stripTrailingSlash(appProperties.frontBaseUrl());
         this.urlConfirmAccount = frontBaseUrl + "/api/users/confirm-account?token=";
         this.urlResetPassword = frontBaseUrl + "/reset-password/";
+        String urlReactivate = frontBaseUrl + "/reativar-conta/confirmar?token=";
+        String urlReactivatePage = frontBaseUrl + "/reativar-conta";
         this.notificationTemplateId = brevoProperties == null ? null : brevoProperties.notificationTemplateId();
         this.delivery = new EmailDelivery(this.providers, meters, budget, tracer);
         this.digestSender = new NotificationDigestSender(this.delivery, appProperties, brevoProperties);
-        this.accountSender =
-                new AccountEmailSender(tokenService, userService, this.delivery, urlConfirmAccount, urlResetPassword);
+        this.accountSender = new AccountEmailSender(
+                tokenService,
+                userService,
+                this.delivery,
+                urlConfirmAccount,
+                urlResetPassword,
+                urlReactivate,
+                urlReactivatePage);
     }
 
     /**
@@ -115,6 +123,16 @@ public class EmailService {
     @Async
     public void sendResetPassword(User user) {
         accountSender.sendResetPassword(user);
+    }
+
+    /** Reativacao de conta excluida (#763): token de 1h para o e-mail. */
+    public void sendReactivation(String email, String username) {
+        accountSender.sendReactivation(email, username);
+    }
+
+    /** Aviso de exclusao com a janela de 30 dias (#763). */
+    public void sendAccountDeleted(String email, String username) {
+        accountSender.sendAccountDeleted(email, username);
     }
 
     @Async

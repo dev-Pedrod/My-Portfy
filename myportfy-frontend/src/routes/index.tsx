@@ -21,6 +21,16 @@ const ForgotPage = lazy(() =>
     default: module.ForgotPage,
   })),
 );
+const ReactivatePage = lazy(() =>
+  import('../features/auth/pages/ReactivatePage').then((module) => ({
+    default: module.ReactivatePage,
+  })),
+);
+const ReactivateConfirmPage = lazy(() =>
+  import('../features/auth/pages/ReactivateConfirmPage').then((module) => ({
+    default: module.ReactivateConfirmPage,
+  })),
+);
 const LoginPage = lazy(() =>
   import('../features/auth/pages/LoginPage').then((module) => ({
     default: module.LoginPage,
@@ -188,6 +198,22 @@ const AppRoutes = () => {
           element={
             <Suspense fallback={<Loading />}>
               <ForgotPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/reativar-conta"
+          element={
+            <Suspense fallback={<Loading />}>
+              <ReactivatePage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/reativar-conta/confirmar"
+          element={
+            <Suspense fallback={<Loading />}>
+              <ReactivateConfirmPage />
             </Suspense>
           }
         />

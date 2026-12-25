@@ -135,6 +135,7 @@ export const Login = () => {
           </Styled.TogglePassword>
         </Styled.DivInput>
         <Styled.ForgotRow>
+          <Styled.Link to="/reativar-conta">Reativar conta</Styled.Link>
           <Styled.Link to="/forgot">Esqueci a senha</Styled.Link>
         </Styled.ForgotRow>
 

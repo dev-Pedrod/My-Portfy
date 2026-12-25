@@ -50,8 +50,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 public class RateLimitFilter extends OncePerRequestFilter {
 
-    private static final Set<String> SKIPPED_PATHS =
-            Set.of("/health", "/login", "/auth/refresh-token", "/auth/forgot-password", "/auth/logout");
+    private static final Set<String> SKIPPED_PATHS = Set.of(
+            "/health", "/login", "/auth/refresh-token", "/auth/forgot-password", "/auth/reactivate", "/auth/logout");
     // Segmento de publicId (UUID) das rotas de conteúdo: os padrões
     // de bucket foram escritos para id sequencial e as rotas migraram
     // para publicId — com \d+ nada casava e tudo caía no bucket
