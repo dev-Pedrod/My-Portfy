@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ToastProvider } from '../../../../shared/ui/toast';
 import { renderWithProviders } from '../../../../test/render';
-import { listMyReports, withdrawReport } from '../../../moderation/api/moderation';
+import {
+  listMyReports,
+  withdrawReport,
+} from '../../../moderation/api/moderation';
 import type { MyReport } from '../../../moderation/types';
 import { MyReportsSection } from './Section';
 
@@ -53,7 +56,9 @@ describe('MyReportsSection (#757)', () => {
     renderSection();
 
     expect(await screen.findByText(/Publicação · Spam/)).toBeInTheDocument();
-    expect(screen.getByText(/Comentário · Discurso de ódio/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Comentário · Discurso de ódio/),
+    ).toBeInTheDocument();
     expect(screen.getByText('Título do post')).toBeInTheDocument();
     expect(screen.getByText(/Em análise/)).toBeInTheDocument();
     expect(screen.getByText(/Retirada/)).toBeInTheDocument();

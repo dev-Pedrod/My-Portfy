@@ -18,9 +18,7 @@ import * as Styled from './styles';
 
 function formatDate(createdAt: string): string {
   const date = new Date(createdAt);
-  return Number.isNaN(date.getTime())
-    ? ''
-    : date.toLocaleDateString('pt-BR');
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('pt-BR');
 }
 
 function firstLine(snapshot: string | null): string | null {
@@ -40,7 +38,11 @@ export const MyReportsSection = () => {
   const [withdrawing, setWithdrawing] = useState<MyReport | null>(null);
   const [withdrawError, setWithdrawError] = useState<string | null>(null);
 
-  const { data: reports, isPending, isError } = useQuery({
+  const {
+    data: reports,
+    isPending,
+    isError,
+  } = useQuery({
     queryKey: ['my-reports'],
     queryFn: listMyReports,
   });
@@ -64,9 +66,8 @@ export const MyReportsSection = () => {
     <AccountStyled.Card>
       <AccountStyled.CardTitle>Minhas denúncias</AccountStyled.CardTitle>
       <AccountStyled.CardText>
-        O que você denunciou e em que pé está. Denúncia ainda em análise
-        pode ser retirada; se ela for a única do caso, o conteúdo volta a
-        aparecer.
+        O que você denunciou e em que pé está. Denúncia ainda em análise pode
+        ser retirada; se ela for a única do caso, o conteúdo volta a aparecer.
       </AccountStyled.CardText>
       {isPending && <Styled.ReportStatus>Carregando…</Styled.ReportStatus>}
       {isError && (
@@ -86,10 +87,8 @@ export const MyReportsSection = () => {
             return (
               <Styled.ReportItem key={report.publicId}>
                 <Styled.ReportMeta>
-                  {report.targetType === 'POST'
-                    ? 'Publicação'
-                    : 'Comentário'}{' '}
-                  · {reasonLabel(report.reason)}
+                  {report.targetType === 'POST' ? 'Publicação' : 'Comentário'} ·{' '}
+                  {reasonLabel(report.reason)}
                 </Styled.ReportMeta>
                 {excerpt && (
                   <Styled.ReportSnapshot>{excerpt}</Styled.ReportSnapshot>
