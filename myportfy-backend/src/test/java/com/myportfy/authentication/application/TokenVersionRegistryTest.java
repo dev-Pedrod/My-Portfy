@@ -22,6 +22,7 @@ class TokenVersionRegistryTest {
     private final UserRepository users = mock(UserRepository.class);
     private final TokenVersionRegistry registry = new TokenVersionRegistry(users);
 
+    // Regressão da #279 — coberto por este teste (auditoria #734).
     @Test
     void cacheAdiantadoNaoRecusaTokenVigente() {
         // Cache lembra bump (tv=1) que o banco nao tem para este ID.

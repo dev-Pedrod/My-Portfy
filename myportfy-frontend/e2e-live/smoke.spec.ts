@@ -31,6 +31,20 @@ test.describe('smoke público', () => {
     await expect(page.getByRole('button', { name: /entrar/i })).toBeVisible();
   });
 
+  // Regressão da #680 (auditoria #734): rota recente do back
+  // responde no ambiente publicado — deploy travado em versão
+  // antiga passa a ser detectado pelo smoke, não pelo usuário.
+  test('rota recente responde sem sessão (username-availability)', async ({
+    page,
+  }) => {
+    const response = await page.request.get(
+      '/api/users/username-availability?username=smoke',
+    );
+    expect(response.status()).toBe(200);
+    const body = await response.json();
+    expect(typeof body.available).toBe('boolean');
+  });
+
   test('portfólio público abre com conteúdo', async ({ page }) => {
     await page.goto('/vitruvio');
     await expectAppRendered(page);
@@ -72,6 +86,40 @@ test.describe('smoke autenticado', () => {
     // A superfície da tela branca de 24/12: a seção de comentários
     // do detalhe precisa renderizar, com campo de escrita ou lista.
     await expect(dialog.getByPlaceholder(/coment/i).first()).toBeVisible();
+  });
+
+  // Regressão da #680 (auditoria #734): publicar com foto no
+  // ambiente publicado — o upload que respondia 404 com o back
+  // desatualizado agora é exercitado de ponta a ponta.
+  test('publicar post com foto e a imagem aparece', async ({ page }) => {
+    const title = `Smoke foto ${Date.now()}`;
+    await page
+      .getByPlaceholder(/criar publicação|compartilhe/i)
+      .first()
+      .click();
+    const composer = page.getByRole('dialog');
+    await expect(composer).toBeVisible();
+    await composer.getByLabel(/título/i).fill(title);
+    await composer
+      .getByLabel(/conteúdo|descrição/i)
+      .fill('Publicação com foto da suíte smoke pós-publicação.');
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    await composer
+      .locator('input[type="file"]')
+      .first()
+      .setInputFiles({ name: 'smoke.png', mimeType: 'image/png', buffer: png });
+    await expect(composer.locator('img[src^="data:image/png"]')).toBeVisible();
+    await composer.getByRole('button', { name: /publicar/i }).click();
+    const mine = page.locator('article', { hasText: title }).first();
+    await expect(mine).toBeVisible();
+    await expect(mine.locator('img').first()).toBeVisible();
+    await mine.getByRole('button', { name: /excluir/i }).click();
+    const confirm = page.getByRole('dialog');
+    await confirm.getByRole('button', { name: /excluir|confirmar/i }).click();
+    await expect(page.locator('article', { hasText: title })).toHaveCount(0);
   });
 
   test('publicar e apagar uma publicação de smoke', async ({ page }) => {

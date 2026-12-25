@@ -25,6 +25,7 @@ const Harness = () => {
 };
 
 describe('useDialogFocus', () => {
+  // Regressão da #322 — coberto por este teste (auditoria #734).
   it('foca ao abrir, prende Tab, Esc fecha e devolve o foco', async () => {
     renderWithProviders(<Harness />);
     const opener = screen.getByRole('button', { name: 'Abrir' });

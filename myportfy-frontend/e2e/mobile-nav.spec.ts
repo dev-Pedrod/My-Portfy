@@ -67,6 +67,31 @@ test.describe('barra inferior do celular (#542)', () => {
     await bar.getByText('Notificações').click();
     await expect(panel).toBeHidden();
   });
+
+  // Regressão da #325 (auditoria #734): alvos de toque da barra
+  // inferior com pelo menos 44px de altura no celular.
+  test('controles da barra inferior têm altura de toque mínima', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'a barra inferior é só do celular',
+    );
+    const author = await createConfirmedUser('toquemovel');
+    await applySession(page, author);
+    await page.goto('/feed');
+
+    const bar = page.getByRole('navigation', { name: /navegação inferior/i });
+    await expect(bar).toBeVisible();
+    const controls = bar.locator('a, button');
+    const count = await controls.count();
+    expect(count).toBeGreaterThanOrEqual(5);
+    for (let i = 0; i < count; i++) {
+      const box = await controls.nth(i).boundingBox();
+      expect(box).not.toBeNull();
+      expect(Math.round(box!.height)).toBeGreaterThanOrEqual(44);
+    }
+  });
 });
 
 test.describe('topo do celular (#543)', () => {
