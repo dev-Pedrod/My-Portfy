@@ -57,6 +57,9 @@ export const PostComments = ({
     null,
   );
   const [reportCommentId, setReportCommentId] = useState<string | null>(null);
+  // Fios abertos (#639): o "(N)" expande/recolhe sem nova busca —
+  // as respostas carregadas ficam no estado de `threads`.
+  const [openThreads, setOpenThreads] = useState<Record<string, boolean>>({});
   const [deleteTarget, setDeleteTarget] = useState<PostComment | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -155,6 +158,20 @@ export const PostComments = ({
     resolveThread,
   ]);
 
+  // Deep link para uma resposta: quando o fio dela é resolvido, ele
+  // abre sozinho para a rolagem/destaque acontecerem (#639).
+  useEffect(() => {
+    if (!effectiveHighlightId) return;
+    for (const [rootId, thread] of Object.entries(threads)) {
+      if (
+        thread.items?.some((item) => item.publicId === effectiveHighlightId) &&
+        !openThreads[rootId]
+      ) {
+        setOpenThreads((current) => ({ ...current, [rootId]: true }));
+      }
+    }
+  }, [effectiveHighlightId, threads, openThreads]);
+
   useEffect(() => {
     if (!effectiveHighlightId) return;
     if (highlightScrolledRef.current === effectiveHighlightId) return;
@@ -207,8 +224,18 @@ export const PostComments = ({
         tempId,
       });
       scrollToComment(created.publicId);
-      if (parentId) attachReplyImage(null);
-      else attachImage(null);
+      if (parentId) {
+        attachReplyImage(null);
+        // Resposta recém-enviada abre o fio sozinha (#639).
+        const rootId = parent
+          ? parent.depth === 0
+            ? parent.publicId
+            : parent.parentPublicId
+          : null;
+        if (rootId) {
+          setOpenThreads((current) => ({ ...current, [rootId]: true }));
+        }
+      } else attachImage(null);
     } catch (actionError) {
       onCountChange?.(-1);
       if (parentId) {
@@ -282,6 +309,25 @@ export const PostComments = ({
     } catch (actionError) {
       fail(actionError, 'Não foi possível carregar as respostas.');
     }
+  };
+
+  // Controle único do fio (#639): recolher/reabrir não busca de
+  // novo; a primeira abertura carrega a primeira página.
+  const toggleThread = async (comment: PostComment) => {
+    const id = comment.publicId;
+    if (openThreads[id]) {
+      setOpenThreads((current) => ({ ...current, [id]: false }));
+      return;
+    }
+    if (!threads[id]?.loaded) {
+      try {
+        await loadReplies.mutateAsync(comment);
+      } catch (actionError) {
+        fail(actionError, 'Não foi possível carregar as respostas.');
+        return;
+      }
+    }
+    setOpenThreads((current) => ({ ...current, [id]: true }));
   };
 
   const toggleCommentReaction = async (
@@ -491,6 +537,8 @@ export const PostComments = ({
           onReplyDraftChange={setReplyDraft}
           onSubmitReply={(target) => void submit(replyDraft, target.publicId)}
           onLoadMoreReplies={(target) => void loadMoreReplies(target)}
+          threadOpen={Boolean(openThreads[comment.publicId])}
+          onToggleThread={(target) => void toggleThread(target)}
         />
       ))}
       {nextCursor && (
