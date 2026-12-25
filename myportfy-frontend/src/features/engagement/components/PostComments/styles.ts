@@ -26,6 +26,7 @@ export const Section = styled.section`
 `;
 export const ComposerBar = styled.form`
   ${({ theme }) => css`
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.6rem;

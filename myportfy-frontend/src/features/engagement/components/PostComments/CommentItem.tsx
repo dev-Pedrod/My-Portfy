@@ -10,6 +10,8 @@ import { LinkifiedText } from '../../../../shared/mentions/LinkifiedText';
 import type { CommentThread, PostComment, ReactionType } from '../../types';
 import { ReactionButton } from '../ReactionButton';
 import { AttachmentButton, AttachmentPreviewBlock } from './AttachmentControl';
+import { DropOverlay } from '../../../../shared/ui/FileDrop';
+import { useFileDrop } from '../../../../shared/ui/FileDrop/useFileDrop';
 import * as Styled from './styles';
 
 export type CommentItemProps = {
@@ -112,6 +114,11 @@ function CommentAvatar({
 /** Bolha, ações e composers de um comentário (raiz ou resposta). */
 const CommentBody = (props: CommentBodyProps) => {
   const { comment } = props;
+  // Arrastar/soltar e colar na resposta inline (#638).
+  const replyDrop = useFileDrop((files) => {
+    const file = files[0] ?? null;
+    if (file) props.onAttachReplyImage(file);
+  });
   const mine =
     props.currentUserPublicId !== undefined &&
     props.currentUserPublicId === comment.author?.publicId;
@@ -274,7 +281,9 @@ const CommentBody = (props: CommentBodyProps) => {
             event.preventDefault();
             props.onSubmitReply(comment);
           }}
+          {...replyDrop.handlers}
         >
+          {replyDrop.dragging && <DropOverlay />}
           <Styled.ReplyContext>
             Respondendo a{' '}
             <ProfileLink username={comment.author?.username}>
