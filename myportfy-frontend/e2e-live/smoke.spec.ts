@@ -26,8 +26,12 @@ test.describe('smoke público', () => {
   test('página de login renderiza o formulário', async ({ page }) => {
     await page.goto('/signin');
     await expectAppRendered(page);
-    await expect(page.getByLabel(/e-mail|usuário/i).first()).toBeVisible();
-    await expect(page.getByLabel(/senha/i).first()).toBeVisible();
+    // Rótulos exatos: a busca da navbar ("Buscar usuários...") também
+    // casa /usuário/ e vem antes no DOM — um seletor por regex com
+    // .first() preenchia a busca em vez do campo do formulário, e o
+    // login era submetido sem usuário (rodadas 40/41 da #630).
+    await expect(page.getByLabel('Nome de usuário ou e-mail')).toBeVisible();
+    await expect(page.getByLabel('Senha', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /entrar/i })).toBeVisible();
   });
 
@@ -67,11 +71,8 @@ test.describe('smoke autenticado', () => {
   test.beforeEach(async ({ page }) => {
     test.skip(!hasCredentials, 'sem SMOKE_USERNAME/SMOKE_PASSWORD no ambiente');
     await page.goto('/signin');
-    await page
-      .getByLabel(/e-mail|usuário/i)
-      .first()
-      .fill(username!);
-    await page.getByLabel(/senha/i).first().fill(password!);
+    await page.getByLabel('Nome de usuário ou e-mail').fill(username!);
+    await page.getByLabel('Senha', { exact: true }).fill(password!);
     await page.getByRole('button', { name: /entrar/i }).click();
     await expect(page).toHaveURL(/\/feed/);
   });
