@@ -106,8 +106,8 @@ export const PostModal = ({
   );
   const [isLoading, setLoading] = useState(false);
   const [loadingText, setLoadingText] = useState('processando');
-  // Galeria em edição (#560): até 5 fotos, cada uma com o próprio
-  // ajuste de recorte; a selecionada é a que aparece na prévia grande.
+  // Galeria em edição (#560): até 5 fotos, sem ajuste de recorte
+  // (#709); a selecionada é a que aparece na prévia grande.
   const [gallery, setGallery] = useState<ComposerImage[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   // Post antigo carregado sem a galeria (só a capa em imageURL):

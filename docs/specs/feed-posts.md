@@ -93,53 +93,47 @@
   `code: EMAIL_NOT_CONFIRMED`, sessão continua válida, front oferece
   reenvio. Nunca deslogar por isso.
 - `POST /posts` retorna 201 com o **id no corpo** e `Location`;
-  imagem vai depois pela galeria (#559, abaixo) — é o fluxo do
-  composer atual; `POST /posts/upload-image/{id}` segue como fluxo
-  legado de imagem única. Se a
+  imagem vai depois pela galeria (#559, abaixo) — é o único fluxo
+  do composer atual (o upload legado de imagem única,
+  `POST /posts/upload-image/{id}`, foi removido na #755). Se a
   imagem falhar, o post permanece sem imagem e o front avisa.
 - Imagem: o arquivo original sobe sem reencodar no browser (#523,
   teto de 15MB no back); provedor plug-and-play (ver providers.md).
-  No card do feed
-  a capa tem proporção travada 16/9 com teto de altura e recorte
-  central (foto vertical de celular não domina o feed), espaço
-  reservado sem salto de layout e variantes responsivas menores;
-  no modal de detalhe a imagem aparece inteira (`contain`, teto de
-  72vh) com variantes maiores. Imagem de comentário idem: teto de
-  altura e variantes do tamanho exibido. Publicação sem foto não
+  No card do feed a foto aparece **inteira, na proporção natural
+  dela** (#709): sem recorte e sem proporção travada; foto que
+  bate no teto de altura (~85vh) fica centrada numa moldura que
+  abraça a foto, sem preenchimento. No detalhe, a imagem aparece
+  inteira (`contain`, teto de 72vh) com variantes maiores. Imagem
+  de comentário idem: teto de altura e variantes do tamanho
+  exibido. Publicação sem foto não
   exibe capa, ilustração nem espaço de mídia: card do feed, modal,
   busca e seção Publicações do portfólio mostram só texto (categoria
   continua acessível no topo do card).
 
-## Composer: prévia no topo e ajuste por gestos (#522)
+## Composer: prévia no topo e galeria em faixa (#522, #560)
 
 - A imagem anexada aparece numa **prévia no topo do modal**, acima
-  do título e do conteúdo, preenchendo a área do jeito que a capa
-  sai no feed (16/9, cantos arredondados), com a remoção pelo botão
-  padrão sobre a imagem. Some a caixinha tracejada com miniatura e
-  nome do arquivo.
-- A prévia aceita o **mesmo ajuste por gestos dos cards do
-  portfólio** (#519): arrastar move o foco do recorte; bordas,
-  scroll ou pinça ajustam o zoom. A maquinaria é a do portfólio
-  (`card-crop` + hook de gestos), sem duplicar a lógica. O estado
-  do ajuste vive no composer enquanto edita; **trocar a imagem
-  anexada reseta o ajuste para o padrão** (0.5, 0.5, 1).
+  do título e do conteúdo, do jeito que a foto sai no feed
+  (proporção natural, cantos arredondados), com a remoção pelo
+  botão padrão sobre a imagem. Some a caixinha tracejada com
+  miniatura e nome do arquivo.
+- **Não há ajuste de recorte no fluxo de post** (a etapa de
+  recorte saiu com a #709 e os campos foco/escala saíram da API
+  na #751): a foto aparece como é, na prévia e no feed. O ajuste
+  por gestos (`card-crop`) segue existindo só nos cards do
+  portfólio (#519).
 - Ao publicar: o upload usa `POST /posts/{postId}/images` (#559),
-  que devolve a imagem criada com o `publicId`; se o ajuste sair
-  do padrão, um `PATCH /posts/{postId}/images/{imageId}` salva
-  foco/escala na imagem. Na edição, o ajuste inicial vem da capa
-  atual (`images[0]`): mudar só o ajuste salva pelo mesmo PATCH;
-  trocar a foto sobe a nova primeiro e remove a capa antiga da
-  galeria em seguida, como limpeza (se a remoção falhar, a troca
-  se completa numa próxima edição); remover a foto tira a capa da galeria pelo `publicId`
-  (post carregado sem a galeria cai no fluxo legado, que esvazia
-  a galeria).
-- **Exibição**: a capa do post (feed, salvos, perfil) aplica o
-  recorte salvo de `images[0]` — `object-position` pelo foco e
-  `transform: scale` pelo zoom, no padrão dos cards do portfólio.
-  Sem ajuste salvo, nenhum estilo inline: vale o comportamento
-  atual. No detalhe a imagem continua aparecendo **inteira**
-  (`contain`), sem recorte — o clique na capa segue abrindo o
-  detalhe com a imagem inteira.
+  que devolve a imagem criada com o `publicId`. Na edição, trocar
+  a foto sobe a nova primeiro e remove a antiga da galeria em
+  seguida, como limpeza (se a remoção falhar, a troca se completa
+  numa próxima edição); remover a foto tira a capa da galeria
+  pelo `publicId` (post antigo carregado sem a galeria cai no
+  fluxo legado de imagem única, que esvazia a galeria pelo
+  `DELETE /posts/delete-image/{id}`).
+- **Exibição**: a capa do post (feed, salvos, perfil) é a foto da
+  posição 0 **inteira, na proporção natural** (#709); no detalhe
+  ela também aparece inteira (`contain`) — o clique na capa segue
+  abrindo o detalhe.
 - O campo de título **não tem mais o rótulo "Título (opcional)"**:
   fica só o placeholder "Título" (o nome acessível do campo segue
   "Título", via `aria-label`).
@@ -148,17 +142,18 @@
 ## Galeria de imagens da publicação (#559)
 
 - Tabela `post_image` (migration V45): `post_id` FK com cascade,
-  `image_url`, `position` com unique `(post_id, position)`, foco
-  `image_focus_x`/`image_focus_y` (0..1, padrão 0.5) e
-  `image_scale` (1..4, padrão 1) do recorte, mais as colunas da
-  classe base. Backfill: cada post com `imageurl` ganha a linha da
-  posição 0. `_post.imageurl` segue como **capa denormalizada**
+  `image_url`, `position` com unique `(post_id, position)`, mais
+  as colunas da classe base. (A V45 também criou
+  `image_focus_x`/`image_focus_y`/`image_scale` do antigo recorte;
+  as colunas seguem na tabela, mas nada lê nem escreve nelas
+  desde a #751.) Backfill: cada post com `imageurl` ganha a linha
+  da posição 0. `_post.imageurl` segue como **capa denormalizada**
   (a URL da posição 0), atualizada em toda operação que muda a
   posição 0 — adicionar, remover e reordenar mantêm a capa em
   sincronia, e as projeções existentes não mudam.
 - **Adaptação de identificadores (diretriz publicId):** a imagem
   nasce com `public_id` uuid; as respostas expõem `publicId`
-  (nunca o id sequencial) e `DELETE`/`PATCH` endereçam a imagem
+  (nunca o id sequencial) e o `DELETE` endereça a imagem
   pelo `publicId`; o corpo do reorder carrega os `publicId`s. As
   rotas seguem aceitando só o `publicId` do post (número é 404).
 - Endpoints (login + e-mail confirmado, só o autor; remover aceita
@@ -176,24 +171,21 @@
     imagens do post (senão 422 `POST_IMAGE_ORDER_MISMATCH`) e
     aplica a nova ordem numa transação única; responde 200 com a
     galeria já ordenada.
-  - `PATCH /posts/{postId}/images/{imageId}` ajusta o recorte
-    (parcial): `imageFocusX`/`imageFocusY` em 0..1 e
-    `imageScale` em 1..4; fora da faixa é erro de validação.
 - Formatos: os mesmos do upload de post da #523 (arquivo original,
   teto 15MB, magic bytes) e, desde esta issue, **GIF aceito com os
   bytes originais, sem reencodar** — mesmos limites do GIF de
   comentário (5MB e 1600px no maior lado, lidos do cabeçalho).
 - Leitura: `PostResponse` ganha `images` (ordenadas por
-  `position`, cada uma com `publicId`, `url`, `position`, foco e
-  escala); `imageUrl` (= capa) é mantido. Feed, detalhe, salvos e
+  `position`, cada uma com `publicId`, `url` e `position`);
+  `imageUrl` (= capa) é mantido. Feed, detalhe, salvos e
   posts do perfil carregam as galerias da página em **uma query
   em lote** (`post_id IN (...)` ordenada) — orçamento do feed:
   2 queries (projeção + lote). A atividade do perfil
   (`postsByIds`) não carrega galeria.
-- Fluxo legado de imagem única: `POST /posts/upload-image/{id}`
-  **substitui a galeria inteira** pela foto nova na posição 0 e
-  `DELETE /posts/delete-image/{id}` esvazia a galeria — assim
-  `imageurl` e `post_image` nunca divergem.
+- Fluxo legado de imagem única: o upload legado
+  (`POST /posts/upload-image/{id}`) foi removido na #755; resta o
+  `DELETE /posts/delete-image/{id}`, que **esvazia a galeria
+  inteira** — assim `imageurl` e `post_image` nunca divergem.
 - Expurgo (retenção e exclusão de conta) coleta as URLs também de
   `post_image` e apaga as linhas da galeria do usuário; a checagem
   de referências da limpeza de imagens considera `post_image`.
@@ -205,10 +197,9 @@
   back impõe o mesmo); o que passa do teto nem entra na lista. GIF
   vale em qualquer posição, com os limites dele (5MB e 1600px no
   maior lado, validados no front e no back, sem reencodar).
-- A **prévia grande no topo é a da foto selecionada**, com o ajuste
-  por gestos dela (#522 passa a valer **por foto**): cada foto tem o
-  próprio foco/escala e trocar a foto de um slot (remover e anexar
-  outra) nasce com o ajuste padrão.
+- A **prévia grande no topo é a da foto selecionada**, na
+  proporção natural dela (#709): sem ajuste de recorte — a foto
+  aparece como é, na prévia e no feed.
 - **Faixa de miniaturas** sob a prévia, com todas as fotos: a
   primeira tem o selo **"Capa"**; o × remove a foto; o tile "+"
   adiciona até o teto; clicar seleciona a foto da prévia; o contador
@@ -220,15 +211,13 @@
   da faixa** (`POST /posts/{postId}/images` um a um, com progresso
   "Enviando foto N de M") — a ordem de chegada já é a ordem
   escolhida, sem chamada de reordem. Falha de um arquivo não perde
-  os outros; ao fim, os ajustes fora do padrão sobem pelo `PATCH`
-  de cada imagem criada.
+  os outros.
 - **Salvar (edição)**: a galeria sincroniza com a API da #559 na
   ordem segura — primeiro as **remoções** (liberam o teto e o
   conjunto exato da reordem), depois os **uploads** das fotos novas
-  em sequência, uma **reordem** (`PUT .../images/order`) com o
-  conjunto final só se a ordem mudou, e os **`PATCH` de recorte**
-  das fotos cujo ajuste mudou. Post antigo sem galeria carregada
-  segue o fluxo legado da #522.
+  em sequência, e uma **reordem** (`PUT .../images/order`) com o
+  conjunto final só se a ordem mudou. Post antigo sem galeria
+  carregada segue o fluxo legado de imagem única.
 - O **X de fechar do composer** (criar e editar) segue o padrão do
   X da visualização do post: só o ×, sem círculo, cinza com hover
   navy. Os outros modais seguem com o X compartilhado.
@@ -243,10 +232,8 @@
   post — tocar sem arrastar abre, como hoje. **Selo discreto** no
   canto com a posição e o total (ex.: 2/5). A publicação aberta usa
   o mesmo formato, em tamanho maior (moldura de altura fixa).
-- Cada foto exibe o **recorte salvo dela**: no card, sempre pelo
-  enquadramento cover; no detalhe, foto com ajuste salvo aparece
-  enquadrada no recorte e foto sem ajuste aparece **inteira**
-  (`contain`), como a visualização de hoje. Post de **1 foto**:
+- Cada foto aparece **inteira, na proporção natural dela**
+  (#709), no card e no detalhe. Post de **1 foto**:
   exatamente como hoje, sem setas nem selo.
 - Ações da publicação (#546): não há botão de três pontinhos nem
   menu de opções, no feed nem na publicação aberta (o topo do

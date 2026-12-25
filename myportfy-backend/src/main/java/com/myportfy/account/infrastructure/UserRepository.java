@@ -19,11 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
-    /**
-     * Busca pública por prefixo do nome: projeção DTO (sem entidade,
-     * e-mail ou roles), paginada pelo chamador com teto de 20.
-     */
-    /** Busca pública por prefixo do username. */
+    /** Leitura por id com trava pessimista de escrita (locking otimista/manual). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from _user u where u.id = :id")
     java.util.Optional<User> findByIdForUpdate(@Param("id") Long id);

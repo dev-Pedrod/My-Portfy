@@ -124,10 +124,11 @@ class DeleteAccountRevocationIntegrationTest extends IntegrationTestSupport {
         assertThat(store).doesNotContainKey("portfolio:public:delete-revoke");
         mockMvc.perform(get("/templates/by-username/delete-revoke")).andExpect(status().isNotFound());
 
-        // O fluxo de reativacao por e-mail foi removido (#497): o
-        // envio nao existe mais (404) e nada ressuscita o refresh
-        // antigo. (O GET /users/reactivate-user casaria hoje com
-        // /users/{id}; a prova da remocao fica no envio.)
+        // O envio antigo de reativacao nao existe mais: era do
+        // controller /emails, removido por inteiro na #750 — 404, e
+        // nada ressuscita o refresh antigo. (A reativacao voltou na
+        // #763 por outra porta: POST /auth/reactivate, coberto pelo
+        // AccountReactivationIntegrationTest.)
         LoginResult other = registerConfirmAndLogin("delete-revoke-2", "delete-revoke-2@example.com");
         mockMvc.perform(post("/emails/send-reactivate-user")
                         .cookie(other.cookie())
