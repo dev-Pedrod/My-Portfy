@@ -104,4 +104,3 @@ export function validateBirthDate(birthDate: string): string | null {
   }
   return null;
 }
-

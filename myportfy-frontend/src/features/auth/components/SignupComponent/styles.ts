@@ -61,7 +61,6 @@ export const FormSelect = styled.select`
   cursor: pointer;
 `;
 
-
 export const FormButton = styled.button`
   ${formButtonStyles}
   width: 100%;
@@ -116,7 +115,6 @@ export const EmailIcon = styled(IoMailOutline)`
 export const Personicon = styled(IoMdPerson)`
   ${formIconStyles}
 `;
-
 
 export const GenderIcon = styled(GiPerson)`
   ${formIconStyles}

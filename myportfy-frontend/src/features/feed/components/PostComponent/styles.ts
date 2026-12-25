@@ -79,7 +79,6 @@ export const PostImage = styled.img<{ $detail?: boolean }>`
         `}
 `;
 
-
 export const PostContent = styled.div`
   ${({ theme }) => css`
     padding: 1.2rem 2rem 0;

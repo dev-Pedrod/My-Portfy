@@ -176,7 +176,6 @@ export const ContactBox = styled.div`
   `}
 `;
 
-
 export const CustomSectionText = styled.textarea`
   ${({ theme }) => css`
     width: 100%;

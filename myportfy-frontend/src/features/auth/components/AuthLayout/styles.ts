@@ -14,7 +14,6 @@ export const Page = styled.main`
   `}
 `;
 
-
 export const Split = styled.div`
   ${({ theme }) => css`
     /* Camada própria acima das manchas do cadastro (#681): as
