@@ -43,6 +43,30 @@ criado/editado não fecha. Stack descartável, seletor por papel/texto
 acessível, isolamento por usuário descartável e como adicionar
 jornada: `docs/e2e.md`.
 
+## Teste de regressão obrigatório em correção de bug
+
+Toda correção de bug entra, **no mesmo PR**, com o teste que
+reproduz o defeito: o teste falha sem a correção e passa com ela.
+Bug sem teste de regressão não fecha — a issue só fecha citando o
+teste que o cobre.
+
+- O teste mora no nível onde o bug vive: integração ou unidade do
+  back para regra/endpoint/dado; unidade do front para
+  componente/estado; Playwright (E2E) para jornada e comportamento
+  de tela/fluxo.
+- O teste referencia a issue no nome ou no comentário (`#NNN`), para
+  a cobertura ser auditável por busca no código.
+- Vale para bug novo e para bug reaberto: reabriu, o teste que
+  faltava (ou o que parou de cobrir) entra junto da nova correção.
+- Exceção declarada: defeito sem reprodução automatizável (ex.:
+  renderização puramente visual) — o PR declara a exceção e a
+  evidência de QA manual (print desktop/mobile) substitui o teste.
+  Silêncio não é exceção.
+- Bugs já corrigidos antes desta regra entram pela issue guarda-chuva
+  de cobertura retroativa: auditar um a um, escrever o teste que
+  falta e, se um teste revelar que o bug voltou, reabrir como bug
+  novo na frente da fila.
+
 ## Arquitetura (resumo — detalhes em docs/architecture.md)
 
 - **Provedores plug-and-play** (Strategy + beans): imagens
