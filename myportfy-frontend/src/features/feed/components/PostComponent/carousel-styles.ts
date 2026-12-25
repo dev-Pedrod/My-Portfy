@@ -56,50 +56,52 @@ export const SlideImageCover = styled.img`
 `;
 
 /**
- * Setas de navegação (#687): só o traço da seta em navy, sem o
- * círculo branco de fundo, com contorno branco ao redor do traço
- * (sombras projetadas nos quatro lados) para a seta continuar
- * visível sobre fotos escuras e pretas.
+ * Bolinhas de posição da galeria: a foto atual é a pílula branca
+ * alongada; as demais, círculos translúcidos — o padrão dos apps
+ * de foto que o João apontou (2026-12-24). Substituem as setas
+ * laterais e o selo numérico. O botão é a área de toque; o span é
+ * a bolinha visual.
  */
-export const NavButton = styled.button<{ $side: 'left' | 'right' }>`
-  ${({ theme, $side }) => css`
-    position: absolute;
-    top: 50%;
-    ${$side === 'left' ? 'left: 0.6rem;' : 'right: 0.6rem;'}
-    transform: translateY(-50%);
-    z-index: 2;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 3.6rem;
-    height: 3.6rem;
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: ${theme.colors.navy};
-    cursor: pointer;
-
-    svg {
-      width: 2.6rem;
-      height: 2.6rem;
-      filter: drop-shadow(0.18rem 0 0 rgba(255, 255, 255, 0.95))
-        drop-shadow(-0.18rem 0 0 rgba(255, 255, 255, 0.95))
-        drop-shadow(0 0.18rem 0 rgba(255, 255, 255, 0.95))
-        drop-shadow(0 -0.18rem 0 rgba(255, 255, 255, 0.95))
-        drop-shadow(0 0 0.45rem rgba(255, 255, 255, 0.65));
-    }
-
-    &:hover svg {
-      transform: scale(1.12);
-    }
-
-    &:focus-visible {
-      outline: 0.3rem solid ${theme.colors.focusRing};
-      outline-offset: 0.2rem;
-    }
-  `}
+export const Dots = styled.div`
+  position: absolute;
+  left: 50%;
+  bottom: 0.8rem;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
 `;
 
+export const Dot = styled.button<{ $active: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 0.25rem;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+
+  span {
+    display: block;
+    height: 0.8rem;
+    width: ${({ $active }) => ($active ? '2.4rem' : '0.8rem')};
+    border-radius: 999px;
+    background: ${({ $active }) =>
+      $active ? '#ffffff' : 'rgba(255, 255, 255, 0.45)'};
+    transition:
+      width 200ms ease,
+      background-color 200ms ease;
+  }
+
+  &:focus-visible {
+    outline: 0.3rem solid ${({ theme }) => theme.colors.focusRing};
+    outline-offset: -0.2rem;
+    border-radius: 999px;
+  }
+`;
+
+/** Selo numérico de posição (3/5) — fica junto das bolinhas (João, 2026-12-24). */
 export const PositionBadge = styled.span`
   ${({ theme }) => css`
     position: absolute;

@@ -334,21 +334,23 @@ test.describe('feed e publicações', () => {
     const publicId = created?.publicId;
     expect(publicId).toBeTruthy();
 
-    // No feed, o carrossel mostra uma foto por vez com selo e setas.
+    // No feed, o carrossel mostra uma foto por vez, com bolinhas
+    // de posição clicáveis e o selo numérico (sem setas laterais).
     const card = page.locator(`#post-${publicId}`);
+    const activeDot = (scope: typeof card, n: number) =>
+      expect(
+        scope.getByRole('button', { name: new RegExp(`^foto ${n}$`, 'i') }),
+      ).toHaveAttribute('aria-current', 'true');
+    await activeDot(card, 1);
     await expect(card.getByText('1/3')).toBeVisible();
-    await expect(
-      card.getByRole('button', { name: /foto anterior/i }),
-    ).toHaveCount(0);
-    await card.getByRole('button', { name: /próxima foto/i }).click();
+    await card.getByRole('button', { name: /^foto 2$/i }).click();
+    await activeDot(card, 2);
     await expect(card.getByText('2/3')).toBeVisible();
-    await card.getByRole('button', { name: /próxima foto/i }).click();
+    await card.getByRole('button', { name: /^foto 3$/i }).click();
+    await activeDot(card, 3);
     await expect(card.getByText('3/3')).toBeVisible();
-    await expect(
-      card.getByRole('button', { name: /próxima foto/i }),
-    ).toHaveCount(0);
-    await card.getByRole('button', { name: /foto anterior/i }).click();
-    await expect(card.getByText('2/3')).toBeVisible();
+    await card.getByRole('button', { name: /^foto 2$/i }).click();
+    await activeDot(card, 2);
 
     // Arrastar a foto para o lado também passa, sem abrir o post.
     await card.scrollIntoViewIfNeeded();
@@ -363,6 +365,7 @@ test.describe('feed e publicações', () => {
       steps: 12,
     });
     await page.mouse.up();
+    await activeDot(card, 3);
     await expect(card.getByText('3/3')).toBeVisible();
     await expect(page.getByRole('dialog', { name: /publicação/i })).toHaveCount(
       0,
@@ -372,27 +375,36 @@ test.describe('feed e publicações', () => {
     await card.getByText(title).first().click();
     const detail = page.getByRole('dialog', { name: /publicação/i });
     await expect(detail).toBeVisible();
+    await activeDot(detail, 1);
     await expect(detail.getByText('1/3')).toBeVisible();
-    await detail.getByRole('button', { name: /próxima foto/i }).click();
+    await detail.getByRole('button', { name: /^foto 2$/i }).click();
+    await activeDot(detail, 2);
     await expect(detail.getByText('2/3')).toBeVisible();
 
     // No detalhe, a foto preenche a moldura (cover, sem barras
-    // laterais) e a seta é só o traço, sem círculo de fundo (#687).
+    // laterais) e a navegação é só pelas bolinhas: 3 botões de foto
+    // e nenhuma seta lateral.
     const detailStyle = await detail.evaluate((root) => {
       const photos = [...root.querySelectorAll('img')].filter((img) =>
         (img.getAttribute('src') ?? '').includes('e2e-images'),
       );
-      const nav = [...root.querySelectorAll('button')].find((button) =>
-        (button.getAttribute('aria-label') ?? '').includes('Próxima foto'),
-      );
+      const buttons = [...root.querySelectorAll('button')];
       return {
         fits: photos.map((img) => getComputedStyle(img).objectFit),
-        navBackground: nav ? getComputedStyle(nav).backgroundColor : null,
+        dots: buttons.filter((button) =>
+          /^Foto \d+$/.test(button.getAttribute('aria-label') ?? ''),
+        ).length,
+        arrows: buttons.filter((button) =>
+          /foto anterior|próxima foto/i.test(
+            button.getAttribute('aria-label') ?? '',
+          ),
+        ).length,
       };
     });
     expect(detailStyle.fits.length).toBeGreaterThan(0);
     expect(detailStyle.fits.every((fit) => fit === 'cover')).toBe(true);
-    expect(detailStyle.navBackground).toBe('rgba(0, 0, 0, 0)');
+    expect(detailStyle.dots).toBe(3);
+    expect(detailStyle.arrows).toBe(0);
   });
 
   test('faixa de fotos do composer rola sozinha sem scroll lateral da página (#679)', async ({

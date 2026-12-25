@@ -5,8 +5,6 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
-
 import {
   cloudinaryVariant,
   imageSrcSet,
@@ -30,12 +28,14 @@ type PostCarouselProps = {
 
 /**
  * Carrossel da galeria da publicação (#560): uma foto por vez, no
- * mesmo tamanho da capa de hoje, com setinhas, arrasto lateral e
- * selo de posição. Arrastar não abre o post; tocar sem arrastar
+ * mesmo tamanho da capa de hoje, com bolinhas de posição, arrasto
+ * lateral e toque. Arrastar não abre o post; tocar sem arrastar
  * abre, como hoje. Cada foto exibe o recorte salvo dela (#522) e
  * preenche a moldura (cover) em todos os contextos — no detalhe
  * também, para foto de celular não ficar com barras laterais na
- * moldura de altura fixa (#687).
+ * moldura de altura fixa (#687). As setas laterais saíram em
+ * 2026-12-24 (efeito neon rejeitado): navegação é por arrasto e
+ * pelas bolinhas, no padrão dos apps de foto.
  */
 export const PostCarousel = ({
   post,
@@ -188,31 +188,28 @@ export const PostCarousel = ({
           })}
         </Carousel.Track>
       </Carousel.Viewport>
-      {current > 0 && (
-        <Carousel.NavButton
-          type="button"
-          $side="left"
-          aria-label="Foto anterior"
-          onClick={() => goTo(current - 1)}
-          onPointerDown={(event) => event.stopPropagation()}
-        >
-          <FiChevronLeft aria-hidden="true" />
-        </Carousel.NavButton>
+      {count > 1 && (
+        <Carousel.Dots>
+          {images.map((image, i) => (
+            <Carousel.Dot
+              key={image.publicId ?? i}
+              type="button"
+              aria-label={`Foto ${i + 1}`}
+              aria-current={i === current ? 'true' : undefined}
+              $active={i === current}
+              onClick={() => goTo(i)}
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              <span aria-hidden="true" />
+            </Carousel.Dot>
+          ))}
+        </Carousel.Dots>
       )}
-      {current < count - 1 && (
-        <Carousel.NavButton
-          type="button"
-          $side="right"
-          aria-label="Próxima foto"
-          onClick={() => goTo(current + 1)}
-          onPointerDown={(event) => event.stopPropagation()}
-        >
-          <FiChevronRight aria-hidden="true" />
-        </Carousel.NavButton>
+      {count > 1 && (
+        <Carousel.PositionBadge aria-hidden="true">
+          {current + 1}/{count}
+        </Carousel.PositionBadge>
       )}
-      <Carousel.PositionBadge aria-hidden="true">
-        {current + 1}/{count}
-      </Carousel.PositionBadge>
     </Styled.Cover>
   );
 };

@@ -45,38 +45,35 @@ function renderCover(isDetail = false, onOpen = vi.fn()) {
   );
 }
 
+/** A bolinha ativa é a da foto atual (aria-current). */
+function expectActiveDot(n: number) {
+  expect(screen.getByRole('button', { name: `Foto ${n}` })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+}
+
 describe('PostCarousel (#560)', () => {
-  it('mostra uma foto por vez com selo de posição e setas conforme a posição', async () => {
+  it('mostra uma foto por vez com bolinhas de posição clicáveis, sem setas', async () => {
     renderCover();
 
+    expectActiveDot(1);
+    expect(
+      screen.queryByRole('button', { name: /foto anterior|próxima foto/i }),
+    ).not.toBeInTheDocument();
+    // O selo numérico permanece junto das bolinhas (mais intuitivo).
     expect(screen.getByText('1/3')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /foto anterior/i }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /próxima foto/i }),
-    ).toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getByRole('button', { name: /próxima foto/i }),
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'Foto 2' }));
+    expectActiveDot(2);
     expect(screen.getByText('2/3')).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /foto anterior/i }),
-    ).toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getByRole('button', { name: /próxima foto/i }),
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'Foto 3' }));
+    expectActiveDot(3);
     expect(screen.getByText('3/3')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /próxima foto/i }),
-    ).not.toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getByRole('button', { name: /foto anterior/i }),
-    );
-    expect(screen.getByText('2/3')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Foto 1' }));
+    expectActiveDot(1);
   });
 
   it('aplica o recorte salvo de cada foto na exibição dela', async () => {
@@ -89,13 +86,11 @@ describe('PostCarousel (#560)', () => {
     expect(images[1]?.style.transform).toBe('');
   });
 
-  it('tocar sem arrastar abre o post; as setas não abrem', async () => {
+  it('tocar sem arrastar abre o post; as bolinhas não abrem', async () => {
     const onOpen = vi.fn();
     renderCover(false, onOpen);
 
-    await userEvent.click(
-      screen.getByRole('button', { name: /próxima foto/i }),
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'Foto 2' }));
     expect(onOpen).not.toHaveBeenCalled();
 
     const viewport = screen.getByRole('button', {
@@ -117,7 +112,7 @@ describe('PostCarousel (#560)', () => {
     fireEvent.pointerUp(viewport, { pointerId: 3, clientX: 180 });
     fireEvent.click(viewport);
 
-    expect(screen.getByText('2/3')).toBeInTheDocument();
+    expectActiveDot(2);
     expect(onOpen).not.toHaveBeenCalled();
   });
 
@@ -131,18 +126,16 @@ describe('PostCarousel (#560)', () => {
     fireEvent.pointerMove(viewport, { pointerId: 4, clientX: 400 });
     fireEvent.pointerUp(viewport, { pointerId: 4, clientX: 400 });
 
-    expect(screen.getByText('1/3')).toBeInTheDocument();
+    expectActiveDot(1);
   });
 
   it('no detalhe navega igual, sem abrir nada ao tocar', async () => {
     const onOpen = vi.fn();
     renderCover(true, onOpen);
 
-    expect(screen.getByText('1/3')).toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole('button', { name: /próxima foto/i }),
-    );
-    expect(screen.getByText('2/3')).toBeInTheDocument();
+    expectActiveDot(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Foto 2' }));
+    expectActiveDot(2);
     expect(onOpen).not.toHaveBeenCalled();
   });
 
