@@ -59,6 +59,7 @@ class BlockCheckGapsIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.code").value("POST_NOT_FOUND"));
     }
 
+    // Regressão da #381 — coberto por este teste (auditoria #734).
     @Test
     void atividadeNaoExpoePostNemAlvoComBloqueioParaQuemOlha() throws Exception {
         // Dono segue o autor e comenta no post dele: 2 atividades.

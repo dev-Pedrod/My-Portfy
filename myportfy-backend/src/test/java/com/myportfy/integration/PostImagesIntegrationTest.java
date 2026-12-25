@@ -3,6 +3,8 @@ package com.myportfy.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -298,6 +300,7 @@ class PostImagesIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isUnprocessableEntity());
     }
 
+    // Regressão da #304 — coberto também por este teste (auditoria #734).
     @Test
     void outroUsuarioNaoAlteraGaleria() throws Exception {
         String postId = createPost(author);
@@ -398,5 +401,22 @@ class PostImagesIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.images.length()").value(0))
                 .andExpect(jsonPath("$.imageURL").doesNotExist());
+    }
+
+    // Regressão da #304 (auditoria #734): a exclusão legada da foto
+    // por id do post, vinda de quem não é o autor, é proibida, a
+    // imagem fica no post e nada é apagado no provedor.
+    @Test
+    void deleteLegadoPorNaoAutorEProibidoEImagemFica() throws Exception {
+        String postId = createPost(author);
+        addImage(postId, author);
+
+        mockMvc.perform(delete("/posts/delete-image/" + postId).cookie(otherUser.cookie()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.images.length()").value(1))
+                .andExpect(jsonPath("$.imageURL").value("https://cdn.example.com/POST-img-1"));
+        verify(imageStorageService, never()).deletePicture(anyString());
     }
 }

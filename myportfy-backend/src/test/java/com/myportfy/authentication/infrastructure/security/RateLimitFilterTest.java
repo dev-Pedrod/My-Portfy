@@ -98,6 +98,7 @@ class RateLimitFilterTest {
         }
     }
 
+    // Regressão da #247 — coberto por este teste (auditoria #734).
     @Test
     void cadastroRespeitaCincoPorHoraComESemJwt() throws Exception {
         assertStrictLimit("POST", "/users", 5);

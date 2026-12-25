@@ -8,6 +8,7 @@ import org.springframework.http.MediaType;
 
 class LegacyEmailEndpointRemovedTest extends IntegrationTestSupport {
 
+    // Regressão da #158 — coberto por este teste (auditoria #734).
     @Test
     void postEmailsSendNaoExisteMais() throws Exception {
         registerUser("maria", "maria@example.com");

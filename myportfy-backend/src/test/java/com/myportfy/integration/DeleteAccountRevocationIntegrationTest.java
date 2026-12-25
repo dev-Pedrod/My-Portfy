@@ -90,6 +90,7 @@ class DeleteAccountRevocationIntegrationTest extends IntegrationTestSupport {
                 .getStatus();
     }
 
+    // Regressão da #250 — coberto por este teste (auditoria #734).
     @Test
     void exclusaoRevogaJwtRefreshECachePublico() throws Exception {
         LoginResult login = registerConfirmAndLogin("delete-revoke", "delete-revoke@example.com");

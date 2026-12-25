@@ -23,6 +23,7 @@ class ImageCleanupServiceTest {
                 .isEqualTo("POST-abc");
     }
 
+    // Regressão da #304 — coberto por este teste (auditoria #734).
     @Test
     void urlMutadaDeImagemReferenciadaNaoApaga() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);

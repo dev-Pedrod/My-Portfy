@@ -83,6 +83,7 @@ class CommentRepliesOracleIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(replies(postId, commentId, null)).andExpect(status().isUnauthorized());
     }
 
+    // Regressão da #377 — coberto por este teste (auditoria #734).
     @Test
     void postInexistenteRespondePostNotFound() throws Exception {
         mockMvc.perform(replies(MISSING_ID, commentId, reader))
