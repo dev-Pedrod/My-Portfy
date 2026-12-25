@@ -185,10 +185,10 @@ class LazyRolesIntegrationTest extends IntegrationTestSupport {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> userService.loadUserByUsername("desativado98"))
                 .isInstanceOf(org.springframework.security.core.userdetails.UsernameNotFoundException.class);
 
-        // @PreAuthorize de ADMIN (consulta de e-mails): admin passa...
+        // @PreAuthorize de ADMIN (fila de moderação): admin passa...
         LoginResult adminLogin = login("admin98");
-        mockMvc.perform(get("/emails").cookie(adminLogin.cookie())).andExpect(status().isOk());
+        mockMvc.perform(get("/moderation/cases").cookie(adminLogin.cookie())).andExpect(status().isOk());
         // ...usuário comum recebe 403.
-        mockMvc.perform(get("/emails").cookie(author.cookie())).andExpect(status().isForbidden());
+        mockMvc.perform(get("/moderation/cases").cookie(author.cookie())).andExpect(status().isForbidden());
     }
 }
