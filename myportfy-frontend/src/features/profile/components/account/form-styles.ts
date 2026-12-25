@@ -94,3 +94,36 @@ export const PrimaryButton = styled.button`
 export const SecondaryButton = styled.button`
   ${secondaryButtonStyles('large')}
 `;
+
+/** Ação destrutiva (zona de perigo): contorno e texto em vermelho. */
+export const DangerButton = styled.button`
+  ${({ theme }) => css`
+    justify-self: start;
+    padding: 1rem 2rem;
+    border: 0.1rem solid ${theme.colors.crimson};
+    border-radius: 0.8rem;
+    background: transparent;
+    color: ${theme.colors.crimson};
+    font-family: ${theme.font.family.heading};
+    font-size: ${theme.font.sizes.small};
+    font-weight: ${theme.font.weight.semibold};
+    cursor: pointer;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+
+    &:hover:not(:disabled) {
+      background: ${theme.colors.crimson};
+      color: ${theme.colors.white};
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 480px) {
+      width: 100%;
+    }
+  `}
+`;

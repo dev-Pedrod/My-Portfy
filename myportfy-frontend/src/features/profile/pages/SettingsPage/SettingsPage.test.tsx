@@ -1,4 +1,4 @@
-import { configure, screen } from '@testing-library/react';
+import { configure, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +9,7 @@ import { type AuthState } from '../../../auth/store';
 import { ToastProvider } from '../../../../shared/ui/toast';
 import {
   changePassword,
+  deleteAccount,
   getCurrentUser,
   updateCurrentUser,
 } from '../../api/user';
@@ -20,11 +21,14 @@ vi.mock('../../api/user', () => ({
   getCurrentUser: vi.fn(),
   updateCurrentUser: vi.fn(),
   changePassword: vi.fn(),
+  deleteAccount: vi.fn(),
 }));
 
 const changePasswordMock = vi.mocked(changePassword);
 const getCurrentUserMock = vi.mocked(getCurrentUser);
 const updateCurrentUserMock = vi.mocked(updateCurrentUser);
+const deleteAccountMock = vi.mocked(deleteAccount);
+const logoutMock = vi.fn(async () => undefined);
 
 const me: User = {
   publicId: 'user-1',
@@ -40,7 +44,7 @@ function renderSettings() {
     authenticated: true,
     loading: false,
     login: vi.fn(async () => undefined),
-    logout: vi.fn(async () => undefined),
+    logout: logoutMock,
     setUser: vi.fn(),
     restore: vi.fn(),
   };
@@ -157,5 +161,35 @@ describe('SettingsPage', () => {
     expect(
       await screen.findByText('A senha atual está incorreta.'),
     ).toBeInTheDocument();
+  });
+
+  it('excluir conta: cancelar a confirmação não chama a API (#754)', async () => {
+    renderSettings();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Excluir minha conta' }),
+    );
+    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Cancelar' }),
+    );
+
+    expect(deleteAccountMock).not.toHaveBeenCalled();
+    expect(logoutMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('excluir conta: confirmar chama o DELETE pelo publicId e encerra a sessão (#754)', async () => {
+    deleteAccountMock.mockResolvedValue(undefined);
+    renderSettings();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Excluir minha conta' }),
+    );
+    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Confirmar' }),
+    );
+
+    expect(deleteAccountMock).toHaveBeenCalledWith('user-1');
+    expect(logoutMock).toHaveBeenCalled();
   });
 });

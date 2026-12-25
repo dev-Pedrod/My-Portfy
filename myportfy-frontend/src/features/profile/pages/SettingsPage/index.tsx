@@ -19,12 +19,13 @@ import {
   getApiErrorCode,
   getApiErrorMessage,
 } from '../../../../shared/api/api-error';
-import { getCurrentUser } from '../../api/user';
+import { getCurrentUser, deleteAccount } from '../../api/user';
 import {
   validatePassword,
   validatePasswordConfirmation,
 } from '../../../../shared/lib/validation';
 import { BlockMuteSettings } from '../../../social';
+import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
 import { AccountShell } from '../../components/account/AccountShell';
 import { ConnectedAccountsSection } from '../../components/ConnectedAccounts/Section';
 import * as Styled from '../../components/account/styles';
@@ -52,8 +53,10 @@ function formatMemberSince(createdAt?: string): string | null {
 }
 
 export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
-  const { user: contextUser } = useAuth();
+  const { user: contextUser, logout } = useAuth();
   const { showToast } = useToast();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [account, setAccount] = useState<User | null>(contextUser);
   const [form, setForm] = useState<PasswordForm>(emptyForm);
   const [errors, setErrors] = useState<PasswordErrors>({});
@@ -212,6 +215,24 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
 
   const memberSince = formatMemberSince(account?.createdAt);
 
+  // Exclusão de conta (#754): a rota DELETE /users/{publicId} já
+  // apaga as publicações, desativa e revoga as sessões no back;
+  // aqui é confirmar, chamar e encerrar a sessão local (o logout
+  // limpa o estado e volta para o login).
+  async function onConfirmDeleteAccount() {
+    if (!account?.publicId) return;
+    setDeleteError(null);
+    try {
+      await deleteAccount(account.publicId);
+      setDeleteOpen(false);
+      await logout();
+    } catch (error) {
+      setDeleteError(
+        getApiErrorMessage(error, 'Não foi possível excluir a conta.'),
+      );
+    }
+  }
+
   const passwordField = (
     name: keyof PasswordForm,
     label: string,
@@ -366,6 +387,34 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
             {saving ? 'Alterando...' : 'Alterar senha'}
           </Styled.PrimaryButton>
         </Styled.Form>
+      </Styled.Card>
+
+      <Styled.Card>
+        <Styled.CardTitle>Excluir conta</Styled.CardTitle>
+        <Styled.CardText>
+          Excluir a conta apaga suas publicações e desativa seu perfil de
+          forma permanente, e encerra suas sessões em todos os
+          dispositivos. Não dá para desfazer.
+        </Styled.CardText>
+        <Styled.DangerButton
+          type="button"
+          disabled={!account?.publicId}
+          onClick={() => {
+            setDeleteError(null);
+            setDeleteOpen(true);
+          }}
+        >
+          Excluir minha conta
+        </Styled.DangerButton>
+        <ConfirmAction
+          isOpen={deleteOpen}
+          toggle={() => setDeleteOpen((open) => !open)}
+          confirmAction={onConfirmDeleteAccount}
+          actionTitle="Excluir minha conta"
+          errors={deleteError}
+          tone="danger"
+          description="Suas publicações serão apagadas e a conta, desativada para sempre. Você sai de todos os dispositivos."
+        />
       </Styled.Card>
     </>
   );

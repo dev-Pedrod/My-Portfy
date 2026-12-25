@@ -7,6 +7,15 @@ export async function getCurrentUser() {
   return response.data;
 }
 
+/**
+ * Exclui a própria conta (DELETE /api/users/{publicId}) (#754): o
+ * back apaga as publicações, desativa a conta e revoga todas as
+ * sessões; a tela só confirma e encerra a sessão local.
+ */
+export async function deleteAccount(publicId: string): Promise<void> {
+  await api.delete(`/users/${publicId}`);
+}
+
 export type UpdateCurrentUserData = {
   fullName: string;
   birthDate?: string;
