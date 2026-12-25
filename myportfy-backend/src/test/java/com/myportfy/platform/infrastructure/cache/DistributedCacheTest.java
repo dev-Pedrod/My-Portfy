@@ -99,6 +99,7 @@ class DistributedCacheTest {
         verify(cursor).close();
     }
 
+    // Regressão da #320 — coberto por este teste (auditoria #734).
     @Test
     void invalidacao_dentro_de_transacao_so_apos_commit() {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);

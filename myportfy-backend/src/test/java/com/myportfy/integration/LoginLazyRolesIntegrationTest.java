@@ -5,8 +5,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.myportfy.account.domain.Gender;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.infrastructure.RefreshTokenRepository;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +44,14 @@ class LoginLazyRolesIntegrationTest extends IntegrationTestSupport {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         User own = createConfirmedUser("lazy-" + suffix);
         User other = createConfirmedUser("lazy-other-" + suffix);
+        // Regressão da #163 (auditoria #734): o outro usuário TEM
+        // nascimento gravado; a leitura pública não pode expô-lo
+        // (nem e-mail/roles, já afirmados abaixo). Gênero é público
+        // de propósito: o front o usa no avatar padrão de quem não
+        // tem foto (ver UserResponse).
+        other.setBirthDate(LocalDate.of(1990, 5, 20));
+        other.setGender(Gender.FEMALE);
+        userRepository.saveAndFlush(other);
         try {
             LoginResult login = login(own.getUsername());
 
@@ -64,6 +74,7 @@ class LoginLazyRolesIntegrationTest extends IntegrationTestSupport {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.username").value(other.getUsername()))
                     .andExpect(jsonPath("$.email").doesNotExist())
+                    .andExpect(jsonPath("$.birthDate").doesNotExist())
                     .andExpect(jsonPath("$.roles").doesNotExist());
         } finally {
             refreshTokenRepository.findAll().stream()

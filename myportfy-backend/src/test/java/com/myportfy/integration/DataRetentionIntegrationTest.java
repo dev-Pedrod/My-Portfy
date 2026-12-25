@@ -90,6 +90,7 @@ class DataRetentionIntegrationTest extends IntegrationTestSupport {
         assertThat(retention.purge(now).anonymizedUsers()).isZero();
     }
 
+    // Regressão da #316 — coberto por este teste (auditoria #734).
     @Test
     void duasExclusoesSeguidasNaoColidemNoUsernameAnonimizado() throws Exception {
         registerUser("purgeone", "purgeone@example.com");

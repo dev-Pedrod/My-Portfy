@@ -93,6 +93,7 @@ describe('cliente HTTP', () => {
     expect(refreshes).toBe(1);
   });
 
+  // Regressão da #172 — coberto por este teste (auditoria #734).
   it('refresh falhando avisa o handler e não entra em loop', async () => {
     const handler = vi.fn();
     setUnauthorizedHandler(handler);

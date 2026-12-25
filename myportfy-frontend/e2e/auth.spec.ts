@@ -85,6 +85,7 @@ test.describe('autenticação', () => {
     expect(b).toBeGreaterThan(245);
   });
 
+  // Regressão da #321 — coberto por este teste (auditoria #734).
   test('login, logout e volta para a tela de entrada', async ({ page }) => {
     const user = await createConfirmedUser('login');
     await loginViaUi(page, user);
@@ -103,6 +104,7 @@ test.describe('autenticação', () => {
     await expect(page).toHaveURL(/\/signin/);
   });
 
+  // Regressão da #172 — coberto por este teste (auditoria #734).
   test('sessão renova pelo refresh quando o access expira', async ({
     page,
   }) => {

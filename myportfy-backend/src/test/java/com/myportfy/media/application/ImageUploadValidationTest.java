@@ -14,6 +14,7 @@ import org.springframework.mock.web.MockMultipartFile;
 
 class ImageUploadValidationTest {
 
+    // Regressão da #157 — coberto por este teste (auditoria #734).
     @Test
     void pngPequenoComDimensoesEnormesEhRejeitadoSemDecodificar() {
         MockMultipartFile bomb = new MockMultipartFile("file", "bomb.png", "image/png", pngHeader(100_000, 100_000));

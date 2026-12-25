@@ -216,6 +216,7 @@ describe('RichTextEditor colar texto plano com URL', () => {
     ]);
   });
 
+  // Regressão da #378 — coberto por este teste (auditoria #734).
   it('URL com aspas não injeta atributo na âncora inserida', () => {
     render(
       <RichTextEditor value="" onChange={() => {}} ariaLabel="Conteúdo" />,

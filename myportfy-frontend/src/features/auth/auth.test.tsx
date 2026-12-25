@@ -103,6 +103,7 @@ describe('logout', () => {
     expect(localStorage.getItem('my-portfy:_current')).toBeNull();
   });
 
+  // Regressão da #321 — coberto por este teste (auditoria #734).
   it('logout apaga rascunho e sessão, mantém só preferência', async () => {
     logoutSessionMock.mockResolvedValueOnce({ status: 204 } as never);
     renderAuth();

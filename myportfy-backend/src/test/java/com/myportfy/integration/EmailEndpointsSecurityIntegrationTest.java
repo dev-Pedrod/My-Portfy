@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
  */
 class EmailEndpointsSecurityIntegrationTest extends IntegrationTestSupport {
 
+    // Regressão da #246 — coberto por este teste (auditoria #734).
     @Test
     void getDeEnvioDeEmailNaoExisteMais() throws Exception {
         LoginResult login = registerConfirmAndLogin("email-get", "email-get@example.com");

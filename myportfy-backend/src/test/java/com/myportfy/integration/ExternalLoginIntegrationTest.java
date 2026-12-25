@@ -191,6 +191,7 @@ class ExternalLoginIntegrationTest extends IntegrationTestSupport {
         assertThat(second.authCookie()).isNotNull();
     }
 
+    // Regressão da #579 — coberto por este teste (auditoria #734).
     @Test
     void emailNaoVerificadoComContaConfirmadaSegueConflito() throws Exception {
         registerUser("dona2", "dona2@example.com");
@@ -344,6 +345,7 @@ class ExternalLoginIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$[0].emailAtLink").value("joana.social@example.com"));
     }
 
+    // Regressão da #503 — coberto por este teste (auditoria #734).
     @Test
     void vinculoSemSessaoNoCallbackERecusado() throws Exception {
         LoginResult login = registerConfirmAndLogin("marina", "marina@example.com");

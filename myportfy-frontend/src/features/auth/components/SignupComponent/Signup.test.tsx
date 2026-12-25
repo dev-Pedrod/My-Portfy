@@ -218,6 +218,7 @@ describe('Signup em etapas (#586)', () => {
     expect(await screen.findByText('Senha forte!')).toBeInTheDocument();
   });
 
+  // Regressão da #55 — coberto por este teste (auditoria #734).
   it('etapa 3 com senhas diferentes não envia ao servidor', async () => {
     renderSignup();
     await walkToStep3();

@@ -14,6 +14,7 @@ import org.springframework.http.MediaType;
  */
 class TokenVersionRevocationIntegrationTest extends IntegrationTestSupport {
 
+    // Regressão da #165 — coberto por este teste (auditoria #734).
     @Test
     void jwtAntigoNaoAutenticaAposTrocaDeSenha() throws Exception {
         LoginResult login = registerConfirmAndLogin("token-version", "token-version@example.com");

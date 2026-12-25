@@ -89,6 +89,7 @@ class CommentImageUploadTest {
         verify(posts, never()).save(any());
     }
 
+    // Regressão da #381 — coberto por este teste (auditoria #734).
     @Test
     void bloqueioBilateralBarraUploadAntesDoStorage() throws Exception {
         Post post = new Post();

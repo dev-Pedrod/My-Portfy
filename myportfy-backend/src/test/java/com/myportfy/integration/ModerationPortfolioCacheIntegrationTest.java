@@ -134,6 +134,7 @@ class ModerationPortfolioCacheIntegrationTest extends IntegrationTestSupport {
         assertThat(store).containsKey(PORTFOLIO_KEY);
     }
 
+    // Regressão da #380 — coberto por este teste (auditoria #734).
     @Test
     void ocultarERestaurarPostInvalidaCachePublicoDoPortfolio() throws Exception {
         String postId = createPost();

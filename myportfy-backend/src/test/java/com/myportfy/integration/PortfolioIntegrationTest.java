@@ -73,6 +73,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.sections[2].items", hasSize(3)));
     }
 
+    // Regressão da #162 — coberto por este teste (auditoria #734).
     @Test
     void salvarERelerPortfolioDoDono() throws Exception {
         mockMvc.perform(put("/templates/me")
@@ -439,6 +440,7 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.sections[1].items[0].linkUrl").value("https://github.com/maria"));
     }
 
+    // Regressão da #156 — coberto por este teste (auditoria #734).
     @Test
     void postTemplatesLegadoNaoSobrescrevePortfolioAlheio() throws Exception {
         mockMvc.perform(put("/templates/me")

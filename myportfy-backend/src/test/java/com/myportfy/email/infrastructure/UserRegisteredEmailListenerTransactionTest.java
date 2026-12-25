@@ -51,6 +51,7 @@ class UserRegisteredEmailListenerTransactionTest {
         return new UserRegisteredEvent(user);
     }
 
+    // Regressão da #532 — coberto por este teste (auditoria #734).
     @Test
     void publicacaoDentroDeTransacaoSoEnviaAposCommit() {
         TransactionTemplate template = new TransactionTemplate(transactionManager);

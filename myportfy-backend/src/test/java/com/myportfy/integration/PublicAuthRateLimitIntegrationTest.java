@@ -29,6 +29,7 @@ import org.springframework.test.context.TestPropertySource;
         })
 class PublicAuthRateLimitIntegrationTest extends IntegrationTestSupport {
 
+    // Regressão da #175 — coberto por este teste (auditoria #734).
     @Test
     void forgotPasswordUniformeEComTetoDeEnvios() throws Exception {
         registerUser("rate-forgot", "rate-forgot@example.com");
@@ -48,6 +49,7 @@ class PublicAuthRateLimitIntegrationTest extends IntegrationTestSupport {
         verify(emailService, never()).sendResetPassword(any(User.class));
     }
 
+    // Regressão da #164 — coberto por este teste (auditoria #734).
     @Test
     void loginBloqueiaAposCincoTentativasPorMinuto() throws Exception {
         registerConfirmAndLogin("rate-login", "rate-login@example.com");
