@@ -312,3 +312,36 @@ describe('Post (ações na linha de ações, #546)', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('Post view counter placement (#737)', () => {
+  it('com foto, o contador é selo dentro da moldura, fora da barrinha', () => {
+    const { container } = renderPost(
+      { publicId: 'user-1', username: 'eu' } as AuthState['user'],
+      { viewCount: 42, imageURL: 'https://exemplo.com/foto.png' },
+    );
+    const counter = screen.getByLabelText(/Visualizações: 42/);
+    const coverImg = container.querySelector('img[src*="foto.png"]');
+    expect(coverImg).not.toBeNull();
+    // Dentro da moldura da foto (a div da capa é o pai da imagem).
+    expect(coverImg?.parentElement?.contains(counter)).toBe(true);
+    // E antes das ações no documento: não está na barrinha.
+    const commentButton = screen.getByLabelText(/Comentários/);
+    expect(
+      counter.compareDocumentPosition(commentButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('sem foto, o contador vai para a linha própria abaixo da barrinha', () => {
+    renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user'], {
+      viewCount: 42,
+    });
+    const counter = screen.getByLabelText(/Visualizações: 42/);
+    const commentButton = screen.getByLabelText(/Comentários/);
+    // Depois das ações no documento: linha própria, fora da barrinha.
+    expect(
+      commentButton.compareDocumentPosition(counter) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+});
