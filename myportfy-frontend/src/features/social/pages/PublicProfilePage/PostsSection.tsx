@@ -1,4 +1,4 @@
-import { Post as PostComponent } from '../../../feed/components/PostComponent';
+import { VirtualPostList } from '../../../feed/components/VirtualPostList';
 import { ImpressionsProvider } from '../../../feed/impressions/ImpressionsContext';
 import type { Post } from '../../../feed/types/post';
 import * as Styled from './styles';
@@ -36,13 +36,7 @@ export const PostsSection = ({
         <Styled.Message>Nenhuma publicação por aqui ainda.</Styled.Message>
       )}
       <ImpressionsProvider>
-        {posts.map((post) => (
-          <PostComponent
-            key={post.publicId}
-            props={post}
-            toggleUpdated={onRefresh}
-          />
-        ))}
+        <VirtualPostList posts={posts} toggleUpdated={onRefresh} />
       </ImpressionsProvider>
       {!showAll && hasMorePosts && (
         <Styled.LoadMore type="button" onClick={onShowAll}>

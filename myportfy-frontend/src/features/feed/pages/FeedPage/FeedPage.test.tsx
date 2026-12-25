@@ -212,12 +212,15 @@ describe('FeedPage - filtros', () => {
   });
 
   it('scroll infinito: a sentinela carrega a próxima página sozinha (#468)', async () => {
-    let onIntersect: IntersectionObserverCallback = () => undefined;
+    // Vários observadores coexistem (sentinela, tracker de
+    // impressões): o stub guarda todos e o disparo vale para todos,
+    // como no navegador, em que cada um tem o próprio callback.
+    const callbacks: IntersectionObserverCallback[] = [];
     vi.stubGlobal(
       'IntersectionObserver',
       class {
         constructor(callback: IntersectionObserverCallback) {
-          onIntersect = callback;
+          callbacks.push(callback);
         }
         observe() {}
         disconnect() {}
@@ -238,10 +241,12 @@ describe('FeedPage - filtros', () => {
     expect(vi.mocked(getAllPosts)).toHaveBeenCalledTimes(1);
 
     act(() => {
-      onIntersect(
-        [{ isIntersecting: true } as IntersectionObserverEntry],
-        {} as IntersectionObserver,
-      );
+      for (const callback of callbacks) {
+        callback(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+      }
     });
 
     expect(
