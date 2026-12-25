@@ -42,12 +42,14 @@
   e o valor `PASSWORD_UPDATE` do enum de propósito fica como legado
   para tokens antigos ainda gravados. A confirmação de conta consome o
   token e ativa o usuário na mesma transação: falha ao ativar faz
-  rollback do consumo e o token continua utilizável. O fluxo de
-  reativação de conta desativada por e-mail foi removido (#497):
-  sem chamador no front e sem tráfego, `POST
-  /emails/send-reactivate-user` e `GET /users/reactivate-user` não
-  existem mais; o valor `ACCOUNT_REACTIVATION` do enum de propósito
-  fica como legado para tokens antigos ainda gravados.
+  rollback do consumo e o token continua utilizável. A
+  reativação de conta desativada por e-mail, removida na #497 por
+  falta de consumidor, foi **revivida na #763** com desenho novo
+  (janela de 30 dias e expurgo ao fim dela): `POST
+  /auth/reactivate` pede o link com resposta genérica
+  anti-enumeração e `GET /users/reactivate-user` consome o token
+  de propósito `ACCOUNT_REACTIVATION` — ver
+  `docs/specs/account-reactivation.md`.
 - Troca de senha confere a atual (401 se errada, 422 se inválida).
 - Endpoints públicos que disparam e-mail (`POST
   /auth/forgot-password`) têm

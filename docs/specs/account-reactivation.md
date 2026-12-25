@@ -21,10 +21,12 @@ insegurança. O `TokenPurpose.ACCOUNT_REACTIVATION` ficou no enum, sem uso.
 
 ## Reativação
 
-- `POST /auth/reactivate` (público, corpo `{email}`): resposta **sempre
-  genérica** (204), exista ou não conta desativada naquele e-mail —
-  anti-enumeração, mesmo padrão do `forgot-password`. Só envia o e-mail
-  quando há conta com `disabledAt` dentro da janela.
+- `POST /auth/reactivate?email=` (público, e-mail como query param):
+  resposta **sempre genérica** (200), exista ou não conta desativada
+  naquele e-mail — anti-enumeração, mesmo padrão do
+  `forgot-password`. Só envia o e-mail quando há conta com
+  `disabledAt` dentro da janela. Parâmetro ausente mantém a mesma
+  resposta genérica.
 - O e-mail usa `ConfirmationTokenService` com propósito
   `ACCOUNT_REACTIVATION`, validade **1 hora**, uso único (o desenho removido
   em `202ba315`, revivido). O link aponta para a página do front
@@ -35,8 +37,11 @@ insegurança. O `TokenPurpose.ACCOUNT_REACTIVATION` ficou no enum, sem uso.
   expirado ou de conta já expurgada responde o erro padrão de token.
 - Ao excluir, a conta recebe um e-mail avisando do prazo de 30 dias e do
   caminho de volta.
-- Rate limit: o pedido entra no bucket de autenticação do
-  `RateLimitFilter`; o retorno segue o padrão das rotas de token.
+- Rate limit: a rota fica fora do `RateLimitFilter`
+  (`SKIPPED_PATHS`) e os tetos vivem no caso de uso — 10/h por IP e
+  3/h por e-mail+IP, o padrão do forgot-password; o retorno segue o
+  padrão das rotas de token. Parâmetro `token` ausente no retorno é
+  400 `CONFIRMATION_TOKEN_INVALID`, nunca 500.
 
 ## Expurgo (job diário)
 
@@ -46,8 +51,9 @@ insegurança. O `TokenPurpose.ACCOUNT_REACTIVATION` ficou no enum, sem uso.
 
 - `username` → `removido-<8 primeiros do publicId>`
 - `email` → `<publicId>@excluido.invalid`
-- nome → "Conta excluída"; senha → hash inutilizável; avatar, bio e links
-  limpos
+- nome → "Conta excluída"; senha → hash inutilizável; avatar, bio e
+  links limpos; `gender`, `gender_description` e `birth_date` limpos
+  (a coluna `gender` entrou na lista pela #772)
 - `external_identity` do usuário removida; follows dos dois lados removidos;
   template de portfólio e presets apagados
 - posts já foram apagados na exclusão; comentários em posts de outros
@@ -61,14 +67,19 @@ Com isso, username, e-mail e (provedor, id do provedor) voltam ao cadastro.
   (pública): formulário de e-mail com resposta genérica.
 - `/reativar-conta/confirmar?token=`: chama o retorno e mostra sucesso
   (com atalho para entrar) ou erro (link expirado/usado).
-- A cópia do diálogo de exclusão da #754 passa a: "Suas publicações são
-  apagadas e seu perfil é desativado. Você tem 30 dias para voltar com o
-  link que enviaremos ao seu e-mail; depois desse prazo, a exclusão é
-  definitiva e seu @ e seu e-mail voltam a ficar disponíveis."
+- A cópia do diálogo de exclusão da #754 é: "Suas publicações serão
+  apagadas e a conta, desativada. Você sai de todos os dispositivos
+  e tem 30 dias para voltar pelo link que enviaremos ao seu e-mail;
+  depois, a exclusão é definitiva." O cartão que abre o diálogo
+  resume: "Excluir a conta apaga suas publicações e desativa seu
+  perfil, e encerra suas sessões em todos os dispositivos. Você tem
+  30 dias para voltar com o link que enviaremos ao seu e-mail;
+  depois desse prazo, a exclusão é definitiva e seu @ e seu e-mail
+  voltam a ficar disponíveis."
 
 ## Testes de aceite
 
-- Pedido com e-mail de conta ativa ou inexistente: 204 genérico, nenhum
+- Pedido com e-mail de conta ativa ou inexistente: 200 genérico, nenhum
   e-mail/token.
 - Pedido com conta desativada dentro da janela: token de 1h emitido e
   e-mail enviado; retorno com o token limpa `disabledAt` e o login volta a

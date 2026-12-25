@@ -6,8 +6,12 @@
   HTML). `POST /reports` exige login, e-mail confirmado e rate limit
   de conteúdo; não denuncia o próprio conteúdo (422); duplicada
   aberta do mesmo denunciante/alvo é 409; alvo inexistente é 404.
-  `DELETE /reports/{id}` retira a própria denúncia aberta; caso sem
-  denúncias abertas fecha como descartado.
+  `DELETE /reports/{publicId}` retira a própria denúncia aberta
+  (endereçada pelo publicId desde a #757; id sequencial ou
+  desconhecido é 404); caso sem denúncias abertas fecha como
+  descartado. `GET /reports/me` lista as denúncias do próprio
+  usuário nas Configurações ("Minhas denúncias", #757), em
+  projeção enxuta com o recorte do conteúdo denunciado.
 - Privacidade: denunciante anônimo para o denunciado e fora da fila
   (a fila mostra só agregados); autor não é notificado da denúncia,
   só da consequência (ocultado/restaurado/removido, notificação
