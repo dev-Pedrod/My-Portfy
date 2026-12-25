@@ -109,15 +109,20 @@ class RateLimitFilterTest {
         assertStrictLimit("PUT", "/users/reset-password", 20);
     }
 
+    // Regressão da #753: as rotas de upload são por publicId (UUID) —
+    // com os padrões antigos em \d+ nenhuma casava e o upload caía no
+    // bucket genérico de escrita (60/min) em vez dos 10/min. A galeria
+    // (/posts/{publicId}/images) nem constava do padrão.
     @Test
     void uploadDeImagemTemTetoDedicadoMaisRestritoQueEscrita() throws Exception {
         // 10/min por conta em todas as rotas de upload, bucket único:
         // trocar de rota não multiplica a cota.
         RateLimitFilter filter = newFilter();
         MockHttpServletResponse[] last = new MockHttpServletResponse[1];
+        String postId = "24941e4a-c799-48a2-a07b-5382d7eb44c1";
         String[] routes = {
-            "/posts/7/comments/upload-image",
-            "/posts/upload-image/7",
+            "/posts/" + postId + "/comments/upload-image",
+            "/posts/" + postId + "/images",
             "/templates/me/photo",
             "/templates/me/logo",
             "/users/picture"
@@ -133,6 +138,53 @@ class RateLimitFilterTest {
         // que estourou é o de upload, não o de escrita (60/min).
         int write = fire(filter, "POST", "/templates/me/presets", "203.0.113.10", Auth.AUTHENTICATED, 1, last);
         assertThat(write).isEqualTo(1);
+    }
+
+    // Regressão da #753: criação de conteúdo por publicId (UUID) cai
+    // no bucket de conteúdo (20/min por conta), não no genérico.
+    @Test
+    void criacaoDeConteudoPorPublicIdTemTetoDeConteudo() throws Exception {
+        RateLimitFilter filter = newFilter();
+        MockHttpServletResponse[] last = new MockHttpServletResponse[1];
+        String postId = "24941e4a-c799-48a2-a07b-5382d7eb44c1";
+        String commentId = "12c491d9-1859-44e7-a62d-1504d6b6a6f9";
+        int passed =
+                fire(filter, "POST", "/posts/" + postId + "/comments", "203.0.113.12", Auth.AUTHENTICATED, 6, last);
+        passed +=
+                fire(filter, "PUT", "/posts/" + postId + "/reactions/me", "203.0.113.12", Auth.AUTHENTICATED, 6, last);
+        passed += fire(
+                filter,
+                "PUT",
+                "/posts/" + postId + "/comments/" + commentId + "/reactions/me",
+                "203.0.113.12",
+                Auth.AUTHENTICATED,
+                6,
+                last);
+        passed += fire(filter, "PUT", "/posts/" + postId + "/favorite", "203.0.113.12", Auth.AUTHENTICATED, 6, last);
+        assertThat(passed).isEqualTo(20);
+        assertThat(last[0].getStatus()).isEqualTo(429);
+        // O teto que estourou é o de conteúdo: a escrita genérica da
+        // mesma conta (60/min) continua passando.
+        int write = fire(filter, "POST", "/templates/me/presets", "203.0.113.12", Auth.AUTHENTICATED, 1, last);
+        assertThat(write).isEqualTo(1);
+    }
+
+    // Regressão da #753: leitura de detalhe por publicId NÃO entra no
+    // bucket anti-enumeração (ele é só para id sequencial, que se
+    // varre; UUID não é enumerável e o detalhe é barato/cacheado).
+    @Test
+    void leituraDeDetalhePorPublicIdNaoTemTetoDeEnumeracao() throws Exception {
+        RateLimitFilter filter = newFilter();
+        MockHttpServletResponse[] last = new MockHttpServletResponse[1];
+        int passed = fire(
+                filter,
+                "GET",
+                "/posts/24941e4a-c799-48a2-a07b-5382d7eb44c1",
+                "203.0.113.13",
+                Auth.AUTHENTICATED,
+                121,
+                last);
+        assertThat(passed).isEqualTo(121);
     }
 
     @Test

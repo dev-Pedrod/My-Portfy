@@ -52,10 +52,20 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final Set<String> SKIPPED_PATHS =
             Set.of("/health", "/login", "/auth/refresh-token", "/auth/forgot-password", "/auth/logout");
-    private static final Pattern CONTENT_CREATE =
-            Pattern.compile("^(/posts(/\\d+/(comments(/\\d+/reactions/me)?|reactions/me|favorite))?|/reports)$");
+    // Segmento de publicId (UUID) das rotas de conteúdo: os padrões
+    // de bucket foram escritos para id sequencial e as rotas migraram
+    // para publicId — com \d+ nada casava e tudo caía no bucket
+    // genérico de escrita (#753).
+    private static final String PUBLIC_ID =
+            "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+
+    private static final Pattern CONTENT_CREATE = Pattern.compile("^(/posts(/" + PUBLIC_ID + "/(comments(/" + PUBLIC_ID
+            + "/reactions/me)?|reactions/me|favorite))?|/reports)$");
     // Qualquer segmento de caminho só de dígitos é um id endereçável:
     // /users/42, /posts/7/comments/9/replies, /moderation/cases/3/log.
+    // Só sequencial de propósito: o bucket é anti-enumeração, e
+    // publicId (UUID) não é enumerável — leitura de detalhe por
+    // publicId é barata/cacheada e segue sem teto (#753).
     private static final Pattern ID_SEGMENT = Pattern.compile(".*/\\d+(/.*)?$");
     // Leituras de lista autenticadas e pagináveis (#596): feed,
     // comentários/respostas/quem reagiu, posts e atividade do
@@ -68,11 +78,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
     // conteúdo, não só o genérico de escrita.
     private static final Pattern FOLLOW = Pattern.compile("^/users/[^/]+/(follow|mute|block)$");
     // Todas as rotas que sobem bytes de imagem para o storage, num
-    // bucket só por conta: trocar de rota não multiplica a cota.
-    private static final Pattern IMAGE_UPLOAD = Pattern.compile("^(/posts/\\d+/comments/upload-image"
-            + "|/posts/upload-image/\\d+"
-            + "|/templates/me/(photo|logo)"
-            + "|/users/picture)$");
+    // bucket só por conta: trocar de rota não multiplica a cota. A
+    // galeria (/posts/{publicId}/images) entrou no padrão na #753 —
+    // antes nem constava. A rota legada /posts/upload-image/{id} sai
+    // do padrão porque será removida (issue própria); o segmento com
+    // \d+ nunca casou a rota atual, que é por publicId.
+    private static final Pattern IMAGE_UPLOAD =
+            Pattern.compile("^(/posts/" + PUBLIC_ID + "/(comments/upload-image|images)"
+                    + "|/templates/me/(photo|logo)"
+                    + "|/users/picture)$");
 
     private final RateLimiter rateLimiter;
     private final ClientIpResolver clientIp;
