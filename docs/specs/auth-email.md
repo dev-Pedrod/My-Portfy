@@ -25,7 +25,7 @@
   todas as sessões do usuário e incrementa `token_version`: access
   JWT já emitido (claim `tv` antiga) deixa de autenticar na hora,
   sem esperar os 15 min. Refresh tem teto absoluto da família
-  (90 dias). Excluir a conta (`DELETE /users/{id}`) faz o mesmo na
+  (90 dias). Excluir a conta (`DELETE /users/{publicId}`) faz o mesmo na
   mesma transação (incrementa `token_version`, revoga os refresh —
   que não voltam — e invalida o cache público do
   autor/portfólio).

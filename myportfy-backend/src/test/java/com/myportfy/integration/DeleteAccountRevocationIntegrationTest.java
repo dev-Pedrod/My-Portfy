@@ -90,6 +90,19 @@ class DeleteAccountRevocationIntegrationTest extends IntegrationTestSupport {
                 .getStatus();
     }
 
+    // A exclusão é por publicId: id sequencial na rota é 404 e a
+    // conta fica intacta (regra do publicId em tudo que sai da API).
+    @Test
+    void exclusaoComIdSequencialRetorna404ENaoTocaNaConta() throws Exception {
+        LoginResult login = registerConfirmAndLogin("delete-seq", "delete-seq@example.com");
+
+        mockMvc.perform(delete("/users/1").cookie(login.cookie())).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/users/999999").cookie(login.cookie())).andExpect(status().isNotFound());
+
+        // A conta segue viva e a sessão válida.
+        mockMvc.perform(get("/users/me").cookie(login.cookie())).andExpect(status().isOk());
+    }
+
     // Regressão da #250 — coberto por este teste (auditoria #734).
     @Test
     void exclusaoRevogaJwtRefreshECachePublico() throws Exception {
