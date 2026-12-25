@@ -469,6 +469,7 @@ export const PostComments = ({
           actionTitle="Você está prestes a deletar esse comentário"
           confirmAction={confirmRemove}
           errors={deleteError}
+          tone="danger"
         />
       )}
       <Styled.Actions role="group" aria-label="Ordenar comentários">

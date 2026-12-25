@@ -2878,6 +2878,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           actionTitle={`Você está prestes a remover o preset "${presetToRemove.name}"`}
           confirmAction={confirmRemoveMyPreset}
           errors={presetRemoveError}
+          tone="danger"
         />
       )}
       {presetNaming !== null && (
@@ -2899,6 +2900,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           actionTitle="Você está prestes a descartar as alterações não salvas e voltar ao portfólio salvo"
           confirmAction={confirmDiscard}
           errors={null}
+          tone="neutral"
         />
       )}
     </Styled.EditorShell>
