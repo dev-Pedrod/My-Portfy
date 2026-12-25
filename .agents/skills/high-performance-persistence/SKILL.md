@@ -113,8 +113,10 @@ escrita em lote, concorrência, cache ou relacionamento novo.
     o **mesmo** statement; intercalar pai/filho quebra o lote)
     — e `IDENTITY` **impede insert em lote**: o insert é
     imediato para o id existir. Estado atual do projeto:
-    `DomainEntity` usa IDENTITY e não há batch configurado;
-    escrita em massa via entidade, portanto, **não agrupa**.
+    `DomainEntity` usa IDENTITY; o batch está **ligado**
+    (`jdbc.batch_size=30` + `order_inserts`/`order_updates`,
+    #666) — updates e deletes da mesma entidade agrupam;
+    insert via entidade, portanto, **não agrupa**.
     Massa de verdade vai por SQL em lote direto (como a
     ingestão de visualizações) ou por bulk por predicado;
     trocar o gerador para sequence é decisão estrutural com
