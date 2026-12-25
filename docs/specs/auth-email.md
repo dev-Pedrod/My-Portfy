@@ -117,3 +117,7 @@
 - E-mail sai pelo provedor plug-and-play (ver providers.md);
   remetente de teste (onboarding@resend.dev) só entrega ao dono da
   conta — produção usa Brevo com sender verificado.
+- Nenhum e-mail é persistido (#750, 2026-12-25): a tabela `_email`
+  e a superfície de leitura `GET /emails`/`GET /emails/{id}` foram
+  removidas (migration V51); o envio monta os valores em memória e
+  entrega pelo provedor, sem gravar registro do e-mail.

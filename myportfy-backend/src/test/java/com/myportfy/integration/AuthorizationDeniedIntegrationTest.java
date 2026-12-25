@@ -23,12 +23,14 @@ class AuthorizationDeniedIntegrationTest extends IntegrationTestSupport {
     void usuarioComumEmEndpointAdminRecebe403PadraoSemStackTrace(CapturedOutput output) throws Exception {
         var login = registerConfirmAndLogin("maria", "maria@example.com");
 
-        mockMvc.perform(get("/emails").cookie(login.cookie()))
+        // Superfície só de ADMIN pós-#750: a fila de moderação (a
+        // leitura de e-mails saiu com a tabela _email). A negação é a
+        // do próprio módulo, no formato de erro padrão da API.
+        mockMvc.perform(get("/moderation/cases").cookie(login.cookie()))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("FORBIDDEN"))
-                .andExpect(jsonPath("$.message").value("Você não tem permissão para realizar esta ação."));
+                .andExpect(jsonPath("$.code").value("MODERATION_FORBIDDEN"))
+                .andExpect(jsonPath("$.message").value("A fila de moderação é só para administradores."));
 
-        assertThat(output).contains("Access denied on GET \\/emails");
         assertThat(output).doesNotContain("Unexpected error");
         assertThat(output).doesNotContain("AuthorizationDeniedException");
     }

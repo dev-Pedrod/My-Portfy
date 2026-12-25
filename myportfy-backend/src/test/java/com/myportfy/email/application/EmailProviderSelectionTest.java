@@ -14,11 +14,9 @@ import static org.mockito.Mockito.when;
 import com.myportfy.account.application.ConfirmationTokenService;
 import com.myportfy.account.application.UserService;
 import com.myportfy.account.domain.User;
-import com.myportfy.email.domain.Email;
 import com.myportfy.email.infrastructure.BrevoEmailProvider;
 import com.myportfy.email.infrastructure.EmailMessage;
 import com.myportfy.email.infrastructure.EmailProvider;
-import com.myportfy.email.infrastructure.EmailRepository;
 import com.myportfy.email.infrastructure.ResendEmailProvider;
 import com.myportfy.email.infrastructure.SmtpEmailProvider;
 import com.myportfy.platform.infrastructure.config.AppProperties;
@@ -49,7 +47,6 @@ class EmailProviderSelectionTest {
 
     private EmailService service(EmailProvider... providers) {
         return new EmailService(
-                mock(EmailRepository.class),
                 mock(UserService.class),
                 mock(ConfirmationTokenService.class),
                 List.of(providers),
@@ -58,8 +55,8 @@ class EmailProviderSelectionTest {
                 io.micrometer.tracing.Tracer.NOOP);
     }
 
-    private Email email() {
-        return new Email("user@example.com", "Assunto", "<p>oi</p>");
+    private void sendSystemEmail(EmailService service) {
+        service.sendSystemEmail("user@example.com", "Assunto", "<p>oi</p>");
     }
 
     @Test
@@ -68,7 +65,7 @@ class EmailProviderSelectionTest {
         when(resend.isConfigured()).thenReturn(true);
 
         // Lista fora de ordem de propósito: quem manda é a prioridade.
-        service(smtp, resend, brevo).sendSystemEmail(email());
+        sendSystemEmail(service(smtp, resend, brevo));
 
         verify(brevo).send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>"));
         verify(resend, never()).send(any());
@@ -80,7 +77,7 @@ class EmailProviderSelectionTest {
         when(brevo.isConfigured()).thenReturn(true);
         doThrow(new RuntimeException("api down")).when(brevo).send(any());
 
-        assertThrows(EmailException.class, () -> service(brevo, resend, smtp).sendSystemEmail(email()));
+        assertThrows(EmailException.class, () -> sendSystemEmail(service(brevo, resend, smtp)));
     }
 
     @Test
@@ -107,7 +104,7 @@ class EmailProviderSelectionTest {
         when(brevo.isConfigured()).thenReturn(false);
         when(resend.isConfigured()).thenReturn(true);
 
-        service(brevo, resend, smtp).sendSystemEmail(email());
+        sendSystemEmail(service(brevo, resend, smtp));
 
         verify(resend).send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>"));
         verify(smtp, never()).send(any());
@@ -118,7 +115,7 @@ class EmailProviderSelectionTest {
         when(brevo.isConfigured()).thenReturn(false);
         when(resend.isConfigured()).thenReturn(false);
 
-        service(brevo, resend, smtp).sendSystemEmail(email());
+        sendSystemEmail(service(brevo, resend, smtp));
 
         verify(smtp).send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>"));
         verify(resend, never()).send(any());
@@ -129,7 +126,7 @@ class EmailProviderSelectionTest {
         when(resend.isConfigured()).thenReturn(true);
         doThrow(new RuntimeException("api down")).when(resend).send(any());
 
-        assertThrows(EmailException.class, () -> service(brevo, resend, smtp).sendSystemEmail(email()));
+        assertThrows(EmailException.class, () -> sendSystemEmail(service(brevo, resend, smtp)));
     }
 
     @Test
@@ -158,7 +155,7 @@ class EmailProviderSelectionTest {
         EmailService service = service();
 
         assertFalse(service.canDeliverToAnyRecipient());
-        assertThrows(EmailException.class, () -> service.sendSystemEmail(email()));
+        assertThrows(EmailException.class, () -> service.sendSystemEmail("user@example.com", "Assunto", "<p>oi</p>"));
     }
 
     /**
@@ -198,7 +195,7 @@ class EmailProviderSelectionTest {
         when(brevo.isConfigured()).thenReturn(true);
 
         EmailService service = service(brevo, novoProvedor, smtp);
-        service.sendSystemEmail(email());
+        service.sendSystemEmail("user@example.com", "Assunto", "<p>oi</p>");
 
         assertEquals("user@example.com", delivered.get().to());
         assertTrue(service.canDeliverToAnyRecipient());

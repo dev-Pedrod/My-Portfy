@@ -35,4 +35,14 @@ class EmailEndpointsSecurityIntegrationTest extends IntegrationTestSupport {
 
         verify(emailService, never()).sendAccountConfirmation(any(User.class));
     }
+
+    // #750: a superfície de leitura de e-mails saiu por completo —
+    // e-mails não são persistidos, então nem ADMIN lê o que não existe.
+    @Test
+    void superficieDeLeituraDeEmailsNaoExisteMais() throws Exception {
+        LoginResult login = registerConfirmAndLogin("email-list", "email-list@example.com");
+
+        mockMvc.perform(get("/emails").cookie(login.cookie())).andExpect(status().isNotFound());
+        mockMvc.perform(get("/emails/1").cookie(login.cookie())).andExpect(status().isNotFound());
+    }
 }
