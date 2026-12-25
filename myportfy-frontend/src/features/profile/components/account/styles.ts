@@ -174,6 +174,7 @@ export {
   SuccessMessage,
   PrimaryButton,
   SecondaryButton,
+  DangerButton,
 } from './form-styles';
 
 export {
