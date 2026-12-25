@@ -161,17 +161,6 @@ export const StatusBadge = styled.span<{ $confirmed: boolean }>`
   `}
 `;
 
-export const AccountLink = styled(Link)`
-  ${({ theme }) => css`
-    color: ${theme.colors.mintDark};
-    font-weight: ${theme.font.weight.bold};
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  `}
-`;
 
 export {
   Form,

@@ -61,12 +61,6 @@ export const FormSelect = styled.select`
   cursor: pointer;
 `;
 
-export const FormOption = styled.option`
-  ${({ theme }) => css`
-    background-color: ${theme.colors.white};
-    font-size: ${theme.font.sizes.small};
-  `}
-`;
 
 export const FormButton = styled.button`
   ${formButtonStyles}
@@ -123,9 +117,6 @@ export const Personicon = styled(IoMdPerson)`
   ${formIconStyles}
 `;
 
-export const CalendarIcon = styled(IoMdCalendar)`
-  ${formIconStyles}
-`;
 
 export const GenderIcon = styled(GiPerson)`
   ${formIconStyles}

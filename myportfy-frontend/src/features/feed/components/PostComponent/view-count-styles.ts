@@ -70,8 +70,8 @@ export const BadgeCount = styled.span`
 `;
 
 /**
- * Linha própria do contador em post sem foto (#737): abaixo da
- * barrinha de ações, alinhada à direita — nunca dentro da barrinha.
+ * Linha própria do contador em post sem foto (#737): acima das
+ * ações desde a #745, alinhada à direita — nunca dentro da barrinha.
  */
 export const Footer = styled.div`
   display: flex;

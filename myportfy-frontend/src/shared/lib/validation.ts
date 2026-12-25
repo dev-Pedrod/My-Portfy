@@ -105,18 +105,3 @@ export function validateBirthDate(birthDate: string): string | null {
   return null;
 }
 
-export function validateOptionalHttpUrl(url: string): string | null {
-  const value = url.trim();
-  if (!value) {
-    return null;
-  }
-  try {
-    const parsed = new URL(value);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return 'Informe uma URL válida começando com http:// ou https://.';
-    }
-  } catch {
-    return 'Informe uma URL válida começando com http:// ou https://.';
-  }
-  return null;
-}

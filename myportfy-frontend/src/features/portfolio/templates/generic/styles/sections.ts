@@ -176,24 +176,6 @@ export const ContactBox = styled.div`
   `}
 `;
 
-export const CustomSectionInput = styled.input`
-  ${({ theme }) => css`
-    width: 100%;
-    border: none;
-    border-bottom: 0.2rem dashed ${theme.colors.border};
-    background: transparent;
-    font-family: var(--pf-heading, 'Montserrat', sans-serif);
-    font-size: 2.8rem;
-    font-weight: 800;
-    color: var(--pf-heading-color, ${theme.colors.navy});
-
-    &:focus,
-    &:focus-visible {
-      outline: none;
-      border-color: var(--pf-accent, ${theme.colors.mintStrong});
-    }
-  `}
-`;
 
 export const CustomSectionText = styled.textarea`
   ${({ theme }) => css`

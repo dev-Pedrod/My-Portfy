@@ -293,15 +293,6 @@ export const ReplyCancelButton = styled.button`
     }
   `}
 `;
-export const Mention = styled.span`
-  ${({ theme }) => css`
-    color: ${theme.colors.mintDark};
-    font-weight: ${theme.font.weight.bold};
-    a {
-      color: inherit;
-    }
-  `}
-`;
 
 /**
  * Linha de contexto da resposta (#651): "Respondendo a @usuario"
