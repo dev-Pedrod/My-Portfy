@@ -46,20 +46,14 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void reacaoPersisteIdempotenteEContabiliza() throws Exception {
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
-                        .cookie(other.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIGHTNING\"}"))
+        reactToPostViaBatch(other, postId, "LIGHTNING")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reactionCount").value(1))
-                .andExpect(jsonPath("$.reactedByMe").value(true));
-        // Repetir PUT não duplica nem soma.
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
-                        .cookie(other.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIGHTNING\"}"))
+                .andExpect(jsonPath("$.results[0].reactionCount").value(1))
+                .andExpect(jsonPath("$.results[0].reactedByMe").value(true));
+        // Repetir o gesto no lote não duplica nem soma.
+        reactToPostViaBatch(other, postId, "LIGHTNING")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reactionCount").value(1));
+                .andExpect(jsonPath("$.results[0].reactionCount").value(1));
         mockMvc.perform(get("/posts").cookie(other.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].reactionCount").value(1))
@@ -74,18 +68,17 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/posts/" + postId + "/reactions").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].user.username").value("outro2"));
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
-                        .cookie(other.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"NOPE\"}"))
-                .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.code").value("INVALID_REACTION_TYPE"));
-        mockMvc.perform(delete("/posts/" + postId + "/reactions/me").cookie(other.cookie()))
+        // Tipo inválido: o item é descartado com o código, sem aplicar.
+        reactToPostViaBatch(other, postId, "NOPE")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reactionCount").value(0));
-        mockMvc.perform(delete("/posts/" + postId + "/reactions/me").cookie(other.cookie()))
+                .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
+                .andExpect(jsonPath("$.results[0].code").value("INVALID_REACTION_TYPE"));
+        reactToPostViaBatch(other, postId, null)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reactionCount").value(0));
+                .andExpect(jsonPath("$.results[0].reactionCount").value(0));
+        reactToPostViaBatch(other, postId, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].reactionCount").value(0));
     }
 
     @Test
@@ -186,22 +179,14 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void notificacoesDeReacaoEComentarioSemNotificarSiMesmo() throws Exception {
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
-                        .cookie(other.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isOk());
+        reactToPostViaBatch(other, postId, "LIGHTNING").andExpect(status().isOk());
         mockMvc.perform(post("/posts/" + postId + "/comments")
                         .cookie(other.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"Oi\"}"))
                 .andExpect(status().isCreated());
         // Autor reage no próprio post: não gera para si.
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
-                        .cookie(author.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isOk());
+        reactToPostViaBatch(author, postId, "LIGHTNING").andExpect(status().isOk());
 
         // Listener é AFTER_COMMIT: commita a tx do teste para ele disparar
         // de verdade e limpa tudo depois para não vazar para os outros testes.
@@ -271,13 +256,10 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.imageUrl").value(COMMENT_IMAGE_URL))
                 .andReturn();
         String commentId = extractPublicId(created);
-        mockMvc.perform(put("/posts/" + postId + "/comments/" + commentId + "/reactions/me")
-                        .cookie(author.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"CLAP\"}"))
+        reactToCommentViaBatch(author, commentId, "CLAP")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reactionCount").value(1))
-                .andExpect(jsonPath("$.type").value("CLAP"));
+                .andExpect(jsonPath("$.results[0].reactionCount").value(1))
+                .andExpect(jsonPath("$.results[0].type").value("CLAP"));
         mockMvc.perform(get("/posts/" + postId + "/comments")
                         .param("sort", "relevant")
                         .cookie(author.cookie()))

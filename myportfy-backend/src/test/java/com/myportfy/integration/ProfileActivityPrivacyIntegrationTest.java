@@ -2,7 +2,6 @@ package com.myportfy.integration;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -109,11 +108,7 @@ class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"Comentário no meu post\"}"))
                 .andExpect(status().isCreated());
-        mockMvc.perform(put("/posts/" + ownPostId + "/reactions/me")
-                        .cookie(author.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIKE\"}"))
-                .andExpect(status().isOk());
+        reactToPostViaBatch(author, ownPostId, "LIKE").andExpect(status().isOk());
         mockMvc.perform(get("/users/autoautor/activity").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0));
@@ -124,11 +119,7 @@ class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"Comentário no post alheio\"}"))
                 .andExpect(status().isCreated());
-        mockMvc.perform(put("/posts/" + otherPostId + "/reactions/me")
-                        .cookie(author.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIKE\"}"))
-                .andExpect(status().isOk());
+        reactToPostViaBatch(author, otherPostId, "LIKE").andExpect(status().isOk());
         mockMvc.perform(get("/users/autoautor/activity").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2));

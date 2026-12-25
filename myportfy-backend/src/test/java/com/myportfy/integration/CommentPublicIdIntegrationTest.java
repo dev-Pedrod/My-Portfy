@@ -2,7 +2,6 @@ package com.myportfy.integration;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -85,12 +84,8 @@ class CommentPublicIdIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.items[1].replyTo.username").value("com-outro"))
                 .andExpect(jsonPath("$.items[1].replyTo.publicId").value(commentPublicId));
 
-        // Escrita pelo publicId: reação funciona.
-        mockMvc.perform(put("/posts/" + postId + "/comments/" + commentPublicId + "/reactions/me")
-                        .cookie(author.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIKE\"}"))
-                .andExpect(status().isOk());
+        // Escrita pelo publicId: reação funciona (pelo lote, #789).
+        reactToCommentViaBatch(author, commentPublicId, "LIKE").andExpect(status().isOk());
 
         // A notificação nasce em listener AFTER_COMMIT: commita a tx
         // do teste para ela existir e limpa as tabelas no finally.

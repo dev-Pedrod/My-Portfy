@@ -19,24 +19,6 @@ export type ReactionUser = {
   createdAt: string;
 };
 
-export type ReactionResponse = {
-  postPublicId: string;
-  reactionCount: number;
-  reactedByMe: boolean;
-  type: ReactionType;
-  /** Tipos presentes após a mutação, na ordem da bandeja (autoritativo). */
-  reactionTypes: ReactionType[];
-};
-
-export type CommentReactionResponse = {
-  commentPublicId: string;
-  reactionCount: number;
-  reactedByMe: boolean;
-  type: ReactionType;
-  /** Tipos presentes após a mutação, na ordem da bandeja (autoritativo). */
-  reactionTypes: ReactionType[];
-};
-
 /** A quem uma resposta responde (#606): autor e comentário respondidos. */
 export type CommentReplyTo = {
   username: string;

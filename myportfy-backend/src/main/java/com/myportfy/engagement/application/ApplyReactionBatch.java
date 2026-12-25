@@ -36,8 +36,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Reações em lote (#787): aplica o estado desejado por alvo (post ou
  * comentário) num passe em conjunto, com desempate anti-ressurreição
  * pelo instante do cliente e notificação só do líquido. É o serviço
- * de aplicação único das reações: os endpoints unitários delegam a
- * ele ({@link #applyDesired}), sem mudar o contrato externo deles.
+ * de aplicação único das reações — desde a #789 é também o único
+ * caminho de escrita (os endpoints unitários foram removidos).
  *
  * <p>Item descartado não derruba o lote: alvo inexistente/oculto,
  * bloqueio, tipo inválido, item vencido (24h) ou mais velho que o
@@ -86,9 +86,8 @@ public class ApplyReactionBatch {
     public record DesiredReaction(
             ReactionTarget target, long targetId, long postAuthorId, ReactionType desired, Instant at) {}
 
-    /** Resumo autoritativo de um alvo após a aplicação, no formato dos endpoints unitários. */
-    public record ReactionSummary(
-            int reactionCount, ReactionType myType, ReactionType previousType, List<ReactionType> reactionTypes) {}
+    /** Resumo autoritativo de um alvo após a aplicação. */
+    public record ReactionSummary(int reactionCount, ReactionType myType, List<ReactionType> reactionTypes) {}
 
     private record ParsedItem(
             ReactionTarget target,
@@ -175,7 +174,7 @@ public class ApplyReactionBatch {
             candidates.put(key, desired(item, posts, comments));
         }
 
-        Map<Key, Outcome> outcomes = applyAll(user.getId(), List.copyOf(candidates.values()), false);
+        Map<Key, Outcome> outcomes = applyAll(user.getId(), List.copyOf(candidates.values()));
         Map<String, Key> keyByItem = new HashMap<>();
         candidates.forEach((key, desired) -> keyByItem.put(key, new Key(desired.target(), desired.targetId())));
 
@@ -209,24 +208,11 @@ public class ApplyReactionBatch {
     }
 
     /**
-     * Um desejo só, já validado por quem chama (visibilidade e
-     * bloqueio com os erros do contrato unitário): é o caminho dos
-     * endpoints unitários, que delegam ao mesmo passe do lote.
-     */
-    @Transactional
-    public ReactionSummary applyDesired(
-            User user, ReactionTarget target, long targetId, long postAuthorId, ReactionType desired, Instant at) {
-        var outcomes =
-                applyAll(user.getId(), List.of(new DesiredReaction(target, targetId, postAuthorId, desired, at)), true);
-        return outcomes.get(new Key(target, targetId)).summary();
-    }
-
-    /**
      * O passe: foto do estado atual e dos carimbos, diff em memória
      * (≤50 itens) e aplicação em conjunto — contadores, escada,
      * flags, atividades, carimbos e eventos do líquido.
      */
-    private Map<Key, Outcome> applyAll(long userId, List<DesiredReaction> items, boolean authoritative) {
+    private Map<Key, Outcome> applyAll(long userId, List<DesiredReaction> items) {
         Map<Key, Outcome> outcomes = new HashMap<>();
         if (items.isEmpty()) return outcomes;
         Instant now = Instant.now();
@@ -261,10 +247,7 @@ public class ApplyReactionBatch {
             Key key = new Key(item.target(), item.targetId());
             ReactionType current = (item.target() == ReactionTarget.POST ? myPosts : myComments).get(item.targetId());
             Instant stamp = stamps.get(new StampKey(item.target(), item.targetId()));
-            boolean stale = !authoritative
-                    && stamp != null
-                    && !item.at().isAfter(stamp)
-                    && !Objects.equals(item.desired(), current);
+            boolean stale = stamp != null && !item.at().isAfter(stamp) && !Objects.equals(item.desired(), current);
             if (stale) {
                 outcomes.put(key, Outcome.discarded(STALE));
                 continue;
@@ -323,12 +306,11 @@ public class ApplyReactionBatch {
         Map<Long, List<ReactionType>> commentTypes = batch.commentTypes(commentIds);
         for (DesiredReaction item : applied) {
             boolean isPost = item.target() == ReactionTarget.POST;
-            ReactionType previous = (isPost ? myPosts : myComments).get(item.targetId());
             int count = (isPost ? postCounts : commentCounts).getOrDefault(item.targetId(), 0);
             List<ReactionType> types = (isPost ? postTypes : commentTypes).getOrDefault(item.targetId(), List.of());
             outcomes.put(
                     new Key(item.target(), item.targetId()),
-                    new Outcome(true, null, new ReactionSummary(count, item.desired(), previous, types)));
+                    new Outcome(true, null, new ReactionSummary(count, item.desired(), types)));
         }
         return outcomes;
     }

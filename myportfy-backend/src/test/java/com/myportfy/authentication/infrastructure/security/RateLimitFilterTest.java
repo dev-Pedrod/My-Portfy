@@ -144,25 +144,17 @@ class RateLimitFilterTest {
 
     // Regressão da #753: criação de conteúdo por publicId (UUID) cai
     // no bucket de conteúdo (20/min por conta), não no genérico.
+    // (As rotas de reação unitárias saíram do bucket na #789: reação
+    // agora é só o lote, que tem bucket próprio.)
     @Test
     void criacaoDeConteudoPorPublicIdTemTetoDeConteudo() throws Exception {
         RateLimitFilter filter = newFilter();
         MockHttpServletResponse[] last = new MockHttpServletResponse[1];
         String postId = "24941e4a-c799-48a2-a07b-5382d7eb44c1";
-        String commentId = "12c491d9-1859-44e7-a62d-1504d6b6a6f9";
         int passed =
-                fire(filter, "POST", "/posts/" + postId + "/comments", "203.0.113.12", Auth.AUTHENTICATED, 6, last);
-        passed +=
-                fire(filter, "PUT", "/posts/" + postId + "/reactions/me", "203.0.113.12", Auth.AUTHENTICATED, 6, last);
-        passed += fire(
-                filter,
-                "PUT",
-                "/posts/" + postId + "/comments/" + commentId + "/reactions/me",
-                "203.0.113.12",
-                Auth.AUTHENTICATED,
-                6,
-                last);
-        passed += fire(filter, "PUT", "/posts/" + postId + "/favorite", "203.0.113.12", Auth.AUTHENTICATED, 6, last);
+                fire(filter, "POST", "/posts/" + postId + "/comments", "203.0.113.12", Auth.AUTHENTICATED, 8, last);
+        passed += fire(filter, "PUT", "/posts/" + postId + "/favorite", "203.0.113.12", Auth.AUTHENTICATED, 8, last);
+        passed += fire(filter, "POST", "/posts", "203.0.113.12", Auth.AUTHENTICATED, 8, last);
         assertThat(passed).isEqualTo(20);
         assertThat(last[0].getStatus()).isEqualTo(429);
         // O teto que estourou é o de conteúdo: a escrita genérica da
@@ -171,11 +163,10 @@ class RateLimitFilterTest {
         assertThat(write).isEqualTo(1);
     }
 
-    // Regressão da #753: leitura de detalhe por publicId NÃO entra no
-    // bucket anti-enumeração (ele é só para id sequencial, que se
-    // varre; UUID não é enumerável e o detalhe é barato/cacheado).
+    // Regressão da #753: a forma numérica de rota de conteúdo também
+    // cai no bucket de conteúdo.
     @Test
-    void reacaoEmPostNumericoTambemCaiNoBucketDeConteudo() throws Exception {
+    void criacaoDeComentarioEmPostNumericoTambemCaiNoBucketDeConteudo() throws Exception {
         // O controller responde 404 para id sequencial, mas o bucket é
         // consumido no filtro, antes dele: martelar a forma numérica
         // divide o mesmo teto da forma por publicId (a integração
@@ -183,19 +174,15 @@ class RateLimitFilterTest {
         // prova o caminho completo).
         RateLimitFilter filter = newFilter();
         MockHttpServletResponse[] last = new MockHttpServletResponse[1];
-        int passed = fire(filter, "PUT", "/posts/999999/reactions/me", "203.0.113.10", Auth.AUTHENTICATED, 20, last);
+        int passed = fire(filter, "POST", "/posts/999999/comments", "203.0.113.10", Auth.AUTHENTICATED, 20, last);
         assertThat(passed).isEqualTo(20);
-        fire(
-                filter,
-                "PUT",
-                "/posts/" + UUID.randomUUID() + "/reactions/me",
-                "203.0.113.10",
-                Auth.AUTHENTICATED,
-                1,
-                last);
+        fire(filter, "POST", "/posts/" + UUID.randomUUID() + "/comments", "203.0.113.10", Auth.AUTHENTICATED, 1, last);
         assertThat(last[0].getStatus()).isEqualTo(429);
     }
 
+    // Regressão da #753: leitura de detalhe por publicId NÃO entra no
+    // bucket anti-enumeração (ele é só para id sequencial, que se
+    // varre; UUID não é enumerável e o detalhe é barato/cacheado).
     @Test
     void leituraDeDetalhePorPublicIdNaoTemTetoDeEnumeracao() throws Exception {
         RateLimitFilter filter = newFilter();

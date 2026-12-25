@@ -349,11 +349,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     void postOcultoNaoVazaNemAceitaInteracaoPorId() throws Exception {
         String commentId = commentOk(reporter, "comentario do post oculto", null);
         commentOk(reporter, "resposta do post oculto", commentId);
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
-                        .cookie(reporter.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIGHTNING\"}"))
-                .andExpect(status().isOk());
+        reactToPostViaBatch(reporter, postId, "LIGHTNING").andExpect(status().isOk());
         mockMvc.perform(put("/posts/" + postId + "/favorite").cookie(reporter.cookie()))
                 .andExpect(status().isOk());
 
@@ -381,18 +377,21 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"resposta tardia\"," + "\"parentPublicId\":\"" + commentId + "\"}"))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
-                        .cookie(reporter.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIKE\"}"))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(delete("/posts/" + postId + "/reactions/me").cookie(reporter.cookie()))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(put("/posts/" + postId + "/comments/" + commentId + "/reactions/me")
-                        .cookie(reporter.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIGHTNING\"}"))
-                .andExpect(status().isNotFound());
+        // Reações do terceiro no lote: item descartado como
+        // TARGET_NOT_FOUND (para o item, o post oculto não existe)
+        // e nada é aplicado (#789).
+        reactToPostViaBatch(reporter, postId, "LIKE")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
+                .andExpect(jsonPath("$.results[0].code").value("TARGET_NOT_FOUND"));
+        reactToPostViaBatch(reporter, postId, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
+                .andExpect(jsonPath("$.results[0].code").value("TARGET_NOT_FOUND"));
+        reactToCommentViaBatch(reporter, commentId, "LIGHTNING")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
+                .andExpect(jsonPath("$.results[0].code").value("TARGET_NOT_FOUND"));
         mockMvc.perform(put("/posts/" + postId + "/favorite").cookie(reporter.cookie()))
                 .andExpect(status().isNotFound());
 
@@ -432,14 +431,16 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"resposta tardia\"," + "\"parentPublicId\":\"" + commentId + "\"}"))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(put("/posts/" + postId + "/comments/" + commentId + "/reactions/me")
-                        .cookie(third.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIGHTNING\"}"))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(delete("/posts/" + postId + "/comments/" + commentId + "/reactions/me")
-                        .cookie(third.cookie()))
-                .andExpect(status().isNotFound());
+        // Reação do terceiro no lote: item descartado como
+        // TARGET_NOT_FOUND, nada aplicado (#789).
+        reactToCommentViaBatch(third, commentId, "LIGHTNING")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
+                .andExpect(jsonPath("$.results[0].code").value("TARGET_NOT_FOUND"));
+        reactToCommentViaBatch(third, commentId, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
+                .andExpect(jsonPath("$.results[0].code").value("TARGET_NOT_FOUND"));
 
         // Autor do comentário continua vendo e interagindo.
         mockMvc.perform(get("/posts/" + postId + "/comments/" + commentId + "/replies")
@@ -447,11 +448,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("resposta visivel")));
         commentOk(reporter, "autor responde no proprio", commentId);
-        mockMvc.perform(put("/posts/" + postId + "/comments/" + commentId + "/reactions/me")
-                        .cookie(reporter.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIGHTNING\"}"))
-                .andExpect(status().isOk());
+        reactToCommentViaBatch(reporter, commentId, "LIGHTNING").andExpect(status().isOk());
     }
 
     private void simulateAutoHide(long caseId) {

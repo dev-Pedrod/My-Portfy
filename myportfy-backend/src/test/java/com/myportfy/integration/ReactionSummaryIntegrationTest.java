@@ -1,8 +1,6 @@
 package com.myportfy.integration;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -11,9 +9,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
- * A resposta de reagir/desreagir traz os tipos presentes após a mutação
- * (reactionTypes), para o resumo de emojis do front não manter o tipo
- * removido ou trocado (#429).
+ * O item aplicado do lote de reações traz os tipos presentes após a
+ * mutação (reactionTypes), para o resumo de emojis do front não
+ * manter o tipo removido ou trocado (#429). Desde a #789 o lote é
+ * o único caminho de escrita de reação.
  */
 class ReactionSummaryIntegrationTest extends IntegrationTestSupport {
 
@@ -34,11 +33,11 @@ class ReactionSummaryIntegrationTest extends IntegrationTestSupport {
         reactPost(beto, postId, "LIKE", 2, "LIKE", "CLAP");
 
         // Ana remove: CLAP era só dela, some do resumo; LIKE do Beto fica.
-        mockMvc.perform(delete("/posts/" + postId + "/reactions/me").cookie(ana.cookie()))
+        reactToPostViaBatch(ana, postId, null)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reactionCount").value(1))
-                .andExpect(jsonPath("$.reactionTypes.length()").value(1))
-                .andExpect(jsonPath("$.reactionTypes[0]").value("LIKE"));
+                .andExpect(jsonPath("$.results[0].reactionCount").value(1))
+                .andExpect(jsonPath("$.results[0].reactionTypes.length()").value(1))
+                .andExpect(jsonPath("$.results[0].reactionTypes[0]").value("LIKE"));
 
         reactPost(ana, postId, "LIKE", 2, "LIKE");
         // Ana troca LIKE por IDEA: LIKE continua (é do Beto) e IDEA entra.
@@ -66,45 +65,39 @@ class ReactionSummaryIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
         String commentId = extractPublicId(comment);
 
-        reactComment(ana, postId, commentId, "CLAP", 1, "CLAP");
-        reactComment(beto, postId, commentId, "LIKE", 2, "LIKE", "CLAP");
+        reactComment(ana, commentId, "CLAP", 1, "CLAP");
+        reactComment(beto, commentId, "LIKE", 2, "LIKE", "CLAP");
 
-        mockMvc.perform(delete("/posts/" + postId + "/comments/" + commentId + "/reactions/me")
-                        .cookie(ana.cookie()))
+        reactToCommentViaBatch(ana, commentId, null)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reactionCount").value(1))
-                .andExpect(jsonPath("$.reactionTypes.length()").value(1))
-                .andExpect(jsonPath("$.reactionTypes[0]").value("LIKE"));
+                .andExpect(jsonPath("$.results[0].reactionCount").value(1))
+                .andExpect(jsonPath("$.results[0].reactionTypes.length()").value(1))
+                .andExpect(jsonPath("$.results[0].reactionTypes[0]").value("LIKE"));
 
-        reactComment(ana, postId, commentId, "LIKE", 2, "LIKE");
-        reactComment(ana, postId, commentId, "IDEA", 2, "LIKE", "IDEA");
+        reactComment(ana, commentId, "LIKE", 2, "LIKE");
+        reactComment(ana, commentId, "IDEA", 2, "LIKE", "IDEA");
     }
 
     private void reactPost(LoginResult user, String postId, String type, int count, String... types) throws Exception {
-        var result = mockMvc.perform(put("/posts/" + postId + "/reactions/me")
-                        .cookie(user.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"" + type + "\"}"))
+        var result = reactToPostViaBatch(user, postId, type)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reactionCount").value(count))
-                .andExpect(jsonPath("$.reactionTypes.length()").value(types.length));
+                .andExpect(jsonPath("$.results[0].status").value("APPLIED"))
+                .andExpect(jsonPath("$.results[0].reactionCount").value(count))
+                .andExpect(jsonPath("$.results[0].reactionTypes.length()").value(types.length));
         for (int i = 0; i < types.length; i++) {
-            result.andExpect(jsonPath("$.reactionTypes[" + i + "]").value(types[i]));
+            result.andExpect(jsonPath("$.results[0].reactionTypes[" + i + "]").value(types[i]));
         }
     }
 
-    private void reactComment(
-            LoginResult user, String postId, String commentId, String type, int count, String... types)
+    private void reactComment(LoginResult user, String commentId, String type, int count, String... types)
             throws Exception {
-        var result = mockMvc.perform(put("/posts/" + postId + "/comments/" + commentId + "/reactions/me")
-                        .cookie(user.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"" + type + "\"}"))
+        var result = reactToCommentViaBatch(user, commentId, type)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reactionCount").value(count))
-                .andExpect(jsonPath("$.reactionTypes.length()").value(types.length));
+                .andExpect(jsonPath("$.results[0].status").value("APPLIED"))
+                .andExpect(jsonPath("$.results[0].reactionCount").value(count))
+                .andExpect(jsonPath("$.results[0].reactionTypes.length()").value(types.length));
         for (int i = 0; i < types.length; i++) {
-            result.andExpect(jsonPath("$.reactionTypes[" + i + "]").value(types[i]));
+            result.andExpect(jsonPath("$.results[0].reactionTypes[" + i + "]").value(types[i]));
         }
     }
 

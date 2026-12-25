@@ -36,7 +36,7 @@ function batchBody(items: PendingReaction[]) {
   };
 }
 
-/** Resumo autoritativo do item: mesmo formato do PUT unitário. */
+/** Resumo autoritativo do item aplicado do lote (#787). */
 function normalizeResult(raw: unknown): BatchResult | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const record = raw as Record<string, unknown>;
