@@ -11,6 +11,7 @@ import {
 } from '../../../engagement/reactions/queue';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import type { Post as PostType } from '../../types/post';
+import { deletePost } from '../../api/posts';
 import { Post } from '.';
 
 vi.mock('../../../engagement/api/interactions', () => ({
@@ -131,6 +132,20 @@ describe('Post reactions', () => {
 
     await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
     expect(await screen.findByText(/Maria \(@maria\)/)).toBeInTheDocument();
+  });
+
+  it('erro ao listar quem reagiu não mostra toast (#790)', async () => {
+    vi.mocked(getPostReactions).mockRejectedValue(new Error('falhou'));
+    renderPost(null, { reactionCount: 2 });
+    await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
+    await waitFor(() =>
+      expect(getPostReactions).toHaveBeenCalledWith('pub-uuid-7', undefined),
+    );
+    // O popup abre sem a lista e sem aviso: fechar e reabrir é a
+    // nova tentativa.
+    expect(
+      screen.queryByText(/não foi possível listar quem reagiu/i),
+    ).not.toBeInTheDocument();
   });
 
   it('lista de quem reagiu carrega a próxima página no Ver mais (#575)', async () => {
@@ -306,6 +321,25 @@ describe('Post (ações na linha de ações, #546)', () => {
     expect(
       await screen.findByText('Você está prestes a deletar essa publicação'),
     ).toBeInTheDocument();
+  });
+
+  it('excluir confirmado vira o card "Publicação removida", sem toast (#790)', async () => {
+    vi.mocked(deletePost).mockResolvedValue({ status: 204 } as never);
+    renderPost({ publicId: 'user-2', username: 'joao' } as AuthState['user']);
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Excluir publicação' }),
+    );
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Confirmar' }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Publicação removida' }),
+    ).toBeInTheDocument();
+    // O toast de sucesso tinha o mesmo texto com ponto final; o
+    // que aparece é só o título do card.
+    expect(screen.queryByText('Publicação removida.')).not.toBeInTheDocument();
   });
 
   it('visitante vê a bandeira e clicar nela leva ao login', async () => {

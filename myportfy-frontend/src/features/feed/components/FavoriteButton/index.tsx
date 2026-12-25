@@ -4,8 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '../../../auth';
-import { getApiErrorMessage } from '../../../../shared/api/api-error';
-import { useToast } from '../../../../shared/ui/toast';
 import { favoritePost, unfavoritePost } from '../../api/favorites';
 import * as Styled from './styles';
 
@@ -25,7 +23,6 @@ export const FavoriteButton = ({
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { showToast } = useToast();
   const [favorited, setFavorited] = useState(favoritedByMe);
   const [pending, setPending] = useState(false);
 
@@ -48,21 +45,9 @@ export const FavoriteButton = ({
         : await unfavoritePost(postId);
       setFavorited(state.favoritedByMe);
       void queryClient.invalidateQueries({ queryKey: ['favorites'] });
-      showToast(
-        next ? 'Post salvo nos seus favoritos.' : 'Post removido dos salvos.',
-        true,
-      );
-    } catch (error) {
+    } catch {
+      // Sem toast (#790): o marcador reverte sozinho.
       setFavorited(!next);
-      showToast(
-        getApiErrorMessage(
-          error,
-          next
-            ? 'Não foi possível salvar o post.'
-            : 'Não foi possível remover dos salvos.',
-        ),
-        false,
-      );
     } finally {
       setPending(false);
     }

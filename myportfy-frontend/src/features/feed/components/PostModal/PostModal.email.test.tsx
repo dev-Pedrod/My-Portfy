@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -60,13 +60,17 @@ describe('PostModal - e-mail nao confirmado (#50)', () => {
     );
 
     expect(resendConfirmationEmail).toHaveBeenCalledTimes(1);
+    // Sem toast (#790): quem anuncia o reenvio é o próprio botão,
+    // como no aviso inline da #788.
     expect(
-      await screen.findByText(/reenviado\. confira sua caixa de entrada/i),
+      await screen.findByRole('button', {
+        name: 'E-mail de confirmação reenviado',
+      }),
     ).toBeInTheDocument();
     expect(authValue.logout).not.toHaveBeenCalled();
   });
 
-  it('falha no reenvio mostra toast de erro e mantem a sessao', async () => {
+  it('falha no reenvio devolve o botao ao estado inicial e mantem a sessao (#790)', async () => {
     vi.mocked(createPost).mockRejectedValue(
       apiError(403, 'Confirme seu e-mail para publicar.'),
     );
@@ -87,14 +91,20 @@ describe('PostModal - e-mail nao confirmado (#50)', () => {
       }),
     );
 
+    // Sem toast (#790): a mensagem de erro da API não aparece em
+    // lugar nenhum; a sessão continua e o botão volta ao estado
+    // inicial, pronto para tentar de novo.
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {
+          name: 'Reenviar e-mail de confirmação',
+        }),
+      ).toBeEnabled(),
+    );
     expect(
-      await screen.findByText(/aguarde antes de pedir outro e-mail/i),
-    ).toBeInTheDocument();
+      screen.queryByText(/aguarde antes de pedir outro e-mail/i),
+    ).not.toBeInTheDocument();
     expect(authValue.logout).not.toHaveBeenCalled();
-    // Pode tentar de novo.
-    expect(
-      screen.getByRole('button', { name: 'Reenviar e-mail de confirmação' }),
-    ).toBeEnabled();
   });
 
   it('403 generico nao desloga; 401 fica com o cliente HTTP', async () => {

@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -178,7 +178,8 @@ describe('PostModal - galeria de fotos (#560)', () => {
   });
 
   it('arrastar a miniatura reordena ao vivo e a ordem sobe na publicação', async () => {
-    renderModal();
+    const toggle = vi.fn();
+    renderModal(toggle);
     await fillContent();
     await userEvent.upload(fileInput(), [
       file('a.png'),
@@ -198,9 +199,8 @@ describe('PostModal - galeria de fotos (#560)', () => {
       .mocked(addPostImage)
       .mock.calls.map((call) => (call[1] as File).name);
     expect(uploadedNames).toEqual(['b.png', 'c.png', 'a.png']);
-    expect(
-      await screen.findByText(/publicação bem-sucedida/i),
-    ).toBeInTheDocument();
+    // Sem toast de sucesso (#790): o modal simplesmente fecha.
+    await waitFor(() => expect(toggle).toHaveBeenCalled());
   });
 
   it('remover uma miniatura tira a foto da galeria antes de publicar', async () => {
@@ -222,10 +222,11 @@ describe('PostModal - galeria de fotos (#560)', () => {
     );
   });
 
-  it('falha no upload do meio não perde as outras fotos', async () => {
+  it('falha no upload do meio não perde as outras fotos e a retomada só envia a que faltou (#790)', async () => {
+    let failMiddle = true;
     vi.mocked(addPostImage).mockImplementation(
       async (_postId: string, uploaded: File) => {
-        if (uploaded.name === 'b.png') {
+        if (failMiddle && uploaded.name === 'b.png') {
           throw new Error('falha simulada');
         }
         return {
@@ -238,8 +239,9 @@ describe('PostModal - galeria de fotos (#560)', () => {
         } as never;
       },
     );
+    const toggle = vi.fn();
 
-    renderModal();
+    renderModal(toggle);
     await fillContent();
     await userEvent.upload(fileInput(), [
       file('a.png'),
@@ -250,11 +252,25 @@ describe('PostModal - galeria de fotos (#560)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Publicar' }));
 
     expect(addPostImage).toHaveBeenCalledTimes(3);
+    // Erro inline no modal aberto (#790): nada de toast e nada de
+    // fechar — as fotos que subiram ficam e a que falhou continua
+    // pendente na faixa.
     expect(
-      await screen.findByText(
-        /publicação criada, mas não foi possível enviar a imagem/i,
-      ),
+      await screen.findByText(/não foi possível enviar a imagem/i),
     ).toBeInTheDocument();
+    expect(toggle).not.toHaveBeenCalled();
+
+    failMiddle = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar' }));
+
+    await waitFor(() => expect(toggle).toHaveBeenCalled());
+    // A retomada não recria o post nem reenvia as fotos boas: só a
+    // b.png é enviada de novo.
+    expect(createPost).toHaveBeenCalledTimes(1);
+    expect(addPostImage).toHaveBeenCalledTimes(4);
+    expect((vi.mocked(addPostImage).mock.calls[3][1] as File).name).toBe(
+      'b.png',
+    );
   });
 });
 
@@ -283,13 +299,13 @@ const postComTresFotos = {
   categories: [{ id: 2, name: 'Tecnologia' }],
 };
 
-function renderEditGallery() {
+function renderEditGallery(toggle = vi.fn()) {
   return renderWithProviders(
     <>
       {seedAuth(authValue)}
       <ToastProvider>
         <PostModal
-          toggle={vi.fn()}
+          toggle={toggle}
           isUpdate
           postProps={postComTresFotos as never}
         />
@@ -319,7 +335,8 @@ describe('PostModal - sincronização da galeria na edição (#560)', () => {
   });
 
   it('remover e reordenar sincroniza as remoções e a ordem exata final', async () => {
-    renderEditGallery();
+    const toggle = vi.fn();
+    renderEditGallery(toggle);
     await screen.findByText('3 fotos');
 
     await userEvent.click(
@@ -337,9 +354,8 @@ describe('PostModal - sincronização da galeria na edição (#560)', () => {
       'img-3',
       'img-1',
     ]);
-    expect(
-      await screen.findByText(/publicação editada com sucesso/i),
-    ).toBeInTheDocument();
+    // Sem toast de sucesso (#790): o modal simplesmente fecha.
+    await waitFor(() => expect(toggle).toHaveBeenCalled());
   });
 
   it('sem mexer na ordem, salvar não chama a reordem', async () => {

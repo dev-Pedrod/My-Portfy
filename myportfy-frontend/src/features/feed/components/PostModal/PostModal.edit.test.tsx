@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -176,5 +176,39 @@ describe('PostModal - edição (portal)', () => {
 
     expect(addPostImage).toHaveBeenCalledWith('post-7', expect.any(File));
     expect(removePostImage).not.toHaveBeenCalled();
+  });
+
+  it('falha no upload na edição mantém o modal aberto com erro inline e a retomada não repete a remoção (#790)', async () => {
+    const toggle = vi.fn();
+    vi.mocked(addPostImage).mockRejectedValueOnce(new Error('falha'));
+    renderEditModal(postComCapa, toggle);
+
+    // Remove a capa e anexa uma foto nova no mesmo salvamento.
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Remover imagem anexada' }),
+    );
+    const input =
+      document.body.querySelector<HTMLInputElement>('input[type="file"]');
+    await userEvent.upload(
+      input!,
+      new File(['png'], 'nova.png', { type: 'image/png' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(
+      await screen.findByText(
+        /as alterações foram salvas, mas não foi possível enviar a imagem/i,
+      ),
+    ).toBeInTheDocument();
+    expect(toggle).not.toHaveBeenCalled();
+    expect(removePostImage).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(toggle).toHaveBeenCalled());
+    // A retomada só envia a foto pendente: a remoção confirmada
+    // não se repete.
+    expect(removePostImage).toHaveBeenCalledTimes(1);
+    expect(addPostImage).toHaveBeenCalledTimes(2);
   });
 });

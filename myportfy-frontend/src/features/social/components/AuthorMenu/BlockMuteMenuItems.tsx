@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import { FaBan, FaVolumeMute, FaVolumeUp } from 'react-icons/fa';
 import { MdBlock } from 'react-icons/md';
 
-import { getApiErrorMessage } from '../../../../shared/api/api-error';
-import { useToast } from '../../../../shared/ui/toast';
 import { useBlockMute } from '../../hooks/useBlockMute';
 import type { MuteDuration } from '../../types';
 import { BlockMuteDialog } from './BlockMuteDialog';
@@ -23,7 +21,6 @@ export const BlockMuteMenuItems = ({
   onChanged,
   onCloseMenu,
 }: AuthorMenuProps & { onCloseMenu?: () => void }) => {
-  const { showToast } = useToast();
   const { muted, blocked, mute, unmute, block, unblock, isPending } =
     useBlockMute(username, Boolean(mutedByMe), Boolean(blockedByMe));
   const [dialog, setDialog] = useState<'mute' | 'block' | null>(null);
@@ -39,19 +36,15 @@ export const BlockMuteMenuItems = ({
     return () => document.removeEventListener('keydown', onKey);
   }, [dialog]);
 
-  const run = async (
-    action: () => Promise<unknown>,
-    success: string,
-    failure: string,
-  ) => {
+  const run = async (action: () => Promise<unknown>) => {
     try {
       await action();
       setDialog(null);
       onCloseMenu?.();
       onChanged?.();
-      showToast(success, true);
-    } catch (error) {
-      showToast(getApiErrorMessage(error, failure), false);
+    } catch {
+      // Sem toast (#790): nada muda na tela — o diálogo (quando há)
+      // continua aberto e o estado segue o anterior.
     }
   };
 
@@ -65,11 +58,7 @@ export const BlockMuteMenuItems = ({
           aria-label={`Dessilenciar ${label}`}
           onClick={(event) => {
             event.stopPropagation();
-            void run(
-              unmute,
-              `Você dessilenciou @${username}.`,
-              'Não foi possível dessilenciar.',
-            );
+            void run(unmute);
           }}
         >
           <FaVolumeUp aria-hidden="true" />
@@ -98,11 +87,7 @@ export const BlockMuteMenuItems = ({
           aria-label={`Desbloquear ${label}`}
           onClick={(event) => {
             event.stopPropagation();
-            void run(
-              unblock,
-              `Você desbloqueou @${username}.`,
-              'Não foi possível desbloquear.',
-            );
+            void run(unblock);
           }}
         >
           <FaBan aria-hidden="true" />
@@ -133,20 +118,8 @@ export const BlockMuteMenuItems = ({
           isPending={isPending}
           onDurationChange={setDuration}
           onCancel={() => setDialog(null)}
-          onConfirmMute={() =>
-            void run(
-              () => mute(duration),
-              `Você silenciou @${username}.`,
-              'Não foi possível silenciar.',
-            )
-          }
-          onConfirmBlock={() =>
-            void run(
-              block,
-              `Você bloqueou @${username}.`,
-              'Não foi possível bloquear.',
-            )
-          }
+          onConfirmMute={() => void run(() => mute(duration))}
+          onConfirmBlock={() => void run(block)}
         />
       )}
     </>

@@ -4,7 +4,6 @@ import { FaRegComment } from 'react-icons/fa';
 import { FiEdit2, FiFlag, FiTrash2 } from 'react-icons/fi';
 
 import { useAuth } from '../../../auth';
-import { useToast } from '../../../../shared/ui/toast';
 import { useDeletePost } from '../../hooks/usePostMutations';
 import {
   PostComments,
@@ -83,7 +82,6 @@ export const Post = ({
   const intentHandlers = usePostIntentPrefetch(
     isDetail ? undefined : props.publicId,
   );
-  const { showToast } = useToast();
   const [error, setError] = useState<string | null>(null);
   const [showDelete, setShowDelete] = useState(false);
   const [showUpdate, setShowUpdate] = useState(false);
@@ -109,17 +107,8 @@ export const Post = ({
     setCommentCount(props.commentCount ?? 0);
   }, [props.commentCount]);
 
-  useEffect(() => {
-    if (reactorsQuery.isError) {
-      showToast(
-        getApiErrorMessage(
-          reactorsQuery.error,
-          'Não foi possível listar quem reagiu.',
-        ),
-        false,
-      );
-    }
-  }, [reactorsQuery.isError, reactorsQuery.error, showToast]);
+  // Erro ao listar quem reagiu não avisa (#790): o popup abre
+  // vazio/carregando e fechar e reabrir tenta de novo.
 
   // Clique 100% síncrono pela fila (#788): sem guarda anti-clique,
   // sem disabled, sem await e sem toast — erro definitivo reverte
@@ -177,7 +166,6 @@ export const Post = ({
       if (response.status === 204) {
         setDeleted(true);
         setShowDelete(false);
-        showToast('Publicação removida.', true);
         toggleUpdated();
       }
     } catch (deleteError) {

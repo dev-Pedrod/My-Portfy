@@ -5,15 +5,13 @@ import {
 } from '../../../../shared/api/api-error';
 
 export const MESSAGES = {
-  update: 'Publicação editada com sucesso!',
-  create: 'Publicação bem-sucedida!',
   error: 'Ops! Não foi possível finalizar a ação..',
   emailConfirmation:
     'Você precisa confirmar seu e-mail para fazer postagens. Confira sua caixa de entrada ou reenvie o e-mail de confirmação.',
   imageFailedAfterCreate:
-    'Publicação criada, mas não foi possível enviar a imagem. Ela foi publicada sem imagem.',
+    'A publicação foi criada, mas não foi possível enviar a imagem. Salve de novo para enviar só a imagem que falta.',
   imageFailedAfterUpdate:
-    'Alterações salvas, mas não foi possível enviar a imagem.',
+    'As alterações foram salvas, mas não foi possível enviar a imagem. Salve de novo para enviar só o que falta.',
   editConflict:
     'Esta publicação foi alterada em outro lugar. Seu texto está mantido aqui: salvar de novo grava o seu texto por cima da versão atual.',
 } as const;
