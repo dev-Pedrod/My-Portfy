@@ -9,5 +9,10 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["e2e", "playwright.config.ts"]
+  "include": [
+    "e2e",
+    "e2e-live",
+    "playwright.config.ts",
+    "playwright.live.config.ts"
+  ]
 }
