@@ -295,7 +295,9 @@ describe('PostComments thread e envio imediato', () => {
     );
     // Espera o fio renderizar antes de consultar o DOM: a busca das
     // respostas é assíncrona e, sob carga, passa do tempo padrão.
-    await screen.findByText('@bia segunda', undefined, {
+    // O corpo da segunda resposta é "segunda" — a menção inicial
+    // vira a linha "Respondendo a" e sai do texto (#651).
+    await screen.findByText('segunda', undefined, {
       timeout: 10_000,
     });
     const second = container.querySelector(
