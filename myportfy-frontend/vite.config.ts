@@ -65,6 +65,10 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/setupTests.ts'],
+    // Suítes pesadas de jsdom (editor, perfil público) estouram o
+    // padrão de 5s em runner compartilhado sem erro de asserção —
+    // timeout de 15s para o render, não para a lógica.
+    testTimeout: 15000,
     // E2E é do Playwright (e2e/), nunca do Vitest.
     exclude: ['**/node_modules/**', 'e2e/**'],
   },
