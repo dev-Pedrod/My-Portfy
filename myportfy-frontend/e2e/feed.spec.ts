@@ -679,12 +679,12 @@ test.describe('feed e publicações', () => {
     });
 
     // Persiste apos recarregar: as respostas e a imagem vem do
-    // servidor. O fio abre pelo "(N)" (aria "Ver respostas", #639)
-    // e mostra tudo no mesmo nível (#607).
+    // servidor. O fio abre pelo controle único "Responder (N)"
+    // (#730) e mostra tudo no mesmo nível (#607).
     await page.reload();
     const afterReload = page.getByRole('dialog', { name: /publicação/i });
     await expect(afterReload).toBeVisible({ timeout: 20_000 });
-    await afterReload.getByRole('button', { name: 'Ver respostas' }).click();
+    await afterReload.getByRole('button', { name: 'Responder (2)' }).click();
     await expect(afterReload.getByText('Resposta na thread E2E')).toBeVisible({
       timeout: 20_000,
     });
@@ -740,6 +740,44 @@ test.describe('feed e publicações', () => {
     // Enviou: a faixa some e o campo volta a ser comentário novo.
     await expect(dialog.getByText(/respondendo a/i)).toHaveCount(0);
     await expect(dialog.getByLabel('Novo comentário')).toBeVisible();
+  });
+
+  test('no celular, responder no feed (sem abrir o post) abre o campo no próprio comentário (#730)', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'no desktop a resposta sempre abriu no comentário',
+    );
+    const author = await createConfirmedUser('autorfeed');
+    const visitor = await createConfirmedUser('visitantefeed');
+    const title = `Responder no feed ${author.username}`;
+    await createPostViaApi(author, {
+      title,
+      content: 'Publicação para responder sem abrir o post.',
+    });
+
+    await applySession(page, visitor);
+    await page.goto('/feed?scope=general');
+    const card = page.locator('article', { hasText: title });
+    await expect(card).toBeVisible({ timeout: 20_000 });
+
+    // Expande os comentários no próprio card (sem abrir o post) e
+    // comenta pelo composer da seção.
+    await card.getByRole('button', { name: /comentários/i }).click();
+    await card.getByLabel('Novo comentário').fill('Comentário no feed E2E');
+    await card.getByRole('button', { name: /^comentar$/i }).click();
+    const commentBlock = card
+      .locator('[data-comment-id]', { hasText: 'Comentário no feed E2E' })
+      .first();
+    await expect(commentBlock).toBeVisible({ timeout: 20_000 });
+
+    // Responder abre o campo dentro do comentário: o composer da
+    // seção NÃO vira campo de resposta fora do post aberto.
+    await commentBlock.getByRole('button', { name: 'Responder' }).click();
+    await expect(card.getByLabel('Responder comentário')).toBeVisible();
+    await expect(card.getByLabel('Nova resposta')).toHaveCount(0);
+    await expect(card.getByLabel('Novo comentário')).toBeVisible();
   });
 });
 
@@ -919,7 +957,7 @@ test.describe('linha de ações do comentário no celular (#643)', () => {
     // mais larga — é o caso que jogava a lixeira para baixo.
     await applySession(page, author);
     const authorDialog = await openPost(page, id);
-    await authorDialog.getByRole('button', { name: 'Ver respostas' }).click();
+    await authorDialog.getByRole('button', { name: 'Responder (1)' }).click();
     const replyForAuthor = authorDialog
       .locator('[data-comment-id]', { hasText: 'Resposta própria 643' })
       .last();
@@ -938,7 +976,7 @@ test.describe('linha de ações do comentário no celular (#643)', () => {
     // mesma linha (mesma altura na tela, sem quebra).
     await applySession(page, visitor);
     const mine = await openPost(page, id);
-    await mine.getByRole('button', { name: 'Ver respostas' }).click();
+    await mine.getByRole('button', { name: 'Responder (1)' }).click();
     const reply = mine
       .locator('[data-comment-id]', { hasText: 'Resposta própria 643' })
       .last();
