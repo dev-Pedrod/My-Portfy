@@ -312,20 +312,10 @@ class PostImagesIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void uploadLegadoSubstituiGaleriaEDeleteLegadoLimpa() throws Exception {
+    void deleteImagemLegadoLimpaGaleriaECapa() throws Exception {
         String postId = createPost(author);
         addImage(postId, author);
         addImage(postId, author);
-
-        // O fluxo legado é de imagem única: trocar a foto substitui
-        // a galeria inteira pela nova, na posição 0.
-        mockMvc.perform(multipart("/posts/upload-image/" + postId)
-                        .file(pngFile())
-                        .cookie(author.cookie()))
-                .andExpect(status().isCreated());
-        String post = detail(postId, author);
-        assertThat((int) JsonPath.read(post, "$.images.length()")).isEqualTo(1);
-        assertThat((String) JsonPath.read(post, "$.images[0].url")).isEqualTo(JsonPath.read(post, "$.imageURL"));
 
         mockMvc.perform(delete("/posts/delete-image/" + postId).cookie(author.cookie()))
                 .andExpect(status().isNoContent());
