@@ -9,6 +9,13 @@ export const Page = styled.main`
     padding: 2.4rem 1.6rem 6.4rem;
     color: ${theme.colors.text};
     font-family: ${theme.font.family.body};
+
+    /* Mobile full-bleed (#673): sem padding lateral; as faixas e
+       os títulos ganham o respiro interno de 1.6rem. */
+    @media (max-width: 820px) {
+      padding-left: 0;
+      padding-right: 0;
+    }
   `}
 `;
 
@@ -22,6 +29,13 @@ export const Header = styled.section`
     background: ${theme.colors.surface};
     border: 0.1rem solid ${theme.colors.border};
     border-radius: 1.6rem;
+
+    @media (max-width: 820px) {
+      padding: 2.4rem 1.6rem;
+      border-left: none;
+      border-right: none;
+      border-radius: 0;
+    }
   `}
 `;
 
@@ -30,6 +44,10 @@ export const Tabs = styled.div`
   gap: 1.6rem;
   margin-top: 1.6rem;
   border-bottom: 0.1rem solid ${({ theme }) => theme.colors.border};
+
+  @media (max-width: 820px) {
+    padding: 0 1.6rem;
+  }
 `;
 
 export const TabButton = styled.button<{ $active?: boolean }>`
@@ -202,6 +220,10 @@ export const SectionTitle = styled.h2`
     font-size: 2rem;
     color: ${theme.colors.navy};
     margin: 2.8rem 0 1.6rem;
+
+    @media (max-width: 820px) {
+      padding: 0 1.6rem;
+    }
   `}
 `;
 
@@ -254,6 +276,12 @@ export const ActivityList = styled.ul`
     border: 0.1rem solid ${theme.colors.border};
     border-radius: 1.6rem;
     overflow: hidden;
+
+    @media (max-width: 820px) {
+      border-left: none;
+      border-right: none;
+      border-radius: 0;
+    }
   `}
 `;
 

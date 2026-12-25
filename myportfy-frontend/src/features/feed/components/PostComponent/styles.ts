@@ -26,6 +26,13 @@ export const Cover = styled.div<{ $detail?: boolean; $gallery?: boolean }>`
     overflow: hidden;
     margin: 1.6rem 2rem 0;
     border-radius: 1.2rem;
+    /* No celular a imagem é full-bleed (#673): borda a borda, sem
+       margem lateral nem raio — no feed e no detalhe (o fundo
+       navy ocupa a largura toda). */
+    @media (max-width: 820px) {
+      margin: 1.6rem 0 0;
+      border-radius: 0;
+    }
     &[role='button'] {
       cursor: pointer;
     }
@@ -86,11 +93,19 @@ export const TextOnlyHeader = styled.div`
   justify-content: space-between;
   gap: 1.2rem;
   padding: 1.4rem 2rem 0;
+
+  @media (max-width: 820px) {
+    padding: 1.4rem 1.6rem 0;
+  }
 `;
 
 export const PostContent = styled.div`
   ${({ theme }) => css`
     padding: 1.2rem 2rem 0;
+
+    @media (max-width: 820px) {
+      padding: 1.2rem 1.6rem 0;
+    }
   `}
 `;
 
@@ -141,6 +156,10 @@ export const BottomDiv = styled.div`
     gap: 1.2rem;
     margin-top: auto;
     padding: 1.2rem 2rem 1.2rem;
+
+    @media (max-width: 820px) {
+      padding: 1.2rem 1.6rem;
+    }
   `}
 `;
 

@@ -19,6 +19,11 @@ export const Container = styled.div`
     transition: all 0.2s ease-in-out;
     cursor: default;
 
+    /* Composer do feed no mobile (#673): respiro interno 1.6rem. */
+    @media (max-width: 820px) {
+      padding: 0.8rem 1.6rem 1.6rem;
+    }
+
     ${Text} {
       color: ${theme.colors.darkGray};
       font-size: ${theme.font.sizes.xsmall};

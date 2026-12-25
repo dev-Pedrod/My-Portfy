@@ -73,8 +73,8 @@ export const PostCover = ({ post, isDetail, onOpen }: PostCoverProps) => {
         )}
         sizes={
           isDetail
-            ? '(max-width: 768px) 95vw, 900px'
-            : '(max-width: 768px) 95vw, 640px'
+            ? '(max-width: 820px) 100vw, 900px'
+            : '(max-width: 820px) 100vw, 640px'
         }
         loading={isDetail ? 'eager' : 'lazy'}
         decoding="async"
