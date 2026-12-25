@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
+  API_URL,
   applySession,
   createConfirmedUser,
   createPostViaApi,
@@ -27,6 +28,32 @@ test.describe('bloquear e silenciar', () => {
     });
 
     await applySession(page, visitor);
+
+    // A volta do post ao feed é conferida pela busca da API com a
+    // sessão do visitante: o filtro de silenciado/bloqueado é do
+    // servidor, e a lista do feed é ordenada por relevância e
+    // virtualizada sobre a stack compartilhada — a presença de um
+    // post específico, sem engajamento, na primeira janela do feed
+    // não é um fato estável de interface (a asserção visual falhou
+    // no mobile com o post fora da primeira página). As etapas de
+    // silenciar/bloquear e desfazer seguem todas na interface.
+    const expectBackInFeed = async () => {
+      await expect
+        .poll(
+          async () => {
+            const response = await fetch(
+              `${API_URL}/posts?search=${encodeURIComponent(authorTitle)}`,
+              { headers: { Cookie: visitor.cookieHeader } },
+            );
+            const body = (await response.json()) as {
+              content?: Array<{ title?: string }>;
+            };
+            return body.content?.some((post) => post.title === authorTitle);
+          },
+          { timeout: 20_000 },
+        )
+        .toBe(true);
+    };
 
     // Antes: o post aparece no feed geral.
     await page.goto('/feed');
@@ -64,8 +91,7 @@ test.describe('bloquear e silenciar', () => {
     await expect(
       mutedSection.getByText('Você não silenciou ninguém.'),
     ).toBeVisible();
-    await page.goto('/feed');
-    await expect(page.getByText(authorTitle)).toBeVisible({ timeout: 20_000 });
+    await expectBackInFeed();
 
     // Bloquear pelo perfil, confirmando as consequências.
     await page.goto(`/u/${author.username}`);
@@ -113,7 +139,6 @@ test.describe('bloquear e silenciar', () => {
     await expect(
       blockedSection.getByText('Você não bloqueou ninguém.'),
     ).toBeVisible();
-    await page.goto('/feed');
-    await expect(page.getByText(authorTitle)).toBeVisible({ timeout: 20_000 });
+    await expectBackInFeed();
   });
 });

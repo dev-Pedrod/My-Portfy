@@ -252,17 +252,82 @@ describe('PostComments thread e envio imediato', () => {
     expect(second?.contains(first)).toBe(false);
     // A raiz não se repete dentro do bloco de respostas.
     expect(parent?.querySelectorAll('[data-comment-id]')).toHaveLength(2);
-    // Menção inicial é link para o perfil do respondido, sem duplicar
-    // o prefixo que o back grava no conteúdo.
+    // A menção inicial vira a linha de contexto "Respondendo a
+    // @usuario" (#651), sem duplicar o prefixo que o back grava no
+    // conteúdo e sem link de perfil (o clique vai ao comentário).
     const firstBlock = within(first as HTMLElement);
     expect(
-      firstBlock.getByRole('link', { name: 'Ver perfil de @joao' }),
-    ).toHaveAttribute('href', '/u/joao');
+      firstBlock.getByRole('button', { name: 'Ir para o comentário de @joao' }),
+    ).toHaveTextContent('Respondendo a @joao');
     expect(first?.textContent).not.toContain('@joao @joao');
     const secondBlock = within(second as HTMLElement);
     expect(
-      secondBlock.getByRole('link', { name: 'Ver perfil de @bia' }),
-    ).toHaveAttribute('href', '/u/bia');
+      secondBlock.getByRole('button', { name: 'Ir para o comentário de @bia' }),
+    ).toHaveTextContent('Respondendo a @bia');
+  });
+
+  it('clicar em "Respondendo a @…" rola e destaca o comentário respondido (#651)', async () => {
+    const user = userEvent.setup();
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    const rootComment = comment({ replyCount: 2 });
+    const firstReply = comment({
+      publicId: 'comment-11',
+      parentPublicId: 'comment-10',
+      depth: 1,
+      content: '@joao primeira',
+      replyTo: { username: 'joao', publicId: 'comment-10' },
+      author: bia,
+    });
+    const secondReply = comment({
+      publicId: 'comment-12',
+      parentPublicId: 'comment-11',
+      depth: 1,
+      content: '@bia segunda',
+      replyTo: { username: 'bia', publicId: 'comment-11' },
+    });
+    vi.mocked(getComments).mockResolvedValue({
+      items: [rootComment],
+      nextCursor: null,
+    });
+    vi.mocked(getReplies).mockResolvedValue({
+      items: [rootComment, firstReply, secondReply],
+      nextCursor: null,
+    });
+    const { container } = renderComments();
+    await screen.findByText('pai');
+    await user.click(
+      await screen.findByRole(
+        'button',
+        { name: 'Responder (2)' },
+        { timeout: 10_000 },
+      ),
+    );
+    // Espera o fio renderizar antes de consultar o DOM: a busca das
+    // respostas é assíncrona e, sob carga, passa do tempo padrão.
+    // O corpo da segunda resposta é "segunda" — a menção inicial
+    // vira a linha "Respondendo a" e sai do texto (#651).
+    await screen.findByText('segunda', undefined, {
+      timeout: 10_000,
+    });
+    const second = container.querySelector(
+      '[data-comment-id="comment-12"]',
+    ) as HTMLElement;
+    await user.click(
+      within(second).getByRole('button', {
+        name: 'Ir para o comentário de @bia',
+      }),
+    );
+    const first = container.querySelector(
+      '[data-comment-id="comment-11"]',
+    ) as HTMLElement;
+    // Rolou até a resposta respondida (o destaque visual vem do
+    // mesmo effectiveHighlightId do deep link).
+    expect(scrolled).toContain(first);
+    expect(second.textContent).toContain('Respondendo a @bia');
+    expect(second.textContent).not.toContain('@bia @bia');
   });
 
   it('controle único "Responder (N)": abre a resposta e o fio juntos (#730)', async () => {
@@ -483,10 +548,12 @@ describe('PostComments thread e envio imediato', () => {
     );
 
     // O composer abre dentro do bloco da resposta respondida (mesmo
-    // nível), anunciando a quem se responde.
-    const context = within(replyBlock).getByText(/Respondendo a/);
-    expect(context.textContent).toContain('@bia');
+    // nível), anunciando a quem se responde. (A faixa é o <p> do
+    // composer; a resposta em si também tem a linha de contexto da
+    // #651, que é botão.)
     const composer = within(replyBlock).getByLabelText('Responder comentário');
+    const context = composer.closest('form')?.querySelector('p');
+    expect(context?.textContent).toContain('@bia');
     await user.type(composer, 'resposta da resposta');
     await user.click(
       screen.getAllByRole('button', { name: 'Responder' }).at(-1)!,
