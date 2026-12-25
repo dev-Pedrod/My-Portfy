@@ -67,6 +67,9 @@ public class SecurityConfig {
         "/actuator/health",
         "/actuator/info",
         "/users/confirm-account",
+        // Retorno do link de reativacao (#763): publico como a
+        // confirmacao — quem autentica e o token de uso unico.
+        "/users/reactivate-user",
         // Disponibilidade de username do cadastro (#588): pública
         // por desenho (o cadastro é pré-login), só devolve booleano
         // e tem rate limit próprio apertado por IP no filtro.
@@ -91,6 +94,9 @@ public class SecurityConfig {
     private static final String[] PUBLIC_MATCHERS_POST = {
         "/users",
         "/auth/forgot-password",
+        // Pedido de reativacao (#763): publico como o forgot; quem
+        // autentica e a posse do e-mail, com tetos no caso de uso.
+        "/auth/reactivate",
         // Renovacao de sessao: o access token pode ja ter expirado;
         // quem autentica e o refresh token (cookie restrito + CSRF
         // header + rate limit no controller).

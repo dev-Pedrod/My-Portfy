@@ -37,7 +37,9 @@ public class ConfirmationTokenService {
     public boolean create(ConfirmationToken object) {
         object.setCreatedAt(now());
         confirmationTokenRepository.saveAndFlush(object);
-        log.info("New confirmation token created for user: {}", object.getUser().getUsername());
+        log.info(
+                "New confirmation token created for user: {}",
+                object.getUser() != null ? object.getUser().getUsername() : object.getUserEmail());
         return true;
     }
 
@@ -67,6 +69,25 @@ public class ConfirmationTokenService {
             log.info("Confirmed token and enabled user: {}", cToken.getUser().getUsername());
         }
         return cToken.getUser();
+    }
+
+    /**
+     * Retorno da exclusao (#763): o token de reativacao carrega o
+     * e-mail (a conta desativada nao se carrega pela restricao da
+     * entidade); validar limpa o disabledAt. Uso unico: confirmar o
+     * token e invalidar os pendentes do mesmo proposito.
+     */
+    @Transactional
+    public void validateAndReactivateUser(String token) {
+        ConfirmationToken cToken = findByToken(token);
+        if (isValidToken(cToken, TokenPurpose.ACCOUNT_REACTIVATION)) {
+            cToken.setConfirmedAt(now());
+            update(cToken);
+            confirmationTokenRepository.invalidatePendingReactivationForEmail(
+                    cToken.getUserEmail(), cToken.getId(), now());
+            userService.reactivateUser(cToken.getUserEmail());
+            log.info("Confirmed token and reactivated user");
+        }
     }
 
     @Transactional

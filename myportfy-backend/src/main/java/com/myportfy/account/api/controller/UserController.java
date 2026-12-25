@@ -136,6 +136,17 @@ public class UserController {
     }
 
     /**
+     * Retorno do link de reativacao (#763): valida o token de uso
+     * unico e limpa o disabledAt. As sessoes revogadas na exclusao
+     * nao voltam — a pessoa entra de novo com a senha.
+     */
+    @GetMapping("/reactivate-user")
+    public ResponseEntity<String> reactivateUser(@RequestParam("token") String token) {
+        tokenService.validateAndReactivateUser(token);
+        return ResponseEntity.ok("Reactivated!");
+    }
+
+    /**
      * Quem clica no link de confirmação com a própria sessão aberta
      * ganha um access token novo na resposta: a flag de confirmação
      * viaja no token (#600), e sem a troca a leitura continuaria

@@ -23,4 +23,15 @@ public interface ConfirmationTokenRepository extends JpaRepository<ConfirmationT
             + "and t.purpose = com.myportfy.account.domain.TokenPurpose.PASSWORD_RESET")
     int invalidatePendingForUser(
             @Param("userId") Long userId, @Param("exceptId") Long exceptId, @Param("now") LocalDateTime now);
+
+    /**
+     * Tokens de reativacao nao tem usuario (a conta esta desativada):
+     * a invalidacao dos pendentes casa pelo e-mail do token (#763).
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update _ConfirmationToken t set t.confirmedAt = :now "
+            + "where t.userEmail = :email and t.confirmedAt is null and t.id <> :exceptId "
+            + "and t.purpose = com.myportfy.account.domain.TokenPurpose.ACCOUNT_REACTIVATION")
+    int invalidatePendingReactivationForEmail(
+            @Param("email") String email, @Param("exceptId") Long exceptId, @Param("now") LocalDateTime now);
 }

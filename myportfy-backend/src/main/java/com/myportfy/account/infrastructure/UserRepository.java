@@ -107,4 +107,79 @@ public interface UserRepository extends JpaRepository<User, Long> {
             value = "select count(*) > 0 from _user " + "where lower(email) = lower(?1) and disabled_at is not null",
             nativeQuery = true)
     boolean existsDisabledByEmailIgnoreCase(String email);
+
+    /**
+     * Username da conta desativada ainda dentro da janela de retorno
+     * (#763: 30 dias do disabled_at). Nativo pelo mesmo motivo acima;
+     * vazio quando nao ha conta, ela esta ativa ou a janela fechou.
+     */
+    @Query(
+            value = "select username from _user where lower(email) = lower(?1) "
+                    + "and disabled_at is not null and disabled_at > ?2",
+            nativeQuery = true)
+    java.util.Optional<String> findDisabledUsernameWithinWindow(String email, java.time.LocalDateTime windowStart);
+
+    /** Volta da exclusao (#763): limpa o disabled_at da conta. */
+    @Transactional(propagation = REQUIRED)
+    @Modifying
+    @Query(value = "update _user set disabled_at = null where lower(email) = lower(?1)", nativeQuery = true)
+    int reactivateByEmail(String email);
+
+    /**
+     * Candidatos ao expurgo (#763): desativados ha mais de 30 dias e
+     * ainda nao anonimizados (o prefixo removido- e o marcador).
+     * Retorna pares (id, public_id) em lote, sem entidade.
+     */
+    @Query(
+            value = "select id, public_id from _user where disabled_at is not null "
+                    + "and disabled_at < ?1 and username not like 'removido-%' order by disabled_at limit ?2",
+            nativeQuery = true)
+    List<Object[]> findPurgeCandidates(java.time.LocalDateTime cutoff, int limit);
+
+    /**
+     * Anonimizacao do expurgo (#763): libera username e e-mail e apaga
+     * os dados pessoais; o public_id fica como ancora. Senha vira um
+     * valor inutilizavel (a conta nunca mais autentica).
+     */
+    @Transactional(propagation = REQUIRED)
+    @Modifying
+    @Query(
+            value = "update _user set username = ?2, email = ?3, full_name = 'Conta excluída', "
+                    + "password = ?4, profile_pictureurl = null, biography = null, "
+                    + "gender_description = null, birth_date = null where id = ?1",
+            nativeQuery = true)
+    int anonymizeById(Long id, String username, String email, String unusablePassword);
+
+    /** Expurgo (#763): vinculos OAuth da conta anonimizada. */
+    @Transactional(propagation = REQUIRED)
+    @Modifying
+    @Query(value = "delete from external_identity where user_id = ?1", nativeQuery = true)
+    int deleteExternalIdentitiesByUserId(Long userId);
+
+    /** Expurgo (#763): follows dos dois lados da conta anonimizada. */
+    @Transactional(propagation = REQUIRED)
+    @Modifying
+    @Query(value = "delete from user_follow where follower_id = ?1 or following_id = ?1", nativeQuery = true)
+    int deleteFollowsByUserId(Long userId);
+
+    /** Expurgo (#763): presets de portfolio da conta anonimizada. */
+    @Transactional(propagation = REQUIRED)
+    @Modifying
+    @Query(value = "delete from _portfolio_preset where owner_id = ?1", nativeQuery = true)
+    int deletePortfolioPresetsByOwnerId(Long ownerId);
+
+    /** Expurgo (#763): secoes do template antes do template (FK sem cascade). */
+    @Transactional(propagation = REQUIRED)
+    @Modifying
+    @Query(
+            value = "delete from _template_sections where _template_id in "
+                    + "(select id from _template where owner_id = ?1)",
+            nativeQuery = true)
+    int deletePortfolioTemplateSectionsByOwnerId(Long ownerId);
+
+    /** Expurgo (#763): template de portfolio da conta anonimizada. */
+    @Transactional(propagation = REQUIRED)
+    @Modifying
+    @Query(value = "delete from _template where owner_id = ?1", nativeQuery = true)
+    int deletePortfolioTemplateByUserId(Long userId);
 }

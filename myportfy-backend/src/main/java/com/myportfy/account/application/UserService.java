@@ -7,6 +7,7 @@ import static org.springframework.transaction.annotation.Propagation.REQUIRED;
 import com.myportfy.account.api.request.UserMeUpdateRequest;
 import com.myportfy.account.api.response.UserMeResponse;
 import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.domain.AccountDeletedEvent;
 import com.myportfy.account.domain.User;
 import com.myportfy.account.domain.UserRegisteredEvent;
 import com.myportfy.account.infrastructure.UserRepository;
@@ -178,6 +179,32 @@ public class UserService implements org.springframework.security.core.userdetail
         // Sem invalidar, o portfolio publico e o feed continuariam
         // servindo o autor do cache ate o TTL expirar.
         evictAuthor(user);
+        // O aviso da janela de 30 dias (#763) sai por listener, como o
+        // e-mail de confirmacao do cadastro.
+        eventPublisher.publishEvent(new AccountDeletedEvent(user.getEmail(), user.getUsername()));
+    }
+
+    /** Janela de retorno da conta excluida (#763): 30 dias do disabledAt. */
+    public static final int REACTIVATION_WINDOW_DAYS = 30;
+
+    /**
+     * Username da conta desativada naquele e-mail ainda dentro da
+     * janela de retorno (#763); vazio fora dela ou sem conta. E a
+     * unica porta do pedido de reativacao: quem chama nao distingue
+     * os casos vazios (anti-enumeracao fica no caso de uso).
+     */
+    @Transactional(readOnly = true)
+    public java.util.Optional<String> disabledUsernameWithinWindow(String email) {
+        if (email == null) {
+            return java.util.Optional.empty();
+        }
+        return userRepository.findDisabledUsernameWithinWindow(email.trim(), now().minusDays(REACTIVATION_WINDOW_DAYS));
+    }
+
+    /** Volta da exclusao (#763): limpa o disabledAt; sessoes nao voltam. */
+    public void reactivateUser(String email) {
+        log.info("Reactivate user requested");
+        userRepository.reactivateByEmail(email);
     }
 
     @Transactional(readOnly = true)
