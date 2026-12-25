@@ -30,7 +30,6 @@ class EmailConfirmationGateFilter extends OncePerRequestFilter {
 
     private static final List<String> GATED_READS = List.of(
             "/posts",
-            "/posts/top-comments",
             "/posts/*/comments",
             "/posts/*/comments/*/replies",
             "/posts/*/reactions",

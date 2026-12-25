@@ -99,9 +99,14 @@ export const PostCarousel = ({
     if (gesture.dragged) {
       suppressClickRef.current = true;
       const width = viewportRef.current?.clientWidth ?? 0;
-      if (dragOffset <= -width / 2 && current < count - 1) {
+      // O deslocamento final sai do próprio evento: o estado
+      // dragOffset pode ainda refletir o penúltimo pointermove
+      // (renderização assíncrona) e um arrasto rápido terminaria
+      // sem cruzar o limiar mesmo com o gesto completo.
+      const finalOffset = resistedOffset(event.clientX - gesture.startX);
+      if (finalOffset <= -width / 2 && current < count - 1) {
         goTo(current + 1);
-      } else if (dragOffset >= width / 2 && current > 0) {
+      } else if (finalOffset >= width / 2 && current > 0) {
         goTo(current - 1);
       }
     }

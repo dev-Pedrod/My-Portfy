@@ -37,6 +37,8 @@ import {
 import logo from '../../../../assets/images/logo.svg';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
 import { Loading } from '../../../../shared/ui/Loading';
+import { PromptDialog } from '../../../../shared/ui/PromptDialog';
+import { PortfolioSkeleton } from '../../../../shared/ui/Skeleton';
 import { useToast } from '../../../../shared/ui/toast';
 import {
   useMyPortfolio,
@@ -221,6 +223,12 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   // (#637), nunca popup nativo: preset pendente de remoção e o
   // descarte de alterações aguardam o confirmar nesses estados.
   const [presetToRemove, setPresetToRemove] = useState<MyPreset | null>(null);
+  // Seção aguardando o nome do preset (#653: diálogo do produto,
+  // nada de window.prompt).
+  const [presetNaming, setPresetNaming] = useState<PortfolioSection | null>(
+    null,
+  );
+  const [presetNameError, setPresetNameError] = useState<string | null>(null);
   const [presetRemoveError, setPresetRemoveError] = useState<string | null>(
     null,
   );
@@ -658,24 +666,26 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     showToast(`Preset "${preset.name}" adicionado.`, true);
   };
 
-  const saveSectionAsPreset = async (section: PortfolioSection) => {
-    const name = window
-      .prompt('Nome do preset', section.title || 'Meu preset')
-      ?.trim();
-    if (!name) return;
+  const saveSectionAsPreset = (section: PortfolioSection) => {
+    setPresetNameError(null);
+    setPresetNaming(section);
+  };
+
+  const confirmPresetName = async (name: string) => {
+    if (!presetNaming) return;
     try {
       const created = await createMyPreset(
         name,
-        sectionAsPreset(structuredClone(section)),
+        sectionAsPreset(structuredClone(presetNaming)),
       );
       setMyPresets((current) =>
         [...current, created].sort((a, b) => a.name.localeCompare(b.name)),
       );
+      setPresetNaming(null);
       showToast(`Preset "${created.name}" salvo na biblioteca.`, true);
     } catch (error) {
-      showToast(
+      setPresetNameError(
         getApiErrorMessage(error, 'Não foi possível salvar o preset.'),
-        false,
       );
     }
   };
@@ -1045,7 +1055,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   };
 
   if (loading) {
-    return <Loading />;
+    return <PortfolioSkeleton />;
   }
 
   if (notFound) {
@@ -2214,9 +2224,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
                                 type="button"
                                 aria-label={`Salvar seção ${label} como preset`}
                                 title="Salvar como preset na biblioteca"
-                                onClick={() =>
-                                  void saveSectionAsPreset(section)
-                                }
+                                onClick={() => saveSectionAsPreset(section)}
                               >
                                 <FaBookmark aria-hidden="true" />
                               </button>
@@ -2871,6 +2879,19 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           actionTitle={`Você está prestes a remover o preset "${presetToRemove.name}"`}
           confirmAction={confirmRemoveMyPreset}
           errors={presetRemoveError}
+          tone="danger"
+        />
+      )}
+      {presetNaming !== null && (
+        <PromptDialog
+          isOpen={presetNaming !== null}
+          title="Salvar como preset"
+          label="Nome do preset"
+          initialValue={presetNaming.title || 'Meu preset'}
+          confirmLabel="Salvar"
+          errors={presetNameError}
+          onConfirm={(name) => void confirmPresetName(name)}
+          onCancel={() => setPresetNaming(null)}
         />
       )}
       {confirmingDiscard && (
@@ -2880,6 +2901,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           actionTitle="Você está prestes a descartar as alterações não salvas e voltar ao portfólio salvo"
           confirmAction={confirmDiscard}
           errors={null}
+          tone="neutral"
         />
       )}
     </Styled.EditorShell>

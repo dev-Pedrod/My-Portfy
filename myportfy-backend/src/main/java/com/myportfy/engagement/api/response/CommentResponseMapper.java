@@ -3,6 +3,7 @@ package com.myportfy.engagement.api.response;
 import com.myportfy.account.api.response.UserMapper;
 import com.myportfy.engagement.domain.PostComment;
 import com.myportfy.engagement.domain.ReactionType;
+import com.myportfy.media.application.CommentImageDelivery;
 import java.util.List;
 
 /** Entidade de comentário -> resposta (escrita devolve o estado salvo). */
@@ -20,7 +21,8 @@ public final class CommentResponseMapper {
                 c.getParent() == null ? null : c.getParent().getPublicId(),
                 c.getDepth(),
                 deleted ? null : content(c, parentDeleted),
-                deleted ? null : c.getImageUrl(),
+                // Imagem entregue na medida da exibição (#640).
+                deleted ? null : CommentImageDelivery.derive(c.getImageUrl()),
                 deleted ? null : UserMapper.toResponse(c.getAuthor()),
                 c.getCreatedAt(),
                 deleted ? null : c.getEditedAt(),

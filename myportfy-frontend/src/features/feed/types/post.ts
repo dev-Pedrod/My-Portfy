@@ -1,6 +1,6 @@
 import { User } from '../../../shared/types/user';
 import { Category } from './category';
-import type { ReactionType } from '../../engagement';
+import type { PostComment, ReactionType } from '../../engagement';
 
 /** Imagem da galeria da publicação (#559), com o ajuste de recorte dela. */
 export type PostImage = {
@@ -46,4 +46,9 @@ export type Post = {
    * autor e na resposta da edição; a edição a devolve no update.
    */
   version?: number;
+  /**
+   * Comentário mais relevante embutido (#644): só a resposta do
+   * feed traz; nas demais superfícies o campo não existe.
+   */
+  topComment?: PostComment | null;
 };

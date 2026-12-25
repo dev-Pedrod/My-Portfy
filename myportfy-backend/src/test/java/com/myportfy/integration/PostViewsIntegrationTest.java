@@ -205,7 +205,7 @@ class PostViewsIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void feedRelevanteEmpurraPostJaInteragidoParaBaixo() throws Exception {
+    void feedRelevanteMantemPostInteragidoNaFrenteDoGemeo() throws Exception {
         // Segundo post idêntico, do mesmo autor, no mesmo instante.
         MvcResult result = mockMvc.perform(post("/posts")
                         .cookie(author.cookie())
@@ -222,11 +222,13 @@ class PostViewsIntegrationTest extends IntegrationTestSupport {
                         .content("{\"type\":\"LIKE\"}"))
                 .andExpect(status().isOk());
 
-        // Para o leitor, o interagido (fator 0.1) fica atrás do gêmeo,
-        // mesmo com engagement_score maior.
+        // #731: interagir é interesse — o fator pessoal do interagido
+        // é ×0.8 (rotação leve), e a profundidade que a reação somou
+        // o mantém na frente do gêmeo intocado (×1, sem engajamento).
+        // Na calibragem antiga (×0.1) ele era enterrado para trás.
         mockMvc.perform(get("/posts").param("sort", "relevant").cookie(viewer.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].publicId").value(gemeo))
-                .andExpect(jsonPath("$.content[1].publicId").value(postPublicId));
+                .andExpect(jsonPath("$.content[0].publicId").value(postPublicId))
+                .andExpect(jsonPath("$.content[1].publicId").value(gemeo));
     }
 }

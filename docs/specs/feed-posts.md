@@ -411,6 +411,14 @@
   criadores para conhecer e card do próprio perfil. O clique na pessoa
   não dispara a abertura do card/modal pai e funciona por teclado com
   foco visível (componente compartilhado `ProfileLink`).
+- Imagem de comentário é entregue na medida da exibição (#640): a
+  exibição tem no máximo 36rem × 32rem, então a API monta na leitura
+  a derivada do Cloudinary com teto de 720×640 (`c_limit`, nunca
+  amplia), formato e qualidade automáticos
+  (`media.application.CommentImageDelivery`), nos payloads de
+  comentários — raízes, respostas, prévia do feed e resposta da
+  escrita. O original fica preservado no provedor; comentário antigo
+  é coberto sem migração. URL fora do Cloudinary não é transformada.
 
 ## Favoritar e salvos
 
@@ -555,9 +563,13 @@
   vezes o aproveitamento `min(1, sqrt((25 + eng) / (25 +
   visualizações)))` (o piso de 25 impede post novo de nascer
   punido), vezes o fator pessoal de quem lê, na mesma query
-  (LEFT JOIN `post_view`): nunca viu ×1, viu sem interagir ×0.5,
-  já interagiu ×0.1. O orçamento do feed segue ≤2 queries e a
-  ordenação é pessoal — sem cache compartilhado entre usuários.
+  (LEFT JOIN `post_view`): nunca viu ×1, viu e interagiu ×0.8,
+  viu sem interagir ×0.5 e, passadas 48h da primeira vista sem
+  interação, ×0.25 (#731: o fator mede interesse — quem interagiu
+  faz parte da conversa e só perde uma rotação leve; quem afunda
+  é o post visto e ignorado com o tempo). O orçamento do feed
+  segue ≤2 queries e a ordenação é pessoal — sem cache
+  compartilhado entre usuários.
 - Contador de visualizações (`viewCount`): pessoas únicas, sai na
   projeção só quando quem olha pode ver — o autor sempre; os
   demais, quando a preferência do autor (`view_count_visibility`,
@@ -566,3 +578,22 @@
 - Retenção: linhas de `post_view` de posts com mais de 30 dias
   (fora da janela de relevância) são expurgadas no job de
   retenção; os contadores históricos do post permanecem.
+
+## Comentário relevante embutido no feed (#644)
+
+- A resposta do feed (`GET /posts`) traz `topComment` em cada post
+  que tem comentário relevante: a mesma seleção em lote que o
+  endpoint aposentado fazia (raiz, visível para quem lê, maior
+  score de relevância), resolvida dentro do próprio caso de uso
+  do feed com 1 query para a página inteira. Post sem comentário
+  elegível não traz o campo (some do JSON). Perfil, detalhe e
+  demais listas não ganham o campo.
+- `GET /posts/top-comments` foi aposentado neste mesmo passo
+  (back e front juntos): o front consome `post.topComment` e a
+  segunda chamada HTTP do feed deixou de existir.
+- Orçamento do feed: projeção + galerias + lote da prévia = **3
+  queries, exceção registrada só para o feed** (decisão de
+  2026-12-24: antes já eram 2 queries + 1 chamada HTTP separada
+  para o mesmo lote — o total de idas ao banco não mudou, e uma
+  chamada a menos é feita). Os demais endpoints seguem nos
+  tetos da regra 12 da skill de persistência.

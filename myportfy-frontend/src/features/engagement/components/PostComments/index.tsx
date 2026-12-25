@@ -17,9 +17,15 @@ import { MentionTextarea } from '../../../../shared/mentions';
 import { LinkifiedText } from '../../../../shared/mentions/LinkifiedText';
 import { ReportDialog } from '../../../moderation';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
+import { CommentSkeleton } from '../../../../shared/ui/Skeleton';
 import * as Styled from './styles';
 import { AttachmentButton, AttachmentPreviewBlock } from './AttachmentControl';
 import { CommentItem } from './CommentItem';
+import { DropOverlay } from '../../../../shared/ui/FileDrop';
+import {
+  useFileDrop,
+  useWindowFileDropGuard,
+} from '../../../../shared/ui/FileDrop/useFileDrop';
 
 type Props = {
   postId: string;
@@ -52,6 +58,9 @@ export const PostComments = ({
     null,
   );
   const [reportCommentId, setReportCommentId] = useState<string | null>(null);
+  // Fios abertos (#639): o "(N)" expande/recolhe sem nova busca —
+  // as respostas carregadas ficam no estado de `threads`.
+  const [openThreads, setOpenThreads] = useState<Record<string, boolean>>({});
   const [deleteTarget, setDeleteTarget] = useState<PostComment | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -102,6 +111,10 @@ export const PostComments = ({
     setReplyImagePreview(file ? URL.createObjectURL(file) : null);
   };
 
+  // Arrastar/soltar e colar no composer principal (#638): 1 anexo,
+  // pelo mesmo caminho do botão de anexar. O hook fica depois do
+  // replyMode porque o destino (comentário ou resposta) depende dele.
+
   const fail = (actionError: unknown, fallback: string) => {
     const apiMessage = getApiErrorMessage(actionError, fallback);
     // Erros locais de validação (ex.: GIF grande demais) já trazem
@@ -145,6 +158,20 @@ export const PostComments = ({
     findComment,
     resolveThread,
   ]);
+
+  // Deep link para uma resposta: quando o fio dela é resolvido, ele
+  // abre sozinho para a rolagem/destaque acontecerem (#639).
+  useEffect(() => {
+    if (!effectiveHighlightId) return;
+    for (const [rootId, thread] of Object.entries(threads)) {
+      if (
+        thread.items?.some((item) => item.publicId === effectiveHighlightId) &&
+        !openThreads[rootId]
+      ) {
+        setOpenThreads((current) => ({ ...current, [rootId]: true }));
+      }
+    }
+  }, [effectiveHighlightId, threads, openThreads]);
 
   useEffect(() => {
     if (!effectiveHighlightId) return;
@@ -198,8 +225,18 @@ export const PostComments = ({
         tempId,
       });
       scrollToComment(created.publicId);
-      if (parentId) attachReplyImage(null);
-      else attachImage(null);
+      if (parentId) {
+        attachReplyImage(null);
+        // Resposta recém-enviada abre o fio sozinha (#639).
+        const rootId = parent
+          ? parent.depth === 0
+            ? parent.publicId
+            : parent.parentPublicId
+          : null;
+        if (rootId) {
+          setOpenThreads((current) => ({ ...current, [rootId]: true }));
+        }
+      } else attachImage(null);
     } catch (actionError) {
       onCountChange?.(-1);
       if (parentId) {
@@ -275,6 +312,25 @@ export const PostComments = ({
     }
   };
 
+  // Controle único do fio (#639): recolher/reabrir não busca de
+  // novo; a primeira abertura carrega a primeira página.
+  const toggleThread = async (comment: PostComment) => {
+    const id = comment.publicId;
+    if (openThreads[id]) {
+      setOpenThreads((current) => ({ ...current, [id]: false }));
+      return;
+    }
+    if (!threads[id]?.loaded) {
+      try {
+        await loadReplies.mutateAsync(comment);
+      } catch (actionError) {
+        fail(actionError, 'Não foi possível carregar as respostas.');
+        return;
+      }
+    }
+    setOpenThreads((current) => ({ ...current, [id]: true }));
+  };
+
   const toggleCommentReaction = async (
     comment: PostComment,
     type: ReactionType,
@@ -299,14 +355,24 @@ export const PostComments = ({
     }
   };
 
-  // No celular, responder não abre um segundo campo dentro do
-  // comentário: o composer principal vira o campo da resposta, com
-  // a faixa "Respondendo a @autor" sobre ele (#693). No desktop, a
-  // resposta continua abrindo no próprio comentário.
+  // No post aberto no celular, responder não abre um segundo campo
+  // dentro do comentário: o composer principal ancorado vira o
+  // campo da resposta, com a faixa "Respondendo a @autor" sobre ele
+  // (#693). No feed — e no desktop em qualquer contexto — a resposta
+  // abre no próprio comentário (#730).
   const replyTarget = replyTo ? findComment(replyTo) : null;
-  const replyMode = isMobile && replyTarget !== null;
+  const stickyReplyMode = Boolean(stickyComposer) && isMobile;
+  const replyMode = stickyReplyMode && replyTarget !== null;
   const activeFile = replyMode ? replyImageFile : imageFile;
   const activePreview = replyMode ? replyImagePreview : imagePreview;
+
+  useWindowFileDropGuard();
+  const commentDrop = useFileDrop((files) => {
+    const file = files[0] ?? null;
+    if (!file) return;
+    if (replyMode) attachReplyImage(file);
+    else attachImage(file);
+  });
 
   const composer = user ? (
     <Styled.ComposerBar
@@ -314,7 +380,9 @@ export const PostComments = ({
         event.preventDefault();
         void submit(replyMode ? replyDraft : draft, replyMode ? replyTo : null);
       }}
+      {...commentDrop.handlers}
     >
+      {commentDrop.dragging && <DropOverlay />}
       {replyMode && replyTarget && (
         <Styled.ReplyBanner>
           <Styled.ReplyContext>
@@ -404,6 +472,7 @@ export const PostComments = ({
           actionTitle="Você está prestes a deletar esse comentário"
           confirmAction={confirmRemove}
           errors={deleteError}
+          tone="danger"
         />
       )}
       <Styled.Actions role="group" aria-label="Ordenar comentários">
@@ -428,7 +497,7 @@ export const PostComments = ({
           <Link to="/signin">Entre</Link> para comentar.
         </Styled.Message>
       )}
-      {loading && <Styled.Message>Carregando comentários...</Styled.Message>}
+      {loading && <CommentSkeleton count={3} />}
       {error && <Styled.Message role="alert">{error}</Styled.Message>}
       {!loading && !error && comments.length === 0 && (
         <Styled.Message>
@@ -452,14 +521,26 @@ export const PostComments = ({
           sendingReply={create.isPending}
           replyImageFile={replyImageFile}
           replyImagePreview={replyImagePreview}
-          inlineReply={!isMobile}
+          inlineReply={!stickyReplyMode}
           onAttachReplyImage={attachReplyImage}
           onToggleReaction={(target, type) =>
             void toggleCommentReaction(target, type)
           }
           onToggleReply={(target) => {
-            setReplyTo(replyTo === target.publicId ? null : target.publicId);
+            // Controle único "Responder (N)" (#730): abrir a
+            // resposta também expande o fio; clicar de novo com a
+            // resposta aberta só cancela a resposta.
+            const opening = replyTo !== target.publicId;
+            setReplyTo(opening ? target.publicId : null);
             setReplyDraft('');
+            if (
+              opening &&
+              target.depth === 0 &&
+              target.replyCount > 0 &&
+              !openThreads[target.publicId]
+            ) {
+              void toggleThread(target);
+            }
           }}
           onReport={(target) => setReportCommentId(target.publicId)}
           onStartEdit={(target) => {
@@ -472,6 +553,8 @@ export const PostComments = ({
           onReplyDraftChange={setReplyDraft}
           onSubmitReply={(target) => void submit(replyDraft, target.publicId)}
           onLoadMoreReplies={(target) => void loadMoreReplies(target)}
+          threadOpen={Boolean(openThreads[comment.publicId])}
+          onToggleThread={(target) => void toggleThread(target)}
         />
       ))}
       {nextCursor && (

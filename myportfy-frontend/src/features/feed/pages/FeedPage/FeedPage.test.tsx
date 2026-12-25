@@ -212,12 +212,15 @@ describe('FeedPage - filtros', () => {
   });
 
   it('scroll infinito: a sentinela carrega a próxima página sozinha (#468)', async () => {
-    let onIntersect: IntersectionObserverCallback = () => undefined;
+    // Vários observadores coexistem (sentinela, tracker de
+    // impressões): o stub guarda todos e o disparo vale para todos,
+    // como no navegador, em que cada um tem o próprio callback.
+    const callbacks: IntersectionObserverCallback[] = [];
     vi.stubGlobal(
       'IntersectionObserver',
       class {
         constructor(callback: IntersectionObserverCallback) {
-          onIntersect = callback;
+          callbacks.push(callback);
         }
         observe() {}
         disconnect() {}
@@ -238,10 +241,12 @@ describe('FeedPage - filtros', () => {
     expect(vi.mocked(getAllPosts)).toHaveBeenCalledTimes(1);
 
     act(() => {
-      onIntersect(
-        [{ isIntersecting: true } as IntersectionObserverEntry],
-        {} as IntersectionObserver,
-      );
+      for (const callback of callbacks) {
+        callback(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+      }
     });
 
     expect(
@@ -265,5 +270,27 @@ describe('FeedPage - filtros', () => {
       await screen.findByText(/não foi possível carregar o feed/i),
     ).toBeInTheDocument();
     expect(authValue.logout).not.toHaveBeenCalled();
+  });
+});
+
+describe('FeedPage - skeleton (#636)', () => {
+  it('mostra o skeleton da lista durante a busca e troca pelo conteúdo', async () => {
+    let resolveFeed: (value: unknown) => void = () => undefined;
+    vi.mocked(getAllPosts).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveFeed = resolve as (value: unknown) => void;
+        }) as never,
+    );
+    renderFeed();
+    expect(await screen.findByRole('status', { name: '' })).toBeInTheDocument();
+    expect(screen.getByText('Carregando publicações')).toBeInTheDocument();
+    await act(async () => {
+      resolveFeed({ content: [posts[0]], nextCursor: null });
+    });
+    expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Carregando publicações'),
+    ).not.toBeInTheDocument();
   });
 });
