@@ -178,22 +178,15 @@ test.describe('feed e publicações', () => {
     };
     expect(created.imageURL).toBeTruthy();
 
-    // No feed, a foto aparece inteira: object-fit contain e altura
-    // natural da imagem (sem a moldura fixa de recorte de antes).
-    // A caixa pode encostar no teto de 85vh em telas baixas, então o
-    // sinal estável é o fit + a imagem carregada na proporção dela.
+    // No feed, a foto aparece inteira: object-fit contain (sem a
+    // moldura fixa de recorte de antes). A caixa pode encostar no teto
+    // de 85vh em telas baixas, então o sinal estável é o fit. A stack
+    // E2E não serve os bytes da imagem (o stub devolve URL local sem
+    // conteúdo), então carga da imagem não é sinal disponível aqui.
     const readCoverFit = async () => {
       const cover = page.locator(`img[src="${created.imageURL}"]`);
       await expect(cover).toBeAttached();
       await cover.scrollIntoViewIfNeeded();
-      await expect
-        .poll(
-          () => cover.evaluate((el) => (el as HTMLImageElement).naturalWidth),
-          {
-            timeout: 10_000,
-          },
-        )
-        .toBeGreaterThan(0);
       return cover.evaluate((img) => getComputedStyle(img).objectFit);
     };
     await page.goto('/feed');
