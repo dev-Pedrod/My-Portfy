@@ -36,16 +36,19 @@ public class FavoriteService {
     private final CurrentUserProvider currentUser;
     private final FavoriteRepository favorites;
     private final com.myportfy.content.infrastructure.PostRepository posts;
+    private final PostViewTracker views;
 
     public FavoriteService(
             ConfirmedUser confirmedUser,
             CurrentUserProvider currentUser,
             FavoriteRepository favorites,
-            com.myportfy.content.infrastructure.PostRepository posts) {
+            com.myportfy.content.infrastructure.PostRepository posts,
+            PostViewTracker views) {
         this.confirmedUser = confirmedUser;
         this.currentUser = currentUser;
         this.favorites = favorites;
         this.posts = posts;
+        this.views = views;
     }
 
     /** Favoritar é idempotente: repetir não duplica nem muda a ordem. */
@@ -58,6 +61,10 @@ public class FavoriteService {
             // sem anunciar o motivo.
             throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
         }
+        if (inserted == 1) {
+            posts.addFavoriteCount(postId, 1);
+            views.saved(me.getId(), postId, true);
+        }
         return new FavoriteState(publicIdOf(postId), true);
     }
 
@@ -65,7 +72,11 @@ public class FavoriteService {
     @Transactional
     public FavoriteState unfavorite(long postId) {
         User me = confirmedUser.require();
-        favorites.delete(me.getId(), postId);
+        int removed = favorites.delete(me.getId(), postId);
+        if (removed > 0) {
+            posts.addFavoriteCount(postId, -1);
+            views.saved(me.getId(), postId, false);
+        }
         return new FavoriteState(publicIdOf(postId), false);
     }
 

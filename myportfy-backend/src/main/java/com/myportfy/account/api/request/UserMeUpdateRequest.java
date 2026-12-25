@@ -45,6 +45,9 @@ public class UserMeUpdateRequest {
     /** Preferência de exibição das interações; null = não altera. */
     private Boolean showInteractions;
 
+    /** Quem vê o contador de visualizações dos meus posts (#621); null = não altera. */
+    private com.myportfy.account.domain.ViewCountVisibility viewCountVisibility;
+
     /** Novo username; null = não altera. Unicidade validada no serviço. */
     @Pattern(
             regexp = "^[a-zA-Z0-9._-]{3,30}$",

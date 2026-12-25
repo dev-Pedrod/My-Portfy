@@ -5,6 +5,7 @@ import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.api.request.PostCreateRequest;
 import com.myportfy.content.api.request.PostImageCropRequest;
 import com.myportfy.content.api.request.PostImageOrderRequest;
+import com.myportfy.content.api.request.PostImpressionsRequest;
 import com.myportfy.content.api.request.PostUpdateRequest;
 import com.myportfy.content.api.response.FeedPage;
 import com.myportfy.content.api.response.PostImageResponse;
@@ -16,6 +17,7 @@ import com.myportfy.content.application.ManagePostImage;
 import com.myportfy.content.application.ManagePostImages;
 import com.myportfy.content.application.PostService;
 import com.myportfy.content.application.PublishPost;
+import com.myportfy.content.application.RegisterImpressions;
 import com.myportfy.content.domain.Post;
 import com.myportfy.media.application.ImageConversion;
 import jakarta.validation.Valid;
@@ -40,6 +42,7 @@ public class PostController {
     private final CategoryService categoryService;
     private final UserService userService;
     private final CurrentUserProvider currentUser;
+    private final RegisterImpressions registerImpressions;
 
     public PostController(
             PostService postService,
@@ -49,7 +52,8 @@ public class PostController {
             ManagePostImages postImages,
             CategoryService categoryService,
             UserService userService,
-            CurrentUserProvider currentUser) {
+            CurrentUserProvider currentUser,
+            RegisterImpressions registerImpressions) {
         this.currentUser = currentUser;
         this.postService = postService;
         this.loadFeed = loadFeed;
@@ -58,6 +62,18 @@ public class PostController {
         this.postImages = postImages;
         this.categoryService = categoryService;
         this.userService = userService;
+        this.registerImpressions = registerImpressions;
+    }
+
+    /**
+     * Lote de impressões do feed (#621): os posts efetivamente
+     * exibidos na tela de quem lê, até 20 por lote. Sem corpo de
+     * resposta; id desconhecido é ignorado item a item.
+     */
+    @PostMapping("/impressions")
+    public ResponseEntity<Void> impressions(@RequestBody PostImpressionsRequest request) {
+        registerImpressions.register(request);
+        return ResponseEntity.noContent().build();
     }
 
     /**
@@ -98,12 +114,16 @@ public class PostController {
 
     /**
      * Leitura pública do post: só pelo identificador público opaco
-     * (UUID, #474); id sequencial é 404 (#592).
+     * (UUID, #474); id sequencial é 404 (#592). A abertura por quem
+     * já viu o post conta como retorno (#621), registrada fora da
+     * transação de leitura.
      */
     @GetMapping("/{id}")
     public ResponseEntity<PostResponse> getById(@PathVariable String id) {
         try {
-            return ResponseEntity.ok(postService.detailByPublicId(UUID.fromString(id)));
+            PostResponse detail = postService.detailByPublicId(UUID.fromString(id));
+            postService.registerReturn(detail.getId());
+            return ResponseEntity.ok(detail);
         } catch (IllegalArgumentException notUuid) {
             throw new com.myportfy.shared.domain.ObjectNotFoundException("Nenhuma postagem encontrada...");
         }

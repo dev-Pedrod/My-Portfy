@@ -530,3 +530,39 @@
   público sem dado de usuário, decisão registrada) e as
   superfícies só ADMIN (moderação e registro de e-mails). Ids
   internos seguem no banco, nas FKs e nos cursores opacos.
+
+## Visualizações e relevância (#621)
+
+- Visualização é o que a tela mostrou, não o que a API devolveu:
+  o cliente reporta em `POST /posts/impressions` (login + e-mail
+  confirmado, lote de até 20 publicIds, 204, bucket próprio de
+  60 lotes/min por conta) os posts que ficaram visíveis; o registro
+  é 1 insert em conjunto + 1 update em conjunto, idempotente por
+  (pessoa, post), e o autor nunca conta no próprio post.
+- `post_view` guarda por (usuário, post) o fato da exibição e o
+  estado atual das interações da pessoa (reagiu/comentou/salvou,
+  histórico de interação e retornos ao detalhe). Os contadores do
+  post são mantidos por delta na mesma transação de cada gesto:
+  `view_count` (pessoas únicas), `return_count`, `favorite_count`
+  e `engagement_score` — a soma das contribuições da escada de
+  profundidade por pessoa: reagiu 3, comentou 4 (binário por
+  pessoa), salvou 5 (parcial com teto 12), retorno ao detalhe 1
+  por vez (teto 3; janela de 10 min entre aberturas contadas e
+  teto de 5 retornos por pessoa no agregado). Desfazer o gesto
+  reduz o score pelo mesmo delta.
+- Score do `sort=relevant`: base `(1 + ln(1 + eng)) / (idade_h +
+  2)^1.2` com `eng = engagement_score + ln(1 + comentarios)`,
+  vezes o aproveitamento `min(1, sqrt((25 + eng) / (25 +
+  visualizações)))` (o piso de 25 impede post novo de nascer
+  punido), vezes o fator pessoal de quem lê, na mesma query
+  (LEFT JOIN `post_view`): nunca viu ×1, viu sem interagir ×0.5,
+  já interagiu ×0.1. O orçamento do feed segue ≤2 queries e a
+  ordenação é pessoal — sem cache compartilhado entre usuários.
+- Contador de visualizações (`viewCount`): pessoas únicas, sai na
+  projeção só quando quem olha pode ver — o autor sempre; os
+  demais, quando a preferência do autor (`view_count_visibility`,
+  em GET/PUT `/users/me`, ajustada nas configurações do perfil)
+  é `PUBLIC` (padrão). Nunca existe lista de quem viu.
+- Retenção: linhas de `post_view` de posts com mais de 30 dias
+  (fora da janela de relevância) são expurgadas no job de
+  retenção; os contadores históricos do post permanecem.

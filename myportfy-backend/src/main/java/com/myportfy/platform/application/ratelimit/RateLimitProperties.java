@@ -45,4 +45,9 @@ public record RateLimitProperties(
         // perfil, seguidores, atividade, busca): sem teto, uma conta
         // confirmada varre a plataforma página a página. Mesmo patamar
         // do read-id, com escopo próprio na métrica (read-list).
-        @DefaultValue("120") int readListPerAccountPerMinute) {}
+        @DefaultValue("120") int readListPerAccountPerMinute,
+        // Lotes de impressão de visualização (#621): o cliente manda
+        // no máximo 20 publicIds por lote ao rolar o feed; 60 lotes
+        // por minuto por conta cobre a rolagem intensa de uma pessoa
+        // e barra a inflação de contadores por script.
+        @DefaultValue("60") int impressionsPerAccountPerMinute) {}

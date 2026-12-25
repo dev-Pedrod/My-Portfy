@@ -38,4 +38,16 @@ public class ContentRetention {
     public void deleteFavoritesForUser(Long userId) {
         jdbc.update("delete from post_favorite where user_id = ?", userId);
     }
+
+    /**
+     * Visualizações de posts fora da janela de relevância (#621):
+     * o fator pessoal só olha a janela do feed (30 dias), então a
+     * linha de post mais antigo que isso é expurgada — os contadores
+     * do post (view_count, engagement_score) ficam, são históricos.
+     */
+    public int purgePostViewsOfPostsOlderThan(java.time.Instant cutoff) {
+        return jdbc.update(
+                "delete from post_view where post_id in" + " (select id from _post where created_at < ?)",
+                java.sql.Timestamp.from(cutoff));
+    }
 }

@@ -49,6 +49,12 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
             "update _post p set p.commentCount = p.commentCount + :delta where p.id = :id and p.commentCount + :delta >= 0")
     int addCommentCount(@Param("id") Long id, @Param("delta") int delta);
 
+    /** Salvamentos (#621): contador público do post, par do favorite_count da V48. */
+    @Modifying(clearAutomatically = true)
+    @Query(
+            "update _post p set p.favoriteCount = p.favoriteCount + :delta where p.id = :id and p.favoriteCount + :delta >= 0")
+    int addFavoriteCount(@Param("id") Long id, @Param("delta") int delta);
+
     @Query("select p.reactionCount from _post p where p.id = :id")
     Integer reactionCount(@Param("id") Long id);
 
