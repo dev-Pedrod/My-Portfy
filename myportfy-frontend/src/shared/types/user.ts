@@ -23,6 +23,8 @@ export type User = {
   emailVerified?: boolean;
   /** Interações do perfil público visíveis (GET /users/me). */
   showInteractions?: boolean;
+  /** Quem vê o contador de visualizações dos posts (GET /users/me, #621/#622). */
+  viewCountVisibility?: 'PUBLIC' | 'ONLY_AUTHOR';
   biography?: string;
   /**
    * Versão do locking otimista (#665): só vem no GET /users/me e a
