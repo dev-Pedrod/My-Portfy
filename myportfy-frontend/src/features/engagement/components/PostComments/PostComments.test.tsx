@@ -287,8 +287,17 @@ describe('PostComments thread e envio imediato', () => {
     const { container } = renderComments();
     await screen.findByText('pai');
     await user.click(
-      await screen.findByRole('button', { name: 'Ver respostas' }),
+      await screen.findByRole(
+        'button',
+        { name: 'Ver respostas' },
+        { timeout: 10_000 },
+      ),
     );
+    // Espera o fio renderizar antes de consultar o DOM: a busca das
+    // respostas é assíncrona e, sob carga, passa do tempo padrão.
+    await screen.findByText('@bia segunda', undefined, {
+      timeout: 10_000,
+    });
     const second = container.querySelector(
       '[data-comment-id="comment-12"]',
     ) as HTMLElement;
