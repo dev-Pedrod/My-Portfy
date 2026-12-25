@@ -15,8 +15,7 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
 
     // URL de upload do storage (fixture): desde a #748 a imageUrl de
     // comentário só aceita URL dos provedores — o stub reconhece esta.
-    private static final String COMMENT_IMAGE_URL =
-            "https://myportfy-test.s3.sa-east-1.amazonaws.com/comments/a.gif";
+    private static final String COMMENT_IMAGE_URL = "https://myportfy-test.s3.sa-east-1.amazonaws.com/comments/a.gif";
 
     @MockitoBean
     private ImageStorageService storage;
