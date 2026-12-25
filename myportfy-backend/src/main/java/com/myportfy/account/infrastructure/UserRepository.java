@@ -146,7 +146,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(
             value = "update _user set username = ?2, email = ?3, full_name = 'Conta excluída', "
                     + "password = ?4, profile_pictureurl = null, biography = null, "
-                    + "gender_description = null, birth_date = null where id = ?1",
+                    + "gender = null, gender_description = null, birth_date = null where id = ?1",
             nativeQuery = true)
     int anonymizeById(Long id, String username, String email, String unusablePassword);
 

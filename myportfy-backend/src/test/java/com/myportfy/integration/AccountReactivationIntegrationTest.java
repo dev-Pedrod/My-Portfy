@@ -111,11 +111,20 @@ class AccountReactivationIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isNoContent());
         ageDisabledAt("sai-763@example.com", 31);
 
+        // A fixture nasce com genero declarado; o expurgo limpa ele tambem
+        // (a spec promete anonimizar todos os campos — regressao da rodada 2).
+        String genderBefore = jdbc.queryForObject(
+                "select gender from _user where lower(email) = lower('sai-763@example.com')", String.class);
+        assertThat(genderBefore).isEqualTo("FEMALE");
+
         assertThat(purge.purge()).isEqualTo(1);
 
         String username =
                 jdbc.queryForObject("select username from _user where email like '%@excluido.invalid'", String.class);
         assertThat(username).startsWith("removido-");
+        String genderAfter =
+                jdbc.queryForObject("select gender from _user where email like '%@excluido.invalid'", String.class);
+        assertThat(genderAfter).isNull();
         // Idempotente: a conta anonimizada nao volta aos candidatos.
         assertThat(purge.purge()).isZero();
 
