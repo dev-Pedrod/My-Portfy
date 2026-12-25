@@ -45,7 +45,9 @@ class PostServiceFeedProjectionTest {
         when(feedQuery.feed(eq(2L), any(), anyLong(), anyInt(), isNull(), isNull(), isNull(), eq(false)))
                 .thenReturn(List.of(projectedPost()));
 
-        service = new LoadFeed(currentUser, feedQuery);
+        var commentQueries = mock(com.myportfy.engagement.application.CommentQueries.class);
+        when(commentQueries.topComments(anyList())).thenReturn(java.util.Map.of());
+        service = new LoadFeed(currentUser, feedQuery, commentQueries);
     }
 
     private static PostResponse projectedPost() {

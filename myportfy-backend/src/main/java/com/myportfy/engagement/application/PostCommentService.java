@@ -6,6 +6,7 @@ import com.myportfy.account.application.ConfirmedUser;
 import com.myportfy.account.application.MentionResolver;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
+import com.myportfy.content.application.PostViewTracker;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.domain.TextTags;
 import com.myportfy.content.infrastructure.PostRepository;
@@ -74,6 +75,7 @@ public class PostCommentService {
     private final ContentQuotaProperties quotas;
     private final BlockMuteService blockMutes;
     private final UserActivityService activities;
+    private final PostViewTracker views;
 
     public PostCommentService(
             PostRepository p,
@@ -86,7 +88,8 @@ public class PostCommentService {
             MentionResolver mentions,
             ContentQuotaProperties quotas,
             BlockMuteService blockMutes,
-            UserActivityService activities) {
+            UserActivityService activities,
+            PostViewTracker views) {
         posts = p;
         comments = c;
         confirmedUser = cu;
@@ -98,6 +101,7 @@ public class PostCommentService {
         this.quotas = quotas;
         this.blockMutes = blockMutes;
         this.activities = activities;
+        this.views = views;
     }
 
     private Post post(Long id) {
@@ -195,6 +199,7 @@ public class PostCommentService {
         comments.saveAndFlush(comment);
         activities.commented(author.getId(), postId, comment.getId());
         posts.addCommentCount(postId, 1);
+        views.commentChanged(author.getId(), postId);
         events.publishEvent(new PostCommentedEvent(
                 postId, comment.getId(), author.getId(), post.getAuthor().getId(), parentAuthorId));
         List<Long> mentioned = mentions.mentionedIds(content, author.getId());
@@ -279,6 +284,9 @@ public class PostCommentService {
                     "COMMENT_FORBIDDEN", "Você só pode apagar seus comentários ou comentários no seu post.");
         if (comment.getDeletedAt() != null) return;
         String previousImage = comment.getImageUrl();
+        // Captura antes do update em massa: addCommentCount limpa o
+        // persistence context e o autor lazy não deve ser acessado depois.
+        Long commentAuthorId = comment.getAuthor().getId();
         comment.setDeletedAt(Instant.now());
         comment.setContent("");
         comment.setImageUrl(null);
@@ -286,5 +294,6 @@ public class PostCommentService {
         activities.commentDeleted(commentId);
         imageCleanup.deleteIfUnreferenced(previousImage);
         posts.addCommentCount(postId, -1);
+        views.commentChanged(commentAuthorId, postId);
     }
 }

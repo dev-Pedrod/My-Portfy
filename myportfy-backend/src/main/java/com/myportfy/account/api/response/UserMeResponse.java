@@ -45,6 +45,9 @@ public class UserMeResponse {
     /** Interações do perfil público visíveis (preferência do dono). */
     private Boolean showInteractions;
 
+    /** Quem vê o contador de visualizações dos meus posts (#621). */
+    private com.myportfy.account.domain.ViewCountVisibility viewCountVisibility;
+
     private String biography;
 
     /**
@@ -67,7 +70,8 @@ public class UserMeResponse {
             Boolean isEmailEnabled,
             Boolean showInteractions,
             String biography,
-            Long version) {
+            Long version,
+            com.myportfy.account.domain.ViewCountVisibility viewCountVisibility) {
         this.publicId = publicId;
         this.username = username;
         this.fullName = fullName;
@@ -80,6 +84,9 @@ public class UserMeResponse {
         this.showInteractions = !Boolean.FALSE.equals(showInteractions);
         this.biography = biography;
         this.version = version;
+        this.viewCountVisibility = viewCountVisibility == null
+                ? com.myportfy.account.domain.ViewCountVisibility.PUBLIC
+                : viewCountVisibility;
     }
 
     public static UserMeResponse from(User user) {
@@ -94,6 +101,10 @@ public class UserMeResponse {
         dto.setGenderDescription(user.getGenderDescription());
         dto.setEmailConfirmed(Boolean.TRUE.equals(user.getIsEmailEnabled()));
         dto.setShowInteractions(user.isShowInteractions());
+        dto.setViewCountVisibility(
+                user.getViewCountVisibility() == null
+                        ? com.myportfy.account.domain.ViewCountVisibility.PUBLIC
+                        : user.getViewCountVisibility());
         dto.setBiography(user.getBiography());
         dto.setVersion(user.getVersion());
         return dto;

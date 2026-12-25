@@ -5,6 +5,7 @@ import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.content.infrastructure.PostRepository;
+import com.myportfy.content.infrastructure.PostViewRepository;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import java.util.Optional;
@@ -23,16 +24,31 @@ public class PostService {
     private final PostReactionRepository postReactionRepository;
     private final CurrentUserProvider currentUser;
     private final FeedQueryRepository feedQuery;
+    private final PostViewRepository views;
 
     public PostService(
             PostRepository postRepository,
             PostReactionRepository postReactionRepository,
             CurrentUserProvider currentUser,
-            FeedQueryRepository feedQuery) {
+            FeedQueryRepository feedQuery,
+            PostViewRepository views) {
         this.postRepository = postRepository;
         this.postReactionRepository = postReactionRepository;
         this.currentUser = currentUser;
         this.feedQuery = feedQuery;
+        this.views = views;
+    }
+
+    /**
+     * Retorno ao detalhe (#621): abertura do post por quem já o viu
+     * conta na escada, na própria transação curta — separada da
+     * leitura (somente leitura) do detalhe. Anônimo não conta.
+     */
+    @Transactional
+    public void registerReturn(Long postId) {
+        Long me = currentUser.id();
+        if (me == null || postId == null) return;
+        views.registerReturn(me, postId, java.time.Instant.now());
     }
 
     /** Detalhe pelo identificador público opaco (#474): resolve para o id interno e lê a mesma projeção. */

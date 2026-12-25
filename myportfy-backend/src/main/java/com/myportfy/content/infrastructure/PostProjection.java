@@ -27,6 +27,13 @@ final class PostProjection {
                 + " p.updated_at as post_updated_at,"
                 + " p.title as post_title, p.content as post_content, p.imageurl as post_imageurl,"
                 + " p.reaction_count as post_reaction_count, p.comment_count as post_comment_count,"
+                // Contador de visualizações (#621): o CASE resolve na
+                // própria query quem pode ver — o autor sempre; os
+                // demais só com a preferência do autor em PUBLIC.
+                // Fora dessas condições a coluna vem null e o campo
+                // some da resposta.
+                + " case when a.view_count_visibility = 'PUBLIC' or p.user_id = :me"
+                + " then p.view_count end as post_view_count,"
                 + " a.public_id as author_public_id, a.created_at as author_created_at,"
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
@@ -96,6 +103,14 @@ final class PostProjection {
         dto.setImageURL((String) row.get("post_imageurl"));
         dto.setReactionCount(((Number) row.get("post_reaction_count")).intValue());
         dto.setCommentCount(((Number) row.get("post_comment_count")).intValue());
+        // Superfícies com a lista própria de colunas (salvos) não
+        // selecionam o contador: alias ausente = campo fora.
+        try {
+            Object viewCount = row.get("post_view_count");
+            if (viewCount != null) dto.setViewCount(((Number) viewCount).intValue());
+        } catch (IllegalArgumentException aliasAusente) {
+            // sem contador nesta projeção
+        }
         if (row.get("author_public_id") != null) {
             dto.setAuthor(new UserResponse(
                     toUuid(row.get("author_public_id")),

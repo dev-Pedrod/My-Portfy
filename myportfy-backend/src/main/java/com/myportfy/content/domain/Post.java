@@ -13,6 +13,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 @Setter
 @Getter
@@ -62,6 +63,26 @@ public class Post extends DomainEntity {
 
     @Column(nullable = false, updatable = false)
     private int commentCount;
+
+    // Alcance e profundidade (#621), escritos só pelos updates
+    // atômicos de PostRepository/PostViewRepository: pessoas únicas
+    // que viram, retornos ao detalhe, salvamentos e a soma das
+    // contribuições da escada de profundidade (teto por pessoa).
+    @Column(name = "view_count", nullable = false, updatable = false)
+    @ColumnDefault("0")
+    private int viewCount;
+
+    @Column(name = "return_count", nullable = false, updatable = false)
+    @ColumnDefault("0")
+    private int returnCount;
+
+    @Column(name = "favorite_count", nullable = false, updatable = false)
+    @ColumnDefault("0")
+    private int favoriteCount;
+
+    @Column(name = "engagement_score", nullable = false, updatable = false)
+    @ColumnDefault("0")
+    private int engagementScore;
     // Ocultado pela moderação: some das listagens e do link direto
     // para terceiros; o autor continua vendo com aviso.
     @Column(name = "hidden_at")
