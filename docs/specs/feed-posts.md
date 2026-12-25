@@ -411,6 +411,14 @@
   criadores para conhecer e card do próprio perfil. O clique na pessoa
   não dispara a abertura do card/modal pai e funciona por teclado com
   foco visível (componente compartilhado `ProfileLink`).
+- Imagem de comentário é entregue na medida da exibição (#640): a
+  exibição tem no máximo 36rem × 32rem, então a API monta na leitura
+  a derivada do Cloudinary com teto de 720×640 (`c_limit`, nunca
+  amplia), formato e qualidade automáticos
+  (`media.application.CommentImageDelivery`), nos payloads de
+  comentários — raízes, respostas, prévia do feed e resposta da
+  escrita. O original fica preservado no provedor; comentário antigo
+  é coberto sem migração. URL fora do Cloudinary não é transformada.
 
 ## Favoritar e salvos
 
