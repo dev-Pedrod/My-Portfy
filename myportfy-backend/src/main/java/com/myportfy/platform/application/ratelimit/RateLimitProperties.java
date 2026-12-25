@@ -55,4 +55,8 @@ public record RateLimitProperties(
         // itens por lote a cada ~10s de interações; 60 lotes por
         // minuto por conta cobre o uso humano intenso e barra a
         // escrita em massa por script.
-        @DefaultValue("60") int reactionsBatchPerAccountPerMinute) {}
+        @DefaultValue("60") int reactionsBatchPerAccountPerMinute,
+        // Lotes de seguir (#791): mesmo raciocínio do lote de
+        // reações — no máximo 50 itens por lote a cada ~10s;
+        // 60 lotes por minuto por conta.
+        @DefaultValue("60") int followsBatchPerAccountPerMinute) {}

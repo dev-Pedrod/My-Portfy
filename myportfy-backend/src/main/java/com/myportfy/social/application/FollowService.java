@@ -7,14 +7,12 @@ import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.social.api.response.FollowResponses.FollowPage;
 import com.myportfy.social.api.response.FollowResponses.FollowState;
 import com.myportfy.social.api.response.FollowResponses.FollowUserResponse;
-import com.myportfy.social.domain.UserFollowedEvent;
 import com.myportfy.social.infrastructure.FollowRepository;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +25,11 @@ import org.springframework.transaction.annotation.Transactional;
  * janela anti-refollow. O seguidor vem sempre da sessão (JWT),
  * nunca do corpo/URL: sem IDOR.</p>
  *
+ * <p>A aplicação do estado (relação, atividade, carimbo e evento)
+ * é do {@link ApplyFollowBatch}, o mesmo passe do lote (#791):
+ * este serviço mantém as validações do contrato unitário
+ * (existência, auto-seguir, bloqueio) e delega a ele.</p>
+ *
  * <p>Complexidade: escrita O(1) indexada; listas O(size) com keyset;
  * memória O(size).</p>
  */
@@ -37,22 +40,19 @@ public class FollowService {
     private final CurrentUserProvider currentUser;
     private final FollowRepository follows;
     private final BlockMuteService blockMutes;
-    private final UserActivityService activities;
-    private final ApplicationEventPublisher events;
+    private final ApplyFollowBatch followBatch;
 
     public FollowService(
             ConfirmedUser confirmedUser,
             CurrentUserProvider currentUser,
             FollowRepository follows,
             BlockMuteService blockMutes,
-            UserActivityService activities,
-            ApplicationEventPublisher events) {
+            ApplyFollowBatch followBatch) {
         this.confirmedUser = confirmedUser;
         this.currentUser = currentUser;
         this.follows = follows;
         this.blockMutes = blockMutes;
-        this.activities = activities;
-        this.events = events;
+        this.followBatch = followBatch;
     }
 
     /** Seguir é idempotente: repetir não duplica nem renotifica. */
@@ -65,12 +65,8 @@ public class FollowService {
         }
         // Bloqueio em qualquer direção impede seguir (API, não só UI).
         blockMutes.requireInteractionAllowed(me.getId(), targetId);
-        int inserted = follows.insert(me.getId(), targetId, Instant.now());
-        if (inserted > 0) {
-            activities.followed(me.getId(), targetId);
-            events.publishEvent(new UserFollowedEvent(me.getId(), targetId));
-        }
-        return new FollowState(username, true, follows.followerCount(targetId));
+        ApplyFollowBatch.FollowSummary summary = followBatch.applyDesired(me, targetId, true, Instant.now());
+        return new FollowState(username, true, summary.followerCount());
     }
 
     /** Deixar de seguir é idempotente e não notifica. */
@@ -78,10 +74,8 @@ public class FollowService {
     public FollowState unfollow(String username) {
         User me = confirmedUser.require();
         long targetId = targetId(username);
-        if (follows.delete(me.getId(), targetId) > 0) {
-            activities.unfollowed(me.getId(), targetId);
-        }
-        return new FollowState(username, false, follows.followerCount(targetId));
+        ApplyFollowBatch.FollowSummary summary = followBatch.applyDesired(me, targetId, false, Instant.now());
+        return new FollowState(username, false, summary.followerCount());
     }
 
     @Transactional(readOnly = true)
