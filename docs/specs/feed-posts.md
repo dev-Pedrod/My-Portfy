@@ -99,11 +99,12 @@
   imagem falhar, o post permanece sem imagem e o front avisa.
 - Imagem: o arquivo original sobe sem reencodar no browser (#523,
   teto de 15MB no back); provedor plug-and-play (ver providers.md).
-  No card do feed a foto aparece **inteira, na proporção natural
-  dela** (#709): sem recorte e sem proporção travada; foto que
-  bate no teto de altura (~85vh) fica centrada numa moldura que
-  abraça a foto, sem preenchimento. No detalhe, a imagem aparece
-  inteira (`contain`, teto de 72vh) com variantes maiores. Imagem
+  No card do feed a foto aparece **inteira e centrada, com teto
+  de `min(72vh, 64rem)`** — o modo que era do detalhe; no
+  detalhe, a foto vai em **largura cheia na proporção natural,
+  com teto de 85vh** — o modo que era do feed (os dois modos
+  foram invertidos depois da #709, a pedido do dono do produto;
+  sem recorte e sem proporção travada nos dois). Imagem
   de comentário idem: teto de altura e variantes do tamanho
   exibido. Publicação sem foto não
   exibe capa, ilustração nem espaço de mídia: card do feed, modal,
@@ -131,8 +132,9 @@
   fluxo legado de imagem única, que esvazia a galeria pelo
   `DELETE /posts/delete-image/{id}`).
 - **Exibição**: a capa do post (feed, salvos, perfil) é a foto da
-  posição 0 **inteira, na proporção natural** (#709); no detalhe
-  ela também aparece inteira (`contain`) — o clique na capa segue
+  posição 0 **inteira e centrada, com teto de
+  `min(72vh, 64rem)`**; no detalhe ela vai em **largura cheia na
+  proporção natural, com teto de 85vh** — o clique na capa segue
   abrindo o detalhe.
 - O campo de título **não tem mais o rótulo "Título (opcional)"**:
   fica só o placeholder "Título" (o nome acessível do campo segue

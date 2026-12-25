@@ -35,20 +35,23 @@ describe('card hover (#88)', () => {
   });
 });
 
-describe('post cover image (#709)', () => {
-  it('feed mostra a foto inteira no formato natural, com teto de 85vh', () => {
-    // Nada de moldura 16/9 nem corte: a foto define a altura.
+describe('post cover image (#709, modos invertidos)', () => {
+  it('feed mostra a foto contida e centrada, com teto de min(72vh, 64rem)', () => {
+    // O modo que era do detalhe: nada de moldura 16/9 nem corte,
+    // e a foto não ocupa a largura toda quando é alta.
     expect(postCardStyles).not.toContain('aspect-ratio: 16 / 9');
     expect(postCardStyles).not.toContain('object-fit: cover');
+    expect(postCardStyles).toContain('margin: 0 auto');
+    expect(postCardStyles).toContain('max-height: min(72vh, 64rem)');
+    expect(postCardStyles).toContain('object-fit: contain');
+  });
+
+  it('detalhe mostra a foto em largura cheia, com teto de 85vh', () => {
+    // O modo que era do feed: a foto define a altura na largura toda.
     expect(postCardStyles).toContain('width: 100%');
     expect(postCardStyles).toContain('height: auto');
     expect(postCardStyles).toContain('max-height: 85vh');
     expect(postCardStyles).toContain('object-fit: contain');
-  });
-
-  it('detalhe mostra a imagem inteira com teto de altura', () => {
-    expect(postCardStyles).toContain('object-fit: contain');
-    expect(postCardStyles).toContain('max-height: min(72vh, 64rem)');
   });
 });
 
