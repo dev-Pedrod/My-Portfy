@@ -156,7 +156,8 @@ public class AuthController {
      * (tetos por e-mail+IP e por IP no caso de uso).
      */
     @PostMapping("/reactivate")
-    public ResponseEntity<Void> reactivate(@RequestParam String email, HttpServletRequest request) {
+    public ResponseEntity<Void> reactivate(
+            @RequestParam(value = "email", required = false) String email, HttpServletRequest request) {
         accountReactivation.requestReactivation(email, request);
         return ResponseEntity.ok().build();
     }

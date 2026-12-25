@@ -98,6 +98,9 @@ class AccountReactivationIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(post("/auth/reactivate").param("email", "tarde-763@example.com"))
                 .andExpect(status().isOk());
 
+        // Sem o parâmetro email: a resposta genérica se mantém (nunca 500).
+        mockMvc.perform(post("/auth/reactivate")).andExpect(status().isOk());
+
         verify(emailService, never()).sendReactivation(anyString(), anyString());
     }
 

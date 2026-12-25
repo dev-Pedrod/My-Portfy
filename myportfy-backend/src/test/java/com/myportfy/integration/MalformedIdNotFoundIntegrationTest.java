@@ -12,8 +12,9 @@ import org.junit.jupiter.api.Test;
  * Id numérico mal formado é 404, não 500 (#533): a conversão de
  * {@code @PathVariable}/{@code @RequestParam} numérico falhava sem
  * handler e caía no erro genérico, poluindo métricas e alertas de
- * 5xx. Amostra representativa dos controllers afetados + a colisão
- * da rota removida /users/reactivate-user com /users/{id}.
+ * 5xx. Amostra representativa dos controllers afetados + a rota
+ * /users/reactivate-user (removida na #497, revivida na #763), cujo
+ * parâmetro ausente também não pode virar 500.
  */
 class MalformedIdNotFoundIntegrationTest extends IntegrationTestSupport {
 
@@ -24,9 +25,12 @@ class MalformedIdNotFoundIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/users/abc").cookie(login.cookie()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
-        // Rota removida na #497: casa com /users/{id} e recebe o 500 de
-        // conversão; com o handler, é 404 limpo.
-        mockMvc.perform(get("/users/reactivate-user").cookie(login.cookie())).andExpect(status().isNotFound());
+        // A rota foi removida na #497 e REVIVIDA na #763 (retorno do link
+        // de reativação): sem o parâmetro token, a resposta é 400 de token
+        // inválido — nunca o 500 de parâmetro ausente.
+        mockMvc.perform(get("/users/reactivate-user").cookie(login.cookie()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("CONFIRMATION_TOKEN_INVALID"));
         mockMvc.perform(get("/posts/abc/comments").cookie(login.cookie())).andExpect(status().isNotFound());
         mockMvc.perform(post("/notifications/abc/read").cookie(login.cookie())).andExpect(status().isNotFound());
         mockMvc.perform(delete("/templates/me/presets/abc").cookie(login.cookie()))
