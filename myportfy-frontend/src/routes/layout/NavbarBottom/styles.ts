@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import styled, { css } from 'styled-components';
 
-export const Bar = styled.nav`
-  ${({ theme }) => css`
+export const Bar = styled.nav<{ $chrome?: number }>`
+  ${({ theme, $chrome = 0 }) => css`
     display: none;
 
     @media ${theme.media.lteMedium} {
@@ -15,6 +15,9 @@ export const Bar = styled.nav`
       border-top: 0.1rem solid ${theme.colors.border};
       background: ${theme.colors.surface};
       padding-bottom: env(safe-area-inset-bottom);
+      /* Recolhimento com a rolagem (#758): progresso compartilhado
+         com a navbar superior. */
+      transform: translateY(${$chrome * 100}%);
     }
   `}
 `;

@@ -9,6 +9,7 @@ import LogoM from '../../../assets/images/logo-m.svg';
 import { Dropdown } from '../../../shared/ui/Dropdown';
 import { NotificationBell } from '../../../features/notifications/components/NotificationBell';
 import { NavbarBottom } from '../NavbarBottom';
+import { useScrollChrome } from '../scrollChrome';
 import { resolveAvatarUrl } from '../../../shared/lib/avatar';
 import * as Styled from './styles';
 
@@ -29,6 +30,9 @@ export const Navbar = ({
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [searchDraft, setSearchDraft] = useState('');
+  // Recolhimento com a rolagem no celular (#758): progresso
+  // compartilhado com o menu inferior.
+  const chrome = useScrollChrome();
 
   // A busca é feita no servidor, na tela /busca — a navbar só leva
   // o termo para lá, sem filtrar nada localmente.
@@ -40,7 +44,7 @@ export const Navbar = ({
 
   return (
     <>
-      <Styled.Nav>
+      <Styled.Nav $chrome={chrome}>
         <Styled.NavbarContainer>
           <Styled.Brand to="/feed" aria-label="MyPortfy — Comunidade">
             <img className="brand-full" src={LogoMP} alt="" />
