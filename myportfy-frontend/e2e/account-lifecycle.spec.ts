@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 import {
   API_URL,
@@ -17,6 +17,19 @@ import {
  * conta pelas Configurações, retirar a própria denúncia em
  * "Minhas denúncias" e voltar pela reativação por e-mail.
  */
+
+/**
+ * Abre o login como visitante. Os projetos rodam com a sessão
+ * salva do setup; com sessão válida o app redireciona /signin
+ * para o feed e os links da tela nunca aparecem (a corrida
+ * derrubou o smoke do PR #778 nas duas tentativas do mobile).
+ */
+async function gotoSigninAsVisitor(page: Page): Promise<void> {
+  await page.context().clearCookies();
+  await page.goto('/');
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/signin');
+}
 test.describe('ciclo de vida da conta', () => {
   test('excluir a conta pelas configurações encerra a sessão e o acesso @smoke', async ({
     page,
@@ -102,7 +115,7 @@ test.describe('ciclo de vida da conta', () => {
   test('reativar conta: link no login, pedido genérico e erro de token @smoke', async ({
     page,
   }) => {
-    await page.goto('/signin');
+    await gotoSigninAsVisitor(page);
     await page.getByRole('link', { name: 'Reativar conta' }).click();
     await expect(page).toHaveURL(/\/reativar-conta/);
     await expect(
@@ -136,7 +149,7 @@ test.describe('ciclo de vida da conta', () => {
     const user = await createConfirmedUser('retorno');
     await deleteAccountViaApi(user);
 
-    await page.goto('/signin');
+    await gotoSigninAsVisitor(page);
     await page.getByRole('link', { name: 'Reativar conta' }).click();
     await page.getByLabel('E-mail').fill(user.email);
     await page
