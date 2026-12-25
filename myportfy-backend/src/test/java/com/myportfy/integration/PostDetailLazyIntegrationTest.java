@@ -54,7 +54,7 @@ class PostDetailLazyIntegrationTest extends IntegrationTestSupport {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.author.username").value(author.getUsername()))
                     .andExpect(jsonPath("$.categories[0].name").value(category.getName()));
-            mockMvc.perform(get("/users/by-username/" + author.getUsername())
+            mockMvc.perform(get("/users/" + author.getUsername() + "/profile")
                             .cookie(login(author.getUsername()).cookie()))
                     .andExpect(status().isOk());
         } finally {

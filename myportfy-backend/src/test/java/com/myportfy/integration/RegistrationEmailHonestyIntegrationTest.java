@@ -111,10 +111,12 @@ class RegistrationEmailHonestyIntegrationTest extends IntegrationTestSupport {
     void userGetDtoExpoeGenderDoAutor() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
 
-        mockMvc.perform(get("/users/by-username/maria").cookie(login.cookie()))
+        // Superfície viva (#751): o DTO do perfil público expõe o
+        // gênero do autor; a foto só aparece quando existe.
+        mockMvc.perform(get("/users/maria/profile").cookie(login.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].username").value("maria"))
-                .andExpect(jsonPath("$.content[0].gender").value("FEMALE"))
-                .andExpect(jsonPath("$.content[0].profilePictureURL").doesNotExist());
+                .andExpect(jsonPath("$.username").value("maria"))
+                .andExpect(jsonPath("$.gender").value("FEMALE"))
+                .andExpect(jsonPath("$.profilePictureURL").doesNotExist());
     }
 }

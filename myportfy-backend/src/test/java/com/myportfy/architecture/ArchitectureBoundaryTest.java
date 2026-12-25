@@ -42,7 +42,6 @@ class ArchitectureBoundaryTest {
     private static final Set<String> KNOWN_CROSS_INFRASTRUCTURE = Set.of(
             "account.application.UserService -> content.infrastructure.PostRepository",
             "authentication.application.TokenVersionRegistry -> account.infrastructure.UserRepository",
-            "content.application.PostService -> engagement.infrastructure.PostReactionRepository",
             "content.infrastructure.FavoriteRepository -> social.infrastructure.BlockMuteSql",
             "content.infrastructure.FeedQueryRepository -> social.infrastructure.BlockMuteSql",
             "content.infrastructure.PostProjection -> social.infrastructure.BlockMuteSql",
