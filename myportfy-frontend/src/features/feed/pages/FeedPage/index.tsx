@@ -8,7 +8,7 @@ import {
 
 import { Loading } from '../../../../shared/ui/Loading';
 import { Navbar } from '../../../../routes/layout/Navbar';
-import { Post as PostComponent } from '../../components/PostComponent';
+import { VirtualPostList } from '../../components/VirtualPostList';
 import { ImpressionsProvider } from '../../impressions/ImpressionsContext';
 import { PostInputComponent } from '../../components/PostInput';
 import { Sidebar } from '../../../../routes/layout/Sidebar';
@@ -267,20 +267,11 @@ export const FeedPage = () => {
               )}
 
             <ImpressionsProvider>
-              <Styled.Grid>
-                {visiblePosts.map((post) => (
-                  <PostComponent
-                    key={post.publicId}
-                    props={post}
-                    toggleUpdated={toggleUpdated}
-                    topComment={
-                      post.publicId !== undefined
-                        ? (topCommentsQuery.data?.[post.publicId] ?? null)
-                        : null
-                    }
-                  />
-                ))}
-              </Styled.Grid>
+              <VirtualPostList
+                posts={visiblePosts}
+                toggleUpdated={toggleUpdated}
+                topComments={topCommentsQuery.data}
+              />
             </ImpressionsProvider>
             <div ref={sentinelRef} />
             {hasNextPage && (
