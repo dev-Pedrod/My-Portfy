@@ -52,13 +52,13 @@ export const ProfileHeader = ({
         </Styled.Counter>
       </Styled.Counters>
     </Styled.Identity>
-    <Styled.Actions>
+    <Styled.Actions $own={data.isMe}>
       {data.isMe ? (
         <>
-          <Styled.GhostLink to="?aba=editar">Editar perfil</Styled.GhostLink>
-          <Styled.GhostLink to="?aba=configuracoes">
+          <Styled.ActionLink to="?aba=editar">Editar perfil</Styled.ActionLink>
+          <Styled.ActionLink to="?aba=configuracoes">
             Configurações
-          </Styled.GhostLink>
+          </Styled.ActionLink>
         </>
       ) : (
         data.postsVisible && (
@@ -70,9 +70,7 @@ export const ProfileHeader = ({
         )
       )}
       {data.isMe ? (
-        <Styled.PortfolioLink to="/editor">
-          Editar portfólio
-        </Styled.PortfolioLink>
+        <Styled.ActionLink to="/editor">Editar portfólio</Styled.ActionLink>
       ) : (
         <Styled.PortfolioLink to={`/${encodeURIComponent(data.portfolioSlug)}`}>
           Ver portfólio

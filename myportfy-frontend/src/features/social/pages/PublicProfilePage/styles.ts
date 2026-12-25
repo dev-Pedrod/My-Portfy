@@ -139,11 +139,54 @@ export const Counter = styled.button`
   `}
 `;
 
-export const Actions = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
+export const Actions = styled.div<{ $own?: boolean }>`
+  ${({ theme, $own }) => css`
+    display: flex;
+    flex-wrap: ${$own ? 'nowrap' : 'wrap'};
+    align-items: center;
+    gap: ${$own ? '2rem' : '1rem'};
+
+    /* No próprio perfil, as ações são links de texto numa linha só
+       (#675): em tela estreita a fonte e o respiro descem um degrau
+       para os três rótulos caberem inteiros. */
+    ${
+      $own &&
+      css`
+        @media ${theme.media.lteMedium} {
+          gap: 1.6rem;
+        }
+      `
+    }
+  `}
+`;
+
+/**
+ * Ação do próprio perfil como link de texto (#675): sem pílula,
+ * borda ou fundo — navy, Open Sans semibold, sublinhado no
+ * hover/foco e área de toque de 4.4rem mesmo sem a caixa.
+ */
+export const ActionLink = styled(Link)`
+  ${({ theme }) => css`
+    display: inline-flex;
+    align-items: center;
+    min-height: 4.4rem;
+    padding: 0.8rem 0;
+    color: ${theme.colors.navy};
+    font-family: ${theme.font.family.body};
+    font-weight: ${theme.font.weight.semibold};
+    font-size: 1.45rem;
+    white-space: nowrap;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
+
+    @media ${theme.media.lteMedium} {
+      font-size: 1.3rem;
+    }
+  `}
 `;
 
 export const PortfolioLink = styled(Link)`
@@ -166,27 +209,6 @@ export const PortfolioLink = styled(Link)`
     &:focus-visible {
       background: ${theme.colors.mintSoft};
       text-decoration: underline;
-    }
-  `}
-`;
-
-export const GhostLink = styled(Link)`
-  ${({ theme }) => css`
-    display: inline-flex;
-    align-items: center;
-    min-height: 4rem;
-    padding: 0.8rem 1.6rem;
-    border-radius: 999px;
-    border: 0.1rem solid ${theme.colors.border};
-    background: ${theme.colors.surface};
-    color: ${theme.colors.navy};
-    font-weight: 700;
-    font-size: 1.4rem;
-    text-decoration: none;
-
-    &:hover,
-    &:focus-visible {
-      background: ${theme.colors.mintSoft};
     }
   `}
 `;
