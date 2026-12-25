@@ -52,6 +52,16 @@ public class UserActivityService {
         activities.removeFollow(actorId, targetUserId);
     }
 
+    /** Lote de seguir (#791): atividades dos alvos que ganharam follow, num passe só. */
+    public void followed(long actorId, java.util.Collection<Long> targetUserIds) {
+        activities.recordFollows(actorId, targetUserIds, Instant.now());
+    }
+
+    /** Lote de seguir (#791): atividades dos alvos que perderam follow, num passe só. */
+    public void unfollowed(long actorId, java.util.Collection<Long> targetUserIds) {
+        activities.removeFollows(actorId, targetUserIds);
+    }
+
     public void followsRemovedBothWays(long userId, long otherId) {
         activities.removeFollowsBothWays(userId, otherId);
     }

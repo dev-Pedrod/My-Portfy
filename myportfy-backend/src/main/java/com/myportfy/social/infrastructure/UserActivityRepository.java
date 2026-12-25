@@ -116,6 +116,33 @@ public class UserActivityRepository {
                 .executeUpdate();
     }
 
+    /** Lote de seguir (#791): registra a atividade dos alvos que ganharam follow, em 1 insert em conjunto. */
+    public void recordFollows(long actorId, java.util.Collection<Long> targetUserIds, Instant now) {
+        if (targetUserIds.isEmpty()) return;
+        em.createNativeQuery("insert into user_activity"
+                        + " (actor_id, type, target_user_id, created_at)"
+                        + " select :actor, 'FOLLOW', u.id, :now from _user u"
+                        + " where u.id in :targets and u.id <> :actor"
+                        + " and not exists (select 1 from user_activity ua"
+                        + " where ua.actor_id = :actor and ua.type = 'FOLLOW'"
+                        + " and ua.target_user_id = u.id)")
+                .setParameter("actor", actorId)
+                .setParameter("targets", targetUserIds)
+                .setParameter("now", now)
+                .executeUpdate();
+    }
+
+    /** Lote de seguir (#791): remove a atividade dos alvos que perderam follow, em 1 delete em conjunto. */
+    public void removeFollows(long actorId, java.util.Collection<Long> targetUserIds) {
+        if (targetUserIds.isEmpty()) return;
+        em.createNativeQuery("delete from user_activity where actor_id = :actor"
+                        + " and type = 'FOLLOW'"
+                        + " and target_user_id in :targets")
+                .setParameter("actor", actorId)
+                .setParameter("targets", targetUserIds)
+                .executeUpdate();
+    }
+
     /** Bloquear remove os follows dos dois lados e as atividades deles. */
     public void removeFollowsBothWays(long userId, long otherId) {
         em.createNativeQuery("delete from user_activity where type = 'FOLLOW'"

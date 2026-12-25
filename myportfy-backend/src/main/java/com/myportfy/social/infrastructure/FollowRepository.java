@@ -11,12 +11,13 @@ import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
 /**
- * Seguir/deixar de seguir e listas em SQL nativo por IDs: escrita
- * idempotente sem carregar entidade, leitura em projeção DTO com
- * keyset (created_at, id) sem COUNT e sem OFFSET.
+ * Resolução de usuário ativo e listas de seguidores/seguindo em
+ * SQL nativo por IDs: leitura em projeção DTO com keyset
+ * (created_at, id) sem COUNT e sem OFFSET. A escrita da relação
+ * (seguir/desseguir) é do FollowBatchRepository (#791), o passe em
+ * conjunto que serve o lote e os endpoints unitários.
  *
- * <p>Orçamentos: listas 1 query; escrita 1 statement (+1 de contagem
- * para a resposta).</p>
+ * <p>Orçamentos: listas 1 query.</p>
  */
 @Repository
 public class FollowRepository {
@@ -53,37 +54,6 @@ public class FollowRepository {
                 .setParameter("username", username)
                 .getResultList();
         return rows.isEmpty() ? Optional.empty() : Optional.of(((Number) rows.get(0)).longValue());
-    }
-
-    /**
-     * Insere a relação se ainda não existir.
-     *
-     * @return 1 se inseriu (follow novo), 0 se já seguia
-     */
-    public int insert(long followerId, long followingId, Instant now) {
-        return em.createNativeQuery("insert into user_follow (follower_id, following_id, created_at)"
-                        + " values (:follower, :following, :now)"
-                        + " on conflict do nothing")
-                .setParameter("follower", followerId)
-                .setParameter("following", followingId)
-                .setParameter("now", now)
-                .executeUpdate();
-    }
-
-    /** Remove a relação se existir; idempotente. */
-    public int delete(long followerId, long followingId) {
-        return em.createNativeQuery(
-                        "delete from user_follow where follower_id = :follower" + " and following_id = :following")
-                .setParameter("follower", followerId)
-                .setParameter("following", followingId)
-                .executeUpdate();
-    }
-
-    public long followerCount(long userId) {
-        Number count = (Number) em.createNativeQuery("select count(*) from user_follow where following_id = :userId")
-                .setParameter("userId", userId)
-                .getSingleResult();
-        return count.longValue();
     }
 
     /** Resultado da lista: distingue usuário inexistente (404) de lista vazia. */

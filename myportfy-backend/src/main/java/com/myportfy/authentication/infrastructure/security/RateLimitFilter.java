@@ -173,6 +173,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
                         "reactions-batch:account:" + accountId,
                         properties.reactionsBatchPerAccountPerMinute(),
                         Duration.ofMinutes(1));
+            } else if (decision.allowed() && isFollowsBatch(method, path)) {
+                scope = "follows-batch";
+                decision = rateLimiter.tryAcquire(
+                        "follows-batch:account:" + accountId,
+                        properties.followsBatchPerAccountPerMinute(),
+                        Duration.ofMinutes(1));
             }
         } else if (accountId == null && write) {
             scope = "anon-write";
@@ -245,6 +251,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
     /** Lote de reações (#787): bucket próprio por conta, no mesmo esquema do lote de impressões. */
     private static boolean isReactionsBatch(String method, String path) {
         return "POST".equals(method) && "/posts/reactions/batch".equals(path);
+    }
+
+    /** Lote de seguir (#791): bucket próprio por conta, no mesmo esquema do lote de reações. */
+    private static boolean isFollowsBatch(String method, String path) {
+        return "POST".equals(method) && "/users/follows/batch".equals(path);
     }
 
     private static Long authenticatedAccountId() {
