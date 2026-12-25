@@ -39,3 +39,42 @@ export const Tip = styled.span<{ $visible: boolean }>`
     z-index: 5;
   `}
 `;
+
+/**
+ * Selo do contador sobre a foto (#737): pílula escura no canto
+ * inferior direito da moldura, fora da barrinha de ações — em tela
+ * estreita o contador na barrinha quebrava o layout junto dos
+ * outros ícones.
+ */
+export const Badge = styled.span`
+  position: absolute;
+  right: 1.2rem;
+  bottom: 1.2rem;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: rgba(16, 21, 34, 0.72);
+  color: #fff;
+  cursor: default;
+  user-select: none;
+  -webkit-touch-callout: none;
+`;
+
+export const BadgeCount = styled.span`
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #fff;
+`;
+
+/**
+ * Linha própria do contador em post sem foto (#737): abaixo da
+ * barrinha de ações, alinhada à direita — nunca dentro da barrinha.
+ */
+export const Footer = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 2rem 1.2rem;
+`;

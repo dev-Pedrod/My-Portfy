@@ -34,6 +34,7 @@ import { PostCover } from './PostCover';
 import { PostHeader } from './PostHeader';
 import { PostReactions } from './PostReactions';
 import { ViewCount } from './ViewCount';
+import * as ViewStyled from './view-count-styles';
 import { useImpressionRegister } from '../../impressions/ImpressionsContext';
 import { usePostIntentPrefetch } from '../../hooks/usePostIntentPrefetch';
 
@@ -151,6 +152,17 @@ export const Post = ({
 
   const isAuthor =
     user?.publicId !== undefined && user.publicId === props.author?.publicId;
+
+  // Contador de visualizações (#737): com foto, selo dentro da
+  // moldura; sem foto, linha própria abaixo da barrinha — nunca
+  // dentro dela, onde quebrava o layout em tela estreita.
+  const hasMedia = (props.images?.length ?? 0) > 0 || Boolean(props.imageURL);
+  const showViewCount =
+    props.publicId !== undefined && props.viewCount !== undefined;
+  const viewBadge =
+    showViewCount && hasMedia ? (
+      <ViewCount count={props.viewCount as number} variant="badge" />
+    ) : undefined;
   // Ações da publicação moram na linha de ações, depois de salvar
   // (#546): post alheio ganha a bandeira de denúncia; o próprio post
   // ganha editar/excluir. Sem login, a bandeira leva ao login, como
@@ -281,7 +293,12 @@ export const Post = ({
           </Styled.Texts>
         </Styled.PostContent>
 
-        <PostCover post={props} isDetail={isDetail} onOpen={openDetail} />
+        <PostCover
+          post={props}
+          isDetail={isDetail}
+          onOpen={openDetail}
+          badge={viewBadge}
+        />
 
         <Styled.BottomDiv>
           <Styled.MetaRow>
@@ -314,9 +331,6 @@ export const Post = ({
                   postId={props.publicId}
                   favoritedByMe={props.favoritedByMe}
                 />
-                {props.viewCount !== undefined && (
-                  <ViewCount count={props.viewCount} />
-                )}
                 {!isAuthor && (
                   <Styled.IconAction
                     type="button"
@@ -361,6 +375,11 @@ export const Post = ({
             )}
           </Styled.MetaRow>
         </Styled.BottomDiv>
+        {showViewCount && !hasMedia && (
+          <ViewStyled.Footer>
+            <ViewCount count={props.viewCount as number} />
+          </ViewStyled.Footer>
+        )}
         {!isDetail && !showComments && topComment && (
           <TopCommentPreview
             comment={topComment}
