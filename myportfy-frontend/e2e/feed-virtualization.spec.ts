@@ -33,12 +33,15 @@ test.describe('feed virtualizado', () => {
     expect(mountedAtTop).toBeGreaterThan(0);
     expect(mountedAtTop).toBeLessThan(20);
 
-    // Rola até o fim: a sentinela carrega a segunda página e o post
-    // mais antigo aparece, sem montar tudo de uma vez.
+    // Rola até o fim em passos de uma tela: a sentinela carrega a
+    // segunda página e o post mais antigo aparece, sem montar tudo
+    // de uma vez. O salto direto ao fim não serve de prova — com a
+    // lista virtual, a altura total muda conforme os itens reais
+    // são medidos, e o fim precisa ser alcançado rolando.
     const lastPost = page.locator('article', { hasText: lastTitle }).first();
-    for (let attempt = 0; attempt < 12; attempt += 1) {
-      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-      await page.waitForTimeout(600);
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      await page.evaluate(() => window.scrollBy(0, window.innerHeight));
+      await page.waitForTimeout(350);
       if (await lastPost.isVisible().catch(() => false)) break;
     }
     await expect(lastPost).toBeVisible();

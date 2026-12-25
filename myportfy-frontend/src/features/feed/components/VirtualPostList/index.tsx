@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 
 import type { Post } from '../../types/post';
@@ -27,7 +27,19 @@ export function VirtualPostList({
   toggleUpdated,
 }: VirtualPostListProps) {
   const listRef = useRef<HTMLDivElement | null>(null);
-  const scrollMargin = listRef.current?.offsetTop ?? 0;
+  // A margem de rolagem é a distância do topo da página até a lista
+  // (navbar, cabeçalho e composer vêm antes). Ela precisa ser
+  // MEDIDA depois da montagem: ler o ref durante o render entrega 0
+  // na primeira pintura e um valor velho nas seguintes, e a janela
+  // calculada erra por essa diferença — no celular, onde o bloco
+  // acima é mais alto, o fim da lista ficava inalcançável.
+  const [scrollMargin, setScrollMargin] = useState(0);
+  useLayoutEffect(() => {
+    const measure = () => setScrollMargin(listRef.current?.offsetTop ?? 0);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
   const virtualizer = useWindowVirtualizer({
     count: posts.length,
     estimateSize: () => ESTIMATED_POST_HEIGHT,
