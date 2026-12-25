@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
-    /** Leitura por id com trava pessimista de escrita (locking otimista/manual). */
+    /** Leitura por id com trava pessimista de escrita. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from _user u where u.id = :id")
     java.util.Optional<User> findByIdForUpdate(@Param("id") Long id);
