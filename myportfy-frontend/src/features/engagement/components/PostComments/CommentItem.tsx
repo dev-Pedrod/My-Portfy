@@ -34,6 +34,9 @@ export type CommentItemProps = {
   /** Desktop: a resposta abre no próprio comentário. No celular ela
       usa o composer principal, e esta prop vem desligada. */
   inlineReply: boolean;
+  /** Fio aberto (respostas visíveis) — #639. */
+  threadOpen?: boolean;
+  onToggleThread: (comment: PostComment) => void;
   onAttachReplyImage: (file: File | null) => void;
   onToggleReaction: (comment: PostComment, type: ReactionType) => void;
   onToggleReply: (comment: PostComment) => void;
@@ -210,6 +213,18 @@ const CommentBody = (props: CommentBodyProps) => {
               Responder
             </Styled.ReplyButton>
           )}
+          {comment.replyCount > 0 && (
+            <Styled.ThreadToggle
+              type="button"
+              aria-expanded={Boolean(props.threadOpen)}
+              aria-label={
+                props.threadOpen ? 'Ocultar respostas' : 'Ver respostas'
+              }
+              onClick={() => props.onToggleThread(comment)}
+            >
+              ({comment.replyCount})
+            </Styled.ThreadToggle>
+          )}
           {props.hasUser && !mine && (
             <Styled.IconAction
               type="button"
@@ -353,7 +368,19 @@ export const CommentItem = (props: CommentItemProps) => {
       </Styled.AvatarColumn>
       <Styled.CommentMain>
         <CommentBody {...props} comment={comment} />
-        {replies.length > 0 && (
+        {comment.deleted && comment.replyCount > 0 && (
+          <Styled.ThreadToggle
+            type="button"
+            aria-expanded={Boolean(props.threadOpen)}
+            aria-label={
+              props.threadOpen ? 'Ocultar respostas' : 'Ver respostas'
+            }
+            onClick={() => props.onToggleThread(comment)}
+          >
+            ({comment.replyCount})
+          </Styled.ThreadToggle>
+        )}
+        {props.threadOpen && replies.length > 0 && (
           <Styled.Replies>
             {replies.map((reply) => (
               <Styled.ReplyItem
@@ -367,15 +394,15 @@ export const CommentItem = (props: CommentItemProps) => {
                 </Styled.CommentMain>
               </Styled.ReplyItem>
             ))}
+            {comment.replyCount > replies.length && (
+              <Styled.Ghost
+                type="button"
+                onClick={() => props.onLoadMoreReplies(comment)}
+              >
+                Ver mais respostas
+              </Styled.Ghost>
+            )}
           </Styled.Replies>
-        )}
-        {comment.replyCount > replies.length && (
-          <Styled.Ghost
-            type="button"
-            onClick={() => props.onLoadMoreReplies(comment)}
-          >
-            Ver mais respostas ({comment.replyCount})
-          </Styled.Ghost>
         )}
       </Styled.CommentMain>
     </Styled.CommentItem>
