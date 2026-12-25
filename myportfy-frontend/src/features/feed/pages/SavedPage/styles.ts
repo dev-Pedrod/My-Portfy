@@ -14,6 +14,17 @@ export const Page = styled.main`
       color: ${theme.colors.navy};
       margin: 0 0 0.8rem;
     }
+
+    /* Mobile full-bleed (#673): a página perde o padding lateral
+       e título/subtítulo ganham o respiro interno de 1.6rem. */
+    @media (max-width: 820px) {
+      padding-left: 0;
+      padding-right: 0;
+
+      h1 {
+        padding: 0 1.6rem;
+      }
+    }
   `}
 `;
 
@@ -22,6 +33,10 @@ export const Subtitle = styled.p`
     color: ${theme.colors.textMuted};
     font-size: 1.5rem;
     margin: 0 0 2.4rem;
+
+    @media (max-width: 820px) {
+      padding: 0 1.6rem;
+    }
   `}
 `;
 

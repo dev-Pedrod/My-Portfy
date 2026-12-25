@@ -14,8 +14,10 @@ export const FilterBar = styled.div`
     border-bottom: 0.1rem solid ${theme.colors.border};
 
     /* No celular os filtros cabem numa linha só (#557): sem quebra,
-       respiro menor e o seletor compacto de ordenação à direita. */
-    @media ${theme.media.lteMedium} {
+       respiro menor e o seletor compacto de ordenação à direita.
+       Na faixa do feed full-bleed (#673) o respiro é 1.6rem até
+       820px, como o resto da coluna. */
+    @media (max-width: 820px) {
       flex-wrap: nowrap;
       gap: 0.8rem 1.2rem;
       padding: 0 1.6rem;

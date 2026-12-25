@@ -22,6 +22,11 @@ export const Section = styled.section`
     flex-direction: column;
     gap: 1.2rem;
     min-width: 0;
+
+    /* Detalhe no mobile full-bleed (#673): respiro interno 1.6rem. */
+    @media (max-width: 820px) {
+      padding: 1.6rem 1.6rem 2rem;
+    }
   `}
 `;
 export const ComposerBar = styled.form`
@@ -77,6 +82,12 @@ export const StickyComposer = styled.div`
     margin: 0 -2rem -2rem;
     padding: 1rem 2rem 2rem;
     background: ${theme.colors.background};
+
+    /* Cola nas bordas acompanhando o respiro de 1.6rem da seção. */
+    @media (max-width: 820px) {
+      margin: 0 -1.6rem -2rem;
+      padding: 1rem 1.6rem 2rem;
+    }
   `}
 `;
 export const Ghost = styled.button`
