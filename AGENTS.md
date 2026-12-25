@@ -67,6 +67,28 @@ teste que o cobre.
   falta e, se um teste revelar que o bug voltou, reabrir como bug
   novo na frente da fila.
 
+## Mudança de contrato e smoke pós-publicação (#630)
+
+Mudança de contrato (campo, rota ou formato que front e back
+compartilham) sobe em **expandir → migrar → contrair**, nessa ordem:
+o back primeiro aceita os dois formatos (ou mantém o campo antigo),
+o front migra, e só então o formato antigo some. Back e front da
+mesma mudança sobem juntos, ou o back mantém compatibilidade até o
+front publicar — na janela de deploy, o ambiente roda back novo com
+front antigo (e o contrário), e essa combinação precisa funcionar.
+
+Nas jornadas críticas do CI, **é proibido trocar asserção de UI por
+verificação de API** para fazer o CI passar: se a UI da branch não
+acompanha o contrato, o PR espera o front correspondente ou mantém
+compatibilidade. A adaptação, quando inevitável, é exceção registrada
+na issue — nunca o caminho silencioso. (Origem: a tela branca de
+24/12, em que o back sem o campo `replies` quebrou o front publicado
+e nenhum teste pegou.)
+
+A suíte `e2e-live/` (config `playwright.live.config.ts`) roda contra
+o ambiente dev publicado e cobre as jornadas que não podem quebrar;
+a rotina de monitoramento a executa e alerta em falha.
+
 ## Arquitetura (resumo — detalhes em docs/architecture.md)
 
 - **Provedores plug-and-play** (Strategy + beans): imagens
@@ -133,18 +155,18 @@ linha que a mudança toca (`code-review` e `clean-code` são a
 exceção: obrigatórias em toda mudança de código, antes de
 commit/push):
 
-| Situação | Skill |
-|---|---|
-| Query, repository, entidade, endpoint de leitura | `high-performance-persistence` |
-| Loop, busca, ordenação, agrupamento, regex, lista longa | `algorithmic-performance` |
-| Endpoint novo, integração externa, polling/tempo real | `network-performance` + `information-security` |
-| Auth, upload, dado de outro usuário, operação cara | `information-security` |
-| Coletar, exibir, compartilhar ou reter dado pessoal | `privacy-lgpd` |
-| Feature/mudança de UI ou jornada, bug de tela/fluxo | `visual-identity` + `playwright-e2e` |
-| Revisão adversarial somente leitura de diff/PR | `adversarial-review` |
-| Toda mudança de código (legibilidade/formatação) | `clean-code` (obrigatória, junto da `code-review`) |
-| Criar módulo/classe/dependência ou mover código entre módulos | `architecture-standards` (ler antes de criar) |
-| Provedor externo novo, rodar testes, screenshots, deploy | `add-provider`, `run-tests`, `screenshots`, `deploy` |
+| Situação                                                      | Skill                                                |
+| ------------------------------------------------------------- | ---------------------------------------------------- |
+| Query, repository, entidade, endpoint de leitura              | `high-performance-persistence`                       |
+| Loop, busca, ordenação, agrupamento, regex, lista longa       | `algorithmic-performance`                            |
+| Endpoint novo, integração externa, polling/tempo real         | `network-performance` + `information-security`       |
+| Auth, upload, dado de outro usuário, operação cara            | `information-security`                               |
+| Coletar, exibir, compartilhar ou reter dado pessoal           | `privacy-lgpd`                                       |
+| Feature/mudança de UI ou jornada, bug de tela/fluxo           | `visual-identity` + `playwright-e2e`                 |
+| Revisão adversarial somente leitura de diff/PR                | `adversarial-review`                                 |
+| Toda mudança de código (legibilidade/formatação)              | `clean-code` (obrigatória, junto da `code-review`)   |
+| Criar módulo/classe/dependência ou mover código entre módulos | `architecture-standards` (ler antes de criar)        |
+| Provedor externo novo, rodar testes, screenshots, deploy      | `add-provider`, `run-tests`, `screenshots`, `deploy` |
 
 ## Performance de persistência (obrigatório)
 

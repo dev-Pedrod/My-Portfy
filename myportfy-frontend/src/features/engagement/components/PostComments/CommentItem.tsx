@@ -31,8 +31,9 @@ export type CommentItemProps = {
   sendingReply?: boolean;
   replyImageFile: File | null;
   replyImagePreview: string | null;
-  /** Desktop: a resposta abre no próprio comentário. No celular ela
-      usa o composer principal, e esta prop vem desligada. */
+  /** A resposta abre no próprio comentário. Só no post aberto no
+      celular ela usa o composer principal ancorado, e esta prop vem
+      desligada (#693, #730). */
   inlineReply: boolean;
   /** Fio aberto (respostas visíveis) — #639. */
   threadOpen?: boolean;
@@ -211,19 +212,8 @@ const CommentBody = (props: CommentBodyProps) => {
               onClick={() => props.onToggleReply(comment)}
             >
               Responder
+              {comment.replyCount > 0 ? ` (${comment.replyCount})` : ''}
             </Styled.ReplyButton>
-          )}
-          {comment.replyCount > 0 && (
-            <Styled.ThreadToggle
-              type="button"
-              aria-expanded={Boolean(props.threadOpen)}
-              aria-label={
-                props.threadOpen ? 'Ocultar respostas' : 'Ver respostas'
-              }
-              onClick={() => props.onToggleThread(comment)}
-            >
-              ({comment.replyCount})
-            </Styled.ThreadToggle>
           )}
           {props.hasUser && !mine && (
             <Styled.IconAction
