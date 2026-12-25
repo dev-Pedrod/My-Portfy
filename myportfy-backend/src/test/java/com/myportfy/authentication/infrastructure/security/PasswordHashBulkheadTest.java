@@ -17,7 +17,7 @@ class PasswordHashBulkheadTest {
     @Test
     void excedenteEhRecusadoSemEnfileirar() throws Exception {
         PasswordHashBulkhead bulkhead = new PasswordHashBulkhead(
-                new RateLimitProperties(2, 10_000, 5, 20, 5, 20, 30, 120, 30, 60, 20, 10, 1, 120, 120, 60));
+                new RateLimitProperties(2, 10_000, 5, 20, 5, 20, 30, 120, 30, 60, 20, 10, 1, 120, 120, 60, 60));
         CountDownLatch hashStarted = new CountDownLatch(1);
         CountDownLatch releaseHash = new CountDownLatch(1);
         ExecutorService executor = Executors.newSingleThreadExecutor();

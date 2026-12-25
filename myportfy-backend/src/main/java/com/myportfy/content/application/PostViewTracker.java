@@ -24,6 +24,18 @@ public class PostViewTracker {
         views.markReacted(userId, postId, reacted, Instant.now());
     }
 
+    /**
+     * Reações em lote (#787): transições de reação da pessoa em
+     * vários posts num passe só — flags e escada em conjunto.
+     */
+    public void applyReactionStates(
+            long userId,
+            java.util.Collection<Long> ensuredPostIds,
+            java.util.Collection<Long> newlyReactedIds,
+            java.util.Collection<Long> unreactedIds) {
+        views.applyReactionStates(userId, ensuredPostIds, newlyReactedIds, unreactedIds, Instant.now());
+    }
+
     /** Comentário criado/apagado: a flag segue o estado vivo dos comentários da pessoa. */
     public void commentChanged(long userId, long postId) {
         views.syncCommented(userId, postId, Instant.now());

@@ -114,6 +114,75 @@ public class PostViewRepository {
         return true;
     }
 
+    /**
+     * Passe das reações em lote (#787): aplica, em conjunto, as
+     * transições de reação de uma pessoa em vários posts — garante
+     * as linhas (quem interage, viu), sobe/desce o
+     * {@code engagement_score} pelo delta da escada (±3, lido do
+     * estado atual da flag, como no {@link #markFlag}) e vira as
+     * flags. Troca de tipo e item sem transição não entram aqui:
+     * não mexem em flag nem em score, como no caminho unitário.
+     *
+     * @param ensuredPostIds posts com transição (linha garantida)
+     * @param newlyReactedIds transição sem reação → com reação
+     * @param unreactedIds transição com reação → sem reação
+     */
+    public void applyReactionStates(
+            long userId,
+            java.util.Collection<Long> ensuredPostIds,
+            java.util.Collection<Long> newlyReactedIds,
+            java.util.Collection<Long> unreactedIds,
+            Instant now) {
+        if (!ensuredPostIds.isEmpty()) {
+            Instant batchMark = now.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+            int created = em.createNativeQuery("insert into post_view (user_id, post_id, reacted, commented,"
+                            + " saved, interacted, viewed_at, return_count)"
+                            + " select :me, p.id, false, false, false, false, :now, 0 from _post p"
+                            + " where p.id in :posts and p.user_id <> :me"
+                            + " on conflict do nothing")
+                    .setParameter("me", userId)
+                    .setParameter("posts", ensuredPostIds)
+                    .setParameter("now", Timestamp.from(batchMark))
+                    .executeUpdate();
+            if (created > 0) {
+                em.createNativeQuery("update _post p set view_count = view_count + 1"
+                                + " where exists (select 1 from post_view pv"
+                                + " where pv.post_id = p.id and pv.user_id = :me"
+                                + " and pv.viewed_at = :now)")
+                        .setParameter("me", userId)
+                        .setParameter("now", Timestamp.from(batchMark))
+                        .executeUpdate();
+            }
+        }
+        if (!newlyReactedIds.isEmpty()) {
+            em.createNativeQuery("update _post p set engagement_score = engagement_score + 3"
+                            + " where p.id in :posts and exists (select 1 from post_view pv"
+                            + " where pv.post_id = p.id and pv.user_id = :me and pv.reacted = false)")
+                    .setParameter("me", userId)
+                    .setParameter("posts", newlyReactedIds)
+                    .executeUpdate();
+            em.createNativeQuery("update post_view set reacted = true, interacted = true"
+                            + " where user_id = :me and post_id in :posts")
+                    .setParameter("me", userId)
+                    .setParameter("posts", newlyReactedIds)
+                    .executeUpdate();
+        }
+        if (!unreactedIds.isEmpty()) {
+            em.createNativeQuery("update _post p set engagement_score = engagement_score - 3"
+                            + " where p.id in :posts and p.engagement_score - 3 >= 0"
+                            + " and exists (select 1 from post_view pv"
+                            + " where pv.post_id = p.id and pv.user_id = :me and pv.reacted = true)")
+                    .setParameter("me", userId)
+                    .setParameter("posts", unreactedIds)
+                    .executeUpdate();
+            em.createNativeQuery("update post_view set reacted = false, interacted = true"
+                            + " where user_id = :me and post_id in :posts and reacted = true")
+                    .setParameter("me", userId)
+                    .setParameter("posts", unreactedIds)
+                    .executeUpdate();
+        }
+    }
+
     /** Marca/desmarca o gesto de reação da pessoa, com o delta da escada. */
     public void markReacted(long userId, long postId, boolean reacted, Instant now) {
         markFlag(userId, postId, "reacted", reacted, now);

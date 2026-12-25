@@ -126,7 +126,7 @@ class EdgeProxyFilterTest {
         // Com 2 proxies confiaveis, variar o inventado nao muda a
         // chave do rate limit.
         ClientIpResolver resolver = new ClientIpResolver(
-                new RateLimitProperties(2, 10_000, 5, 20, 5, 20, 30, 120, 30, 60, 20, 10, 4, 120, 120, 60));
+                new RateLimitProperties(2, 10_000, 5, 20, 5, 20, 30, 120, 30, 60, 20, 10, 4, 120, 120, 60, 60));
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/login");
         request.addHeader(EdgeProxyFilter.SIGNATURE_HEADER, validSignature());
         request.addHeader("X-Forwarded-For", "1.1.1.1, 203.0.113.7, 198.51.100.2");

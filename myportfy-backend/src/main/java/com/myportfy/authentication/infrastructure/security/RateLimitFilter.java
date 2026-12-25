@@ -168,6 +168,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
                         "impressions:account:" + accountId,
                         properties.impressionsPerAccountPerMinute(),
                         Duration.ofMinutes(1));
+            } else if (decision.allowed() && isReactionsBatch(method, path)) {
+                scope = "reactions-batch";
+                decision = rateLimiter.tryAcquire(
+                        "reactions-batch:account:" + accountId,
+                        properties.reactionsBatchPerAccountPerMinute(),
+                        Duration.ofMinutes(1));
             }
         } else if (accountId == null && write) {
             scope = "anon-write";
@@ -235,6 +241,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
     /** Lote de impressões de visualização (#621): bucket próprio por conta. */
     private static boolean isImpressions(String method, String path) {
         return "POST".equals(method) && "/posts/impressions".equals(path);
+    }
+
+    /** Lote de reações (#787): bucket próprio por conta, no mesmo esquema do lote de impressões. */
+    private static boolean isReactionsBatch(String method, String path) {
+        return "POST".equals(method) && "/posts/reactions/batch".equals(path);
     }
 
     private static Long authenticatedAccountId() {

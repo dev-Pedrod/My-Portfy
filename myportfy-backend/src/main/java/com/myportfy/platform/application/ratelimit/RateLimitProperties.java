@@ -50,4 +50,9 @@ public record RateLimitProperties(
         // no máximo 20 publicIds por lote ao rolar o feed; 60 lotes
         // por minuto por conta cobre a rolagem intensa de uma pessoa
         // e barra a inflação de contadores por script.
-        @DefaultValue("60") int impressionsPerAccountPerMinute) {}
+        @DefaultValue("60") int impressionsPerAccountPerMinute,
+        // Lotes de reações (#787): o cliente manda no máximo 50
+        // itens por lote a cada ~10s de interações; 60 lotes por
+        // minuto por conta cobre o uso humano intenso e barra a
+        // escrita em massa por script.
+        @DefaultValue("60") int reactionsBatchPerAccountPerMinute) {}
