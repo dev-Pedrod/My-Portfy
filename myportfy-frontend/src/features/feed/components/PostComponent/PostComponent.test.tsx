@@ -333,15 +333,18 @@ describe('Post view counter placement (#737)', () => {
     ).toBeTruthy();
   });
 
-  it('sem foto, o contador vai para a linha própria abaixo da barrinha', () => {
+  // Regressão da #745: sem foto, o contador vai para a linha
+  // própria ACIMA da barrinha (a #737 o deixava abaixo, abrindo um
+  // vão grande até os comentários).
+  it('sem foto, o contador vai para a linha própria acima da barrinha', () => {
     renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user'], {
       viewCount: 42,
     });
     const counter = screen.getByLabelText(/Visualizações: 42/);
     const commentButton = screen.getByLabelText(/Comentários/);
-    // Depois das ações no documento: linha própria, fora da barrinha.
+    // Antes das ações no documento: linha própria, fora da barrinha.
     expect(
-      commentButton.compareDocumentPosition(counter) &
+      counter.compareDocumentPosition(commentButton) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });

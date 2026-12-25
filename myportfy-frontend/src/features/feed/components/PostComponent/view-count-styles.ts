@@ -76,5 +76,10 @@ export const BadgeCount = styled.span`
 export const Footer = styled.div`
   display: flex;
   justify-content: flex-end;
-  padding: 0 2rem 1.2rem;
+  padding: 0 2rem;
+
+  @media (max-width: 820px) {
+    padding-left: 1.6rem;
+    padding-right: 1.6rem;
+  }
 `;
