@@ -21,8 +21,6 @@ vi.mock('../../api/interactions', () => ({
   createComment: vi.fn(),
   updateComment: vi.fn(),
   deleteComment: vi.fn(),
-  reactToComment: vi.fn(),
-  unreactToComment: vi.fn(),
   uploadCommentImage: vi.fn(),
 }));
 

@@ -2,7 +2,6 @@ package com.myportfy.integration;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -127,19 +126,19 @@ class RateLimitIntegrationTest extends IntegrationTestSupport {
         LoginResult login = login("rl-content");
         Cookie cookie = login.cookie();
 
-        // Reação em post inexistente toma 404 do controller, mas o
+        // Comentário em post inexistente toma 404 do controller, mas o
         // bucket de conteúdo é consumido no filtro, antes dele.
         for (int i = 0; i < 2; i++) {
-            mockMvc.perform(put("/posts/999999/reactions/me")
+            mockMvc.perform(post("/posts/999999/comments")
                             .cookie(cookie)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"type\": \"LIKE\"}"))
+                            .content("{\"content\": \"oi\"}"))
                     .andExpect(status().isNotFound());
         }
-        mockMvc.perform(put("/posts/999999/reactions/me")
+        mockMvc.perform(post("/posts/999999/comments")
                         .cookie(cookie)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\": \"LIKE\"}"))
+                        .content("{\"content\": \"oi\"}"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"));
     }

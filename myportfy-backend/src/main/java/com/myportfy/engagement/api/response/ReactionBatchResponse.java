@@ -7,9 +7,8 @@ import java.util.UUID;
 /**
  * Resultado do lote de reações (#787), um item por alvo do pedido
  * (na ordem do pedido): aplicado traz o resumo autoritativo do alvo
- * para quem reagiu — o mesmo formato dos endpoints unitários — e
- * descartado traz só o {@code code} do descarte, sem derrubar o
- * lote. Campos de resumo nulos em item descartado.
+ * para quem reagiu e descartado traz só o {@code code} do descarte,
+ * sem derrubar o lote. Campos de resumo nulos em item descartado.
  */
 public record ReactionBatchResponse(List<Item> results) {
 

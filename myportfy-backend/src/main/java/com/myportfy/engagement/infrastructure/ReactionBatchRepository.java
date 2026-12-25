@@ -132,8 +132,7 @@ public class ReactionBatchRepository {
 
     /**
      * Trava as linhas dos posts do lote, em ordem de id: serializa o
-     * passe com os endpoints unitários (que travam o post) e entre
-     * lotes concorrentes da mesma pessoa, sem deadlock.
+     * passe entre lotes concorrentes da mesma pessoa, sem deadlock.
      */
     public void lockPosts(Collection<Long> postIds) {
         if (postIds.isEmpty()) return;
@@ -217,7 +216,7 @@ public class ReactionBatchRepository {
                 .executeUpdate();
     }
 
-    /** Delta do contador desnormalizado do post, com a mesma trava de não negativar do unitário. */
+    /** Delta do contador desnormalizado do post, com trava de não negativar. */
     public void addPostReactionCounts(Collection<Long> postIds, int delta) {
         if (postIds.isEmpty() || delta == 0) return;
         em.createNativeQuery("update _post set reaction_count = reaction_count + :delta"
@@ -227,7 +226,7 @@ public class ReactionBatchRepository {
                 .executeUpdate();
     }
 
-    /** Delta do contador desnormalizado do comentário, com a mesma trava do unitário. */
+    /** Delta do contador desnormalizado do comentário, com trava de não negativar. */
     public void addCommentReactionCounts(Collection<Long> commentIds, int delta) {
         if (commentIds.isEmpty() || delta == 0) return;
         em.createNativeQuery("update post_comments set reaction_count = reaction_count + :delta"

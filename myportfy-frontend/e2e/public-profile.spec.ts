@@ -59,13 +59,17 @@ test.describe('perfil público', () => {
 
     // Visitante reage ao post: pela #369, a prévia de Interações do
     // perfil só mostra interações em publicações (seguir não entra).
-    await fetch(`${API_URL}/posts/${postId}/reactions/me`, {
-      method: 'PUT',
+    await fetch(`${API_URL}/posts/reactions/batch`, {
+      method: 'POST',
       headers: {
         Cookie: visitor.cookieHeader,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ type: 'LIKE' }),
+      body: JSON.stringify({
+        reactions: [
+          { target: 'POST', id: postId, type: 'LIKE', at: Date.now() },
+        ],
+      }),
     });
 
     await page.goto(`/u/${visitor.username}`);

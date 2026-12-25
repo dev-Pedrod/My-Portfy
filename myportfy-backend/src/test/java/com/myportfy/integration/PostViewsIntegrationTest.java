@@ -112,11 +112,7 @@ class PostViewsIntegrationTest extends IntegrationTestSupport {
     @Test
     void escadaDeProfundidadeSobeEDescePorDelta() throws Exception {
         // Reagiu: +3.
-        mockMvc.perform(put("/posts/" + postPublicId + "/reactions/me")
-                        .cookie(viewer.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIKE\"}"))
-                .andExpect(status().isOk());
+        reactToPostViaBatch(viewer, postPublicId, "LIKE").andExpect(status().isOk());
         assertEquals(3, postInt("engagement_score"));
         assertEquals(1, postInt("view_count")); // quem interage, viu
 
@@ -141,8 +137,7 @@ class PostViewsIntegrationTest extends IntegrationTestSupport {
         assertEquals(1, postInt("favorite_count"));
 
         // Desreagiu: -3.
-        mockMvc.perform(delete("/posts/" + postPublicId + "/reactions/me").cookie(viewer.cookie()))
-                .andExpect(status().isOk());
+        reactToPostViaBatch(viewer, postPublicId, null).andExpect(status().isOk());
         assertEquals(9, postInt("engagement_score"));
 
         // Apagar um comentário mantendo outro: escada não muda.
@@ -216,11 +211,7 @@ class PostViewsIntegrationTest extends IntegrationTestSupport {
         String gemeo = result.getResponse().getContentAsString().trim();
 
         // O leitor interage com o primeiro; o gêmeo segue intocado.
-        mockMvc.perform(put("/posts/" + postPublicId + "/reactions/me")
-                        .cookie(viewer.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIKE\"}"))
-                .andExpect(status().isOk());
+        reactToPostViaBatch(viewer, postPublicId, "LIKE").andExpect(status().isOk());
 
         // #731: interagir é interesse — o fator pessoal do interagido
         // é ×0.8 (rotação leve), e a profundidade que a reação somou

@@ -71,13 +71,17 @@ test.describe('ordenação do feed', () => {
     });
 
     // Visitante reage e comenta no post do autor via API.
-    const react = await fetch(`${API_URL}/posts/${engagedId}/reactions/me`, {
-      method: 'PUT',
+    const react = await fetch(`${API_URL}/posts/reactions/batch`, {
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Cookie: visitor.cookieHeader,
       },
-      body: JSON.stringify({ type: 'LIKE' }),
+      body: JSON.stringify({
+        reactions: [
+          { target: 'POST', id: engagedId, type: 'LIKE', at: Date.now() },
+        ],
+      }),
     });
     expect(react.ok).toBeTruthy();
     const comment = await fetch(`${API_URL}/posts/${engagedId}/comments`, {

@@ -259,16 +259,14 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"oi\"}"))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(put("/posts/" + anaPost.getPublicId() + "/reactions/me")
-                        .cookie(bruno.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIKE\"}"))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(put("/posts/" + brunoPost.getPublicId() + "/reactions/me")
-                        .cookie(ana.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIKE\"}"))
-                .andExpect(status().isForbidden());
+        reactToPostViaBatch(bruno, anaPost.getPublicId().toString(), "LIKE")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
+                .andExpect(jsonPath("$.results[0].code").value("INTERACTION_NOT_ALLOWED"));
+        reactToPostViaBatch(ana, brunoPost.getPublicId().toString(), "LIKE")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
+                .andExpect(jsonPath("$.results[0].code").value("INTERACTION_NOT_ALLOWED"));
 
         // Contadores públicos não mudam por causa do bloqueio.
         mockMvc.perform(get("/posts/" + anaPost.getPublicId()).cookie(carla.cookie()))

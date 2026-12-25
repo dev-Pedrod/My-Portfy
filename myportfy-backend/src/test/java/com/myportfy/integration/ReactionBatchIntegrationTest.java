@@ -24,8 +24,10 @@ import org.springframework.test.web.servlet.MvcResult;
 /**
  * Reações em lote (#787): estado desejado por alvo aplicado num
  * passe em conjunto — idempotência, anti-ressurreição pelo carimbo,
- * escada por delta, notificação só do líquido e equivalência com a
- * mesma sequência feita pelos endpoints unitários.
+ * escada por delta, notificação só do líquido e a sequência de
+ * gestos (reagir, trocar, desreagir, reagir) mantendo contador e
+ * score a cada passo. Desde a #789 o lote é o único caminho de
+ * escrita de reação.
  */
 class ReactionBatchIntegrationTest extends IntegrationTestSupport {
 
@@ -157,6 +159,29 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void endpointsUnitariosRemovidosRespondem404() throws Exception {
+        // #789: a escrita unitária saiu; só o lote escreve reação
+        // (a leitura de quem reagiu, GET /posts/{id}/reactions, fica).
+        mockMvc.perform(put("/posts/" + postA + "/reactions/me")
+                        .cookie(reactor.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"LIKE\"}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/posts/" + postA + "/reactions/me").cookie(reactor.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(put("/posts/" + postA + "/comments/" + commentOnA + "/reactions/me")
+                        .cookie(reactor.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"LIKE\"}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/posts/" + postA + "/comments/" + commentOnA + "/reactions/me")
+                        .cookie(reactor.cookie()))
+                .andExpect(status().isNotFound());
+        assertThat(postInt(postA, "reaction_count")).isEqualTo(0);
+        assertThat(commentReactionCount()).isEqualTo(0);
+    }
+
+    @Test
     void loteRepetidoEhIdempotente() throws Exception {
         Instant at = Instant.now();
         String[] items = {item("POST", postA, "LIKE", at), item("COMMENT", commentOnA, "IDEA", at.plusMillis(1))};
@@ -259,40 +284,31 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void sequenciaEmLoteIgualaSequenciaUnitaria() throws Exception {
-        // Posts novos, sem comentário: a escada compara limpa.
+    void sequenciaDeGestosEmLoteMantemContadorEEscada() throws Exception {
+        // Post novo, sem comentário: a escada compara limpa.
         String postC = createPost(author, "Post C da sequencia");
-        String postD = createPost(author, "Post D da sequencia");
-        // Unitário no post C: reagir, trocar, desreagir, reagir.
-        mockMvc.perform(put("/posts/" + postC + "/reactions/me")
-                        .cookie(reactor.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIKE\"}"))
-                .andExpect(status().isOk());
-        mockMvc.perform(put("/posts/" + postC + "/reactions/me")
-                        .cookie(reactor.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"CLAP\"}"))
-                .andExpect(status().isOk());
-        mockMvc.perform(delete("/posts/" + postC + "/reactions/me").cookie(reactor.cookie()))
-                .andExpect(status().isOk());
-        mockMvc.perform(put("/posts/" + postC + "/reactions/me")
-                        .cookie(reactor.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"IDEA\"}"))
-                .andExpect(status().isOk());
-
-        // A mesma sequência em lotes no post D.
         Instant at = Instant.now();
-        batch(reactor, item("POST", postD, "LIKE", at));
-        batch(reactor, item("POST", postD, "CLAP", at.plusMillis(1_000)));
-        batch(reactor, item("POST", postD, null, at.plusMillis(2_000)));
-        MvcResult last = batch(reactor, item("POST", postD, "IDEA", at.plusMillis(3_000)));
 
-        assertThat(postInt(postD, "reaction_count")).isEqualTo(postInt(postC, "reaction_count"));
-        assertThat(postInt(postD, "engagement_score")).isEqualTo(postInt(postC, "engagement_score"));
-        assertThat(postInt(postD, "reaction_count")).isEqualTo(1);
-        assertThat(postInt(postD, "engagement_score")).isEqualTo(3);
+        // Reagir: contador 1, escada +3.
+        batch(reactor, item("POST", postC, "LIKE", at));
+        assertThat(postInt(postC, "reaction_count")).isEqualTo(1);
+        assertThat(postInt(postC, "engagement_score")).isEqualTo(3);
+        assertThat(postViewReacted(postC)).isTrue();
+
+        // Trocar de tipo: contador e score não se movem.
+        batch(reactor, item("POST", postC, "CLAP", at.plusMillis(1_000)));
+        assertThat(postInt(postC, "reaction_count")).isEqualTo(1);
+        assertThat(postInt(postC, "engagement_score")).isEqualTo(3);
+
+        // Desreagir: contador 0, escada -3.
+        batch(reactor, item("POST", postC, null, at.plusMillis(2_000)));
+        assertThat(postInt(postC, "reaction_count")).isEqualTo(0);
+        assertThat(postInt(postC, "engagement_score")).isEqualTo(0);
+
+        // Reagir de novo: volta ao mesmo estado final da sequência.
+        MvcResult last = batch(reactor, item("POST", postC, "IDEA", at.plusMillis(3_000)));
+        assertThat(postInt(postC, "reaction_count")).isEqualTo(1);
+        assertThat(postInt(postC, "engagement_score")).isEqualTo(3);
         String body = last.getResponse().getContentAsString();
         assertThat(text(body, "$.results[0].type")).isEqualTo("IDEA");
     }

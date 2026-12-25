@@ -25,6 +25,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -109,5 +110,38 @@ public abstract class IntegrationTestSupport {
         registerUser(username, email);
         confirmAccount(username);
         return login(username);
+    }
+
+    private static final java.util.concurrent.atomic.AtomicLong REACTION_BATCH_AT =
+            new java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis());
+
+    /**
+     * Reage (ou desreage, com {@code type} nulo) a um post pelo lote
+     * de reações — desde a #789 o lote é o único caminho de escrita
+     * de reação. O {@code at} cresce a cada chamada para o
+     * anti-ressurreição não descartar gestos seguidos do mesmo
+     * teste como velhos (carimbo igual com estado diferente é STALE).
+     */
+    protected ResultActions reactToPostViaBatch(LoginResult user, String postPublicId, String type) throws Exception {
+        return mockMvc.perform(post("/posts/reactions/batch")
+                .cookie(user.cookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(reactionBatchBody("POST", postPublicId, type)));
+    }
+
+    /** O mesmo gesto do lote para um comentário. */
+    protected ResultActions reactToCommentViaBatch(LoginResult user, String commentPublicId, String type)
+            throws Exception {
+        return mockMvc.perform(post("/posts/reactions/batch")
+                .cookie(user.cookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(reactionBatchBody("COMMENT", commentPublicId, type)));
+    }
+
+    private String reactionBatchBody(String target, String publicId, String type) {
+        long at = REACTION_BATCH_AT.incrementAndGet();
+        return "{\"reactions\":[{\"target\":\"" + target + "\",\"id\":\"" + publicId + "\",\"type\":"
+                + (type == null ? "null" : "\"" + type + "\"")
+                + ",\"at\":" + at + "}]}";
     }
 }

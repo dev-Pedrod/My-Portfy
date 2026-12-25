@@ -121,7 +121,7 @@ public class PostViewRepository {
      * {@code engagement_score} pelo delta da escada (±3, lido do
      * estado atual da flag, como no {@link #markFlag}) e vira as
      * flags. Troca de tipo e item sem transição não entram aqui:
-     * não mexem em flag nem em score, como no caminho unitário.
+     * não mexem em flag nem em score.
      *
      * @param ensuredPostIds posts com transição (linha garantida)
      * @param newlyReactedIds transição sem reação → com reação

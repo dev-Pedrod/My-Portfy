@@ -284,7 +284,9 @@
 - Reações: tipos `LIKE` (Curtir, coração, padrão do clique direto),
   `LIGHTNING` (Impulsionar, raio amarelo), `CLAP`
   (Aplaudir) e `IDEA` (Ideia), apresentados com ícones react-icons, um tipo por usuário/post (trocar substitui, contador não
-  muda). `PUT/DELETE /posts/{id}/reactions/me` idempotentes;
+  muda). A escrita é pelo lote `POST /posts/reactions/batch`
+  (estado desejado por alvo, idempotente; #787 — os endpoints
+  unitários de reação saíram na #789);
   `GET /posts/{id}/reactions` lista quem reagiu (cursor). Feed traz
   `reactionCount`, `reactedByMe` e `myReactionType` (1 query por página).
   Contador desnormalizado em `_post.reaction_count`, incremento atômico.
@@ -292,7 +294,7 @@
   Ao lado do contador (post e comentário) aparecem os ícones dos
   tipos de reação presentes (`reactionTypes`, agregados na mesma
   query de projeção do feed/comentários, sem N+1), estilo LinkedIn.
-  As respostas de `PUT/DELETE .../reactions/me` (post e comentário)
+  As respostas do lote (item aplicado, post e comentário)
   também trazem `reactionTypes` já refletindo a mutação: é a fonte
   autoritativa do resumo no front, para o tipo removido/trocado não
   continuar aparecendo.

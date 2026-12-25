@@ -2,13 +2,10 @@ package com.myportfy.engagement.api.controller;
 
 import com.myportfy.engagement.api.request.CommentRequest;
 import com.myportfy.engagement.api.request.CommentUpdateRequest;
-import com.myportfy.engagement.api.request.ReactionRequest;
-import com.myportfy.engagement.api.response.CommentReactionResponse;
 import com.myportfy.engagement.api.response.CommentResponse;
 import com.myportfy.engagement.api.response.CursorPage;
 import com.myportfy.engagement.application.CommentImageUpload;
 import com.myportfy.engagement.application.CommentQueries;
-import com.myportfy.engagement.application.CommentReactions;
 import com.myportfy.engagement.application.PostCommentService;
 import jakarta.validation.Valid;
 import org.springframework.http.*;
@@ -19,14 +16,11 @@ import org.springframework.web.bind.annotation.*;
 public class PostCommentController {
     private final PostCommentService service;
     private final CommentQueries queries;
-    private final CommentReactions reactions;
     private final CommentImageUpload imageUpload;
 
-    public PostCommentController(
-            PostCommentService s, CommentQueries queries, CommentReactions reactions, CommentImageUpload imageUpload) {
+    public PostCommentController(PostCommentService s, CommentQueries queries, CommentImageUpload imageUpload) {
         service = s;
         this.queries = queries;
-        this.reactions = reactions;
         this.imageUpload = imageUpload;
     }
 
@@ -67,21 +61,6 @@ public class PostCommentController {
     public ResponseEntity<Void> delete(@PathVariable String postId, @PathVariable String commentId) {
         service.delete(service.resolvePostId(postId), service.resolveCommentId(commentId));
         return ResponseEntity.noContent().build();
-    }
-
-    @PutMapping("/{commentId}/reactions/me")
-    public ResponseEntity<CommentReactionResponse> react(
-            @PathVariable String postId,
-            @PathVariable String commentId,
-            @RequestBody(required = false) ReactionRequest body) {
-        return ResponseEntity.ok(reactions.react(
-                service.resolvePostId(postId), service.resolveCommentId(commentId), body == null ? null : body.type()));
-    }
-
-    @DeleteMapping("/{commentId}/reactions/me")
-    public ResponseEntity<CommentReactionResponse> unreact(
-            @PathVariable String postId, @PathVariable String commentId) {
-        return ResponseEntity.ok(reactions.unreact(service.resolvePostId(postId), service.resolveCommentId(commentId)));
     }
 
     @PostMapping("/upload-image")

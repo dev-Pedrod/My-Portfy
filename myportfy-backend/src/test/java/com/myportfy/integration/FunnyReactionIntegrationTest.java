@@ -1,7 +1,6 @@
 package com.myportfy.integration;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -29,13 +28,10 @@ class FunnyReactionIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
         String postId = created.getResponse().getContentAsString();
 
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
-                        .cookie(other.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"FUNNY\"}"))
+        reactToPostViaBatch(other, postId, "FUNNY")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.type").value("FUNNY"))
-                .andExpect(jsonPath("$.reactionCount").value(1));
+                .andExpect(jsonPath("$.results[0].type").value("FUNNY"))
+                .andExpect(jsonPath("$.results[0].reactionCount").value(1));
 
         MvcResult comment = mockMvc.perform(post("/posts/" + postId + "/comments")
                         .cookie(other.cookie())
@@ -45,12 +41,9 @@ class FunnyReactionIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
         String commentId = extractPublicId(comment);
 
-        mockMvc.perform(put("/posts/" + postId + "/comments/" + commentId + "/reactions/me")
-                        .cookie(author.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"FUNNY\"}"))
+        reactToCommentViaBatch(author, commentId, "FUNNY")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.type").value("FUNNY"));
+                .andExpect(jsonPath("$.results[0].type").value("FUNNY"));
     }
 
     private String extractPublicId(MvcResult result) throws Exception {

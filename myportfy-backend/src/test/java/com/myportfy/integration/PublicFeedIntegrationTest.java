@@ -30,11 +30,7 @@ class PublicFeedIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isCreated())
                 .andReturn();
         postId = result.getResponse().getContentAsString();
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
-                        .cookie(other.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIKE\"}"))
-                .andExpect(status().isOk());
+        reactToPostViaBatch(other, postId, "LIKE").andExpect(status().isOk());
         mockMvc.perform(post("/posts/" + postId + "/comments")
                         .cookie(other.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -91,11 +87,11 @@ class PublicFeedIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"x\",\"content\":\"y\"}"))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(put("/posts/" + postId + "/reactions/me")
+        mockMvc.perform(post("/posts/reactions/batch")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIKE\"}"))
+                        .content("{\"reactions\":[{\"target\":\"POST\",\"id\":\"" + postId
+                                + "\",\"type\":\"LIKE\",\"at\":1}]}"))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/posts/" + postId + "/reactions/me")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/posts/" + postId + "/comments")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"oi\"}"))

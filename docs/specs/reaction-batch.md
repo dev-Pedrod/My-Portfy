@@ -48,12 +48,10 @@ POST /posts/reactions/batch   (autenticado, e-mail confirmado)
 - Teto de **50 itens** por lote (acima: 422 `REACTION_BATCH_INVALID`).
 - Item aplicado: `status: "APPLIED"` + o resumo autoritativo do
   alvo para quem reagiu (`reactionCount`, `reactedByMe`, `type` —
-  o meu tipo atual, nulo quando não reagi — e `reactionTypes`), o
-  mesmo formato que os endpoints unitários devolvem.
+  o meu tipo atual, nulo quando não reagi — e `reactionTypes`).
 - Item descartado: `status: "DISCARDED"` + `code`, sem derrubar o
   lote: `TARGET_NOT_FOUND` (inexistente, removido, ou oculto pela
-  moderação para quem não é o autor — as mesmas regras de
-  visibilidade dos unitários), `INTERACTION_NOT_ALLOWED`
+  moderação para quem não é o autor), `INTERACTION_NOT_ALLOWED`
   (bloqueio em qualquer direção com o autor do post e, em
   comentário, também com o autor do comentário), `INVALID_TYPE`,
   `INVALID_TARGET`, `INVALID_ITEM`, `EXPIRED` e `STALE`.
@@ -64,9 +62,8 @@ POST /posts/reactions/batch   (autenticado, e-mail confirmado)
 
 - Sem autenticação: 401, como nas demais interações.
 - E-mail não confirmado: **403 `EMAIL_NOT_CONFIRMED` para a chamada
-  inteira**, via `ConfirmedUser` — o mesmo comportamento dos
-  endpoints unitários. A confirmação é propriedade de quem chama,
-  não do item: não existe lote parcialmente confirmado. O front
+  inteira**, via `ConfirmedUser`. A confirmação é propriedade de
+  quem chama, não do item: não existe lote parcialmente confirmado. O front
   trata o 403 do lote revertendo os itens e disparando o aviso
   inline (decisão 3).
 
@@ -120,20 +117,20 @@ Nada de laço item a item com save por item. Uma transação:
    sem→com, com→sem, troca de tipo, no-op — e filtro de `STALE`.
 4. **Aplicação em conjunto** (`ReactionBatchRepository`, SQL
    nativo via `IN` + `CASE` parametrizado): trava das linhas dos
-   posts/comentários em ordem de id (serializa com os unitários,
-   que travam o post), insert das reações novas (`ON CONFLICT DO
+   posts/comentários em ordem de id (serializa os lotes
+   concorrentes), insert das reações novas (`ON CONFLICT DO
    NOTHING`), update das trocas de tipo, delete das remoções,
    deltas de `reaction_count` de post e de comentário (com a trava
-   de não negativar dos unitários).
+   de não negativar).
 5. **Escada e flags** no mesmo passe (`PostViewRepository.
    applyReactionStates`, via `PostViewTracker`): garante as linhas
    de `post_view` das transições (quem interage, viu — com o bump
    de `view_count` das linhas criadas), delta de
    `engagement_score` de **+3/−3** lido do estado atual da flag
    `reacted` (troca de tipo: zero; `interacted` permanece
-   histórico), exatamente a semântica do `markFlag` unitário.
+   histórico), exatamente a semântica do `markFlag`.
 6. **Atividade** do perfil em conjunto (`recordReactions`/
-   `removeReactions`): só transições de post, como no unitário.
+   `removeReactions`): só transições de post.
 7. **Carimbos** dos itens aplicados, em conjunto.
 8. **Resumos** para a resposta (contadores e tipos presentes, 1
    consulta por par alvo/contagem e alvo/tipos).
@@ -142,35 +139,50 @@ Orçamento medido no teste de integração: **16 statements por lote,
 de 2 ou de 10 itens** — o passe não depende do tamanho do lote. O
 caminho de leitura (feed, contadores, quem reagiu) não muda.
 
-Para comentários, o passe espelha o que `CommentReactions` produz
-hoje: linha em `comment_reactions` e o `reaction_count` do
-comentário. Comentário não tem escada, flag nem notificação de
-reação — como no unitário.
+Para comentários, o passe produz linha em `comment_reactions` e o
+`reaction_count` do comentário. Comentário não tem escada, flag
+nem notificação de reação.
 
 ## Notificações líquidas
 
 Só a transição **sem → com que sobreviveu ao lote** publica
 `PostReactedEvent` (1 por autor/ator/post, no commit, pelo listener
 de sempre): reagiu e desfez dentro da janela nunca existiu no
-servidor e nunca notifica — menos spam que o unitário. Troca de
+servidor e nunca notifica. Troca de
 tipo não renotifica; remoção não notifica.
 
-## Endpoint unitário: um caminho só por baixo
+## Remoção dos endpoints unitários (#789)
 
-Nasce o serviço de aplicação único `ApplyReactionBatch`; o passe
-serve 1 ou 50 itens. `PostReactionService` e `CommentReactions`
-mantêm as validações do contrato unitário (post/comentário
-travado, visibilidade, bloqueio, parse do tipo — com os mesmos
-erros 404/403 de hoje) e delegam a aplicação a
-`ApplyReactionBatch.applyDesired`, que roda o mesmo passe com
-`at` = agora do servidor e força autoritativa (o gesto unitário é
-síncrono: nunca é descartado como velho). O resumo devolvido é o
-mesmo que os unitários montavam; no desreagir, o `type` da
-resposta continua sendo o tipo removido (ou o pedido/padrão
-`LIGHTNING` quando não havia reação), como no contrato atual.
-**Nenhum endpoint é removido nesta issue** — a remoção dos
-unitários, se um dia fizer sentido, é issue separada com o
-mapeamento de consumidores (decisão do João, 2026-12-25).
+Na #787 os endpoints unitários (`PUT`/`DELETE`
+`/posts/{id}/reactions/me` e o equivalente de comentário)
+sobreviveram delegando a `ApplyReactionBatch.applyDesired`, com as
+validações do contrato unitário. Com o front migrado para a fila
+(#788), a #789 removeu o caminho unitário por completo — decisão
+do João, 2026-12-25: o que foi substituído sai, endpoint e código:
+
+- rotas removidas (respondem 404): `PUT`/`DELETE`
+  `/posts/{id}/reactions/me` e
+  `PUT`/`DELETE /posts/{id}/comments/{commentId}/reactions/me`;
+- back: saíram `CommentReactions`, `ReactionSupport`,
+  `ReactionRequest`, `ReactionResponse`, `CommentReactionResponse`,
+  os métodos de escrita de `PostReactionService` (fica a leitura de
+  quem reagiu) e o `applyDesired` do `ApplyReactionBatch` — o passe
+  do lote é o único caminho de escrita, sem atalho autoritativo;
+- rate limit: as formas `reactions/me` saíram do bucket de
+  conteúdo do `RateLimitFilter` (o lote tem o bucket próprio,
+  `reactions-batch`);
+- front: saíram `reactToPost`/`unreactToPost`/`reactToComment`/
+  `unreactToComment` de `api/interactions.ts` e os tipos
+  `ReactionResponse`/`CommentReactionResponse`;
+- consumidores mapeados antes da remoção (padrão de código morto):
+  nenhum chamador no front; os specs E2E
+  `feed-relevance.spec.ts` e `public-profile.spec.ts`, que
+  montavam cenário pelo unitário, migraram a montagem para o lote;
+  os testes de integração que reagiam pelo unitário migraram para
+  o lote, com as rejeições (bloqueio, post/comentário oculto, tipo
+  inválido) afirmadas pelo descarte por item
+  (`INTERACTION_NOT_ALLOWED`, `TARGET_NOT_FOUND`,
+  `INVALID_REACTION_TYPE`).
 
 ## Defasagem de leitura
 
@@ -193,8 +205,9 @@ contrato das visualizações. Quem reagiu não vê defasagem (o front
 - alvo inexistente é `TARGET_NOT_FOUND` sem derrubar o lote;
 - teto de 50 itens → 422; e-mail não confirmado → 403
   `EMAIL_NOT_CONFIRMED`;
-- a mesma sequência (reagir, trocar, desreagir, reagir) em lotes e
-  nos endpoints unitários produz os mesmos contadores e score;
+- a sequência de gestos (reagir, trocar, desreagir, reagir) em
+  lotes mantém contador e score a cada passo, e os endpoints
+  unitários removidos respondem 404 (#789);
 - notificação: reagir em lote notifica o autor; reagir e desfazer
   na mesma janela não notifica (listener `AFTER_COMMIT` exercitado
   com commit real da transação de teste);

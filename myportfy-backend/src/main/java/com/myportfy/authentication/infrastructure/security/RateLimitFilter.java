@@ -34,7 +34,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  *       e escrita anônima (que tomaria 401, mas não precisa
  *       martelar);</li>
  *   <li>pós-auth por conta: escrita em geral e, mais apertados,
- *       criação de conteúdo (post, comentário, reação) e upload de
+ *       criação de conteúdo (post, comentário, favorito) e upload de
  *       imagem (comentário, post, foto do portfólio/perfil e logo),
  *       que consome banda e storage a cada requisição; leitura
  *       endereçada por id numérico, contra enumeração sequencial
@@ -65,9 +65,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
     // do controller, e martelar id numérico também conta (#753).
     private static final String POST_SEGMENT = "(?:\\d+|" + PUBLIC_ID + ")";
 
-    private static final Pattern CONTENT_CREATE = Pattern.compile("^(/posts(/" + POST_SEGMENT + "/(comments(/"
-            + POST_SEGMENT
-            + "/reactions/me)?|reactions/me|favorite))?|/reports)$");
+    private static final Pattern CONTENT_CREATE =
+            Pattern.compile("^(/posts(/" + POST_SEGMENT + "/(comments|favorite))?|/reports)$");
     // Qualquer segmento de caminho só de dígitos é um id endereçável:
     // /users/42, /posts/7/comments/9/replies, /moderation/cases/3/log.
     // Só sequencial de propósito: o bucket é anti-enumeração, e

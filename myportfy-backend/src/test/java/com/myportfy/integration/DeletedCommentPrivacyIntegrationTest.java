@@ -65,11 +65,7 @@ class DeletedCommentPrivacyIntegrationTest extends IntegrationTestSupport {
                         .content("{\"content\":\"vou sumir mesmo\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.editedAt").exists());
-        mockMvc.perform(put("/posts/" + postId + "/comments/" + root + "/reactions/me")
-                        .cookie(outra.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"CLAP\"}"))
-                .andExpect(status().isOk());
+        reactToCommentViaBatch(outra, root, "CLAP").andExpect(status().isOk());
 
         deleteComment(autor, postId, root);
 

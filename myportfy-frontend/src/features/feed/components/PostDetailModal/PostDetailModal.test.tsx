@@ -13,8 +13,6 @@ vi.mock('../../api/posts', () => ({
 }));
 
 vi.mock('../../../engagement/api/interactions', () => ({
-  reactToPost: vi.fn(),
-  unreactToPost: vi.fn(),
   getPostReactions: vi.fn(async () => ({ items: [], nextCursor: null })),
   getComments: vi.fn(async () => ({
     items: [

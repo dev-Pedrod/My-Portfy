@@ -2,7 +2,6 @@ package com.myportfy.integration;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -44,19 +43,13 @@ class ReactionUniquePerUserIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
         String postPublicId = created.getResponse().getContentAsString();
 
-        mockMvc.perform(put("/posts/" + postPublicId + "/reactions/me")
-                        .cookie(other.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIGHTNING\"}"))
+        reactToPostViaBatch(other, postPublicId, "LIGHTNING")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reactionCount").value(1));
-        mockMvc.perform(put("/posts/" + postPublicId + "/reactions/me")
-                        .cookie(other.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIKE\"}"))
+                .andExpect(jsonPath("$.results[0].reactionCount").value(1));
+        reactToPostViaBatch(other, postPublicId, "LIKE")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reactionCount").value(1))
-                .andExpect(jsonPath("$.type").value("LIKE"));
+                .andExpect(jsonPath("$.results[0].reactionCount").value(1))
+                .andExpect(jsonPath("$.results[0].type").value("LIKE"));
 
         // Direto no banco: segunda linha do mesmo usuario, mesmo com
         // outro tipo, viola a unique (post_id, user_id).
