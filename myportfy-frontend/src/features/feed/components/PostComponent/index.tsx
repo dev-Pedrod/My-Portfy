@@ -154,8 +154,8 @@ export const Post = ({
     user?.publicId !== undefined && user.publicId === props.author?.publicId;
 
   // Contador de visualizações (#737): com foto, selo dentro da
-  // moldura; sem foto, linha própria abaixo da barrinha — nunca
-  // dentro dela, onde quebrava o layout em tela estreita.
+  // moldura; sem foto, linha própria acima da barrinha (#745) —
+  // nunca dentro dela, onde quebrava o layout em tela estreita.
   const hasMedia = (props.images?.length ?? 0) > 0 || Boolean(props.imageURL);
   const showViewCount =
     props.publicId !== undefined && props.viewCount !== undefined;
@@ -300,6 +300,11 @@ export const Post = ({
           badge={viewBadge}
         />
 
+        {showViewCount && !hasMedia && (
+          <ViewStyled.Footer>
+            <ViewCount count={props.viewCount as number} />
+          </ViewStyled.Footer>
+        )}
         <Styled.BottomDiv>
           <Styled.MetaRow>
             <PostReactions
@@ -375,11 +380,6 @@ export const Post = ({
             )}
           </Styled.MetaRow>
         </Styled.BottomDiv>
-        {showViewCount && !hasMedia && (
-          <ViewStyled.Footer>
-            <ViewCount count={props.viewCount as number} />
-          </ViewStyled.Footer>
-        )}
         {!isDetail && !showComments && topComment && (
           <TopCommentPreview
             comment={topComment}
