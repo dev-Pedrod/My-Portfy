@@ -26,6 +26,7 @@ import {
 } from '../../../../shared/lib/validation';
 import { BlockMuteSettings } from '../../../social';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
+import { MyReportsSection } from '../../components/MyReports';
 import { AccountShell } from '../../components/account/AccountShell';
 import { ConnectedAccountsSection } from '../../components/ConnectedAccounts/Section';
 import * as Styled from '../../components/account/styles';
@@ -361,6 +362,8 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
         </Styled.CardText>
         <BlockMuteSettings />
       </Styled.Card>
+
+      <MyReportsSection />
 
       <Styled.Card>
         <Styled.CardTitle>Trocar senha</Styled.CardTitle>

@@ -3,6 +3,7 @@ import type {
   ModerationCase,
   ModerationCasePage,
   ModerationLogEntry,
+  MyReport,
   ReportReason,
   ReportTargetType,
 } from '../types';
@@ -17,6 +18,17 @@ export async function reportContent(data: {
   // 204 sem corpo: a confirmação para o usuário é o fechamento do
   // diálogo, não um recibo.
   await api.post('/reports', data);
+}
+
+/** Denúncias do próprio usuário (Configurações, #757). */
+export async function listMyReports() {
+  const response = await api.get<MyReport[]>('/reports/me');
+  return response.data;
+}
+
+/** Retira a própria denúncia pelo publicId (#757). */
+export async function withdrawReport(publicId: string): Promise<void> {
+  await api.delete(`/reports/${publicId}`);
 }
 
 export async function getModerationQueue(cursor?: string, hidden = false) {

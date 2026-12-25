@@ -5,8 +5,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -24,6 +26,19 @@ public class ContentReport {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    // Identificador público (#757): é o endereço da denúncia nas
+    // rotas da API (minhas denúncias/retirada); o id sequencial
+    // interno nunca sai.
+    @Column(name = "public_id", nullable = false, unique = true)
+    private UUID publicId;
+
+    @PrePersist
+    void assignPublicId() {
+        if (publicId == null) {
+            publicId = UUID.randomUUID();
+        }
+    }
 
     @Column(name = "reporter_id", nullable = false)
     private Long reporterId;

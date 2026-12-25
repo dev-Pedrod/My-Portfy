@@ -5,6 +5,7 @@ import com.myportfy.moderation.api.request.ReportRequest;
 import com.myportfy.moderation.api.response.ModerationCasePage;
 import com.myportfy.moderation.api.response.ModerationCaseResponse;
 import com.myportfy.moderation.api.response.ModerationLogResponse;
+import com.myportfy.moderation.api.response.MyReportResponse;
 import com.myportfy.moderation.application.ModerationQueue;
 import com.myportfy.moderation.application.ModerationService;
 import jakarta.validation.Valid;
@@ -44,9 +45,15 @@ public class ModerationController {
     }
 
     @DeleteMapping("/reports/{id}")
-    public ResponseEntity<Void> withdraw(@PathVariable long id) {
+    public ResponseEntity<Void> withdraw(@PathVariable String id) {
         moderation.withdraw(id);
         return ResponseEntity.noContent().build();
+    }
+
+    /** Denúncias do próprio usuário (Configurações, #757). */
+    @GetMapping("/reports/me")
+    public ResponseEntity<List<MyReportResponse>> myReports() {
+        return ResponseEntity.ok(moderation.myReports());
     }
 
     @GetMapping("/moderation/cases")

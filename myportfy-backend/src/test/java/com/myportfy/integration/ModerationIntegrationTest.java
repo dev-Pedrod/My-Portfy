@@ -251,10 +251,51 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     @Test
     void retirarDenunciaFechaCaso() throws Exception {
         long reportId = reportOk(reporter, "POST", postId, "SPAM");
-        mockMvc.perform(delete("/reports/" + reportId).cookie(author.cookie())).andExpect(status().isNotFound());
+        String reportPublicId = reportPublicId(reporter);
+        // #757: id sequencial não endereça mais denúncia (404 para
+        // qualquer um); o publicId de outro usuário também é 404.
         mockMvc.perform(delete("/reports/" + reportId).cookie(reporter.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/reports/" + reportPublicId).cookie(author.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/reports/" + reportPublicId).cookie(reporter.cookie()))
                 .andExpect(status().isNoContent());
         assertThat(queue().get("items").size()).isZero();
+    }
+
+    /** #757: GET /reports/me lista só as denúncias do próprio usuário. */
+    @Test
+    void minhasDenunciasListaSoAsDoProprioUsuario() throws Exception {
+        reportOk(reporter, "POST", postId, "SPAM");
+        LoginResult other = registerConfirmAndLogin("modoutro", "modoutro@example.com");
+        reportOk(other, "POST", postId, "HATE");
+
+        String mine = mockMvc.perform(get("/reports/me").cookie(reporter.cookie()))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertThat(mine).contains("\"targetType\":\"POST\"").contains("\"reason\":\"SPAM\"");
+        assertThat(mine).contains("\"publicId\":\"");
+        assertThat(mine).doesNotContain("\"id\":");
+        assertThat(mine).doesNotContain("\"reason\":\"HATE\"");
+
+        String theirs = mockMvc.perform(get("/reports/me").cookie(other.cookie()))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertThat(theirs).contains("\"reason\":\"HATE\"").doesNotContain("SPAM");
+    }
+
+    /** publicId da denúncia mais recente do usuário, pela própria tela (#757). */
+    private String reportPublicId(LoginResult who) throws Exception {
+        String body = mockMvc.perform(get("/reports/me").cookie(who.cookie()))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return com.jayway.jsonpath.JsonPath.read(body, "$[0].publicId");
     }
 
     @Test
@@ -464,9 +505,9 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     /** #295: retirada da denúncia também restaura o auto-ocultado. */
     @Test
     void retirarDenunciaAutoOcultadaRestauraConteudo() throws Exception {
-        long reportId = reportOk(reporter, "POST", postId, "VIOLENCE");
+        reportOk(reporter, "POST", postId, "VIOLENCE");
         simulateAutoHide(onlyCaseId());
-        mockMvc.perform(delete("/reports/" + reportId).cookie(reporter.cookie()))
+        mockMvc.perform(delete("/reports/" + reportPublicId(reporter)).cookie(reporter.cookie()))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/posts/" + postId))
                 .andExpect(status().isOk())
