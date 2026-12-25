@@ -82,38 +82,25 @@ export const ImagePreviewSlot = styled.div`
 
 /**
  * Moldura da prévia no topo do composer (#522): mesma apresentação
- * da capa do feed (16/9, cantos arredondados, imagem absoluta fora
- * do fluxo para o espaço já nascer reservado).
+ * da capa do feed (formato natural da foto desde a #709, cantos
+ * arredondados).
  */
 export const ImagePreviewFrame = styled.div`
   ${({ theme }) => css`
     position: relative;
     overflow: hidden;
     width: 100%;
-    aspect-ratio: 16 / 9;
-    max-height: 42rem;
     border-radius: 1.2rem;
-    background: linear-gradient(
-      135deg,
-      ${theme.colors.mintSoft},
-      ${theme.colors.mint}
-    );
-    cursor: grab;
-
-    &:active {
-      cursor: grabbing;
-    }
+    background: ${theme.colors.mintSoft};
   `}
 `;
 
 export const ImagePreviewImg = styled.img`
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
   display: block;
+  width: 100%;
+  height: auto;
+  max-height: 42rem;
+  object-fit: contain;
   user-select: none;
   -webkit-user-drag: none;
 `;

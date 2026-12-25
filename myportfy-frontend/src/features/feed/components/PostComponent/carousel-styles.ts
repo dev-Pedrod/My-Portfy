@@ -44,12 +44,12 @@ export const Slide = styled.div`
   justify-content: center;
 `;
 
-/** Foto enquadrada (cover) com o recorte salvo aplicado por cima. */
+/** Foto inteira dentro da moldura da galeria (#709): contain, sem recorte. */
 export const SlideImageCover = styled.img`
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
   user-select: none;
   -webkit-user-drag: none;

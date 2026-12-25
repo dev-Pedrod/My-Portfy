@@ -1,18 +1,12 @@
-import {
-  CARD_CROP_DEFAULT,
-  resolveCardCrop,
-  type CardCrop,
-} from '../../../portfolio/card-crop';
 import type { Post, PostImage } from '../../types/post';
 
 /** Teto de fotos por publicação (#560): o back impõe o mesmo limite. */
 export const MAX_POST_IMAGES = 5;
 
 /**
- * Foto da galeria enquanto o composer está aberto (#560). Cada foto
- * tem o próprio ajuste de recorte: `crop` é o ajuste em edição e
- * `savedCrop` o último ajuste salvo no back (nas fotos novas, o
- * padrão — é assim que elas nascem na galeria).
+ * Foto da galeria enquanto o composer está aberto (#560). Desde a
+ * #709 não há ajuste de recorte no fluxo de post: a foto aparece
+ * como é, no feed e na prévia.
  *
  * - `saved`: já está na galeria do back, endereçada pelo publicId.
  * - `new`: arquivo local; sobe na ordem da faixa ao publicar/salvar.
@@ -25,8 +19,6 @@ export type ComposerImage = {
   publicId?: string;
   url: string;
   file?: File;
-  crop: CardCrop;
-  savedCrop: CardCrop;
 };
 
 let keySequence = 0;
@@ -34,14 +26,11 @@ let keySequence = 0;
 const nextKey = () => `composer-image-${(keySequence += 1)}`;
 
 export function composerImageFromSaved(image: PostImage): ComposerImage {
-  const crop = resolveCardCrop(image);
   return {
     key: nextKey(),
     origin: 'saved',
     publicId: image.publicId,
     url: image.url,
-    crop,
-    savedCrop: crop,
   };
 }
 
@@ -54,8 +43,6 @@ export function composerImageFromFile(
     origin: 'new',
     url: previewUrl,
     file,
-    crop: CARD_CROP_DEFAULT,
-    savedCrop: CARD_CROP_DEFAULT,
   };
 }
 
@@ -64,8 +51,6 @@ export function composerImageFromLegacyCover(url: string): ComposerImage {
     key: nextKey(),
     origin: 'legacy',
     url,
-    crop: CARD_CROP_DEFAULT,
-    savedCrop: CARD_CROP_DEFAULT,
   };
 }
 
@@ -78,9 +63,6 @@ export function initialComposerImages(post: Post): ComposerImage[] {
   if (post.imageURL) return [composerImageFromLegacyCover(post.imageURL)];
   return [];
 }
-
-export const sameCrop = (a: CardCrop, b: CardCrop) =>
-  a.focusX === b.focusX && a.focusY === b.focusY && a.scale === b.scale;
 
 /** Move um item da lista e devolve a lista nova (sem mutar a original). */
 export function moveItem<T>(items: T[], from: number, to: number): T[] {

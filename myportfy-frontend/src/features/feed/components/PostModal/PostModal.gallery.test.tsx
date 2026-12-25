@@ -10,7 +10,6 @@ import {
   removePostImage,
   reorderPostImages,
   updatePost,
-  updatePostImageCrop,
 } from '../../api/posts';
 import { ToastProvider } from '../../../../shared/ui/toast';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
@@ -33,7 +32,6 @@ vi.mock('../../api/posts', () => ({
   addPostImage: vi.fn(),
   removePostImage: vi.fn(),
   reorderPostImages: vi.fn(),
-  updatePostImageCrop: vi.fn(),
 }));
 
 const file = (name: string) =>
@@ -92,7 +90,6 @@ describe('PostModal - galeria de fotos (#560)', () => {
           },
         }) as never,
     );
-    vi.mocked(updatePostImageCrop).mockResolvedValue({ status: 200 } as never);
     vi.mocked(reorderPostImages).mockResolvedValue({ status: 200 } as never);
     vi.mocked(removePostImage).mockResolvedValue({ status: 204 } as never);
     vi.mocked(updatePost).mockResolvedValue({ status: 200 } as never);
@@ -135,34 +132,25 @@ describe('PostModal - galeria de fotos (#560)', () => {
     expect(thumbButtons()[0]).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('clicar na miniatura troca a prévia e o ajuste é individual por foto', async () => {
+  it('clicar na miniatura troca a prévia grande', async () => {
     renderModal();
     await fillContent();
     await userEvent.upload(fileInput(), [file('a.png'), file('b.png')]);
     await screen.findByText('2 fotos');
 
-    const preview = await screen.findByRole('img', {
-      name: /prévia da imagem anexada/i,
-    });
-    fireEvent.wheel(preview, { deltaY: -300 });
-    const zoomed = preview.querySelector('img');
-    expect(zoomed?.style.transform).toContain('scale(2.71');
+    // A prévia grande é a imagem fora dos botões da faixa.
+    const previewImg = () =>
+      [...document.querySelectorAll('img')].find(
+        (img) => !img.closest('button'),
+      );
+    const firstSrc = previewImg()?.getAttribute('src');
+    expect(firstSrc).toBe(thumbSrcs()[0]);
 
     await userEvent.click(screen.getByRole('button', { name: /foto 2 de 2/i }));
-    const other = (
-      await screen.findByRole('img', {
-        name: /prévia da imagem anexada/i,
-      })
-    ).querySelector('img');
-    expect(other?.style.transform).toBe('');
+    expect(previewImg()?.getAttribute('src')).toBe(thumbSrcs()[1]);
 
     await userEvent.click(screen.getByRole('button', { name: /foto 1 de 2/i }));
-    const back = (
-      await screen.findByRole('img', {
-        name: /prévia da imagem anexada/i,
-      })
-    ).querySelector('img');
-    expect(back?.style.transform).toContain('scale(2.71');
+    expect(previewImg()?.getAttribute('src')).toBe(firstSrc);
   });
 
   it('a sexta foto nem entra na lista: o teto é 5', async () => {
@@ -337,7 +325,6 @@ describe('PostModal - sincronização da galeria na edição (#560)', () => {
     } as never);
     vi.mocked(removePostImage).mockResolvedValue({ status: 204 } as never);
     vi.mocked(reorderPostImages).mockResolvedValue({ status: 200 } as never);
-    vi.mocked(updatePostImageCrop).mockResolvedValue({ status: 200 } as never);
   });
 
   it('remover e reordenar sincroniza as remoções e a ordem exata final', async () => {
@@ -372,26 +359,6 @@ describe('PostModal - sincronização da galeria na edição (#560)', () => {
     expect(reorderPostImages).not.toHaveBeenCalled();
     expect(removePostImage).not.toHaveBeenCalled();
     expect(addPostImage).not.toHaveBeenCalled();
-  });
-
-  it('ajuste de uma foto salva só o PATCH dela', async () => {
-    renderEditGallery();
-    await screen.findByText('3 fotos');
-
-    await userEvent.click(screen.getByRole('button', { name: /foto 3 de 3/i }));
-    const preview = await screen.findByRole('img', {
-      name: /prévia da imagem anexada/i,
-    });
-    fireEvent.wheel(preview, { deltaY: -300 });
-    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-
-    expect(updatePostImageCrop).toHaveBeenCalledTimes(1);
-    expect(updatePostImageCrop).toHaveBeenCalledWith('post-7', 'img-3', {
-      imageFocusX: 0.5,
-      imageFocusY: 0.5,
-      imageScale: expect.closeTo(Math.E, 5),
-    });
-    expect(reorderPostImages).not.toHaveBeenCalled();
   });
 
   it('foto nova entra no fim e a ordem dela é a da faixa, sem reordem', async () => {

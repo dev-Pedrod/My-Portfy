@@ -12,7 +12,6 @@ import { createPortal } from 'react-dom';
 import { useAuth, useResendConfirmationEmail } from '../../../auth';
 import { useToast } from '../../../../shared/ui/toast';
 import { assertGifWithinLimits } from '../../../../shared/lib/gif-image';
-import { CARD_CROP_DEFAULT, type CardCrop } from '../../../portfolio/card-crop';
 import { useCategories } from '../../hooks/useFeed';
 import { usePostDetail } from '../../hooks/usePostDetail';
 import {
@@ -22,7 +21,6 @@ import {
   useRemovePostImage,
   useReorderPostImages,
   useUpdatePost,
-  useUpdatePostImageCrop,
 } from '../../hooks/usePostMutations';
 import type { Post } from '../../types/post';
 import {
@@ -41,7 +39,6 @@ import {
   composerImageFromFile,
   initialComposerImages,
   moveItem,
-  sameCrop,
   selectionAfterMove,
   selectionAfterRemoval,
   type ComposerImage,
@@ -97,7 +94,6 @@ export const PostModal = ({
   const addPostImageMutation = useAddPostImage();
   const removePostImageMutation = useRemovePostImage();
   const reorderPostImagesMutation = useReorderPostImages();
-  const updatePostImageCropMutation = useUpdatePostImageCrop();
   const deletePostImageMutation = useDeletePostImage();
   const resendConfirmationMutation = useResendConfirmationEmail();
   const { showToast } = useToast();
@@ -223,14 +219,6 @@ export const PostModal = ({
     setSelectedIndex((selected) => selectionAfterMove(selected, from, to));
   };
 
-  const handleCropChange = (crop: CardCrop) => {
-    setGallery((current) =>
-      current.map((image, index) =>
-        index === selectedIndex ? { ...image, crop } : image,
-      ),
-    );
-  };
-
   function handleApiError(error: unknown) {
     const status = getApiStatus(error);
     const fieldErrors = getApiFieldErrors(error);
@@ -321,30 +309,6 @@ export const PostModal = ({
     return { createdIds, failures };
   }
 
-  /** Salva ajustes de recorte um a um; false se algum falhar. */
-  async function saveCrops(
-    postId: string,
-    targets: Array<{ imageId: string; crop: CardCrop }>,
-  ): Promise<boolean> {
-    let saved = true;
-    for (const target of targets) {
-      try {
-        await updatePostImageCropMutation.mutateAsync({
-          postId,
-          imageId: target.imageId,
-          crop: {
-            imageFocusX: target.crop.focusX,
-            imageFocusY: target.crop.focusY,
-            imageScale: target.crop.scale,
-          },
-        });
-      } catch {
-        saved = false;
-      }
-    }
-    return saved;
-  }
-
   async function submitCreate() {
     window.scrollTo(0, 0);
     const response = await createPostMutation.mutateAsync({
@@ -367,25 +331,14 @@ export const PostModal = ({
       toggleUpdated?.();
       return;
     }
-    const { createdIds, failures } = await uploadNewImages(postId, newItems);
+    const { failures } = await uploadNewImages(postId, newItems);
     if (failures > 0) {
       showToast(MESSAGES.imageFailedAfterCreate, false);
       toggle();
       toggleUpdated?.();
       return;
     }
-    const cropTargets = newItems
-      .filter((image) => !sameCrop(image.crop, CARD_CROP_DEFAULT))
-      .map((image) => ({
-        imageId: createdIds.get(image.key) ?? '',
-        crop: image.crop,
-      }))
-      .filter((target) => target.imageId !== '');
-    const cropsSaved = await saveCrops(postId, cropTargets);
-    showToast(
-      cropsSaved ? MESSAGES.create : MESSAGES.cropFailedAfterSave,
-      cropsSaved,
-    );
+    showToast(MESSAGES.create, true);
     toggle();
     toggleUpdated?.();
   }
@@ -428,8 +381,7 @@ export const PostModal = ({
   /**
    * Sincroniza a galeria na edição (#560): remoções primeiro (libera
    * o teto e o conjunto exato da reordem), uploads em sequência,
-   * uma reordem com o conjunto final se a ordem mudou e, por fim,
-   * os ajustes de recorte que mudaram.
+   * uma reordem com o conjunto final se a ordem mudou.
    */
   async function syncGalleryOnUpdate(id: string) {
     const initialSavedIds = (postProps?.images ?? []).map(
@@ -484,30 +436,6 @@ export const PostModal = ({
         } catch {
           syncFailed = true;
         }
-      }
-    }
-
-    if (!syncFailed) {
-      const cropTargets = [
-        ...savedItems
-          .filter((image) => !sameCrop(image.crop, image.savedCrop))
-          .map((image) => ({
-            imageId: image.publicId ?? '',
-            crop: image.crop,
-          })),
-        ...newItems
-          .filter((image) => !sameCrop(image.crop, CARD_CROP_DEFAULT))
-          .map((image) => ({
-            imageId: createdIds.get(image.key) ?? '',
-            crop: image.crop,
-          })),
-      ].filter((target) => target.imageId !== '');
-      const cropsSaved = await saveCrops(id, cropTargets);
-      if (!cropsSaved) {
-        showToast(MESSAGES.cropFailedAfterSave, false);
-        toggle();
-        toggleUpdated?.();
-        return;
       }
     }
 
@@ -591,8 +519,6 @@ export const PostModal = ({
             <Styled.ImagePreviewSlot>
               <ImagePreview
                 imagePreview={selectedImage.url}
-                crop={selectedImage.crop}
-                onCrop={handleCropChange}
                 onRemove={() => handleRemoveAt(selectedIndex)}
               />
               <GalleryStrip

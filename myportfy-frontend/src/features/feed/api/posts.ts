@@ -78,21 +78,6 @@ export async function removePostImage(postId: string, imageId: string) {
   return api.delete(`/posts/${postId}/images/${imageId}`);
 }
 
-export type PostImageCrop = {
-  imageFocusX: number;
-  imageFocusY: number;
-  imageScale: number;
-};
-
-/** Salva o ajuste de recorte (foco/escala) de uma imagem da galeria (#559). */
-export async function updatePostImageCrop(
-  postId: string,
-  imageId: string,
-  crop: PostImageCrop,
-) {
-  return api.patch<PostImage>(`/posts/${postId}/images/${imageId}`, crop);
-}
-
 /**
  * Reordena a galeria do post (#559): o corpo carrega os publicIds na
  * ordem desejada e precisa ser exatamente o conjunto atual das

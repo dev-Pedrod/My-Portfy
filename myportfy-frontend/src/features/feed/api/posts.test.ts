@@ -1,12 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../../../shared/api/client';
-import {
-  addPostImage,
-  removePostImage,
-  reorderPostImages,
-  updatePostImageCrop,
-} from './posts';
+import { addPostImage, removePostImage, reorderPostImages } from './posts';
 
 vi.mock('../../../shared/api/client', () => ({
   api: { post: vi.fn(), delete: vi.fn(), patch: vi.fn(), put: vi.fn() },
@@ -44,14 +39,6 @@ describe('galeria de imagens do post (#559)', () => {
     await removePostImage('post-7', 'img-1');
 
     expect(deleteMock).toHaveBeenCalledWith('/posts/post-7/images/img-1');
-  });
-
-  it('salva o ajuste de recorte da imagem pelo PATCH da galeria', async () => {
-    const crop = { imageFocusX: 0.25, imageFocusY: 0.75, imageScale: 2 };
-
-    await updatePostImageCrop('post-7', 'img-1', crop);
-
-    expect(patchMock).toHaveBeenCalledWith('/posts/post-7/images/img-1', crop);
   });
 
   it('reordena a galeria enviando os publicIds na ordem desejada', async () => {

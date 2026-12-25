@@ -22,14 +22,14 @@ const postComRecorte: Post = {
 };
 
 describe('PostCover', () => {
-  it('aplica o recorte salvo da capa no card do feed', () => {
+  it('não aplica o recorte salvo da capa: a foto sai inteira (#709)', () => {
     const { container } = renderWithProviders(
       <PostCover post={postComRecorte} isDetail={false} onOpen={vi.fn()} />,
     );
 
     const image = container.querySelector('img');
-    expect(image?.style.objectPosition).toBe('25% 75%');
-    expect(image?.style.transform).toBe('scale(2)');
+    expect(image?.style.objectPosition).toBe('');
+    expect(image?.style.transform).toBe('');
   });
 
   it('sem ajuste salvo, a capa segue o comportamento atual (sem estilo inline)', () => {

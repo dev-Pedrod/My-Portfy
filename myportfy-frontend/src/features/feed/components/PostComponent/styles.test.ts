@@ -35,16 +35,15 @@ describe('card hover (#88)', () => {
   });
 });
 
-describe('post cover image (#122)', () => {
-  it('card trava proporção/altura e a imagem preenche a moldura no fluxo', () => {
-    expect(postCardStyles).toContain('aspect-ratio: 16 / 9');
-    expect(postCardStyles).toContain('max-height: 42rem');
-    // A imagem é dimensionada PELA moldura (100% x 100%), nunca o
-    // contrário: o tamanho intrínseco dela não estica o card (#122)
-    // e ela não deixa sobra da moldura aparecendo embaixo (#687).
+describe('post cover image (#709)', () => {
+  it('feed mostra a foto inteira no formato natural, com teto de 85vh', () => {
+    // Nada de moldura 16/9 nem corte: a foto define a altura.
+    expect(postCardStyles).not.toContain('aspect-ratio: 16 / 9');
+    expect(postCardStyles).not.toContain('object-fit: cover');
     expect(postCardStyles).toContain('width: 100%');
-    expect(postCardStyles).toContain('height: 100%');
-    expect(postCardStyles).toContain('object-fit: cover');
+    expect(postCardStyles).toContain('height: auto');
+    expect(postCardStyles).toContain('max-height: 85vh');
+    expect(postCardStyles).toContain('object-fit: contain');
   });
 
   it('detalhe mostra a imagem inteira com teto de altura', () => {

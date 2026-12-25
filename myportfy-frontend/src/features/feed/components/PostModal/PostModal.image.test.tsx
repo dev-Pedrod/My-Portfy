@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resendConfirmationEmail } from '../../../auth/api/auth';
 import { getCategories } from '../../api/categories';
-import { addPostImage, createPost, updatePostImageCrop } from '../../api/posts';
+import { addPostImage, createPost } from '../../api/posts';
 import { renderModal } from './PostModal.test-utils';
 
 vi.mock('../../api/categories', () => ({
@@ -22,7 +22,6 @@ vi.mock('../../api/posts', () => ({
   deletePostImage: vi.fn(),
   addPostImage: vi.fn(),
   removePostImage: vi.fn(),
-  updatePostImageCrop: vi.fn(),
   reorderPostImages: vi.fn(),
 }));
 
@@ -40,7 +39,6 @@ describe('PostModal - imagem', () => {
         position: 0,
       },
     } as never);
-    vi.mocked(updatePostImageCrop).mockResolvedValue({ status: 200 } as never);
   });
 
   async function fillAndAttachImage() {
@@ -58,14 +56,6 @@ describe('PostModal - imagem', () => {
     return input!;
   }
 
-  /** Zoom pelo scroll sobre a prévia: multiplica a escala por e (≈2,72). */
-  async function zoomPreview() {
-    const preview = await screen.findByRole('img', {
-      name: /prévia da imagem anexada/i,
-    });
-    fireEvent.wheel(preview, { deltaY: -300 });
-  }
-
   it('usa o id do Location quando o corpo vem vazio (nunca images sem post)', async () => {
     vi.mocked(createPost).mockResolvedValue({
       status: 201,
@@ -78,8 +68,6 @@ describe('PostModal - imagem', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Publicar' }));
 
     expect(addPostImage).toHaveBeenCalledWith('post-42', expect.any(File));
-    // Sem ajuste na prévia, nenhum PATCH de recorte é enviado.
-    expect(updatePostImageCrop).not.toHaveBeenCalled();
     expect(
       await screen.findByText(/publicação bem-sucedida/i),
     ).toBeInTheDocument();
@@ -119,43 +107,23 @@ describe('PostModal - imagem', () => {
     renderModal();
     await fillAndAttachImage();
 
-    const preview = await screen.findByRole('img', {
-      name: /prévia da imagem anexada/i,
-    });
+    // A prévia grande é a imagem fora dos botões da faixa.
+    const preview = [...document.querySelectorAll('img')].find(
+      (img) => !img.closest('button'),
+    );
+    expect(preview).toBeDefined();
     const title = screen.getByLabelText('Título', { selector: 'input' });
     const content = screen.getByLabelText(/conteúdo da publicação/i);
     const following = Node.DOCUMENT_POSITION_FOLLOWING;
-    expect(preview.compareDocumentPosition(title) & following).toBeTruthy();
-    expect(preview.compareDocumentPosition(content) & following).toBeTruthy();
+    expect(preview!.compareDocumentPosition(title) & following).toBeTruthy();
+    expect(preview!.compareDocumentPosition(content) & following).toBeTruthy();
     // Sem nome do arquivo nem rótulo do título: só o placeholder.
     expect(screen.queryByText(/post\.png/)).not.toBeInTheDocument();
     expect(screen.queryByText(/título \(opcional\)/i)).not.toBeInTheDocument();
     expect(title).toHaveAttribute('placeholder', 'Título');
   });
 
-  it('ajuste feito na prévia salva pelo PATCH com o publicId da imagem criada', async () => {
-    vi.mocked(createPost).mockResolvedValue({
-      status: 201,
-      data: 'post-7',
-    } as never);
-
-    renderModal();
-    await fillAndAttachImage();
-    await zoomPreview();
-    await userEvent.click(screen.getByRole('button', { name: 'Publicar' }));
-
-    expect(addPostImage).toHaveBeenCalledWith('post-7', expect.any(File));
-    expect(updatePostImageCrop).toHaveBeenCalledWith('post-7', 'img-1', {
-      imageFocusX: 0.5,
-      imageFocusY: 0.5,
-      imageScale: expect.closeTo(Math.E, 5),
-    });
-    expect(
-      await screen.findByText(/publicação bem-sucedida/i),
-    ).toBeInTheDocument();
-  });
-
-  it('anexar outra foto mantém o ajuste da primeira e a nova nasce no padrão (#560)', async () => {
+  it('anexar outra foto sobe as duas em sequência, na ordem da faixa (#560)', async () => {
     vi.mocked(createPost).mockResolvedValue({
       status: 201,
       data: 'post-7',
@@ -163,22 +131,16 @@ describe('PostModal - imagem', () => {
 
     renderModal();
     const input = await fillAndAttachImage();
-    await zoomPreview();
     await userEvent.upload(
       input,
       new File(['png2'], 'outra.png', { type: 'image/png' }),
     );
     await userEvent.click(screen.getByRole('button', { name: 'Publicar' }));
 
-    // As duas fotos sobem em sequência, na ordem da faixa; só a
-    // primeira, que teve o ajuste mexido, recebe o PATCH de recorte.
     expect(addPostImage).toHaveBeenCalledTimes(2);
-    expect(updatePostImageCrop).toHaveBeenCalledTimes(1);
-    expect(updatePostImageCrop).toHaveBeenCalledWith('post-7', 'img-1', {
-      imageFocusX: 0.5,
-      imageFocusY: 0.5,
-      imageScale: expect.closeTo(Math.E, 5),
-    });
+    expect(
+      await screen.findByText(/publicação bem-sucedida/i),
+    ).toBeInTheDocument();
   });
 
   it('remover a prévia publica sem imagem', async () => {

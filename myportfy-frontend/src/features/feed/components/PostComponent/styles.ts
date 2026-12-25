@@ -13,22 +13,24 @@ export const Container = styled.article`
 `;
 
 /**
- * Capa do card: proporção travada em 16/9 com teto de altura, para
- * foto vertical de celular não dominar o feed. A imagem é absoluta
- * (fora do fluxo) — sem isso o tamanho intrínseco da foto esticava
- * o card apesar do aspect-ratio. O espaço já nasce reservado, então
- * não há salto de layout enquanto a imagem carrega.
- * No detalhe (modal) a imagem aparece inteira, sem recorte.
+ * Capa do card: desde a #709 a moldura segue o formato natural da
+ * foto — nenhuma foto é cortada no feed. O teto é ~85% da altura
+ * da janela; foto extrema que bate no teto aparece inteira e
+ * centrada, com a moldura abraçando a foto (sem preenchimento:
+ * nada de faixa navy nem fundo desfocado). No detalhe vale a
+ * mesma regra, com o teto próprio do modal.
+ * A galeria define a moldura pela primeira foto (o carrossel
+ * passa o aspect-ratio inline); as demais aparecem inteiras
+ * dentro dela (contain).
  */
 export const Cover = styled.div<{ $detail?: boolean; $gallery?: boolean }>`
-  ${({ theme, $detail, $gallery }) => css`
+  ${({ $detail, $gallery }) => css`
     position: relative;
     overflow: hidden;
     margin: 1.6rem 2rem 0;
     border-radius: 1.2rem;
     /* No celular a imagem é full-bleed (#673): borda a borda, sem
-       margem lateral nem raio — no feed e no detalhe (o fundo
-       navy ocupa a largura toda). */
+       margem lateral nem raio — no feed e no detalhe. */
     @media (max-width: 820px) {
       margin: 1.6rem 0 0;
       border-radius: 0;
@@ -37,32 +39,22 @@ export const Cover = styled.div<{ $detail?: boolean; $gallery?: boolean }>`
       cursor: pointer;
     }
     ${
-      $detail
-        ? css`
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            max-height: min(72vh, 64rem);
-            background: ${theme.colors.navy};
-            ${
-              /* Carrossel no detalhe (#560): a moldura tem altura
-               fixa para a foto vizinha não mudar o layout ao passar. */
-              $gallery &&
-              css`
-                display: block;
-                height: min(72vh, 64rem);
-              `
-            }
-          `
-        : css`
-            aspect-ratio: 16 / 9;
-            max-height: 42rem;
-            /* Fundo navy, como no detalhe: se a foto não preencher a
-               moldura em algum aparelho, a sobra é a letterbox escura
-               de qualquer visualizador — nunca uma faixa colorida
-               sob a foto (#687). */
-            background: ${theme.colors.navy};
-          `
+      $detail &&
+      !$gallery &&
+      css`
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        max-height: min(72vh, 64rem);
+      `
+    }
+    ${
+      $gallery &&
+      css`
+        /* A altura vem do aspect-ratio da primeira foto (inline);
+         o teto segura fotos extremas sem cortar. */
+        max-height: 85vh;
+      `
     }
   `}
 `;
@@ -81,9 +73,9 @@ export const PostImage = styled.img<{ $detail?: boolean }>`
       : css`
           display: block;
           width: 100%;
-          height: 100%;
-          object-fit: cover;
-          object-position: center;
+          height: auto;
+          max-height: 85vh;
+          object-fit: contain;
         `}
 `;
 
