@@ -286,7 +286,9 @@ describe('PostComments thread e envio imediato', () => {
     });
     const { container } = renderComments();
     await screen.findByText('pai');
-    await user.click(screen.getByRole('button', { name: 'Ver respostas' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Ver respostas' }),
+    );
     const second = container.querySelector(
       '[data-comment-id="comment-12"]',
     ) as HTMLElement;

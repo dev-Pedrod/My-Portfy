@@ -61,9 +61,13 @@ test.describe('linha de contexto da resposta (#651)', () => {
 
     await applySession(page, visitor);
     await page.goto(`/post/${postId}`);
-    await page
-      .getByRole('button', { name: 'Ver respostas' })
-      .click({ timeout: 15_000 });
+    // Espera o fio montar: os comentários chegam pela API e o
+    // alternador do fio só existe depois que a raiz renderiza.
+    const threadToggle = page.getByRole('button', {
+      name: 'Ver respostas',
+    });
+    await expect(threadToggle).toBeVisible({ timeout: 20_000 });
+    await threadToggle.click();
     // Pelo id exato: o contêiner da raiz também contém o texto das
     // respostas do fio, e casar por texto resolve para 2 elementos.
     const secondReply = page.locator(`[data-comment-id="${secondReplyId}"]`);
