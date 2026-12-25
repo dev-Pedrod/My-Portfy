@@ -1,6 +1,6 @@
 import { User } from '../../../shared/types/user';
 import { Category } from './category';
-import type { ReactionType } from '../../engagement';
+import type { PostComment, ReactionType } from '../../engagement';
 
 /** Imagem da galeria da publicação (#559), com o ajuste de recorte dela. */
 export type PostImage = {
@@ -31,6 +31,12 @@ export type Post = {
   myReactionType?: ReactionType | null;
   reactionTypes?: ReactionType[];
   commentCount?: number;
+  /**
+   * Pessoas únicas que visualizaram (#621/#622); só vem quando quem
+   * olha pode ver (o autor sempre; os demais, com a configuração do
+   * autor em público). Ausente = contador não aparece.
+   */
+  viewCount?: number;
   /** Salvo por quem olha (privado). */
   favoritedByMe?: boolean;
   /** Ocultada pela moderação; só o autor recebe assim. */
@@ -40,4 +46,9 @@ export type Post = {
    * autor e na resposta da edição; a edição a devolve no update.
    */
   version?: number;
+  /**
+   * Comentário mais relevante embutido (#644): só a resposta do
+   * feed traz; nas demais superfícies o campo não existe.
+   */
+  topComment?: PostComment | null;
 };

@@ -7,7 +7,11 @@ vi.setConfig({ testTimeout: 20000 });
 configure({ asyncUtilTimeout: 10000 });
 import { type AuthState } from '../../../auth/store';
 import { ToastProvider } from '../../../../shared/ui/toast';
-import { changePassword, getCurrentUser } from '../../api/user';
+import {
+  changePassword,
+  getCurrentUser,
+  updateCurrentUser,
+} from '../../api/user';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import type { User } from '../../../../shared/types/user';
 import { SettingsPage } from '.';
@@ -20,6 +24,7 @@ vi.mock('../../api/user', () => ({
 
 const changePasswordMock = vi.mocked(changePassword);
 const getCurrentUserMock = vi.mocked(getCurrentUser);
+const updateCurrentUserMock = vi.mocked(updateCurrentUser);
 
 const me: User = {
   publicId: 'user-1',
@@ -69,6 +74,36 @@ describe('SettingsPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('joao@example.com')).toBeInTheDocument();
     expect(screen.getByText('João Pedro')).toBeInTheDocument();
+  });
+
+  it('contador de visualizações: padrão Todos e troca para Só eu salva na conta (#622)', async () => {
+    updateCurrentUserMock.mockResolvedValue({
+      ...me,
+      viewCountVisibility: 'ONLY_AUTHOR',
+    });
+    renderSettings();
+    expect(
+      await screen.findByText('Contador de visualizações'),
+    ).toBeInTheDocument();
+    const todos = screen.getByRole('button', { name: 'Todos' });
+    const soEu = screen.getByRole('button', { name: 'Só eu' });
+    expect(todos).toHaveAttribute('aria-pressed', 'true');
+    expect(soEu).toHaveAttribute('aria-pressed', 'false');
+
+    await userEvent.click(soEu);
+
+    expect(updateCurrentUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fullName: 'João Pedro',
+        viewCountVisibility: 'ONLY_AUTHOR',
+      }),
+    );
+    expect(
+      await screen.findByText(
+        'Contador de visualizações visível só para você.',
+      ),
+    ).toBeInTheDocument();
+    expect(soEu).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('valida confirmação diferente sem chamar a API', async () => {

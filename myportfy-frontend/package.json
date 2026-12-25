@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/check-entry-chunk.mjs",
     "preview": "vite preview",
     "test": "node ../scripts/check-netlify-headers.mjs && prettier --check . && vitest run",
     "typecheck": "tsc --noEmit",

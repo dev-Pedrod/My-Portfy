@@ -4,9 +4,12 @@ import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.api.response.FeedPage;
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
+import com.myportfy.engagement.api.response.CommentResponse;
+import com.myportfy.engagement.application.CommentQueries;
 import com.myportfy.shared.domain.InteractionException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,10 +21,12 @@ public class LoadFeed {
 
     private final CurrentUserProvider currentUser;
     private final FeedQueryRepository feedQuery;
+    private final CommentQueries commentQueries;
 
-    public LoadFeed(CurrentUserProvider currentUser, FeedQueryRepository feedQuery) {
+    public LoadFeed(CurrentUserProvider currentUser, FeedQueryRepository feedQuery, CommentQueries commentQueries) {
         this.currentUser = currentUser;
         this.feedQuery = feedQuery;
+        this.commentQueries = commentQueries;
     }
 
     /**
@@ -114,6 +119,7 @@ public class LoadFeed {
         var page = hasNext ? rows.subList(0, size) : rows;
         List<PostResponse> content =
                 page.stream().map(FeedQueryRepository.ScoredPost::post).toList();
+        attachTopComments(content);
         String nextCursor =
                 hasNext && !page.isEmpty() ? FeedCursors.RelevantCursor.encode(asOf, page.get(page.size() - 1)) : null;
         return FeedPage.of(content, nextCursor);
@@ -149,9 +155,25 @@ public class LoadFeed {
                 followingOnly);
         boolean hasNext = rows.size() > size;
         List<PostResponse> content = hasNext ? new ArrayList<>(rows.subList(0, size)) : rows;
+        attachTopComments(content);
         String nextCursor =
                 hasNext && !content.isEmpty() ? FeedCursors.FeedCursor.encode(content.get(content.size() - 1)) : null;
         return FeedPage.of(content, nextCursor);
+    }
+
+    /**
+     * Comentário relevante embutido (#644): a mesma seleção em lote
+     * que o endpoint aposentado fazia — 1 query para a página inteira,
+     * feed em 2 queries no total, dentro do orçamento.
+     */
+    private void attachTopComments(List<PostResponse> content) {
+        if (content.isEmpty()) return;
+        Map<Long, CommentResponse> byPost = commentQueries.topComments(
+                content.stream().map(PostResponse::getId).toList());
+        for (PostResponse post : content) {
+            CommentResponse top = byPost.get(post.getId());
+            if (top != null) post.setTopComment(top);
+        }
     }
 
     /**

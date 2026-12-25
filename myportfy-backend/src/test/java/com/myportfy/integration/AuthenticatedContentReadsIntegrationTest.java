@@ -21,7 +21,6 @@ class AuthenticatedContentReadsIntegrationTest extends IntegrationTestSupport {
 
         String[] fechadas = {
             "/posts",
-            "/posts/top-comments?ids=" + publicId,
             "/posts/" + publicId + "/comments",
             "/posts/" + publicId + "/reactions",
             "/categories",
@@ -34,6 +33,11 @@ class AuthenticatedContentReadsIntegrationTest extends IntegrationTestSupport {
         for (String path : fechadas) {
             mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
         }
+
+        // Rota aposentada na #644: o lote de comentarios relevantes
+        // virou campo embutido do feed; o caminho antigo cai na rota
+        // publica de detalhe como um id qualquer e responde 404.
+        mockMvc.perform(get("/posts/top-comments").param("ids", publicId)).andExpect(status().isNotFound());
 
         // Públicos por decisão: detalhe da publicação e portfólio.
         mockMvc.perform(get("/posts/" + publicId))

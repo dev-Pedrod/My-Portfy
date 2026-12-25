@@ -24,9 +24,12 @@ async function selectSort(
 }
 
 /**
- * Jornada de relevância (#261): padrão é mais recentes; ao trocar
- * para Relevância, o post engajado sobe acima do mais novo sem
- * engajamento, a escolha fica na URL e voltar a recentes restaura.
+ * Jornada de relevância (#261, revista na #621): padrão é mais
+ * recentes. Na Relevância, o post engajado sobe acima do mais novo
+ * sem engajamento — para quem ainda não interagiu com ele. Para
+ * quem já reagiu/comentou, o fator pessoal da #621 empurra o post
+ * para baixo (já interagido não fica reaparecendo). Voltar a
+ * recentes restaura a ordem cronológica.
  */
 test.describe('ordenação do feed', () => {
   test('relevância sobe post engajado e recentes restaura @smoke', async ({
@@ -80,8 +83,28 @@ test.describe('ordenação do feed', () => {
       recentOrder.indexOf(engagedTitle),
     );
 
+    // Relevância para quem interagiu: o post já interagido é
+    // empurrado para baixo pelo fator pessoal (#621).
     await selectSort(page, testInfo, 'Relevância');
     await expect(page).toHaveURL(/sort=relevant/);
+    await expect
+      .poll(
+        async () => {
+          const order = await titles.allTextContents();
+          return order.indexOf(newestTitle) < order.indexOf(engagedTitle);
+        },
+        { timeout: 20_000 },
+      )
+      .toBe(true);
+
+    // Para um terceiro leitor, que nunca interagiu, o engajamento
+    // sobe o post acima do mais novo.
+    const reader = await createConfirmedUser('leitor');
+    await applySession(page, reader);
+    await page.goto('/feed?scope=general&sort=relevant');
+    await expect(page.getByText(engagedTitle)).toBeVisible({
+      timeout: 20_000,
+    });
     await expect
       .poll(
         async () => {

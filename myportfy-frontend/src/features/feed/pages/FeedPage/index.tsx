@@ -9,6 +9,7 @@ import {
 import { Loading } from '../../../../shared/ui/Loading';
 import { Navbar } from '../../../../routes/layout/Navbar';
 import { Post as PostComponent } from '../../components/PostComponent';
+import { ImpressionsProvider } from '../../impressions/ImpressionsContext';
 import { PostInputComponent } from '../../components/PostInput';
 import { Sidebar } from '../../../../routes/layout/Sidebar';
 import { useAuth } from '../../../auth';
@@ -20,7 +21,6 @@ import {
 } from '../../hooks/useFeed';
 import { getAllPosts } from '../../api/posts';
 import { FollowButton } from '../../../social';
-import { getTopComments } from '../../../engagement';
 import { useQuery } from '@tanstack/react-query';
 import type { Post } from '../../types/post';
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
@@ -163,19 +163,6 @@ export const FeedPage = () => {
   }, []);
 
   const visiblePosts = page?.content ?? [];
-  // Prévia do comentário mais relevante: 1 requisição em lote para a
-  // página inteira (sem N+1 e sem inchar a projeção do feed).
-  const topCommentIds = visiblePosts
-    .filter(
-      (post) => (post.commentCount ?? 0) > 0 && post.publicId !== undefined,
-    )
-    .map((post) => post.publicId as string);
-  const topCommentsQuery = useQuery({
-    queryKey: ['feed', 'top-comments', topCommentIds.join(',')],
-    queryFn: () => getTopComments(topCommentIds),
-    enabled: topCommentIds.length > 0,
-    staleTime: 30_000,
-  });
 
   const suggestedAuthors = useMemo(() => {
     const seen = new Map<string, NonNullable<Post['author']>>();
@@ -265,20 +252,18 @@ export const FeedPage = () => {
                 </Styled.FeedMessage>
               )}
 
-            <Styled.Grid>
-              {visiblePosts.map((post) => (
-                <PostComponent
-                  key={post.publicId}
-                  props={post}
-                  toggleUpdated={toggleUpdated}
-                  topComment={
-                    post.publicId !== undefined
-                      ? (topCommentsQuery.data?.[post.publicId] ?? null)
-                      : null
-                  }
-                />
-              ))}
-            </Styled.Grid>
+            <ImpressionsProvider>
+              <Styled.Grid>
+                {visiblePosts.map((post) => (
+                  <PostComponent
+                    key={post.publicId}
+                    props={post}
+                    toggleUpdated={toggleUpdated}
+                    topComment={post.topComment ?? null}
+                  />
+                ))}
+              </Styled.Grid>
+            </ImpressionsProvider>
             <div ref={sentinelRef} />
             {hasNextPage && (
               <Styled.FeedMessage>

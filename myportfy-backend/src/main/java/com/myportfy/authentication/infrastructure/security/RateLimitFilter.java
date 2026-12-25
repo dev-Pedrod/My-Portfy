@@ -58,10 +58,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
     // /users/42, /posts/7/comments/9/replies, /moderation/cases/3/log.
     private static final Pattern ID_SEGMENT = Pattern.compile(".*/\\d+(/.*)?$");
     // Leituras de lista autenticadas e pagináveis (#596): feed,
-    // lote de comentários, comentários/respostas/quem reagiu, posts
-    // e atividade do perfil, seguidores/seguindo e busca.
+    // comentários/respostas/quem reagiu, posts e atividade do
+    // perfil, seguidores/seguindo e busca.
     private static final Pattern READ_LIST =
-            Pattern.compile("^(/posts|/posts/top-comments|/posts/[^/]+/(comments(/[^/]+/replies)?|reactions)|/search"
+            Pattern.compile("^(/posts|/posts/[^/]+/(comments(/[^/]+/replies)?|reactions)|/search"
                     + "|/users/[^/]+/(posts|activity|followers|following))$");
     // Seguir gera notificação; bloquear/silenciar é escrita social
     // sensível: mesmo bucket apertado por conta da criação de
@@ -142,6 +142,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 scope = "content";
                 decision = rateLimiter.tryAcquire(
                         "content:account:" + accountId, properties.contentPerAccountPerMinute(), Duration.ofMinutes(1));
+            } else if (decision.allowed() && isImpressions(method, path)) {
+                scope = "impressions";
+                decision = rateLimiter.tryAcquire(
+                        "impressions:account:" + accountId,
+                        properties.impressionsPerAccountPerMinute(),
+                        Duration.ofMinutes(1));
             }
         } else if (accountId == null && write) {
             scope = "anon-write";
@@ -204,6 +210,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
         return ("POST".equals(method) || "PUT".equals(method) || "DELETE".equals(method))
                 && (CONTENT_CREATE.matcher(path).matches()
                         || FOLLOW.matcher(path).matches());
+    }
+
+    /** Lote de impressões de visualização (#621): bucket próprio por conta. */
+    private static boolean isImpressions(String method, String path) {
+        return "POST".equals(method) && "/posts/impressions".equals(path);
     }
 
     private static Long authenticatedAccountId() {

@@ -67,6 +67,9 @@ public class ProfileUpdater {
         if (object.getShowInteractions() != null) {
             user.setShowInteractions(object.getShowInteractions());
         }
+        if (object.getViewCountVisibility() != null) {
+            user.setViewCountVisibility(object.getViewCountVisibility());
+        }
         if (object.getBiography() != null) {
             user.setBiography(object.getBiography().trim());
         }

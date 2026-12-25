@@ -42,7 +42,11 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * contando tambem a autenticacao). Regressao de N+1/count/offset
  * quebra o build aqui, nao a producao. Os tetos sao as metas da
  * skill high-performance-persistence; o feed logado mede 2 desde a
- * #559 (projecao com LEFT JOIN + galerias da pagina em lote).
+ * #559 (projecao com LEFT JOIN + galerias da pagina em lote) e 3
+ * desde a #644, excecao registrada so para o feed: a previa do
+ * comentario relevante vai embutida na resposta (projecao +
+ * galerias + lote de comentarios), aposentando a segunda chamada
+ * HTTP que o front fazia — o total de idas ao banco nao mudou.
  */
 class QueryBudgetIntegrationTest extends IntegrationTestSupport {
 
@@ -215,9 +219,22 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void feedLogadoDuasQueries() throws Exception {
+    void feedLogadoTresQueries() throws Exception {
         // #559: projecao (1) + galerias da pagina em lote (1).
-        budget("feed-logado", 2, get("/posts").param("size", "20").cookie(viewer.cookie()));
+        // #644: + lote do comentario relevante embutido (1) — excecao
+        // registrada so para o feed; antes eram 2 queries + uma
+        // segunda chamada HTTP do front para o mesmo lote.
+        budget("feed-logado", 3, get("/posts").param("size", "20").cookie(viewer.cookie()));
+    }
+
+    @Test
+    void feedRelevanteTresQueries() throws Exception {
+        // #621: o fator pessoal entra na mesma query do score
+        // (LEFT JOIN post_view); #644 soma o lote da previa.
+        budget(
+                "feed-relevante",
+                3,
+                get("/posts").param("sort", "relevant").param("size", "20").cookie(viewer.cookie()));
     }
 
     @Test
@@ -346,10 +363,10 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void feedRelevanciaDuasQueries() throws Exception {
+    void feedRelevanciaTresQueries() throws Exception {
         budget(
                 "feed-relevancia",
-                2,
+                3,
                 get("/posts").param("sort", "relevant").param("size", "20").cookie(viewer.cookie()));
     }
 

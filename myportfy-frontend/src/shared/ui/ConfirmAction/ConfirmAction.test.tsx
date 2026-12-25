@@ -59,4 +59,42 @@ describe('ConfirmAction', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar' }));
     await waitFor(() => expect(confirmAction).toHaveBeenCalledTimes(1));
   });
+
+  it('tom destrutivo mostra o aviso de irreversível e não há botão X (#701)', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ConfirmAction
+          isOpen
+          toggle={vi.fn()}
+          confirmAction={vi.fn()}
+          actionTitle="Você está prestes a deletar esse item"
+          errors={null}
+          tone="danger"
+        />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('Essa ação não pode ser desfeita.')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Fechar' }),
+    ).not.toBeInTheDocument();
+    // O foco inicial cai no Cancelar (padrão seguro p/ destrutivo).
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+  });
+
+  it('tom neutro usa a descrição de quem chama', () => {
+    render(
+      <ThemeProvider theme={theme}>
+        <ConfirmAction
+          isOpen
+          toggle={vi.fn()}
+          confirmAction={vi.fn()}
+          actionTitle="Descartar alterações?"
+          errors={null}
+          tone="neutral"
+          description="O rascunho volta ao estado salvo."
+        />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('O rascunho volta ao estado salvo.')).toBeVisible();
+  });
 });

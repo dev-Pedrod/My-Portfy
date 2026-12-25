@@ -1,4 +1,5 @@
 import { Post as PostComponent } from '../../../feed/components/PostComponent';
+import { ImpressionsProvider } from '../../../feed/impressions/ImpressionsContext';
 import type { Post } from '../../../feed/types/post';
 import * as Styled from './styles';
 
@@ -34,13 +35,15 @@ export const PostsSection = ({
       {posts.length === 0 && !isLoading && (
         <Styled.Message>Nenhuma publicação por aqui ainda.</Styled.Message>
       )}
-      {posts.map((post) => (
-        <PostComponent
-          key={post.publicId}
-          props={post}
-          toggleUpdated={onRefresh}
-        />
-      ))}
+      <ImpressionsProvider>
+        {posts.map((post) => (
+          <PostComponent
+            key={post.publicId}
+            props={post}
+            toggleUpdated={onRefresh}
+          />
+        ))}
+      </ImpressionsProvider>
       {!showAll && hasMorePosts && (
         <Styled.LoadMore type="button" onClick={onShowAll}>
           Ver todos os posts

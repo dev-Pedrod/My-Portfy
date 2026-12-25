@@ -178,15 +178,16 @@ test.describe('busca e notificações', () => {
     expect(commentId).toBeTruthy();
 
     // #650: o fio abre sozinho — a resposta está visível sem clicar
-    // em "Ver mais respostas", rolada para a vista e destacada.
+    // no "(N)", rolada para a vista e destacada.
     const openedDialog = page.getByRole('dialog', { name: /publicação/i });
     await expect(openedDialog).toBeVisible();
     await expect(
       openedDialog.getByText('Resposta que gera notificação'),
     ).toBeVisible({ timeout: 20_000 });
+    // Fio aberto sozinho: o "(N)" está expandido (aria), sem clique.
     await expect(
-      openedDialog.getByRole('button', { name: /ver mais respostas/i }),
-    ).toHaveCount(0);
+      openedDialog.getByRole('button', { name: 'Ocultar respostas' }),
+    ).toHaveCount(1);
     const replyItem = openedDialog.locator(`[data-comment-id="${commentId}"]`);
     await expect(replyItem).toBeInViewport();
     await expect(replyItem).toHaveCSS('background-color', 'rgb(228, 251, 241)');

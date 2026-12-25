@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -136,6 +136,47 @@ describe('PostComments attachment', () => {
     expect(screen.queryByText('foto-grande.jpg')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Comentar' })).toBeDisabled();
   });
+
+  it('colar ou soltar imagem no composer anexa pelo mesmo caminho (#638)', async () => {
+    renderComments();
+    await waitFor(() =>
+      expect(screen.getByText(/Nenhum comentário ainda/)).toBeInTheDocument(),
+    );
+    URL.createObjectURL = vi.fn(() => 'blob:preview');
+
+    const campo = screen.getByLabelText('Novo comentário');
+    const form = campo.closest('form');
+    expect(form).not.toBeNull();
+
+    // Colar (Ctrl+V) com imagem na área de transferência.
+    const colada = new File([new Uint8Array(8)], 'colada.png', {
+      type: 'image/png',
+    });
+    fireEvent.paste(campo, { clipboardData: { files: [colada] } });
+    expect(
+      await screen.findByAltText('Pré-visualização do anexo'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('colada.png')).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remover imagem anexada' }),
+    );
+    expect(
+      screen.queryByAltText('Pré-visualização do anexo'),
+    ).not.toBeInTheDocument();
+
+    // Soltar um arquivo sobre o composer.
+    const solta = new File([new Uint8Array(8)], 'solta.jpg', {
+      type: 'image/jpeg',
+    });
+    fireEvent.drop(form as HTMLElement, {
+      dataTransfer: { types: ['Files'], files: [solta], dropEffect: 'copy' },
+    });
+    expect(
+      await screen.findByAltText('Pré-visualização do anexo'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('solta.jpg')).toBeInTheDocument();
+  });
 });
 
 describe('PostComments thread e envio imediato', () => {
@@ -184,9 +225,7 @@ describe('PostComments thread e envio imediato', () => {
     });
     const { container } = renderComments();
     expect(await screen.findByText('pai')).toBeInTheDocument();
-    await user.click(
-      screen.getByRole('button', { name: 'Ver mais respostas (2)' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Ver respostas' }));
 
     const parent = container.querySelector('[data-comment-id="comment-10"]');
     const first = container.querySelector('[data-comment-id="comment-11"]');
@@ -212,6 +251,94 @@ describe('PostComments thread e envio imediato', () => {
     expect(
       secondBlock.getByRole('link', { name: 'Ver perfil de @bia' }),
     ).toHaveAttribute('href', '/u/bia');
+  });
+
+  it('o "(N)" recolhe e reabre o fio sem buscar de novo (#639)', async () => {
+    const user = userEvent.setup();
+    const rootComment = comment({ replyCount: 1 });
+    const reply = comment({
+      publicId: 'comment-11',
+      parentPublicId: 'comment-10',
+      depth: 1,
+      content: 'resposta única',
+      replyTo: { username: 'joao', publicId: 'comment-10' },
+      author: bia,
+    });
+    vi.mocked(getComments).mockResolvedValue({
+      items: [rootComment],
+      nextCursor: null,
+    });
+    vi.mocked(getReplies).mockResolvedValue({
+      items: [rootComment, reply],
+      nextCursor: null,
+    });
+    renderComments();
+    expect(await screen.findByText('pai')).toBeInTheDocument();
+
+    // O controle visível é o "(1)" desde o início, ao lado de Responder.
+    expect(
+      screen.getByRole('button', { name: 'Ver respostas' }),
+    ).toHaveTextContent('(1)');
+    await user.click(screen.getByRole('button', { name: 'Ver respostas' }));
+    expect(await screen.findByText('resposta única')).toBeInTheDocument();
+    expect(vi.mocked(getReplies).mock.calls).toHaveLength(1);
+
+    // Recolher: o rótulo visível não muda; o aria vira "Ver respostas".
+    await user.click(screen.getByRole('button', { name: 'Ocultar respostas' }));
+    expect(screen.queryByText('resposta única')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Ver respostas' }),
+    ).toHaveTextContent('(1)');
+
+    // Reabrir usa a memória: nenhuma chamada nova ao endpoint do fio.
+    await user.click(screen.getByRole('button', { name: 'Ver respostas' }));
+    expect(await screen.findByText('resposta única')).toBeInTheDocument();
+    expect(vi.mocked(getReplies).mock.calls).toHaveLength(1);
+  });
+
+  it('fio longo pagina pelo link "Ver mais respostas" no fim do fio (#639)', async () => {
+    const user = userEvent.setup();
+    const rootComment = comment({ replyCount: 2 });
+    const first = comment({
+      publicId: 'comment-11',
+      parentPublicId: 'comment-10',
+      depth: 1,
+      content: 'primeira página',
+      replyTo: { username: 'joao', publicId: 'comment-10' },
+      author: bia,
+    });
+    const second = comment({
+      publicId: 'comment-12',
+      parentPublicId: 'comment-10',
+      depth: 1,
+      content: 'segunda página',
+      replyTo: { username: 'joao', publicId: 'comment-10' },
+      author: bia,
+    });
+    vi.mocked(getComments).mockResolvedValue({
+      items: [rootComment],
+      nextCursor: null,
+    });
+    vi.mocked(getReplies)
+      .mockResolvedValueOnce({
+        items: [rootComment, first],
+        nextCursor: 'cursor-2',
+      })
+      .mockResolvedValueOnce({
+        items: [rootComment, first, second],
+        nextCursor: null,
+      });
+    renderComments();
+    await screen.findByText('pai');
+    await user.click(screen.getByRole('button', { name: 'Ver respostas' }));
+    expect(await screen.findByText('primeira página')).toBeInTheDocument();
+
+    const more = screen.getByRole('button', { name: 'Ver mais respostas' });
+    await user.click(more);
+    expect(await screen.findByText('segunda página')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ver mais respostas' }),
+    ).not.toBeInTheDocument();
   });
 
   it('ações híbridas: Responder em texto, Editar/Apagar/Denunciar em ícones', async () => {
@@ -282,9 +409,7 @@ describe('PostComments thread e envio imediato', () => {
     });
     const { container } = renderComments();
     expect(await screen.findByText('da bia')).toBeInTheDocument();
-    await user.click(
-      screen.getByRole('button', { name: 'Ver mais respostas (1)' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Ver respostas' }));
     const reply = container.querySelector(
       '[data-comment-id="comment-11"]',
     ) as HTMLElement;
@@ -339,9 +464,7 @@ describe('PostComments thread e envio imediato', () => {
     );
     const { container } = renderComments();
     await screen.findByText('pai');
-    await user.click(
-      screen.getByRole('button', { name: 'Ver mais respostas (1)' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Ver respostas' }));
     const replyBlock = container.querySelector(
       '[data-comment-id="comment-11"]',
     ) as HTMLElement;
@@ -655,9 +778,7 @@ describe('PostComments thread e envio imediato', () => {
     vi.mocked(deleteComment).mockResolvedValue(undefined);
     const { container } = renderComments();
     await screen.findByText('pai');
-    await user.click(
-      screen.getByRole('button', { name: 'Ver mais respostas (1)' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Ver respostas' }));
     const replyBlock = container.querySelector(
       '[data-comment-id="comment-11"]',
     ) as HTMLElement;
@@ -745,7 +866,7 @@ describe('PostComments deep link de comentário (#650)', () => {
     });
     const { container } = renderWithHighlight('comment-11');
 
-    // A resposta aparece sem clique em "Ver mais respostas".
+    // A resposta aparece sem clique no "(N)".
     expect(await screen.findByText('resposta no fio')).toBeInTheDocument();
     expect(getReplies).toHaveBeenCalledWith('post-3', 'comment-11', null);
     expect(
@@ -779,7 +900,7 @@ describe('PostComments deep link de comentário (#650)', () => {
     );
     // O fio continua recolhido, como numa abertura comum.
     expect(
-      screen.getByRole('button', { name: 'Ver mais respostas (1)' }),
+      screen.getByRole('button', { name: 'Ver respostas' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, 300));
