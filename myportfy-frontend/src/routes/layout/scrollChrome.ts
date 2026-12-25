@@ -40,10 +40,7 @@ function onScroll() {
   if (!isMobile() || y <= 0) {
     next = 0;
   } else if (delta !== 0) {
-    next = Math.min(
-      1,
-      Math.max(0, progress + delta / CHROME_HIDE_DISTANCE),
-    );
+    next = Math.min(1, Math.max(0, progress + delta / CHROME_HIDE_DISTANCE));
   }
   if (next !== progress) {
     progress = next;
