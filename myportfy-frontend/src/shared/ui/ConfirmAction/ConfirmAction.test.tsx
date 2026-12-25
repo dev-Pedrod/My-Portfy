@@ -20,6 +20,7 @@ const renderDialog = (confirmAction: () => Promise<void>, toggle = vi.fn()) =>
   );
 
 describe('ConfirmAction', () => {
+  // Regressão da #698 — coberto por este teste (auditoria #734).
   it('durante a ação, mostra o envio, bloqueia o cancelar e não repete a confirmação', async () => {
     const user = userEvent.setup();
     let resolveAction: () => void = () => {};

@@ -155,6 +155,7 @@ describe('detalhe da publicação por deep link', () => {
     } as never);
   });
 
+  // Regressão da #564 — coberto por este teste (auditoria #734).
   it('/post/<publicId> abre o modal da publicação, sem cair na home', async () => {
     renderAt('/post/6e264246-43f9-475d-ac33-970b04ad2daa');
     expect(

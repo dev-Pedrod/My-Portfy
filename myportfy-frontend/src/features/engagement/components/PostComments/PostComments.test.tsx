@@ -208,6 +208,7 @@ describe('PostComments thread e envio imediato', () => {
     expect(container.textContent).not.toContain('🖼️');
   });
 
+  // Regressão da #628 — coberto por este teste (auditoria #734).
   it('carrega o fio plano: respostas irmãs no mesmo nível, com menção inicial', async () => {
     const user = userEvent.setup();
     const rootComment = comment({ replyCount: 2 });
@@ -690,6 +691,7 @@ describe('PostComments thread e envio imediato', () => {
     );
   });
 
+  // Regressão da #698 — coberto por este teste (auditoria #734).
   it('durante o envio, o botão mostra o envio e um novo clique não duplica', async () => {
     const user = userEvent.setup();
     let resolveCreate: (value: PostComment) => void = () => {};

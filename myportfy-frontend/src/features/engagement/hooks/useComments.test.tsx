@@ -275,6 +275,7 @@ describe('useComments fio plano (#607)', () => {
     expect(data()?.items[0].replyCount).toBe(2);
   });
 
+  // Regressão da #177 — coberto por este teste (auditoria #734).
   it('loadReplies descarta a raiz do fio e mescla as páginas sem duplicar', async () => {
     const first = reply({});
     const second = reply({ publicId: 'comment-12' });

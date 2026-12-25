@@ -18,6 +18,7 @@ describe('useVisualViewportBox', () => {
     });
   });
 
+  // Regressão da #704 — coberto por este teste (auditoria #734).
   it('acompanha altura e deslocamento da viewport visual (teclado)', () => {
     const viewport = new FakeViewport();
     Object.defineProperty(window, 'visualViewport', {

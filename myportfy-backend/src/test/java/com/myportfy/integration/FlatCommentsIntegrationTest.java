@@ -60,6 +60,7 @@ class FlatCommentsIntegrationTest extends IntegrationTestSupport {
         return result.getResponse().getContentAsString();
     }
 
+    // Regressão da #170 — coberto por este teste (auditoria #734).
     @Test
     void responderARespostaViraIrmaNoMesmoFio() throws Exception {
         LoginResult dono = registerConfirmAndLogin("chainautor", "chainautor@example.com");

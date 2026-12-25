@@ -526,6 +526,7 @@ test.describe('feed e publicações', () => {
 
   // @smoke: registrar reacao ja quebrou em producao sem a rede de
   // regressao pegar (jornada fora do smoke de PR); nao rebaixar.
+  // Regressão da #280 — coberto por este teste (auditoria #734).
   test('reagir, comentar, responder em thread e mencionar @smoke', async ({
     page,
   }, testInfo) => {
@@ -769,6 +770,7 @@ test.describe('feed e publicações', () => {
 });
 
 test.describe('scroll infinito do feed (#468)', () => {
+  // Regressão da #171 — coberto por este teste (auditoria #734).
   test('rolar até o fim carrega a página seguinte sem clicar em Carregar mais', async ({
     page,
   }) => {

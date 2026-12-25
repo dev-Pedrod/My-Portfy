@@ -278,6 +278,7 @@ describe('Post (ações na linha de ações, #546)', () => {
     ).toBeInTheDocument();
   });
 
+  // Regressão da #445 — coberto por este teste (auditoria #734).
   it('post próprio mostra editar e excluir, sem bandeira; excluir pede confirmação', async () => {
     renderPost({ publicId: 'user-2', username: 'joao' } as AuthState['user'], {
       imageURL: 'https://exemplo.com/foto.png',

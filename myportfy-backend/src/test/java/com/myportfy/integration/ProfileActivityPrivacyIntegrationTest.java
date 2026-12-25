@@ -82,6 +82,7 @@ class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.items[0].postAuthorUsername").doesNotExist());
     }
 
+    // Regressão da #695 — coberto por este teste (auditoria #734).
     @Test
     void interacaoNoProprioPostNaoViraAtividadeMasNoPostAlheioVira() throws Exception {
         LoginResult author = registerConfirmAndLogin("autoautor", "autoautor@example.com");
