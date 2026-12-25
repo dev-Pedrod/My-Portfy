@@ -13,12 +13,15 @@ export const Container = styled.article`
 `;
 
 /**
- * Capa do card: desde a #709 a moldura segue o formato natural da
- * foto — nenhuma foto é cortada no feed. O teto é ~85% da altura
- * da janela; foto extrema que bate no teto aparece inteira e
- * centrada, com a moldura abraçando a foto (sem preenchimento:
- * nada de faixa navy nem fundo desfocado). No detalhe vale a
- * mesma regra, com o teto próprio do modal.
+ * Capa do card: a moldura segue o formato natural da foto —
+ * nenhuma foto é cortada. Os modos de exibição do feed e do
+ * detalhe foram invertidos a pedido do dono do produto: o FEED
+ * mostra a foto contida e centrada, com teto de
+ * min(72vh, 64rem) (ocupa menos espaço na coluna); o DETALHE
+ * mostra a foto em largura cheia, com teto de 85vh. Foto que
+ * bate no teto aparece inteira e centrada, com a moldura
+ * abraçando a foto (sem preenchimento: nada de faixa navy nem
+ * fundo desfocado).
  * A galeria define a moldura pela primeira foto (o carrossel
  * passa o aspect-ratio inline); as demais aparecem inteiras
  * dentro dela (contain).
@@ -39,16 +42,6 @@ export const Cover = styled.div<{ $detail?: boolean; $gallery?: boolean }>`
       cursor: pointer;
     }
     ${
-      $detail &&
-      !$gallery &&
-      css`
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        max-height: min(72vh, 64rem);
-      `
-    }
-    ${
       $gallery &&
       css`
         /* A altura vem do aspect-ratio da primeira foto (inline);
@@ -63,18 +56,23 @@ export const PostImage = styled.img<{ $detail?: boolean }>`
   ${({ $detail }) =>
     $detail
       ? css`
-          display: block;
-          max-width: 100%;
-          width: auto;
-          height: auto;
-          max-height: min(72vh, 64rem);
-          object-fit: contain;
-        `
-      : css`
+          /* Detalhe: o modo que era do feed — largura cheia na
+             proporção natural, teto de 85vh. */
           display: block;
           width: 100%;
           height: auto;
           max-height: 85vh;
+          object-fit: contain;
+        `
+      : css`
+          /* Feed: o modo que era do detalhe — foto contida e
+             centrada, teto de min(72vh, 64rem). */
+          display: block;
+          margin: 0 auto;
+          max-width: 100%;
+          width: auto;
+          height: auto;
+          max-height: min(72vh, 64rem);
           object-fit: contain;
         `}
 `;
