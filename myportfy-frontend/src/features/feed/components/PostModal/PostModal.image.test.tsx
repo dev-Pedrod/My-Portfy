@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -57,29 +57,29 @@ describe('PostModal - imagem', () => {
   }
 
   it('usa o id do Location quando o corpo vem vazio (nunca images sem post)', async () => {
+    const toggle = vi.fn();
     vi.mocked(createPost).mockResolvedValue({
       status: 201,
       data: '',
       headers: { location: 'https://api.example.com/posts/post-42' },
     } as never);
 
-    renderModal();
+    renderModal(toggle);
     await fillAndAttachImage();
     await userEvent.click(screen.getByRole('button', { name: 'Publicar' }));
 
     expect(addPostImage).toHaveBeenCalledWith('post-42', expect.any(File));
-    expect(
-      await screen.findByText(/publicação bem-sucedida/i),
-    ).toBeInTheDocument();
+    // Sem toast de sucesso (#790): o modal simplesmente fecha.
+    await waitFor(() => expect(toggle).toHaveBeenCalled());
   });
 
-  it('falha no upload avisa que o post foi criado sem imagem e fecha', async () => {
+  it('falha no upload mantém o modal aberto com erro inline e salvar de novo só envia a imagem (#790)', async () => {
     const toggle = vi.fn();
     vi.mocked(createPost).mockResolvedValue({
       status: 201,
       data: 'post-7',
     } as never);
-    vi.mocked(addPostImage).mockRejectedValue({
+    vi.mocked(addPostImage).mockRejectedValueOnce({
       isAxiosError: true,
       response: {
         status: 400,
@@ -97,10 +97,17 @@ describe('PostModal - imagem', () => {
     expect(addPostImage).toHaveBeenCalledWith('post-7', expect.any(File));
     expect(
       await screen.findByText(
-        /publicação criada, mas não foi possível enviar a imagem/i,
+        /a publicação foi criada, mas não foi possível enviar a imagem/i,
       ),
     ).toBeInTheDocument();
-    expect(toggle).toHaveBeenCalled();
+    expect(toggle).not.toHaveBeenCalled();
+
+    // Salvar de novo retoma: o post NÃO é criado outra vez e só a
+    // imagem pendente é enviada; confirmando, o modal fecha.
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() => expect(toggle).toHaveBeenCalled());
+    expect(createPost).toHaveBeenCalledTimes(1);
+    expect(addPostImage).toHaveBeenCalledTimes(2);
   });
 
   it('prévia fica no topo, acima do título e do conteúdo, sem a caixinha tracejada', async () => {
@@ -124,12 +131,13 @@ describe('PostModal - imagem', () => {
   });
 
   it('anexar outra foto sobe as duas em sequência, na ordem da faixa (#560)', async () => {
+    const toggle = vi.fn();
     vi.mocked(createPost).mockResolvedValue({
       status: 201,
       data: 'post-7',
     } as never);
 
-    renderModal();
+    renderModal(toggle);
     const input = await fillAndAttachImage();
     await userEvent.upload(
       input,
@@ -138,18 +146,17 @@ describe('PostModal - imagem', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Publicar' }));
 
     expect(addPostImage).toHaveBeenCalledTimes(2);
-    expect(
-      await screen.findByText(/publicação bem-sucedida/i),
-    ).toBeInTheDocument();
+    await waitFor(() => expect(toggle).toHaveBeenCalled());
   });
 
   it('remover a prévia publica sem imagem', async () => {
+    const toggle = vi.fn();
     vi.mocked(createPost).mockResolvedValue({
       status: 201,
       data: 'post-7',
     } as never);
 
-    renderModal();
+    renderModal(toggle);
     await fillAndAttachImage();
     await userEvent.click(
       await screen.findByRole('button', { name: 'Remover imagem anexada' }),
@@ -157,8 +164,6 @@ describe('PostModal - imagem', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Publicar' }));
 
     expect(addPostImage).not.toHaveBeenCalled();
-    expect(
-      await screen.findByText(/publicação bem-sucedida/i),
-    ).toBeInTheDocument();
+    await waitFor(() => expect(toggle).toHaveBeenCalled());
   });
 });

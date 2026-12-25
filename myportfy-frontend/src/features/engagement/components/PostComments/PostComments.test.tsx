@@ -596,7 +596,7 @@ describe('PostComments thread e envio imediato', () => {
     );
   });
 
-  it('remove o otimista e avisa se a API falhar', async () => {
+  it('remove o otimista e restaura o rascunho sem toast se a API falhar (#790)', async () => {
     const user = userEvent.setup();
     vi.mocked(getComments).mockResolvedValue({ items: [], nextCursor: null });
     vi.mocked(createComment).mockRejectedValue(new Error('falhou'));
@@ -608,6 +608,72 @@ describe('PostComments thread e envio imediato', () => {
       expect(document.querySelector('[data-comment-id]')).toBeNull(),
     );
     expect(screen.getByLabelText('Novo comentário')).toHaveValue('vai falhar');
+    // Sem toast (#790): nenhuma mensagem de erro aparece.
+    expect(
+      screen.queryByText(/não foi possível comentar/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it('falha no envio restaura o rascunho com o anexo junto (#790)', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getComments).mockResolvedValue({ items: [], nextCursor: null });
+    vi.mocked(createComment).mockRejectedValue(new Error('falhou'));
+    renderComments();
+    await screen.findByText(/Nenhum comentário ainda/);
+    await user.type(screen.getByLabelText('Novo comentário'), 'com anexo');
+    await user.upload(
+      screen.getByLabelText('Anexar imagem ou GIF ao comentário'),
+      new File(['png'], 'foto.png', { type: 'image/png' }),
+    );
+    expect(
+      screen.getByAltText('Pré-visualização do anexo'),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Comentar' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Novo comentário')).toHaveValue('com anexo'),
+    );
+    // O anexo não se perde na falha: a prévia continua no composer
+    // para reenviar como está.
+    expect(
+      screen.getByAltText('Pré-visualização do anexo'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Remover imagem anexada' }),
+    ).toBeInTheDocument();
+  });
+
+  it('falha na resposta restaura o rascunho com o anexo junto (#790)', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getComments).mockResolvedValue({
+      items: [comment({})],
+      nextCursor: null,
+    });
+    vi.mocked(createComment).mockRejectedValue(new Error('falhou'));
+    renderComments();
+    await screen.findByText('pai');
+    await user.click(screen.getByRole('button', { name: 'Responder' }));
+    await user.type(
+      screen.getByLabelText('Responder comentário'),
+      'resposta com anexo',
+    );
+    await user.upload(
+      screen.getByLabelText('Anexar imagem ou GIF à resposta'),
+      new File(['png'], 'resp.png', { type: 'image/png' }),
+    );
+    expect(
+      screen.getByAltText('Pré-visualização do anexo'),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getAllByRole('button', { name: 'Responder' }).at(-1)!,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('Responder comentário')).toHaveValue(
+        'resposta com anexo',
+      ),
+    );
+    expect(
+      screen.getByAltText('Pré-visualização do anexo'),
+    ).toBeInTheDocument();
   });
 
   it('responde com imagem na thread pelo mesmo anexo', async () => {

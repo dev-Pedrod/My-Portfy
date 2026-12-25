@@ -2,8 +2,6 @@ import { FaCheck, FaUserPlus } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../../../auth';
-import { getApiErrorMessage } from '../../../../shared/api/api-error';
-import { useToast } from '../../../../shared/ui/toast';
 import { useToggleFollow } from '../../hooks/useFollow';
 import * as Styled from './styles';
 
@@ -29,7 +27,6 @@ export const FollowButton = ({
 }: FollowButtonProps) => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { showToast } = useToast();
   const { followed, toggle, isPending } = useToggleFollow(
     username,
     followedByMe,
@@ -48,16 +45,9 @@ export const FollowButton = ({
     try {
       await toggle();
       onToggled?.(!followed);
-    } catch (error) {
-      showToast(
-        getApiErrorMessage(
-          error,
-          followed
-            ? 'Não foi possível deixar de seguir.'
-            : 'Não foi possível seguir.',
-        ),
-        false,
-      );
+    } catch {
+      // Sem toast (#790): o hook já desfez o override (rollback) e
+      // o botão volta ao estado anterior sozinho.
     }
   };
 

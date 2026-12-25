@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { IoClose, IoSend } from 'react-icons/io5';
 
 import { useAuth } from '../../../auth';
-import { useToast } from '../../../../shared/ui/toast';
 import { useMobileViewport } from '../../../../shared/ui/useMobileViewport';
 import { useComments, type CommentSort } from '../../hooks/useComments';
 import type { PostComment, ReactionType } from '../../types';
@@ -43,7 +42,6 @@ export const PostComments = ({
 }: Props) => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { showToast } = useToast();
   const isMobile = useMobileViewport();
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState<string | null>(null);
@@ -114,18 +112,6 @@ export const PostComments = ({
   // Arrastar/soltar e colar no composer principal (#638): 1 anexo,
   // pelo mesmo caminho do botão de anexar. O hook fica depois do
   // replyMode porque o destino (comentário ou resposta) depende dele.
-
-  const fail = (actionError: unknown, fallback: string) => {
-    const apiMessage = getApiErrorMessage(actionError, fallback);
-    // Erros locais de validação (ex.: GIF grande demais) já trazem
-    // mensagem pronta; erros de API usam a mensagem validada.
-    const localMessage =
-      actionError instanceof Error ? actionError.message : '';
-    showToast(
-      apiMessage !== fallback ? apiMessage : localMessage || fallback,
-      false,
-    );
-  };
 
   // Deep link para uma resposta (#650): o alvo só entra no DOM
   // depois que o fio dele é resolvido e expandido. A resolução roda
@@ -248,7 +234,12 @@ export const PostComments = ({
           setOpenThreads((current) => ({ ...current, [rootId]: true }));
         }
       } else attachImage(null);
-    } catch (actionError) {
+    } catch {
+      // Falha definitiva (#790): o otimista sai (onError da mutation)
+      // e o rascunho volta ao composer — texto, contexto de resposta
+      // e o anexo, cujo estado nunca é limpo antes da resposta (só
+      // no sucesso), então a prévia reaparece junto. Sem toast: o
+      // feedback é a própria tela.
       onCountChange?.(-1);
       if (parentId) {
         setReplyTo(parentId);
@@ -256,7 +247,6 @@ export const PostComments = ({
       } else {
         setDraft(content);
       }
-      fail(actionError, 'Não foi possível comentar.');
     } finally {
       actionInFlight.current = false;
     }
@@ -271,8 +261,8 @@ export const PostComments = ({
         content: editDraft.trim(),
       });
       setEditing(null);
-    } catch (actionError) {
-      fail(actionError, 'Não foi possível editar o comentário.');
+    } catch {
+      // Sem toast (#790): o editor continua aberto com o rascunho.
     } finally {
       actionInFlight.current = false;
     }
@@ -318,8 +308,9 @@ export const PostComments = ({
   const loadMoreReplies = async (comment: PostComment) => {
     try {
       await loadReplies.mutateAsync(comment);
-    } catch (actionError) {
-      fail(actionError, 'Não foi possível carregar as respostas.');
+    } catch {
+      // Sem toast (#790): a lista não avança e o controle continua
+      // disponível para nova tentativa.
     }
   };
 
@@ -334,8 +325,9 @@ export const PostComments = ({
     if (!threads[id]?.loaded) {
       try {
         await loadReplies.mutateAsync(comment);
-      } catch (actionError) {
-        fail(actionError, 'Não foi possível carregar as respostas.');
+      } catch {
+        // Sem toast (#790): o fio não abre; clicar de novo tenta
+        // outra vez.
         return;
       }
     }
@@ -356,8 +348,8 @@ export const PostComments = ({
     if (!nextCursor) return;
     try {
       await loadMoreMutation.mutateAsync();
-    } catch (actionError) {
-      fail(actionError, 'Não foi possível carregar mais comentários.');
+    } catch {
+      // Sem toast (#790): a lista não avança e o botão continua lá.
     }
   };
 

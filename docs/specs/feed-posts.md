@@ -429,6 +429,26 @@
   anônimo vai ao login. Tela `/salvos` paginada por scroll com
   estado vazio.
 
+## Feedback das interações: sem toast (#790)
+
+- Nenhuma interação em post mostra toast — nem de sucesso, nem de
+  erro: reagir, quem reagiu, excluir publicação, salvar/dessalvar,
+  seguir pelo post, comentar/responder/editar comentário, carregar
+  mais comentários/respostas, criar/editar publicação e
+  bloquear/silenciar pelo menu do autor. O feedback é a própria
+  tela: estado otimista que fica, ou reversão visível na falha
+  definitiva. Denúncia é a única exceção (mantém o toast de
+  sucesso e de erro); fora de posts, nada muda.
+- Comentar com falha definitiva: o comentário otimista some e o
+  rascunho volta ao composer — texto, contexto de resposta e o
+  anexo (o estado do anexo só é limpo no sucesso).
+- Criar/editar publicação: o upload das imagens acontece antes de
+  o modal fechar. Se alguma imagem falha, o modal fica aberto com
+  o erro inline (`setErrors`) e salvar de novo retoma do progresso
+  confirmado — o post criado não é duplicado, remoções
+  confirmadas não se repetem e fotos enviadas não sobem de novo.
+  O erro 500 ao salvar também é inline no modal aberto.
+
 ## Ordenação por relevância
 
 - `GET /posts?sort=recent|relevant`, padrão `recent`, combinável com
@@ -550,9 +570,9 @@
   teto de 5 retornos por pessoa no agregado). Desfazer o gesto
   reduz o score pelo mesmo delta.
 - Score do `sort=relevant`: base `(1 + ln(1 + eng)) / (idade_h +
-  2)^1.2` com `eng = engagement_score + ln(1 + comentarios)`,
+2)^1.2` com `eng = engagement_score + ln(1 + comentarios)`,
   vezes o aproveitamento `min(1, sqrt((25 + eng) / (25 +
-  visualizações)))` (o piso de 25 impede post novo de nascer
+visualizações)))` (o piso de 25 impede post novo de nascer
   punido), vezes o fator pessoal de quem lê, na mesma query
   (LEFT JOIN `post_view`): nunca viu ×1, viu e interagiu ×0.8,
   viu sem interagir ×0.5 e, passadas 48h da primeira vista sem

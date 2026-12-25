@@ -43,6 +43,10 @@ describe('FavoriteButton', () => {
       await screen.findByRole('button', { name: 'Remover dos salvos' }),
     ).toHaveAttribute('aria-pressed', 'true');
     expect(favoritePost).toHaveBeenCalledWith('post-7');
+    // Sem toast de sucesso (#790): o marcador preenchido é o aviso.
+    expect(
+      screen.queryByText('Post salvo nos seus favoritos.'),
+    ).not.toBeInTheDocument();
   });
 
   it('falha desfaz o estado otimista', async () => {
@@ -58,5 +62,9 @@ describe('FavoriteButton', () => {
       await screen.findByRole('button', { name: 'Salvar post' }),
     ).toHaveAttribute('aria-pressed', 'false');
     expect(unfavoritePost).not.toHaveBeenCalled();
+    // Sem toast de erro (#790): só a reversão do marcador.
+    expect(
+      screen.queryByText(/não foi possível salvar o post/i),
+    ).not.toBeInTheDocument();
   });
 });

@@ -113,4 +113,32 @@ describe('PostModal - conflito de edição (#665)', () => {
     );
     await waitFor(() => expect(toggle).toHaveBeenCalled());
   });
+
+  it('500 ao salvar mantém o modal aberto com erro inline, sem toast (#790)', async () => {
+    const toggle = vi.fn();
+    vi.mocked(updatePost).mockReset();
+    vi.mocked(updatePost).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 500, data: { message: 'Erro interno.' } },
+    });
+    renderWithProviders(
+      <>
+        {seedAuth(authValue)}
+        <ToastProvider>
+          <PostModal toggle={toggle} isUpdate postProps={basePost as never} />
+        </ToastProvider>
+      </>,
+      '/feed',
+    );
+
+    const content = await screen.findByLabelText(/conteúdo da publicação/i);
+    await userEvent.type(content, ' mais texto');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    // Antes o 500 fechava o modal com toast; agora o erro é
+    // inline e o texto continua no editor.
+    expect(await screen.findByText('Erro interno.')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(toggle).not.toHaveBeenCalled();
+  });
 });

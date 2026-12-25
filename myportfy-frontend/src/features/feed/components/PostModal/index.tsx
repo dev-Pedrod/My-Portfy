@@ -10,7 +10,6 @@ import {
 import { createPortal } from 'react-dom';
 
 import { useAuth, useResendConfirmationEmail } from '../../../auth';
-import { useToast } from '../../../../shared/ui/toast';
 import { assertGifWithinLimits } from '../../../../shared/lib/gif-image';
 import { useCategories } from '../../hooks/useFeed';
 import { usePostDetail } from '../../hooks/usePostDetail';
@@ -96,7 +95,6 @@ export const PostModal = ({
   const reorderPostImagesMutation = useReorderPostImages();
   const deletePostImageMutation = useDeletePostImage();
   const resendConfirmationMutation = useResendConfirmationEmail();
-  const { showToast } = useToast();
   const dialogRef = useDialogFocus<HTMLDivElement>(toggle);
   const [errors, setErrors] = useState<string | null>(null);
   const [emailConfirmationPending, setEmailConfirmationPending] =
@@ -125,6 +123,13 @@ export const PostModal = ({
   const [editConflict, setEditConflict] = useState(false);
   const postDetail = usePostDetail(isUpdate ? (postProps?.publicId ?? '') : '');
   const appliedDetailFor = useRef<string | null>(null);
+  // Progresso do envio entre tentativas (#790): quando a imagem
+  // falha, o modal fica aberto e salvar de novo retoma de onde
+  // parou — o post criado não é duplicado, a remoção confirmada
+  // não se repete e a foto enviada não sobe duas vezes.
+  const createdPostIdRef = useRef<string | null>(null);
+  const uploadedByKeyRef = useRef(new Map<string, string>());
+  const removedImageIdsRef = useRef(new Set<string>());
 
   // Categorias vêm das #hashtags do texto; sem hashtag válida o
   // back usa a categoria base "Geral" (criação) ou mantém (edição).
@@ -243,11 +248,9 @@ export const PostModal = ({
     } else if (status === 401) {
       // Sessão inválida/expirada: o cliente HTTP encerra a sessão e
       // volta ao login. 403 é falta de permissão, não desloga (#50).
-    } else if (status === 500) {
-      toggle();
-      toggleUpdated?.();
-      showToast(MESSAGES.error, false);
     } else {
+      // Inclusive o 500 (#790): o modal fica aberto com o erro
+      // inline, em vez de fechar com toast.
       setErrors(getApiErrorMessage(error, MESSAGES.error));
     }
   }
@@ -257,27 +260,23 @@ export const PostModal = ({
     setResendState('sending');
     try {
       await resendConfirmationMutation.mutateAsync();
+      // Sem toast (#790): o próprio botão anuncia o reenvio
+      // ("E-mail de confirmação reenviado"), como no aviso da #788.
       setResendState('sent');
-      showToast(
-        'E-mail de confirmação reenviado. Confira sua caixa de entrada.',
-        true,
-      );
-    } catch (error) {
+    } catch {
+      // Falha volta o botão ao estado inicial, pronto para tentar
+      // de novo — sem toast, como no sucesso.
       setResendState('idle');
-      showToast(
-        getApiErrorMessage(
-          error,
-          'Não foi possível reenviar o e-mail de confirmação. Tente de novo.',
-        ),
-        false,
-      );
     }
   }
 
   /**
    * Sobe as fotos novas em sequência, na ordem da faixa: a ordem de
    * chegada no back já é a ordem escolhida, sem chamada de reordem
-   * na criação. Falha de um arquivo não perde os outros.
+   * na criação. Falha de um arquivo não perde os outros. Cada envio
+   * confirmado é registrado (`uploadedByKeyRef`) e a foto vira
+   * `saved` na galeria: se o modal ficar aberto por uma falha
+   * (#790), salvar de novo só envia o que falta.
    */
   async function uploadNewImages(
     postId: string,
@@ -302,58 +301,88 @@ export const PostModal = ({
           throw new Error('Upload de imagem não confirmado.');
         }
         createdIds.set(item.key, response.data.publicId);
+        uploadedByKeyRef.current.set(item.key, response.data.publicId);
       } catch {
         failures += 1;
       }
+    }
+    if (createdIds.size > 0) {
+      setGallery((current) =>
+        current.map((image) => {
+          const uploadedId = uploadedByKeyRef.current.get(image.key);
+          return uploadedId && image.origin === 'new'
+            ? {
+                ...image,
+                origin: 'saved' as const,
+                publicId: uploadedId,
+                file: undefined,
+              }
+            : image;
+        }),
+      );
     }
     return { createdIds, failures };
   }
 
   async function submitCreate() {
     window.scrollTo(0, 0);
-    const response = await createPostMutation.mutateAsync({
-      ...post,
-      categoriesId: [],
-    });
-    if (response.status !== 201) return;
+    // Numa nova tentativa após falha de imagem (#790), o post já
+    // existe: criar de novo duplicaria a publicação. Só as imagens
+    // pendentes são enviadas.
+    const resumedPostId = createdPostIdRef.current;
+    let postId = resumedPostId;
+    if (postId === null) {
+      const response = await createPostMutation.mutateAsync({
+        ...post,
+        categoriesId: [],
+      });
+      if (response.status !== 201) return;
+      postId = createdPostId(response);
+      if (postId === null) {
+        // O post já existe, mas sem o id não há como endereçar as
+        // imagens nem reter o modal (reenviar duplicaria): fecha
+        // como antes, sem toast.
+        toggle();
+        toggleUpdated?.();
+        return;
+      }
+      createdPostIdRef.current = postId;
+    }
     const newItems = gallery.filter((image) => image.origin === 'new');
     if (newItems.length === 0) {
-      showToast(MESSAGES.create, true);
       toggle();
-      return;
-    }
-    const postId = createdPostId(response);
-    if (postId === null) {
-      // O post já existe: falha de imagem não pode parecer que a
-      // publicação inteira falhou.
-      showToast(MESSAGES.imageFailedAfterCreate, false);
-      toggle();
-      toggleUpdated?.();
+      // Na retomada, fotos já subiram numa tentativa anterior:
+      // atualiza o feed atrás, como no caminho com imagens.
+      if (resumedPostId !== null) toggleUpdated?.();
       return;
     }
     const { failures } = await uploadNewImages(postId, newItems);
+    // O post já está no feed, com as fotos que subiram: atualiza
+    // atrás do modal, feche ele ou não.
+    toggleUpdated?.();
     if (failures > 0) {
-      showToast(MESSAGES.imageFailedAfterCreate, false);
-      toggle();
-      toggleUpdated?.();
+      // Erro inline no modal aberto (#790): o post só é dado como
+      // pronto quando a imagem confirma; salvar de novo envia só
+      // as pendentes.
+      setErrors(MESSAGES.imageFailedAfterCreate);
       return;
     }
-    showToast(MESSAGES.create, true);
     toggle();
-    toggleUpdated?.();
   }
 
   /**
    * Edição de post antigo sem galeria carregada (#522): a capa
    * legada sai pelo fluxo de imagem única e as fotos novas sobem
-   * pela galeria.
+   * pela galeria. Retorna false quando alguma imagem falhou: o
+   * modal fica aberto com o erro inline (#790) e salvar de novo
+   * retoma — as fotos enviadas já viraram `saved`.
    */
-  async function syncLegacyCoverOnUpdate(id: string) {
+  async function syncLegacyCoverOnUpdate(id: string): Promise<boolean> {
     const legacyKept = gallery.some((image) => image.origin === 'legacy');
     const newItems = gallery.filter((image) => image.origin === 'new');
     if (!legacyKept && newItems.length === 0) {
       await deletePostImageMutation.mutateAsync(id);
-      return;
+      return true;
     }
     if (newItems.length > 0) {
       const { failures } = await uploadNewImages(id, newItems);
@@ -366,24 +395,21 @@ export const PostModal = ({
           // A foto nova já subiu; a capa antiga sai na próxima edição.
         }
       }
-      if (failures > 0) {
-        showToast(MESSAGES.imageFailedAfterUpdate, false);
-        toggle();
-        toggleUpdated?.();
-        return;
-      }
+      if (failures > 0) return false;
     }
-    showToast(MESSAGES.update, true);
-    toggle();
-    toggleUpdated?.();
+    return true;
   }
 
   /**
    * Sincroniza a galeria na edição (#560): remoções primeiro (libera
    * o teto e o conjunto exato da reordem), uploads em sequência,
-   * uma reordem com o conjunto final se a ordem mudou.
+   * uma reordem com o conjunto final se a ordem mudou. Retorna
+   * false quando algo falhou: o modal fica aberto com o erro
+   * inline (#790) e salvar de novo retoma do progresso registrado
+   * (remoções confirmadas não se repetem; fotos enviadas viraram
+   * `saved` e não sobem de novo).
    */
-  async function syncGalleryOnUpdate(id: string) {
+  async function syncGalleryOnUpdate(id: string): Promise<boolean> {
     const initialSavedIds = (postProps?.images ?? []).map(
       (image) => image.publicId,
     );
@@ -392,37 +418,44 @@ export const PostModal = ({
     const keptIds = savedItems
       .map((image) => image.publicId)
       .filter((imageId): imageId is string => imageId !== undefined);
-    const removedIds = initialSavedIds.filter(
-      (imageId) => !keptIds.includes(imageId),
+    // Candidatas a sair: as salvas na abertura e as enviadas numa
+    // tentativa anterior deste mesmo modal, menos as que ficaram
+    // e as cuja remoção já foi confirmada.
+    const removableIds = [
+      ...initialSavedIds,
+      ...uploadedByKeyRef.current.values(),
+    ];
+    const removedIds = removableIds.filter(
+      (imageId) =>
+        !keptIds.includes(imageId) && !removedImageIdsRef.current.has(imageId),
     );
 
     let syncFailed = false;
     for (const imageId of removedIds) {
       try {
         await removePostImageMutation.mutateAsync({ postId: id, imageId });
+        removedImageIdsRef.current.add(imageId);
       } catch {
         syncFailed = true;
       }
     }
 
-    let createdIds = new Map<string, string>();
     if (!syncFailed && newItems.length > 0) {
       const uploaded = await uploadNewImages(id, newItems);
-      createdIds = uploaded.createdIds;
       if (uploaded.failures > 0) syncFailed = true;
     }
 
     if (!syncFailed) {
       const desiredOrder = gallery
         .map((image) =>
-          image.origin === 'saved' ? image.publicId : createdIds.get(image.key),
+          image.origin === 'saved'
+            ? image.publicId
+            : uploadedByKeyRef.current.get(image.key),
         )
         .filter((imageId): imageId is string => imageId !== undefined);
       const serverOrder = [
         ...initialSavedIds.filter((imageId) => keptIds.includes(imageId)),
-        ...newItems
-          .map((image) => createdIds.get(image.key))
-          .filter((imageId): imageId is string => imageId !== undefined),
+        ...uploadedByKeyRef.current.values(),
       ];
       if (
         desiredOrder.length === serverOrder.length &&
@@ -439,15 +472,7 @@ export const PostModal = ({
       }
     }
 
-    if (syncFailed) {
-      showToast(MESSAGES.imageFailedAfterUpdate, false);
-      toggle();
-      toggleUpdated?.();
-      return;
-    }
-    showToast(MESSAGES.update, true);
-    toggle();
-    toggleUpdated?.();
+    return !syncFailed;
   }
 
   async function submitUpdate() {
@@ -468,11 +493,18 @@ export const PostModal = ({
     if (savedVersion !== undefined) {
       setEditVersion(savedVersion);
     }
-    if (hasLegacyCover) {
-      await syncLegacyCoverOnUpdate(id);
-    } else {
-      await syncGalleryOnUpdate(id);
+    const synced = hasLegacyCover
+      ? await syncLegacyCoverOnUpdate(id)
+      : await syncGalleryOnUpdate(id);
+    if (!synced) {
+      // Erro inline no modal aberto (#790): as alterações de texto
+      // já salvaram; salvar de novo retoma só a sincronização das
+      // imagens, do progresso já confirmado.
+      setErrors(MESSAGES.imageFailedAfterUpdate);
+      return;
     }
+    toggle();
+    toggleUpdated?.();
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {

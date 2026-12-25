@@ -84,6 +84,8 @@ describe('AuthorMenu (bloquear/silenciar)', () => {
     expect(
       within(reopened).getByRole('menuitem', { name: 'Dessilenciar João' }),
     ).toBeInTheDocument();
+    // Sem toast de sucesso (#790): a troca do item do menu é o aviso.
+    expect(screen.queryByText(/você silenciou/i)).not.toBeInTheDocument();
   });
 
   it('bloqueia só depois de confirmar as consequências', async () => {

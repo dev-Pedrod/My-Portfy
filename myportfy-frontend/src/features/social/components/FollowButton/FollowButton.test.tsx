@@ -94,6 +94,10 @@ describe('FollowButton', () => {
       ).toBeInTheDocument(),
     );
     expect(screen.queryByText('Seguindo')).not.toBeInTheDocument();
+    // Sem toast de erro (#790): só o rollback do botão.
+    expect(
+      screen.queryByText(/não foi possível seguir/i),
+    ).not.toBeInTheDocument();
   });
 
   it('não aparece para o próprio usuário', () => {
