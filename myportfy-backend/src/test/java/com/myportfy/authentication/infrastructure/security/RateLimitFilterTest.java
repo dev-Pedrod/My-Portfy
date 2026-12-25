@@ -9,6 +9,7 @@ import com.myportfy.platform.application.ratelimit.RateLimiter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.servlet.FilterChain;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -172,6 +173,28 @@ class RateLimitFilterTest {
     // Regressão da #753: leitura de detalhe por publicId NÃO entra no
     // bucket anti-enumeração (ele é só para id sequencial, que se
     // varre; UUID não é enumerável e o detalhe é barato/cacheado).
+    @Test
+    void reacaoEmPostNumericoTambemCaiNoBucketDeConteudo() throws Exception {
+        // O controller responde 404 para id sequencial, mas o bucket é
+        // consumido no filtro, antes dele: martelar a forma numérica
+        // divide o mesmo teto da forma por publicId (a integração
+        // RateLimitIntegrationTest.conteudoTemTetoMaisApertadoPorConta
+        // prova o caminho completo).
+        RateLimitFilter filter = newFilter();
+        MockHttpServletResponse[] last = new MockHttpServletResponse[1];
+        int passed = fire(filter, "PUT", "/posts/999999/reactions/me", "203.0.113.10", Auth.AUTHENTICATED, 20, last);
+        assertThat(passed).isEqualTo(20);
+        fire(
+                filter,
+                "PUT",
+                "/posts/" + UUID.randomUUID() + "/reactions/me",
+                "203.0.113.10",
+                Auth.AUTHENTICATED,
+                1,
+                last);
+        assertThat(last[0].getStatus()).isEqualTo(429);
+    }
+
     @Test
     void leituraDeDetalhePorPublicIdNaoTemTetoDeEnumeracao() throws Exception {
         RateLimitFilter filter = newFilter();

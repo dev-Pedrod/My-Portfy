@@ -59,7 +59,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final String PUBLIC_ID =
             "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 
-    private static final Pattern CONTENT_CREATE = Pattern.compile("^(/posts(/" + PUBLIC_ID + "/(comments(/" + PUBLIC_ID
+    // Segmento de post/comentário nos buckets de escrita: publicId
+    // (UUID) nas rotas vigentes e id sequencial nas tentativas que o
+    // controller responde 404 — o bucket é consumido no filtro, antes
+    // do controller, e martelar id numérico também conta (#753).
+    private static final String POST_SEGMENT = "(?:\\d+|" + PUBLIC_ID + ")";
+
+    private static final Pattern CONTENT_CREATE = Pattern.compile("^(/posts(/" + POST_SEGMENT + "/(comments(/"
+            + POST_SEGMENT
             + "/reactions/me)?|reactions/me|favorite))?|/reports)$");
     // Qualquer segmento de caminho só de dígitos é um id endereçável:
     // /users/42, /posts/7/comments/9/replies, /moderation/cases/3/log.
@@ -84,7 +91,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     // do padrão porque será removida (issue própria); o segmento com
     // \d+ nunca casou a rota atual, que é por publicId.
     private static final Pattern IMAGE_UPLOAD =
-            Pattern.compile("^(/posts/" + PUBLIC_ID + "/(comments/upload-image|images)"
+            Pattern.compile("^(/posts/" + POST_SEGMENT + "/(comments/upload-image|images)"
                     + "|/templates/me/(photo|logo)"
                     + "|/users/picture)$");
 
