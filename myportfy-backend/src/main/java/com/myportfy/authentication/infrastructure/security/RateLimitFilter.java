@@ -142,6 +142,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 scope = "content";
                 decision = rateLimiter.tryAcquire(
                         "content:account:" + accountId, properties.contentPerAccountPerMinute(), Duration.ofMinutes(1));
+            } else if (decision.allowed() && isImpressions(method, path)) {
+                scope = "impressions";
+                decision = rateLimiter.tryAcquire(
+                        "impressions:account:" + accountId,
+                        properties.impressionsPerAccountPerMinute(),
+                        Duration.ofMinutes(1));
             }
         } else if (accountId == null && write) {
             scope = "anon-write";
@@ -204,6 +210,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
         return ("POST".equals(method) || "PUT".equals(method) || "DELETE".equals(method))
                 && (CONTENT_CREATE.matcher(path).matches()
                         || FOLLOW.matcher(path).matches());
+    }
+
+    /** Lote de impressões de visualização (#621): bucket próprio por conta. */
+    private static boolean isImpressions(String method, String path) {
+        return "POST".equals(method) && "/posts/impressions".equals(path);
     }
 
     private static Long authenticatedAccountId() {

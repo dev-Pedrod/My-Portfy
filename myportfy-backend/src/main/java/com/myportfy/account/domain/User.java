@@ -94,6 +94,16 @@ public class User extends DomainEntity {
     @Column(name = "show_interactions", nullable = false)
     private boolean showInteractions = true;
 
+    /**
+     * Quem vê o contador de visualizações dos posts desta conta
+     * (#621): todos (PUBLIC, o padrão) ou só o próprio autor.
+     * Preferência ajustada nas configurações do perfil.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "view_count_visibility", nullable = false, length = 20)
+    @org.hibernate.annotations.ColumnDefault("'PUBLIC'")
+    private ViewCountVisibility viewCountVisibility = ViewCountVisibility.PUBLIC;
+
     // LAZY: listagens com usuário (quem reagiu, notificações, comentários,
     // feed) não usam roles e não devem pagar um select por usuário listado.
     // Quem precisa das roles (login/filtro JWT) busca com fetch join —

@@ -3,6 +3,7 @@ package com.myportfy.engagement.application;
 import com.myportfy.account.application.ConfirmedUser;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
+import com.myportfy.content.application.PostViewTracker;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.api.response.CursorPage;
@@ -34,6 +35,7 @@ public class PostReactionService {
     private final CurrentUserProvider currentUser;
     private final UserActivityService activities;
     private final ReactionSupport support;
+    private final PostViewTracker views;
 
     public PostReactionService(
             PostRepository p,
@@ -44,7 +46,8 @@ public class PostReactionService {
             BlockMuteService blockMutes,
             CurrentUserProvider currentUser,
             UserActivityService activities,
-            ReactionSupport support) {
+            ReactionSupport support,
+            PostViewTracker views) {
         posts = p;
         reactions = r;
         confirmedUser = c;
@@ -54,6 +57,7 @@ public class PostReactionService {
         this.currentUser = currentUser;
         this.activities = activities;
         this.support = support;
+        this.views = views;
     }
 
     /**
@@ -88,6 +92,7 @@ public class PostReactionService {
             reactions.saveAndFlush(new PostReaction(post, user, type));
             activities.reacted(user.getId(), postId);
             posts.addReactionCount(postId, 1);
+            views.reacted(user.getId(), postId, true);
             events.publishEvent(new PostReactedEvent(postId, user.getId(), authorId, type, Instant.now()));
         } else if (existing.get().getType() != type) {
             // Um tipo por usuário: trocar substitui, contador não muda, sem nova notificação.
@@ -110,6 +115,7 @@ public class PostReactionService {
             reactions.flush();
             activities.unreacted(user.getId(), postId);
             posts.addReactionCount(postId, -1);
+            views.reacted(user.getId(), postId, false);
         }
         return new ReactionResponse(post.getPublicId(), count(postId), false, type, presentTypes(postId));
     }

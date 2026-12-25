@@ -221,6 +221,16 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void feedRelevanteDuasQueries() throws Exception {
+        // #621: o fator pessoal entra na mesma query do score
+        // (LEFT JOIN post_view); o orcamento nao muda.
+        budget(
+                "feed-relevante",
+                2,
+                get("/posts").param("sort", "relevant").param("size", "20").cookie(viewer.cookie()));
+    }
+
+    @Test
     void feedSeguindoDuasQueries() throws Exception {
         budget(
                 "feed-seguindo",

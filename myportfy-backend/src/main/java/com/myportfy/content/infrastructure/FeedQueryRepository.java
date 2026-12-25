@@ -98,6 +98,14 @@ public class FeedQueryRepository {
      * página congela a idade entre páginas (cursor carrega asOf,
      * score e id). Contador mudando durante a paginação pode repetir
      * ou omitir raramente — aceito nesta etapa, documentado na spec.
+     *
+     * <p>Desde a #621 o score usa a profundidade por pessoa
+     * ({@code engagement_score} + comentários em log), o
+     * aproveitamento (profundidade ÷ alcance, com piso de 25
+     * visualizações para post novo não nascer punido) e o fator
+     * pessoal de quem lê, via LEFT JOIN em {@code post_view} na
+     * mesma query: nunca viu ×1, viu sem interagir ×0.5, já
+     * interagiu ×0.1.</p>
      */
     public List<ScoredPost> feedRelevant(
             long me,
@@ -109,11 +117,16 @@ public class FeedQueryRepository {
             Long categoryId,
             String categoryName,
             boolean followingOnly) {
-        String score = "(1 + ln(1 + 3 * p.reaction_count"
-                + " + 5 * p.comment_count))"
+        String eng = "(p.engagement_score + ln(1 + p.comment_count))";
+        String score = "((1 + ln(1 + " + eng + "))"
                 + " / power((extract(epoch from cast(:asOf as timestamp))"
-                + " - extract(epoch from p.created_at)) / 3600.0 + 2, 1.2)";
-        StringBuilder inner = new StringBuilder("select p.id, " + score + " as score from _post p where "
+                + " - extract(epoch from p.created_at)) / 3600.0 + 2, 1.2))"
+                + " * least(1.0, power((25.0 + " + eng + ") / (25.0 + p.view_count), 0.5))"
+                + " * (case when pv.user_id is null then 1.0"
+                + " when pv.interacted then 0.1 else 0.5 end)";
+        StringBuilder inner = new StringBuilder("select p.id, " + score + " as score from _post p"
+                + " left join post_view pv on pv.post_id = p.id and pv.user_id = :me"
+                + " where "
                 + "p.created_at >= :windowStart"
                 + " and p.created_at <= :asOf"
                 + " and (" + score + " < :cursorScore"
