@@ -11,6 +11,7 @@ import { FiLayout, FiUsers } from 'react-icons/fi';
 import { useAuth } from '../../../features/auth/hooks/useAuth';
 import { NotificationBell } from '../../../features/notifications/components/NotificationBell';
 import { resolveAvatarUrl } from '../../../shared/lib/avatar';
+import { useScrollChrome } from '../scrollChrome';
 import * as Styled from './styles';
 
 const TEXT_FIELD =
@@ -71,6 +72,9 @@ export const NavbarBottom = ({ onNewPost }: NavbarBottomProps) => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const hidden = useChromeHidden();
+  // Recolhimento com a rolagem no celular (#758): mesmo progresso
+  // compartilhado da navbar superior.
+  const chrome = useScrollChrome();
   const bellItemRef = useRef<HTMLDivElement>(null);
 
   // Tocar no rótulo ou no espaço do item Notificações equivale a
@@ -106,7 +110,7 @@ export const NavbarBottom = ({ onNewPost }: NavbarBottomProps) => {
   const profilePath = `/u/${user.username}`;
 
   return (
-    <Styled.Bar aria-label="Navegação inferior">
+    <Styled.Bar $chrome={chrome} aria-label="Navegação inferior">
       <Styled.Items>
         <Styled.Item
           to="/feed"

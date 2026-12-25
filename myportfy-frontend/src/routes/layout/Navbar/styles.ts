@@ -7,8 +7,8 @@ import {
   secondaryButtonStyles,
 } from '../../../shared/ui/styles/button-styles';
 
-export const Nav = styled.header`
-  ${({ theme }) => css`
+export const Nav = styled.header<{ $chrome?: number }>`
+  ${({ theme, $chrome = 0 }) => css`
     position: sticky;
     top: 0;
     z-index: 50;
@@ -16,6 +16,12 @@ export const Nav = styled.header`
     backdrop-filter: blur(0.8rem);
     border-bottom: 0.1rem solid ${theme.colors.border};
     box-shadow: ${theme.shadows.card};
+
+    /* Recolhimento com a rolagem (#758): só no celular; no desktop
+       a barra fica sempre visível. */
+    @media ${theme.media.lteMedium} {
+      transform: translateY(-${$chrome * 100}%);
+    }
   `}
 `;
 
