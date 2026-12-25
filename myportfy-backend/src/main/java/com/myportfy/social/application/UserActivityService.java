@@ -26,6 +26,16 @@ public class UserActivityService {
         activities.removeReaction(actorId, postId);
     }
 
+    /** Lote de reações (#787): atividades dos posts que ganharam reação, num passe só. */
+    public void reacted(long actorId, java.util.Collection<Long> postIds) {
+        activities.recordReactions(actorId, postIds, Instant.now());
+    }
+
+    /** Lote de reações (#787): atividades dos posts que perderam a reação, num passe só. */
+    public void unreacted(long actorId, java.util.Collection<Long> postIds) {
+        activities.removeReactions(actorId, postIds);
+    }
+
     public void commented(long actorId, long postId, long commentId) {
         activities.recordComment(actorId, postId, commentId, Instant.now());
     }

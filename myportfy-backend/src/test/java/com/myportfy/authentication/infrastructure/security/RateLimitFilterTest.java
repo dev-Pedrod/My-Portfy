@@ -31,7 +31,7 @@ class RateLimitFilterTest {
     // id 120/min. Só a leitura de lista fica em 3/min aqui, para o
     // teste do teto (#596) não disparar centenas de requisições.
     private static final RateLimitProperties PROPERTIES =
-            new RateLimitProperties(0, 10_000, 5, 20, 5, 20, 30, 120, 30, 60, 20, 10, 4, 120, 3, 60);
+            new RateLimitProperties(0, 10_000, 5, 20, 5, 20, 30, 120, 30, 60, 20, 10, 4, 120, 3, 60, 60);
 
     private enum Auth {
         NONE,

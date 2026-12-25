@@ -43,6 +43,33 @@ public class UserActivityRepository {
                 .executeUpdate();
     }
 
+    /** Lote de reações (#787): registra a atividade dos posts que ganharam reação, em 1 insert em conjunto. */
+    public void recordReactions(long actorId, java.util.Collection<Long> postIds, Instant now) {
+        if (postIds.isEmpty()) return;
+        em.createNativeQuery("insert into user_activity"
+                        + " (actor_id, type, target_post_id, created_at)"
+                        + " select :actor, 'REACTION', p.id, :now from _post p"
+                        + " where p.id in :posts and p.user_id <> :actor"
+                        + " and not exists (select 1 from user_activity ua"
+                        + " where ua.actor_id = :actor and ua.type = 'REACTION'"
+                        + " and ua.target_post_id = p.id)")
+                .setParameter("actor", actorId)
+                .setParameter("posts", postIds)
+                .setParameter("now", now)
+                .executeUpdate();
+    }
+
+    /** Lote de reações (#787): remove a atividade dos posts que perderam a reação, em 1 delete em conjunto. */
+    public void removeReactions(long actorId, java.util.Collection<Long> postIds) {
+        if (postIds.isEmpty()) return;
+        em.createNativeQuery("delete from user_activity where actor_id = :actor"
+                        + " and type = 'REACTION'"
+                        + " and target_post_id in :posts")
+                .setParameter("actor", actorId)
+                .setParameter("posts", postIds)
+                .executeUpdate();
+    }
+
     public void recordComment(long actorId, long postId, long commentId, Instant now) {
         em.createNativeQuery("insert into user_activity"
                         + " (actor_id, type, target_post_id,"
