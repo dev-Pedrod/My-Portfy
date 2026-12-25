@@ -566,3 +566,22 @@
 - Retenção: linhas de `post_view` de posts com mais de 30 dias
   (fora da janela de relevância) são expurgadas no job de
   retenção; os contadores históricos do post permanecem.
+
+## Comentário relevante embutido no feed (#644)
+
+- A resposta do feed (`GET /posts`) traz `topComment` em cada post
+  que tem comentário relevante: a mesma seleção em lote que o
+  endpoint aposentado fazia (raiz, visível para quem lê, maior
+  score de relevância), resolvida dentro do próprio caso de uso
+  do feed com 1 query para a página inteira. Post sem comentário
+  elegível não traz o campo (some do JSON). Perfil, detalhe e
+  demais listas não ganham o campo.
+- `GET /posts/top-comments` foi aposentado neste mesmo passo
+  (back e front juntos): o front consome `post.topComment` e a
+  segunda chamada HTTP do feed deixou de existir.
+- Orçamento do feed: projeção + galerias + lote da prévia = **3
+  queries, exceção registrada só para o feed** (decisão de
+  2026-12-24: antes já eram 2 queries + 1 chamada HTTP separada
+  para o mesmo lote — o total de idas ao banco não mudou, e uma
+  chamada a menos é feita). Os demais endpoints seguem nos
+  tetos da regra 12 da skill de persistência.
