@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MvcResult;
  */
 class FunnyReactionIntegrationTest extends IntegrationTestSupport {
 
+    // Regressão da #428 — coberto por este teste (auditoria #734).
     @Test
     void reagirEngracadoEmPostEComentario() throws Exception {
         LoginResult author = registerConfirmAndLogin("funny-autora", "funny-autora@example.com");

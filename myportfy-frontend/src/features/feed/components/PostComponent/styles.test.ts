@@ -59,6 +59,7 @@ describe('feed divider and top comment (#361)', () => {
 });
 
 describe('post header author row', () => {
+  // Regressão da #669 — coberto por este teste (auditoria #734).
   it('nome do autor fica colado na foto: sem margem automática no último filho', () => {
     // A margem automática empurrava o menu de opções (três pontos)
     // para a direita; o menu saiu do cabeçalho na #546 e a regra

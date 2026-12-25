@@ -54,6 +54,7 @@ function expectActiveDot(n: number) {
 }
 
 describe('PostCarousel (#560)', () => {
+  // Regressão da #705 — coberto por este teste (auditoria #734).
   it('mostra uma foto por vez com bolinhas de posição clicáveis, sem setas', async () => {
     renderCover();
 
@@ -116,6 +117,7 @@ describe('PostCarousel (#560)', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
+  // Regressão da #726 — coberto por este teste (auditoria #734).
   it('arrasto rápido decide pelo deslocamento do pointerup, não pelo último move renderizado', () => {
     renderCover();
     const viewport = screen.getByRole('button', {

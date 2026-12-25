@@ -31,6 +31,7 @@ class ReactionUniquePerUserIntegrationTest extends IntegrationTestSupport {
     @Autowired
     private PostReactionRepository reactionRepository;
 
+    // Regressão da #169 — coberto por este teste (auditoria #734).
     @Test
     void trocarTipoNaoDobraContadorEUuniqueSemType() throws Exception {
         LoginResult author = registerConfirmAndLogin("unique-autora", "unique-autora@example.com");

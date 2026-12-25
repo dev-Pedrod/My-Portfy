@@ -47,6 +47,7 @@ describe('post image mutations', () => {
     vi.mocked(reorderPostImages).mockResolvedValue({ status: 200 } as never);
   });
 
+  // Regressão da #441 — coberto por este teste (auditoria #734).
   it('adding an image invalidates the feed and the post detail', async () => {
     const { wrapper, invalidate } = makeWrapper();
     const { result } = renderHook(() => useAddPostImage(), { wrapper });

@@ -33,6 +33,7 @@ describe('RichTextEditor autocomplete', () => {
     );
   });
 
+  // Regressão da #183 — coberto por este teste (auditoria #734).
   it('mostra sugestões ao digitar # e insere chip ao escolher', () => {
     const onChange = vi.fn();
     render(
@@ -93,6 +94,7 @@ describe('RichTextEditor autocomplete', () => {
     expect(editor.querySelector('.tag-chip')?.textContent).toBe('@dev-pedrod');
   });
 
+  // Regressão da #185 — coberto por este teste (auditoria #734).
   it('busca menção só depois de parar de digitar (debounce 300ms)', async () => {
     vi.useFakeTimers();
     try {

@@ -17,6 +17,7 @@ function httpError(status: number) {
 describe('reactToPost', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  // Regressão da #221 — coberto por este teste (auditoria #734).
   it('tenta de novo uma vez em falha transitória do servidor', async () => {
     vi.useFakeTimers();
     vi.mocked(api.put)

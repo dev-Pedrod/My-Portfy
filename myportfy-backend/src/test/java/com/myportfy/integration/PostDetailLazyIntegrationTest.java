@@ -26,6 +26,7 @@ class PostDetailLazyIntegrationTest extends IntegrationTestSupport {
     @Autowired
     CategoryRepository categoryRepository;
 
+    // Regressão da #180 — coberto por este teste (auditoria #734).
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void detalhePostAutorCategoriasSemLazy() throws Exception {
