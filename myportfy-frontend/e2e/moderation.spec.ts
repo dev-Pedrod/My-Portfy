@@ -97,4 +97,50 @@ test.describe('denúncia e moderação', () => {
     });
     await expect(dialog).toHaveCount(0);
   });
+
+  // Regressão da #689 (auditoria #734): no celular o diálogo de
+  // denúncia era mais alto que a viewport e não rolava — título
+  // cortado no topo e botões fora da tela, inalcançáveis.
+  test('diálogo de denúncia cabe na viewport do celular e os botões são alcançáveis', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const author = await createConfirmedUser('autormovel');
+    const visitor = await createConfirmedUser('visitantemovel');
+    const title = `Post para denunciar no celular ${author.username}`;
+    await createPostViaApi(author, {
+      title,
+      content: 'Conteúdo para denunciar no celular.',
+    });
+
+    await applySession(page, visitor);
+    await page.goto('/feed?scope=general');
+    const card = page.locator('article').filter({ hasText: title }).first();
+    await expect(card).toBeVisible({ timeout: 20_000 });
+    await card.getByRole('button', { name: 'Denunciar publicação' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Denunciar publicação' });
+    await expect(dialog).toBeVisible({ timeout: 20_000 });
+
+    // A caixa do diálogo inteira cabe na viewport do celular.
+    const box = await dialog.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+
+    // Rolando o próprio diálogo (não a página), os botões finais
+    // entram na viewport — antes da correção, eram inalcançáveis.
+    await dialog.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    for (const name of ['Cancelar', 'Enviar denúncia']) {
+      const button = dialog.getByRole('button', { name });
+      await expect(button).toBeVisible();
+      const buttonBox = await button.boundingBox();
+      expect(buttonBox).not.toBeNull();
+      expect(buttonBox!.y).toBeGreaterThanOrEqual(0);
+      expect(buttonBox!.y + buttonBox!.height).toBeLessThanOrEqual(844);
+    }
+  });
 });

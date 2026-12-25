@@ -118,6 +118,7 @@ class ContentQuotaConcurrencyIntegrationTest extends IntegrationTestSupport {
         }
     }
 
+    // Regressão da #241 — coberto por este teste (auditoria #734).
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void postsConcorrentesNaoFuramCotaDiaria() throws Exception {

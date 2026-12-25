@@ -120,6 +120,7 @@ describe('cliente HTTP', () => {
     expect(urls).toEqual(['/login']);
     expect(handler).not.toHaveBeenCalled();
   });
+  // Regressão da #308 — coberto por este teste (auditoria #734).
   it('timeout padrão finito e upload com teto maior', () => {
     expect(api.defaults.timeout).toBe(API_TIMEOUT_MS);
     expect(API_TIMEOUT_MS).toBeGreaterThan(0);
