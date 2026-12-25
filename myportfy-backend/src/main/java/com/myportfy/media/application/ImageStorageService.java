@@ -44,10 +44,6 @@ public class ImageStorageService {
                 .toList();
     }
 
-    public boolean isConfigured() {
-        return activeProvider().isPresent();
-    }
-
     /**
      * True quando a URL é URL de upload de algum provedor registrado
      * (a régua estrita de {@link ImageStorageProvider#ownsUploadedUrl},

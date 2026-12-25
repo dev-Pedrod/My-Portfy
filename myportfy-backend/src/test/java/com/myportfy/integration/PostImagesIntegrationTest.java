@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -129,8 +128,6 @@ class PostImagesIntegrationTest extends IntegrationTestSupport {
         assertThat(imagePublicId).isNotBlank();
         assertThat((String) JsonPath.read(response, "$.url")).startsWith("https://cdn.example.com/POST-img-");
         assertThat((int) JsonPath.read(response, "$.position")).isZero();
-        assertThat(JsonPath.read(response, "$.imageFocusX").toString()).isEqualTo("0.5");
-        assertThat(JsonPath.read(response, "$.imageScale").toString()).isEqualTo("1.0");
 
         String post = detail(postId, author);
         assertThat((int) JsonPath.read(post, "$.images.length()")).isEqualTo(1);
@@ -264,42 +261,6 @@ class PostImagesIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.code").value("POST_IMAGE_ORDER_MISMATCH"));
     }
 
-    @Test
-    void ajustarRecorteAtualizaFocoEEscala() throws Exception {
-        String postId = createPost(author);
-        String imagePublicId = JsonPath.read(addImage(postId, author), "$.publicId");
-
-        mockMvc.perform(patch("/posts/" + postId + "/images/" + imagePublicId)
-                        .cookie(author.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"imageFocusX\": 0.25, \"imageScale\": 2.5}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.imageFocusX").value(0.25))
-                .andExpect(jsonPath("$.imageFocusY").value(0.5))
-                .andExpect(jsonPath("$.imageScale").value(2.5));
-
-        String post = detail(postId, author);
-        assertThat(JsonPath.read(post, "$.images[0].imageFocusX").toString()).isEqualTo("0.25");
-    }
-
-    @Test
-    void ajustarRecorteForaDaFaixaRetorna422() throws Exception {
-        String postId = createPost(author);
-        String imagePublicId = JsonPath.read(addImage(postId, author), "$.publicId");
-
-        mockMvc.perform(patch("/posts/" + postId + "/images/" + imagePublicId)
-                        .cookie(author.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"imageFocusX\": 1.5}"))
-                .andExpect(status().isUnprocessableEntity());
-
-        mockMvc.perform(patch("/posts/" + postId + "/images/" + imagePublicId)
-                        .cookie(author.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"imageScale\": 0.5}"))
-                .andExpect(status().isUnprocessableEntity());
-    }
-
     // Regressão da #304 — coberto também por este teste (auditoria #734).
     @Test
     void outroUsuarioNaoAlteraGaleria() throws Exception {
@@ -316,11 +277,6 @@ class PostImagesIntegrationTest extends IntegrationTestSupport {
                         .cookie(otherUser.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"imageIds\": [\"" + imagePublicId + "\"]}"))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(patch("/posts/" + postId + "/images/" + imagePublicId)
-                        .cookie(otherUser.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"imageFocusX\": 0.1}"))
                 .andExpect(status().isForbidden());
     }
 

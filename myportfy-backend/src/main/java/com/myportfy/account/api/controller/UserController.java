@@ -6,7 +6,6 @@ import com.myportfy.account.api.request.UserCreateRequest;
 import com.myportfy.account.api.request.UserMeUpdateRequest;
 import com.myportfy.account.api.response.UserMapper;
 import com.myportfy.account.api.response.UserMeResponse;
-import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.account.api.response.UserSuggestionResponse;
 import com.myportfy.account.api.response.UsernameAvailabilityResponse;
 import com.myportfy.account.application.ChangePassword;
@@ -26,8 +25,6 @@ import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -129,12 +126,6 @@ public class UserController {
         userService.isCurrentUserLoggedIn(userId);
         userService.delete(userId);
         return ResponseEntity.noContent().build();
-    }
-
-    /** Busca por prefixo do username: página com teto de 20, só DTO público. */
-    @GetMapping("/by-username/{username}")
-    public ResponseEntity<Page<UserResponse>> getByUsername(@PathVariable String username, Pageable pageable) {
-        return ResponseEntity.ok(searchUsers.findByUsername(username, pageable));
     }
 
     @GetMapping("/confirm-account")

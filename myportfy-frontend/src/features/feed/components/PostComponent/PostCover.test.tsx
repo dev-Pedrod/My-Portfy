@@ -14,9 +14,6 @@ const postComRecorte: Post = {
       publicId: 'img-1',
       url: 'https://exemplo.com/foto.png',
       position: 0,
-      imageFocusX: 0.25,
-      imageFocusY: 0.75,
-      imageScale: 2,
     },
   ],
 };
@@ -40,9 +37,6 @@ describe('PostCover', () => {
           publicId: 'img-1',
           url: 'https://exemplo.com/foto.png',
           position: 0,
-          imageFocusX: 0.5,
-          imageFocusY: 0.5,
-          imageScale: 1,
         },
       ],
     };

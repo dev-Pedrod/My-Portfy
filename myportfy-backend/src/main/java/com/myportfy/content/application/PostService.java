@@ -6,14 +6,13 @@ import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.content.infrastructure.PostViewRepository;
-import com.myportfy.engagement.infrastructure.PostReactionRepository;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Leitura pontual de post: detalhe, busca por id e minha reação. */
+/** Leitura pontual de post: detalhe e busca por id. */
 @Service
 @Slf4j
 public class PostService {
@@ -21,19 +20,16 @@ public class PostService {
     private static final String POST_NOT_FOUND_MESSAGE = "Nenhuma postagem encontrada...";
 
     private final PostRepository postRepository;
-    private final PostReactionRepository postReactionRepository;
     private final CurrentUserProvider currentUser;
     private final FeedQueryRepository feedQuery;
     private final PostViewRepository views;
 
     public PostService(
             PostRepository postRepository,
-            PostReactionRepository postReactionRepository,
             CurrentUserProvider currentUser,
             FeedQueryRepository feedQuery,
             PostViewRepository views) {
         this.postRepository = postRepository;
-        this.postReactionRepository = postReactionRepository;
         this.currentUser = currentUser;
         this.feedQuery = feedQuery;
         this.views = views;
@@ -98,20 +94,5 @@ public class PostService {
             log.error("Post with id: {} not found", id);
             return new ObjectNotFoundException(POST_NOT_FOUND_MESSAGE);
         });
-    }
-
-    @Transactional(readOnly = true)
-    public boolean reactedByMe(Long postId) {
-        return myReactionType(postId) != null;
-    }
-
-    /** Tipo da reação do usuário logado no post, ou null (detalhe/modal). */
-    @Transactional(readOnly = true)
-    public String myReactionType(Long postId) {
-        if (currentUser.id() == null) return null;
-        return postReactionRepository
-                .findByPostIdAndUserId(postId, currentUser.id())
-                .map(reaction -> reaction.getType().name())
-                .orElse(null);
     }
 }

@@ -3,7 +3,6 @@ package com.myportfy.content.api.controller;
 import com.myportfy.account.application.UserService;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.api.request.PostCreateRequest;
-import com.myportfy.content.api.request.PostImageCropRequest;
 import com.myportfy.content.api.request.PostImageOrderRequest;
 import com.myportfy.content.api.request.PostImpressionsRequest;
 import com.myportfy.content.api.request.PostUpdateRequest;
@@ -200,14 +199,5 @@ public class PostController {
     public ResponseEntity<List<PostImageResponse>> reorderImages(
             @PathVariable String postId, @Valid @RequestBody PostImageOrderRequest request) {
         return ResponseEntity.ok(postImages.reorder(postId, request.getImageIds()));
-    }
-
-    /** Ajuste de recorte (foco/escala) de uma imagem da galeria. */
-    @PatchMapping("/{postId}/images/{imageId}")
-    public ResponseEntity<PostImageResponse> updateImageCrop(
-            @PathVariable String postId,
-            @PathVariable String imageId,
-            @Valid @RequestBody PostImageCropRequest request) {
-        return ResponseEntity.ok(postImages.updateCrop(postId, imageId, request));
     }
 }

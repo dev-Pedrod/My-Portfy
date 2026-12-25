@@ -5,7 +5,6 @@ import static com.myportfy.account.domain.Role.ADMIN;
 import com.myportfy.account.application.ConfirmedUser;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
-import com.myportfy.content.api.request.PostImageCropRequest;
 import com.myportfy.content.api.response.PostImageResponse;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.domain.PostImage;
@@ -170,25 +169,6 @@ public class ManagePostImages {
         return imagePublicIds.stream()
                 .map(id -> PostImageResponse.from(byPublicId.get(id)))
                 .toList();
-    }
-
-    /** Ajuste de recorte (foco/escala) de uma imagem; campo ausente mantém o atual. */
-    @Transactional
-    public PostImageResponse updateCrop(String postRef, String imageRef, PostImageCropRequest request) {
-        User user = confirmedUser.require();
-        Post post = findPost(postRef);
-        requireEditableByAuthor(post, user.getId());
-        PostImage image = findImage(post.getId(), imageRef);
-        if (request.getImageFocusX() != null) {
-            image.setImageFocusX(request.getImageFocusX());
-        }
-        if (request.getImageFocusY() != null) {
-            image.setImageFocusY(request.getImageFocusY());
-        }
-        if (request.getImageScale() != null) {
-            image.setImageScale(request.getImageScale());
-        }
-        return PostImageResponse.from(image);
     }
 
     private Post lockPost(String postRef) {

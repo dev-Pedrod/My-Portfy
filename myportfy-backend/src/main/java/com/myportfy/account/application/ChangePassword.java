@@ -43,14 +43,6 @@ public class ChangePassword {
     }
 
     @Transactional(propagation = REQUIRED)
-    public void updateCurrent(PasswordRequest passwordUpdate) {
-        User user = findCurrentUser();
-        applyNewPassword(user, passwordUpdate.getPassword());
-        log.info("Updating user password for user: {}", user.getUsername());
-        saveAndRevokeSessions(user);
-    }
-
-    @Transactional(propagation = REQUIRED)
     public void changeCurrent(ChangePasswordRequest object) {
         User user = findCurrentUser();
         if (!passwordEncoder.matches(object.getCurrentPassword(), user.getPassword())) {

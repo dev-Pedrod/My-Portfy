@@ -8,9 +8,6 @@ export type PostImage = {
   publicId: string;
   url: string;
   position: number;
-  imageFocusX?: number;
-  imageFocusY?: number;
-  imageScale?: number;
 };
 
 export type Post = {
