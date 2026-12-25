@@ -19,9 +19,7 @@ import com.myportfy.content.application.PostService;
 import com.myportfy.content.application.PublishPost;
 import com.myportfy.content.application.RegisterImpressions;
 import com.myportfy.content.domain.Post;
-import com.myportfy.media.application.ImageConversion;
 import jakarta.validation.Valid;
-import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -141,18 +139,6 @@ public class PostController {
                         .buildAndExpand(post.getPublicId())
                         .toUri())
                 .body(post.getPublicId().toString());
-    }
-
-    @PostMapping("/upload-image/{postId}")
-    public ResponseEntity<Void> uploadImage(
-            @RequestParam(name = "file") MultipartFile image, @PathVariable String postId) {
-        String fileName = "POST-" + UUID.randomUUID();
-        URI uri = postImage.uploadImage(
-                ImageConversion.getJpgImageFromFile(image),
-                postService.findById(postService.resolvePostId(postId)),
-                fileName,
-                currentUser.id());
-        return ResponseEntity.created(uri).build();
     }
 
     @PutMapping("/{id}")

@@ -8,12 +8,9 @@ import com.myportfy.content.domain.PostImage;
 import com.myportfy.content.infrastructure.PostImageRepository;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.media.application.ImageCleanupService;
-import com.myportfy.media.application.ImageConversion;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import com.myportfy.shared.domain.AuthorizationException;
-import java.awt.image.BufferedImage;
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -48,28 +45,6 @@ public class ManagePostImage {
         this.imageCleanup = imageCleanup;
         this.currentUser = currentUser;
         this.cache = cache;
-    }
-
-    @Transactional
-    public URI uploadImage(BufferedImage image, Post post, String fileName, Long userLoggedInId) {
-        PostVisibility.requireNotHiddenFromStranger(post, userLoggedInId, currentUser.hasRole(ADMIN));
-        PostVisibility.requireNotHidden(post, currentUser.hasRole(ADMIN));
-        if (!post.getAuthor().getId().equals(userLoggedInId)) {
-            log.error("Authorization exception for user {} on delete post", userLoggedInId);
-            throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
-        }
-        URI uri = imageStorageService.uploadFile(ImageConversion.getInputStream(image, "jpg"), fileName, "image");
-
-        String previous = post.getImageURL();
-        post.setImageURL(uri.toString());
-        postRepository.saveAndFlush(post);
-        // O fluxo legado é de imagem única: a galeria (#559) é
-        // substituída pela nova foto na posição 0, para imageurl e
-        // post_image nunca divergirem.
-        replaceGallery(post, uri.toString(), previous);
-        cache.evictByPrefix("portfolio:public:");
-        log.info("Image added to post: {}", post.getId());
-        return uri;
     }
 
     @Transactional

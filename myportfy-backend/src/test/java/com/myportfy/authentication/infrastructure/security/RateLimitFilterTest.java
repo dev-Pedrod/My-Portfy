@@ -132,6 +132,7 @@ class RateLimitFilterTest {
         for (String route : routes) {
             passed += fire(filter, "POST", route, "203.0.113.10", Auth.AUTHENTICATED, 3, last);
         }
+        // 4 rotas × 3 = 12 tentativas; o bucket único barra em 10.
         assertThat(passed).isEqualTo(10);
         assertThat(last[0].getStatus()).isEqualTo(429);
         assertThat(last[0].getHeader("Retry-After")).isNotNull();

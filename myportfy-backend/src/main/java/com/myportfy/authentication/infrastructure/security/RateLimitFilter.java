@@ -87,9 +87,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
     // Todas as rotas que sobem bytes de imagem para o storage, num
     // bucket só por conta: trocar de rota não multiplica a cota. A
     // galeria (/posts/{publicId}/images) entrou no padrão na #753 —
-    // antes nem constava. A rota legada /posts/upload-image/{id} sai
-    // do padrão porque será removida (issue própria); o segmento com
-    // \d+ nunca casou a rota atual, que é por publicId.
+    // antes nem constava. A rota legada /posts/upload-image/{id} saiu
+    // do padrão e foi removida na #755.
     private static final Pattern IMAGE_UPLOAD =
             Pattern.compile("^(/posts/" + POST_SEGMENT + "/(comments/upload-image|images)"
                     + "|/templates/me/(photo|logo)"

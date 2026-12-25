@@ -16,7 +16,6 @@ import com.myportfy.content.domain.Category;
 import com.myportfy.content.infrastructure.CategoryRepository;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
-import java.net.URI;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -267,22 +266,8 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
         return new MockMultipartFile("file", "post.png", "image/png", out.toByteArray());
     }
 
-    @Test
-    void uploadDeImagemNoPostCriadoPersisteUrl() throws Exception {
-        String postId = createPost(author);
-        when(imageStorageService.uploadFile(any(), anyString(), anyString()))
-                .thenReturn(URI.create("https://cdn.example.com/POST-teste.jpg"));
-
-        mockMvc.perform(multipart("/posts/upload-image/" + postId)
-                        .file(pngFile())
-                        .cookie(author.cookie()))
-                .andExpect(status().isCreated());
-
-        mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.imageURL").value("https://cdn.example.com/POST-teste.jpg"));
-    }
-
+    // #755: a rota legada /posts/upload-image/{postId} saiu; a falha de
+    // upload é exercitada pelo fluxo vigente, o da galeria.
     @Test
     void falhaDeUploadNaoApagaPostCriado() throws Exception {
         String postId = createPost(author);
@@ -291,7 +276,7 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
                         "Upload de imagens não está configurado no servidor (S3_BUCKET ausente).",
                         com.myportfy.shared.domain.FileException.IMAGE_STORAGE_NOT_CONFIGURED));
 
-        mockMvc.perform(multipart("/posts/upload-image/" + postId)
+        mockMvc.perform(multipart("/posts/" + postId + "/images")
                         .file(pngFile())
                         .cookie(author.cookie()))
                 .andExpect(status().isBadRequest())
@@ -302,6 +287,7 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Meu post"))
+                .andExpect(jsonPath("$.images.length()").value(0))
                 .andExpect(jsonPath("$.imageURL").doesNotExist());
         mockMvc.perform(get("/posts").cookie(author.cookie()).param("sort", "createdAt,desc"))
                 .andExpect(status().isOk())
