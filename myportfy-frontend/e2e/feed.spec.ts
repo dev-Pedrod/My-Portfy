@@ -679,14 +679,12 @@ test.describe('feed e publicações', () => {
     });
 
     // Persiste apos recarregar: as respostas e a imagem vem do
-    // servidor. O fio abre pelo "Ver mais respostas" e mostra tudo
-    // no mesmo nível (#607).
+    // servidor. O fio abre pelo "(N)" (aria "Ver respostas", #639)
+    // e mostra tudo no mesmo nível (#607).
     await page.reload();
     const afterReload = page.getByRole('dialog', { name: /publicação/i });
     await expect(afterReload).toBeVisible({ timeout: 20_000 });
-    await afterReload
-      .getByRole('button', { name: /ver mais respostas/i })
-      .click();
+    await afterReload.getByRole('button', { name: 'Ver respostas' }).click();
     await expect(afterReload.getByText('Resposta na thread E2E')).toBeVisible({
       timeout: 20_000,
     });
@@ -921,9 +919,7 @@ test.describe('linha de ações do comentário no celular (#643)', () => {
     // mais larga — é o caso que jogava a lixeira para baixo.
     await applySession(page, author);
     const authorDialog = await openPost(page, id);
-    await authorDialog
-      .getByRole('button', { name: /ver mais respostas/i })
-      .click();
+    await authorDialog.getByRole('button', { name: 'Ver respostas' }).click();
     const replyForAuthor = authorDialog
       .locator('[data-comment-id]', { hasText: 'Resposta própria 643' })
       .last();
@@ -942,7 +938,7 @@ test.describe('linha de ações do comentário no celular (#643)', () => {
     // mesma linha (mesma altura na tela, sem quebra).
     await applySession(page, visitor);
     const mine = await openPost(page, id);
-    await mine.getByRole('button', { name: /ver mais respostas/i }).click();
+    await mine.getByRole('button', { name: 'Ver respostas' }).click();
     const reply = mine
       .locator('[data-comment-id]', { hasText: 'Resposta própria 643' })
       .last();

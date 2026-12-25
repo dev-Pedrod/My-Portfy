@@ -62,15 +62,6 @@ export async function unreactToPost(postId: string) {
   });
 }
 
-export async function getTopComments(postIds: string[]) {
-  if (postIds.length === 0) return {} as Record<string, PostComment>;
-  const response = await api.get<Record<string, PostComment>>(
-    '/posts/top-comments',
-    { params: { ids: postIds.join(',') } },
-  );
-  return response.data;
-}
-
 export async function getComments(
   postId: string,
   cursor?: string | null,

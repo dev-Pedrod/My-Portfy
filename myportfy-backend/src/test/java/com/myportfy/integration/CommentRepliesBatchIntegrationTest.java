@@ -170,26 +170,12 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void topCommentsEmLoteTrazOMaisRelevantePorPost() throws Exception {
+    void endpointEmLoteDeComentariosRelevantesFoiAposentado() throws Exception {
+        // #644: o comentário relevante vem embutido no feed
+        // (FeedTopCommentIntegrationTest); o endpoint em lote saiu.
         author = registerConfirmAndLogin("topautor", "topautor@example.com");
         String postA = createPost();
-        String postB = createPost();
-        comment(postA, "sem reacao", null);
-        String relevante = comment(postA, "mais relevante", null);
-        comment(postB, "unico do B", null);
-        mockMvc.perform(put("/posts/" + postA + "/comments/" + relevante + "/reactions/me")
-                        .cookie(author.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"type\":\"LIKE\"}"))
-                .andExpect(status().isOk());
-        entityManager.flush();
-        entityManager.clear();
-        mockMvc.perform(get("/posts/top-comments")
-                        .param("ids", postA + "," + postB)
-                        .cookie(author.cookie()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$['" + postA + "'].content").value("mais relevante"))
-                .andExpect(jsonPath("$['" + postA + "'].myReactionType").value("LIKE"))
-                .andExpect(jsonPath("$['" + postB + "'].content").value("unico do B"));
+        mockMvc.perform(get("/posts/top-comments").param("ids", postA).cookie(author.cookie()))
+                .andExpect(status().isNotFound());
     }
 }

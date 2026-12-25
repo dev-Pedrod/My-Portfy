@@ -205,6 +205,7 @@ export const Post = ({
           actionTitle="Você está prestes a deletar essa publicação"
           confirmAction={handleDelete}
           errors={error}
+          tone="danger"
         />
       )}
       {showReport && props.publicId !== undefined && (

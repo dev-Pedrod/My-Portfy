@@ -53,6 +53,11 @@ import { EditorFooter } from './EditorFooter';
 import { ErrorNotice } from './ErrorNotice';
 import { TextComponent } from '../../../../shared/ui/TextComponent';
 import { useDialogFocus } from '../../../../shared/ui/useDialogFocus';
+import { DropOverlay } from '../../../../shared/ui/FileDrop';
+import {
+  useFileDrop,
+  useWindowFileDropGuard,
+} from '../../../../shared/ui/FileDrop/useFileDrop';
 import * as Styled from './styles';
 
 const RichTextEditor = lazy(
@@ -172,7 +177,7 @@ export const PostModal = ({
    * teto de 5: o que passa do teto nem entra na lista. GIF passa
    * pelos limites dele (5MB/1600px) antes de entrar.
    */
-  const handleAddFiles = async (files: FileList) => {
+  const handleAddFiles = async (files: FileList | File[]) => {
     const room = MAX_POST_IMAGES - gallery.length;
     if (room <= 0) return;
     const accepted: ComposerImage[] = [];
@@ -197,6 +202,13 @@ export const PostModal = ({
       void handleAddFiles(event.target.files);
     }
   };
+
+  // Arrastar/soltar e colar entram pela mesma porta do seletor
+  // de arquivos (#638).
+  useWindowFileDropGuard();
+  const postDrop = useFileDrop((files) => {
+    void handleAddFiles(files);
+  });
 
   const handleRemoveAt = (index: number) => {
     const next = gallery.filter((_, i) => i !== index);
@@ -565,7 +577,9 @@ export const PostModal = ({
         role="dialog"
         aria-modal="true"
         aria-label={isUpdate ? 'Editar publicação' : 'Criar publicação'}
+        {...postDrop.handlers}
       >
+        {postDrop.dragging && <DropOverlay />}
         <EditorHeader
           isUpdate={isUpdate}
           user={user}
