@@ -146,7 +146,7 @@ test.describe('feed e publicações', () => {
 
     // A prévia nasce no topo do composer, acima do campo de título,
     // e o título não tem mais o rótulo "Título (opcional)".
-    const preview = dialog.locator('img[src^="data:"]');
+    const preview = dialog.locator('img[src^="data:image/png"]').first();
     await expect(preview).toBeVisible();
     await expect(dialog.getByText(/título \(opcional\)/i)).toHaveCount(0);
     await preview.scrollIntoViewIfNeeded();
