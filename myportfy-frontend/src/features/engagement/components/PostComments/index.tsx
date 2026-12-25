@@ -17,6 +17,7 @@ import { MentionTextarea } from '../../../../shared/mentions';
 import { LinkifiedText } from '../../../../shared/mentions/LinkifiedText';
 import { ReportDialog } from '../../../moderation';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
+import { CommentSkeleton } from '../../../../shared/ui/Skeleton';
 import * as Styled from './styles';
 import { AttachmentButton, AttachmentPreviewBlock } from './AttachmentControl';
 import { CommentItem } from './CommentItem';
@@ -365,12 +366,14 @@ export const PostComments = ({
     }
   };
 
-  // No celular, responder não abre um segundo campo dentro do
-  // comentário: o composer principal vira o campo da resposta, com
-  // a faixa "Respondendo a @autor" sobre ele (#693). No desktop, a
-  // resposta continua abrindo no próprio comentário.
+  // No post aberto no celular, responder não abre um segundo campo
+  // dentro do comentário: o composer principal ancorado vira o
+  // campo da resposta, com a faixa "Respondendo a @autor" sobre ele
+  // (#693). No feed — e no desktop em qualquer contexto — a resposta
+  // abre no próprio comentário (#730).
   const replyTarget = replyTo ? findComment(replyTo) : null;
-  const replyMode = isMobile && replyTarget !== null;
+  const stickyReplyMode = Boolean(stickyComposer) && isMobile;
+  const replyMode = stickyReplyMode && replyTarget !== null;
   const activeFile = replyMode ? replyImageFile : imageFile;
   const activePreview = replyMode ? replyImagePreview : imagePreview;
 
@@ -505,7 +508,7 @@ export const PostComments = ({
           <Link to="/signin">Entre</Link> para comentar.
         </Styled.Message>
       )}
-      {loading && <Styled.Message>Carregando comentários...</Styled.Message>}
+      {loading && <CommentSkeleton count={3} />}
       {error && <Styled.Message role="alert">{error}</Styled.Message>}
       {!loading && !error && comments.length === 0 && (
         <Styled.Message>
@@ -529,14 +532,26 @@ export const PostComments = ({
           sendingReply={create.isPending}
           replyImageFile={replyImageFile}
           replyImagePreview={replyImagePreview}
-          inlineReply={!isMobile}
+          inlineReply={!stickyReplyMode}
           onAttachReplyImage={attachReplyImage}
           onToggleReaction={(target, type) =>
             void toggleCommentReaction(target, type)
           }
           onToggleReply={(target) => {
-            setReplyTo(replyTo === target.publicId ? null : target.publicId);
+            // Controle único "Responder (N)" (#730): abrir a
+            // resposta também expande o fio; clicar de novo com a
+            // resposta aberta só cancela a resposta.
+            const opening = replyTo !== target.publicId;
+            setReplyTo(opening ? target.publicId : null);
             setReplyDraft('');
+            if (
+              opening &&
+              target.depth === 0 &&
+              target.replyCount > 0 &&
+              !openThreads[target.publicId]
+            ) {
+              void toggleThread(target);
+            }
           }}
           onReport={(target) => setReportCommentId(target.publicId)}
           onStartEdit={(target) => {

@@ -4,6 +4,7 @@ import {
   applySession,
   createConfirmedUser,
   createPostViaApi,
+  type E2eUser,
 } from './helpers';
 
 /**
@@ -24,12 +25,33 @@ async function selectSort(
 }
 
 /**
- * Jornada de relevância (#261, revista na #621): padrão é mais
- * recentes. Na Relevância, o post engajado sobe acima do mais novo
- * sem engajamento — para quem ainda não interagiu com ele. Para
- * quem já reagiu/comentou, o fator pessoal da #621 empurra o post
- * para baixo (já interagido não fica reaparecendo). Voltar a
- * recentes restaura a ordem cronológica.
+ * Títulos na ordem que o servidor devolve para aquele leitor. A
+ * ordem pessoal é decisão do back; lê-la da API é determinístico,
+ * enquanto o DOM do feed virtualizado (#627) só monta a janela
+ * visível — post fora da janela não está no DOM para comparar.
+ */
+async function feedTitles(
+  user: E2eUser,
+  sort: 'relevant' | 'recent',
+): Promise<string[]> {
+  const response = await fetch(`${API_URL}/posts?sort=${sort}&size=50`, {
+    headers: { Cookie: user.cookieHeader },
+  });
+  expect(response.ok).toBeTruthy();
+  const body = (await response.json()) as {
+    content: { title: string }[];
+  };
+  return body.content.map((post) => post.title);
+}
+
+/**
+ * Jornada de relevância (#261, revista na #621 e na #731): padrão
+ * é mais recentes. Na Relevância, o post engajado sobe acima do
+ * mais novo sem engajamento — inclusive para quem interagiu com
+ * ele: interação é interesse (#731), o fator pessoal de quem
+ * reagiu/comentou é ×0.8 e a profundidade do gesto (reagiu 3 +
+ * comentou 4) mantém o post na frente. Voltar a recentes restaura
+ * a ordem cronológica.
  */
 test.describe('ordenação do feed', () => {
   test('relevância sobe post engajado e recentes restaura @smoke', async ({
@@ -70,7 +92,6 @@ test.describe('ordenação do feed', () => {
 
     await applySession(page, visitor);
     await page.goto('/feed?scope=general&sort=recent');
-    const titles = page.locator('article h2, article h3');
     await expect(page.getByText(newestTitle)).toBeVisible({
       timeout: 20_000,
     });
@@ -78,53 +99,42 @@ test.describe('ordenação do feed', () => {
       timeout: 20_000,
     });
     // Mais recentes: o novo vem antes do engajado.
-    const recentOrder = await titles.allTextContents();
+    const recentOrder = await feedTitles(visitor, 'recent');
     expect(recentOrder.indexOf(newestTitle)).toBeLessThan(
       recentOrder.indexOf(engagedTitle),
     );
 
-    // Relevância para quem interagiu: o post já interagido é
-    // empurrado para baixo pelo fator pessoal (#621).
+    // Relevância para quem interagiu: o engajado continua acima
+    // do mais novo (#731) — e a tela acompanha a troca de ordem.
     await selectSort(page, testInfo, 'Relevância');
     await expect(page).toHaveURL(/sort=relevant/);
-    await expect
-      .poll(
-        async () => {
-          const order = await titles.allTextContents();
-          return order.indexOf(newestTitle) < order.indexOf(engagedTitle);
-        },
-        { timeout: 20_000 },
-      )
-      .toBe(true);
+    await expect(page.getByText(engagedTitle)).toBeVisible({
+      timeout: 20_000,
+    });
+    const visitorOrder = await feedTitles(visitor, 'relevant');
+    expect(visitorOrder.indexOf(engagedTitle)).toBeLessThan(
+      visitorOrder.indexOf(newestTitle),
+    );
 
     // Para um terceiro leitor, que nunca interagiu, o engajamento
-    // sobe o post acima do mais novo.
+    // também sobe o post acima do mais novo.
     const reader = await createConfirmedUser('leitor');
+    const readerOrder = await feedTitles(reader, 'relevant');
+    expect(readerOrder.indexOf(engagedTitle)).toBeLessThan(
+      readerOrder.indexOf(newestTitle),
+    );
     await applySession(page, reader);
     await page.goto('/feed?scope=general&sort=relevant');
     await expect(page.getByText(engagedTitle)).toBeVisible({
       timeout: 20_000,
     });
-    await expect
-      .poll(
-        async () => {
-          const order = await titles.allTextContents();
-          return order.indexOf(engagedTitle) < order.indexOf(newestTitle);
-        },
-        { timeout: 20_000 },
-      )
-      .toBe(true);
 
+    // Voltar a recentes restaura a ordem cronológica.
     await selectSort(page, testInfo, 'Mais recentes');
     await expect(page).not.toHaveURL(/sort=relevant/);
-    await expect
-      .poll(
-        async () => {
-          const order = await titles.allTextContents();
-          return order.indexOf(newestTitle) < order.indexOf(engagedTitle);
-        },
-        { timeout: 20_000 },
-      )
-      .toBe(true);
+    const restoredOrder = await feedTitles(reader, 'recent');
+    expect(restoredOrder.indexOf(newestTitle)).toBeLessThan(
+      restoredOrder.indexOf(engagedTitle),
+    );
   });
 });

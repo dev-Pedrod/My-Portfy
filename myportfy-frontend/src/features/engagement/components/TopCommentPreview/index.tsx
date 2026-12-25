@@ -122,6 +122,12 @@ const Section = styled.section`
     border-radius: 1.2rem;
     background: ${theme.colors.background};
 
+    /* No mobile full-bleed (#673), o respiro interno é 1.6rem e a
+       linha segue o recuo do autor (1.6 + avatar + folga). */
+    @media (max-width: 820px) {
+      margin: 0.4rem 1.6rem 1.6rem 6rem;
+    }
+
     /* Linha de ligação do comentário em destaque à publicação. */
     &::before {
       content: '';

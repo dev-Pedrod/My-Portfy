@@ -20,3 +20,7 @@ Princípios que toda spec, plano e implementação respeitam:
    de reportar pronto — mergeado não é sinônimo de verificado.
 7. **Autoria**: commits conventional em inglês, sem co-author e sem
    atribuição de IA em commit, PR, issue ou código.
+8. **Bug corrigido tem teste de regressão**: toda correção nasce, no
+   mesmo PR, com o teste que reproduz o defeito — falha sem a
+   correção, passa com ela — no nível do defeito (back, front ou
+   E2E), referenciando a issue. Sem teste, o bug não está fechado.

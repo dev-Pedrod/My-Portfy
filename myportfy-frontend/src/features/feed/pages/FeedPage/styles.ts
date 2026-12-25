@@ -11,6 +11,13 @@ export const Main = styled.main`
     @media ${theme.media.lteMedium} {
       padding: 1.6rem 1.6rem 4.8rem;
     }
+
+    /* Feed mobile sem margens laterais (#673): a coluna ocupa a
+       tela toda; o respiro vira interno de cada bloco. */
+    @media (max-width: 820px) {
+      padding-left: 0;
+      padding-right: 0;
+    }
   `}
 `;
 
@@ -47,6 +54,9 @@ export const Layout = styled.div`
 
   @media (max-width: 820px) {
     grid-template-columns: minmax(0, 1fr);
+    /* Sem respiro entre a faixa do perfil e a coluna (#673): a
+       divisória é a borda superior da própria coluna. */
+    gap: 0;
   }
 `;
 
@@ -106,7 +116,8 @@ export const ProfileCard = styled(SideCard)`
     flex-wrap: wrap;
     align-items: center;
     column-gap: 1.2rem;
-    padding: 1.2rem 0;
+    /* Faixa borda a borda (#673): o respiro é interno (1.6rem). */
+    padding: 1.2rem 1.6rem;
     border: none;
     border-radius: 0;
     background: transparent;

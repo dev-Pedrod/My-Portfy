@@ -70,6 +70,6 @@ export default defineConfig({
     // timeout de 15s para o render, não para a lógica.
     testTimeout: 15000,
     // E2E é do Playwright (e2e/), nunca do Vitest.
-    exclude: ['**/node_modules/**', 'e2e/**'],
+    exclude: ['**/node_modules/**', 'e2e/**', 'e2e-live/**'],
   },
 });
