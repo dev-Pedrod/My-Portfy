@@ -244,7 +244,7 @@ public class ReactionBatchRepository {
     public void upsertStamps(long userId, ReactionTarget target, Map<Long, Instant> actedAtByTarget) {
         if (actedAtByTarget.isEmpty()) return;
         String table = target == ReactionTarget.POST ? "_post" : "post_comments";
-        CaseSql cases = CaseSql.of("t.id", actedAtByTarget, at -> Timestamp.from(at));
+        CaseSql cases = CaseSql.ofCast("t.id", actedAtByTarget, at -> Timestamp.from(at), "timestamp");
         Query insert = em.createNativeQuery("insert into reaction_stamp (user_id, target_kind, target_id, acted_at)"
                         + " select :me, :kind, t.id, " + cases.expression
                         + " from " + table + " t where t.id in :ids on conflict do nothing")
@@ -254,7 +254,7 @@ public class ReactionBatchRepository {
         cases.bind(insert);
         insert.executeUpdate();
 
-        CaseSql byTarget = CaseSql.of("target_id", actedAtByTarget, at -> Timestamp.from(at));
+        CaseSql byTarget = CaseSql.ofCast("target_id", actedAtByTarget, at -> Timestamp.from(at), "timestamp");
         Query update = em.createNativeQuery("update reaction_stamp set acted_at = " + byTarget.expression
                         + " where user_id = :me and target_kind = :kind and target_id in :ids"
                         + " and acted_at < " + byTarget.expression)
@@ -321,10 +321,17 @@ public class ReactionBatchRepository {
         private final Map<String, Object> bindings = new LinkedHashMap<>();
 
         private CaseSql(String column, Map<Long, ?> valuesById, Function<Object, Object> convert) {
+            this(column, valuesById, convert, null);
+        }
+
+        private CaseSql(String column, Map<Long, ?> valuesById, Function<Object, Object> convert, String cast) {
             StringBuilder sql = new StringBuilder("case ").append(column);
             int i = 0;
             for (Map.Entry<Long, ?> entry : valuesById.entrySet()) {
-                sql.append(" when :k").append(i).append(" then :v").append(i);
+                sql.append(" when :k").append(i).append(" then ");
+                if (cast != null) sql.append("cast(");
+                sql.append(":v").append(i);
+                if (cast != null) sql.append(" as ").append(cast).append(")");
                 bindings.put("k" + i, entry.getKey());
                 bindings.put("v" + i, convert.apply(entry.getValue()));
                 i++;
@@ -335,6 +342,18 @@ public class ReactionBatchRepository {
         @SuppressWarnings("unchecked")
         static <V> CaseSql of(String column, Map<Long, V> valuesById, Function<V, Object> convert) {
             return new CaseSql(column, valuesById, value -> convert.apply((V) value));
+        }
+
+        /**
+         * Variante com cast explícito de cada valor: dentro de um CASE o
+         * Postgres não infere o tipo do parâmetro pelo contexto e o
+         * recebe como text — contra uma coluna timestamp isso é erro
+         * 42804 (o H2 coage em silêncio; quem pega é a stack real).
+         * Regressão da #787, vista no E2E do PR #794.
+         */
+        @SuppressWarnings("unchecked")
+        static <V> CaseSql ofCast(String column, Map<Long, V> valuesById, Function<V, Object> convert, String cast) {
+            return new CaseSql(column, valuesById, value -> convert.apply((V) value), cast);
         }
 
         void bind(Query query) {
