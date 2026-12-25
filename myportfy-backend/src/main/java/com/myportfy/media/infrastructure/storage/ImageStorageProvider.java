@@ -38,6 +38,20 @@ public interface ImageStorageProvider {
     boolean owns(String urlOrKey);
 
     /**
+     * True quando a URL é uma URL de upload deste provedor — a que o
+     * {@link #uploadFile} devolveu. É a régua de VALIDAÇÃO de entrada
+     * (ex.: {@code imageUrl} de comentário): mais estrita que
+     * {@link #owns}, que serve ao roteamento de deleção e aceita
+     * formatos legados de qualquer época. Quem reconhece as próprias
+     * URLs com host e caminho exatos pode usar o padrão ({@code owns});
+     * quem reconhece por família de host sobrescreve com a forma exata
+     * das URLs que gera.
+     */
+    default boolean ownsUploadedUrl(String url) {
+        return owns(url);
+    }
+
+    /**
      * Envia a imagem e retorna a URL pública dela.
      *
      * @param is          bytes da imagem já processada (JPG)

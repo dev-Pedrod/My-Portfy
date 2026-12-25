@@ -19,6 +19,7 @@ import com.myportfy.engagement.domain.PostCommentedEvent;
 import com.myportfy.engagement.domain.UserMentionedEvent;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
 import com.myportfy.media.application.ImageCleanupService;
+import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.platform.infrastructure.config.ContentQuotaProperties;
 import com.myportfy.shared.domain.ContentQuotaExceededException;
 import com.myportfy.shared.domain.InteractionException;
@@ -70,6 +71,7 @@ public class PostCommentService {
     private final CurrentUserProvider currentUser;
     private final ApplicationEventPublisher events;
     private final ImageCleanupService imageCleanup;
+    private final ImageStorageService storage;
     private final CommentReadSupport readSupport;
     private final MentionResolver mentions;
     private final ContentQuotaProperties quotas;
@@ -84,6 +86,7 @@ public class PostCommentService {
             CurrentUserProvider cur,
             ApplicationEventPublisher e,
             ImageCleanupService cleanup,
+            ImageStorageService storage,
             CommentReadSupport readSupport,
             MentionResolver mentions,
             ContentQuotaProperties quotas,
@@ -96,6 +99,7 @@ public class PostCommentService {
         currentUser = cur;
         events = e;
         imageCleanup = cleanup;
+        this.storage = storage;
         this.readSupport = readSupport;
         this.mentions = mentions;
         this.quotas = quotas;
@@ -143,7 +147,13 @@ public class PostCommentService {
     private String cleanImageUrl(String url) {
         if (url == null || url.isBlank()) return null;
         String value = url.trim();
-        if (!(value.startsWith("https://") || value.startsWith("http://")) || value.length() > 1024)
+        // Só URL de upload dos nossos provedores (#748): host
+        // arbitrário viraria <img> no feed e no detalhe — pixel de
+        // rastreamento e mídia fora do pipeline de moderação/deleção.
+        // O front legítimo só envia a URL que o upload devolveu.
+        if (!(value.startsWith("https://") || value.startsWith("http://"))
+                || value.length() > 1024
+                || !storage.isStorageUrl(value))
             throw InteractionException.unprocessable("COMMENT_IMAGE_INVALID", "Imagem do comentário inválida.");
         return value;
     }

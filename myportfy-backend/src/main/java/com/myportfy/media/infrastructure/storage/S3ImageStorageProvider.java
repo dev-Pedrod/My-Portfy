@@ -25,10 +25,12 @@ public class S3ImageStorageProvider implements ImageStorageProvider {
 
     private final S3Client s3Client;
     private final String bucketName;
+    private final String region;
 
     public S3ImageStorageProvider(S3Client s3Client, S3Properties s3) {
         this.s3Client = s3Client;
         this.bucketName = s3.bucket();
+        this.region = s3.region();
     }
 
     @Override
@@ -104,6 +106,32 @@ public class S3ImageStorageProvider implements ImageStorageProvider {
         // Só reivindica quando configurado, para o delete cair no
         // provedor ativo quando o S3 não está mais em uso.
         return isConfigured();
+    }
+
+    /**
+     * Validação de entrada (#748): só a URL que o nosso upload gera —
+     * https no host virtual do NOSSO bucket ({@code <bucket>.s3.<região>.
+     * amazonaws.com}, a forma do {@code getUrl} do SDK). O {@code owns}
+     * aceita qualquer {@code amazonaws.com} porque serve à deleção de
+     * legados; aceitar isso na entrada deixaria um bucket S3 de
+     * terceiros passar como "imagem nossa".
+     */
+    @Override
+    public boolean ownsUploadedUrl(String url) {
+        if (!isConfigured() || url == null) {
+            return false;
+        }
+        try {
+            java.net.URI uri = java.net.URI.create(url.trim());
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null) {
+                return false;
+            }
+            String host = uri.getHost().toLowerCase(java.util.Locale.ROOT);
+            return host.equals(bucketName + ".s3." + region + ".amazonaws.com")
+                    || host.equals(bucketName + ".s3.amazonaws.com");
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     /**
