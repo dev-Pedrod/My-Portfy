@@ -38,7 +38,9 @@ test.describe('prefetch por intenção', () => {
       .poll(() => detailRequests.length, { timeout: 5000 })
       .toBeGreaterThan(0);
 
-    await card.getByText('Conteúdo antecipado pelo hover.').click();
+    // Quem abre o detalhe é o título (e a capa), não o texto do
+    // conteúdo: o clique vai no título do post.
+    await card.getByText(`Post do prefetch de ${author.username}`).click();
     await expect(
       page.getByRole('dialog').getByText('Conteúdo antecipado pelo hover.'),
     ).toBeVisible();
