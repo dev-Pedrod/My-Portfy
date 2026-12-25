@@ -79,18 +79,6 @@ export const PostImage = styled.img<{ $detail?: boolean }>`
         `}
 `;
 
-export const TextOnlyHeader = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.2rem;
-  padding: 1.4rem 2rem 0;
-
-  @media (max-width: 820px) {
-    padding: 1.4rem 1.6rem 0;
-  }
-`;
-
 export const PostContent = styled.div`
   ${({ theme }) => css`
     padding: 1.2rem 2rem 0;

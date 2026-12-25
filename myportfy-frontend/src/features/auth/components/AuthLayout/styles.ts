@@ -14,24 +14,6 @@ export const Page = styled.main`
   `}
 `;
 
-export const TopBar = styled.div`
-  ${({ theme }) => css`
-    max-width: 124rem;
-    margin: 0 auto;
-    padding: 2.4rem;
-
-    img {
-      height: 3.4rem;
-      width: auto;
-      display: block;
-    }
-
-    @media ${theme.media.lteMedium} {
-      padding: 2rem;
-    }
-  `}
-`;
-
 export const Split = styled.div`
   ${({ theme }) => css`
     /* Camada própria acima das manchas do cadastro (#681): as

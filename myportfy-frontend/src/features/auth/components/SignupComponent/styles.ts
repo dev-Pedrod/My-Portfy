@@ -61,13 +61,6 @@ export const FormSelect = styled.select`
   cursor: pointer;
 `;
 
-export const FormOption = styled.option`
-  ${({ theme }) => css`
-    background-color: ${theme.colors.white};
-    font-size: ${theme.font.sizes.small};
-  `}
-`;
-
 export const FormButton = styled.button`
   ${formButtonStyles}
   width: 100%;
@@ -120,10 +113,6 @@ export const EmailIcon = styled(IoMailOutline)`
 `;
 
 export const Personicon = styled(IoMdPerson)`
-  ${formIconStyles}
-`;
-
-export const CalendarIcon = styled(IoMdCalendar)`
   ${formIconStyles}
 `;
 

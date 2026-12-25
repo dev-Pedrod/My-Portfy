@@ -27,7 +27,7 @@ const HOLD_MS = 450;
  * Contador de visualizações (#622): olhinho + número de pessoas
  * únicas. Desde a #737 não mora mais na barrinha de ações: com foto
  * é o selo sobre a moldura (variant badge); sem foto, a linha
- * própria abaixo da barrinha. Não é botão. O tooltip é hover puro no
+ * própria acima das ações (#745). Não é botão. O tooltip é hover puro no
  * desktop e press-and-hold no celular (~450ms, o tempo da bandeja de
  * reações): balão claro de uma palavra, "Visualizações"; a
  * explicação completa fica no aria-label.

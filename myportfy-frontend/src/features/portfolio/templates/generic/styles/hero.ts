@@ -218,10 +218,6 @@ const ghostCss = css`
   `}
 `;
 
-export const GhostButton = styled.button`
-  ${ghostCss}
-`;
-
 export const GhostLink = styled.a`
   ${ghostCss}
 `;
