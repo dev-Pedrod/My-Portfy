@@ -301,7 +301,7 @@ describe('PostComments thread e envio imediato', () => {
     await user.click(
       await screen.findByRole(
         'button',
-        { name: 'Ver respostas' },
+        { name: 'Responder (2)' },
         { timeout: 10_000 },
       ),
     );

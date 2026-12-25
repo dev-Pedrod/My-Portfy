@@ -62,10 +62,13 @@ test.describe('linha de contexto da resposta (#651)', () => {
     await applySession(page, visitor);
     await page.goto(`/post/${postId}`);
     // Espera o fio montar: os comentários chegam pela API e o
-    // alternador do fio só existe depois que a raiz renderiza.
-    const threadToggle = page.getByRole('button', {
-      name: 'Ver respostas',
-    });
+    // controle "Responder (N)" só existe depois que a raiz renderiza.
+    // Clicar nele também expande o fio (#730).
+    const threadToggle = page
+      .getByRole('button', {
+        name: /^Responder/,
+      })
+      .first();
     await expect(threadToggle).toBeVisible({ timeout: 20_000 });
     await threadToggle.click();
     // Pelo id exato: o contêiner da raiz também contém o texto das
