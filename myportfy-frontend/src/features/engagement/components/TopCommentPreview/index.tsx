@@ -231,16 +231,19 @@ const MoreButton = styled.button`
   ${({ theme }) => css`
     min-height: 4.4rem;
     margin-top: 0.4rem;
-    padding: 0;
+    margin-left: -0.8rem;
+    padding: 0 0.8rem;
     border: none;
+    border-radius: ${theme.radii.pill};
     background: none;
     font: inherit;
     font-size: 1.45rem;
     font-weight: 700;
-    color: ${theme.colors.mintDark};
+    color: ${theme.colors.textMuted};
     cursor: pointer;
     &:hover {
-      text-decoration: underline;
+      background: ${theme.colors.mediumGray};
+      color: ${theme.colors.navy};
     }
   `}
 `;

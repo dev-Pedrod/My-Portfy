@@ -104,8 +104,11 @@ public class FeedQueryRepository {
      * aproveitamento (profundidade ÷ alcance, com piso de 25
      * visualizações para post novo não nascer punido) e o fator
      * pessoal de quem lê, via LEFT JOIN em {@code post_view} na
-     * mesma query: nunca viu ×1, viu sem interagir ×0.5, já
-     * interagiu ×0.1.</p>
+     * mesma query. Desde a #731 o fator mede interesse, não
+     * consumo: nunca viu ×1, viu e interagiu ×0.8 (rotação leve —
+     * quem comentou faz parte da conversa), viu sem interagir
+     * ×0.5 e, passadas 48h da primeira vista sem interação,
+     * ×0.25 (o post teve a chance dele naquele feed).</p>
      */
     public List<ScoredPost> feedRelevant(
             long me,
@@ -123,7 +126,9 @@ public class FeedQueryRepository {
                 + " - extract(epoch from p.created_at)) / 3600.0 + 2, 1.2))"
                 + " * least(1.0, power((25.0 + " + eng + ") / (25.0 + p.view_count), 0.5))"
                 + " * (case when pv.user_id is null then 1.0"
-                + " when pv.interacted then 0.1 else 0.5 end)";
+                + " when pv.interacted then 0.8"
+                + " when pv.viewed_at <= :staleViewBefore then 0.25"
+                + " else 0.5 end)";
         StringBuilder inner = new StringBuilder("select p.id, " + score + " as score from _post p"
                 + " left join post_view pv on pv.post_id = p.id and pv.user_id = :me"
                 + " where "
@@ -147,6 +152,7 @@ public class FeedQueryRepository {
                                 + " c.name asc",
                         Tuple.class)
                 .setParameter("asOf", asOf)
+                .setParameter("staleViewBefore", asOf.minusHours(48))
                 .setParameter("windowStart", asOf.minusDays(30))
                 .setParameter("cursorScore", cursorScore)
                 .setParameter("cursorId", cursorId)

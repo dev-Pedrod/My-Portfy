@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 
 import { Navbar } from '../../../../routes/layout/Navbar';
 import { Sidebar } from '../../../../routes/layout/Sidebar';
-import { Loading } from '../../../../shared/ui/Loading';
+import { PostSkeleton, UserRowSkeleton } from '../../../../shared/ui/Skeleton';
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { useSearch } from '../../hooks/useSearch';
@@ -117,7 +117,11 @@ export const SearchPage = () => {
             Digite pelo menos 2 letras para buscar.
           </Styled.Message>
         ) : isPending ? (
-          <Loading />
+          <>
+            {showUsers && <UserRowSkeleton count={3} />}
+            {showPosts && <PostSkeleton count={2} />}
+            {!showUsers && !showPosts && <UserRowSkeleton count={3} />}
+          </>
         ) : isError ? (
           <Styled.Message>
             Não foi possível buscar agora. Tente novamente.

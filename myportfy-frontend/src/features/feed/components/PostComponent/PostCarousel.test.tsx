@@ -116,6 +116,26 @@ describe('PostCarousel (#560)', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
+  it('arrasto rápido decide pelo deslocamento do pointerup, não pelo último move renderizado', () => {
+    renderCover();
+    const viewport = screen.getByRole('button', {
+      name: /abrir publicação/i,
+    });
+    Object.defineProperty(viewport, 'clientWidth', {
+      value: 400,
+      configurable: true,
+    });
+
+    // O último pointermove renderizado foi curto (10px); o gesto
+    // termina em 200px no pointerup, sem novo move — a troca tem
+    // que acontecer pelo deslocamento final do próprio evento.
+    fireEvent.pointerDown(viewport, { pointerId: 5, clientX: 300 });
+    fireEvent.pointerMove(viewport, { pointerId: 5, clientX: 290 });
+    fireEvent.pointerUp(viewport, { pointerId: 5, clientX: 100 });
+
+    expectActiveDot(2);
+  });
+
   it('arrastar na primeira foto para a direita tem resistência e não volta foto', () => {
     renderCover();
     const viewport = screen.getByRole('button', {

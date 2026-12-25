@@ -19,6 +19,7 @@ import type { AppNotification } from '../../types';
 import { getApiErrorMessage } from '../../../../shared/api/api-error';
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
+import { NotificationSkeleton } from '../../../../shared/ui/Skeleton';
 import { timeDifference } from '../../../../shared/lib/time-difference';
 import * as Styled from './styles';
 
@@ -196,7 +197,7 @@ export const NotificationBell = ({
           </Styled.Ghost>
         )}
       </Styled.Header>
-      {loading && <Styled.Message>Carregando...</Styled.Message>}
+      {loading && <NotificationSkeleton count={4} />}
       {!loading && !list.isError && items.length === 0 && (
         <Styled.Message>Nenhuma notificação por aqui.</Styled.Message>
       )}
@@ -247,9 +248,7 @@ export const NotificationBell = ({
       )}
       {items.length > 0 && (
         <div ref={sentinelRef} aria-live="polite">
-          {list.isFetchingNextPage && (
-            <Styled.Message>Carregando mais...</Styled.Message>
-          )}
+          {list.isFetchingNextPage && <NotificationSkeleton count={1} />}
           {list.isFetchNextPageError && (
             <Styled.Message>
               Não foi possível carregar mais.{' '}

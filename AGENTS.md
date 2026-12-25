@@ -43,6 +43,52 @@ criado/editado não fecha. Stack descartável, seletor por papel/texto
 acessível, isolamento por usuário descartável e como adicionar
 jornada: `docs/e2e.md`.
 
+## Teste de regressão obrigatório em correção de bug
+
+Toda correção de bug entra, **no mesmo PR**, com o teste que
+reproduz o defeito: o teste falha sem a correção e passa com ela.
+Bug sem teste de regressão não fecha — a issue só fecha citando o
+teste que o cobre.
+
+- O teste mora no nível onde o bug vive: integração ou unidade do
+  back para regra/endpoint/dado; unidade do front para
+  componente/estado; Playwright (E2E) para jornada e comportamento
+  de tela/fluxo.
+- O teste referencia a issue no nome ou no comentário (`#NNN`), para
+  a cobertura ser auditável por busca no código.
+- Vale para bug novo e para bug reaberto: reabriu, o teste que
+  faltava (ou o que parou de cobrir) entra junto da nova correção.
+- Exceção declarada: defeito sem reprodução automatizável (ex.:
+  renderização puramente visual) — o PR declara a exceção e a
+  evidência de QA manual (print desktop/mobile) substitui o teste.
+  Silêncio não é exceção.
+- Bugs já corrigidos antes desta regra entram pela issue guarda-chuva
+  de cobertura retroativa: auditar um a um, escrever o teste que
+  falta e, se um teste revelar que o bug voltou, reabrir como bug
+  novo na frente da fila.
+
+## Mudança de contrato e smoke pós-publicação (#630)
+
+Mudança de contrato (campo, rota ou formato que front e back
+compartilham) sobe em **expandir → migrar → contrair**, nessa ordem:
+o back primeiro aceita os dois formatos (ou mantém o campo antigo),
+o front migra, e só então o formato antigo some. Back e front da
+mesma mudança sobem juntos, ou o back mantém compatibilidade até o
+front publicar — na janela de deploy, o ambiente roda back novo com
+front antigo (e o contrário), e essa combinação precisa funcionar.
+
+Nas jornadas críticas do CI, **é proibido trocar asserção de UI por
+verificação de API** para fazer o CI passar: se a UI da branch não
+acompanha o contrato, o PR espera o front correspondente ou mantém
+compatibilidade. A adaptação, quando inevitável, é exceção registrada
+na issue — nunca o caminho silencioso. (Origem: a tela branca de
+24/12, em que o back sem o campo `replies` quebrou o front publicado
+e nenhum teste pegou.)
+
+A suíte `e2e-live/` (config `playwright.live.config.ts`) roda contra
+o ambiente dev publicado e cobre as jornadas que não podem quebrar;
+a rotina de monitoramento a executa e alerta em falha.
+
 ## Arquitetura (resumo — detalhes em docs/architecture.md)
 
 - **Provedores plug-and-play** (Strategy + beans): imagens
@@ -109,18 +155,18 @@ linha que a mudança toca (`code-review` e `clean-code` são a
 exceção: obrigatórias em toda mudança de código, antes de
 commit/push):
 
-| Situação | Skill |
-|---|---|
-| Query, repository, entidade, endpoint de leitura | `high-performance-persistence` |
-| Loop, busca, ordenação, agrupamento, regex, lista longa | `algorithmic-performance` |
-| Endpoint novo, integração externa, polling/tempo real | `network-performance` + `information-security` |
-| Auth, upload, dado de outro usuário, operação cara | `information-security` |
-| Coletar, exibir, compartilhar ou reter dado pessoal | `privacy-lgpd` |
-| Feature/mudança de UI ou jornada, bug de tela/fluxo | `visual-identity` + `playwright-e2e` |
-| Revisão adversarial somente leitura de diff/PR | `adversarial-review` |
-| Toda mudança de código (legibilidade/formatação) | `clean-code` (obrigatória, junto da `code-review`) |
-| Criar módulo/classe/dependência ou mover código entre módulos | `architecture-standards` (ler antes de criar) |
-| Provedor externo novo, rodar testes, screenshots, deploy | `add-provider`, `run-tests`, `screenshots`, `deploy` |
+| Situação                                                      | Skill                                                |
+| ------------------------------------------------------------- | ---------------------------------------------------- |
+| Query, repository, entidade, endpoint de leitura              | `high-performance-persistence`                       |
+| Loop, busca, ordenação, agrupamento, regex, lista longa       | `algorithmic-performance`                            |
+| Endpoint novo, integração externa, polling/tempo real         | `network-performance` + `information-security`       |
+| Auth, upload, dado de outro usuário, operação cara            | `information-security`                               |
+| Coletar, exibir, compartilhar ou reter dado pessoal           | `privacy-lgpd`                                       |
+| Feature/mudança de UI ou jornada, bug de tela/fluxo           | `visual-identity` + `playwright-e2e`                 |
+| Revisão adversarial somente leitura de diff/PR                | `adversarial-review`                                 |
+| Toda mudança de código (legibilidade/formatação)              | `clean-code` (obrigatória, junto da `code-review`)   |
+| Criar módulo/classe/dependência ou mover código entre módulos | `architecture-standards` (ler antes de criar)        |
+| Provedor externo novo, rodar testes, screenshots, deploy      | `add-provider`, `run-tests`, `screenshots`, `deploy` |
 
 ## Performance de persistência (obrigatório)
 
@@ -129,7 +175,8 @@ de leitura, siga `.agents/skills/high-performance-persistence/SKILL.md`:
 leitura em projeção DTO, associação `LAZY` com fetch por query,
 N+1 é bug, paginação keyset/`Slice` sem `COUNT` desnecessário,
 `readOnly` em leitura, OSIV desligado e orçamento de queries por
-endpoint (feed ≤2, comentários ≤2, quem reagiu 1, notificações 1,
+endpoint (feed ≤3 — exceção registrada da #644: projeção +
+galerias + comentário relevante embutido; comentários ≤2, quem reagiu 1, notificações 1,
 portfólio ≤2, editor ≤2). Minimização de dados é regra, não
 otimização: DTO só com o que o front consome, projeção só com
 as colunas do DTO, entidade inteira nunca para ler poucos

@@ -359,9 +359,12 @@ test.describe('feed e publicações', () => {
       .boundingBox();
     if (!coverBox) throw new Error('capa do post sem caixa para arrastar');
     const coverY = coverBox.y + coverBox.height / 2;
-    await page.mouse.move(coverBox.x + coverBox.width * 0.7, coverY);
+    // Arrasto largo (70% da largura): o gesto do carrossel confirma
+    // a troca ao cruzar metade da largura — parar exatamente no
+    // limiar deixava o teste refém de arredondamento de pixel.
+    await page.mouse.move(coverBox.x + coverBox.width * 0.85, coverY);
     await page.mouse.down();
-    await page.mouse.move(coverBox.x + coverBox.width * 0.2, coverY, {
+    await page.mouse.move(coverBox.x + coverBox.width * 0.15, coverY, {
       steps: 12,
     });
     await page.mouse.up();
@@ -656,10 +659,12 @@ test.describe('feed e publicações', () => {
 
     // Responder a uma resposta: o composer abre no mesmo nível, com
     // o contexto de quem se responde, e a resposta nova entra como
-    // irmã no mesmo fio (#607) — sem aninhar um nível novo.
+    // irmã no mesmo fio (#607) — sem aninhar um nível novo. Com o
+    // controle único (#730), a raiz virou "Responder (1)" e o único
+    // /^responder$/ restante é o da própria resposta.
     await dialog
       .getByRole('button', { name: /^responder$/i })
-      .nth(1)
+      .first()
       .click();
     await expect(dialog.getByText(/respondendo a @/i)).toBeVisible();
     await replyField().fill('Resposta da resposta E2E');
@@ -679,14 +684,12 @@ test.describe('feed e publicações', () => {
     });
 
     // Persiste apos recarregar: as respostas e a imagem vem do
-    // servidor. O fio abre pelo "Ver mais respostas" e mostra tudo
-    // no mesmo nível (#607).
+    // servidor. O fio abre pelo controle único "Responder (N)"
+    // (#730) e mostra tudo no mesmo nível (#607).
     await page.reload();
     const afterReload = page.getByRole('dialog', { name: /publicação/i });
     await expect(afterReload).toBeVisible({ timeout: 20_000 });
-    await afterReload
-      .getByRole('button', { name: /ver mais respostas/i })
-      .click();
+    await afterReload.getByRole('button', { name: 'Responder (2)' }).click();
     await expect(afterReload.getByText('Resposta na thread E2E')).toBeVisible({
       timeout: 20_000,
     });
@@ -742,6 +745,44 @@ test.describe('feed e publicações', () => {
     // Enviou: a faixa some e o campo volta a ser comentário novo.
     await expect(dialog.getByText(/respondendo a/i)).toHaveCount(0);
     await expect(dialog.getByLabel('Novo comentário')).toBeVisible();
+  });
+
+  test('no celular, responder no feed (sem abrir o post) abre o campo no próprio comentário (#730)', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'no desktop a resposta sempre abriu no comentário',
+    );
+    const author = await createConfirmedUser('autorfeed');
+    const visitor = await createConfirmedUser('visitantefeed');
+    const title = `Responder no feed ${author.username}`;
+    await createPostViaApi(author, {
+      title,
+      content: 'Publicação para responder sem abrir o post.',
+    });
+
+    await applySession(page, visitor);
+    await page.goto('/feed?scope=general');
+    const card = page.locator('article', { hasText: title });
+    await expect(card).toBeVisible({ timeout: 20_000 });
+
+    // Expande os comentários no próprio card (sem abrir o post) e
+    // comenta pelo composer da seção.
+    await card.getByRole('button', { name: /comentários/i }).click();
+    await card.getByLabel('Novo comentário').fill('Comentário no feed E2E');
+    await card.getByRole('button', { name: /^comentar$/i }).click();
+    const commentBlock = card
+      .locator('[data-comment-id]', { hasText: 'Comentário no feed E2E' })
+      .first();
+    await expect(commentBlock).toBeVisible({ timeout: 20_000 });
+
+    // Responder abre o campo dentro do comentário: o composer da
+    // seção NÃO vira campo de resposta fora do post aberto.
+    await commentBlock.getByRole('button', { name: 'Responder' }).click();
+    await expect(card.getByLabel('Responder comentário')).toBeVisible();
+    await expect(card.getByLabel('Nova resposta')).toHaveCount(0);
+    await expect(card.getByLabel('Novo comentário')).toBeVisible();
   });
 });
 
@@ -921,9 +962,7 @@ test.describe('linha de ações do comentário no celular (#643)', () => {
     // mais larga — é o caso que jogava a lixeira para baixo.
     await applySession(page, author);
     const authorDialog = await openPost(page, id);
-    await authorDialog
-      .getByRole('button', { name: /ver mais respostas/i })
-      .click();
+    await authorDialog.getByRole('button', { name: 'Responder (1)' }).click();
     const replyForAuthor = authorDialog
       .locator('[data-comment-id]', { hasText: 'Resposta própria 643' })
       .last();
@@ -942,7 +981,7 @@ test.describe('linha de ações do comentário no celular (#643)', () => {
     // mesma linha (mesma altura na tela, sem quebra).
     await applySession(page, visitor);
     const mine = await openPost(page, id);
-    await mine.getByRole('button', { name: /ver mais respostas/i }).click();
+    await mine.getByRole('button', { name: 'Responder (1)' }).click();
     const reply = mine
       .locator('[data-comment-id]', { hasText: 'Resposta própria 643' })
       .last();

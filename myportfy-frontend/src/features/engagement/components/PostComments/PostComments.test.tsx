@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -91,6 +91,18 @@ function renderComments() {
   );
 }
 
+/** Post aberto: o composer é o ancorado (stickyComposer). */
+function renderStickyComments() {
+  return renderWithProviders(
+    <>
+      {seedAuth(auth())}
+      <ToastProvider>
+        <PostComments postId="post-3" stickyComposer />
+      </ToastProvider>
+    </>,
+  );
+}
+
 describe('PostComments attachment', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -135,6 +147,47 @@ describe('PostComments attachment', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText('foto-grande.jpg')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Comentar' })).toBeDisabled();
+  });
+
+  it('colar ou soltar imagem no composer anexa pelo mesmo caminho (#638)', async () => {
+    renderComments();
+    await waitFor(() =>
+      expect(screen.getByText(/Nenhum comentário ainda/)).toBeInTheDocument(),
+    );
+    URL.createObjectURL = vi.fn(() => 'blob:preview');
+
+    const campo = screen.getByLabelText('Novo comentário');
+    const form = campo.closest('form');
+    expect(form).not.toBeNull();
+
+    // Colar (Ctrl+V) com imagem na área de transferência.
+    const colada = new File([new Uint8Array(8)], 'colada.png', {
+      type: 'image/png',
+    });
+    fireEvent.paste(campo, { clipboardData: { files: [colada] } });
+    expect(
+      await screen.findByAltText('Pré-visualização do anexo'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('colada.png')).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remover imagem anexada' }),
+    );
+    expect(
+      screen.queryByAltText('Pré-visualização do anexo'),
+    ).not.toBeInTheDocument();
+
+    // Soltar um arquivo sobre o composer.
+    const solta = new File([new Uint8Array(8)], 'solta.jpg', {
+      type: 'image/jpeg',
+    });
+    fireEvent.drop(form as HTMLElement, {
+      dataTransfer: { types: ['Files'], files: [solta], dropEffect: 'copy' },
+    });
+    expect(
+      await screen.findByAltText('Pré-visualização do anexo'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('solta.jpg')).toBeInTheDocument();
   });
 });
 
@@ -184,9 +237,7 @@ describe('PostComments thread e envio imediato', () => {
     });
     const { container } = renderComments();
     expect(await screen.findByText('pai')).toBeInTheDocument();
-    await user.click(
-      screen.getByRole('button', { name: 'Ver mais respostas (2)' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Responder (2)' }));
 
     const parent = container.querySelector('[data-comment-id="comment-10"]');
     const first = container.querySelector('[data-comment-id="comment-11"]');
@@ -212,6 +263,92 @@ describe('PostComments thread e envio imediato', () => {
     expect(
       secondBlock.getByRole('link', { name: 'Ver perfil de @bia' }),
     ).toHaveAttribute('href', '/u/bia');
+  });
+
+  it('controle único "Responder (N)": abre a resposta e o fio juntos (#730)', async () => {
+    const user = userEvent.setup();
+    const rootComment = comment({ replyCount: 1 });
+    const reply = comment({
+      publicId: 'comment-11',
+      parentPublicId: 'comment-10',
+      depth: 1,
+      content: 'resposta única',
+      replyTo: { username: 'joao', publicId: 'comment-10' },
+      author: bia,
+    });
+    vi.mocked(getComments).mockResolvedValue({
+      items: [rootComment],
+      nextCursor: null,
+    });
+    vi.mocked(getReplies).mockResolvedValue({
+      items: [rootComment, reply],
+      nextCursor: null,
+    });
+    renderComments();
+    expect(await screen.findByText('pai')).toBeInTheDocument();
+
+    // Um botão só, com o contador no rótulo.
+    const toggle = screen.getByRole('button', { name: 'Responder (1)' });
+    await user.click(toggle);
+    // Um clique abre o fio e o campo de resposta, com uma busca só.
+    expect(await screen.findByText('resposta única')).toBeInTheDocument();
+    expect(screen.getByLabelText('Responder comentário')).toBeInTheDocument();
+    expect(vi.mocked(getReplies).mock.calls).toHaveLength(1);
+
+    // Clicar de novo cancela a resposta; o fio continua aberto e
+    // nada é buscado de novo (comentário ativo não tem recolher
+    // separado — o "(N)" isolado era o controle antigo, #639).
+    await user.click(toggle);
+    expect(
+      screen.queryByLabelText('Responder comentário'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('resposta única')).toBeInTheDocument();
+    expect(vi.mocked(getReplies).mock.calls).toHaveLength(1);
+  });
+
+  it('fio longo pagina pelo link "Ver mais respostas" no fim do fio (#639)', async () => {
+    const user = userEvent.setup();
+    const rootComment = comment({ replyCount: 2 });
+    const first = comment({
+      publicId: 'comment-11',
+      parentPublicId: 'comment-10',
+      depth: 1,
+      content: 'primeira página',
+      replyTo: { username: 'joao', publicId: 'comment-10' },
+      author: bia,
+    });
+    const second = comment({
+      publicId: 'comment-12',
+      parentPublicId: 'comment-10',
+      depth: 1,
+      content: 'segunda página',
+      replyTo: { username: 'joao', publicId: 'comment-10' },
+      author: bia,
+    });
+    vi.mocked(getComments).mockResolvedValue({
+      items: [rootComment],
+      nextCursor: null,
+    });
+    vi.mocked(getReplies)
+      .mockResolvedValueOnce({
+        items: [rootComment, first],
+        nextCursor: 'cursor-2',
+      })
+      .mockResolvedValueOnce({
+        items: [rootComment, first, second],
+        nextCursor: null,
+      });
+    renderComments();
+    await screen.findByText('pai');
+    await user.click(screen.getByRole('button', { name: 'Responder (2)' }));
+    expect(await screen.findByText('primeira página')).toBeInTheDocument();
+
+    const more = screen.getByRole('button', { name: 'Ver mais respostas' });
+    await user.click(more);
+    expect(await screen.findByText('segunda página')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ver mais respostas' }),
+    ).not.toBeInTheDocument();
   });
 
   it('ações híbridas: Responder em texto, Editar/Apagar/Denunciar em ícones', async () => {
@@ -282,9 +419,7 @@ describe('PostComments thread e envio imediato', () => {
     });
     const { container } = renderComments();
     expect(await screen.findByText('da bia')).toBeInTheDocument();
-    await user.click(
-      screen.getByRole('button', { name: 'Ver mais respostas (1)' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Responder (1)' }));
     const reply = container.querySelector(
       '[data-comment-id="comment-11"]',
     ) as HTMLElement;
@@ -339,9 +474,7 @@ describe('PostComments thread e envio imediato', () => {
     );
     const { container } = renderComments();
     await screen.findByText('pai');
-    await user.click(
-      screen.getByRole('button', { name: 'Ver mais respostas (1)' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Responder (1)' }));
     const replyBlock = container.querySelector(
       '[data-comment-id="comment-11"]',
     ) as HTMLElement;
@@ -655,9 +788,7 @@ describe('PostComments thread e envio imediato', () => {
     vi.mocked(deleteComment).mockResolvedValue(undefined);
     const { container } = renderComments();
     await screen.findByText('pai');
-    await user.click(
-      screen.getByRole('button', { name: 'Ver mais respostas (1)' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Responder (1)' }));
     const replyBlock = container.querySelector(
       '[data-comment-id="comment-11"]',
     ) as HTMLElement;
@@ -745,7 +876,7 @@ describe('PostComments deep link de comentário (#650)', () => {
     });
     const { container } = renderWithHighlight('comment-11');
 
-    // A resposta aparece sem clique em "Ver mais respostas".
+    // A resposta aparece sem clique no "(N)".
     expect(await screen.findByText('resposta no fio')).toBeInTheDocument();
     expect(getReplies).toHaveBeenCalledWith('post-3', 'comment-11', null);
     expect(
@@ -779,7 +910,7 @@ describe('PostComments deep link de comentário (#650)', () => {
     );
     // O fio continua recolhido, como numa abertura comum.
     expect(
-      screen.getByRole('button', { name: 'Ver mais respostas (1)' }),
+      screen.getByRole('button', { name: 'Responder (1)' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, 300));
@@ -819,7 +950,7 @@ describe('PostComments no celular (#693)', () => {
 
   it('responder usa só o composer principal, com a faixa do respondido', async () => {
     const user = userEvent.setup();
-    renderComments();
+    renderStickyComments();
     await screen.findByText('comentário da bia');
 
     await user.click(screen.getByRole('button', { name: 'Responder' }));
@@ -852,7 +983,7 @@ describe('PostComments no celular (#693)', () => {
 
   it('cancelar a resposta limpa a faixa e volta ao comentário novo', async () => {
     const user = userEvent.setup();
-    renderComments();
+    renderStickyComments();
     await screen.findByText('comentário da bia');
 
     await user.click(screen.getByRole('button', { name: 'Responder' }));
@@ -862,5 +993,20 @@ describe('PostComments no celular (#693)', () => {
     expect(screen.queryByText(/Respondendo a/)).not.toBeInTheDocument();
     expect(screen.getByLabelText('Novo comentário')).toBeInTheDocument();
     expect(createComment).not.toHaveBeenCalled();
+  });
+
+  it('no feed (sem o post aberto), responder abre o campo inline no comentário (#730)', async () => {
+    const user = userEvent.setup();
+    renderComments();
+    await screen.findByText('comentário da bia');
+
+    await user.click(screen.getByRole('button', { name: 'Responder' }));
+
+    // O campo de resposta abre dentro do comentário, como no desktop.
+    expect(screen.getByLabelText('Responder comentário')).toBeInTheDocument();
+    // O composer principal continua sendo o de comentário novo: nada
+    // de virar campo de resposta fora do post aberto.
+    expect(screen.getByLabelText('Novo comentário')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Nova resposta')).not.toBeInTheDocument();
   });
 });
