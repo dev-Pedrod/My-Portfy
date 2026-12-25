@@ -52,16 +52,21 @@ test.describe('linha de contexto da resposta (#651)', () => {
       'Resposta do autor',
       rootId,
     );
-    await commentViaApi(visitor, postId, 'Resposta da resposta', replyId);
+    const secondReplyId = await commentViaApi(
+      visitor,
+      postId,
+      'Resposta da resposta',
+      replyId,
+    );
 
     await applySession(page, visitor);
     await page.goto(`/post/${postId}`);
     await page
       .getByRole('button', { name: 'Ver respostas' })
       .click({ timeout: 15_000 });
-    const secondReply = page.locator('[data-comment-id]', {
-      hasText: 'Resposta da resposta',
-    });
+    // Pelo id exato: o contêiner da raiz também contém o texto das
+    // respostas do fio, e casar por texto resolve para 2 elementos.
+    const secondReply = page.locator(`[data-comment-id="${secondReplyId}"]`);
     await expect(secondReply).toBeVisible({ timeout: 15_000 });
     // A linha de contexto substitui a menção solta no texto.
     await expect(secondReply.getByText(/^Respondendo a @/)).toBeVisible();
