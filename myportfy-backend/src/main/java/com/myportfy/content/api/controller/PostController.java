@@ -7,6 +7,7 @@ import com.myportfy.content.api.request.PostImageCropRequest;
 import com.myportfy.content.api.request.PostImageOrderRequest;
 import com.myportfy.content.api.request.PostUpdateRequest;
 import com.myportfy.content.api.response.FeedPage;
+import com.myportfy.content.api.response.MinePostResponse;
 import com.myportfy.content.api.response.PostImageResponse;
 import com.myportfy.content.api.response.PostMapper;
 import com.myportfy.content.api.response.PostResponse;
@@ -92,7 +93,8 @@ public class PostController {
     }
     /** Posts do usuário logado, com busca opcional (seletor de destaques). */
     @GetMapping("/mine")
-    public ResponseEntity<List<PostResponse>> getMine(@RequestParam(name = "search", required = false) String search) {
+    public ResponseEntity<List<MinePostResponse>> getMine(
+            @RequestParam(name = "search", required = false) String search) {
         return ResponseEntity.ok(publishPost.findMine(search));
     }
 

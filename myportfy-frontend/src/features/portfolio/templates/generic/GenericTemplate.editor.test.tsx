@@ -44,7 +44,6 @@ describe('GenericTemplate (editor)', () => {
       {
         publicId: 'post-7',
         title: 'Meu post destaque',
-        description: 'Resumo',
         content: 'Texto',
         imageURL: null,
         reactionCount: 3,

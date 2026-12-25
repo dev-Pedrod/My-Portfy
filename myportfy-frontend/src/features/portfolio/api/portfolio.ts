@@ -60,7 +60,6 @@ export async function uploadPortfolioPhoto(file: File): Promise<string> {
 export type MyPost = {
   publicId: string;
   title: string;
-  description: string | null;
   content: string | null;
   imageURL: string | null;
   reactionCount: number;
