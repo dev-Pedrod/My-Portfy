@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-import { applySession, createConfirmedUser } from './helpers';
+import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
 
 test.describe('barra inferior do celular (#542)', () => {
   test('barra com 5 itens no feed e some com o composer aberto @smoke', async ({
@@ -264,5 +264,82 @@ test.describe('campos no celular sem zoom automático (#692)', () => {
     );
     expect(dialogSizes.length).toBeGreaterThan(0);
     expect(dialogSizes.every((size) => size >= 16)).toBe(true);
+  });
+});
+
+test.describe('barras que deslizam com a rolagem (#758)', () => {
+  test('descer esconde as duas barras, parado não volta, subir traz de volta @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'o recolhimento das barras é só do celular',
+    );
+    const author = await createConfirmedUser('rolagem');
+    // Feed longo o bastante para rolar bem além dos 72px do recolhimento.
+    for (let index = 1; index <= 6; index += 1) {
+      await createPostViaApi(author, {
+        title: `Post da rolagem ${index} de ${author.username}`,
+        content:
+          'Conteúdo para encher o feed da jornada de rolagem das barras do celular.',
+      });
+    }
+    await applySession(page, author);
+    await page.goto('/feed');
+    await expect(page.locator('article').first()).toBeVisible({
+      timeout: 20_000,
+    });
+
+    const banner = page.getByRole('banner');
+    const bottomBar = page.getByRole('navigation', {
+      name: /navegação inferior/i,
+    });
+    const viewport = page.viewportSize();
+    expect(viewport).not.toBeNull();
+
+    const bannerBox = await banner.boundingBox();
+    const barBox = await bottomBar.boundingBox();
+    expect(bannerBox).not.toBeNull();
+    expect(barBox).not.toBeNull();
+    expect(bannerBox!.y).toBeGreaterThanOrEqual(0);
+    expect(barBox!.y + barBox!.height).toBeLessThanOrEqual(
+      viewport!.height + 1,
+    );
+
+    // Descer bem além dos 72px: as duas barras saem por completo.
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await expect
+      .poll(async () => {
+        const box = await banner.boundingBox();
+        return box ? box.y + box.height : Number.NaN;
+      })
+      .toBeLessThanOrEqual(1);
+    await expect
+      .poll(async () => {
+        const box = await bottomBar.boundingBox();
+        return box ? box.y : Number.NaN;
+      })
+      .toBeGreaterThanOrEqual(viewport!.height - 1);
+
+    // Parado, nada volta: o retorno é só pela rolagem para cima.
+    await page.waitForTimeout(1_600);
+    const stillBanner = await banner.boundingBox();
+    expect(stillBanner).not.toBeNull();
+    expect(stillBanner!.y + stillBanner!.height).toBeLessThanOrEqual(1);
+
+    // Subir até o topo traz as duas de volta.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect
+      .poll(async () => {
+        const box = await banner.boundingBox();
+        return box ? box.y : Number.NaN;
+      })
+      .toBeGreaterThanOrEqual(0);
+    await expect
+      .poll(async () => {
+        const box = await bottomBar.boundingBox();
+        return box ? box.y + box.height : Number.NaN;
+      })
+      .toBeLessThanOrEqual(viewport!.height + 1);
   });
 });
