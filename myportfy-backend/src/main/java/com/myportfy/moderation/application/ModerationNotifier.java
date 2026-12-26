@@ -69,11 +69,18 @@ public class ModerationNotifier {
         }
         comments.findById(moderationCase.targetId()).ifPresent(comment -> {
             if (comment.getDeletedAt() == null) {
+                Long authorId = comment.getAuthor().getId();
+                Long postId = comment.getPost().getId();
                 comment.setDeletedAt(Instant.now());
                 comment.setContent("");
                 comment.setImageUrl(null);
                 comments.saveAndFlush(comment);
-                posts.addCommentCount(comment.getPost().getId(), -1);
+                // Autor desativado: a contribuição dele já saiu do
+                // contador na desativação (#833) — decrementar de
+                // novo subtrairia em dobro.
+                if (!users.existsDisabledById(authorId)) {
+                    posts.addCommentCount(postId, -1);
+                }
             }
         });
     }
