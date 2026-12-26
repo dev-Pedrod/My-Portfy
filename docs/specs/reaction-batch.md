@@ -59,6 +59,11 @@ POST /posts/reactions/batch   (autenticado, e-mail confirmado)
   (bloqueio em qualquer direção com o autor do post e, em
   comentário, também com o autor do comentário), `INVALID_REACTION_TYPE`,
   `INVALID_TARGET`, `INVALID_ITEM`, `EXPIRED` e `STALE`.
+- Concorrência (#815): as travas dos alvos (`for update`, por id)
+  são tomadas **antes** de ler o snapshot de reações e carimbos;
+  lotes concorrentes da mesma conta sobre o mesmo alvo se
+  serializam e quem espera relê o estado gravado — o diff nunca
+  é calculado sobre um snapshot anterior à trava.
 - Rate limit: bucket próprio por conta (`reactions-batch`, 60/min),
   no mesmo esquema do lote de impressões.
 

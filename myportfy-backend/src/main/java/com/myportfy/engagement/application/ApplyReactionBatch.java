@@ -232,6 +232,13 @@ public class ApplyReactionBatch {
                 .filter(i -> i.target() == ReactionTarget.COMMENT)
                 .map(DesiredReaction::targetId)
                 .toList();
+        // As travas dos alvos vêm ANTES do snapshot (#815): dois lotes
+        // concorrentes da mesma conta sobre o mesmo alvo se serializam
+        // na linha do post/comentário, e quem espera relê o estado já
+        // gravado pelo outro — sem trava primeiro, os dois calculavam
+        // o mesmo diff e o contador somava duas vezes por uma linha só.
+        batch.lockPosts(postIds);
+        batch.lockComments(commentIds);
         Map<Long, ReactionType> myPosts = myReactions(ReactionTarget.POST, userId, postIds);
         Map<Long, ReactionType> myComments = myReactions(ReactionTarget.COMMENT, userId, commentIds);
         Map<StampKey, Instant> stamps = batch.stamps(userId, postIds, commentIds);
@@ -275,8 +282,6 @@ public class ApplyReactionBatch {
             }
         }
 
-        batch.lockPosts(postIds);
-        batch.lockComments(commentIds);
         batch.insertPostReactions(userId, postInserts, now);
         batch.changePostReactionTypes(userId, postChanges);
         batch.deletePostReactions(userId, postDeletes);
