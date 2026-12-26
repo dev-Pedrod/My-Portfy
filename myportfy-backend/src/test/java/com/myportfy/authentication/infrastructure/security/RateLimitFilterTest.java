@@ -199,13 +199,15 @@ class RateLimitFilterTest {
     }
 
     @Test
-    void seguirTemTetoDeConteudoPorConta() throws Exception {
-        // Follow gera notificação: 20/min por conta (bucket de
-        // conteúdo), alternando PUT/DELETE e username não multiplica.
+    void silenciarEBloquearTemTetoDeConteudoPorConta() throws Exception {
+        // Mute/block geram efeito colateral como seguir gerava:
+        // 20/min por conta (bucket de conteúdo), alternando a ação
+        // e o username não multiplica. (O seguir unitário saiu na
+        // #793; o lote tem bucket próprio.)
         RateLimitFilter filter = newFilter();
         MockHttpServletResponse[] last = new MockHttpServletResponse[1];
-        int passed = fire(filter, "PUT", "/users/alguem/follow", "203.0.113.11", Auth.AUTHENTICATED, 11, last);
-        passed += fire(filter, "DELETE", "/users/outro/follow", "203.0.113.11", Auth.AUTHENTICATED, 11, last);
+        int passed = fire(filter, "PUT", "/users/alguem/mute", "203.0.113.11", Auth.AUTHENTICATED, 11, last);
+        passed += fire(filter, "PUT", "/users/outro/block", "203.0.113.11", Auth.AUTHENTICATED, 11, last);
         assertThat(passed).isEqualTo(20);
         assertThat(last[0].getStatus()).isEqualTo(429);
     }

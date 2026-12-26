@@ -197,3 +197,20 @@ por item desta resposta).
   teste);
 - orçamento: lote de 10 itens custa o mesmo de statements que
   o de 2, com teto absoluto no teste.
+
+## Remoção dos endpoints unitários (#793)
+
+- `PUT`/`DELETE /users/{username}/follow` removidos do back
+  (`FollowController`), com `FollowService.follow/unfollow`, o
+  `targetId` que só eles usavam e o record `FollowState`; o lote é
+  o único caminho de escrita de seguir. As listas
+  (`GET /users/{username}/followers|following`) ficam.
+- O padrão `follow` saiu do bucket de conteúdo do rate limit
+  (ficam `mute|block`); o lote segue no bucket próprio
+  `follows-batch`.
+- Front: `followUser`/`unfollowUser` e o tipo `FollowState`
+  removidos — a fila da #792 já era o único caminho de clique.
+- Testes que usavam o unitário como massa migraram para o lote
+  (helper `followViaBatch`/`followBatchCall`); os unitários
+  respondem 404, com teste de contrato em
+  `FollowBatchIntegrationTest`.

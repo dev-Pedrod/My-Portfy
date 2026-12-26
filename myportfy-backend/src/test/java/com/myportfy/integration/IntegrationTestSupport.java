@@ -2,6 +2,7 @@ package com.myportfy.integration;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.myportfy.account.domain.ConfirmationToken;
@@ -143,5 +144,38 @@ public abstract class IntegrationTestSupport {
         return "{\"reactions\":[{\"target\":\"" + target + "\",\"id\":\"" + publicId + "\",\"type\":"
                 + (type == null ? "null" : "\"" + type + "\"")
                 + ",\"at\":" + at + "}]}";
+    }
+
+    private static final java.util.concurrent.atomic.AtomicLong FOLLOW_BATCH_AT =
+            new java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis());
+
+    /**
+     * Segue (ou dessegue) pelo lote de seguir — desde a #793 o lote
+     * é o único caminho de escrita de seguir. Resolve o publicId do
+     * alvo pelo perfil (o lote endereça por publicId, nunca por
+     * username) e espera o item aplicado. O {@code at} cresce a
+     * cada chamada pelo mesmo motivo do lote de reações.
+     */
+    protected void followViaBatch(LoginResult user, String username, boolean following) throws Exception {
+        MvcResult profile = mockMvc.perform(
+                        get("/users/" + username + "/profile").cookie(user.cookie()))
+                .andExpect(status().isOk())
+                .andReturn();
+        String targetPublicId =
+                com.jayway.jsonpath.JsonPath.read(profile.getResponse().getContentAsString(), "$.publicId");
+        followBatchCall(user, targetPublicId, following)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].status").value("APPLIED"));
+    }
+
+    /** O gesto cru do lote de seguir, sem asserção — para o teste montar as suas sobre o item. */
+    protected ResultActions followBatchCall(LoginResult user, String targetPublicId, boolean following)
+            throws Exception {
+        long at = FOLLOW_BATCH_AT.incrementAndGet();
+        return mockMvc.perform(post("/users/follows/batch")
+                .cookie(user.cookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"items\":[{\"userId\":\"" + targetPublicId + "\",\"following\":" + following + ",\"at\":"
+                        + at + "}]}"));
     }
 }

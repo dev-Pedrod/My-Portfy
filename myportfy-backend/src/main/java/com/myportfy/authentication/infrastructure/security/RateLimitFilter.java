@@ -82,7 +82,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     // Seguir gera notificação; bloquear/silenciar é escrita social
     // sensível: mesmo bucket apertado por conta da criação de
     // conteúdo, não só o genérico de escrita.
-    private static final Pattern FOLLOW = Pattern.compile("^/users/[^/]+/(follow|mute|block)$");
+    private static final Pattern FOLLOW = Pattern.compile("^/users/[^/]+/(mute|block)$");
     // Todas as rotas que sobem bytes de imagem para o storage, num
     // bucket só por conta: trocar de rota não multiplica a cota. A
     // galeria (/posts/{publicId}/images) entrou no padrão na #753 —

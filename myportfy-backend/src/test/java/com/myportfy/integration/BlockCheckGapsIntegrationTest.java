@@ -63,7 +63,7 @@ class BlockCheckGapsIntegrationTest extends IntegrationTestSupport {
     @Test
     void atividadeNaoExpoePostNemAlvoComBloqueioParaQuemOlha() throws Exception {
         // Dono segue o autor e comenta no post dele: 2 atividades.
-        mockMvc.perform(put("/users/autorlacuna/follow").cookie(owner.cookie())).andExpect(status().isOk());
+        followViaBatch(owner, "autorlacuna", true);
         mockMvc.perform(post("/posts/" + postId + "/comments")
                         .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)

@@ -1,11 +1,8 @@
 package com.myportfy.social.application;
 
-import com.myportfy.account.application.ConfirmedUser;
-import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.social.api.response.FollowResponses.FollowPage;
-import com.myportfy.social.api.response.FollowResponses.FollowState;
 import com.myportfy.social.api.response.FollowResponses.FollowUserResponse;
 import com.myportfy.social.infrastructure.FollowRepository;
 import java.nio.charset.StandardCharsets;
@@ -17,65 +14,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Seguir/deixar de seguir e listas de seguidores/seguindo.
+ * Listas de seguidores/seguindo (seguir/desseguir é só pelo lote,
+ * {@code ApplyFollowBatch} — os endpoints unitários saíram na
+ * #793).
  *
- * <p>Ameaça: conta abusiva seguindo em massa para gerar notificação
- * e e-mail (spam) — mitigado por login + e-mail confirmado, rate
- * limit por conta (bucket de conteúdo) e notificação agrupada com
- * janela anti-refollow. O seguidor vem sempre da sessão (JWT),
- * nunca do corpo/URL: sem IDOR.</p>
- *
- * <p>A aplicação do estado (relação, atividade, carimbo e evento)
- * é do {@link ApplyFollowBatch}, o mesmo passe do lote (#791):
- * este serviço mantém as validações do contrato unitário
- * (existência, auto-seguir, bloqueio) e delega a ele.</p>
- *
- * <p>Complexidade: escrita O(1) indexada; listas O(size) com keyset;
- * memória O(size).</p>
+ * <p>Complexidade: listas O(size) com keyset; memória O(size).</p>
  */
 @Service
 public class FollowService {
 
-    private final ConfirmedUser confirmedUser;
     private final CurrentUserProvider currentUser;
     private final FollowRepository follows;
-    private final BlockMuteService blockMutes;
-    private final ApplyFollowBatch followBatch;
 
-    public FollowService(
-            ConfirmedUser confirmedUser,
-            CurrentUserProvider currentUser,
-            FollowRepository follows,
-            BlockMuteService blockMutes,
-            ApplyFollowBatch followBatch) {
-        this.confirmedUser = confirmedUser;
+    public FollowService(CurrentUserProvider currentUser, FollowRepository follows) {
         this.currentUser = currentUser;
         this.follows = follows;
-        this.blockMutes = blockMutes;
-        this.followBatch = followBatch;
-    }
-
-    /** Seguir é idempotente: repetir não duplica nem renotifica. */
-    @Transactional
-    public FollowState follow(String username) {
-        User me = confirmedUser.require();
-        long targetId = targetId(username);
-        if (targetId == me.getId()) {
-            throw InteractionException.unprocessable("CANNOT_FOLLOW_SELF", "Você não pode seguir a si mesmo.");
-        }
-        // Bloqueio em qualquer direção impede seguir (API, não só UI).
-        blockMutes.requireInteractionAllowed(me.getId(), targetId);
-        ApplyFollowBatch.FollowSummary summary = followBatch.applyDesired(me, targetId, true, Instant.now());
-        return new FollowState(username, true, summary.followerCount());
-    }
-
-    /** Deixar de seguir é idempotente e não notifica. */
-    @Transactional
-    public FollowState unfollow(String username) {
-        User me = confirmedUser.require();
-        long targetId = targetId(username);
-        ApplyFollowBatch.FollowSummary summary = followBatch.applyDesired(me, targetId, false, Instant.now());
-        return new FollowState(username, false, summary.followerCount());
     }
 
     @Transactional(readOnly = true)
@@ -94,14 +47,6 @@ public class FollowService {
                 cursorRaw,
                 sizeRaw,
                 (cursor, limit) -> follows.following(username, viewerId(), cursor.at(), cursor.id(), limit));
-    }
-
-    private long targetId(String username) {
-        if (username == null || username.isBlank() || username.length() > 64) {
-            throw InteractionException.notFound("USER_NOT_FOUND", "Usuário não encontrado.");
-        }
-        return follows.findActiveUserId(username.trim())
-                .orElseThrow(() -> InteractionException.notFound("USER_NOT_FOUND", "Usuário não encontrado."));
     }
 
     private long viewerId() {

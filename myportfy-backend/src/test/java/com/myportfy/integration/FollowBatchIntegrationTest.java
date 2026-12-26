@@ -113,6 +113,16 @@ class FollowBatchIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void endpointsUnitariosRemovidosRespondem404() throws Exception {
+        // #793: a escrita unitária de seguir saiu; só o lote escreve
+        // (as listas GET /users/{username}/followers|following ficam).
+        mockMvc.perform(put("/users/lotealvoa/follow").cookie(follower.cookie()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/users/lotealvoa/follow").cookie(follower.cookie()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void loteMistoAplicaSeguirEDesseguir() throws Exception {
         Instant now = Instant.now();
         MvcResult result = batch(
@@ -196,10 +206,9 @@ class FollowBatchIntegrationTest extends IntegrationTestSupport {
                 .isEqualTo("STALE");
         assertThat(following(alvoA)).isTrue();
 
-        // O gesto unitário também grava carimbo: desseguir pela
-        // rota unitária e um seguir atrasado em lote não desfaz.
-        mockMvc.perform(delete("/users/lotealvoa/follow").cookie(follower.cookie()))
-                .andExpect(status().isOk());
+        // Desseguir aplicado em lote grava o carimbo: um seguir
+        // atrasado, com instante anterior ao do desseguir, não desfaz.
+        batch(follower, item(alvoA, false, Instant.now()));
         MvcResult staleAfterUnitary =
                 batch(follower, item(alvoA, true, Instant.now().minusSeconds(60)));
         assertThat(text(staleAfterUnitary.getResponse().getContentAsString(), "$.results[0].code"))
@@ -324,13 +333,13 @@ class FollowBatchIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void sequenciaEmLoteIgualaSequenciaUnitaria() throws Exception {
-        // Unitário no alvo A: seguir, desseguir, seguir.
-        mockMvc.perform(put("/users/lotealvoa/follow").cookie(follower.cookie()))
-                .andExpect(status().isOk());
-        mockMvc.perform(delete("/users/lotealvoa/follow").cookie(follower.cookie()))
-                .andExpect(status().isOk());
-        mockMvc.perform(put("/users/lotealvoa/follow").cookie(follower.cookie()))
-                .andExpect(status().isOk());
+        // A sequência seguir/desseguir/seguir em lotes separados
+        // no alvo A (os unitários saíram na #793: o lote é o único
+        // caminho, e a equivalência agora é entre as duas rodadas).
+        Instant base = Instant.now();
+        batch(follower, item(alvoA, true, base));
+        batch(follower, item(alvoA, false, base.plusSeconds(1)));
+        batch(follower, item(alvoA, true, base.plusSeconds(2)));
 
         // A mesma sequência em lotes no alvo B.
         Instant at = Instant.now();
