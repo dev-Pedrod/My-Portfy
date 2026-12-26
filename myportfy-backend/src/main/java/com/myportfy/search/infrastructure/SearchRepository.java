@@ -211,19 +211,28 @@ public class SearchRepository {
         Map<String, Object> p = params(query);
         p.put("viewer", viewerId);
         p.put("now", java.time.Instant.now());
+        // #838: pré-filtro de ids — uma subconsulta plana por dimensão
+        // sobre a tabela indexada (trigram), em vez do EXISTS aninhado
+        // avaliado por template candidato. A união dos ids candidatos
+        // alimenta a query principal: o custo cresce com o número de
+        // correspondências, não com o tamanho das tabelas, e a chamada
+        // segue com um único statement (filtros de visibilidade,
+        // ordenação e projeção são os de sempre).
         String where = " from _template t join t.owner owner"
-                + " where (lower(owner.username) like :contains escape '\\'"
-                + " or lower(t.displayName) like :contains escape '\\'"
-                + " or lower(t.headline) like :contains escape '\\'"
-                + " or lower(t.bio) like :contains escape '\\'"
-                + " or exists (select s from _portfolio_section s where s.template = t"
-                + "   and (s.visible is null or s.visible = true)"
+                + " where (t.id in (select t2.id from _template t2 join t2.owner o2"
+                + "   where lower(o2.username) like :contains escape '\\'"
+                + "      or lower(t2.displayName) like :contains escape '\\'"
+                + "      or lower(t2.headline) like :contains escape '\\'"
+                + "      or lower(t2.bio) like :contains escape '\\')"
+                + " or t.id in (select s.template.id from _portfolio_section s"
+                + "   where (s.visible is null or s.visible = true)"
                 + "   and (lower(s.title) like :contains escape '\\'"
-                + "        or lower(s.text) like :contains escape '\\'"
-                + "        or exists (select i from s.items i"
-                + "                   where lower(i.title) like :contains escape '\\'"
-                + "                      or lower(i.subtitle) like :contains escape '\\'"
-                + "                      or lower(i.description) like :contains escape '\\'))))"
+                + "        or lower(s.text) like :contains escape '\\'))"
+                + " or t.id in (select s2.template.id from _portfolio_section s2 join s2.items i"
+                + "   where (s2.visible is null or s2.visible = true)"
+                + "   and (lower(i.title) like :contains escape '\\'"
+                + "        or lower(i.subtitle) like :contains escape '\\'"
+                + "        or lower(i.description) like :contains escape '\\')))"
                 + visibleJpql("owner.id");
         @SuppressWarnings("unchecked")
         List<Tuple> rows = bind(

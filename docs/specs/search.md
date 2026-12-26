@@ -15,6 +15,17 @@
 - Ranking: correspondência exata, prefixo, parcial; postagens
   desempatam por recência. Somente dados públicos são projetados.
 - Índices trigram (pg_trgm) nas colunas consultadas: migration V8.
+- Portfólios (#838): a correspondência é resolvida por **pré-filtro
+  de ids** — uma subconsulta plana por dimensão sobre a tabela
+  indexada (dono/displayName/headline/bio do template; título/texto
+  de seção visível; título/subtítulo/descrição de item de seção
+  visível) e a query principal lê só os templates desses ids, com os
+  filtros de visibilidade, a ordenação e a projeção de sempre, num
+  único statement por chamada. Sem EXISTS aninhado por candidato:
+  o custo cresce com o número de correspondências, não com o
+  tamanho das tabelas. Comportamento observável idêntico ao anterior
+  (resultados, ordenação, paginação), fixado pela suíte de
+  equivalência `SearchPortfoliosEquivalenceIntegrationTest`.
 - Front: tela `/busca?q=&type=` (termo e tipo na URL) com abas Tudo,
   Usuários, Postagens e Portfólios. Na aba Tudo o front dispara
   **três chamadas por tipo em paralelo** (`type=users|posts|portfolios`,
