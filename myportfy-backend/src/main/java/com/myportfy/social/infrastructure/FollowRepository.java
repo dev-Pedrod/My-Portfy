@@ -103,6 +103,11 @@ public class FollowRepository {
                 + " join _user o2 on " + ownerJoin.replace("owner.id", "o2.id")
                 + " and lower(o2.username) = lower(:username)"
                 + " and o2.disabled_at is null"
+                // Conta desativada fora da paginação (#802): sem este
+                // filtro a página encolhe e o hasMore mente, porque o
+                // descarte acontecia depois do limit.
+                + " join _user o3 on o3.id = " + otherId
+                + " and o3.disabled_at is null"
                 + " where (f.created_at, " + otherId + ") < (:cursorAt, :cursorId)"
                 // Silenciado/bloqueado por quem olha some da lista;
                 // filtro antes do limit para a pagina nao encolher.

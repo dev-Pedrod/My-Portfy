@@ -168,8 +168,9 @@ public class FollowBatchRepository {
     public Map<Long, Long> followerCounts(Collection<Long> targetIds) {
         Map<Long, Long> found = new HashMap<>();
         if (targetIds.isEmpty()) return found;
-        List<?> rows = em.createNativeQuery("select following_id, count(*) from user_follow"
-                        + " where following_id in :ids group by following_id")
+        List<?> rows = em.createNativeQuery("select f.following_id, count(*) from user_follow f"
+                        + " join _user fu on fu.id = f.follower_id and fu.disabled_at is null"
+                        + " where f.following_id in :ids group by f.following_id")
                 .setParameter("ids", targetIds)
                 .getResultList();
         for (Object raw : rows) {
