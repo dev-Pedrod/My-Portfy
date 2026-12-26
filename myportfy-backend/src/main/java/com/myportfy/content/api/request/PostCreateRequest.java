@@ -24,4 +24,11 @@ public class PostCreateRequest {
 
     private User author;
     private Set<Long> categoriesId = new HashSet<>();
+
+    /**
+     * Exceção à preferência da conta sobre quem vê o contador de
+     * visualizações (#852). Opcional: ausente, o post nasce
+     * seguindo a conta do autor.
+     */
+    private com.myportfy.account.domain.ViewCountVisibility viewCountVisibilityOverride;
 }

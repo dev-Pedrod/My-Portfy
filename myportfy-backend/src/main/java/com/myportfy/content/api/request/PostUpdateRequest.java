@@ -29,4 +29,27 @@ public class PostUpdateRequest extends ResponseBase {
      * o {@code @Version} da entidade continua protegendo no flush.
      */
     private Long version;
+
+    /**
+     * Exceção à preferência da conta sobre quem vê o contador de
+     * visualizações (#852). Como os demais campos opcionais do
+     * update, ausente = mantém o atual; a diferença é que aqui o
+     * null explícito também precisa aplicar (é o "voltar a seguir
+     * a conta"), então o setter registra que o campo veio no JSON.
+     */
+    private com.myportfy.account.domain.ViewCountVisibility viewCountVisibilityOverride;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private boolean viewCountVisibilityOverridePresent;
+
+    public void setViewCountVisibilityOverride(
+            com.myportfy.account.domain.ViewCountVisibility viewCountVisibilityOverride) {
+        this.viewCountVisibilityOverride = viewCountVisibilityOverride;
+        this.viewCountVisibilityOverridePresent = true;
+    }
+
+    /** O campo do override veio no corpo (mesmo como null explícito). */
+    public boolean viewCountVisibilityOverridePresent() {
+        return viewCountVisibilityOverridePresent;
+    }
 }
