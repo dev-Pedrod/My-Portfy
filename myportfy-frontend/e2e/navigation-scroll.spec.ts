@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
 
@@ -9,10 +9,13 @@ import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
 test.describe('rolagem na troca de página (#841)', () => {
   // Autor com posts bastantes para o feed e o perfil dele passarem
   // bem de uma viewport: sem altura na página nova, a rolagem
-  // herdada nem apareceria.
+  // herdada nem apareceria. São 16 para passar da primeira página
+  // do feed: a segunda página é o que o scroll infinito carrega
+  // quando a pré-condição precisa de mais altura (ver
+  // scrollFeedDownTo).
   async function authorWithFullFeed(label: string) {
     const author = await createConfirmedUser(label);
-    for (let index = 1; index <= 8; index += 1) {
+    for (let index = 1; index <= 16; index += 1) {
       await createPostViaApi(author, {
         title: `Post da troca de página ${index} de ${author.username}`,
         content:
@@ -20,6 +23,64 @@ test.describe('rolagem na troca de página (#841)', () => {
       });
     }
     return author;
+  }
+
+  // Rola o feed até a posição alvo garantindo altura rolável
+  // antes: vai ao fim da página para o scroll infinito montar a
+  // página seguinte e repete enquanto a altura crescer, até a
+  // rolagem máxima passar do alvo. No CI o conteúdo semeado é
+  // curto (texto de uma linha, imagem stub) e a primeira página
+  // pode não passar de uma viewport — mirar num scrollY fixo sem
+  // garantir altura quebra a pré-condição antes de o teste
+  // exercitar a troca de página. Se o feed acabar, vale a maior
+  // rolagem que a página realmente oferece. Devolve a rolagem
+  // atingida.
+  async function scrollFeedDownTo(page: Page, target: number) {
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const { maxScroll, height } = await page.evaluate(() => {
+        const max = Math.max(
+          0,
+          document.documentElement.scrollHeight - window.innerHeight,
+        );
+        window.scrollTo(0, max);
+        return {
+          maxScroll: max,
+          height: document.documentElement.scrollHeight,
+        };
+      });
+      if (maxScroll >= target) break;
+      const grew = await expect
+        .poll(
+          () => page.evaluate(() => document.documentElement.scrollHeight),
+          { timeout: 5_000 },
+        )
+        .toBeGreaterThan(height)
+        .then(
+          () => true,
+          () => false,
+        );
+      if (!grew) break;
+    }
+    const expected = await page.evaluate((wanted) => {
+      const max = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+      window.scrollTo(0, Math.min(wanted, max));
+      return Math.min(wanted, max);
+    }, target);
+    // A rolagem da página é suave (scroll-behavior: smooth):
+    // espera a animação assentar na posição pedida antes de
+    // devolver a posição — o teste do celular calcula a subida
+    // a partir dela. A posição esperada é a do momento do
+    // scrollTo: página que cresce depois não muda o alvo.
+    await expect
+      .poll(async () => {
+        const y = await page.evaluate(() => window.scrollY);
+        return expected > 0 && y >= expected - 1;
+      })
+      .toBe(true);
+    return page.evaluate(() => window.scrollY);
   }
 
   test('no celular, trocar de página pelo menu inferior abre no topo @smoke', async ({
@@ -55,15 +116,18 @@ test.describe('rolagem na troca de página (#841)', () => {
     // senão a rolagem da prova briga com o reset do aquecimento.
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 
-    await page.evaluate(() => window.scrollTo(0, 900));
-    await expect
-      .poll(() => page.evaluate(() => window.scrollY))
-      .toBeGreaterThan(400);
+    const scrolled = await scrollFeedDownTo(page, 900);
 
     // As barras deslizam com a rolagem (#758): subir um pouco traz
     // o menu inferior de volta, ainda longe do topo — é daqui que
     // a troca de página acontece no uso real.
-    await page.evaluate(() => window.scrollTo(0, 500));
+    await page.evaluate(
+      (y) => window.scrollTo(0, y),
+      scrolled > 500 ? scrolled - 400 : Math.floor(scrolled / 2),
+    );
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(0);
     const profileLink = bar.getByRole('link', { name: /perfil/i });
     await expect
       .poll(async () => {
@@ -112,10 +176,7 @@ test.describe('rolagem na troca de página (#841)', () => {
     // no teste do celular).
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 
-    await page.evaluate(() => window.scrollTo(0, 900));
-    await expect
-      .poll(() => page.evaluate(() => window.scrollY))
-      .toBeGreaterThan(400);
+    await scrollFeedDownTo(page, 900);
 
     // O cartão do perfil é fixo (sticky): o atalho Perfil continua
     // na tela com o feed rolado, e clicar nele não rola o feed.
