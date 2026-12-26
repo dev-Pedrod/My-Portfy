@@ -432,6 +432,16 @@
   feed). Dentro do modal: texto completo, reações e comentários
   abertos e funcionais. Mobile em tela cheia. `GET /posts/{id}` traz
   `reactedByMe` e `myReactionType` como o feed.
+- Abertura instantânea a partir de lista (#858): quem abre o detalhe
+  de um card (feed, salvos, perfil) leva o post que já está na tela
+  no estado da navegação (`state.post`) e o modal pinta com ele na
+  hora — sem load global e sem skeleton. A busca do detalhe roda em
+  segundo plano mesmo assim (é ela que registra o retorno ao post e
+  traz o que só o detalhe tem, ex.: a versão de edição), atualizando
+  o post no lugar quando volta; se ela falhar com o post já pintado,
+  a tela não troca pelo erro. Sem post no estado (link direto,
+  resultado da busca), a espera é o skeleton regional do post (#636)
+  — o load global da marca nunca aparece dentro do modal.
 - Nome, @username e avatar de uma pessoa são sempre clicáveis para o
   perfil público dela (`/u/:username`): autor do post, quem reagiu, autores
   de comentários/respostas, ator da notificação, resultados da busca,
