@@ -72,7 +72,9 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
   const changePasswordMutation = useChangePassword();
   const updateUserMutation = useUpdateCurrentUser();
   const showInteractions = account?.showInteractions !== false;
-  const viewCountVisibility = account?.viewCountVisibility ?? 'PUBLIC';
+  // Padrão novo (#853): sem a preferência carregada, vale "Só eu" —
+  // é o padrão que o back aplica às contas.
+  const viewCountVisibility = account?.viewCountVisibility ?? 'ONLY_AUTHOR';
 
   async function onSelectViewCountVisibility(next: 'PUBLIC' | 'ONLY_AUTHOR') {
     if (!account?.fullName || next === viewCountVisibility) return;
@@ -328,7 +330,9 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
         </label>
         <Styled.OptionLabel>Contador de visualizações</Styled.OptionLabel>
         <Styled.CardText>
-          Quem pode ver quantas pessoas visualizaram suas publicações.
+          Quem pode ver quantas pessoas visualizaram suas publicações. É o
+          padrão de todas elas; em uma publicação específica, você pode mudar só
+          a dela.
         </Styled.CardText>
         <Styled.OptionRow role="group" aria-label="Contador de visualizações">
           <Styled.TextOption
