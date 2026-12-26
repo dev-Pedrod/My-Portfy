@@ -518,19 +518,9 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void navbarInvalidaEFonteInventadaSaoRejeitadas() throws Exception {
-        // @Valid no PUT /templates/navbar: logoText acima do limite.
-        mockMvc.perform(put("/templates/navbar")
-                        .cookie(owner.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"logoText\": \"12345678901234567\"}"))
-                .andExpect(status().isUnprocessableEntity());
-        // Fonte fora do catalogo do editor, na navbar e no portfolio.
-        mockMvc.perform(put("/templates/navbar")
-                        .cookie(owner.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"linkFont\": \"Fonte Inventada\"}"))
-                .andExpect(status().isUnprocessableEntity());
+    void fonteInventadaNoPortfolioEhRejeitada() throws Exception {
+        // Fonte fora do catalogo do editor no portfolio (#795: as
+        // assercoes da navbar legada sairam com o endpoint removido).
         mockMvc.perform(put("/templates/me")
                         .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -544,12 +534,17 @@ class PortfolioIntegrationTest extends IntegrationTestSupport {
                                 .content(
                                         "{\"displayName\": \"Maria\", \"bodyFont\": \"x; } body { display:none\", \"sections\": []}"))
                 .andExpect(status().isUnprocessableEntity());
-        // Fontes que so o editor da navbar oferece continuam aceitas.
+    }
+
+    @Test
+    void endpointNavbarRemovidoResponde404() throws Exception {
+        // #795: o PUT /templates/navbar saiu com a cadeia legada da
+        // navbar embutida; a navbar atual e plana no PUT /templates/me.
         mockMvc.perform(put("/templates/navbar")
                         .cookie(owner.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"logoText\": \"MD\", \"logoFont\": \"Ubuntu\", \"linkFont\": \"Source Code Pro\"}"))
-                .andExpect(status().isOk());
+                        .content("{\"logoText\": \"MD\"}"))
+                .andExpect(status().isNotFound());
     }
 
     @Test

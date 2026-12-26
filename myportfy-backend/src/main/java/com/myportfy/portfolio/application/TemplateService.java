@@ -8,8 +8,6 @@ import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.media.application.ImageCleanupService;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
 import com.myportfy.platform.infrastructure.config.ContentQuotaProperties;
-import com.myportfy.portfolio.api.request.NavbarRequest;
-import com.myportfy.portfolio.api.response.PortfolioPayloadMapper;
 import com.myportfy.portfolio.api.response.PortfolioResponse;
 import com.myportfy.portfolio.domain.PortfolioItem;
 import com.myportfy.portfolio.domain.PortfolioSection;
@@ -61,14 +59,6 @@ public class TemplateService {
         this.templateRepository = templateRepository;
         this.userService = userService;
         this.publicReader = publicReader;
-    }
-
-    @Transactional
-    public void saveNavbar(NavbarRequest navbar) {
-        Template template = templates.getOrCreateTemplate(currentUser());
-        template.setNavbar(PortfolioPayloadMapper.toNavbar(navbar));
-        template.setUpdatedAt(now());
-        templateRepository.save(template);
     }
 
     @Transactional

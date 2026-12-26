@@ -53,11 +53,6 @@ public class PortfolioRetention {
                         + " where template_id in (select id from _template"
                         + " where owner_id = ?)",
                 userId);
-        jdbc.update(
-                "delete from _template_sections"
-                        + " where _template_id in (select id from _template"
-                        + " where owner_id = ?)",
-                userId);
         jdbc.update("delete from _template where owner_id = ?", userId);
         jdbc.update("delete from _portfolio_preset where owner_id = ?", userId);
     }

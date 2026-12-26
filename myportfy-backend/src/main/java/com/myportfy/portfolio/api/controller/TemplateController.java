@@ -1,6 +1,5 @@
 package com.myportfy.portfolio.api.controller;
 
-import com.myportfy.portfolio.api.request.NavbarRequest;
 import com.myportfy.portfolio.api.request.PortfolioPresetRequest;
 import com.myportfy.portfolio.api.request.PortfolioRequest;
 import com.myportfy.portfolio.api.response.PortfolioPayloadMapper;
@@ -83,11 +82,5 @@ public class TemplateController {
     @GetMapping("/by-username/{username}")
     public ResponseEntity<PortfolioResponse> getByUsername(@PathVariable String username) {
         return ResponseEntity.ok(templateService.getByUsername(username));
-    }
-
-    @PutMapping("/navbar")
-    public ResponseEntity<Void> updateNavbar(@Valid @RequestBody NavbarRequest object) {
-        templateService.saveNavbar(object);
-        return ResponseEntity.ok().build();
     }
 }

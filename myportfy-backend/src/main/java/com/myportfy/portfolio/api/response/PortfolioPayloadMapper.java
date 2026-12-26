@@ -1,11 +1,9 @@
 package com.myportfy.portfolio.api.response;
 
-import com.myportfy.portfolio.api.request.NavbarRequest;
 import com.myportfy.portfolio.api.request.PortfolioItemRequest;
 import com.myportfy.portfolio.api.request.PortfolioPresetRequest;
 import com.myportfy.portfolio.api.request.PortfolioRequest;
 import com.myportfy.portfolio.api.request.PortfolioSectionRequest;
-import com.myportfy.portfolio.domain.Navbar;
 
 /** Payload de entrada do editor -> payload de leitura (mesmo contrato JSON). */
 public final class PortfolioPayloadMapper {
@@ -114,29 +112,5 @@ public final class PortfolioPayloadMapper {
         response.setName(request.getName());
         response.setSection(toResponse(request.getSection()));
         return response;
-    }
-
-    public static Navbar toNavbar(NavbarRequest request) {
-        if (request == null) return null;
-        Navbar navbar = new Navbar();
-        navbar.setBackground(request.getBackground());
-        navbar.setHasBackground(request.getHasBackground());
-        navbar.setShadow(request.getShadow());
-        navbar.setNavJustifyContent(request.getNavJustifyContent());
-        navbar.setBorder(request.getBorder());
-        navbar.setNavTextColor(request.getNavTextColor());
-        navbar.setLinkBorderColor(request.getLinkBorderColor());
-        navbar.setLinkBold(request.getLinkBold());
-        navbar.setLinkItalic(request.getLinkItalic());
-        navbar.setLinkFont(request.getLinkFont());
-        navbar.setLinkSize(request.getLinkSize());
-        navbar.setLogoImg(request.getLogoImg());
-        navbar.setLogoText(request.getLogoText());
-        navbar.setLogoFont(request.getLogoFont());
-        navbar.setLogoBold(request.getLogoBold());
-        navbar.setLogoItalic(request.getLogoItalic());
-        navbar.setLogoColor(request.getLogoColor());
-        navbar.setLogoSize(request.getLogoSize());
-        return navbar;
     }
 }

@@ -38,9 +38,6 @@ public class Template extends DomainEntity {
     @OneToOne(fetch = FetchType.LAZY)
     private User owner;
 
-    @Embedded
-    private Navbar navbar;
-
     private String displayName;
     private String headline;
 
