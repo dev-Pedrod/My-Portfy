@@ -255,6 +255,35 @@ test.describe('feed e publicações', () => {
     await expect(dialog.getByText('3 fotos')).toBeVisible();
     const thumbs = dialog.getByRole('button', { name: /foto \d+ de 3/i });
     await expect(thumbs).toHaveCount(3);
+
+    // A galeria fica abaixo do campo de texto e acima do rodapé,
+    // na ordem de leitura do post publicado (#851): texto → fotos
+    // → Publicar, conferido pela ordem no DOM do diálogo.
+    const following = 4; // Node.DOCUMENT_POSITION_FOLLOWING
+    const contentHandle = await dialog
+      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .elementHandle();
+    const publishHandle = await dialog
+      .getByRole('button', { name: /^publicar$/i })
+      .elementHandle();
+    const thumbHandle = await thumbs.first().elementHandle();
+    if (!contentHandle || !publishHandle || !thumbHandle) {
+      throw new Error('composer sem elementos para conferir a ordem');
+    }
+    await expect(
+      contentHandle.evaluate(
+        (element, other) =>
+          Boolean(element.compareDocumentPosition(other as Node) & following),
+        thumbHandle,
+      ),
+    ).resolves.toBe(true);
+    await expect(
+      thumbHandle.evaluate(
+        (element, other) =>
+          Boolean(element.compareDocumentPosition(other as Node) & following),
+        publishHandle,
+      ),
+    ).resolves.toBe(true);
     const srcsBefore = await thumbs.evaluateAll((buttons) =>
       buttons.map(
         (button) => button.querySelector('img')?.getAttribute('src') ?? '',
