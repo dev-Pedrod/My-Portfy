@@ -27,10 +27,10 @@ import org.springframework.transaction.annotation.Transactional;
  * Seguir em lote (#791): aplica o estado desejado por pessoa
  * (seguindo ou não) num passe em conjunto, com desempate
  * anti-ressurreição pelo instante do cliente e notificação só do
- * líquido. É o serviço de aplicação único do seguir: os endpoints
- * unitários delegam a ele ({@link #applyDesired}), sem mudar o
- * contrato externo deles. Espelha o lote de reações (#787), em
- * lote separado — outra fila, outro endpoint, outro bucket.
+ * líquido. É o serviço de aplicação único do seguir desde a #793
+ * (os endpoints unitários saíram). Espelha o lote de reações
+ * (#787), em lote separado — outra fila, outro endpoint, outro
+ * bucket.
  *
  * <p>Item descartado não derruba o lote: alvo inexistente ou
  * desativado, auto-seguir, bloqueio/silêncio, item vencido (24h),
@@ -145,7 +145,7 @@ public class ApplyFollowBatch {
             targetIdByKey.put(key, target.id());
         }
 
-        Map<Long, Outcome> outcomes = applyAll(user.getId(), List.copyOf(candidates.values()), false);
+        Map<Long, Outcome> outcomes = applyAll(user.getId(), List.copyOf(candidates.values()));
 
         List<FollowBatchResponse.Item> results = new ArrayList<>();
         for (Map.Entry<String, ParsedItem> entry : deduped.entrySet()) {
@@ -171,17 +171,6 @@ public class ApplyFollowBatch {
     }
 
     /**
-     * Um desejo só, já validado por quem chama (auto-seguir e
-     * bloqueio com os erros do contrato unitário): é o caminho dos
-     * endpoints unitários, que delegam ao mesmo passe do lote.
-     */
-    @Transactional
-    public FollowSummary applyDesired(User user, long targetId, boolean following, Instant at) {
-        var outcomes = applyAll(user.getId(), List.of(new DesiredFollow(targetId, following, at)), true);
-        return outcomes.get(targetId).summary();
-    }
-
-    /**
      * O passe: foto do estado atual e dos carimbos, diff em memória
      * (≤50 itens) e aplicação em conjunto — relações, atividades,
      * carimbos e eventos do líquido. Os contadores que a resposta
@@ -189,7 +178,7 @@ public class ApplyFollowBatch {
      * desnormalizada de seguidores): aplicar só a transição líquida
      * é o que os mantém consistentes.
      */
-    private Map<Long, Outcome> applyAll(long userId, List<DesiredFollow> items, boolean authoritative) {
+    private Map<Long, Outcome> applyAll(long userId, List<DesiredFollow> items) {
         Map<Long, Outcome> outcomes = new HashMap<>();
         if (items.isEmpty()) return outcomes;
         Instant now = Instant.now();
@@ -205,8 +194,7 @@ public class ApplyFollowBatch {
         for (DesiredFollow item : items) {
             boolean followingNow = current.contains(item.targetId());
             Instant stamp = stamps.get(item.targetId());
-            boolean stale =
-                    !authoritative && stamp != null && !item.at().isAfter(stamp) && item.following() != followingNow;
+            boolean stale = stamp != null && !item.at().isAfter(stamp) && item.following() != followingNow;
             if (stale) {
                 outcomes.put(item.targetId(), Outcome.discarded(STALE));
                 continue;
