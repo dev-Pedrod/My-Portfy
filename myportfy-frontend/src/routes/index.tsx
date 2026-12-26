@@ -10,6 +10,7 @@ import {
 import { QueryClientProvider } from '@tanstack/react-query';
 
 import { Loading } from '../shared/ui/Loading';
+import { useScrollToTopOnPageChange } from './layout/useScrollToTopOnPageChange';
 import { AuthProvider } from '../features/auth/components/AuthProvider';
 import { ReactionQueueProvider } from '../features/engagement/reactions/ReactionQueueContext';
 import { FollowQueueProvider } from '../features/social/follows/FollowQueueContext';
@@ -165,14 +166,16 @@ const AppRoutes = () => {
   // O detalhe aceita o identificador público (UUID, formato dos links
   // desde a #474/#502) e o numérico legado; a API resolve os dois.
   const isPostDetail = /^\/post\/[\w-]+$/.test(location.pathname);
+  const backgroundLocation =
+    background ??
+    (isPostDetail ? { ...location, pathname: '/feed' } : location);
+  // Trocar de página abre a página nova no topo (#841). A chave é
+  // a página de fundo: abrir/fechar o modal do post não muda o
+  // fundo, então a rolagem dele se preserva.
+  useScrollToTopOnPageChange(backgroundLocation.pathname);
   return (
     <>
-      <Routes
-        location={
-          background ??
-          (isPostDetail ? { ...location, pathname: '/feed' } : location)
-        }
-      >
+      <Routes location={backgroundLocation}>
         {/* Rotas públicas */}
         <Route path="/" element={<HomePage />} />
         <Route
