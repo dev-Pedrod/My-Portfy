@@ -24,6 +24,9 @@ services:
     container_name: myportfy_backend
     restart: unless-stopped
     environment:
+      # Sem isto, vale o heap de 192m da imagem (dimensionado para o
+      # Render free) e o uso local mais pesado morre de OutOfMemory.
+      JAVA_TOOL_OPTIONS: "-Xms256m -Xmx1g -XX:+ExitOnOutOfMemoryError"
       APP_PROFILE: dev
       SHOW_SQL: ${SHOW_SQL:-false}
       DATABASE_URL: jdbc:postgresql://myportfydb:5432/${POSTGRES_DB:-myportfy}
