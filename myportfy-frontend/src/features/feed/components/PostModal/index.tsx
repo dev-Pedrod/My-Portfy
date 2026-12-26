@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { FiEye, FiEyeOff } from 'react-icons/fi';
 
 import { useAuth, useResendConfirmationEmail } from '../../../auth';
 import { assertGifWithinLimits } from '../../../../shared/lib/gif-image';
@@ -47,6 +48,10 @@ import { ImagePreview } from './ImagePreview';
 import { GalleryStrip } from './GalleryStrip';
 import { EditorFooter } from './EditorFooter';
 import { ErrorNotice } from './ErrorNotice';
+import {
+  ViewVisibilityPanel,
+  type ViewVisibilityValue,
+} from '../ViewVisibility';
 import { TextComponent } from '../../../../shared/ui/TextComponent';
 import { useDialogFocus } from '../../../../shared/ui/useDialogFocus';
 import { DropOverlay } from '../../../../shared/ui/FileDrop';
@@ -121,6 +126,9 @@ export const PostModal = ({
   // guardada é recarregada para o próximo salvar.
   const [editVersion, setEditVersion] = useState<number | undefined>(undefined);
   const [editConflict, setEditConflict] = useState(false);
+  // Painel de visibilidade do contador (#853): a escolha mora no
+  // próprio `post` (viewCountVisibilityOverride) e salva junto.
+  const [showViewPanel, setShowViewPanel] = useState(false);
   const postDetail = usePostDetail(isUpdate ? (postProps?.publicId ?? '') : '');
   const appliedDetailFor = useRef<string | null>(null);
   // Progresso do envio entre tentativas (#790): quando a imagem
@@ -524,6 +532,19 @@ export const PostModal = ({
     }
   };
 
+  // Estado do contador neste post (#853): o rótulo da linha reflete
+  // o override do post; sem override, ele segue o padrão da conta.
+  const viewOverride: ViewVisibilityValue =
+    post.viewCountVisibilityOverride ?? null;
+  const accountViewDefault = user?.viewCountVisibility ?? 'ONLY_AUTHOR';
+  const viewOverrideLabel =
+    viewOverride === 'PUBLIC'
+      ? 'Mostrar neste post'
+      : viewOverride === 'ONLY_AUTHOR'
+        ? 'Ocultar neste post'
+        : 'Padrão da conta';
+  const effectiveViewVisibility = viewOverride ?? accountViewDefault;
+
   const selectedImage = gallery[selectedIndex];
 
   // Portal no body: o modal é fixed e não pode ficar preso/clipado
@@ -601,6 +622,34 @@ export const PostModal = ({
             emailConfirmationPending={emailConfirmationPending}
             resendState={resendState}
             onResend={() => void handleResendConfirmation()}
+          />
+
+          <Styled.ViewVisibilityRow
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setShowViewPanel(true)}
+          >
+            <span>
+              Contador de visualizações · <strong>{viewOverrideLabel}</strong>
+            </span>
+            {effectiveViewVisibility === 'PUBLIC' ? (
+              <FiEye aria-hidden="true" size={20} />
+            ) : (
+              <FiEyeOff aria-hidden="true" size={20} />
+            )}
+          </Styled.ViewVisibilityRow>
+          <ViewVisibilityPanel
+            isOpen={showViewPanel}
+            value={viewOverride}
+            accountDefault={accountViewDefault}
+            onSelect={(next) => {
+              setPost((current) => ({
+                ...current,
+                viewCountVisibilityOverride: next,
+              }));
+              setShowViewPanel(false);
+            }}
+            onClose={() => setShowViewPanel(false)}
           />
 
           <EditorFooter
