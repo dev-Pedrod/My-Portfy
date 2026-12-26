@@ -14,7 +14,7 @@
   anônima cacheada saiu com o fechamento da leitura pública).
 - `GET /posts` por cursor keyset `(created_at, id)` sem COUNT
   (`cursor`/`size`, resposta `content` + `nextCursor`), filtros
-  combináveis: `search`/`q` (título, conteúdo, descrição),
+  combináveis: `search`/`q` (título, conteúdo),
   `categoryId`, `category` (nome exato). Projeção DTO única
   (post + autor + categorias + minha reação) em 1 query; não voltar
   a entidade + Page/COUNT + OFFSET no feed.
@@ -25,14 +25,18 @@
   `GET /categories` devolve a lista do catálogo ordenada por nome,
   sem Page/COUNT. Campo sem consumidor sai do DTO, da projeção e
   da query ao mesmo tempo.
-  A busca é `lower(...) like '%termo%'` nos três campos, atendida por
-  índices GIN trigram (`pg_trgm`) sobre `lower(title/content/description)`
-  — criados na V8 (busca global) e garantidos de forma idempotente
-  para o feed na V16.
-- Seguidores e feed Seguindo (#260): `PUT/DELETE
-/users/{username}/follow` idempotentes (login + e-mail confirmado,
-  rate limit por conta, auto-seguir é 422, inexistente é 404);
-  `GET /users/{username}/followers|following` autenticados desde
+  A busca é `lower(...) like '%termo%'` em título e conteúdo,
+  atendida pelos índices GIN trigram (`pg_trgm`) sobre
+  `lower(title)`/`lower(content)` — criados na V8 (busca global) e
+  garantidos de forma idempotente para o feed na V16. O terceiro
+  campo original, `description`, saiu na #326: a V36 derrubou o
+  índice `idx_search_post_description` e a coluna, e o trecho das
+  listagens passou a vir do conteúdo.
+- Seguidores e feed Seguindo (#260): a escrita do seguir é o lote
+  `POST /users/follows/batch` desde a #791 (spec própria,
+  `follow-batch.md`); os unitários `PUT/DELETE
+  /users/{username}/follow` do desenho original foram removidos
+  na #793. `GET /users/{username}/followers|following` autenticados desde
   a #598, projeção DTO keyset em 1 query. `GET /posts?scope=general|following`
   (padrão general): Seguindo exige login (401 anônimo), traz posts
   de quem sigo e os meus (fanout-on-read com EXISTS, 1 query,
