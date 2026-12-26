@@ -78,7 +78,7 @@ test.describe('ordenação do feed', () => {
         Cookie: visitor.cookieHeader,
       },
       body: JSON.stringify({
-        reactions: [
+        items: [
           { target: 'POST', id: engagedId, type: 'LIKE', at: Date.now() },
         ],
       }),

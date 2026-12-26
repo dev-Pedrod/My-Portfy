@@ -77,7 +77,7 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
     }
 
     private MvcResult batch(LoginResult who, String... items) throws Exception {
-        String body = "{\"reactions\":[" + String.join(",", items) + "]}";
+        String body = "{\"items\":[" + String.join(",", items) + "]}";
         return mockMvc.perform(post("/posts/reactions/batch")
                         .cookie(who.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -130,6 +130,45 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
                 .setParameter("u", reactorId)
                 .getSingleResult();
         return count.longValue() == 1;
+    }
+
+    @Test
+    void loteNoFormatoDoFrontPersisteReacao() throws Exception {
+        // #814: o corpo é montado exatamente como o front monta
+        // (raiz "items" de features/engagement/reactions/batch.ts) —
+        // o lote aplica e a reação persiste (contador do post).
+        String body = "{\"items\":[" + item("POST", postA, "LIKE", Instant.now()) + "]}";
+        MvcResult result = mockMvc.perform(post("/posts/reactions/batch")
+                        .cookie(reactor.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        String response = result.getResponse().getContentAsString();
+        assertThat(text(response, "$.results[0].status")).isEqualTo("APPLIED");
+        assertThat(postInt(postA, "reaction_count")).isEqualTo(1);
+    }
+
+    @Test
+    void loteSemRaizItemsRetorna422() throws Exception {
+        // #814: sem a raiz "items" (a raiz antiga "reactions" ou corpo
+        // vazio) é divergência de contrato — 422 alto, nunca o 200 com
+        // results vazio que escondia a quebra.
+        String antiga = "{\"reactions\":[" + item("POST", postA, "LIKE", Instant.now()) + "]}";
+        mockMvc.perform(post("/posts/reactions/batch")
+                        .cookie(reactor.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(antiga))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("REACTION_BATCH_INVALID"));
+        mockMvc.perform(post("/posts/reactions/batch")
+                        .cookie(reactor.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("REACTION_BATCH_INVALID"));
+        assertThat(postInt(postA, "reaction_count")).isEqualTo(0);
     }
 
     @Test
@@ -256,7 +295,7 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void loteAcimaDoTetoEhRejeitado() throws Exception {
-        StringBuilder body = new StringBuilder("{\"reactions\":[");
+        StringBuilder body = new StringBuilder("{\"items\":[");
         Instant now = Instant.now();
         for (int i = 0; i < 51; i++) {
             if (i > 0) body.append(',');
@@ -278,7 +317,7 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(post("/posts/reactions/batch")
                         .cookie(unconfirmed.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"reactions\":[" + item("POST", postA, "LIKE", Instant.now()) + "]}"))
+                        .content("{\"items\":[" + item("POST", postA, "LIKE", Instant.now()) + "]}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("EMAIL_NOT_CONFIRMED"));
     }
@@ -399,7 +438,7 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
 
     /** Executa o lote contando statements preparados pelo Hibernate. */
     private long statementsOfBatch(String... items) throws Exception {
-        String body = "{\"reactions\":[" + String.join(",", items) + "]}";
+        String body = "{\"items\":[" + String.join(",", items) + "]}";
         Statistics statistics = entityManager
                 .getEntityManagerFactory()
                 .unwrap(SessionFactory.class)

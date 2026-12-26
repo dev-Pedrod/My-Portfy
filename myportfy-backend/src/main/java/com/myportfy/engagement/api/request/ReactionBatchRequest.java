@@ -9,7 +9,7 @@ import java.util.UUID;
  * reação"; {@code at} é o instante do cliente em epoch millis, o
  * desempate anti-ressurreição entre aparelhos.
  */
-public record ReactionBatchRequest(List<Item> reactions) {
+public record ReactionBatchRequest(List<Item> items) {
 
     public record Item(String target, UUID id, String type, Long at) {}
 }

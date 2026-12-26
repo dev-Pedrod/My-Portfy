@@ -32,7 +32,7 @@ Propostas completas: `my-portfy-reacoes-em-lote-proposta.md`
 
 ```
 POST /posts/reactions/batch   (autenticado, e-mail confirmado)
-{ "reactions": [
+{ "items": [
   { "target": "POST",    "id": "<publicId>", "type": "LIKE", "at": 1766690000000 },
   { "target": "COMMENT", "id": "<publicId>", "type": null,   "at": 1766690012000 }
 ] }
@@ -46,6 +46,10 @@ POST /posts/reactions/batch   (autenticado, e-mail confirmado)
   `at` (empate: o último) e a resposta traz um resultado só por
   alvo.
 - Teto de **50 itens** por lote (acima: 422 `REACTION_BATCH_INVALID`).
+- Sem a raiz `items` (ou com ela nula): 422 `REACTION_BATCH_INVALID`
+  — divergência de contrato falha alto, nunca 200 vazio (#814: o
+  front sempre enviou `items` e o back esperava `reactions`; o lote
+  era descartado em silêncio).
 - Item aplicado: `status: "APPLIED"` + o resumo autoritativo do
   alvo para quem reagiu (`reactionCount`, `reactedByMe`, `type` —
   o meu tipo atual, nulo quando não reagi — e `reactionTypes`).
@@ -53,7 +57,7 @@ POST /posts/reactions/batch   (autenticado, e-mail confirmado)
   lote: `TARGET_NOT_FOUND` (inexistente, removido, ou oculto pela
   moderação para quem não é o autor), `INTERACTION_NOT_ALLOWED`
   (bloqueio em qualquer direção com o autor do post e, em
-  comentário, também com o autor do comentário), `INVALID_TYPE`,
+  comentário, também com o autor do comentário), `INVALID_REACTION_TYPE`,
   `INVALID_TARGET`, `INVALID_ITEM`, `EXPIRED` e `STALE`.
 - Rate limit: bucket próprio por conta (`reactions-batch`, 60/min),
   no mesmo esquema do lote de impressões.
