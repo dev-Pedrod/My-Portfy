@@ -6,14 +6,20 @@ import type { SearchResponse, SearchSectionType } from '../types/search';
  * (usuários, postagens e portfólios) em paralelo e cada uma pinta
  * quando a sua chamada volta (#837); o `type=all` segue no servidor
  * para outros consumidores, mas não sai desta tela.
+ *
+ * O `signal` é o do React Query repassado ao axios (#839): trocar o
+ * termo ou sair da tela cancela a requisição em voo no cliente, em
+ * vez de a chamada órfã terminar no servidor sem ninguém esperar.
  */
 export async function searchSection<T extends SearchSectionType>(
   q: string,
   type: T,
   page: number,
+  signal?: AbortSignal,
 ): Promise<SearchResponse[T]> {
   const response = await api.get<SearchResponse>('/search', {
     params: { q, type, page, size: 10 },
+    signal,
   });
   return response.data[type];
 }

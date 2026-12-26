@@ -23,7 +23,12 @@ type SectionResult =
   | SearchPageData<PortfolioResult>;
 
 const searchSectionMock = searchSection as unknown as Mock<
-  (q: string, type: SearchSectionType, page: number) => Promise<SectionResult>
+  (
+    q: string,
+    type: SearchSectionType,
+    page: number,
+    signal?: AbortSignal,
+  ) => Promise<SectionResult>
 >;
 
 const authValue: AuthState = {
@@ -103,9 +108,25 @@ describe('SearchPage', () => {
     mockAllSections();
     renderSearch('/busca?q=react');
     expect(await screen.findByText('React Dev')).toBeInTheDocument();
-    expect(searchSectionMock).toHaveBeenCalledWith('react', 'users', 0);
-    expect(searchSectionMock).toHaveBeenCalledWith('react', 'posts', 0);
-    expect(searchSectionMock).toHaveBeenCalledWith('react', 'portfolios', 0);
+    // #839: cada chamada leva o AbortSignal da query para o axios.
+    expect(searchSectionMock).toHaveBeenCalledWith(
+      'react',
+      'users',
+      0,
+      expect.any(AbortSignal),
+    );
+    expect(searchSectionMock).toHaveBeenCalledWith(
+      'react',
+      'posts',
+      0,
+      expect.any(AbortSignal),
+    );
+    expect(searchSectionMock).toHaveBeenCalledWith(
+      'react',
+      'portfolios',
+      0,
+      expect.any(AbortSignal),
+    );
     const requestedTypes: string[] = searchSectionMock.mock.calls.map(
       ([, type]) => String(type),
     );
@@ -211,7 +232,12 @@ describe('SearchPage', () => {
 
     expect(await screen.findByText('React Fan')).toBeInTheDocument();
     expect(screen.getByText('React Dev')).toBeInTheDocument();
-    expect(searchSectionMock).toHaveBeenCalledWith('react', 'users', 1);
+    expect(searchSectionMock).toHaveBeenCalledWith(
+      'react',
+      'users',
+      1,
+      expect.any(AbortSignal),
+    );
     expect(callsFor('posts').every(([, , page]) => page === 0)).toBe(true);
     expect(callsFor('portfolios').every(([, , page]) => page === 0)).toBe(true);
   });
@@ -253,6 +279,26 @@ describe('SearchPage', () => {
     );
     // Sem foto da publicação: só o avatar do autor aparece como imagem.
     expect(document.querySelectorAll('img')).toHaveLength(1);
+  });
+
+  // #839: o mínimo é 3 caracteres — abaixo disso a tela mostra a
+  // ajuda e nenhuma chamada sai.
+  it('termo com menos de 3 letras mostra a ajuda e não dispara chamada', async () => {
+    renderSearch('/busca?q=re');
+    expect(
+      await screen.findByText('Digite pelo menos 3 letras para buscar.'),
+    ).toBeInTheDocument();
+    expect(searchSectionMock).not.toHaveBeenCalled();
+  });
+
+  // #839: com 3 caracteres a busca dispara normalmente.
+  it('termo com 3 letras busca normalmente', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=rea');
+    expect(await screen.findByText('React Dev')).toBeInTheDocument();
+    expect(callsFor('users')).toHaveLength(1);
+    expect(callsFor('posts')).toHaveLength(1);
+    expect(callsFor('portfolios')).toHaveLength(1);
   });
 
   it('estado vazio quando nada é encontrado', async () => {

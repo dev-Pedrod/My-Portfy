@@ -13,12 +13,13 @@ import { PostSkeleton, UserRowSkeleton } from '../../../../shared/ui/Skeleton';
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { useSearchSection } from '../../hooks/useSearch';
-import type {
-  PortfolioResult,
-  PostResult,
-  SearchSectionType,
-  SearchType,
-  UserResult,
+import {
+  MIN_SEARCH_TERM_LENGTH,
+  type PortfolioResult,
+  type PostResult,
+  type SearchSectionType,
+  type SearchType,
+  type UserResult,
 } from '../../types/search';
 import { richTextPlainText } from '../../../../shared/rich-text/rich-text';
 import { AuthorMenu, FollowButton } from '../../../social';
@@ -460,9 +461,9 @@ export const SearchPage = () => {
           ))}
         </Styled.Tabs>
 
-        {q.trim().length < 2 ? (
+        {q.trim().length < MIN_SEARCH_TERM_LENGTH ? (
           <Styled.Message>
-            Digite pelo menos 2 letras para buscar.
+            Digite pelo menos {MIN_SEARCH_TERM_LENGTH} letras para buscar.
           </Styled.Message>
         ) : (
           <SearchResults
