@@ -81,7 +81,9 @@ test.describe('smoke autenticado', () => {
     await expectAppRendered(page);
     const firstPost = page.locator('article').first();
     await expect(firstPost).toBeVisible();
-    await firstPost.locator('p').first().click();
+    // Quem abre o detalhe é o título do post (TitleButton) e a mídia;
+    // clicar no texto do corpo não abre nada (rodada 43 da #630).
+    await firstPost.locator('h2').first().click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     // A superfície da tela branca de 24/12: a seção de comentários
@@ -94,10 +96,9 @@ test.describe('smoke autenticado', () => {
   // desatualizado agora é exercitado de ponta a ponta.
   test('publicar post com foto e a imagem aparece', async ({ page }) => {
     const title = `Smoke foto ${Date.now()}`;
-    await page
-      .getByPlaceholder(/criar publicação|compartilhe/i)
-      .first()
-      .click();
+    // A caixa de criar é um botão com o texto "Criar publicação"
+    // (PostInput), não um campo com placeholder (rodada 43 da #630).
+    await page.getByRole('button', { name: 'Criar publicação' }).click();
     const composer = page.getByRole('dialog');
     await expect(composer).toBeVisible();
     await composer.getByLabel(/título/i).fill(title);
@@ -125,10 +126,9 @@ test.describe('smoke autenticado', () => {
 
   test('publicar e apagar uma publicação de smoke', async ({ page }) => {
     const title = `Smoke ${Date.now()}`;
-    await page
-      .getByPlaceholder(/criar publicação|compartilhe/i)
-      .first()
-      .click();
+    // A caixa de criar é um botão com o texto "Criar publicação"
+    // (PostInput), não um campo com placeholder (rodada 43 da #630).
+    await page.getByRole('button', { name: 'Criar publicação' }).click();
     const composer = page.getByRole('dialog');
     await expect(composer).toBeVisible();
     await composer.getByLabel(/título/i).fill(title);
