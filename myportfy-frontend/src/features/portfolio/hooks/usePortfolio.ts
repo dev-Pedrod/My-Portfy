@@ -6,10 +6,9 @@ import {
   getMyPortfolio,
   getPortfolioByUsername,
   saveMyPortfolio,
-  saveNavbar,
   type TemplatePreset,
 } from '../api/portfolio';
-import type { Navbar, Portfolio } from '../types';
+import type { Portfolio } from '../types';
 
 /** Portfólio público: cache longo, é a página mais compartilhada. */
 export function usePublicPortfolio(username: string) {
@@ -60,11 +59,5 @@ export function useApplyTemplatePreset() {
         );
       }
     },
-  });
-}
-
-export function useSaveNavbar() {
-  return useMutation({
-    mutationFn: (navbar: Navbar) => saveNavbar(navbar),
   });
 }

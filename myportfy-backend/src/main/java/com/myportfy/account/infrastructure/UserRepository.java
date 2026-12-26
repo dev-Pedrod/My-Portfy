@@ -164,15 +164,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = "delete from _portfolio_preset where owner_id = ?1", nativeQuery = true)
     int deletePortfolioPresetsByOwnerId(Long ownerId);
 
-    /** Expurgo (#763): secoes do template antes do template (FK sem cascade). */
-    @Transactional(propagation = REQUIRED)
-    @Modifying
-    @Query(
-            value = "delete from _template_sections where _template_id in "
-                    + "(select id from _template where owner_id = ?1)",
-            nativeQuery = true)
-    int deletePortfolioTemplateSectionsByOwnerId(Long ownerId);
-
     /** Expurgo (#763): template de portfolio da conta anonimizada. */
     @Transactional(propagation = REQUIRED)
     @Modifying

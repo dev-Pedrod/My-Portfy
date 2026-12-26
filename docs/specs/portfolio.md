@@ -233,3 +233,27 @@
   inteira e nenhuma rota os endereça — o identificador era só eco.
   O item de publicação segue com `postId` interno e `postPublicId`
   para os links (#536).
+
+## Remoção da navbar legada (#795)
+
+- O `PUT /templates/navbar` saiu com toda a cadeia do objeto `Navbar`
+  embutido no `_template` (`NavbarRequest`, `TemplateService.saveNavbar`,
+  `PortfolioPayloadMapper.toNavbar`, o `@Embedded` e a classe `Navbar`):
+  ele era o único escritor dessas colunas e nenhum caminho as lia — as
+  consultas e projeções do portfólio não selecionam nenhuma delas e a
+  resposta nunca teve campo `navbar`. A navbar atual é plana e salva
+  junto no `PUT /templates/me` (campos `pf_*`, rótulos e `showNavbar`).
+- Migration V55 (contração): apaga as 18 colunas legadas do `_template`
+  e a tabela `_template_sections` (itens da navbar legada). Os dados
+  eram inalcançáveis por qualquer leitura, então nada se perde de fato.
+- Front: `saveNavbar`/`useSaveNavbar` e os tipos `Navbar`/`Template`
+  legados removidos; o tipo vivo é `Portfolio`.
+- Consumidores da tabela legada fora do módulo de portfólio: o expurgo
+  de contas (#763) apagava `_template_sections` antes do template em
+  `UserRepository`/`PurgeExpiredAccounts` e a retenção em
+  `PortfolioRetention` — os três passos saíram junto, senão o job de
+  expurgo quebraria na primeira conta após a V55.
+- Regressão: `endpointNavbarRemovidoResponde404` em
+  `PortfolioIntegrationTest`; a validação de fonte do catálogo segue
+  coberta pelo `PUT /templates/me` no mesmo teste, e o teto de 20 itens
+  da navbar legada morreu com o objeto (`LimitsIntegrationTest`).

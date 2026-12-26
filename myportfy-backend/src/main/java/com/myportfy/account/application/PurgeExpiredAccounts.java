@@ -39,7 +39,6 @@ public class PurgeExpiredAccounts {
             String shortId = publicId.toString().substring(0, 8);
             userRepository.deleteExternalIdentitiesByUserId(id);
             userRepository.deleteFollowsByUserId(id);
-            userRepository.deletePortfolioTemplateSectionsByOwnerId(id);
             userRepository.deletePortfolioTemplateByUserId(id);
             userRepository.deletePortfolioPresetsByOwnerId(id);
             userRepository.anonymizeById(id, "removido-" + shortId, publicId + "@excluido.invalid", UNUSABLE_PASSWORD);

@@ -1,5 +1,5 @@
 import { api, UPLOAD_TIMEOUT_MS } from '../../../shared/api/client';
-import type { Navbar, Portfolio, PortfolioSection } from '../types';
+import type { Portfolio, PortfolioSection } from '../types';
 
 /** Portfólio do usuário logado; o back cria o padrão se ainda não existir. */
 export async function getMyPortfolio(): Promise<Portfolio> {
@@ -82,11 +82,6 @@ export async function getPortfolioByUsername(
     `/templates/by-username/${encodeURIComponent(username)}`,
   );
   return response.data;
-}
-
-/** Salva a navbar do template legado. */
-export async function saveNavbar(navbar: Navbar) {
-  return api.put('/templates/navbar', navbar);
 }
 
 /**

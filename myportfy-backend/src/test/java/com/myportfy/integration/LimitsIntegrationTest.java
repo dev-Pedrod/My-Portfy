@@ -2,7 +2,6 @@ package com.myportfy.integration;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -20,24 +19,6 @@ class LimitsIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(post("/posts").contentType(MediaType.APPLICATION_JSON).content(huge))
                 .andExpect(status().isPayloadTooLarge())
                 .andExpect(jsonPath("$.code").value("PAYLOAD_TOO_LARGE"));
-    }
-
-    @Test
-    void navbarAcimaDeVinteItensRetorna422() throws Exception {
-        LoginResult user = registerConfirmAndLogin("limitnav", "limitnav@example.com");
-        String sections =
-                IntStream.range(0, 21).mapToObj(i -> "\"secao" + i + "\"").collect(Collectors.joining(","));
-        mockMvc.perform(put("/templates/navbar")
-                        .cookie(user.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"sections\":[" + sections + "]}"))
-                .andExpect(status().isUnprocessableEntity());
-        String ok = IntStream.range(0, 20).mapToObj(i -> "\"secao" + i + "\"").collect(Collectors.joining(","));
-        mockMvc.perform(put("/templates/navbar")
-                        .cookie(user.cookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"sections\":[" + ok + "]}"))
-                .andExpect(status().isOk());
     }
 
     @Test
