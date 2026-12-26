@@ -67,6 +67,26 @@ describe('ReactionButton (#123)', () => {
     expect(onToggle).toHaveBeenCalledWith('LIGHTNING');
   });
 
+  it('toque curto (iOS): a sequência do toque não abre a bandeja e o 1º toque já reage (#830)', () => {
+    const onToggle = renderButton();
+    const main = screen.getByLabelText(/Reagir à publicação/);
+    // Sequência real do Safari iOS num toque curto: pointerdown/up
+    // de toque e, antes do click, o mouseover SINTÉTICO do qual o
+    // React deriva o mouseenter. Era esse mouseenter que abria a
+    // bandeja no meio do toque — e o Safari, vendo conteúdo novo
+    // surgir sob o dedo, engole o click: o 1º toque só "passava o
+    // mouse" e o 2º é que reagia (#830). Toque não pode abrir a
+    // bandeja por hover/foco; no toque, bandeja é só no toque longo.
+    fireEvent.pointerDown(main, { pointerType: 'touch' });
+    fireEvent.pointerUp(main, { pointerType: 'touch' });
+    fireEvent.mouseOver(main);
+    fireEvent.focusIn(main);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    fireEvent.click(main);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(onToggle).toHaveBeenCalledWith('LIKE');
+  });
+
   it('toque longo abre a bandeja sem curtir ao soltar', () => {
     vi.useFakeTimers();
     const onToggle = renderButton();

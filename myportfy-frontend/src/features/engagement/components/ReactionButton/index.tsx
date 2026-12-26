@@ -57,6 +57,13 @@ export const ReactionButton = ({
   const closeTimer = useRef<number | null>(null);
   const longPressTimer = useRef<number | null>(null);
   const suppressClick = useRef(false);
+  // Tipo do último ponteiro que tocou o botão (#830): no Safari iOS,
+  // o toque dispara mouseenter/foco SINTÉTICOS antes do click — se
+  // eles abrirem a bandeja, surge conteúdo novo sob o dedo e o
+  // Safari engole o click (o 1º toque só "passa o mouse"; o 2º é que
+  // reage). Hover e foco só abrem a bandeja para mouse e teclado;
+  // no toque, bandeja é só pelo toque longo.
+  const lastPointerType = useRef<string | null>(null);
 
   const cancelClose = () => {
     if (closeTimer.current !== null) {
@@ -100,9 +107,20 @@ export const ReactionButton = ({
     if (event.key === 'Escape') closeTray();
   };
 
+  const handlePointerEnter = (event: PointerEvent) => {
+    lastPointerType.current = event.pointerType;
+    if (event.pointerType === 'mouse') openTray();
+  };
+  // mouseenter e foco abrem a bandeja — exceto quando são os eventos
+  // sintéticos que seguem um toque (#830).
+  const openTrayUnlessTouch = () => {
+    if (lastPointerType.current !== 'touch') openTray();
+  };
+
   // Toque: pressionar e segurar abre a bandeja sem disparar o clique
   // de curtir ao soltar; toque curto continua curtindo direto.
   const handlePointerDown = (event: PointerEvent) => {
+    lastPointerType.current = event.pointerType;
     if (event.pointerType !== 'touch') return;
     suppressClick.current = false;
     longPressTimer.current = window.setTimeout(() => {
@@ -134,9 +152,10 @@ export const ReactionButton = ({
   return (
     <Styled.Wrap
       ref={wrapRef}
-      onMouseEnter={openTray}
+      onPointerEnter={handlePointerEnter}
+      onMouseEnter={openTrayUnlessTouch}
       onMouseLeave={scheduleClose}
-      onFocus={openTray}
+      onFocus={openTrayUnlessTouch}
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}
     >
