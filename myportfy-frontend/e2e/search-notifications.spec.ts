@@ -23,6 +23,26 @@ test.describe('busca e notificações', () => {
     await page.goto(`/busca?q=${encodeURIComponent(term)}`);
     await expect(page.getByText(`Achado ${term}`)).toBeVisible();
 
+    // #837: na aba Tudo cada seção é uma chamada por tipo e pinta
+    // sozinha — usuário, portfólio e postagem aparecem cada um na
+    // sua seção.
+    await page.goto(`/busca?q=${encodeURIComponent(author.username)}`);
+    await expect(
+      page
+        .getByRole('region', { name: /usuários/i })
+        .getByText(`@${author.username}`),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole('region', { name: /portfólios/i })
+        .getByText(`@${author.username}`),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole('region', { name: /postagens/i })
+        .getByText(`Achado ${term}`),
+    ).toBeVisible();
+
     await page.goto(
       `/busca?q=${encodeURIComponent(author.username)}&type=users`,
     );
@@ -36,6 +56,34 @@ test.describe('busca e notificações', () => {
         .getByRole('region', { name: /portfólios/i })
         .getByText(`@${author.username}`),
     ).toBeVisible();
+  });
+
+  // #837: o "ver mais" busca a próxima página só da seção clicada e
+  // acrescenta os resultados aos que já estão na tela.
+  test('busca pagina a seção de postagens pelo "ver mais"', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('buscapagina');
+    const term = `lote${author.username}`;
+    for (let i = 1; i <= 11; i += 1) {
+      const suffix = `p${String(i).padStart(2, '0')}`;
+      await createPostViaApi(author, {
+        title: `Lote ${term} ${suffix}`,
+        content: `Conteúdo do lote ${term}`,
+      });
+    }
+    await applySession(page, author);
+
+    await page.goto(`/busca?q=${encodeURIComponent(term)}`);
+    const posts = page.getByRole('region', { name: /postagens/i });
+    // Página de 10, da mais recente para a mais antiga: a primeira
+    // criada só aparece na segunda página.
+    await expect(posts.getByText(`Lote ${term} p11`)).toBeVisible();
+    await expect(posts.getByText(`Lote ${term} p01`)).toHaveCount(0);
+
+    await posts.getByRole('button', { name: /ver mais/i }).click();
+    await expect(posts.getByText(`Lote ${term} p01`)).toBeVisible();
+    await expect(posts.getByText(`Lote ${term} p11`)).toBeVisible();
   });
 
   // Regressão da #187 — coberto por este teste (auditoria #734).
