@@ -27,17 +27,27 @@ export function useQueuedReaction(
   const serverRef = useRef(serverState);
   serverRef.current = serverState;
 
+  const pending = target ? getPendingReaction(target) : undefined;
+  const hasPending = pending !== undefined;
+
   // O pai recebeu dado novo do servidor (refetch, cache): ele vira a
   // referência — o overlay continua ancorado na base gravada na fila.
+  // Com item pendente a prop NÃO é adotada (#807): nesse intervalo ela
+  // está contaminada pelo patch otimista que o próprio consumidor
+  // grava no cache (o valor exibido volta como "servidor" e o overlay
+  // somava o delta de novo, em loop). O resumo autoritativo chega
+  // pelo evento `applied` da fila; ao limpar o pendente, a prop mais
+  // recente volta a ser adotada.
   const serverKey = `${server.mine ?? ''}|${server.count}|${server.types.join(',')}`;
   const lastServerKey = useRef(serverKey);
   useEffect(() => {
+    if (hasPending) return;
     if (lastServerKey.current === serverKey) return;
     lastServerKey.current = serverKey;
     setServerState(server);
     // server entra pela chave serializada (arrays novos a cada render).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serverKey]);
+  }, [serverKey, hasPending]);
 
   const targetKey = target ? `${target.kind}:${target.id}` : null;
   useEffect(() => {
@@ -57,7 +67,6 @@ export function useQueuedReaction(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetKey]);
 
-  const pending = target ? getPendingReaction(target) : undefined;
   const display = overlaySummary(serverState, pending);
 
   const toggle = (type: ReactionType) => {
