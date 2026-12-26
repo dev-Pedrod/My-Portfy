@@ -106,9 +106,10 @@ describe('SearchPage', () => {
     expect(searchSectionMock).toHaveBeenCalledWith('react', 'users', 0);
     expect(searchSectionMock).toHaveBeenCalledWith('react', 'posts', 0);
     expect(searchSectionMock).toHaveBeenCalledWith('react', 'portfolios', 0);
-    expect(
-      searchSectionMock.mock.calls.every(([, type]) => type !== 'all'),
-    ).toBe(true);
+    const requestedTypes: string[] = searchSectionMock.mock.calls.map(
+      ([, type]) => String(type),
+    );
+    expect(requestedTypes).not.toContain('all');
   });
 
   it('mostra usuários, portfólios e postagens do servidor', async () => {
