@@ -122,7 +122,7 @@ test.describe('feed e publicações', () => {
     await expect(detail.locator('img').first()).toBeVisible();
   });
 
-  test('prévia no topo e foto inteira no feed, sem recorte, após recarregar @smoke', async ({
+  test('prévia no topo, sem etapa de recorte, e capa quadrada no feed após recarregar @smoke', async ({
     page,
   }) => {
     const author = await createConfirmedUser('natural');
@@ -137,7 +137,7 @@ test.describe('feed e publicações', () => {
     await dialog.getByRole('textbox', { name: /^título$/i }).fill(title);
     await dialog
       .getByRole('textbox', { name: /conteúdo da publicação/i })
-      .fill('Publicação com a foto inteira, sem etapa de recorte.');
+      .fill('Publicação com foto quadrada no feed, sem etapa de recorte.');
     await dialog.getByLabel(/adicionar imagem/i).setInputFiles({
       name: 'natural.png',
       mimeType: 'image/png',
@@ -178,24 +178,37 @@ test.describe('feed e publicações', () => {
     };
     expect(created.imageURL).toBeTruthy();
 
-    // No feed, a foto aparece inteira: object-fit contain (sem a
-    // moldura fixa de recorte de antes). A caixa pode encostar no teto
-    // de 85vh em telas baixas, então o sinal estável é o fit. A stack
-    // E2E não serve os bytes da imagem (o stub devolve URL local sem
-    // conteúdo), então carga da imagem não é sinal disponível aqui.
-    const readCoverFit = async () => {
+    // No feed, a capa é o quadrado 1:1 da #829: object-fit cover
+    // preenchendo a moldura, recortada no centro — sempre o mesmo
+    // tamanho, qualquer que seja o formato da foto (o detalhe segue
+    // com a foto inteira da #709). A stack E2E não serve os bytes da
+    // imagem (o stub devolve URL local sem conteúdo), então os
+    // sinais estáveis são o fit e a geometria da caixa: o
+    // aspect-ratio reserva o quadrado mesmo sem a foto carregar.
+    const readCover = async () => {
       const cover = page.locator(`img[src="${created.imageURL}"]`);
       await expect(cover).toBeAttached();
       await cover.scrollIntoViewIfNeeded();
-      return cover.evaluate((img) => getComputedStyle(img).objectFit);
+      const fit = await cover.evaluate(
+        (img) => getComputedStyle(img).objectFit,
+      );
+      const box = await cover.boundingBox();
+      if (!box) throw new Error('capa do feed sem caixa para medir');
+      return { fit, box };
     };
     await page.goto('/feed');
-    expect(await readCoverFit()).toBe('contain');
+    const first = await readCover();
+    expect(first.fit).toBe('cover');
+    expect(Math.abs(first.box.width - first.box.height)).toBeLessThanOrEqual(1);
 
-    // E continua inteira depois de recarregar (veio da API, não do
+    // E continua quadrada depois de recarregar (veio da API, não do
     // composer).
     await page.reload();
-    expect(await readCoverFit()).toBe('contain');
+    const reloaded = await readCover();
+    expect(reloaded.fit).toBe('cover');
+    expect(
+      Math.abs(reloaded.box.width - reloaded.box.height),
+    ).toBeLessThanOrEqual(1);
   });
 
   test('várias fotos: reordenar no composer e navegar no carrossel @smoke', async ({

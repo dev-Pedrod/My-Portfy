@@ -57,6 +57,27 @@ export const CommentFrame = styled.div`
   padding: 1.2rem 0;
 `;
 
+/**
+ * Placeholder da foto do post: o mesmo quadrado (1:1) e o mesmo
+ * respiro da capa real do feed — a altura do post já nasce
+ * conhecida, sem salto quando a foto chega. No celular é
+ * full-bleed como a capa (#673).
+ */
+export const MediaBlock = styled.div`
+  ${({ theme }) => css`
+    margin: 0 2rem;
+    aspect-ratio: 1 / 1;
+    border-radius: 1.2rem;
+    background: ${theme.colors.mediumGray};
+    animation: ${pulse} 1.4s ease-in-out infinite;
+
+    @media (max-width: 820px) {
+      margin: 0;
+      border-radius: 0;
+    }
+  `}
+`;
+
 export const VisuallyHidden = styled.span`
   position: absolute;
   width: 1px;

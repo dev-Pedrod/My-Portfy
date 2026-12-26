@@ -13,18 +13,16 @@ export const Container = styled.article`
 `;
 
 /**
- * Capa do card: a moldura segue o formato natural da foto —
- * nenhuma foto é cortada. Os modos de exibição do feed e do
- * detalhe foram invertidos a pedido do dono do produto: o FEED
- * mostra a foto contida e centrada, com teto de
- * min(72vh, 64rem) (ocupa menos espaço na coluna); o DETALHE
- * mostra a foto em largura cheia, com teto de 85vh. Foto que
- * bate no teto aparece inteira e centrada, com a moldura
- * abraçando a foto (sem preenchimento: nada de faixa navy nem
- * fundo desfocado).
- * A galeria define a moldura pela primeira foto (o carrossel
- * passa o aspect-ratio inline); as demais aparecem inteiras
- * dentro dela (contain).
+ * Capa do card. FEED: a moldura é sempre QUADRADA (1:1) na largura
+ * da coluna, com a foto em `cover` recortada no centro — decisão do
+ * dono do produto em 2026-12-25, no padrão dos apps de foto: toda
+ * imagem do feed ocupa o mesmo tamanho, qualquer que seja o
+ * formato de origem (substitui a metade "feed" da #709, que
+ * mostrava a foto contida na proporção natural). DETALHE: não
+ * muda — a foto sai inteira em largura cheia, com teto de 85vh.
+ * Na galeria do detalhe a moldura segue a primeira foto (o
+ * carrossel passa o aspect-ratio inline); no feed a galeria usa o
+ * mesmo quadrado do post de foto única.
  */
 export const Cover = styled.div<{ $detail?: boolean; $gallery?: boolean }>`
   ${({ $detail, $gallery }) => css`
@@ -43,9 +41,10 @@ export const Cover = styled.div<{ $detail?: boolean; $gallery?: boolean }>`
     }
     ${
       $gallery &&
+      $detail &&
       css`
-        /* A altura vem do aspect-ratio da primeira foto (inline);
-         o teto segura fotos extremas sem cortar. */
+        /* Só no detalhe: a altura vem do aspect-ratio da primeira
+         foto (inline); o teto segura fotos extremas sem cortar. */
         max-height: 85vh;
       `
     }
@@ -56,8 +55,8 @@ export const PostImage = styled.img<{ $detail?: boolean }>`
   ${({ $detail }) =>
     $detail
       ? css`
-          /* Detalhe: o modo que era do feed — largura cheia na
-             proporção natural, teto de 85vh. */
+          /* Detalhe: largura cheia na proporção natural, teto de
+             85vh — a foto sai inteira, como sempre foi. */
           display: block;
           width: 100%;
           height: auto;
@@ -65,15 +64,15 @@ export const PostImage = styled.img<{ $detail?: boolean }>`
           object-fit: contain;
         `
       : css`
-          /* Feed: o modo que era do detalhe — foto contida e
-             centrada, teto de min(72vh, 64rem). */
+          /* Feed: quadrado fixo (1:1) na largura da coluna; a foto
+             preenche a moldura (cover) recortada no centro. O
+             aspect-ratio reserva a altura antes da foto carregar:
+             zero salto de layout. */
           display: block;
-          margin: 0 auto;
-          max-width: 100%;
-          width: auto;
-          height: auto;
-          max-height: min(72vh, 64rem);
-          object-fit: contain;
+          width: 100%;
+          aspect-ratio: 1 / 1;
+          object-fit: cover;
+          object-position: center;
         `}
 `;
 

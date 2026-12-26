@@ -32,6 +32,7 @@ export function PostSkeleton({ count = 1 }: { count?: number }) {
             <Styled.Block $w="92%" $h="1.4rem" />
             <Styled.Block $w="64%" $h="1.4rem" />
           </Styled.Column>
+          <Styled.MediaBlock />
           <Styled.Row $gap="2.4rem">
             <Styled.Block $w="3.2rem" $h="1.6rem" />
             <Styled.Block $w="3.2rem" $h="1.6rem" />

@@ -7,7 +7,9 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
+  cloudinarySquareVariant,
   cloudinaryVariant,
+  imageSquareSrcSet,
   imageSrcSet,
 } from '../../../../shared/lib/image-variants';
 import type { Post as PostType, PostImage } from '../../types/post';
@@ -31,13 +33,16 @@ type PostCarouselProps = {
 /**
  * Carrossel da galeria da publicação (#560): uma foto por vez, com
  * bolinhas de posição, arrasto lateral e toque. Arrastar não abre
- * o post; tocar sem arrastar abre, como hoje. Desde a #709 a
- * moldura assume o formato da **primeira foto** da galeria e as
- * demais aparecem inteiras dentro dela (contain) — sem corte e
- * sem salto de altura ao passar; o recorte salvo não se aplica
- * mais à exibição de posts. As setas laterais saíram em
- * 2026-12-24 (efeito neon rejeitado): navegação é por arrasto e
- * pelas bolinhas, no padrão dos apps de foto.
+ * o post; tocar sem arrastar abre, como hoje. A moldura muda por
+ * contexto: no FEED ela é o mesmo quadrado (1:1) do post de foto
+ * única (decisão de 2026-12-25) e cada foto preenche a moldura
+ * (cover, recorte no centro); no DETALHE segue a #709 — a moldura
+ * assume o formato da **primeira foto** da galeria e as demais
+ * aparecem inteiras dentro dela (contain), sem corte e sem salto
+ * de altura ao passar. O recorte salvo (foco/escala) não se aplica
+ * à exibição de posts. As setas laterais saíram em 2026-12-24
+ * (efeito neon rejeitado): navegação é por arrasto e pelas
+ * bolinhas, no padrão dos apps de foto.
  */
 export const PostCarousel = ({
   post,
@@ -49,8 +54,10 @@ export const PostCarousel = ({
   const [index, setIndex] = useState(0);
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  // Formato da moldura = formato da primeira foto (#709), medido
-  // quando ela carrega; antes disso a moldura usa 4/3 provisório.
+  // Formato da moldura no DETALHE = formato da primeira foto
+  // (#709), medido quando ela carrega; antes disso a moldura usa
+  // 4/3 provisório. No FEED a moldura é sempre o quadrado 1:1 e a
+  // medida nem é usada.
   const [frameRatio, setFrameRatio] = useState<number | null>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const gestureRef = useRef<{
@@ -148,7 +155,7 @@ export const PostCarousel = ({
     <Styled.Cover
       $detail={isDetail}
       $gallery
-      style={{ aspectRatio: frameRatio ?? 4 / 3 }}
+      style={{ aspectRatio: isDetail ? (frameRatio ?? 4 / 3) : 1 }}
     >
       <Carousel.Viewport
         ref={viewportRef}
@@ -176,17 +183,19 @@ export const PostCarousel = ({
             const quality = isDetail ? 'best' : 'good';
             const widths = isDetail
               ? [800, 1200, 1600, 2048, 3200]
-              : [480, 800, 1200];
-            const src = cloudinaryVariant(
-              image.url,
-              isDetail ? 2048 : 1200,
-              quality,
-            );
+              : [480, 800, 1080];
+            const src = isDetail
+              ? cloudinaryVariant(image.url, 2048, quality)
+              : cloudinarySquareVariant(image.url, 1080, quality);
+            const srcSet = isDetail
+              ? imageSrcSet(image.url, widths, quality)
+              : imageSquareSrcSet(image.url, widths, quality);
             return (
               <Carousel.Slide key={image.publicId}>
                 <Carousel.SlideImageCover
+                  $detail={isDetail}
                   src={src}
-                  srcSet={imageSrcSet(image.url, widths, quality)}
+                  srcSet={srcSet}
                   sizes={
                     isDetail
                       ? '(max-width: 820px) 100vw, 900px'
@@ -197,7 +206,7 @@ export const PostCarousel = ({
                   alt=""
                   draggable={false}
                   onLoad={
-                    image === images[0]
+                    isDetail && image === images[0]
                       ? (event) => {
                           const img = event.currentTarget;
                           if (img.naturalWidth > 0) {

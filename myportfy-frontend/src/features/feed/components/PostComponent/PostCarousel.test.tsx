@@ -68,6 +68,19 @@ describe('PostCarousel (#560)', () => {
     expectActiveDot(1);
   });
 
+  it('no feed a moldura do carrossel é o quadrado 1:1; no detalhe, segue a primeira foto', () => {
+    const feed = renderCover();
+    expect(feed.container.querySelector('div')?.style.aspectRatio).toBe(
+      '1 / 1',
+    );
+    feed.unmount();
+
+    const detail = renderCover(true);
+    expect(detail.container.querySelector('div')?.style.aspectRatio).not.toBe(
+      '1 / 1',
+    );
+  });
+
   it('não aplica o recorte salvo de nenhuma foto (#709)', async () => {
     const { container } = renderCover();
     const images = container.querySelectorAll('img');
