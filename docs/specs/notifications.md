@@ -63,6 +63,10 @@
   lista, do contador e do digest de e-mail enquanto durar o
   silêncio/bloqueio; marcar todas lidas só marca as visíveis, então
   ao desfazer elas voltam não lidas.
+- Ator com a conta desativada (#832) segue a mesma régua de
+  visibilidade: as notificações dele somem da lista, do contador
+  de não lidas e do marcar-todas, e o marcar como lida individual
+  responde 404 — lista, selo e marcação nunca divergem.
 - Apagar o post remove as notificações dele (cascade). Retenção
   automática fica para depois.
 - Identificador público (#570): a notificação expõe `publicId`

@@ -108,12 +108,22 @@ public class NotificationQueryRepository {
         return java.util.UUID.fromString(value.toString());
     }
 
-    /** Nao lidas visiveis (sem ator silenciado/bloqueado), 1 query. */
+    /**
+     * Ator desativado é invisível em toda leitura de notificação
+     * (#832): a lista já o excluía no join; selo, visibilidade e
+     * marcar-todas usam este mesmo predicado para concordar com ela.
+     */
+    private static String actorActive(String actorIdExpr) {
+        return "exists (select 1 from _user a where a.id = " + actorIdExpr + " and a.disabled_at is null)";
+    }
+
+    /** Nao lidas visiveis (sem ator silenciado/bloqueado nem desativado), 1 query. */
     public long countUnreadVisible(long recipientId) {
         Number count = (Number) em.createNativeQuery("select count(*) from notifications n"
                         + " where n.recipient_id = :recipientId"
                         + " and n.read_at is null and "
-                        + BlockMuteSql.authorVisible("n.actor_id", ":recipientId"))
+                        + BlockMuteSql.authorVisible("n.actor_id", ":recipientId")
+                        + " and " + actorActive("n.actor_id"))
                 .setParameter("recipientId", recipientId)
                 .getSingleResult();
         return count.longValue();
@@ -124,7 +134,8 @@ public class NotificationQueryRepository {
         Number count = (Number) em.createNativeQuery("select count(*) from notifications n"
                         + " where n.id = :notificationId"
                         + " and n.recipient_id = :recipientId and "
-                        + BlockMuteSql.authorVisible("n.actor_id", ":recipientId"))
+                        + BlockMuteSql.authorVisible("n.actor_id", ":recipientId")
+                        + " and " + actorActive("n.actor_id"))
                 .setParameter("recipientId", recipientId)
                 .setParameter("notificationId", notificationId)
                 .getSingleResult();
@@ -136,7 +147,8 @@ public class NotificationQueryRepository {
         return em.createNativeQuery("update notifications set read_at = :now"
                         + " where recipient_id = :recipientId"
                         + " and read_at is null and "
-                        + BlockMuteSql.authorVisible("actor_id", ":recipientId"))
+                        + BlockMuteSql.authorVisible("actor_id", ":recipientId")
+                        + " and " + actorActive("notifications.actor_id"))
                 .setParameter("recipientId", recipientId)
                 .setParameter("now", now)
                 .executeUpdate();
