@@ -141,7 +141,7 @@ public abstract class IntegrationTestSupport {
 
     private String reactionBatchBody(String target, String publicId, String type) {
         long at = REACTION_BATCH_AT.incrementAndGet();
-        return "{\"reactions\":[{\"target\":\"" + target + "\",\"id\":\"" + publicId + "\",\"type\":"
+        return "{\"items\":[{\"target\":\"" + target + "\",\"id\":\"" + publicId + "\",\"type\":"
                 + (type == null ? "null" : "\"" + type + "\"")
                 + ",\"at\":" + at + "}]}";
     }

@@ -89,7 +89,7 @@ class PublicFeedIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(post("/posts/reactions/batch")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"reactions\":[{\"target\":\"POST\",\"id\":\"" + postId
+                        .content("{\"items\":[{\"target\":\"POST\",\"id\":\"" + postId
                                 + "\",\"type\":\"LIKE\",\"at\":1}]}"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(post("/posts/" + postId + "/comments")

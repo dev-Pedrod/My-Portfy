@@ -112,8 +112,15 @@ public class ApplyReactionBatch {
     @Transactional
     public ReactionBatchResponse apply(ReactionBatchRequest request) {
         User user = confirmedUser.require();
-        List<ReactionBatchRequest.Item> raw =
-                request == null || request.reactions() == null ? List.of() : request.reactions();
+        // Raiz ausente é divergência de contrato, não lote vazio:
+        // falhar alto (422) em vez de descartar em silêncio (#814).
+        if (request == null || request.items() == null) {
+            throw new InteractionException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "REACTION_BATCH_INVALID",
+                    "O lote de reações exige a lista de itens.");
+        }
+        List<ReactionBatchRequest.Item> raw = request.items();
         if (raw.size() > MAX_BATCH) {
             throw new InteractionException(
                     HttpStatus.UNPROCESSABLE_ENTITY,
