@@ -1,0 +1,124 @@
+import styled, { css } from 'styled-components';
+
+/**
+ * Área do carrossel que recebe o gesto: a rolagem vertical da
+ * página continua pelo toque (pan-y); o arrasto horizontal é nosso.
+ */
+export const Viewport = styled.div<{ $clickable?: boolean }>`
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: pan-y;
+  ${({ $clickable }) =>
+    $clickable &&
+    css`
+      cursor: pointer;
+    `}
+
+  &:focus-visible {
+    outline: 0.3rem solid ${({ theme }) => theme.colors.focusRing};
+    outline-offset: -0.3rem;
+  }
+`;
+
+export const Track = styled.div<{ $dragging: boolean }>`
+  display: flex;
+  height: 100%;
+  will-change: transform;
+  ${({ $dragging }) =>
+    !$dragging &&
+    css`
+      transition: transform 300ms ease;
+    `}
+`;
+
+export const Slide = styled.div`
+  position: relative;
+  flex: 0 0 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+`;
+
+/**
+ * Foto do slide. No DETALHE sai inteira dentro da moldura da
+ * galeria (#709): contain, sem recorte. No FEED preenche o
+ * quadrado (cover), recortada no centro.
+ */
+export const SlideImageCover = styled.img<{ $detail?: boolean }>`
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: ${({ $detail }) => ($detail ? 'contain' : 'cover')};
+  object-position: center;
+  user-select: none;
+  -webkit-user-drag: none;
+`;
+
+/**
+ * Bolinhas de posição da galeria: a foto atual é a pílula branca
+ * alongada; as demais, círculos translúcidos — o padrão dos apps
+ * de foto que o João apontou (2026-12-24). Substituem as setas
+ * laterais e o selo numérico. O botão é a área de toque; o span é
+ * a bolinha visual.
+ */
+export const Dots = styled.div`
+  position: absolute;
+  left: 50%;
+  bottom: 0.8rem;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+`;
+
+export const Dot = styled.button<{ $active: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 0.25rem;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+
+  span {
+    display: block;
+    height: 0.8rem;
+    width: ${({ $active }) => ($active ? '2.4rem' : '0.8rem')};
+    border-radius: 999px;
+    background: ${({ $active }) =>
+      $active ? '#ffffff' : 'rgba(255, 255, 255, 0.45)'};
+    transition:
+      width 200ms ease,
+      background-color 200ms ease;
+  }
+
+  &:focus-visible {
+    outline: 0.3rem solid ${({ theme }) => theme.colors.focusRing};
+    outline-offset: -0.2rem;
+    border-radius: 999px;
+  }
+`;
+
+/** Selo numérico de posição (3/5) — fica junto das bolinhas (João, 2026-12-24). */
+export const PositionBadge = styled.span`
+  ${({ theme }) => css`
+    position: absolute;
+    top: 1.2rem;
+    right: 1.2rem;
+    z-index: 2;
+    padding: 0.3rem 0.9rem;
+    border-radius: 999px;
+    background: rgba(16, 21, 34, 0.72);
+    color: ${theme.colors.white};
+    font-size: 1.25rem;
+    font-weight: ${theme.font.weight.bold};
+    line-height: 1.5;
+    pointer-events: none;
+  `}
+`;

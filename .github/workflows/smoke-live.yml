@@ -1,0 +1,52 @@
+name: Smoke pós-publicação
+
+# Suíte e2e-live contra o ambiente dev publicado (#630): pega a
+# combinação back novo × front antigo da janela de deploy, que o CI
+# por PR não exercita. Roda agendada, pós-merge na dev e manual.
+# As jornadas autenticadas exigem os secrets SMOKE_USERNAME e
+# SMOKE_PASSWORD (conta dedicada de smoke); sem eles, o job falha
+# de propósito para a falta não passar em silêncio.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  push:
+    branches: [dev]
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Base do smoke (padrão: ambiente dev publicado)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: myportfy-frontend
+    env:
+      SMOKE_BASE_URL: ${{ inputs.base_url != '' && inputs.base_url || 'https://dev-myportfy.netlify.app' }}
+      SMOKE_USERNAME: ${{ secrets.SMOKE_USERNAME }}
+      SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+      SMOKE_REQUIRE_AUTH: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: myportfy-frontend/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test -c playwright.live.config.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: smoke-live-results
+          path: myportfy-frontend/test-results/
+          retention-days: 7

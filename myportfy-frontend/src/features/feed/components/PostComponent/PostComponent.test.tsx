@@ -1,0 +1,392 @@
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { type AuthState } from '../../../auth/store';
+import { ToastProvider } from '../../../../shared/ui/toast';
+import { getPostReactions } from '../../../engagement/api/interactions';
+import {
+  getPendingReaction,
+  resetReactionQueue,
+} from '../../../engagement/reactions/queue';
+import { renderWithProviders, seedAuth } from '../../../../test/render';
+import type { Post as PostType } from '../../types/post';
+import { deletePost } from '../../api/posts';
+import { Post } from '.';
+
+vi.mock('../../../engagement/api/interactions', () => ({
+  getPostReactions: vi.fn(),
+  getComments: vi.fn(async () => ({ items: [], nextCursor: null })),
+  getReplies: vi.fn(),
+  createComment: vi.fn(),
+  updateComment: vi.fn(),
+  deleteComment: vi.fn(),
+}));
+
+vi.mock('../../api/posts', () => ({
+  getPostById: vi.fn(),
+  deletePost: vi.fn(),
+}));
+
+const navigateMock = vi.fn();
+vi.mock('react-router-dom', async (importOriginal) => {
+  const original = await importOriginal<typeof import('react-router-dom')>();
+  return { ...original, useNavigate: () => navigateMock };
+});
+
+const post: PostType = {
+  publicId: 'pub-uuid-7',
+  title: 'Meu projeto',
+  content: 'Conteúdo do post',
+  author: {
+    publicId: 'user-2',
+    username: 'joao',
+    fullName: 'João',
+  } as PostType['author'],
+  categories: [],
+  reactionCount: 0,
+  reactedByMe: false,
+  commentCount: 0,
+};
+
+function auth(user: AuthState['user']): AuthState {
+  return {
+    user,
+    authenticated: user !== null,
+    loading: false,
+    login: vi.fn(async () => undefined),
+    logout: vi.fn(async () => undefined),
+    setUser: vi.fn(),
+    restore: vi.fn(),
+  };
+}
+
+function renderPost(
+  user: AuthState['user'],
+  overrides: Partial<PostType> = {},
+  variant?: 'card' | 'detail',
+) {
+  return renderWithProviders(
+    <>
+      {seedAuth(auth(user))}
+      <ToastProvider>
+        <Post
+          props={{ ...post, ...overrides }}
+          toggleUpdated={vi.fn()}
+          variant={variant}
+        />
+      </ToastProvider>
+    </>,
+  );
+}
+
+describe('Post reactions', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    resetReactionQueue();
+    vi.mocked(getPostReactions).mockResolvedValue({
+      items: [
+        {
+          user: {
+            publicId: 'user-3',
+            username: 'maria',
+            fullName: 'Maria',
+          } as never,
+          type: 'LIGHTNING',
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      nextCursor: null,
+    });
+  });
+
+  it('esconde contador zero e visitante vai para o login', async () => {
+    renderPost(null);
+    expect(screen.queryByLabelText(/Ver quem reagiu/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText(/Reagir à publicação/));
+    expect(navigateMock).toHaveBeenCalledWith('/signin');
+    // Visitante não enfileira reação nenhuma (#788).
+    expect(
+      getPendingReaction({ kind: 'POST', id: 'pub-uuid-7' }),
+    ).toBeUndefined();
+  });
+
+  it('hover abre as reações, sem setinha, e mostra quem reagiu', async () => {
+    renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user'], {
+      reactionCount: 1,
+    });
+    expect(
+      screen.queryByLabelText('Escolher tipo de reação'),
+    ).not.toBeInTheDocument();
+    await userEvent.hover(screen.getByLabelText(/Reagir à publicação/));
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: /Impulsionar/ }),
+    );
+    // O clique só registra o estado desejado na fila (#788).
+    await waitFor(() =>
+      expect(
+        getPendingReaction({ kind: 'POST', id: 'pub-uuid-7' })?.desired,
+      ).toBe('LIGHTNING'),
+    );
+
+    await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
+    expect(await screen.findByText(/Maria \(@maria\)/)).toBeInTheDocument();
+  });
+
+  it('erro ao listar quem reagiu não mostra toast (#790)', async () => {
+    vi.mocked(getPostReactions).mockRejectedValue(new Error('falhou'));
+    renderPost(null, { reactionCount: 2 });
+    await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
+    await waitFor(() =>
+      expect(getPostReactions).toHaveBeenCalledWith('pub-uuid-7', undefined),
+    );
+    // O popup abre sem a lista e sem aviso: fechar e reabrir é a
+    // nova tentativa.
+    expect(
+      screen.queryByText(/não foi possível listar quem reagiu/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it('lista de quem reagiu carrega a próxima página no Ver mais (#575)', async () => {
+    vi.mocked(getPostReactions)
+      .mockResolvedValueOnce({
+        items: [
+          {
+            user: {
+              publicId: 'user-3',
+              username: 'maria',
+              fullName: 'Maria',
+            } as never,
+            type: 'LIGHTNING',
+            createdAt: new Date().toISOString(),
+          },
+        ],
+        nextCursor: 'cursor-2',
+      })
+      .mockResolvedValueOnce({
+        items: [
+          {
+            user: {
+              publicId: 'user-4',
+              username: 'joao',
+              fullName: 'João',
+            } as never,
+            type: 'LIKE',
+            createdAt: new Date().toISOString(),
+          },
+        ],
+        nextCursor: null,
+      });
+    renderPost(null, { reactionCount: 51 });
+    await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
+    expect(await screen.findByText(/Maria \(@maria\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/João \(@joao\)/)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver mais' }));
+    expect(await screen.findByText(/João \(@joao\)/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ver mais' }),
+    ).not.toBeInTheDocument();
+    expect(getPostReactions).toHaveBeenLastCalledWith('pub-uuid-7', 'cursor-2');
+  });
+
+  it('popup de quem reagiu fecha ao clicar fora e com Esc (#574)', async () => {
+    renderPost(null, { reactionCount: 3 });
+    await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
+    expect(await screen.findByText(/Maria \(@maria\)/)).toBeInTheDocument();
+
+    fireEvent.pointerDown(document.body);
+    await waitFor(() =>
+      expect(screen.queryByText(/Maria \(@maria\)/)).not.toBeInTheDocument(),
+    );
+
+    await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
+    expect(await screen.findByText(/Maria \(@maria\)/)).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByText(/Maria \(@maria\)/)).not.toBeInTheDocument(),
+    );
+  });
+});
+
+describe('Post (reação padrão)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetReactionQueue();
+  });
+
+  it('mostra ícones dos tipos de reação presentes ao lado do contador', () => {
+    renderPost(null, {
+      reactionCount: 3,
+      reactionTypes: ['LIKE', 'IDEA', 'LIGHTNING'],
+    });
+    expect(
+      screen.getByRole('img', { name: 'Reações: Curtir, Impulsionar, Ideia' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(/Ver quem reagiu, 3 reações/),
+    ).toBeInTheDocument();
+  });
+
+  it('clique direto curte com coração (LIKE)', async () => {
+    renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user']);
+    await userEvent.click(screen.getByLabelText(/Reagir à publicação/));
+    await waitFor(() =>
+      expect(
+        getPendingReaction({ kind: 'POST', id: 'pub-uuid-7' })?.desired,
+      ).toBe('LIKE'),
+    );
+  });
+});
+
+describe('Post (abrir detalhe)', () => {
+  it('clicar no título navega para /post/:publicId com fundo', async () => {
+    const user = userEvent.setup();
+    navigateMock.mockClear();
+    renderPost(null);
+    await user.click(screen.getByRole('button', { name: 'Meu projeto' }));
+    expect(navigateMock).toHaveBeenCalledWith(
+      '/post/pub-uuid-7',
+      expect.objectContaining({ state: expect.anything() }),
+    );
+  });
+});
+
+describe('Post sem foto (#137)', () => {
+  it('card e detalhe mostram só texto, sem capa nem imagem da publicação', () => {
+    const { container } = renderPost(null, {
+      categories: [{ id: 1, name: 'Geral' }] as PostType['categories'],
+    });
+    // Categoria oculta na exibição (#300): sem badge.
+    expect(screen.queryByText('Geral')).not.toBeInTheDocument();
+    expect(screen.getByText('Conteúdo do post')).toBeInTheDocument();
+    // Só o avatar do autor é imagem; nenhuma capa/fallback é renderizada.
+    expect(container.querySelectorAll('img')).toHaveLength(1);
+    expect(screen.queryByText('M')).not.toBeInTheDocument();
+    cleanup();
+    const detail = renderPost(null, {}, 'detail');
+    expect(detail.container.querySelectorAll('img')).toHaveLength(1);
+  });
+
+  it('com foto mantém a capa', () => {
+    const { container } = renderPost(null, {
+      imageURL: 'https://exemplo.com/foto.png',
+    });
+    expect(
+      container.querySelector('img[src="https://exemplo.com/foto.png"]'),
+    ).not.toBeNull();
+  });
+});
+
+describe('Post (ações na linha de ações, #546)', () => {
+  it('post alheio mostra a bandeira e abre o diálogo de denúncia, sem editar/excluir nem pontinhos', async () => {
+    renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user']);
+    expect(
+      screen.queryByRole('button', { name: 'Opções da publicação' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Editar publicação' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Excluir publicação' }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Denunciar publicação' }),
+    );
+    expect(
+      await screen.findByRole('dialog', { name: 'Denunciar publicação' }),
+    ).toBeInTheDocument();
+  });
+
+  // Regressão da #445 — coberto por este teste (auditoria #734).
+  it('post próprio mostra editar e excluir, sem bandeira; excluir pede confirmação', async () => {
+    renderPost({ publicId: 'user-2', username: 'joao' } as AuthState['user'], {
+      imageURL: 'https://exemplo.com/foto.png',
+    });
+    expect(
+      screen.queryByRole('button', { name: 'Opções da publicação' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Denunciar publicação' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Editar publicação' }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Excluir publicação' }),
+    );
+    expect(
+      await screen.findByText('Você está prestes a deletar essa publicação'),
+    ).toBeInTheDocument();
+  });
+
+  it('excluir confirmado vira o card "Publicação removida", sem toast (#790)', async () => {
+    vi.mocked(deletePost).mockResolvedValue({ status: 204 } as never);
+    renderPost({ publicId: 'user-2', username: 'joao' } as AuthState['user']);
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Excluir publicação' }),
+    );
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Confirmar' }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Publicação removida' }),
+    ).toBeInTheDocument();
+    // O toast de sucesso tinha o mesmo texto com ponto final; o
+    // que aparece é só o título do card.
+    expect(screen.queryByText('Publicação removida.')).not.toBeInTheDocument();
+  });
+
+  it('visitante vê a bandeira e clicar nela leva ao login', async () => {
+    navigateMock.mockClear();
+    renderPost(null);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Denunciar publicação' }),
+    );
+    expect(navigateMock).toHaveBeenCalledWith('/signin');
+    expect(
+      screen.queryByRole('dialog', { name: 'Denunciar publicação' }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe('Post view counter placement (#737)', () => {
+  it('com foto, o contador é selo dentro da moldura, fora da barrinha', () => {
+    const { container } = renderPost(
+      { publicId: 'user-1', username: 'eu' } as AuthState['user'],
+      { viewCount: 42, imageURL: 'https://exemplo.com/foto.png' },
+    );
+    const counter = screen.getByLabelText(/Visualizações: 42/);
+    const coverImg = container.querySelector('img[src*="foto.png"]');
+    expect(coverImg).not.toBeNull();
+    // Dentro da moldura da foto (a div da capa é o pai da imagem).
+    expect(coverImg?.parentElement?.contains(counter)).toBe(true);
+    // E antes das ações no documento: não está na barrinha.
+    const commentButton = screen.getByLabelText(/Comentários/);
+    expect(
+      counter.compareDocumentPosition(commentButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  // Regressão da #745: sem foto, o contador vai para a linha
+  // própria ACIMA da barrinha (a #737 o deixava abaixo, abrindo um
+  // vão grande até os comentários).
+  it('sem foto, o contador vai para a linha própria acima da barrinha', () => {
+    renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user'], {
+      viewCount: 42,
+    });
+    const counter = screen.getByLabelText(/Visualizações: 42/);
+    const commentButton = screen.getByLabelText(/Comentários/);
+    // Antes das ações no documento: linha própria, fora da barrinha.
+    expect(
+      counter.compareDocumentPosition(commentButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+});

@@ -1,0 +1,668 @@
+# Spec — feed e posts
+
+- Leitura de conteúdo exige login desde a #598 (`GET /posts`,
+  comentários, reações, categorias e o perfil social respondem 401
+  ao visitante); públicos só o detalhe (`GET /posts/{id}`) e o
+  portfólio por username. Interagir (reagir, comentar, publicar)
+  sempre exigiu login. **Regra para rotas novas (#599): rota nova
+  nasce autenticada; pública só com justificativa de auth/infra
+  (cadastro, login, recuperação de senha, confirmação, OAuth,
+  health) ou decisão de produto explícita e registrada.** A primeira página do feed é servida em
+  2 queries: a projeção com `reactedByMe`/`myReactionType` em
+  LEFT JOIN e as galerias da página em lote (#559), com
+  `Cache-Control: private` (o desenho antigo de página base
+  anônima cacheada saiu com o fechamento da leitura pública).
+- `GET /posts` por cursor keyset `(created_at, id)` sem COUNT
+  (`cursor`/`size`, resposta `content` + `nextCursor`), filtros
+  combináveis: `search`/`q` (título, conteúdo),
+  `categoryId`, `category` (nome exato). Projeção DTO única
+  (post + autor + categorias + minha reação) em 1 query; não voltar
+  a entidade + Page/COUNT + OFFSET no feed.
+- Payloads enxutos (#613, regra de minimização da #593): a resposta
+  do feed é só `content` + `nextCursor` (sem os campos de
+  compatibilidade do Page), `PostResponse` não traz `disabledAt`,
+  `CategoryResponse` não traz timestamps (só `id` + `name`) e
+  `GET /categories` devolve a lista do catálogo ordenada por nome,
+  sem Page/COUNT. Campo sem consumidor sai do DTO, da projeção e
+  da query ao mesmo tempo.
+  A busca é `lower(...) like '%termo%'` em título e conteúdo,
+  atendida pelos índices GIN trigram (`pg_trgm`) sobre
+  `lower(title)`/`lower(content)` — criados na V8 (busca global) e
+  garantidos de forma idempotente para o feed na V16. O terceiro
+  campo original, `description`, saiu na #326: a V36 derrubou o
+  índice `idx_search_post_description` e a coluna, e o trecho das
+  listagens passou a vir do conteúdo.
+- Seguidores e feed Seguindo (#260): a escrita do seguir é o lote
+  `POST /users/follows/batch` desde a #791 (spec própria,
+  `follow-batch.md`); os unitários `PUT/DELETE
+  /users/{username}/follow` do desenho original foram removidos
+  na #793. `GET /users/{username}/followers|following` autenticados desde
+  a #598, projeção DTO keyset em 1 query. `GET /posts?scope=general|following`
+  (padrão general): Seguindo exige login (401 anônimo), traz posts
+  de quem sigo e os meus (fanout-on-read com EXISTS, 1 query,
+  `Cache-Control: private`, sem cache compartilhado), ordenação
+  sempre mais recentes. Autor do card traz `followedByMe`; botão
+  Seguir/Seguindo otimista com rollback no card, na busca, nas
+  sugestões e no portfólio público (contadores clicáveis com listas
+  em diálogo). Segmentado Geral | Seguindo no topo do feed, estado
+  na URL (`/feed?scope=following`) e preferência lembrada; anônimo
+  em Seguindo vai ao login; Seguindo vazio sugere pessoas.
+- Bloquear e silenciar (#264): `PUT/DELETE
+/users/{username}/mute` (corpo opcional
+  `{"duration":"SEVEN_DAYS"|"THIRTY_DAYS"|"PERMANENT"}`, padrão
+  permanente; expiração resolvida na query, sem job) e
+  `PUT/DELETE /users/{username}/block`, idempotentes, login +
+  rate limit por conta, auto-bloqueio/silêncio 422, inexistente 404. Silenciar é unilateral e invisível: posts/comentários do
+  silenciado somem do feed (geral e Seguindo), busca, threads e
+  notificações de quem silenciou, sem desfazer follow e sem avisar;
+  portfólio e post direto continuam acessíveis. Bloquear é
+  bilateral: remove os follows dos dois lados na mesma transação,
+  conteúdo some dos dois lados em feed/busca/threads/detalhe (404
+  direto), seguir/comentar/reagir é rejeitado pela API com 403
+  genérico `INTERACTION_NOT_ALLOWED`, menção não notifica e
+  contadores públicos não mudam; o portfólio público continua
+  visível, inclusive logado. Desbloquear não restaura follow.
+  Filtros são NOT EXISTS nas PKs dentro da mesma projeção (feed 1
+  query, comentários no máximo 2, notificações 1); proibido lista
+  de IDs + NOT IN. Autor traz `mutedByMe`/`blockedByMe` (só a
+  direção de quem olha). Silenciar/Bloquear moram no menu do autor
+  no perfil público e na barra social do portfólio, com
+  confirmação — o card da publicação não tem menu (#546);
+  Configurações lista silenciados/bloqueados
+  (`GET /users/me/muted|blocked` keyset 1 query) com desfazer.
+- Conteúdo da publicação é texto rico leve (negrito, itálico,
+  sublinhado, títulos, listas, links) em formato versionado
+  `rich:v1:<html sanitizado>`; texto puro antigo sem prefixo
+  renderiza como parágrafos. Sanitização por whitelist no front e
+  de novo no back; limite de 1500 é de texto puro.
+- Categorias semeadas (Flyway V3): Geral, Tecnologia, Design,
+  Carreira, Projetos, Comunidade. Post sem categoria válida cai em
+  "Geral"; IDs inválidos são ignorados; edição sem categoria válida
+  mantém as atuais. Categoria vem de #hashtag no texto: digitar `#`
+  sugere categorias existentes, várias hashtags vinculam várias
+  categorias, hashtag desconhecida é só texto e a conhecida renderiza
+  como link que filtra o feed (`/feed?category=Nome`). `@usuario`
+  sugere pessoas, renderiza link do portfólio e notifica a pessoa
+  mencionada em publicação e comentário (tipo MENTION).
+- Ler conteúdo compartilhado também exige e-mail confirmado
+  desde a #600: a flag viaja na claim `ec` do access token (sem
+  consulta por requisição; reflete no próximo refresh, como o
+  `token_version` — e na hora quando o link de confirmação é
+  clicado com a sessão aberta, que renova o access token) e o gate
+  responde 403 `EMAIL_NOT_CONFIRMED` no
+  feed, comentários, respostas, quem reagiu, categorias, busca e
+  perfil social. Fora do gate: `/users/me`, o link de confirmação,
+  o detalhe público e os dados da própria conta.
+- Publicar exige e-mail confirmado: sem confirmar, 403 com
+  `code: EMAIL_NOT_CONFIRMED`, sessão continua válida, front oferece
+  reenvio. Nunca deslogar por isso.
+- `POST /posts` retorna 201 com o **id no corpo** e `Location`;
+  imagem vai depois pela galeria (#559, abaixo) — é o único fluxo
+  do composer atual (o upload legado de imagem única,
+  `POST /posts/upload-image/{id}`, foi removido na #755). Se a
+  imagem falhar, o post permanece sem imagem e o front avisa.
+- Imagem: o arquivo original sobe sem reencodar no browser (#523,
+  teto de 15MB no back); provedor plug-and-play (ver providers.md).
+  No card do feed (e nas demais superfícies do card: salvos e
+  posts do perfil) a foto aparece **quadrada (1:1), sempre no
+  mesmo tamanho, em `cover` recortada no centro** (#829, que
+  substitui no feed o modo contido da #709); no detalhe, a foto
+  segue em **largura cheia na proporção natural, com teto de
+  85vh**, inteira e sem recorte (#709). Imagem
+  de comentário idem: teto de altura e variantes do tamanho
+  exibido. Publicação sem foto não
+  exibe capa, ilustração nem espaço de mídia: card do feed, modal,
+  busca e seção Publicações do portfólio mostram só texto (categoria
+  continua acessível no topo do card).
+
+## Composer: prévia no topo e galeria em faixa (#522, #560)
+
+- A imagem anexada aparece numa **prévia no topo do modal**, acima
+  do título e do conteúdo, na proporção natural dela, com cantos
+  arredondados (no feed ela entra no quadrado 1:1 da #829), com a
+  remoção pelo botão padrão sobre a imagem. Some a caixinha
+  tracejada com miniatura e nome do arquivo.
+- **Não há ajuste de recorte no fluxo de post** (a etapa de
+  recorte saiu com a #709 e os campos foco/escala saíram da API
+  na #751): a foto aparece como é na prévia; no feed, o quadrado
+  recorta no centro. O ajuste
+  por gestos (`card-crop`) segue existindo só nos cards do
+  portfólio (#519).
+- Ao publicar: o upload usa `POST /posts/{postId}/images` (#559),
+  que devolve a imagem criada com o `publicId`. Na edição, trocar
+  a foto sobe a nova primeiro e remove a antiga da galeria em
+  seguida, como limpeza (se a remoção falhar, a troca se completa
+  numa próxima edição); remover a foto tira a capa da galeria
+  pelo `publicId` (post antigo carregado sem a galeria cai no
+  fluxo legado de imagem única, que esvazia a galeria pelo
+  `DELETE /posts/delete-image/{id}`).
+- **Exibição**: a capa do post (feed, salvos, perfil) é a foto da
+  posição 0 **quadrada (1:1), em `cover` recortada no centro**
+  (#829); no detalhe ela vai em **largura cheia na
+  proporção natural, com teto de 85vh** — o clique na capa segue
+  abrindo o detalhe.
+- O campo de título **não tem mais o rótulo "Título (opcional)"**:
+  fica só o placeholder "Título" (o nome acessível do campo segue
+  "Título", via `aria-label`).
+- Só o autor (ou ADMIN) edita/deleta o próprio post/imagem.
+
+## Galeria de imagens da publicação (#559)
+
+- Tabela `post_image` (migration V45): `post_id` FK com cascade,
+  `image_url`, `position` com unique `(post_id, position)`, mais
+  as colunas da classe base. (A V45 também criou
+  `image_focus_x`/`image_focus_y`/`image_scale` do antigo recorte;
+  as colunas seguem na tabela, mas nada lê nem escreve nelas
+  desde a #751.) Backfill: cada post com `imageurl` ganha a linha
+  da posição 0. `_post.imageurl` segue como **capa denormalizada**
+  (a URL da posição 0), atualizada em toda operação que muda a
+  posição 0 — adicionar, remover e reordenar mantêm a capa em
+  sincronia, e as projeções existentes não mudam.
+- **Adaptação de identificadores (diretriz publicId):** a imagem
+  nasce com `public_id` uuid; as respostas expõem `publicId`
+  (nunca o id sequencial) e o `DELETE` endereça a imagem
+  pelo `publicId`; o corpo do reorder carrega os `publicId`s. As
+  rotas seguem aceitando só o `publicId` do post (número é 404).
+- Endpoints (login + e-mail confirmado, só o autor; remover aceita
+  também ADMIN, como o delete legado):
+  - `POST /posts/{postId}/images` (multipart `file`) adiciona no
+    fim da galeria e responde 201 com a imagem. **Teto de 5
+    imagens por post**: a 6ª é 422 `POST_IMAGE_LIMIT_REACHED`,
+    imposto no back dentro da transação (linha do post travada).
+  - `DELETE /posts/{postId}/images/{imageId}` responde 204,
+    recompacta as posições e promove a próxima foto a capa quando
+    a removida era a posição 0; o arquivo sai do storage se não
+    houver outra referência.
+  - `PUT /posts/{postId}/images/order` com
+    `{"imageIds": [publicIds...]}` exige o **conjunto exato** das
+    imagens do post (senão 422 `POST_IMAGE_ORDER_MISMATCH`) e
+    aplica a nova ordem numa transação única; responde 200 com a
+    galeria já ordenada.
+- Formatos: os mesmos do upload de post da #523 (arquivo original,
+  teto 15MB, magic bytes) e, desde esta issue, **GIF aceito com os
+  bytes originais, sem reencodar** — mesmos limites do GIF de
+  comentário (5MB e 1600px no maior lado, lidos do cabeçalho).
+- Leitura: `PostResponse` ganha `images` (ordenadas por
+  `position`, cada uma com `publicId`, `url` e `position`);
+  `imageUrl` (= capa) é mantido. Feed, detalhe, salvos e
+  posts do perfil carregam as galerias da página em **uma query
+  em lote** (`post_id IN (...)` ordenada) — orçamento do feed:
+  2 queries (projeção + lote). A atividade do perfil
+  (`postsByIds`) não carrega galeria.
+- Fluxo legado de imagem única: o upload legado
+  (`POST /posts/upload-image/{id}`) foi removido na #755; resta o
+  `DELETE /posts/delete-image/{id}`, que **esvazia a galeria
+  inteira** — assim `imageurl` e `post_image` nunca divergem.
+- Expurgo (retenção e exclusão de conta) coleta as URLs também de
+  `post_image` e apaga as linhas da galeria do usuário; a checagem
+  de referências da limpeza de imagens considera `post_image`.
+
+## Várias fotos no composer e carrossel na exibição (#560)
+
+- **Composer (criar e editar)**: o botão Foto e o tile "+" da faixa
+  aceitam vários arquivos de uma vez, até o **teto de 5** fotos (o
+  back impõe o mesmo); o que passa do teto nem entra na lista. GIF
+  vale em qualquer posição, com os limites dele (5MB e 1600px no
+  maior lado, validados no front e no back, sem reencodar).
+- A **prévia grande no topo é a da foto selecionada**, na
+  proporção natural dela (#709): sem ajuste de recorte — a foto
+  aparece como é na prévia; no feed ela entra no quadrado 1:1
+  da #829.
+- **Faixa de miniaturas** sob a prévia, com todas as fotos: a
+  primeira tem o selo **"Capa"**; o × remove a foto; o tile "+"
+  adiciona até o teto; clicar seleciona a foto da prévia; o contador
+  "N fotos" fica à direita. **Arrastar reordena de verdade**: a
+  miniatura segue o dedo/mouse elevada, as vizinhas abrem espaço ao
+  vivo e a ordem só confirma ao soltar; a seleção acompanha a foto
+  movida e o selo "Capa" vai para a nova primeira.
+- **Publicar (criação)**: as fotos sobem **em sequência, na ordem
+  da faixa** (`POST /posts/{postId}/images` um a um, com progresso
+  "Enviando foto N de M") — a ordem de chegada já é a ordem
+  escolhida, sem chamada de reordem. Falha de um arquivo não perde
+  os outros.
+- **Salvar (edição)**: a galeria sincroniza com a API da #559 na
+  ordem segura — primeiro as **remoções** (liberam o teto e o
+  conjunto exato da reordem), depois os **uploads** das fotos novas
+  em sequência, e uma **reordem** (`PUT .../images/order`) com o
+  conjunto final só se a ordem mudou. Post antigo sem galeria
+  carregada segue o fluxo legado de imagem única.
+- O **X de fechar do composer** (criar e editar) segue o padrão do
+  X da visualização do post: só o ×, sem círculo, cinza com hover
+  navy. Os outros modais seguem com o X compartilhado.
+- **Exibição (feed e publicação aberta)**: post com mais de uma
+  foto mostra **uma por vez**, no mesmo tamanho da capa de hoje —
+  nada de grade. **Setinhas** nas laterais passam a foto ali mesmo,
+  sem abrir o post (voltar só aparece a partir da segunda foto;
+  avançar some na última). **Arrastar para o lado** também passa: a
+  foto acompanha o gesto com a vizinha aparecendo na borda,
+  soltando a partir de ~25% da largura — ou com um flick rápido,
+  mesmo mais curto — encaixa na seguinte/anterior, um gesto nunca
+  pula duas fotos, e nas pontas o arrasto tem resistência (#845);
+  o gesto que o navegador assume para rolar a página na vertical
+  não troca a foto; arrastar **não** abre o
+  post — tocar sem arrastar abre, como hoje. **Selo discreto** no
+  canto com a posição e o total (ex.: 2/5). A publicação aberta usa
+  o mesmo formato, em tamanho maior (moldura de altura fixa).
+- No card (feed, salvos, perfil) cada foto preenche o quadrado
+  1:1 da capa em `cover`, recortada no centro (#829); no detalhe
+  cada foto aparece **inteira, na proporção natural dela**
+  (#709). Post de **1 foto**:
+  exatamente como hoje, sem setas nem selo.
+- Ações da publicação (#546): não há botão de três pontinhos nem
+  menu de opções, no feed nem na publicação aberta (o topo do
+  detalhe fica só com o X de fechar). Na linha de ações, depois do
+  botão de salvar: publicação de outra pessoa mostra o ícone de
+  bandeira, que abre direto o diálogo de denúncia (visitante sem
+  login é levado ao login); a própria publicação mostra lápis
+  (editar, no modal de edição de sempre) e lixeira (excluir, na
+  confirmação de sempre, com hover em vermelho suave), no mesmo
+  padrão dos ícones de ação do comentário. Bloquear e Silenciar
+  não moram no post: são ações sobre a pessoa, no perfil do autor.
+- No celular (até 820px), o cartão do perfil no topo do feed vira
+  uma faixa plana no modelo do post (#544): sem borda, sombra, raio
+  ou fundo de caixa; foto de 4.8rem à esquerda, nome e @usuario ao
+  lado, e os atalhos (Meu portfólio, Editar portfólio, Salvos,
+  Perfil, Configurações) numa linha de textos que quebra
+  naturalmente, sem caixas. No desktop o cartão lateral não muda.
+
+## Edição com locking otimista e regime de contadores (#665)
+
+- `Post` tem `@Version` numérico (migration V49, coluna `version`
+  em `_post`). A edição (`PUT /posts/{publicId}`) aceita `version`
+  opcional no corpo: a versão que a tela de edição carregou. Se
+  difere da atual, **409 `EDIT_CONFLICT`** sem tocar em nada; sem
+  `version` no corpo (cliente antigo), a edição segue e o
+  `@Version` protege no flush — corrida que só aparece no flush
+  também vira 409 `EDIT_CONFLICT` no handler global.
+- A `version` sai da API só onde a edição precisa: na resposta do
+  `PUT` (a versão nova) e no detalhe (`GET /posts/{publicId}`)
+  somente quando quem lê é o autor. Feed, salvos e perfil não a
+  expõem (a projeção nem a seleciona).
+- Front: o modal de edição abre buscando o detalhe (conteúdo e
+  versão atuais); no 409 `EDIT_CONFLICT`, o modal fica aberto com
+  o texto digitado, recarrega só a versão e mostra aviso inline de
+  que salvar de novo grava por cima da versão atual.
+- **Regime de contadores**: `reactionCount`/`commentCount` do post
+  (e `reactionCount` do comentário) são `updatable=false` na
+  entidade — o flush de uma edição nunca escreve contador. A
+  escrita é só dos updates atômicos dos repositórios de interação
+  (`reactionCount = reactionCount + :delta`); a leitura segue na
+  projeção/coluna de sempre. É o mesmo regime dos contadores da
+  #621 (`view_count`/`engagement_score`).
+
+## Interação: reações e comentários
+
+- Reações: tipos `LIKE` (Curtir, padrão do clique direto),
+  `LIGHTNING` (Impulsionar), `CLAP` (Aplaudir), `IDEA` (Ideia) e
+  `FUNNY` (Engraçado, desde a #372), apresentados com emojis
+  (❤️ ⚡ 👏 💡 😂) — a exceção aprovada à regra de ícones, só nas
+  reações —, um tipo por usuário/post (trocar substitui, contador
+  não muda). A escrita é pelo lote `POST /posts/reactions/batch`
+  (estado desejado por alvo, idempotente; #787 — os endpoints
+  unitários de reação saíram na #789);
+  `GET /posts/{id}/reactions` lista quem reagiu (cursor). Feed traz
+  `reactionCount`, `reactedByMe` e `myReactionType` (1 query por página).
+  Contador desnormalizado em `_post.reaction_count`, incremento atômico.
+  Contador zero é escondido na UI; visitante clicando vai para o login.
+  Ao lado do contador (post e comentário) aparecem os ícones dos
+  tipos de reação presentes (`reactionTypes`, agregados na mesma
+  query de projeção do feed/comentários, sem N+1), estilo LinkedIn.
+  As respostas do lote (item aplicado, post e comentário)
+  também trazem `reactionTypes` já refletindo a mutação: é a fonte
+  autoritativa do resumo no front, para o tipo removido/trocado não
+  continuar aparecendo.
+  Comentário exibe o tempo relativo (`createdAt`, mesmo
+  `timeDifference` do post) ao lado do autor.
+  Escolher outro tipo é por hover estilo LinkedIn (bandeja sobre o
+  botão, com tolerância de mouse), foco de teclado ou toque longo
+  no mobile — sem setinha de expandir; vale para post e comentário.
+  O contador de quem reagiu é botão separado, sem conflito com a
+  bandeja.
+  Reagir no próprio post é permitido, mas não notifica. Exige e-mail
+  confirmado, como publicar.
+- Comentários com respostas: `GET/POST /posts/{id}/comments`,
+  `GET .../{commentId}/replies`, `PUT/DELETE .../{commentId}`.
+  Adjacency + `path` materializado, soft delete com placeholder
+  mantendo filhos, contador `comment_count` só de visíveis, paginação
+  por cursor, raízes mais antigas primeiro, limite de 2000 caracteres,
+  edição livre só do autor, apagar autor, ADMIN ou autor do post
+  (moderação no próprio post). Exige e-mail confirmado para comentar.
+  **Fio plano (#606):** responder nunca cria nível novo — a coluna
+  `root_id` (V47, com backfill recursivo dos fios legados) guarda a
+  raiz do fio, `parent_id` guarda só quem foi respondido e `depth`
+  congela em 1 nas escritas novas. `GET .../{commentId}/replies`
+  devolve o fio inteiro plano (raiz inclusive) por `root_id`, em
+  `(created_at, id)` com cursor keyset, 1 query por página; a
+  resposta traz `replyTo` {username, publicId do respondido} e a
+  lista de raízes não traz mais respostas aninhadas — só o
+  `replyCount` do fio (orçamento da página de comentários: 1 query).
+  **Exibição plana (#607):** o front mostra dois níveis no máximo —
+  a raiz e todas as respostas num único nível recuado, em ordem
+  cronológica, acompanhadas só pela linha vertical do fio (sem
+  curva). "Ver mais respostas" carrega o fio pelo endpoint plano
+  (que devolve a raiz junto; o front a descarta do bloco). A
+  menção que abre cada resposta vem da projeção (`replyTo`), como
+  link para o perfil do respondido; o prefixo automático gravado
+  no conteúdo não se repete na tela. Responder (raiz ou resposta)
+  abre o composer no mesmo nível, logo abaixo do comentário
+  respondido, com o contexto "Respondendo a @usuario" — o front
+  não prefixa menção ao enviar, quem prefixa é o back. Ações do
+  comentário em uma linha só, junto da reação: Responder em texto
+  cinza discreto (destaque menta suave ao abrir) e Editar/Apagar/
+  Denunciar em ícones de linha (lápis, lixeira com hover vermelho,
+  bandeira), alvo de toque de 3.6rem. A linha de ações nunca quebra:
+  no celular os espaçamentos e a largura dos ícones apertam para
+  caber tudo numa linha só, inclusive na resposta própria reagida,
+  que é a linha mais cheia (#643). Apagar comentário pede
+  confirmação no diálogo do produto (`ConfirmAction`, o mesmo da
+  exclusão de publicação): o DELETE só sai depois do confirmar.
+  Nenhuma confirmação do front usa popup nativo do navegador
+  (`window.confirm`/`window.alert`) — é sempre o diálogo do produto.
+  Responder registra a **menção real automática** ao autor
+  respondido (`@username` prefixado ao conteúdo, pelo mesmo caminho
+  das menções digitadas, sem duplicar se o texto já o menciona).
+  **Removido não expõe o autor (#634):** comentário com
+  `deleted: true` sai só com o necessário ao placeholder e ao fio
+  (`publicId`, `postPublicId`, `parentPublicId`, `depth`,
+  `createdAt`, `deleted`, `replyCount`) — `author`, `content`,
+  `imageUrl` e `editedAt` nulos e reações zeradas, na leitura
+  (raízes, fio e prévia) e nas respostas de escrita. Resposta a
+  comentário removido sai sem `replyTo` e sem o prefixo de menção
+  automática no conteúdo exibido (o conteúdo gravado não muda):
+  nada no payload identifica quem escreveu o comentário removido.
+  No front, o placeholder "Comentário removido" é neutro — sem a
+  foto de quem escreveu.
+  **Removido só aparece sustentado por resposta viva (#803):**
+  comentário removido entra na leitura (raízes recentes/relevantes
+  e fio) só se tiver resposta viva de quem lê — viva = não removida
+  e não oculta para aquele leitor (oculta pela moderação continua
+  viva para o próprio autor). Raiz olha o fio inteiro (`root_id`);
+  resposta olha quem a respondeu (`parent_id`). Sem resposta viva,
+  o removido some da lista. O `replyCount` da raiz conta só
+  respostas vivas.
+  Comentários também têm reações (mesmos tipos; tabela
+  `comment_reactions` espelhando `post_reactions`, um tipo por usuário).
+  Ordenação `sort=recent|relevant`; relevância = reações decaindo com a
+  idade (`reaction_count / (idadeHoras+2)^1.5`), calculada no banco.
+  Comentário aceita imagem/GIF: upload em
+  `POST /posts/{id}/comments/upload-image` (JPG/PNG/WebP/GIF até 5MB,
+  magic bytes validados, GIF animado sem conversão) e `imageUrl` na
+  criação; texto pode ser vazio quando há imagem. O post precisa
+  existir (404 antes de processar bytes/storage, sem upload órfão) e
+  EXIF/XMP/texto embutido são removidos dos bytes antes do storage
+  (segmentos APP1/COM no JPEG, chunks de metadado no PNG/WebP, sem
+  reencodificar).
+- Layout do feed em 3 colunas estilo LinkedIn: esquerda com perfil
+  do usuário (avatar, nome, username, links pro portfólio/editor/
+  perfil/configurações), centro com filtros, criar publicação e
+  posts em coluna única, direita com categorias em alta (clique
+  filtra) e criadores para conhecer (autores dos posts, link pro
+  perfil). Responsivo: direita some abaixo de 1180px; abaixo de
+  820px vira 1 coluna com o perfil em cima.
+- Filtros do feed: escopo (Geral/Seguindo) à esquerda e ordenação
+  (Mais recentes/Relevância) à direita, como abas de texto na mesma
+  linha. No celular (≤768px) a linha é única e compacta (~3.6rem,
+  fonte 1.3rem, sem quebra) e a ordenação vira um seletor compacto:
+  mostra a ordenação atual com uma setinha e abre um menu pequeno
+  com as duas opções e ✓ na ativa, que fecha ao tocar fora (#557).
+  Trocar pelo menu é a mesma troca das abas — mesma preferência
+  lembrada e mesma URL.
+- Modais de post (criar/editar) e confirmação renderizam em portal
+  no `body`: nunca dentro do card do post, cujo overflow/transform
+  clipava o modal de edição.
+- Detalhe da publicação: clicar no card (capa/título), no resultado da
+  busca ou na seção de publicações abre modal grande sobre a tela atual
+  na rota compartilhável `/post/:id` (fundo continua montado, rolagem
+  preservada; voltar/Esc/backdrop fecha; acesso direto cai sobre o
+  feed). Dentro do modal: texto completo, reações e comentários
+  abertos e funcionais. Mobile em tela cheia. `GET /posts/{id}` traz
+  `reactedByMe` e `myReactionType` como o feed.
+- Nome, @username e avatar de uma pessoa são sempre clicáveis para o
+  perfil público dela (`/u/:username`): autor do post, quem reagiu, autores
+  de comentários/respostas, ator da notificação, resultados da busca,
+  criadores para conhecer e card do próprio perfil. O clique na pessoa
+  não dispara a abertura do card/modal pai e funciona por teclado com
+  foco visível (componente compartilhado `ProfileLink`).
+- Imagem de comentário é entregue na medida da exibição (#640): a
+  exibição tem no máximo 36rem × 32rem, então a API monta na leitura
+  a derivada do Cloudinary com teto de 720×640 (`c_limit`, nunca
+  amplia), formato e qualidade automáticos
+  (`media.application.CommentImageDelivery`), nos payloads de
+  comentários — raízes, respostas, prévia do feed e resposta da
+  escrita. O original fica preservado no provedor; comentário antigo
+  é coberto sem migração. URL fora do Cloudinary não é transformada.
+
+## Favoritar e salvos
+
+- `PUT/DELETE /posts/{id}/favorite` idempotentes por IDs
+  (`ON CONFLICT DO NOTHING`/`DELETE`), login + e-mail confirmado,
+  rate limit de conteúdo. Privado: sem notificação ao autor e sem
+  contador público. Post inexistente ou autor com bloqueio retorna
+  404 genérico.
+- `favoritedByMe` no feed, detalhe e posts do perfil via LEFT JOIN
+  na projeção existente (zero query extra), mesmo padrão do
+  `reactedByMe`. Estado pessoal nunca entra em cache compartilhado.
+- `GET /posts/favorites`: projeção keyset `(created_at, post_id)`
+  da data do favorito, size+1, sem COUNT e sem OFFSET, mais as
+  galerias da página em lote (#559). Post excluído some por
+  cascade; autor bloqueado some da lista.
+- Front: marcador no card e no modal, otimista com rollback;
+  anônimo vai ao login. Tela `/salvos` paginada por scroll com
+  estado vazio.
+
+## Feedback das interações: sem toast (#790)
+
+- Nenhuma interação em post mostra toast — nem de sucesso, nem de
+  erro: reagir, quem reagiu, excluir publicação, salvar/dessalvar,
+  seguir pelo post, comentar/responder/editar comentário, carregar
+  mais comentários/respostas, criar/editar publicação e
+  bloquear/silenciar pelo menu do autor. O feedback é a própria
+  tela: estado otimista que fica, ou reversão visível na falha
+  definitiva. Denúncia é a única exceção (mantém o toast de
+  sucesso e de erro); fora de posts, nada muda.
+- Comentar com falha definitiva: o comentário otimista some e o
+  rascunho volta ao composer — texto, contexto de resposta e o
+  anexo (o estado do anexo só é limpo no sucesso).
+- Criar/editar publicação: o upload das imagens acontece antes de
+  o modal fechar. Se alguma imagem falha, o modal fica aberto com
+  o erro inline (`setErrors`) e salvar de novo retoma do progresso
+  confirmado — o post criado não é duplicado, remoções
+  confirmadas não se repetem e fotos enviadas não sobem de novo.
+  O erro 500 ao salvar também é inline no modal aberto.
+
+## Ordenação por relevância
+
+- `GET /posts?sort=recent|relevant`, padrão `recent`, combinável com
+  escopo Geral/Seguindo, categoria e busca. Preferência lembrada no
+  front e refletida na URL; trocar a ordenação reinicia a paginação.
+- Score determinístico sobre os contadores desnormalizados, sem join
+  de agregação: `(1 + ln(1 + 3*reaction_count + 5*comment_count)) /
+(idade_horas + 2)^1.2`. A base 1 dá chance a post novo, o log evita
+  domínio permanente de viral e comentário pesa mais que reação.
+- Janela de candidatos de 30 dias no modo relevância; post mais
+  antigo só aparece em recentes. Cursor carrega `asOf` fixo da
+  primeira página + score + id, para a idade não mudar entre
+  páginas. Repetição/omissão rara por contador mudando durante a
+  paginação é aceita nesta etapa.
+- Relevância é global no escopo geral (igual para todos os leitores
+  autenticados). Orçamento: projeção + galerias da página em lote
+  (2 queries nos dois modos, #559), provado em teste.
+
+## Identificador público do post (#474)
+
+- Todo post tem `public_id` (UUID, migration V40 com backfill),
+  gerado na criação e único. As respostas de post (feed, detalhe,
+  perfil, salvos) expõem `publicId` como identificador de link.
+- `GET /posts/{id}` aceita o UUID público; a escrita (update,
+  delete, imagem) resolve o mesmo identificador. Desde a #592 o
+  id sequencial não é aceito em nenhuma rota de usuário (número
+  é 404), sem mudar FKs nem rotas internas.
+
+## Identificador público do usuário (#567)
+
+- Diretriz: nenhum id sequencial sai da API. Todo usuário tem
+  `public_id` (UUID, migration V42 com backfill), gerado na criação
+  e único; as respostas que expõem usuário/autor (`UserResponse`,
+  `UserMeResponse`, sugestões de menção, seguidores/seguindo,
+  silenciados/bloqueados, cabeçalho do perfil, busca de usuários e
+  o alvo da atividade) expõem `publicId` — o campo `id` numérico
+  não é preenchido nessas respostas.
+- O login devolve o identificador público no header
+  `user_public_id`; `GET /users/{id}` resolve o UUID público
+  (desde a #592, só ele; número é 404). FKs, eventos
+  e chaves internas não mudam; o cursor keyset de
+  seguidores/bloqueados usa o id interno sem expô-lo (campo
+  `@JsonIgnore` no DTO).
+
+## Identificador público do comentário (#571)
+
+- Todo comentário tem `public_id` (UUID, migration V43 com
+  backfill), gerado na criação e único. `CommentResponse` expõe
+  `publicId`, `postPublicId` e `parentPublicId` — nenhum id
+  numérico de comentário, post ou pai sai na resposta; a reação a
+  comentário devolve `commentPublicId`.
+- As rotas de comentário resolvem o publicId (reagir, editar,
+  excluir, responder e listar respostas), e o `{postId}` dessas
+  rotas aceita o publicId do post; desde a #592, só o UUID nos
+  dois casos (número é 404).
+- A notificação carrega `commentPublicId` e o sino monta
+  `?comment=<commentPublicId>`; o modal destaca o comentário pelo
+  publicId. Denunciar um comentário vai com `targetPublicId` no
+  corpo da denúncia, resolvido no backend para o id interno.
+- As superfícies que expõem identificador público hoje: feed,
+  detalhe, perfil, salvos, busca, notificações, atividade e
+  portfólio (post), usuários em todas as respostas (usuário) e
+  comentários em lista, respostas, mais relevante e atividade
+  (comentário).
+
+## Publicações só por publicId (#569)
+
+- Nenhum id sequencial de publicação sai da API: `PostResponse`
+  não serializa o `id` (o campo interno segue no DTO com
+  `@JsonIgnore`, só para os cursores keyset do feed e dos salvos);
+  a busca devolve só `publicId`; o estado do favorito devolve
+  `postPublicId`; a resposta de reação devolve `postPublicId`; o
+  item de portfólio não serializa o `postId` interno e a criação
+  de post devolve o `publicId` no corpo e na `Location`.
+- Todas as rotas de escrita e leitura de publicação aceitam o
+  publicId (edição, exclusão, imagem, reações, comentários,
+  favorito, prévia de comentários em lote — que sai chaveada pelo
+  publicId — e o destaque de post no portfólio, resolvido na
+  escrita para o id interno que o documento guarda). A
+  compatibilidade numérica transitória foi removida na #592.
+- Denunciar post vai com `targetPublicId`, como já era com
+  comentário. O frontend usa só o publicId: tipos, chamadas,
+  chaves de lista/cache e o seletor de destaques do portfólio.
+
+## Rotas de usuário só por publicId (#592)
+
+- Os resolvedores de rota (post, comentário, usuário, notificação
+  e preset de portfólio) aceitam **somente** o UUID público: id
+  sequencial ou formato inválido responde 404 com o código estável
+  da área, igual a recurso inexistente. A compatibilidade numérica
+  transitória das migrações #567/#569/#570/#571 acabou.
+- `POST /reports` não aceita mais `targetId` numérico: post e
+  comentário são denunciados só com `targetPublicId`.
+- Salvar o portfólio (`PUT /templates/me`) ignora `postId`
+  numérico nos itens: o destaque resolve sempre pelo
+  `postPublicId`.
+- Exceções conscientes, fora desta regra: categorias (catálogo
+  público sem dado de usuário, decisão registrada) e as
+  superfícies só ADMIN (moderação e registro de e-mails). Ids
+  internos seguem no banco, nas FKs e nos cursores opacos.
+
+## Visualizações e relevância (#621)
+
+- Visualização é o que a tela mostrou, não o que a API devolveu:
+  o cliente reporta em `POST /posts/impressions` (login + e-mail
+  confirmado, lote de até 20 publicIds, 204, bucket próprio de
+  60 lotes/min por conta) os posts que ficaram visíveis; o registro
+  é 1 insert em conjunto + 1 update em conjunto, idempotente por
+  (pessoa, post), e o autor nunca conta no próprio post.
+- `post_view` guarda por (usuário, post) o fato da exibição e o
+  estado atual das interações da pessoa (reagiu/comentou/salvou,
+  histórico de interação e retornos ao detalhe). Os contadores do
+  post são mantidos por delta na mesma transação de cada gesto:
+  `view_count` (pessoas únicas), `return_count`, `favorite_count`
+  e `engagement_score` — a soma das contribuições da escada de
+  profundidade por pessoa: reagiu 3, comentou 4 (binário por
+  pessoa), salvou 5 (parcial com teto 12), retorno ao detalhe 1
+  por vez (teto 3; janela de 10 min entre aberturas contadas e
+  teto de 5 retornos por pessoa no agregado). Desfazer o gesto
+  reduz o score pelo mesmo delta.
+- Score do `sort=relevant`: base `(1 + ln(1 + eng)) / (idade_h +
+2)^1.2` com `eng = engagement_score + ln(1 + comentarios)`,
+  vezes o aproveitamento `min(1, sqrt((25 + eng) / (25 +
+visualizações)))` (o piso de 25 impede post novo de nascer
+  punido), vezes o fator pessoal de quem lê, na mesma query
+  (LEFT JOIN `post_view`): nunca viu ×1, viu e interagiu ×0.8,
+  viu sem interagir ×0.5 e, passadas 48h da primeira vista sem
+  interação, ×0.25 (#731: o fator mede interesse — quem interagiu
+  faz parte da conversa e só perde uma rotação leve; quem afunda
+  é o post visto e ignorado com o tempo). O orçamento do feed
+  segue ≤2 queries e a ordenação é pessoal — sem cache
+  compartilhado entre usuários.
+- Contador de visualizações (`viewCount`): pessoas únicas, sai na
+  projeção só quando quem olha pode ver — o autor sempre; os
+  demais, quando a preferência do autor (`view_count_visibility`,
+  em GET/PUT `/users/me`, ajustada nas configurações do perfil)
+  é `PUBLIC` (padrão). Nunca existe lista de quem viu.
+- Retenção: linhas de `post_view` de posts com mais de 30 dias
+  (fora da janela de relevância) são expurgadas no job de
+  retenção; os contadores históricos do post permanecem.
+
+## Comentário relevante embutido no feed (#644)
+
+- A resposta do feed (`GET /posts`) traz `topComment` em cada post
+  que tem comentário relevante: a mesma seleção em lote que o
+  endpoint aposentado fazia (raiz, visível para quem lê, maior
+  score de relevância), resolvida dentro do próprio caso de uso
+  do feed com 1 query para a página inteira. Post sem comentário
+  elegível não traz o campo (some do JSON). Perfil, detalhe e
+  demais listas não ganham o campo.
+- `GET /posts/top-comments` foi aposentado neste mesmo passo
+  (back e front juntos): o front consome `post.topComment` e a
+  segunda chamada HTTP do feed deixou de existir.
+- Orçamento do feed: projeção + galerias + lote da prévia = **3
+  queries, exceção registrada só para o feed** (decisão de
+  2026-12-24: antes já eram 2 queries + 1 chamada HTTP separada
+  para o mesmo lote — o total de idas ao banco não mudou, e uma
+  chamada a menos é feita). Os demais endpoints seguem nos
+  tetos da regra 12 da skill de persistência.
+
+## Cache do cliente e prefetch por intenção (#629)
+
+Tempos de cache (`staleTime` do TanStack Query) por superfície,
+revisados em 2026-12-24. O critério é o ritmo de mudança do dado:
+quanto mais rápido ele muda na mão de outras pessoas, menor o tempo.
+O padrão global do cliente é 30s (`shared/api/query-client.ts`);
+a tabela registra quem foge dele e por quê. Mudança nesses valores
+passa por atualizar esta tabela no mesmo PR.
+
+| Superfície                         | staleTime                    | Justificativa                                                                                                        |
+| ---------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Feed (lista)                       | 30s                          | Posts novos chegam por outras pessoas; voltar à aba em seguida aproveita o cache, e passar disso já mostra novidade. |
+| Categorias do feed                 | 10 min                       | Lista quase fixa, muda por curadoria rara.                                                                           |
+| Sugestões de quem seguir           | 60s                          | Mudam com seguidores novos; 1 min equilibra frescor e custo.                                                         |
+| Comentário em destaque do card     | 30s                          | Acompanha o ritmo do feed.                                                                                           |
+| Detalhe da publicação              | 30s                          | Reações e edições invalidam na hora; o cache cobre a reabertura rápida.                                              |
+| Comentários                        | 15s                          | Conversa viva: é o dado que o usuário mais espera ver fresco ao reabrir.                                             |
+| Quem reagiu                        | 30s                          | Lista social, muda com as reações dos outros.                                                                        |
+| Notificações                       | 60s (poll) / 15s (não lidas) | A lista se atualiza por polling de 60s; o contador de não lidas é mais curto para o selo não mentir.                 |
+| Salvos                             | 30s                          | Mudam pela própria pessoa (invalidação local cobre); 30s é o padrão.                                                 |
+| Busca                              | 30s                          | Resultado pode mudar com posts novos; curto o bastante para não repetir busca idêntica.                              |
+| Perfil público                     | 30s                          | Contadores e posts mudam por terceiros; padrão.                                                                      |
+| Meu perfil (`/users/me`)           | 60s                          | Muda quase só pela própria pessoa, que invalida ao salvar.                                                           |
+| Portfólio (template)               | 5 min                        | Conteúdo editado raramente, pelo dono.                                                                               |
+| Portfólio (dados)                  | 30s                          | Acompanha o padrão das superfícies sociais.                                                                          |
+| Provedores de login social         | 5 min                        | Configuração estável do ambiente.                                                                                    |
+| Vínculos sociais da conta          | 60s                          | Mudam só por ação da própria pessoa.                                                                                 |
+| Bloqueios/silenciamentos e follows | 30s                          | Padrão; ações próprias invalidam na hora.                                                                            |
+
+Prefetch por intenção (`usePostIntentPrefetch`, #629): mouse parado
+75ms sobre o card ou toque iniciando antecipa detalhe, primeira
+página de comentários (ordenação `recent`, a padrão) e o chunk do
+modal, nas mesmas chaves e `staleTime` da tabela. Com `saveData`
+ligado ou `effectiveType` em `2g`/`slow-2g`, nada é antecipado.
+Rolagem rápida não dispara: sem parada de 75ms, sem prefetch.
+=======

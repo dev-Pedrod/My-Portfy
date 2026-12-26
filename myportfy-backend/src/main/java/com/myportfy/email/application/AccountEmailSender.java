@@ -1,0 +1,113 @@
+package com.myportfy.email.application;
+
+import static com.myportfy.email.infrastructure.AccountEmailHtml.buildEmailAccountDeleted;
+import static com.myportfy.email.infrastructure.AccountEmailHtml.buildEmailConfirmAccount;
+import static com.myportfy.email.infrastructure.AccountEmailHtml.buildEmailReactivateAccount;
+import static com.myportfy.email.infrastructure.AccountEmailHtml.buildEmailResetPassword;
+import static java.time.LocalDateTime.now;
+
+import com.myportfy.account.application.ConfirmationTokenService;
+import com.myportfy.account.application.UserService;
+import com.myportfy.account.domain.ConfirmationToken;
+import com.myportfy.account.domain.TokenPurpose;
+import com.myportfy.account.domain.User;
+import com.myportfy.shared.domain.EmailException;
+import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * E-mails de conta: confirmação, atualização de senha e
+ * recuperação. Cada envio cria o token de confirmação do seu propósito
+ * e entrega como e-mail de sistema essencial. A casca de entrega
+ * (provedores, orçamento, métricas) é do EmailDelivery.
+ */
+@Slf4j
+public class AccountEmailSender {
+
+    private final ConfirmationTokenService tokenService;
+    private final UserService userService;
+    private final EmailDelivery delivery;
+    private final String urlConfirmAccount;
+    private final String urlResetPassword;
+    private final String urlReactivate;
+    private final String urlReactivatePage;
+
+    public AccountEmailSender(
+            ConfirmationTokenService tokenService,
+            UserService userService,
+            EmailDelivery delivery,
+            String urlConfirmAccount,
+            String urlResetPassword,
+            String urlReactivate,
+            String urlReactivatePage) {
+        this.tokenService = tokenService;
+        this.userService = userService;
+        this.delivery = delivery;
+        this.urlConfirmAccount = urlConfirmAccount;
+        this.urlResetPassword = urlResetPassword;
+        this.urlReactivate = urlReactivate;
+        this.urlReactivatePage = urlReactivatePage;
+    }
+
+    /**
+     * Síncrono de propósito (sem @Async): quem chama no cadastro precisa
+     * saber se o envio falhou para responder com honestidade
+     * (emailConfirmationSent). O custo é o cadastro esperar o provedor.
+     * Sem lock global: cadastros concorrentes nao se serializam atras
+     * da chamada de rede de um deles (timeouts curtos nos provedores
+     * limitam a espera).
+     */
+    public void sendAccountConfirmation(User user) {
+        String token = UUID.randomUUID().toString();
+        tokenService.create(
+                new ConfirmationToken(token, now().plusMinutes(20), user, TokenPurpose.ACCOUNT_CONFIRMATION));
+        log.info("Sending confirmation email to user: {}", user.getUsername());
+        sendSystemEmail(
+                user.getEmail(),
+                "Confirmação de conta",
+                buildEmailConfirmAccount(user.getUsername(), urlConfirmAccount + token));
+    }
+
+    public void sendResetPassword(User user) {
+        String token = UUID.randomUUID().toString();
+        tokenService.create(new ConfirmationToken(token, now().plusMinutes(10), user, TokenPurpose.PASSWORD_RESET));
+        log.info("Sending password reset confirmation email to user: {}", user.getUsername());
+
+        sendSystemEmail(
+                user.getEmail(),
+                "Recuperar conta",
+                buildEmailResetPassword(user.getUsername(), urlResetPassword + token));
+    }
+
+    /**
+     * Reativacao (#763): o token carrega so o e-mail (a conta esta
+     * desativada e nao se carrega pela restricao da entidade) e vale
+     * 1 hora; a janela de 30 dias quem controla e o pedido.
+     */
+    public void sendReactivation(String email, String username) {
+        String token = UUID.randomUUID().toString();
+        tokenService.create(new ConfirmationToken(token, now().plusHours(1), email, TokenPurpose.ACCOUNT_REACTIVATION));
+        log.info("Sending reactivation email to user: {}", username);
+        deliverEssential(email, "Reativar sua conta", buildEmailReactivateAccount(username, urlReactivate + token));
+    }
+
+    /** Aviso da exclusao (#763): explica a janela de 30 dias para voltar. */
+    public void sendAccountDeleted(String email, String username) {
+        log.info("Sending account deleted notice to user: {}", username);
+        deliverEssential(email, "Sua conta foi excluida", buildEmailAccountDeleted(username, urlReactivatePage));
+    }
+
+    private void sendSystemEmail(String emailTo, String subject, String content) {
+        userService.findByEmailIgnoreCase(emailTo);
+        deliverEssential(emailTo, subject, content);
+    }
+
+    private void deliverEssential(String emailTo, String subject, String content) {
+        try {
+            delivery.deliver(null, emailTo, subject, content, EmailBudget.Priority.ESSENTIAL);
+        } catch (Exception e) {
+            log.error("Failed to send system email with subject {}", subject, e);
+            throw new EmailException("Houve um erro ao tentar enviar este email...");
+        }
+    }
+}

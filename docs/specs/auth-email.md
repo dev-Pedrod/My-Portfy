@@ -1,0 +1,125 @@
+# Spec — auth e e-mail
+
+- Login por **username ou e-mail** (`POST /login`), access JWT curto
+  (15 min) em cookie httpOnly `myportfy_token` (header de autorização
+  também aceito). Credencial errada: 401 `INVALID_CREDENTIALS`,
+  mensagem genérica, sem vazar o campo.
+- Sessão longa por **refresh token rotativo** (30 dias): cookie
+  httpOnly `myportfy_refresh` de caminho restrito aos endpoints de
+  auth (`COOKIE_REFRESH_PATH`; `/api/auth` atrás do proxy), banco só
+  com hash SHA-256, família por login/dispositivo. `POST
+  /auth/refresh-token` rotaciona e emite access novo; exige header
+  `X-Requested-With` (CSRF) e tem rate limit por IP. Reuso de token
+  já substituído (fora da tolerância de 10s para corrida entre abas)
+  revoga a família inteira. Front renova de forma transparente com
+  fila única e repete a requisição original uma vez. Limpeza
+  periódica (a cada 6h) apaga refresh expirados, substituídos ou
+  revogados há mais de 7 dias; substituído recente fica para a
+  detecção de reuso e token ativo nunca é apagado.
+- Sem sessão válida: **401 `SESSION_EXPIRED`** (logado sem permissão
+  continua 403 `FORBIDDEN`). Se o refresh também falhar, o front
+  limpa o estado, mostra "Sua sessão expirou" e volta ao login
+  preservando a rota de retorno.
+- Logout idempotente: `POST /auth/logout` sempre 204, limpa os
+  cookies e revoga a família do refresh. Troca/reset de senha revoga
+  todas as sessões do usuário e incrementa `token_version`: access
+  JWT já emitido (claim `tv` antiga) deixa de autenticar na hora,
+  sem esperar os 15 min. Refresh tem teto absoluto da família
+  (90 dias). Excluir a conta (`DELETE /users/{publicId}`) faz o mesmo na
+  mesma transação (incrementa `token_version`, revoga os refresh —
+  que não voltam — e invalida o cache público do
+  autor/portfólio).
+- Cadastro retorna `emailConfirmationSent`: `true` só se o envio não
+  falhou **e** o provedor entrega a qualquer destinatário. Falha de
+  e-mail nunca derruba o cadastro nem é prometida na UI.
+- Confirmação/reset por token com expiração; reenvio em
+  `POST /auth/resend-confirmation` (204; 409 `EMAIL_ALREADY_CONFIRMED`
+  se já confirmado) e visível no `/profile`. O fluxo de troca de
+  senha por token foi removido (#496): sem chamador no front e sem
+  tráfego, `POST /emails/send-password-change` e
+  `PUT /users/update-password` não existem mais; a troca de senha do
+  produto é a autenticada (`PUT /users/me/password`, item seguinte),
+  e o valor `PASSWORD_UPDATE` do enum de propósito fica como legado
+  para tokens antigos ainda gravados. A confirmação de conta consome o
+  token e ativa o usuário na mesma transação: falha ao ativar faz
+  rollback do consumo e o token continua utilizável. A
+  reativação de conta desativada por e-mail, removida na #497 por
+  falta de consumidor, foi **revivida na #763** com desenho novo
+  (janela de 30 dias e expurgo ao fim dela): `POST
+  /auth/reactivate` pede o link com resposta genérica
+  anti-enumeração e `GET /users/reactivate-user` consome o token
+  de propósito `ACCOUNT_REACTIVATION` — ver
+  `docs/specs/account-reactivation.md`.
+- Troca de senha confere a atual (401 se errada, 422 se inválida).
+- Endpoints públicos que disparam e-mail (`POST
+  /auth/forgot-password`) têm
+  teto por e-mail+IP (3/h) e por IP (10/h), com resposta uniforme
+  exista ou não a conta. Reenvio de confirmação: 3/h por usuário
+  (429 acima). Envio de e-mail nunca é `GET` (mutação em GET é
+  acionável cross-site com `SameSite=Lax`).
+- Rate limit geral em memória (Bucket4j + Caffeine com teto de
+  chaves, sem custo de Redis por requisição; vale por instância),
+  aplicado antes do hash de senha, com 429 `TOO_MANY_REQUESTS` +
+  `Retry-After` no excedente. Limites calibráveis por env
+  (`RATE_LIMIT_*`): login 5/min por identificador+IP e 20/min por
+  IP; cadastro 5/h por IP e reset de senha 20/h por IP (rotas
+  sensíveis avaliadas antes dos limites genéricos, com ou sem JWT,
+  para autenticação não trocar o teto estrito pelo de escrita); leitura
+  anônima 120/min por IP; escrita anônima 30/min por IP; escrita
+  autenticada 60/min por conta, criação de conteúdo
+  (post/comentário/reação) 20/min por conta e upload de imagem
+  (comentário, post, foto do portfólio/perfil e logo, bucket único
+  por conta) 10/min por conta. Refresh segue com
+  30/min por IP. Senha de login acima de 72 caracteres (teto do
+  BCrypt; cadastro aceita até 32) é 401 genérico sem hash.
+- IP do cliente: a cadeia `X-Forwarded-For` só é aceita descartando
+  os saltos dos proxies confiáveis (`RATE_LIMIT_TRUSTED_PROXIES`,
+  padrão 2 = proxy `/api` da Netlify + balanceador do Render);
+  variar o trecho inventado pelo cliente não escapa do limite,
+  entrada inválida invalida o header e IPv6 é agrupado por /64.
+  Acesso direto ao Render, pulando a Netlify, encurtaria a cadeia:
+  com `EDGE_PROXY_SECRET` configurado, o backend rejeita tráfego
+  sem a assinatura de borda da Netlify (`x-nf-sign`, signed proxy;
+  `403 EDGE_PROXY_REQUIRED`), exceto o health check. Sem o
+  segredo, a validação fica desligada (rollout seguro). Ativação
+  em `docs/edge-proxy.md`.
+- Links de confirmação de e-mail vão pelo domínio
+  público do front (`FRONT_BASE_URL` + `/api/users/...`), nunca
+  pela URL direta da origem no Render.
+- Bulkhead de hashes: no máximo `RATE_LIMIT_HASH_PERMITS` (padrão
+  4) BCrypt simultâneos entre login, cadastro e troca/reset de
+  senha; excedente recebe 503 `SERVICE_BUSY` + `Retry-After` na
+  hora, sem enfileirar, para rajada de login não derrubar as rotas
+  baratas.
+- Validação de cadastro espelhada front/back (username, e-mail,
+  nome, senha, confirmação), erros inline + 422 do servidor.
+- Disponibilidade de username (#588):
+  `GET /users/username-availability?username=` é público e devolve
+  só `{username, available}` — formato inválido, nome reservado e
+  nome ocupado são a mesma resposta (`false`), com rate limit
+  próprio de 30/min por IP. A lista de reservados do produto vive
+  em `ReservedUsernames` (fonte única do cadastro, da troca de
+  username no perfil e deste endpoint). **Nunca** haverá o
+  equivalente para e-mail: e-mail é dado privado e o endpoint
+  viraria descoberta de contas. No front, a consulta é com debounce
+  e a falha de rede não trava o cadastro — a conferência que vale
+  é a do envio.
+- Cadastro em etapas no front (#586): 3 etapas nomeadas (Sobre
+  você / Sua conta / Sua senha) com cartão de perfil ao vivo,
+  validação por etapa reaproveitando `shared/lib/validation` e o
+  mesmo `POST /users` de sempre no fim — o back não muda. Etapa 1
+  traz os sociais no topo (atalho opcional), chips de gênero com o
+  texto livre da #589 e nascimento segmentado DD/MM/AAAA opcional;
+  etapa 2 usa a disponibilidade da #588 e mostra a prévia do
+  endereço do portfólio; etapa 3 resume os dados e traz a senha
+  animada (barra de 4 segmentos por requisito da #587). Sucesso
+  mostra a tela de confetes nas cores da casa e segue o fluxo de
+  login de sempre. No celular a coluna de boas-vindas some e as
+  abas Entrar/Cadastrar ficam sempre visíveis.
+- E-mail sai pelo provedor plug-and-play (ver providers.md);
+  remetente de teste (onboarding@resend.dev) só entrega ao dono da
+  conta — produção usa Brevo com sender verificado.
+- Nenhum e-mail é persistido (#750, 2026-12-25): a tabela `_email`
+  e a superfície de leitura `GET /emails`/`GET /emails/{id}` foram
+  removidas (migration V51); o envio monta os valores em memória e
+  entrega pelo provedor, sem gravar registro do e-mail.

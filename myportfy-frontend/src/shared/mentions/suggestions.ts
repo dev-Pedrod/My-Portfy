@@ -1,0 +1,150 @@
+import { useEffect, useRef, useState } from 'react';
+
+import { api } from '../api/client';
+
+export type TagSuggestion = {
+  id: string;
+  label: string;
+  sublabel?: string;
+  insert: string;
+};
+
+export type TagProviders = {
+  categories: { id: number; name: string }[];
+  fetchUsers?: (query: string) => Promise<TagSuggestion[]>;
+};
+
+export async function fetchUserSuggestions(
+  query: string,
+): Promise<TagSuggestion[]> {
+  const { data } = await api.get<
+    { publicId: string; username: string; fullName: string }[]
+  >('/users/suggestions', { params: { q: query } });
+  return data.map((user) => ({
+    id: `user-${user.publicId}`,
+    label: `@${user.username}`,
+    sublabel: user.fullName,
+    insert: `@${user.username} `,
+  }));
+}
+
+const normalize = (value: string) =>
+  value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+export function categorySuggestions(
+  categories: { id: number; name: string }[],
+  query: string,
+): TagSuggestion[] {
+  const term = normalize(query);
+  return categories
+    .filter((category) => normalize(category.name).startsWith(term))
+    .slice(0, 8)
+    .map((category) => ({
+      id: `category-${category.id}`,
+      label: `#${category.name}`,
+      sublabel: 'Categoria',
+      insert: `#${category.name} `,
+    }));
+}
+
+/** Gatilho #/@ imediatamente antes do cursor, ou null. */
+export function triggerBeforeCaret(
+  textBeforeCaret: string,
+): { kind: '#' | '@'; query: string; start: number } | null {
+  const match = /(^|\s)([#@])([\p{L}\p{N}._-]*)$/u.exec(textBeforeCaret);
+  if (!match) return null;
+  return {
+    kind: match[2] as '#' | '@',
+    query: match[3],
+    start: textBeforeCaret.length - match[3].length - 1,
+  };
+}
+
+/** Estado do dropdown: busca categorias local e usuários no servidor. */
+export function useTagSuggestions(providers?: TagProviders) {
+  const [items, setItems] = useState<TagSuggestion[]>([]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [trigger, setTrigger] =
+    useState<ReturnType<typeof triggerBeforeCaret>>(null);
+  const requestRef = useRef(0);
+  const timerRef = useRef<number | null>(null);
+
+  const cancelPending = () => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = null;
+    // Invalida resposta em voo: só a busca mais recente pode pintar.
+    requestRef.current += 1;
+  };
+
+  const update = (textBeforeCaret: string) => {
+    const next = providers ? triggerBeforeCaret(textBeforeCaret) : null;
+    setTrigger(next);
+    setActiveIndex(0);
+    cancelPending();
+    if (!next || !providers) {
+      setItems([]);
+      return;
+    }
+    if (next.kind === '#') {
+      // Categoria é lista local: sem rede, sugestão imediata.
+      setItems(categorySuggestions(providers.categories, next.query));
+      return;
+    }
+    // Usuário vai ao servidor: só busca 300ms depois de parar de
+    // digitar; cada tecla cancela a busca anterior agendada.
+    setItems([]);
+    const request = requestRef.current;
+    const fetchUsers = providers.fetchUsers ?? fetchUserSuggestions;
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      void fetchUsers(next.query)
+        .then((found) => {
+          if (requestRef.current === request) setItems(found);
+        })
+        .catch(() => {
+          if (requestRef.current === request) setItems([]);
+        });
+    }, 300);
+  };
+
+  const close = () => {
+    cancelPending();
+    setTrigger(null);
+    setItems([]);
+  };
+
+  /** true se a tecla foi consumida pelo dropdown. */
+  const handleKey = (
+    key: string,
+    pick: (item: TagSuggestion) => void,
+  ): boolean => {
+    if (!trigger || items.length === 0) return false;
+    if (key === 'ArrowDown') {
+      setActiveIndex((current) => (current + 1) % items.length);
+      return true;
+    }
+    if (key === 'ArrowUp') {
+      setActiveIndex((current) => (current - 1 + items.length) % items.length);
+      return true;
+    }
+    if (key === 'Enter' || key === 'Tab') {
+      pick(items[activeIndex]);
+      return true;
+    }
+    if (key === 'Escape') {
+      close();
+      return true;
+    }
+    return false;
+  };
+
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      requestRef.current += 1;
+    },
+    [],
+  );
+
+  return { items, activeIndex, trigger, update, close, handleKey };
+}

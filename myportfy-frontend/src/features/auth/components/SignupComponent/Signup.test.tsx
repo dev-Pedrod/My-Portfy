@@ -1,0 +1,330 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { AxiosError, AxiosHeaders } from 'axios';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.setConfig({ testTimeout: 20000 });
+import { type AuthState } from '../../store';
+import { ToastProvider } from '../../../../shared/ui/toast';
+import { checkUsernameAvailability, createUser } from '../../api/auth';
+import { getExternalProviders } from '../../api/external';
+import { renderWithProviders, seedAuth } from '../../../../test/render';
+import { Signup } from '.';
+
+vi.mock('../../api/auth', () => ({
+  createUser: vi.fn(),
+  checkUsernameAvailability: vi.fn(async (username: string) => ({
+    username: username.toLowerCase(),
+    available: true,
+  })),
+}));
+
+vi.mock('../../api/external', () => ({
+  getExternalProviders: vi.fn(async () => []),
+  externalAuthorizeUrl: (provider: string) =>
+    `http://localhost:8080/auth/oauth/${provider.toLowerCase()}/authorize`,
+}));
+
+const createUserMock = vi.mocked(createUser);
+const availabilityMock = vi.mocked(checkUsernameAvailability);
+const providersMock = vi.mocked(getExternalProviders);
+
+function renderSignup() {
+  const login = vi.fn(async () => undefined);
+  const value: AuthState = {
+    user: null,
+    authenticated: false,
+    loading: false,
+    login,
+    logout: vi.fn(async () => undefined),
+    setUser: vi.fn(),
+    restore: vi.fn(),
+  };
+  const result = renderWithProviders(
+    <ToastProvider>
+      <>
+        {seedAuth(value)}
+        <Signup />
+      </>
+    </ToastProvider>,
+    '/signup',
+  );
+  return { login, ...result };
+}
+
+async function fillStep1(name = 'João Pedro') {
+  await userEvent.type(screen.getByLabelText(/nome completo/i), name);
+}
+
+async function advance() {
+  await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+}
+
+async function fillStep2(email = 'joao@example.com', username = 'joao.pedro') {
+  await userEvent.type(screen.getByLabelText(/e-mail/i), email);
+  await userEvent.type(screen.getByLabelText(/nome de usuário/i), username);
+}
+
+async function fillStep3(password = 'Senha@123') {
+  await userEvent.type(screen.getByLabelText(/^senha/i), password);
+  await userEvent.type(screen.getByLabelText(/confirme a senha/i), password);
+}
+
+async function walkToStep3() {
+  await fillStep1();
+  await advance();
+  await fillStep2();
+  await advance();
+}
+
+describe('Signup em etapas (#586)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    availabilityMock.mockResolvedValue({
+      username: 'joao.pedro',
+      available: true,
+    });
+    providersMock.mockResolvedValue([]);
+  });
+
+  it('começa na etapa 1 com o indicador e o cartão de perfil ao vivo', async () => {
+    renderSignup();
+    expect(screen.getByText('Etapa 1 de 3')).toBeInTheDocument();
+    expect(screen.getByText('Sobre você')).toBeInTheDocument();
+    await userEvent.type(
+      screen.getByLabelText(/nome completo/i),
+      'Maria Clara',
+    );
+    expect(screen.getByText('Maria Clara')).toBeInTheDocument();
+    expect(screen.getByText('Novo por aqui')).toBeInTheDocument();
+  });
+
+  it('etapa 1 sem nome não avança e mostra o erro no campo', async () => {
+    renderSignup();
+    await advance();
+    expect(
+      await screen.findByText(/informe seu nome completo/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Etapa 1 de 3')).toBeInTheDocument();
+  });
+
+  it('gênero Outro expande o texto livre e ele vai no envio', async () => {
+    createUserMock.mockResolvedValue({
+      status: 201,
+      data: { emailConfirmationSent: true },
+    } as never);
+    renderSignup();
+    await fillStep1();
+    await userEvent.click(screen.getByRole('radio', { name: 'Outro' }));
+    await userEvent.type(
+      screen.getByLabelText(/como você se identifica/i),
+      'não-binárie',
+    );
+    await advance();
+    await fillStep2();
+    await advance();
+    await fillStep3();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Criar minha conta' }),
+    );
+
+    expect(await screen.findByText('Conta criada!')).toBeInTheDocument();
+    expect(createUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        gender: 'OTHER',
+        genderDescription: 'não-binárie',
+      }),
+    );
+  });
+
+  it('nascimento segmentado compõe a data e mostra por extenso', async () => {
+    renderSignup();
+    await fillStep1();
+    await userEvent.type(screen.getByLabelText('Dia'), '14');
+    await userEvent.type(screen.getByLabelText('Mês'), '03');
+    await userEvent.type(screen.getByLabelText('Ano'), '1998');
+    expect(
+      await screen.findByText(/14 de março de 1998 — anotado!/i),
+    ).toBeInTheDocument();
+    await advance();
+    expect(screen.getByText('Etapa 2 de 3')).toBeInTheDocument();
+  });
+
+  it('nascimento parcial não avança', async () => {
+    renderSignup();
+    await fillStep1();
+    await userEvent.type(screen.getByLabelText('Dia'), '14');
+    await advance();
+    expect(
+      await screen.findByText(/complete a data de nascimento/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Etapa 1 de 3')).toBeInTheDocument();
+  });
+
+  it('etapa 2 valida e-mail e usuário e mostra a prévia do portfólio', async () => {
+    renderSignup();
+    await fillStep1();
+    await advance();
+    await fillStep2('nao-e-email', 'qa test!');
+    await advance();
+    expect(await screen.findByText(/e-mail válido/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/somente letras, números e ._- entre as letras/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Etapa 2 de 3')).toBeInTheDocument();
+  });
+
+  it('etapa 2 mostra o @ livre e bloqueia com o @ em uso', async () => {
+    renderSignup();
+    await fillStep1();
+    await advance();
+    await fillStep2();
+    expect(
+      await screen.findByText(/@joao.pedro está livre/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/myportfy.app\/@joao.pedro/i)).toBeInTheDocument();
+
+    availabilityMock.mockResolvedValue({
+      username: 'joao.pedro',
+      available: false,
+    });
+    await userEvent.clear(screen.getByLabelText(/nome de usuário/i));
+    await userEvent.type(
+      screen.getByLabelText(/nome de usuário/i),
+      'joao.pedro',
+    );
+    expect(await screen.findByText(/já está em uso/i)).toBeInTheDocument();
+    await advance();
+    expect(screen.getByText('Etapa 2 de 3')).toBeInTheDocument();
+  });
+
+  it('voltar não apaga o que foi digitado', async () => {
+    renderSignup();
+    await fillStep1('Ana Beatriz');
+    await advance();
+    await fillStep2();
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+    expect(screen.getByLabelText(/nome completo/i)).toHaveValue('Ana Beatriz');
+    await advance();
+    expect(screen.getByLabelText(/e-mail/i)).toHaveValue('joao@example.com');
+    expect(screen.getByLabelText(/nome de usuário/i)).toHaveValue('joao.pedro');
+  });
+
+  it('etapa 3 mostra o resumo, a força e o cadeado fechado com senha forte', async () => {
+    renderSignup();
+    await walkToStep3();
+    expect(screen.getByLabelText('Resumo dos seus dados')).toBeInTheDocument();
+    await fillStep3();
+    expect(await screen.findByText('Senha forte!')).toBeInTheDocument();
+  });
+
+  // Regressão da #55 — coberto por este teste (auditoria #734).
+  it('etapa 3 com senhas diferentes não envia ao servidor', async () => {
+    renderSignup();
+    await walkToStep3();
+    await userEvent.type(screen.getByLabelText(/^senha/i), 'Senha@123');
+    await userEvent.type(
+      screen.getByLabelText(/confirme a senha/i),
+      'Senha456',
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Criar minha conta' }),
+    );
+    expect(
+      await screen.findByText(/as senhas devem ser iguais/i),
+    ).toBeInTheDocument();
+    expect(createUserMock).not.toHaveBeenCalled();
+  });
+
+  it('mostra e oculta a senha na etapa 3', async () => {
+    renderSignup();
+    await walkToStep3();
+    const password = screen.getByLabelText(/^senha/i);
+    expect(password).toHaveAttribute('type', 'password');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Mostrar senha' }),
+    );
+    expect(password).toHaveAttribute('type', 'text');
+  });
+
+  it('cadastro válido mostra a tela de sucesso e entra no feed com e-mail enviado', async () => {
+    createUserMock.mockResolvedValue({
+      status: 201,
+      data: { emailConfirmationSent: true },
+    } as never);
+    const { login } = renderSignup();
+    await walkToStep3();
+    await fillStep3();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Criar minha conta' }),
+    );
+    expect(await screen.findByText('Conta criada!')).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Começar agora' }),
+    );
+    expect(login).toHaveBeenCalledWith('joao.pedro', 'Senha@123', '/feed');
+  });
+
+  it('sem e-mail enviado, o sucesso leva ao perfil', async () => {
+    createUserMock.mockResolvedValue({
+      status: 201,
+      data: { emailConfirmationSent: false },
+    } as never);
+    const { login } = renderSignup();
+    await walkToStep3();
+    await fillStep3();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Criar minha conta' }),
+    );
+    expect(await screen.findByText('Conta criada!')).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Começar agora' }),
+    );
+    expect(login).toHaveBeenCalledWith('joao.pedro', 'Senha@123', '/profile');
+  });
+
+  it('erro 422 do servidor no usuário volta para a etapa 2 com o erro', async () => {
+    const headers = new AxiosHeaders();
+    createUserMock.mockRejectedValue(
+      new AxiosError('erro', '422', undefined, undefined, {
+        status: 422,
+        statusText: 'Unprocessable Entity',
+        headers: {},
+        config: { headers },
+        data: {
+          errors: [
+            { fieldName: 'username', message: 'Nome de usuário já existe.' },
+          ],
+        },
+      }),
+    );
+    renderSignup();
+    await walkToStep3();
+    await fillStep3();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Criar minha conta' }),
+    );
+    expect(
+      await screen.findByText(/nome de usuário já existe/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Etapa 2 de 3')).toBeInTheDocument();
+  });
+
+  it('mostra os botões sociais na etapa 1 quando há provedor (#580)', async () => {
+    providersMock.mockResolvedValue([{ provider: 'GITHUB' }] as never);
+    renderSignup();
+    expect(
+      await screen.findByRole('link', { name: /continuar com github/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/ou preencha abaixo/i)).toBeInTheDocument();
+  });
+
+  it('sem provedor habilitado, a etapa 1 não mostra botões sociais', async () => {
+    renderSignup();
+    await fillStep1();
+    expect(
+      screen.queryByRole('link', { name: /continuar com/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/ou preencha abaixo/i)).not.toBeInTheDocument();
+  });
+});

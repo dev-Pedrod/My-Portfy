@@ -1,0 +1,368 @@
+import { lazy, Suspense, type ReactNode } from 'react';
+import {
+  BrowserRouter as Router,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from 'react-router-dom';
+
+import { QueryClientProvider } from '@tanstack/react-query';
+
+import { Loading } from '../shared/ui/Loading';
+import { AuthProvider } from '../features/auth/components/AuthProvider';
+import { ReactionQueueProvider } from '../features/engagement/reactions/ReactionQueueContext';
+import { FollowQueueProvider } from '../features/social/follows/FollowQueueContext';
+import { useAuth } from '../features/auth/hooks/useAuth';
+import { ToastProvider } from '../shared/ui/toast';
+import { queryClient } from '../shared/api/query-client';
+import { HomePage } from './HomePage';
+// Páginas fora da home são baixadas sob demanda.
+const ForgotPage = lazy(() =>
+  import('../features/auth/pages/ForgotPage').then((module) => ({
+    default: module.ForgotPage,
+  })),
+);
+const ReactivatePage = lazy(() =>
+  import('../features/auth/pages/ReactivatePage').then((module) => ({
+    default: module.ReactivatePage,
+  })),
+);
+const ReactivateConfirmPage = lazy(() =>
+  import('../features/auth/pages/ReactivateConfirmPage').then((module) => ({
+    default: module.ReactivateConfirmPage,
+  })),
+);
+const LoginPage = lazy(() =>
+  import('../features/auth/pages/LoginPage').then((module) => ({
+    default: module.LoginPage,
+  })),
+);
+const SignupPage = lazy(() =>
+  import('../features/auth/pages/SignupPage').then((module) => ({
+    default: module.SignupPage,
+  })),
+);
+const UpdatePasswordPage = lazy(() =>
+  import('../features/auth/pages/UpdatePasswordPage').then((module) => ({
+    default: module.UpdatePasswordPage,
+  })),
+);
+const FeedPage = lazy(() =>
+  import('../features/feed/pages/FeedPage').then((module) => ({
+    default: module.FeedPage,
+  })),
+);
+const SearchPage = lazy(() =>
+  import('../features/search/pages/SearchPage').then((module) => ({
+    default: module.SearchPage,
+  })),
+);
+const PostDetailModal = lazy(() =>
+  import('../features/feed/components/PostDetailModal').then((module) => ({
+    default: module.PostDetailModal,
+  })),
+);
+const SavedPage = lazy(() =>
+  import('../features/feed/pages/SavedPage').then((module) => ({
+    default: module.SavedPage,
+  })),
+);
+const PublicProfilePage = lazy(() =>
+  import('../features/social/pages/PublicProfilePage').then((module) => ({
+    default: module.PublicProfilePage,
+  })),
+);
+const ModerationPage = lazy(() =>
+  import('../features/moderation/pages/ModerationPage').then((module) => ({
+    default: module.ModerationPage,
+  })),
+);
+const GenericTemplate = lazy(() =>
+  import('../features/portfolio/templates/generic').then((module) => ({
+    default: module.GenericTemplate,
+  })),
+);
+
+const OwnProfileRedirect = ({ tab }: { tab?: string }) => {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  if (loading) return <Loading />;
+  if (!user)
+    return (
+      <Navigate
+        to="/signin"
+        replace
+        state={{ message: 'Faça login para continuar.' }}
+      />
+    );
+  // Preserva o retorno do login social (?external=...) até a aba final.
+  const query = new URLSearchParams();
+  if (tab) query.set('aba', tab);
+  const external = new URLSearchParams(location.search).get('external');
+  if (external) query.set('external', external);
+  const suffix = query.toString() ? `?${query}` : '';
+  return (
+    <Navigate to={`/u/${encodeURIComponent(user.username)}${suffix}`} replace />
+  );
+};
+
+const Private = ({ children }: { children: ReactNode }) => {
+  const { authenticated, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return <Loading />;
+  }
+  if (!authenticated) {
+    // O destino original vai no state da rota (sem localStorage) e o
+    // login volta para ele após autenticar. A mensagem explica o
+    // redirecionamento na tela de login.
+    return (
+      <Navigate
+        to="/signin"
+        replace
+        state={{
+          from: `${location.pathname}${location.search}`,
+          message: 'Faça login para continuar.',
+        }}
+      />
+    );
+  }
+  return <>{children}</>;
+};
+
+const GuestOnly = ({ children }: { children: ReactNode }) => {
+  const { authenticated, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return <Loading />;
+  }
+  if (authenticated) {
+    // Quem já tem sessão não fica no formulário de login/cadastro:
+    // volta ao destino que a guarda guardou (state.from) ou ao feed.
+    // Sem isto, o retorno do login social prendia a pessoa logada na
+    // tela de login quando a guarda decidia antes da reconciliação
+    // da sessão (#641). O destino nunca é a própria tela de
+    // login/cadastro, para não criar laço de redirecionamento.
+    const from = (location.state as { from?: string } | null)?.from;
+    const target =
+      from && from !== '/signin' && from !== '/signup' ? from : '/feed';
+    return <Navigate to={target} replace />;
+  }
+  return <>{children}</>;
+};
+
+const AppRoutes = () => {
+  const location = useLocation();
+  const { authenticated } = useAuth();
+  // Modal de publicação: /post/:id abre sobre a tela de fundo, que
+  // continua montada (rolagem preservada). Sem fundo (URL direta), o
+  // fundo é o feed.
+  const background = (location.state as { background?: typeof location } | null)
+    ?.background;
+  // O detalhe aceita o identificador público (UUID, formato dos links
+  // desde a #474/#502) e o numérico legado; a API resolve os dois.
+  const isPostDetail = /^\/post\/[\w-]+$/.test(location.pathname);
+  return (
+    <>
+      <Routes
+        location={
+          background ??
+          (isPostDetail ? { ...location, pathname: '/feed' } : location)
+        }
+      >
+        {/* Rotas públicas */}
+        <Route path="/" element={<HomePage />} />
+        <Route
+          path="/signin"
+          element={
+            <GuestOnly>
+              <Suspense fallback={<Loading />}>
+                <LoginPage />
+              </Suspense>
+            </GuestOnly>
+          }
+        />
+        <Route
+          path="/signup"
+          element={
+            <GuestOnly>
+              <Suspense fallback={<Loading />}>
+                <SignupPage />
+              </Suspense>
+            </GuestOnly>
+          }
+        />
+        <Route
+          path="/forgot"
+          element={
+            <Suspense fallback={<Loading />}>
+              <ForgotPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/reativar-conta"
+          element={
+            <Suspense fallback={<Loading />}>
+              <ReactivatePage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/reativar-conta/confirmar"
+          element={
+            <Suspense fallback={<Loading />}>
+              <ReactivateConfirmPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/reset-password/:token"
+          element={
+            <Suspense fallback={<Loading />}>
+              <UpdatePasswordPage />
+            </Suspense>
+          }
+        />
+
+        {/* Comunidade: leitura só com login desde a #598/#601. */}
+        <Route
+          path="/feed"
+          element={
+            <Private>
+              <Suspense fallback={<Loading />}>
+                <FeedPage />
+              </Suspense>
+            </Private>
+          }
+        />
+
+        {/* Busca global: antes da rota dinâmica /:username */}
+        <Route
+          path="/busca"
+          element={
+            <Private>
+              <Suspense fallback={<Loading />}>
+                <SearchPage />
+              </Suspense>
+            </Private>
+          }
+        />
+
+        {/* Conta: antes da rota dinâmica /:username */}
+        <Route path="/profile" element={<OwnProfileRedirect tab="editar" />} />
+        <Route
+          path="/settings"
+          element={<OwnProfileRedirect tab="configuracoes" />}
+        />
+
+        {/* Editor do portfólio do usuário logado (/test é alias legado) */}
+        <Route
+          path="/editor"
+          element={
+            <Private>
+              <Suspense fallback={<Loading />}>
+                <GenericTemplate editable />
+              </Suspense>
+            </Private>
+          }
+        />
+        <Route
+          path="/test"
+          element={
+            <Private>
+              <Suspense fallback={<Loading />}>
+                <GenericTemplate editable />
+              </Suspense>
+            </Private>
+          }
+        />
+
+        {/* Salvos: posts favoritados, só do dono */}
+        <Route
+          path="/salvos"
+          element={
+            <Private>
+              <Suspense fallback={<Loading />}>
+                <SavedPage />
+              </Suspense>
+            </Private>
+          }
+        />
+
+        {/* Moderação: fila de denúncias, só admin (back rejeita os demais) */}
+        <Route
+          path="/moderacao"
+          element={
+            <Private>
+              <Suspense fallback={<Loading />}>
+                <ModerationPage />
+              </Suspense>
+            </Private>
+          }
+        />
+
+        {/* Perfil social: /u/:username (posts e interações), só com login */}
+        <Route
+          path="/u/:username"
+          element={
+            <Private>
+              <Suspense fallback={<Loading />}>
+                <PublicProfilePage />
+              </Suspense>
+            </Private>
+          }
+        />
+
+        {/*
+              Portfólio público: /:username, somente leitura, com os
+              dados daquele usuário (GET /templates/by-username/:username).
+              Fica depois das rotas estáticas para não capturá-las.
+            */}
+        <Route
+          path="/:username"
+          element={
+            <Suspense fallback={<Loading />}>
+              <GenericTemplate />
+            </Suspense>
+          }
+        />
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      {isPostDetail && authenticated && (
+        <Routes>
+          <Route
+            path="/post/:id"
+            element={
+              <Suspense fallback={<Loading />}>
+                <PostDetailModal />
+              </Suspense>
+            }
+          />
+        </Routes>
+      )}
+    </>
+  );
+};
+
+export const MyRoutes = () => {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <Router>
+        <ToastProvider>
+          <AuthProvider>
+            <ReactionQueueProvider>
+              <FollowQueueProvider>
+                <AppRoutes />
+              </FollowQueueProvider>
+            </ReactionQueueProvider>
+          </AuthProvider>
+        </ToastProvider>
+      </Router>
+    </QueryClientProvider>
+  );
+};

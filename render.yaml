@@ -1,0 +1,173 @@
+# Backend deploy (Render free web service, Docker) — branch dev
+# Database: Neon Postgres free tier (Render's free Postgres expires in 30 days).
+# Create the service from this Blueprint, then fill the sync:false env vars
+# in the Render dashboard. Never commit real secrets.
+services:
+  - type: web
+    name: myportfy-api
+    runtime: docker
+    plan: free
+    branch: dev
+    rootDir: myportfy-backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # Ambiente publicado atual e dev (branch dev), nao producao.
+      - key: APP_PROFILE
+        value: dev
+      # SQL fora do log no ambiente publicado; debug local usa SHOW_SQL=true.
+      - key: SHOW_SQL
+        value: "false"
+      - key: REDIS_URL
+        sync: false
+      # Observabilidade (Grafana Cloud, etapas 1+2): sem as tres envs
+      # principais a exportacao OTLP (metricas, traces e logs de
+      # request) fica desligada e a aplicacao sobe igual. Endpoint e
+      # instance id em Connections > OTLP da stack; token de access
+      # policy com escrita de metricas, traces e logs. Os endpoints
+      # de traces/logs sao derivados do de metricas; os overrides e a
+      # amostragem abaixo sao opcionais. Ver docs/observability/.
+      - key: GRAFANA_CLOUD_OTLP_ENDPOINT
+        sync: false
+      - key: GRAFANA_CLOUD_INSTANCE_ID
+        sync: false
+      - key: GRAFANA_CLOUD_API_TOKEN
+        sync: false
+      # Rate limit: 2 proxies confiaveis entre o cliente e o app
+      # (Netlify /api + balanceador do Render) para validar a cadeia
+      # do X-Forwarded-For. Demais limites tem padrao no codigo.
+      # NAO baixar para 1: todo mundo passaria a compartilhar o IP
+      # de egress da Netlify. O acesso direto a origem (1 proxy so,
+      # XFF forjavel) e barrado pelo segredo de borda abaixo.
+      - key: RATE_LIMIT_TRUSTED_PROXIES
+        value: "2"
+      # Segredo do signed proxy da Netlify (header x-nf-sign).
+      # Vazio/ausente = validacao desligada (comportamento atual).
+      # So preencher DEPOIS que a Netlify estiver assinando (env
+      # EDGE_PROXY_SECRET com escopo Runtime + linha signed ativa
+      # no netlify.toml), com o MESMO valor dos dois lados, senao
+      # todo o trafego via /api e rejeitado. Passo a passo e
+      # rollback em docs/edge-proxy.md.
+      - key: EDGE_PROXY_SECRET
+        sync: false
+      # Moderacao: ocultacao automatica em modo sombra ate calibrar.
+      - key: MODERATION_AUTO_HIDE_ENABLED
+        value: "false"
+      - key: GRAFANA_CLOUD_OTLP_TRACES_ENDPOINT
+        sync: false
+      - key: GRAFANA_CLOUD_OTLP_LOGS_ENDPOINT
+        sync: false
+      - key: GRAFANA_TRACING_SAMPLING_RATIO
+        sync: false
+      - key: GRAFANA_TRACING_SLOW_THRESHOLD_MS
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: Lax
+      # Refresh cookie so trafega nos endpoints de auth via proxy /api
+      - key: COOKIE_REFRESH_PATH
+        value: /api/auth
+      # Public frontend origin (CORS + links de e-mail, que vao
+      # por /api/... atras do proxy; a URL direta da origem nao e
+      # mais exposta em e-mail nenhum)
+      - key: FRONT_BASE_URL
+        value: https://dev-myportfy.netlify.app
+      # Login social (#458): base publica que monta a redirect URI
+      # registrada nos provedores (entra pelo front, via proxy /api)
+      # e base do front para os destinos internos pos-login. O
+      # caminho do cookie do fluxo pendente acompanha o proxy, como
+      # o do refresh.
+      - key: OAUTH_PUBLIC_BASE_URL
+        value: https://dev-myportfy.netlify.app/api
+      - key: OAUTH_FRONTEND_BASE_URL
+        value: https://dev-myportfy.netlify.app
+      - key: OAUTH_PENDING_COOKIE_PATH
+        value: /api/auth/oauth
+      # Login social — Google (#459): app OAuth de dev no Google
+      # Cloud, com a redirect URI
+      # https://dev-myportfy.netlify.app/api/auth/oauth/google/callback
+      # autorizada. Sem os dois segredos, o Google não aparece.
+      - key: OAUTH_GOOGLE_CLIENT_ID
+        sync: false
+      - key: OAUTH_GOOGLE_CLIENT_SECRET
+        sync: false
+      # Login social — GitHub (#460): OAuth App de dev no GitHub,
+      # com a authorization callback URL
+      # https://dev-myportfy.netlify.app/api/auth/oauth/github/callback
+      # Sem os dois segredos, o GitHub não aparece.
+      - key: OAUTH_GITHUB_CLIENT_ID
+        sync: false
+      - key: OAUTH_GITHUB_CLIENT_SECRET
+        sync: false
+      # Login social — LinkedIn (#461): app de dev no LinkedIn,
+      # com a redirect URL
+      # https://dev-myportfy.netlify.app/api/auth/oauth/linkedin/callback
+      # e o produto Sign In with LinkedIn using OpenID Connect.
+      # Sem os dois segredos, o LinkedIn não aparece.
+      - key: OAUTH_LINKEDIN_CLIENT_ID
+        sync: false
+      - key: OAUTH_LINKEDIN_CLIENT_SECRET
+        sync: false
+      # Filled in the dashboard (sync: false = not stored in git)
+      - key: JWT_SECRET
+        sync: false
+      # JDBC URL from Neon, e.g.
+      # jdbc:postgresql://<host>/<db>?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      # Email providers (HTTPS APIs; Render free blocks outbound SMTP
+      # ports, so Gmail SMTP does not work here), in priority order:
+      # Brevo > Resend > SMTP. Brevo is preferred: its free plan
+      # (300 emails/day) lets you verify a single sender (e.g. a Gmail
+      # address) and email any recipient without owning a domain.
+      # Create the free account at brevo.com, verify the sender under
+      # Settings > Senders, then generate an API key under SMTP & API.
+      # Do NOT enable authorized-IP blocking for the key — Render's
+      # outbound IPs are not fixed, so sends would be rejected.
+      # EMAIL_FROM must be that verified sender, as "Name <email>" or
+      # just the email. RESEND_API_KEY is only a fallback (its default
+      # onboarding@resend.dev sender only delivers to the account owner).
+      - key: BREVO_API_KEY
+        sync: false
+      # Optional: id of the editable notification email template in
+      # the Brevo panel. Empty/0 sends the code HTML instead.
+      - key: BREVO_NOTIFICATION_TEMPLATE_ID
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      # Optional: Gmail SMTP fallback (only used when both API keys are
+      # empty; blocked on Render free).
+      # Image upload (post/profile): Cloudinary free is the preferred
+      # provider — create a free account at cloudinary.com and copy
+      # cloud name / API key / API secret from its dashboard.
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      # S3 is only a fallback when Cloudinary is not configured.
+      # Without either provider posts still publish, but image upload
+      # returns IMAGE_STORAGE_NOT_CONFIGURED.
+      - key: EMAIL
+        sync: false
+      - key: GMAIL_TOKEN
+        sync: false
+      - key: AWS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_KEY
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_URL
+        sync: false

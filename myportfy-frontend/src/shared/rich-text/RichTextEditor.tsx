@@ -1,0 +1,312 @@
+import { useEffect, useRef } from 'react';
+import {
+  FaBold,
+  FaItalic,
+  FaListOl,
+  FaListUl,
+  FaUnderline,
+} from 'react-icons/fa';
+
+import {
+  SuggestionList,
+  useTagSuggestions,
+  type TagProviders,
+  type TagSuggestion,
+} from '../mentions';
+import { decorateTags, positionAt, textBeforeCaret } from './editor-dom';
+import { Editable, Toolbar, ToolButton, Wrap } from './editor-styles';
+import { EditorToolbar } from './EditorToolbar';
+import {
+  htmlToStoredRichText,
+  richTextPlainText,
+  richTextToHtml,
+  sanitizeRichHtml,
+} from './rich-text';
+
+type Props = {
+  value: string;
+  onChange: (storedValue: string) => void;
+  ariaLabel: string;
+  placeholder?: string;
+  /** Limite de caracteres de texto puro (formatação não conta). */
+  maxLength?: number;
+  rows?: number;
+  /** Títulos fazem sentido no corpo da publicação/bio, não em item curto. */
+  allowHeadings?: boolean;
+  /** Autocomplete de #categoria e @pessoa enquanto digita. */
+  tags?: TagProviders;
+  /** Sem caixa: texto direto e barrinha separada por divisão (modal). */
+  variant?: 'boxed' | 'plain';
+};
+
+/**
+ * Editor rico leve sobre contenteditable, sem biblioteca: o bundle só
+ * entra via React.lazy nas telas de edição. Atalhos nativos do
+ * navegador (Ctrl/Cmd+B/I/U) funcionam; botões são alcançáveis por
+ * teclado e toque sem roubar a seleção.
+ */
+export default function RichTextEditor({
+  value,
+  onChange,
+  ariaLabel,
+  placeholder,
+  maxLength,
+  rows = 4,
+  allowHeadings = true,
+  tags,
+  variant = 'boxed',
+}: Props) {
+  const suggestions = useTagSuggestions(tags);
+  const editableRef = useRef<HTMLDivElement>(null);
+  const lastEmittedRef = useRef<string | null>(null);
+  const decoratedWithRef = useRef<string>('');
+  const categoriesKey = (tags?.categories ?? [])
+    .map((category) => category.name)
+    .join('|');
+
+  // Sincroniza valor externo (abrir, descartar, trocar de item) sem
+  // atropelar a digitação: só reaplica quando muda fora do editor.
+  // Se as categorias chegarem depois de abrir (busca assíncrona),
+  // redecora para a hashtag conhecida virar chip sem reabrir.
+  useEffect(() => {
+    const editable = editableRef.current;
+    if (!editable) return;
+    const externalChange = value !== lastEmittedRef.current;
+    const categoriesArrived =
+      !externalChange &&
+      categoriesKey !== decoratedWithRef.current &&
+      document.activeElement !== editable;
+    if (!externalChange && !categoriesArrived) return;
+    editable.innerHTML = decorateTags(
+      richTextToHtml(value),
+      tags?.categories ?? [],
+    );
+    lastEmittedRef.current = value;
+    decoratedWithRef.current = categoriesKey;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, categoriesKey]);
+
+  /**
+   * Tag digitada por extenso e fechada com espaço vira chip na hora
+   * (#Geral conhecida ou @pessoa), sem esperar selecionar sugestão
+   * nem reabrir o editor. Chip é só visual, texto salvo não muda.
+   */
+  const decorateCompletedTag = () => {
+    const editable = editableRef.current;
+    const selection = window.getSelection();
+    if (!editable || !selection?.anchorNode) return;
+    const before = textBeforeCaret(editable);
+    if (before === null) return;
+    const match = /(^|\s)([#@][\p{L}\p{N}._-]+)(\s)$/u.exec(before);
+    if (!match) return;
+    const tag = match[2];
+    if (tag.startsWith('#')) {
+      const known = (tags?.categories ?? []).some(
+        (category) =>
+          category.name
+            .normalize('NFD')
+            .replace(/\p{M}/gu, '')
+            .toLowerCase() ===
+          tag.slice(1).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(),
+      );
+      if (!known) return;
+    }
+    const tagStart = before.length - tag.length - 1;
+    const start = positionAt(editable, tagStart);
+    const end = positionAt(editable, tagStart + tag.length);
+    if (!start || !end) return;
+    if (start.node.parentElement?.closest('.tag-chip')) return;
+    const range = document.createRange();
+    range.setStart(start.node, start.offset);
+    range.setEnd(end.node, end.offset);
+    range.deleteContents();
+    const chip = document.createElement('span');
+    chip.className = 'tag-chip';
+    chip.contentEditable = 'false';
+    chip.textContent = tag;
+    range.insertNode(chip);
+    // Cursor volta para depois do espaço que fechou a tag.
+    const caret = positionAt(editable, before.length);
+    if (caret) {
+      const next = document.createRange();
+      next.setStart(caret.node, caret.offset);
+      next.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(next);
+    }
+  };
+
+  /**
+   * URL digitada e fechada com espaço/enter vira link sozinha (sem
+   * botão nem janela de link). Só http(s); o sanitizador mantém o
+   * href ao salvar.
+   */
+  const linkifyCompletedUrl = () => {
+    const editable = editableRef.current;
+    const selection = window.getSelection();
+    if (!editable || !selection?.anchorNode) return;
+    const before = textBeforeCaret(editable);
+    if (before === null) return;
+    const match = /(^|\s)(https?:\/\/[^\s<]+?)([\s])$/.exec(before);
+    if (!match) return;
+    const url = match[2].replace(/[.,;:!?)]+$/, '');
+    if (!url) return;
+    const startIndex = before.length - match[3].length - match[2].length;
+    const start = positionAt(editable, startIndex);
+    const end = positionAt(editable, startIndex + url.length);
+    if (!start || !end) return;
+    if (start.node.parentElement?.closest('a')) return;
+    const range = document.createRange();
+    range.setStart(start.node, start.offset);
+    range.setEnd(end.node, end.offset);
+    range.deleteContents();
+    const anchorEl = document.createElement('a');
+    anchorEl.href = url;
+    anchorEl.textContent = url;
+    range.insertNode(anchorEl);
+    const caret = positionAt(editable, before.length);
+    if (caret) {
+      const next = document.createRange();
+      next.setStart(caret.node, caret.offset);
+      next.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(next);
+    }
+    // Reemite já com o link no HTML salvo.
+    const stored = htmlToStoredRichText(editable.innerHTML);
+    lastEmittedRef.current = stored;
+    onChange(stored);
+  };
+
+  const emit = () => {
+    const editable = editableRef.current;
+    if (!editable) return;
+    const stored = htmlToStoredRichText(editable.innerHTML);
+    if (maxLength && richTextPlainText(stored).length > maxLength) {
+      // Volta ao último estado válido em vez de truncar no meio da tag.
+      editable.innerHTML = decorateTags(
+        richTextToHtml(lastEmittedRef.current ?? ''),
+        tags?.categories ?? [],
+      );
+      return;
+    }
+    lastEmittedRef.current = stored;
+    onChange(stored);
+    linkifyCompletedUrl();
+    decorateCompletedTag();
+    const before = textBeforeCaret(editable);
+    if (before !== null) suggestions.update(before);
+    else suggestions.close();
+  };
+
+  const pickSuggestion = (item: TagSuggestion) => {
+    const editable = editableRef.current;
+    const selection = window.getSelection();
+    const trigger = suggestions.trigger;
+    if (!editable || !selection?.anchorNode || !trigger) return;
+    const before = textBeforeCaret(editable);
+    if (before === null) return;
+    const start = positionAt(editable, trigger.start);
+    const end = positionAt(editable, before.length);
+    if (!start || !end) return;
+    const range = document.createRange();
+    range.setStart(start.node, start.offset);
+    range.setEnd(end.node, end.offset);
+    range.deleteContents();
+    const chip = document.createElement('span');
+    chip.className = 'tag-chip';
+    chip.contentEditable = 'false';
+    chip.textContent = item.insert.trim();
+    const space = document.createTextNode(' ');
+    range.insertNode(space);
+    range.insertNode(chip);
+    range.setStartAfter(space);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    editable.focus();
+    suggestions.close();
+    emit();
+  };
+
+  const run = (command: string, argument?: string) => {
+    editableRef.current?.focus();
+    document.execCommand(command, false, argument);
+    emit();
+  };
+
+  const toolbar = (
+    <EditorToolbar
+      plain={variant === 'plain'}
+      allowHeadings={allowHeadings}
+      run={run}
+    />
+  );
+  return (
+    <Wrap $plain={variant === 'plain'}>
+      {variant !== 'plain' && toolbar}
+      <Editable
+        ref={editableRef}
+        $rows={rows}
+        contentEditable
+        suppressContentEditableWarning
+        role="textbox"
+        aria-multiline="true"
+        aria-label={ariaLabel}
+        data-placeholder={placeholder ?? ''}
+        onInput={emit}
+        onClick={() => {
+          const before = editableRef.current
+            ? textBeforeCaret(editableRef.current)
+            : null;
+          if (before !== null) suggestions.update(before);
+        }}
+        onKeyDown={(event) => {
+          if (suggestions.handleKey(event.key, pickSuggestion)) {
+            event.preventDefault();
+          }
+        }}
+        onBlur={() => window.setTimeout(suggestions.close, 120)}
+        onPaste={(event) => {
+          // Colar entra sanitizado: nada de HTML/script de fora.
+          event.preventDefault();
+          const html = event.clipboardData.getData('text/html');
+          const text = event.clipboardData.getData('text/plain');
+          if (html) {
+            document.execCommand('insertHTML', false, sanitizeRichHtml(html));
+          } else if (text) {
+            // Aspas escapadas e fora da regex de URL: sem isso, uma URL
+            // colada com " injetava atributos na âncora montada aqui.
+            const escaped = text
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;')
+              .replace(/'/g, '&#39;');
+            const linked = escaped.replace(/https?:\/\/[^\s<"']+/g, (url) => {
+              const clean = url.replace(/[.,;:!?)]+$/, '');
+              const tail = url.slice(clean.length);
+              return `<a href="${clean}">${clean}</a>${tail}`;
+            });
+            if (linked !== escaped) {
+              document.execCommand(
+                'insertHTML',
+                false,
+                sanitizeRichHtml(linked.replace(/\n/g, '<br>')),
+              );
+            } else {
+              document.execCommand('insertText', false, text);
+            }
+          }
+          emit();
+        }}
+      />
+      {variant === 'plain' && toolbar}
+      <SuggestionList
+        items={suggestions.items}
+        activeIndex={suggestions.activeIndex}
+        onPick={pickSuggestion}
+      />
+    </Wrap>
+  );
+}

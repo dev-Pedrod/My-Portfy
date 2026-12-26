@@ -1,0 +1,243 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { AxiosError, AxiosHeaders } from 'axios';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.setConfig({ testTimeout: 20000 });
+import { type AuthState } from '../../store';
+import { renderWithProviders, seedAuth } from '../../../../test/render';
+import { getExternalProviders } from '../../api/external';
+import { Login } from '.';
+
+vi.mock('../../api/external', () => ({
+  getExternalProviders: vi.fn(async () => []),
+  externalAuthorizeUrl: (provider: string) =>
+    `http://localhost:8080/auth/oauth/${provider.toLowerCase()}/authorize`,
+}));
+
+const providersMock = vi.mocked(getExternalProviders);
+
+function renderLogin(login: AuthState['login'], path = '/signin') {
+  const value: AuthState = {
+    user: null,
+    authenticated: false,
+    loading: false,
+    login,
+    logout: vi.fn(async () => undefined),
+    setUser: vi.fn(),
+    restore: vi.fn(),
+  };
+  return renderWithProviders(
+    <>
+      {seedAuth(value)}
+      <Login />
+    </>,
+    path,
+  );
+}
+
+describe('Login', () => {
+  it('valida campos vazios sem chamar a autenticação', async () => {
+    const login = vi.fn(async () => undefined);
+    renderLogin(login);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect(
+      screen.getByText(/informe seu nome de usuário ou e-mail e sua senha/i),
+    ).toBeInTheDocument();
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it('autentica com usuário e senha informados', async () => {
+    const login = vi.fn(async () => undefined);
+    renderLogin(login);
+
+    await userEvent.type(screen.getByLabelText(/nome de usuário/i), 'joao');
+    await userEvent.type(screen.getByLabelText(/^senha$/i), 'Senha123');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect(login).toHaveBeenCalledWith('joao', 'Senha123', '/feed');
+  });
+
+  it('autentica com e-mail e senha informados', async () => {
+    const login = vi.fn(async () => undefined);
+    renderLogin(login);
+
+    const identifier = screen.getByLabelText(/nome de usuário ou e-mail/i);
+    expect(identifier).toHaveAttribute(
+      'placeholder',
+      'Nome de usuário ou e-mail',
+    );
+    expect(identifier).toHaveAttribute('autocomplete', 'username');
+
+    await userEvent.type(identifier, 'joao@example.com');
+    await userEvent.type(screen.getByLabelText(/^senha$/i), 'Senha123');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect(login).toHaveBeenCalledWith('joao@example.com', 'Senha123', '/feed');
+  });
+
+  it('mostra erro amigável quando as credenciais são inválidas', async () => {
+    const login = vi.fn(async () => {
+      throw new AxiosError(
+        'Unauthorized',
+        'ERR_BAD_REQUEST',
+        undefined,
+        undefined,
+        {
+          status: 401,
+          statusText: 'Unauthorized',
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: {},
+        },
+      );
+    });
+    renderLogin(login);
+
+    await userEvent.type(screen.getByLabelText(/nome de usuário/i), 'joao');
+    await userEvent.type(screen.getByLabelText(/^senha$/i), 'errada');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect(
+      await screen.findByText(/usuário ou senha incorretos/i),
+    ).toBeInTheDocument();
+  });
+
+  it('exibe a mensagem de erro vinda da API no 401', async () => {
+    const login = vi.fn(async () => {
+      throw new AxiosError(
+        'Unauthorized',
+        'ERR_BAD_REQUEST',
+        undefined,
+        undefined,
+        {
+          status: 401,
+          statusText: 'Unauthorized',
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: { message: 'Usuário ou senha incorretos.' },
+        },
+      );
+    });
+    renderLogin(login);
+
+    await userEvent.type(screen.getByLabelText(/nome de usuário/i), 'ninguem');
+    await userEvent.type(screen.getByLabelText(/^senha$/i), 'errada');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect(
+      await screen.findByText('Usuário ou senha incorretos.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/houve um problema ao fazer login/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it('mostra o aviso de redirecionamento vindo da rota protegida', () => {
+    const value: AuthState = {
+      user: null,
+      authenticated: false,
+      loading: false,
+      login: vi.fn(async () => undefined),
+      logout: vi.fn(async () => undefined),
+      setUser: vi.fn(),
+      restore: vi.fn(),
+    };
+    renderWithProviders(
+      <>
+        {seedAuth(value)}
+        <Login />
+      </>,
+      {
+        pathname: '/signin',
+        state: {
+          from: '/feed',
+          message: 'Faça login para acessar a comunidade.',
+        },
+      } as never,
+    );
+
+    expect(
+      screen.getByText('Faça login para acessar a comunidade.'),
+    ).toBeInTheDocument();
+  });
+
+  it('mostra botão do provedor habilitado e o aviso de conflito do login social', async () => {
+    providersMock.mockResolvedValue([{ provider: 'GOOGLE' }]);
+    renderLogin(
+      vi.fn(async () => undefined),
+      '/signin?external=conflict',
+    );
+
+    const providerButton = await screen.findByRole('link', {
+      name: /continuar com google/i,
+    });
+    expect(providerButton).toHaveAttribute(
+      'href',
+      'http://localhost:8080/auth/oauth/google/authorize',
+    );
+    expect(
+      screen.getByText(/já existe uma conta com o e-mail desse provedor/i),
+    ).toBeInTheDocument();
+  });
+
+  it('sem provedor habilitado, não mostra botões sociais', async () => {
+    providersMock.mockResolvedValue([]);
+    renderLogin(vi.fn(async () => undefined));
+
+    expect(
+      await screen.findByRole('button', { name: 'Entrar' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/ou continue com/i)).not.toBeInTheDocument();
+  });
+
+  it('sociais no topo, com o divisor depois dos botões (#594)', async () => {
+    providersMock.mockResolvedValue([{ provider: 'GOOGLE' }]);
+    renderLogin(vi.fn(async () => undefined));
+
+    const providerButton = await screen.findByRole('link', {
+      name: /continuar com google/i,
+    });
+    const divider = screen.getByText('ou com seu usuário e senha');
+    // O divisor separa os sociais dos campos de usuário e senha:
+    // vem depois dos botões e antes do campo de usuário.
+    const usernameField = screen.getByLabelText(/nome de usuário ou e-mail/i);
+    expect(
+      providerButton.compareDocumentPosition(divider) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      divider.compareDocumentPosition(usernameField) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('erro de credencial aparece como alerta na caixinha (#594)', async () => {
+    const login = vi.fn(async () => {
+      throw new AxiosError(
+        'Unauthorized',
+        'ERR_BAD_REQUEST',
+        undefined,
+        undefined,
+        {
+          status: 401,
+          statusText: 'Unauthorized',
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: { message: 'Usuário ou senha incorretos.' },
+        },
+      );
+    });
+    renderLogin(login);
+
+    await userEvent.type(screen.getByLabelText(/nome de usuário/i), 'alguem');
+    await userEvent.type(screen.getByLabelText(/^senha$/i), 'errada');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /usuário ou senha incorretos/i,
+    );
+  });
+});

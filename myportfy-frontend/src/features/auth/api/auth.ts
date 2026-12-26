@@ -1,0 +1,88 @@
+import { api } from '../../../shared/api/client';
+import type { Password, User } from '../../../shared/types/user';
+
+export type LoginCredentials = {
+  username: string;
+  password: string;
+};
+
+/**
+ * Autentica no back-end. Em caso de sucesso o back-end define o
+ * cookie httpOnly `myportfy_token`; a resposta traz o identificador
+ * público do usuário no header `user_public_id` (contrato da API).
+ */
+export async function authenticate(credentials: LoginCredentials) {
+  return api.post('/login', credentials);
+}
+
+/** Encerra a sessão no back-end (limpa o cookie httpOnly). */
+export async function logoutSession() {
+  return api.post('/auth/logout');
+}
+
+export async function forgotPassword(email: string) {
+  return api.post('/auth/forgot-password', null, { params: { email } });
+}
+
+/**
+ * Pedido de reativacao de conta excluida (#763): a resposta e
+ * generica por desenho (anti-enumeracao) — o front mostra a mesma
+ * mensagem exista ou nao conta na janela de 30 dias.
+ */
+export async function requestReactivation(email: string) {
+  return api.post('/auth/reactivate', null, { params: { email } });
+}
+
+/** Retorno do link de reativacao (#763): valida o token de uso unico. */
+export async function reactivateUser(token: string) {
+  return api.get('/users/reactivate-user', { params: { token } });
+}
+
+/**
+ * Reenvia o e-mail de confirmação para o usuário logado (sessão pelo
+ * cookie httpOnly). Usado quando uma ação é bloqueada com 403 por
+ * e-mail ainda não confirmado — a sessão continua válida.
+ */
+export async function resendConfirmationEmail() {
+  return api.post('/auth/resend-confirmation');
+}
+
+/**
+ * Resposta do cadastro (POST /users). `emailConfirmationSent` diz se o
+ * e-mail de confirmação realmente saiu; ausente em APIs antigas, caso
+ * em que o front não deve prometer o envio.
+ */
+export type CreateUserResponse = {
+  emailConfirmationSent?: boolean;
+};
+
+export async function createUser(data: User) {
+  return api.post<CreateUserResponse>('/users', data);
+}
+
+export type UsernameAvailability = {
+  username: string;
+  available: boolean;
+};
+
+/**
+ * Disponibilidade de username (#588): endpoint público que devolve
+ * só o booleano — formato inválido, reservado e ocupado são a mesma
+ * resposta. Nunca haverá o equivalente para e-mail.
+ */
+export async function checkUsernameAvailability(username: string) {
+  const response = await api.get<UsernameAvailability>(
+    '/users/username-availability',
+    { params: { username } },
+  );
+  return response.data;
+}
+
+export async function resetPassword(token: string, data: Password) {
+  return api.put('/users/reset-password', data, { params: { token } });
+}
+
+export async function getUserByPublicId(publicId: string) {
+  const response = await api.get<User>(`/users/${publicId}`);
+  return response.data;
+}

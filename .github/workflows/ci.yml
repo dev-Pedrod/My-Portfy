@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    branches: [master, dev, 'feature/**', 'fix/**', 'test/**']
+  pull_request:
+    branches: [master, dev]
+
+permissions:
+  contents: read
+  
+jobs:
+  backend:
+    name: Backend (Java 21)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: myportfy-backend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: No emoji in platform strings
+        working-directory: .
+        run: python3 scripts/check-no-emoji.py
+      - name: No native browser dialogs in the frontend
+        working-directory: .
+        run: python3 scripts/check-no-native-dialogs.py
+      - name: Set up JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Bootstrap Maven wrapper
+        run: |
+          chmod +x ./mvnw
+          for attempt in 1 2 3; do
+            ./mvnw -v && break
+            echo "Maven wrapper download failed (attempt $attempt), retrying..."
+            sleep 10
+          done
+          ./mvnw -v
+      - name: Build and test
+        run: ./mvnw -B verify
+
+  frontend:
+    name: Frontend (Node 22)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: myportfy-frontend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: myportfy-frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  e2e-smoke:
+    name: E2E smoke (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: myportfy-frontend/package-lock.json
+      - name: Install dependencies
+        working-directory: myportfy-frontend
+        run: npm ci
+      - name: Cache Playwright browsers
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('myportfy-frontend/package-lock.json') }}
+      - name: Install Chromium
+        working-directory: myportfy-frontend
+        run: npx playwright install --with-deps chromium
+      - name: Typecheck E2E specs
+        working-directory: myportfy-frontend
+        run: npm run e2e:typecheck
+      - name: Start disposable stack
+        run: docker compose -f docker-compose.e2e.yml up --build --wait
+      # Orçamento do smoke: 5 min de testes (medido no log). A suíte
+      # completa roda no workflow noturno (e2e-nightly.yml).
+      - name: Run E2E smoke (budget 5 min)
+        working-directory: myportfy-frontend
+        run: |
+          start=$(date +%s)
+          timeout 300 npm run e2e:smoke
+          echo "E2E smoke duration: $(( $(date +%s) - start ))s (budget 300s)"
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.e2e.yml logs --tail=200
+      - name: Upload Playwright report and traces on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-smoke-report
+          path: |
+            myportfy-frontend/playwright-report
+            myportfy-frontend/test-results
+          retention-days: 7
+      - name: Stop disposable stack
+        if: always()
+        run: docker compose -f docker-compose.e2e.yml down -v

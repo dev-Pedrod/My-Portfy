@@ -1,0 +1,140 @@
+import { useState, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { FaBars, FaSearch } from 'react-icons/fa';
+import { FiHome, FiInfo, FiLayout, FiPlus, FiUsers } from 'react-icons/fi';
+
+import { useAuth } from '../../../features/auth/hooks/useAuth';
+import LogoMP from '../../../assets/images/logo.svg';
+import LogoM from '../../../assets/images/logo-m.svg';
+import { Dropdown } from '../../../shared/ui/Dropdown';
+import { NotificationBell } from '../../../features/notifications/components/NotificationBell';
+import { NavbarBottom } from '../NavbarBottom';
+import { useScrollChrome } from '../scrollChrome';
+import { resolveAvatarUrl } from '../../../shared/lib/avatar';
+import * as Styled from './styles';
+
+type NavbarProps = {
+  toggle?: () => void;
+  isOpen?: boolean;
+  showSidebar?: () => void;
+  onNewPost?: () => void;
+};
+
+export const Navbar = ({
+  toggle = () => {},
+  isOpen = false,
+  showSidebar = () => {},
+  onNewPost,
+}: NavbarProps) => {
+  const { logout, user } = useAuth();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [searchDraft, setSearchDraft] = useState('');
+  // Recolhimento com a rolagem no celular (#758): progresso
+  // compartilhado com o menu inferior.
+  const chrome = useScrollChrome();
+
+  // A busca é feita no servidor, na tela /busca — a navbar só leva
+  // o termo para lá, sem filtrar nada localmente.
+  const submitSearch = (event: FormEvent) => {
+    event.preventDefault();
+    const term = searchDraft.trim();
+    navigate(term ? `/busca?q=${encodeURIComponent(term)}` : '/busca');
+  };
+
+  return (
+    <>
+      <Styled.Nav $chrome={chrome}>
+        <Styled.NavbarContainer>
+          <Styled.Brand to="/feed" aria-label="MyPortfy — Comunidade">
+            <img className="brand-full" src={LogoMP} alt="" />
+            <img className="brand-mark" src={LogoM} alt="" />
+          </Styled.Brand>
+
+          <Styled.SearchBox as="form" onSubmit={submitSearch} role="search">
+            <FaSearch aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Buscar usuários, postagens..."
+              aria-label="Buscar usuários, postagens e portfólios"
+              value={searchDraft}
+              onChange={(event) => setSearchDraft(event.target.value)}
+            />
+          </Styled.SearchBox>
+
+          <Styled.NavMenu aria-label="Principal">
+            <Styled.NavLinkItem
+              to="/"
+              $active={pathname === '/'}
+              aria-current={pathname === '/' ? 'page' : undefined}
+            >
+              <FiHome aria-hidden="true" />
+              <span>Início</span>
+            </Styled.NavLinkItem>
+            <Styled.NavAnchor href="/#templates">
+              <FiLayout aria-hidden="true" />
+              <span>Templates</span>
+            </Styled.NavAnchor>
+            <Styled.NavLinkItem
+              to="/feed"
+
+              $active={pathname === '/feed'}
+              aria-current={pathname === '/feed' ? 'page' : undefined}
+            >
+              <FiUsers aria-hidden="true" />
+              <span>Comunidade</span>
+            </Styled.NavLinkItem>
+            <Styled.NavAnchor href="/#sobre">
+              <FiInfo aria-hidden="true" />
+              <span>Sobre</span>
+            </Styled.NavAnchor>
+
+            {user ? (
+              <>
+                {onNewPost && (
+                  <Styled.NavButtonItem type="button" onClick={onNewPost}>
+                    <FiPlus aria-hidden="true" />
+                    <span>Publicar</span>
+                  </Styled.NavButtonItem>
+                )}
+                <Styled.TopOnly>
+                  <NotificationBell withLabel />
+                </Styled.TopOnly>
+                <Styled.ProfileButton
+                  type="button"
+                  onClick={toggle}
+                  aria-haspopup="menu"
+                  aria-expanded={isOpen}
+                >
+                  <img src={resolveAvatarUrl(user)} alt="" />
+                  <span>{user.username}</span>
+                </Styled.ProfileButton>
+                <Dropdown
+                  toggle={toggle}
+                  isOpen={isOpen}
+                  logout={() => void logout()}
+                  username={user.username}
+                />
+              </>
+            ) : (
+              <>
+                <Styled.LoginLink to="/signin">Entrar</Styled.LoginLink>
+                <Styled.PrimaryLink to="/signup">
+                  Começar grátis
+                </Styled.PrimaryLink>
+              </>
+            )}
+            <Styled.MobileButton
+              type="button"
+              onClick={showSidebar}
+              aria-label="Abrir menu"
+            >
+              <FaBars aria-hidden="true" />
+            </Styled.MobileButton>
+          </Styled.NavMenu>
+        </Styled.NavbarContainer>
+      </Styled.Nav>
+      {user && <NavbarBottom onNewPost={onNewPost} />}
+    </>
+  );
+};

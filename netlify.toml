@@ -1,0 +1,63 @@
+# Frontend deploy (Netlify) — branch dev
+# The /api proxy keeps the browser same-site with the backend, so the
+# httpOnly auth cookie can stay SameSite=Lax (no cross-site cookie issues).
+[build]
+  base = "myportfy-frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_API_BASE_URL = "/api"
+
+# API proxy to the Render backend (update the host if the service name changes)
+[[redirects]]
+  from = "/api/*"
+  to = "https://myportfy-api.onrender.com/:splat"
+  status = 200
+  force = true
+  # Signed proxy (docs/edge-proxy.md): com esta linha ativa, a
+  # Netlify assina cada request proxeado com o segredo da env
+  # EDGE_PROXY_SECRET do site (escopo Runtime, valor fora do repo)
+  # e envia o JWS HS256 no header x-nf-sign; o backend valida e
+  # rejeita acesso direto a origem. A env ja existe no painel da
+  # Netlify (passo 1 da ativacao); a ordem completa esta em
+  # docs/edge-proxy.md.
+  signed = "EDGE_PROXY_SECRET"
+
+# SPA fallback
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Security headers on every response. The CSP matches the origins the
+# frontend actually uses: the API is same-origin through the /api proxy
+# (connect-src 'self'), images come from Cloudinary/user URLs plus
+# data:/blob: previews, styles need 'unsafe-inline' for
+# styled-components and Google Fonts CSS, and font files come from
+# fonts.gstatic.com. Guarded by scripts/check-netlify-headers.mjs,
+# which runs before the frontend tests in CI.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# Vite emits content-hashed files under /assets: a new deploy gets new
+# names, so browsers/CDN can keep them for a year without revalidation.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# The HTML shell references those hashed names: always revalidate it,
+# otherwise a cached shell would point at assets from an old deploy.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"

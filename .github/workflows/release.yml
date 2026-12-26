@@ -1,0 +1,105 @@
+name: Release tag
+
+# Every push to master (i.e. merging dev -> master) creates the next
+# semantic version tag on that commit and publishes a GitHub Release with
+# generated notes. The first release is v0.1.0; after that the bump comes
+# from the conventional commits since the previous tag:
+#   feat:                  -> minor
+#   BREAKING CHANGE / !:   -> major (minor while still below 1.0.0)
+#   anything else          -> patch
+# If HEAD is already tagged, or the computed tag already exists, the job
+# stops without creating a duplicate.
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-master
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Tag and release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Compute next version
+        id: version
+        run: |
+          set -euo pipefail
+          existing=$(git tag --points-at HEAD --list 'v[0-9]*.[0-9]*.[0-9]*' | head -n1)
+          if [ -n "$existing" ]; then
+            echo "HEAD already tagged as $existing; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          latest=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1)
+          if [ -z "$latest" ]; then
+            next="v0.1.0"
+            previous=""
+          else
+            previous="$latest"
+            version="${latest#v}"
+            major="${version%%.*}"
+            rest="${version#*.}"
+            minor="${rest%%.*}"
+            patch="${rest#*.}"
+            subjects=$(git log "${latest}..HEAD" --pretty=%s)
+            bodies=$(git log "${latest}..HEAD" --pretty=%b)
+            if printf '%s\n%s\n' "$subjects" "$bodies" | grep -Eq '^[a-z]+(\([^)]*\))?!:|BREAKING[ -]CHANGE'; then
+              if [ "$major" -eq 0 ]; then
+                minor=$((minor + 1)); patch=0
+              else
+                major=$((major + 1)); minor=0; patch=0
+              fi
+            elif printf '%s\n' "$subjects" | grep -Eq '^feat(\([^)]*\))?:'; then
+              minor=$((minor + 1)); patch=0
+            else
+              patch=$((patch + 1))
+            fi
+            next="v${major}.${minor}.${patch}"
+          fi
+
+          if git rev-parse -q --verify "refs/tags/${next}" > /dev/null; then
+            echo "Tag $next already exists; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "Next version: $next (previous: ${previous:-none})"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+
+      - name: Create annotated tag
+        if: steps.version.outputs.skip == 'false'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${{ steps.version.outputs.next }}" \
+            -m "Release ${{ steps.version.outputs.next }}"
+          git push origin "${{ steps.version.outputs.next }}"
+
+      - name: Publish GitHub Release
+        if: steps.version.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          args=(--title "${{ steps.version.outputs.next }}" --generate-notes)
+          if [ -n "${{ steps.version.outputs.previous }}" ]; then
+            args+=(--notes-start-tag "${{ steps.version.outputs.previous }}")
+          fi
+          gh release create "${{ steps.version.outputs.next }}" "${args[@]}"
+          {
+            echo "### Release ${{ steps.version.outputs.next }}"
+            echo "Tag and release notes published for \`${GITHUB_SHA}\`."
+          } >> "$GITHUB_STEP_SUMMARY"

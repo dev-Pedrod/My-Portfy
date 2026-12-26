@@ -1,0 +1,71 @@
+package com.myportfy.content.api.response;
+
+import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.shared.api.response.ResponseBase;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@JsonInclude(NON_NULL)
+public class PostResponse extends ResponseBase {
+    /**
+     * Id interno herdado, usado só pelos cursores keyset (feed e
+     * salvos): nunca serializado (#569) — quem sai da API é o
+     * {@code publicId}.
+     */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private Long id;
+
+    /** Identificador público opaco (#474): o identificador de link do post. */
+    private java.util.UUID publicId;
+
+    private String title;
+    private String content;
+    private String ImageURL;
+    /** Galeria ordenada por posição (#559); {@code ImageURL} segue como a capa (posição 0). */
+    private List<PostImageResponse> images = new ArrayList<>();
+
+    /**
+     * Versão do locking otimista (#665): sai da API só onde a
+     * edição precisa dela — resposta do update e detalhe lido pelo
+     * autor. Nas demais superfícies fica null e some do JSON.
+     */
+    private Long version;
+
+    private UserResponse author;
+    private List<CategoryResponse> categories = new ArrayList<>();
+    private int reactionCount;
+    /** Tipos de reação presentes (ícones ao lado do contador). */
+    private List<String> reactionTypes = new ArrayList<>();
+
+    private boolean reactedByMe;
+    private String myReactionType;
+    private int commentCount;
+    /**
+     * Pessoas únicas que viram o post (#621): sai da API só quando
+     * quem olha pode ver o contador — o autor sempre; os demais,
+     * quando a preferência do autor é PUBLIC. Fora isso fica null e
+     * some do JSON.
+     */
+    private Integer viewCount;
+
+    /** Salvo por quem olha (privado, sem contador público). */
+    private boolean favoritedByMe;
+    /** Ocultado pela moderação (só o autor recebe o post assim). */
+    private boolean hidden;
+    /**
+     * Comentário relevante da publicação (#644): só a resposta do
+     * feed preenche, resolvido em lote dentro do próprio caso de uso
+     * (1 query para a página). Nas demais superfícies fica null e
+     * some do JSON.
+     */
+    private com.myportfy.engagement.api.response.CommentResponse topComment;
+}

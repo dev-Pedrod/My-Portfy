@@ -1,0 +1,103 @@
+name: Preview deploy (#deploy)
+
+# Push a commit whose message contains #deploy on any branch other than
+# master/dev to get a test deploy of that branch without merging into dev.
+# It can also be started manually (workflow_dispatch) on any branch.
+#
+# Free-tier route:
+# - Frontend: Netlify draft deploy with a per-commit alias
+#   (https://preview-<sha7>--<site>.netlify.app). Needs the repository
+#   secrets NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID (see docs/deploy.md).
+# - Backend: optional Render deploy hook of a separate preview service
+#   (secret RENDER_PREVIEW_DEPLOY_HOOK). Without it, the preview frontend
+#   talks to the dev backend through the /api proxy in netlify.toml.
+# When a secret is missing the job still succeeds and explains in the run
+# summary what to configure, instead of failing red on every #deploy.
+
+on:
+  push:
+    branches-ignore: [master, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Preview deploy
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.head_commit.message, '#deploy')
+    runs-on: ubuntu-latest
+    env:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+      NETLIFY_SITE_NAME: ${{ vars.NETLIFY_SITE_NAME }}
+      RENDER_PREVIEW_DEPLOY_HOOK: ${{ secrets.RENDER_PREVIEW_DEPLOY_HOOK }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Trigger backend preview (Render deploy hook)
+        if: env.RENDER_PREVIEW_DEPLOY_HOOK != ''
+        run: |
+          # The ref parameter pins the preview service to this commit.
+          separator='?'
+          case "$RENDER_PREVIEW_DEPLOY_HOOK" in *'?'*) separator='&' ;; esac
+          curl -fsS -X POST "${RENDER_PREVIEW_DEPLOY_HOOK}${separator}ref=${GITHUB_SHA}" > /dev/null
+          echo "Backend preview deploy triggered for ${GITHUB_SHA}." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Backend preview not configured
+        if: env.RENDER_PREVIEW_DEPLOY_HOOK == ''
+        run: |
+          {
+            echo "### Backend preview skipped"
+            echo "Secret \`RENDER_PREVIEW_DEPLOY_HOOK\` is not set, so no backend"
+            echo "preview was deployed. The frontend preview will use the dev"
+            echo "backend through the \`/api\` proxy. See \`docs/deploy.md\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Node 22
+        if: env.NETLIFY_AUTH_TOKEN != '' && env.NETLIFY_SITE_ID != ''
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: myportfy-frontend/package-lock.json
+
+      - name: Build frontend
+        if: env.NETLIFY_AUTH_TOKEN != '' && env.NETLIFY_SITE_ID != ''
+        working-directory: myportfy-frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy frontend preview to Netlify
+        if: env.NETLIFY_AUTH_TOKEN != '' && env.NETLIFY_SITE_ID != ''
+        run: |
+          alias="preview-${GITHUB_SHA::7}"
+          npx --yes netlify-cli@17 deploy \
+            --dir=myportfy-frontend/dist \
+            --alias="$alias" \
+            --message="Preview ${GITHUB_REF_NAME} ${GITHUB_SHA::7}" \
+            --json > deploy.json
+          url=$(python3 -c "import json; print(json.load(open('deploy.json')).get('deploy_url',''))")
+          {
+            echo "### Frontend preview"
+            echo "- Branch: \`${GITHUB_REF_NAME}\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- URL: ${url:-https://${alias}--${NETLIFY_SITE_NAME}.netlify.app}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Frontend preview not configured
+        if: env.NETLIFY_AUTH_TOKEN == '' || env.NETLIFY_SITE_ID == ''
+        run: |
+          {
+            echo "### Frontend preview skipped"
+            echo "Secrets \`NETLIFY_AUTH_TOKEN\` and \`NETLIFY_SITE_ID\` are not"
+            echo "set, so no Netlify preview was deployed. See \`docs/deploy.md\`"
+            echo "for the one-time setup."
+          } >> "$GITHUB_STEP_SUMMARY"
