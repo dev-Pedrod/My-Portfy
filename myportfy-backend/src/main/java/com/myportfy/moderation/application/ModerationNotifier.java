@@ -1,6 +1,7 @@
 package com.myportfy.moderation.application;
 
 import com.myportfy.account.infrastructure.UserRepository;
+import com.myportfy.content.application.PostViewTracker;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
 import com.myportfy.moderation.infrastructure.ModerationCaseData;
@@ -27,18 +28,21 @@ public class ModerationNotifier {
     private final PostRepository posts;
     private final PostCommentRepository comments;
     private final DistributedCache cache;
+    private final PostViewTracker views;
 
     public ModerationNotifier(
             NotificationRepository notifications,
             UserRepository users,
             PostRepository posts,
             PostCommentRepository comments,
-            DistributedCache cache) {
+            DistributedCache cache,
+            PostViewTracker views) {
         this.notifications = notifications;
         this.users = users;
         this.posts = posts;
         this.comments = comments;
         this.cache = cache;
+        this.views = views;
     }
 
     public void notifyAuthor(ModerationCaseData moderationCase, boolean hidden) {
@@ -75,11 +79,15 @@ public class ModerationNotifier {
                 comment.setContent("");
                 comment.setImageUrl(null);
                 comments.saveAndFlush(comment);
-                // Autor desativado: a contribuição dele já saiu do
-                // contador na desativação (#833) — decrementar de
-                // novo subtrairia em dobro.
+                // Autor desativado: a contribuição dele já saiu dos
+                // contadores na desativação (#833) — repetir o delta
+                // e a ressincronização subtrairia em dobro.
                 if (!users.existsDisabledById(authorId)) {
                     posts.addCommentCount(postId, -1);
+                    // Como na exclusão normal (#842): ressincroniza a
+                    // escada do autor — sem isto, o +4 de "comentou"
+                    // e a flag commented ficavam para sempre no score.
+                    views.commentChanged(authorId, postId);
                 }
             }
         });
