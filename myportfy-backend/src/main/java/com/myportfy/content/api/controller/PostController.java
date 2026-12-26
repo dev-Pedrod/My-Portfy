@@ -147,7 +147,8 @@ public class PostController {
         object.setId(postService.resolvePostId(id));
         Post post = PostMapper.toEntity(object);
         post.getCategories().clear();
-        return ResponseEntity.ok(publishPost.update(post, object.getCategoriesId()));
+        return ResponseEntity.ok(
+                publishPost.update(post, object.getCategoriesId(), object.viewCountVisibilityOverridePresent()));
     }
 
     @DeleteMapping("/{id}")

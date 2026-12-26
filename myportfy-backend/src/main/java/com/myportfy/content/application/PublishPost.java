@@ -113,7 +113,7 @@ public class PublishPost {
     }
 
     @Transactional
-    public PostResponse update(Post object, Set<Long> categoriesId) {
+    public PostResponse update(Post object, Set<Long> categoriesId, boolean viewCountVisibilityOverridePresent) {
         Post updateObject = findById(object.getId());
         LocalDateTime createAt = updateObject.getCreatedAt();
 
@@ -148,7 +148,17 @@ public class PublishPost {
         // contadores são mantidos pelas features de interação,
         // nunca pelo update do post: as colunas são updatable=false
         // e a escrita delas é só o update atômico dos repositórios.
-        FillNullProperty.copyNonNullProperties(object, updateObject, "version", "reactionCount", "commentCount");
+        // O override de visualizações (#852) também fica fora: ele
+        // aplica abaixo, porque o null dele é um valor (voltar a
+        // seguir a conta), não ausência.
+        FillNullProperty.copyNonNullProperties(
+                object, updateObject, "version", "reactionCount", "commentCount", "viewCountVisibilityOverride");
+
+        // Override presente no corpo aplica como veio — inclusive
+        // null explícito, que limpa a exceção; ausente, mantém.
+        if (viewCountVisibilityOverridePresent) {
+            updateObject.setViewCountVisibilityOverride(object.getViewCountVisibilityOverride());
+        }
 
         updateObject.setCreatedAt(createAt);
         updateObject.setUpdatedAt(now());

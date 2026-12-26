@@ -32,6 +32,9 @@ public final class PostMapper {
         dto.setAuthor(author);
         dto.setReactionCount(post.getReactionCount());
         dto.setCommentCount(post.getCommentCount());
+        // Caminho por entidade só monta resposta do próprio autor
+        // (update e listagens dele): o override cru é dele.
+        dto.setViewCountVisibilityOverride(post.getViewCountVisibilityOverride());
         if (post.getCategories() != null) {
             dto.setCategories(post.getCategories().stream()
                     .map(CategoryMapper::toResponse)
@@ -44,6 +47,7 @@ public final class PostMapper {
         Post post = new Post();
         post.setTitle(dto.getTitle());
         post.setContent(dto.getContent());
+        post.setViewCountVisibilityOverride(dto.getViewCountVisibilityOverride());
         return post;
     }
 
@@ -53,6 +57,7 @@ public final class PostMapper {
         post.setTitle(dto.getTitle());
         post.setContent(dto.getContent());
         post.setVersion(dto.getVersion());
+        post.setViewCountVisibilityOverride(dto.getViewCountVisibilityOverride());
         return post;
     }
 }

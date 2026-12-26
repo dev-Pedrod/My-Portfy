@@ -96,13 +96,15 @@ public class User extends DomainEntity {
 
     /**
      * Quem vê o contador de visualizações dos posts desta conta
-     * (#621): todos (PUBLIC, o padrão) ou só o próprio autor.
-     * Preferência ajustada nas configurações do perfil.
+     * (#621): todos (PUBLIC) ou só o próprio autor (ONLY_AUTHOR).
+     * Desde a #852 o padrão é ONLY_AUTHOR; o post pode sobrescrever
+     * a conta pelo override dele. Preferência ajustada nas
+     * configurações do perfil.
      */
     @Enumerated(EnumType.STRING)
     @Column(name = "view_count_visibility", nullable = false, length = 20)
-    @org.hibernate.annotations.ColumnDefault("'PUBLIC'")
-    private ViewCountVisibility viewCountVisibility = ViewCountVisibility.PUBLIC;
+    @org.hibernate.annotations.ColumnDefault("'ONLY_AUTHOR'")
+    private ViewCountVisibility viewCountVisibility = ViewCountVisibility.ONLY_AUTHOR;
 
     // LAZY: listagens com usuário (quem reagiu, notificações, comentários,
     // feed) não usam roles e não devem pagar um select por usuário listado.

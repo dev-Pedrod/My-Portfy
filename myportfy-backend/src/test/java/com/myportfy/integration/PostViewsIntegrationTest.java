@@ -76,6 +76,14 @@ class PostViewsIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void impressoesContamPessoasUnicasENaoDuplicam() throws Exception {
+        // Desde a #852 o padrão da conta é ONLY_AUTHOR: este cenário
+        // é o da conta em PUBLIC, então o autor liga explicitamente.
+        mockMvc.perform(put("/users/me")
+                        .cookie(author.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Autor Teste\",\"viewCountVisibility\":\"PUBLIC\"}"))
+                .andExpect(status().isOk());
+
         impressions(viewer, postPublicId);
         impressions(viewer, postPublicId); // repetir não conta de novo
         impressions(third, postPublicId);
