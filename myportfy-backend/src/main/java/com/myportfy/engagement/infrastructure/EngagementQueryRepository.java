@@ -62,7 +62,12 @@ public class EngagementQueryRepository {
             + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
             + " pa.username as parent_author_username, pc.deleted_at as parent_deleted_at,"
             + " (select count(*) from post_comments r where r.root_id = c.id and r.id <> c.id"
-            + " and r.deleted_at is null and (r.hidden_at is null or r.author_id = :me)) as reply_count,"
+            + " and r.deleted_at is null and (r.hidden_at is null or r.author_id = :me)"
+            // Resposta de conta desativada não conta (#833, régua da
+            // #802): o comentário segue listado sem autor, mas não
+            // soma no contador — mesma régua da visibilidade abaixo.
+            + " and exists (select 1 from _user ru where ru.id = r.author_id"
+            + " and ru.disabled_at is null)) as reply_count,"
             + " mr.type as my_reaction_type,"
             + FeedQueryRepository.reactionTypesExpr("comment_reactions", "comment_id", "c.id")
             + " as reaction_types"
@@ -86,14 +91,23 @@ public class EngagementQueryRepository {
      * o leitor (oculta pela moderação continua viva para o próprio
      * autor). Raiz olha o fio inteiro (root_id); resposta olha só as
      * filhas diretas (parent_id) — é a âncora da resposta seguinte.
+     *
+     * <p>Resposta de conta desativada não sustenta lápide (#833):
+     * sem isso, uma raiz removida sustentada só por resposta de
+     * desativado apareceria como lápide com {@code reply_count = 0},
+     * incoerente com o contador, que também a ignora.</p>
      */
     private static final String ROOT_DELETED_VISIBLE = " and (c.deleted_at is null or exists ("
             + "select 1 from post_comments r where r.root_id = c.id and r.id <> c.id"
-            + " and r.deleted_at is null and (r.hidden_at is null or r.author_id = :me)))";
+            + " and r.deleted_at is null and (r.hidden_at is null or r.author_id = :me)"
+            + " and exists (select 1 from _user ru where ru.id = r.author_id"
+            + " and ru.disabled_at is null)))";
 
     private static final String THREAD_DELETED_VISIBLE = " and (c.deleted_at is null or exists ("
             + "select 1 from post_comments r where r.deleted_at is null"
             + " and (r.hidden_at is null or r.author_id = :me)"
+            + " and exists (select 1 from _user ru where ru.id = r.author_id"
+            + " and ru.disabled_at is null)"
             + " and ((c.parent_id is null and r.root_id = c.id and r.id <> c.id)"
             + " or (c.parent_id is not null and r.parent_id = c.id))))";
 

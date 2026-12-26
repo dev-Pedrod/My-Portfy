@@ -137,6 +137,11 @@ final class PostProjection {
      * mesma query da página (sem N+1 e sem multiplicar linhas do join
      * de categorias). CASE+SUM é portável Postgres/H2; ordem fixa é a
      * da bandeja de reações. A subquery usa o índice (fk, user_id).
+     *
+     * <p>Reação de conta desativada não acende tipo (#833, régua da
+     * #802): a linha segue gravada e volta a acender na reativação,
+     * mas enquanto a conta está desativada ela não aparece — o
+     * filtro é na leitura, sem tocar em contador.</p>
      */
     public static String reactionTypesExpr(String table, String fk, String outerId) {
         StringBuilder expr = new StringBuilder("(select ");
@@ -155,7 +160,9 @@ final class PostProjection {
                 .append(fk)
                 .append(" = ")
                 .append(outerId)
-                .append(")")
+                .append(" and exists (select 1 from _user ru where ru.id = ")
+                .append(table)
+                .append(".user_id and ru.disabled_at is null))")
                 .toString();
     }
 
