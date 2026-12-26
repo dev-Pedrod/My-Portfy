@@ -60,10 +60,12 @@ export const Post = ({
   const isDetail = variant === 'detail';
   // Abre o modal sobre a tela atual: a URL vira /post/:id
   // (compartilhável) e o fundo continua montado, preservando a rolagem.
+  // O post já carregado vai junto no estado: o modal abre com ele na
+  // hora, sem esperar a busca do detalhe (que corre em segundo plano).
   const openDetail = () => {
     if (isDetail || props.publicId === undefined) return;
     navigate(`/post/${props.publicId}`, {
-      state: { background: location },
+      state: { background: location, post: props },
     });
   };
   const { user } = useAuth();

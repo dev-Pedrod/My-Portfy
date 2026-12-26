@@ -1,9 +1,13 @@
-import { screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { ThemeProvider } from 'styled-components';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders, seedAuth } from '../../../../test/render';
+import { queryKeys } from '../../../../shared/api/query-keys';
+import { theme } from '../../../../shared/ui/styles/theme';
 import { getPostById } from '../../api/posts';
 import { PostDetailModal } from '.';
 
@@ -90,5 +94,95 @@ describe('PostDetailModal', () => {
 
     await user.click(screen.getByRole('button', { name: 'Fechar publicação' }));
     expect(await screen.findByText('Feed de fundo')).toBeInTheDocument();
+  });
+
+  // Regressão #858: abrir o post a partir de uma lista pintava o load
+  // global da marca enquanto o GET do detalhe carregava, mesmo com o
+  // post já na tela de origem. O modal abre com o post do estado da
+  // navegação (seed) e a busca corre em segundo plano; sem seed, o
+  // fallback é o skeleton regional do post, nunca o load global.
+  function renderModalWithSeed() {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider theme={theme}>
+          <MemoryRouter
+            initialEntries={[
+              { pathname: `/post/${post.publicId}`, state: { post } },
+            ]}
+          >
+            <Routes>
+              <Route path="/post/:id" element={<PostDetailModal />} />
+            </Routes>
+          </MemoryRouter>
+        </ThemeProvider>
+      </QueryClientProvider>,
+    );
+    return queryClient;
+  }
+
+  it('com o post da lista no estado, pinta na hora sem load global e busca o detalhe em segundo plano (#858)', async () => {
+    // A busca do detalhe nunca volta: se o modal dependesse dela,
+    // o post não apareceria nunca (era o load global da marca).
+    vi.mocked(getPostById).mockReturnValue(new Promise(() => {}));
+    renderModalWithSeed();
+
+    expect(await screen.findByText('Meu projeto')).toBeInTheDocument();
+    expect(
+      screen.getByText('Conteúdo completo da publicação'),
+    ).toBeInTheDocument();
+    // O load global (logo + barra, aria "Carregando...") não aparece.
+    expect(screen.queryByLabelText('Carregando...')).not.toBeInTheDocument();
+    // E a busca do detalhe disparou mesmo assim (registra o retorno
+    // no servidor e atualiza o post quando volta).
+    expect(getPostById).toHaveBeenCalledWith(post.publicId);
+  });
+
+  it('com o post no estado, falha da busca em segundo plano não troca a tela pelo erro (#858)', async () => {
+    vi.mocked(getPostById).mockRejectedValue(new Error('rede caiu'));
+    const queryClient = renderModalWithSeed();
+
+    expect(await screen.findByText('Meu projeto')).toBeInTheDocument();
+    // Espera a busca em segundo plano assentar no erro...
+    await waitFor(() => {
+      expect(
+        queryClient.getQueryState(queryKeys.post(post.publicId))?.status,
+      ).toBe('error');
+    });
+    // ...e o post do seed continua pintado, sem mensagem de erro.
+    expect(screen.getByText('Meu projeto')).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Não foi possível carregar essa publicação/),
+    ).not.toBeInTheDocument();
+  });
+
+  it('sem estado (link direto), mostra o skeleton do post, nunca o load global (#858)', async () => {
+    let resolveDetail: (value: never) => void = () => {};
+    vi.mocked(getPostById).mockReturnValue(
+      new Promise((resolve) => {
+        resolveDetail = resolve;
+      }),
+    );
+    renderWithProviders(
+      <Routes>
+        <Route path="/feed" element={<p>Feed de fundo</p>} />
+        <Route path="/post/:id" element={<PostDetailModal />} />
+      </Routes>,
+      `/post/${post.publicId}`,
+    );
+
+    expect(
+      await screen.findByText('Carregando publicações'),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Carregando...')).not.toBeInTheDocument();
+    expect(screen.queryByText('Meu projeto')).not.toBeInTheDocument();
+
+    resolveDetail(post as never);
+    expect(await screen.findByText('Meu projeto')).toBeInTheDocument();
   });
 });

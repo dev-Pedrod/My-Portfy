@@ -8,11 +8,12 @@ import {
 } from 'react-router-dom';
 import { FaTimes } from 'react-icons/fa';
 
-import { Loading } from '../../../../shared/ui/Loading';
+import { PostSkeleton } from '../../../../shared/ui/Skeleton';
 import { useDialogFocus } from '../../../../shared/ui/useDialogFocus';
 import { useVisualViewportBox } from '../../../../shared/ui/useVisualViewportBox';
 import { useInvalidateFeed } from '../../hooks/useFeed';
 import { usePostDetail } from '../../hooks/usePostDetail';
+import type { Post as PostType } from '../../types/post';
 import { Post } from '../PostComponent';
 import * as Styled from './styles';
 
@@ -29,7 +30,13 @@ export const PostDetailModal = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const toggleUpdated = useInvalidateFeed();
-  const { data: post, isPending, isError } = usePostDetail(postId);
+  // Quem abriu a partir de um card (feed, salvos, perfil) entrega o
+  // post que já estava na tela no estado da navegação: o
+  // modal abre com ele na hora, sem load global nem skeleton, e a
+  // busca do detalhe corre em segundo plano. Link direto não traz
+  // seed e cai no skeleton regional do post (#636, #858).
+  const seed = (location.state as { post?: PostType } | null)?.post;
+  const { data: post, isError } = usePostDetail(postId, seed);
   const [searchParams] = useSearchParams();
   const highlightCommentId = searchParams.get('comment') ?? undefined;
   const hasBackground = Boolean(
@@ -83,20 +90,20 @@ export const PostDetailModal = () => {
         >
           <FaTimes aria-hidden="true" />
         </Styled.CloseButton>
-        {isPending ? (
-          <Loading />
-        ) : isError || !post ? (
-          <Styled.Message role="alert">
-            Não foi possível carregar essa publicação. Ela pode ter sido
-            removida.
-          </Styled.Message>
-        ) : (
+        {post ? (
           <Post
             props={post}
             toggleUpdated={toggleUpdated}
             variant="detail"
             highlightCommentId={highlightCommentId}
           />
+        ) : isError ? (
+          <Styled.Message role="alert">
+            Não foi possível carregar essa publicação. Ela pode ter sido
+            removida.
+          </Styled.Message>
+        ) : (
+          <PostSkeleton />
         )}
       </Styled.Dialog>
     </Styled.Overlay>,
