@@ -284,13 +284,26 @@ public class ReactionBatchRepository {
         return found;
     }
 
-    /** Tipos presentes por post (todos os usuários), para o resumo autoritativo. */
+    /**
+     * Tipos presentes por post (usuários ativos), para o resumo
+     * autoritativo. Reação de conta desativada não acende tipo
+     * (#833): a linha segue gravada, mas o resumo concorda com as
+     * projeções de leitura, que a ignoram até a reativação.
+     */
     public Map<Long, List<ReactionType>> postTypes(Collection<Long> postIds) {
-        return types("select post_id, type from post_reactions where post_id in :ids", postIds);
+        return types(
+                "select post_id, type from post_reactions where post_id in :ids"
+                        + " and exists (select 1 from _user u where u.id = post_reactions.user_id"
+                        + " and u.disabled_at is null)",
+                postIds);
     }
 
     public Map<Long, List<ReactionType>> commentTypes(Collection<Long> commentIds) {
-        return types("select comment_id, type from comment_reactions where comment_id in :ids", commentIds);
+        return types(
+                "select comment_id, type from comment_reactions where comment_id in :ids"
+                        + " and exists (select 1 from _user u where u.id = comment_reactions.user_id"
+                        + " and u.disabled_at is null)",
+                commentIds);
     }
 
     private Map<Long, List<ReactionType>> types(String sql, Collection<Long> ids) {

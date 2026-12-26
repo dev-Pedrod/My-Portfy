@@ -45,4 +45,21 @@ public class PostViewTracker {
     public void saved(long userId, long postId, boolean saved) {
         views.markSaved(userId, postId, saved, Instant.now());
     }
+
+    /**
+     * Desativação da conta (#833): reverte as contribuições da
+     * pessoa nos posts de outros (contadores e score), na transação
+     * de quem desativa.
+     */
+    public void reverseContributions(long userId) {
+        views.reverseUserContributions(userId);
+    }
+
+    /**
+     * Reativação dentro da janela (#833): restaura as contribuições
+     * recomputando das linhas vigentes, na transação de quem reativa.
+     */
+    public void restoreContributions(long userId) {
+        views.restoreUserContributions(userId);
+    }
 }

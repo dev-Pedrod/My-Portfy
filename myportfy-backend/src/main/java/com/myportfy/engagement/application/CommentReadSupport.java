@@ -47,8 +47,6 @@ public class CommentReadSupport {
     }
 
     public List<String> reactionTypes(Long commentId) {
-        return commentReactions.findTypesByCommentId(commentId).stream()
-                .map(Enum::name)
-                .toList();
+        return commentReactions.findTypesByCommentId(commentId);
     }
 }

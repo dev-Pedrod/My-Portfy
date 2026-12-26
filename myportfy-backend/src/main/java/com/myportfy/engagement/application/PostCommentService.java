@@ -4,6 +4,7 @@ import static com.myportfy.account.domain.Role.ADMIN;
 
 import com.myportfy.account.application.ConfirmedUser;
 import com.myportfy.account.application.MentionResolver;
+import com.myportfy.account.application.UserService;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.application.PostViewTracker;
@@ -78,6 +79,7 @@ public class PostCommentService {
     private final BlockMuteService blockMutes;
     private final UserActivityService activities;
     private final PostViewTracker views;
+    private final UserService userService;
 
     public PostCommentService(
             PostRepository p,
@@ -92,7 +94,8 @@ public class PostCommentService {
             ContentQuotaProperties quotas,
             BlockMuteService blockMutes,
             UserActivityService activities,
-            PostViewTracker views) {
+            PostViewTracker views,
+            UserService userService) {
         posts = p;
         comments = c;
         confirmedUser = cu;
@@ -106,6 +109,7 @@ public class PostCommentService {
         this.blockMutes = blockMutes;
         this.activities = activities;
         this.views = views;
+        this.userService = userService;
     }
 
     private Post post(Long id) {
@@ -303,7 +307,13 @@ public class PostCommentService {
         comments.saveAndFlush(comment);
         activities.commentDeleted(commentId);
         imageCleanup.deleteIfUnreferenced(previousImage);
-        posts.addCommentCount(postId, -1);
-        views.commentChanged(commentAuthorId, postId);
+        // Autor desativado: a contribuição dele já saiu dos
+        // contadores na desativação (#833) — repetir o delta e a
+        // ressincronização subtrairia em dobro, e a restauração na
+        // reativação recomputa dos comentários vivos.
+        if (!userService.isDisabled(commentAuthorId)) {
+            posts.addCommentCount(postId, -1);
+            views.commentChanged(commentAuthorId, postId);
+        }
     }
 }

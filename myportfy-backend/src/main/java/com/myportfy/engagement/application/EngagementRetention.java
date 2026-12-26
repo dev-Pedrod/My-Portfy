@@ -10,6 +10,12 @@ import org.springframework.stereotype.Service;
  * Porta de retenção do módulo engagement: comentários e reações só
  * são apagados/anonimizados aqui, com contadores recalculados da
  * fonte. Prazos são do módulo privacy.
+ *
+ * <p>Também é a porta da reversão de engajamento na desativação
+ * (#833) para o dado deste módulo: o {@code reaction_count} dos
+ * comentários perde (e na reativação repõe) as reações da conta,
+ * por contagem direta das linhas dela — quem chama é o listener
+ * dos eventos de conta, na transação da desativação/reativação.</p>
  */
 @Service
 public class EngagementRetention {
@@ -74,5 +80,34 @@ public class EngagementRetention {
                     commentId,
                     commentId);
         }
+    }
+
+    /**
+     * Desativação (#833): o contador de cada comentário perde as
+     * reações da conta — um update em conjunto, por contagem direta
+     * das linhas dela, só em comentários de posts de outros (os
+     * próprios somem com os posts na mesma transação).
+     */
+    public void reverseCommentReactionCounts(Long userId) {
+        shiftCommentReactionCounts(userId, " - ");
+    }
+
+    /** Reativação (#833): repõe as reações da conta nos contadores, das linhas vigentes. */
+    public void restoreCommentReactionCounts(Long userId) {
+        shiftCommentReactionCounts(userId, " + ");
+    }
+
+    private void shiftCommentReactionCounts(Long userId, String op) {
+        jdbc.update(
+                "update post_comments c set reaction_count = reaction_count"
+                        + op
+                        + "(select count(*) from comment_reactions cr"
+                        + " where cr.comment_id = c.id and cr.user_id = ?)"
+                        + " where exists (select 1 from comment_reactions cr"
+                        + " join _post p on p.id = c.post_id"
+                        + " where cr.comment_id = c.id and cr.user_id = ? and p.user_id <> ?)",
+                userId,
+                userId,
+                userId);
     }
 }
