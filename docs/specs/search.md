@@ -6,7 +6,8 @@
 - Usuários por username/nome (com headline do portfólio e
   `followedByMe` na mesma query, botão Seguir/Seguindo no card),
   postagens por
-  título/conteúdo/descrição/categoria e portfólios por username, nome,
+  título/conteúdo/categoria (a descrição saiu na #326 — V36) e
+  portfólios por username, nome,
   headline, bio e conteúdo de seções visíveis (título, texto e itens).
 - Usuário silenciado/bloqueado por quem busca (#264) some dos três
   tipos de resultado (anti-join NOT EXISTS na mesma query); o

@@ -285,10 +285,12 @@
 
 ## Interação: reações e comentários
 
-- Reações: tipos `LIKE` (Curtir, coração, padrão do clique direto),
-  `LIGHTNING` (Impulsionar, raio amarelo), `CLAP`
-  (Aplaudir) e `IDEA` (Ideia), apresentados com ícones react-icons, um tipo por usuário/post (trocar substitui, contador não
-  muda). A escrita é pelo lote `POST /posts/reactions/batch`
+- Reações: tipos `LIKE` (Curtir, padrão do clique direto),
+  `LIGHTNING` (Impulsionar), `CLAP` (Aplaudir), `IDEA` (Ideia) e
+  `FUNNY` (Engraçado, desde a #372), apresentados com emojis
+  (❤️ ⚡ 👏 💡 😂) — a exceção aprovada à regra de ícones, só nas
+  reações —, um tipo por usuário/post (trocar substitui, contador
+  não muda). A escrita é pelo lote `POST /posts/reactions/batch`
   (estado desejado por alvo, idempotente; #787 — os endpoints
   unitários de reação saíram na #789);
   `GET /posts/{id}/reactions` lista quem reagiu (cursor). Feed traz
