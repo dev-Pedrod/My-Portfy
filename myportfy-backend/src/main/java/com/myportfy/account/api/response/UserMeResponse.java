@@ -85,7 +85,7 @@ public class UserMeResponse {
         this.biography = biography;
         this.version = version;
         this.viewCountVisibility = viewCountVisibility == null
-                ? com.myportfy.account.domain.ViewCountVisibility.PUBLIC
+                ? com.myportfy.account.domain.ViewCountVisibility.ONLY_AUTHOR
                 : viewCountVisibility;
     }
 
@@ -103,7 +103,7 @@ public class UserMeResponse {
         dto.setShowInteractions(user.isShowInteractions());
         dto.setViewCountVisibility(
                 user.getViewCountVisibility() == null
-                        ? com.myportfy.account.domain.ViewCountVisibility.PUBLIC
+                        ? com.myportfy.account.domain.ViewCountVisibility.ONLY_AUTHOR
                         : user.getViewCountVisibility());
         dto.setBiography(user.getBiography());
         dto.setVersion(user.getVersion());
