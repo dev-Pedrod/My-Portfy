@@ -32,6 +32,11 @@ services:
     build:
       context: ./myportfy-backend
     environment:
+      # A imagem traz heap de 192m dimensionado para o Render free
+      # (Dockerfile); a suíte E2E, com 4 workers em paralelo, estoura
+      # esse teto e a JVM morre no meio da rodada (OutOfMemoryError
+      # registrado no PR #856). Na stack descartável o teto é de CI.
+      JAVA_TOOL_OPTIONS: "-Xms256m -Xmx1g -XX:+ExitOnOutOfMemoryError"
       # dev = config local; e2e = provedores stub (imagem local).
       APP_PROFILE: dev,e2e
       DATABASE_URL: jdbc:postgresql://db:5432/myportfy_e2e

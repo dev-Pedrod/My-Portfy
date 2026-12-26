@@ -1,5 +1,8 @@
 export type SearchType = 'all' | 'users' | 'posts' | 'portfolios';
 
+/** Um tipo por vez: a tela busca e pagina cada seção separada (#837). */
+export type SearchSectionType = 'users' | 'posts' | 'portfolios';
+
 export type SearchPage<T> = {
   content: T[];
   page: number;

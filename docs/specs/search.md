@@ -15,7 +15,11 @@
 - Ranking: correspondência exata, prefixo, parcial; postagens
   desempatam por recência. Somente dados públicos são projetados.
 - Índices trigram (pg_trgm) nas colunas consultadas: migration V8.
-- Front: tela `/busca?q=&type=&page=` (estado na URL) com abas Tudo,
-  Usuários, Postagens e Portfólios, paginação e estados
-  vazio/carregando/erro. A busca da navbar leva para essa tela; nada é
-  filtrado localmente.
+- Front: tela `/busca?q=&type=` (termo e tipo na URL) com abas Tudo,
+  Usuários, Postagens e Portfólios. Na aba Tudo o front dispara
+  **três chamadas por tipo em paralelo** (`type=users|posts|portfolios`,
+  #837) — nenhuma chamada `type=all` sai da tela; cada seção pinta
+  quando a sua chamada volta, com skeleton, erro e tentar-de-novo
+  próprios, em ordem fixa, e pagina com "ver mais" sem recarregar as
+  outras. O `type=all` segue no servidor para outros consumidores.
+  A busca da navbar leva para essa tela; nada é filtrado localmente.
