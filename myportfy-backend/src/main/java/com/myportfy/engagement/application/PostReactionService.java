@@ -43,8 +43,8 @@ public class PostReactionService {
                 cursor.id(),
                 size + 1);
         if (rows == null) throw InteractionException.notFound("POST_NOT_FOUND", "Nenhuma postagem encontrada...");
-        // Usuario desativado nao aparece na lista (como no join fetch anterior).
-        rows = rows.stream().filter(r -> r.user() != null).toList();
+        // Usuario desativado ja nao vem da query: o filtro e no SQL,
+        // antes do limit (#832) — aqui toda linha tem autor.
         boolean more = rows.size() > size;
         if (more) rows = rows.subList(0, size);
         String next = more && !rows.isEmpty()
