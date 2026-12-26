@@ -85,4 +85,16 @@ class SearchIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.posts.content.length()").value(0));
         mockMvc.perform(get("/search").param("q", "react")).andExpect(status().isUnauthorized());
     }
+
+    // #839: o mínimo subiu para 3 caracteres — "re" é prefixo de
+    // reactdev/Guia de React e casaria se a query executasse; com 1–2
+    // caracteres a resposta é vazia nas três seções, sem varrer o banco.
+    @Test
+    void termoDeDoisCaracteresRetornaVazioNasTresSecoes() throws Exception {
+        mockMvc.perform(get("/search").param("q", "re").cookie(login.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.users.content.length()").value(0))
+                .andExpect(jsonPath("$.posts.content.length()").value(0))
+                .andExpect(jsonPath("$.portfolios.content.length()").value(0));
+    }
 }

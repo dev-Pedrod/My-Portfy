@@ -58,6 +58,36 @@ test.describe('busca e notificações', () => {
     ).toBeVisible();
   });
 
+  // #839: o termo mínimo é 3 caracteres — com 2, a tela mostra a
+  // ajuda e nenhuma busca acontece (nem a postagem que o prefixo
+  // casaria aparece); com o termo completo, a busca encontra.
+  test('busca com termo de 2 letras não busca e mostra a ajuda', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('buscacurta');
+    const term = `curto${author.username}`;
+    await createPostViaApi(author, {
+      title: `Achado ${term}`,
+      content: `Conteúdo pesquisável ${term}`,
+    });
+    await applySession(page, author);
+
+    await page.goto(`/busca?q=${term.slice(0, 2)}`);
+    await expect(
+      page.getByText('Digite pelo menos 3 letras para buscar.'),
+    ).toBeVisible();
+    await expect(page.getByText(`Achado ${term}`)).toHaveCount(0);
+
+    const main = page.getByRole('main');
+    await main
+      .getByRole('searchbox', {
+        name: 'Buscar usuários, postagens e portfólios',
+      })
+      .fill(term);
+    await main.getByRole('button', { name: 'Buscar' }).click();
+    await expect(page.getByText(`Achado ${term}`)).toBeVisible();
+  });
+
   // #837: o "ver mais" busca a próxima página só da seção clicada e
   // acrescenta os resultados aos que já estão na tela.
   test('busca pagina a seção de postagens pelo "ver mais"', async ({

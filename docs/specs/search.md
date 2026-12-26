@@ -2,7 +2,9 @@
 
 - Endpoint autenticado `GET /search?q=&type=all|users|posts|portfolios&page=&size=`
   (módulo `search` do monolito modular), paginado por tipo, tamanho
-  máximo 50 e termo mínimo de 2 letras (abaixo disso, resultado vazio).
+  máximo 50 e termo mínimo de 3 letras (abaixo disso, resultado
+  vazio sem tocar o banco — com 2 letras o índice trigram tem
+  seletividade péssima e a busca curta é a que mais varre, #839).
 - Usuários por username/nome (com headline do portfólio e
   `followedByMe` na mesma query, botão Seguir/Seguindo no card),
   postagens por
@@ -23,3 +25,9 @@
   próprios, em ordem fixa, e pagina com "ver mais" sem recarregar as
   outras. O `type=all` segue no servidor para outros consumidores.
   A busca da navbar leva para essa tela; nada é filtrado localmente.
+  O front espelha o termo mínimo: com menos de 3 letras a tela
+  mostra a ajuda "Digite pelo menos 3 letras para buscar." e
+  nenhuma chamada sai (#839). O `AbortSignal` do React Query é
+  repassado ao axios em cada seção: trocar o termo ou sair da tela
+  cancela a requisição em voo no cliente, em vez de a chamada órfã
+  terminar no servidor sem ninguém esperar (#839).
