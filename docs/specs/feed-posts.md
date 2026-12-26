@@ -103,12 +103,12 @@
   imagem falhar, o post permanece sem imagem e o front avisa.
 - Imagem: o arquivo original sobe sem reencodar no browser (#523,
   teto de 15MB no back); provedor plug-and-play (ver providers.md).
-  No card do feed a foto aparece **inteira e centrada, com teto
-  de `min(72vh, 64rem)`** — o modo que era do detalhe; no
-  detalhe, a foto vai em **largura cheia na proporção natural,
-  com teto de 85vh** — o modo que era do feed (os dois modos
-  foram invertidos depois da #709, a pedido do dono do produto;
-  sem recorte e sem proporção travada nos dois). Imagem
+  No card do feed (e nas demais superfícies do card: salvos e
+  posts do perfil) a foto aparece **quadrada (1:1), sempre no
+  mesmo tamanho, em `cover` recortada no centro** (#829, que
+  substitui no feed o modo contido da #709); no detalhe, a foto
+  segue em **largura cheia na proporção natural, com teto de
+  85vh**, inteira e sem recorte (#709). Imagem
   de comentário idem: teto de altura e variantes do tamanho
   exibido. Publicação sem foto não
   exibe capa, ilustração nem espaço de mídia: card do feed, modal,
@@ -118,13 +118,14 @@
 ## Composer: prévia no topo e galeria em faixa (#522, #560)
 
 - A imagem anexada aparece numa **prévia no topo do modal**, acima
-  do título e do conteúdo, do jeito que a foto sai no feed
-  (proporção natural, cantos arredondados), com a remoção pelo
-  botão padrão sobre a imagem. Some a caixinha tracejada com
-  miniatura e nome do arquivo.
+  do título e do conteúdo, na proporção natural dela, com cantos
+  arredondados (no feed ela entra no quadrado 1:1 da #829), com a
+  remoção pelo botão padrão sobre a imagem. Some a caixinha
+  tracejada com miniatura e nome do arquivo.
 - **Não há ajuste de recorte no fluxo de post** (a etapa de
   recorte saiu com a #709 e os campos foco/escala saíram da API
-  na #751): a foto aparece como é, na prévia e no feed. O ajuste
+  na #751): a foto aparece como é na prévia; no feed, o quadrado
+  recorta no centro. O ajuste
   por gestos (`card-crop`) segue existindo só nos cards do
   portfólio (#519).
 - Ao publicar: o upload usa `POST /posts/{postId}/images` (#559),
@@ -136,8 +137,8 @@
   fluxo legado de imagem única, que esvazia a galeria pelo
   `DELETE /posts/delete-image/{id}`).
 - **Exibição**: a capa do post (feed, salvos, perfil) é a foto da
-  posição 0 **inteira e centrada, com teto de
-  `min(72vh, 64rem)`**; no detalhe ela vai em **largura cheia na
+  posição 0 **quadrada (1:1), em `cover` recortada no centro**
+  (#829); no detalhe ela vai em **largura cheia na
   proporção natural, com teto de 85vh** — o clique na capa segue
   abrindo o detalhe.
 - O campo de título **não tem mais o rótulo "Título (opcional)"**:
@@ -205,7 +206,8 @@
   maior lado, validados no front e no back, sem reencodar).
 - A **prévia grande no topo é a da foto selecionada**, na
   proporção natural dela (#709): sem ajuste de recorte — a foto
-  aparece como é, na prévia e no feed.
+  aparece como é na prévia; no feed ela entra no quadrado 1:1
+  da #829.
 - **Faixa de miniaturas** sob a prévia, com todas as fotos: a
   primeira tem o selo **"Capa"**; o × remove a foto; o tile "+"
   adiciona até o teto; clicar seleciona a foto da prévia; o contador
@@ -238,8 +240,10 @@
   post — tocar sem arrastar abre, como hoje. **Selo discreto** no
   canto com a posição e o total (ex.: 2/5). A publicação aberta usa
   o mesmo formato, em tamanho maior (moldura de altura fixa).
-- Cada foto aparece **inteira, na proporção natural dela**
-  (#709), no card e no detalhe. Post de **1 foto**:
+- No card (feed, salvos, perfil) cada foto preenche o quadrado
+  1:1 da capa em `cover`, recortada no centro (#829); no detalhe
+  cada foto aparece **inteira, na proporção natural dela**
+  (#709). Post de **1 foto**:
   exatamente como hoje, sem setas nem selo.
 - Ações da publicação (#546): não há botão de três pontinhos nem
   menu de opções, no feed nem na publicação aberta (o topo do

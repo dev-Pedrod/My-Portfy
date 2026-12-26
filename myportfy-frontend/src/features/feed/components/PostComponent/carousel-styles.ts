@@ -44,12 +44,16 @@ export const Slide = styled.div`
   justify-content: center;
 `;
 
-/** Foto inteira dentro da moldura da galeria (#709): contain, sem recorte. */
-export const SlideImageCover = styled.img`
+/**
+ * Foto do slide. No DETALHE sai inteira dentro da moldura da
+ * galeria (#709): contain, sem recorte. No FEED preenche o
+ * quadrado (cover), recortada no centro.
+ */
+export const SlideImageCover = styled.img<{ $detail?: boolean }>`
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: ${({ $detail }) => ($detail ? 'contain' : 'cover')};
   object-position: center;
   user-select: none;
   -webkit-user-drag: none;

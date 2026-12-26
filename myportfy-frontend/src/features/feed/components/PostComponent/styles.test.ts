@@ -35,15 +35,15 @@ describe('card hover (#88)', () => {
   });
 });
 
-describe('post cover image (#709, modos invertidos)', () => {
-  it('feed mostra a foto contida e centrada, com teto de min(72vh, 64rem)', () => {
-    // O modo que era do detalhe: nada de moldura 16/9 nem corte,
-    // e a foto não ocupa a largura toda quando é alta.
-    expect(postCardStyles).not.toContain('aspect-ratio: 16 / 9');
-    expect(postCardStyles).not.toContain('object-fit: cover');
-    expect(postCardStyles).toContain('margin: 0 auto');
-    expect(postCardStyles).toContain('max-height: min(72vh, 64rem)');
-    expect(postCardStyles).toContain('object-fit: contain');
+describe('post cover image (feed quadrado 2026-12-25; detalhe #709)', () => {
+  it('feed mostra a foto quadrada (1:1) preenchendo a moldura, sempre no mesmo tamanho', () => {
+    // Decisão do dono do produto: toda imagem do feed no mesmo
+    // tamanho, padrão dos apps de foto — substitui no feed o modo
+    // contido da #709 (que segue valendo no detalhe).
+    expect(postCardStyles).toContain('aspect-ratio: 1 / 1');
+    expect(postCardStyles).toContain('object-fit: cover');
+    expect(postCardStyles).not.toContain('max-height: min(72vh, 64rem)');
+    expect(postCardStyles).not.toContain('margin: 0 auto');
   });
 
   it('detalhe mostra a foto em largura cheia, com teto de 85vh', () => {
