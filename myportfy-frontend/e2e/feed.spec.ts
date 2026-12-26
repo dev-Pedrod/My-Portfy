@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import {
   API_URL,
   applySession,
@@ -1180,5 +1180,160 @@ test.describe('linha de ações do comentário no celular (#643)', () => {
     for (const top of tops) {
       expect(Math.abs(top - tops[0])).toBeLessThanOrEqual(2);
     }
+  });
+});
+
+test.describe('carrossel: arrasto parcial troca, arrasto curto volta (#845)', () => {
+  async function createGalleryPost(page: Page, label: string) {
+    const author = await createConfirmedUser(label);
+    await applySession(page, author);
+    const title = `Galeria ${label} ${author.username}`;
+    await page.goto('/feed');
+    await page
+      .getByRole('button', { name: /criar publicação/i })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: /^título$/i }).fill(title);
+    await dialog
+      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .fill('Publicação com três fotos para o arrasto do carrossel.');
+    await dialog.getByLabel(/adicionar imagem/i).setInputFiles([
+      {
+        name: 'foto-a.png',
+        mimeType: 'image/png',
+        buffer: solidPng(220, 40, 40),
+      },
+      {
+        name: 'foto-b.png',
+        mimeType: 'image/png',
+        buffer: solidPng(40, 180, 80),
+      },
+      {
+        name: 'foto-c.png',
+        mimeType: 'image/png',
+        buffer: solidPng(40, 80, 220),
+      },
+    ]);
+    await dialog.getByRole('button', { name: /^publicar$/i }).click();
+    await expect(dialog).toBeHidden({ timeout: 30_000 });
+    await expect(page.getByText(title)).toBeVisible();
+
+    const postsResponse = await fetch(
+      `${API_URL}/posts?search=${encodeURIComponent(title)}`,
+      { headers: { Cookie: author.cookieHeader } },
+    );
+    const feed = (await postsResponse.json()) as {
+      content?: Array<{ publicId?: string }>;
+    };
+    const publicId = feed.content?.find((post) => post.publicId)?.publicId;
+    expect(publicId).toBeTruthy();
+    return { card: page.locator(`#post-${publicId}`), title };
+  }
+
+  function activeDot(scope: Locator, n: number) {
+    return expect(
+      scope.getByRole('button', { name: new RegExp(`^foto ${n}$`, 'i') }),
+    ).toHaveAttribute('aria-current', 'true');
+  }
+
+  /**
+   * Arrasta horizontalmente sobre a caixa dada, da fração
+   * `fromRatio` até `toRatio` da largura. No modo lento o gesto
+   * leva ~600ms no mesmo deslocamento — a velocidade final fica
+   * muito abaixo da de um flick.
+   */
+  async function dragAcross(
+    page: Page,
+    box: { x: number; y: number; width: number; height: number },
+    fromRatio: number,
+    toRatio: number,
+    slow = false,
+  ) {
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * fromRatio, y);
+    await page.mouse.down();
+    if (slow) {
+      const steps = 6;
+      for (let i = 1; i <= steps; i++) {
+        const ratio = fromRatio + ((toRatio - fromRatio) * i) / steps;
+        await page.mouse.move(box.x + box.width * ratio, y);
+        await page.waitForTimeout(90);
+      }
+    } else {
+      await page.mouse.move(box.x + box.width * toRatio, y, { steps: 10 });
+    }
+    await page.mouse.up();
+  }
+
+  async function coverBox(scope: Locator) {
+    const box = await scope
+      .getByRole('button', { name: /abrir publicação/i })
+      .boundingBox();
+    if (!box) throw new Error('capa do post sem caixa para arrastar');
+    return box;
+  }
+
+  test('arrasto de ~30% troca de foto; ~10% lento volta para a atual @smoke', async ({
+    page,
+  }) => {
+    const { card, title } = await createGalleryPost(page, 'arrasto');
+    await card.scrollIntoViewIfNeeded();
+    await activeDot(card, 1);
+    await expect(card.getByText('1/3')).toBeVisible();
+    const box = await coverBox(card);
+
+    // ~30% da largura para a esquerda: passa para a foto 2, com o
+    // selo acompanhando — sem abrir o post.
+    await dragAcross(page, box, 0.85, 0.55);
+    await activeDot(card, 2);
+    await expect(card.getByText('2/3')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: /publicação/i })).toHaveCount(
+      0,
+    );
+
+    // De volta à primeira foto pela bolinha.
+    await card.getByRole('button', { name: /^foto 1$/i }).click();
+    await activeDot(card, 1);
+
+    // ~10% da largura, devagar (~600ms): abaixo do limiar e sem
+    // velocidade de flick — a foto atual fica.
+    await dragAcross(page, box, 0.55, 0.45, true);
+    await activeDot(card, 1);
+    await expect(card.getByText('1/3')).toBeVisible();
+
+    // No detalhe, o mesmo arrasto de ~30% também troca.
+    await card.getByText(title).first().click();
+    const detail = page.getByRole('dialog', { name: /publicação/i });
+    await expect(detail).toBeVisible();
+    await activeDot(detail, 1);
+    // A foto do carrossel (não o avatar do autor): as URLs do stub
+    // de imagens do stack E2E carregam o marcador e2e-images.
+    const detailBox = await detail
+      .locator('img[src*="e2e-images"]')
+      .first()
+      .boundingBox();
+    if (!detailBox) throw new Error('foto do detalhe sem caixa para arrastar');
+    await dragAcross(page, detailBox, 0.85, 0.55);
+    await activeDot(detail, 2);
+    await expect(detail.getByText('2/3')).toBeVisible();
+  });
+
+  test('flick rápido e curto também troca de foto', async ({ page }) => {
+    const { card } = await createGalleryPost(page, 'flick');
+    await card.scrollIntoViewIfNeeded();
+    await activeDot(card, 1);
+    const box = await coverBox(card);
+
+    // ~18% da largura em dois movimentos imediatos: distância
+    // abaixo do limiar, velocidade final alta — o flick troca.
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * 0.62, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.44, y, { steps: 2 });
+    await page.mouse.up();
+
+    await activeDot(card, 2);
+    await expect(card.getByText('2/3')).toBeVisible();
   });
 });
