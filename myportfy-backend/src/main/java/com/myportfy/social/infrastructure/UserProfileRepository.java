@@ -148,6 +148,13 @@ public class UserProfileRepository {
                 + " p.imageurl as post_imageurl,"
                 + " p.reaction_count as post_reaction_count,"
                 + " p.comment_count as post_comment_count,"
+                // Contador e override com a mesma regra da projeção
+                // do feed (#852): efetiva = override do post ou
+                // preferência da conta; override cru só do autor.
+                + " case when coalesce(p.view_count_visibility_override, a.view_count_visibility)"
+                + " = 'PUBLIC' or p.user_id = :viewer then p.view_count end as post_view_count,"
+                + " case when p.user_id = :viewer then p.view_count_visibility_override end"
+                + " as post_view_count_visibility_override,"
                 + " a.public_id as author_public_id, a.created_at as author_created_at,"
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
@@ -211,6 +218,13 @@ public class UserProfileRepository {
                 + " p.imageurl as post_imageurl,"
                 + " p.reaction_count as post_reaction_count,"
                 + " p.comment_count as post_comment_count,"
+                // Contador e override com a mesma regra da projeção
+                // do feed (#852): efetiva = override do post ou
+                // preferência da conta; override cru só do autor.
+                + " case when coalesce(p.view_count_visibility_override, a.view_count_visibility)"
+                + " = 'PUBLIC' or p.user_id = :viewer then p.view_count end as post_view_count,"
+                + " case when p.user_id = :viewer then p.view_count_visibility_override end"
+                + " as post_view_count_visibility_override,"
                 + " a.public_id as author_public_id, a.created_at as author_created_at,"
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"

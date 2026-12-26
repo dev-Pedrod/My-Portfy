@@ -29,11 +29,19 @@ final class PostProjection {
                 + " p.reaction_count as post_reaction_count, p.comment_count as post_comment_count,"
                 // Contador de visualizações (#621): o CASE resolve na
                 // própria query quem pode ver — o autor sempre; os
-                // demais só com a preferência do autor em PUBLIC.
+                // demais só com a visibilidade efetiva em PUBLIC.
+                // Desde a #852 a efetiva é o override do post quando
+                // ele existe, senão a preferência da conta do autor.
                 // Fora dessas condições a coluna vem null e o campo
                 // some da resposta.
-                + " case when a.view_count_visibility = 'PUBLIC' or p.user_id = :me"
+                + " case when coalesce(p.view_count_visibility_override, a.view_count_visibility)"
+                + " = 'PUBLIC' or p.user_id = :me"
                 + " then p.view_count end as post_view_count,"
+                // O override cru só interessa a quem edita o post:
+                // sai apenas para o autor; para os demais a coluna
+                // vem null, indistinguível de "segue a conta".
+                + " case when p.user_id = :me then p.view_count_visibility_override end"
+                + " as post_view_count_visibility_override,"
                 + " a.public_id as author_public_id, a.created_at as author_created_at,"
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
@@ -110,6 +118,15 @@ final class PostProjection {
             if (viewCount != null) dto.setViewCount(((Number) viewCount).intValue());
         } catch (IllegalArgumentException aliasAusente) {
             // sem contador nesta projeção
+        }
+        try {
+            Object override = row.get("post_view_count_visibility_override");
+            if (override != null) {
+                dto.setViewCountVisibilityOverride(
+                        com.myportfy.account.domain.ViewCountVisibility.valueOf((String) override));
+            }
+        } catch (IllegalArgumentException aliasAusente) {
+            // sem override nesta projeção
         }
         if (row.get("author_public_id") != null) {
             dto.setAuthor(new UserResponse(
