@@ -9,11 +9,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Busca global no servidor: usuários, postagens e portfólios.
- * Termo curto demais retorna vazio (evita varredura por 1 caractere);
- * tamanho de página limitado. Somente dados públicos são projetados.
+ * Termo com menos de 3 caracteres retorna vazio, sem tocar o banco:
+ * com 2 caracteres o índice trigram tem seletividade péssima e a
+ * busca curta é justamente a que mais varre (#839). Tamanho de
+ * página limitado. Somente dados públicos são projetados.
  */
 @Service
 public class SearchService {
+
+    /** Termo mínimo da busca; o front espelha a mesma regra (#839). */
+    static final int MIN_QUERY_LENGTH = 3;
 
     public enum Type {
         ALL,
@@ -35,7 +40,7 @@ public class SearchService {
         String query = rawQuery == null ? "" : rawQuery.trim();
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), 50);
-        if (query.length() < 2) {
+        if (query.length() < MIN_QUERY_LENGTH) {
             return new SearchResponse(
                     query,
                     SearchPage.empty(safePage, safeSize),
