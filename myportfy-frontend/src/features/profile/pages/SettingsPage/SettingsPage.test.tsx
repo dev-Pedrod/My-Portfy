@@ -1,4 +1,4 @@
-import { configure, screen, within } from '@testing-library/react';
+import { configure, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -81,6 +81,10 @@ describe('SettingsPage', () => {
   });
 
   it('contador de visualizações: padrão Todos e troca para Só eu salva na conta (#622)', async () => {
+    getCurrentUserMock.mockResolvedValue({
+      ...me,
+      viewCountVisibility: 'PUBLIC',
+    });
     updateCurrentUserMock.mockResolvedValue({
       ...me,
       viewCountVisibility: 'ONLY_AUTHOR',
@@ -91,7 +95,7 @@ describe('SettingsPage', () => {
     ).toBeInTheDocument();
     const todos = screen.getByRole('button', { name: 'Todos' });
     const soEu = screen.getByRole('button', { name: 'Só eu' });
-    expect(todos).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(todos).toHaveAttribute('aria-pressed', 'true'));
     expect(soEu).toHaveAttribute('aria-pressed', 'false');
 
     await userEvent.click(soEu);
@@ -108,6 +112,24 @@ describe('SettingsPage', () => {
       ),
     ).toBeInTheDocument();
     expect(soEu).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('contador de visualizações: padrão novo é Só eu, com o texto do padrão por publicação (#853)', async () => {
+    getCurrentUserMock.mockResolvedValue({
+      ...me,
+      viewCountVisibility: 'ONLY_AUTHOR',
+    });
+    renderSettings();
+    expect(
+      await screen.findByText('Contador de visualizações'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/É o padrão de todas elas; em uma publicação/),
+    ).toBeInTheDocument();
+    const todos = screen.getByRole('button', { name: 'Todos' });
+    const soEu = screen.getByRole('button', { name: 'Só eu' });
+    await waitFor(() => expect(soEu).toHaveAttribute('aria-pressed', 'true'));
+    expect(todos).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('valida confirmação diferente sem chamar a API', async () => {
