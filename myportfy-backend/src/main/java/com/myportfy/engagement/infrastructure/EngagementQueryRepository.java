@@ -237,6 +237,11 @@ public class EngagementQueryRepository {
                 + " from _post p"
                 + " left join post_reactions r on r.post_id = p.id"
                 + " and " + BlockMuteSql.authorVisible("r.user_id")
+                // Ator desativado fora no SQL, antes do limit (#832,
+                // régua da #802): filtrar depois, em Java, encolhia a
+                // página e o cursor perdia reações ativas.
+                + " and exists (select 1 from _user ru where ru.id = r.user_id"
+                + " and ru.disabled_at is null)"
                 + " and (r.created_at < :cursorAt"
                 + " or (r.created_at = :cursorAt and r.id < :cursorId))"
                 + " left join _user u on u.id = r.user_id and u.disabled_at is null"

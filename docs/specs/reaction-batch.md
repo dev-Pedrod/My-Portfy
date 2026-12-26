@@ -200,6 +200,11 @@ front (~10s), outros leitores veem o estado pré-flush — o mesmo
 contrato das visualizações. Quem reagiu não vê defasagem (o front
 é otimista e reconcilia com o resumo por item desta resposta).
 
+Na lista de quem reagiu, conta desativada não aparece — e o
+filtro é no SQL, antes do limit da página (#832, régua da #802):
+filtrar depois da paginação encolhia a página e fazia o cursor
+perder reações de contas ativas.
+
 ## Testes de aceite
 
 `ReactionBatchIntegrationTest` (MockMvc):
