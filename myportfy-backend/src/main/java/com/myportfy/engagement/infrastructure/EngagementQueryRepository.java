@@ -61,7 +61,8 @@ public class EngagementQueryRepository {
             + " a.username as author_username, a.full_name as author_full_name,"
             + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
             + " pa.username as parent_author_username, pc.deleted_at as parent_deleted_at,"
-            + " (select count(*) from post_comments r where r.root_id = c.id and r.id <> c.id) as reply_count,"
+            + " (select count(*) from post_comments r where r.root_id = c.id and r.id <> c.id"
+            + " and r.deleted_at is null and (r.hidden_at is null or r.author_id = :me)) as reply_count,"
             + " mr.type as my_reaction_type,"
             + FeedQueryRepository.reactionTypesExpr("comment_reactions", "comment_id", "c.id")
             + " as reaction_types"
@@ -79,6 +80,23 @@ public class EngagementQueryRepository {
             + " left join comment_reactions mr"
             + " on mr.comment_id = c.id and mr.user_id = :me";
 
+    /**
+     * Comentário removido só aparece se sustenta resposta viva de
+     * quem lê (#803): resposta viva = não removida e não oculta para
+     * o leitor (oculta pela moderação continua viva para o próprio
+     * autor). Raiz olha o fio inteiro (root_id); resposta olha só as
+     * filhas diretas (parent_id) — é a âncora da resposta seguinte.
+     */
+    private static final String ROOT_DELETED_VISIBLE = " and (c.deleted_at is null or exists ("
+            + "select 1 from post_comments r where r.root_id = c.id and r.id <> c.id"
+            + " and r.deleted_at is null and (r.hidden_at is null or r.author_id = :me)))";
+
+    private static final String THREAD_DELETED_VISIBLE = " and (c.deleted_at is null or exists ("
+            + "select 1 from post_comments r where r.deleted_at is null"
+            + " and (r.hidden_at is null or r.author_id = :me)"
+            + " and ((c.parent_id is null and r.root_id = c.id and r.id <> c.id)"
+            + " or (c.parent_id is not null and r.parent_id = c.id))))";
+
     /** Raizes recentes-primeiro (keyset asc). Null = post inexistente. */
     public List<CommentRow> roots(long me, java.util.UUID postPublicId, Instant cursorAt, long cursorId, int limit) {
         String sql = "select " + COMMENT_COLUMNS + ", 0 as comment_score"
@@ -88,6 +106,7 @@ public class EngagementQueryRepository {
                 // Silenciado/bloqueado some da thread de quem olha;
                 // ocultado pela moderação só o autor vê (com aviso).
                 + " and (c.hidden_at is null or c.author_id = :me)"
+                + ROOT_DELETED_VISIBLE
                 + " and " + BlockMuteSql.authorVisible("c.author_id")
                 + " and (c.created_at > :cursorAt"
                 + " or (c.created_at = :cursorAt and c.id > :cursorId))"
@@ -116,6 +135,7 @@ public class EngagementQueryRepository {
                 + " left join post_comments c on c.post_id = p.id"
                 + " and c.parent_id is null"
                 + " and (c.hidden_at is null or c.author_id = :me)"
+                + ROOT_DELETED_VISIBLE
                 + " and " + BlockMuteSql.authorVisible("c.author_id")
                 + " and (" + score + " < :cursorScore"
                 + " or (" + score + " = :cursorScore and c.id > :cursorId))"
@@ -152,6 +172,7 @@ public class EngagementQueryRepository {
                 + " join _post p on p.id = anchor.post_id"
                 + " left join post_comments c on c.root_id = coalesce(anchor.root_id, anchor.id)"
                 + " and (c.hidden_at is null or c.author_id = :me)"
+                + THREAD_DELETED_VISIBLE
                 + " and " + BlockMuteSql.authorVisible("c.author_id")
                 + " and (c.created_at > :cursorAt"
                 + " or (c.created_at = :cursorAt and c.id > :cursorId))"
