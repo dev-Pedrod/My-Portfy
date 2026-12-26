@@ -359,6 +359,14 @@
   nada no payload identifica quem escreveu o comentário removido.
   No front, o placeholder "Comentário removido" é neutro — sem a
   foto de quem escreveu.
+  **Removido só aparece sustentado por resposta viva (#803):**
+  comentário removido entra na leitura (raízes recentes/relevantes
+  e fio) só se tiver resposta viva de quem lê — viva = não removida
+  e não oculta para aquele leitor (oculta pela moderação continua
+  viva para o próprio autor). Raiz olha o fio inteiro (`root_id`);
+  resposta olha quem a respondeu (`parent_id`). Sem resposta viva,
+  o removido some da lista. O `replyCount` da raiz conta só
+  respostas vivas.
   Comentários também têm reações (mesmos tipos; tabela
   `comment_reactions` espelhando `post_reactions`, um tipo por usuário).
   Ordenação `sort=recent|relevant`; relevância = reações decaindo com a

@@ -56,6 +56,10 @@ class DeletedCommentPrivacyIntegrationTest extends IntegrationTestSupport {
         LoginResult outra = registerConfirmAndLogin("privoutra", "privoutra@example.com");
         String postId = createPost(dono);
         String root = comment(autor, postId, "vou sumir", null);
+        // Resposta viva sustenta o placeholder na lista de raízes
+        // (#803): removido sem resposta viva some da lista; com
+        // resposta, fica o placeholder — e ele não expõe o autor.
+        comment(outra, postId, "ainda falo", root);
 
         // Editado (editedAt preenchido) e reagido antes de remover:
         // nada disso pode vazar no placeholder.
