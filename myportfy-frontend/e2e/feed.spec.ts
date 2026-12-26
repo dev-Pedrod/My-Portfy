@@ -966,6 +966,118 @@ test.describe('reações em lote (#788)', () => {
   });
 });
 
+test.describe('reação com um toque e descarte sem tela branca (#830)', () => {
+  test('um toque só reage, sem abrir a bandeja no meio do toque', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'a sequência de toque é do celular',
+    );
+    const author = await createConfirmedUser('toque830');
+    const id = await createPostViaApi(author, {
+      title: `Post do toque ${author.username}`,
+      content: 'Publicação para o toque único.',
+    });
+    await applySession(page, author);
+    const dialog = await openPost(page, id);
+    // O nome acessível muda com o estado ("Remover reação, …" após
+    // reagir): o localizador cobre os dois nomes.
+    const react = dialog.getByRole('button', {
+      name: /reagir à publicação|remover reação/i,
+    });
+    // No Safari iOS, o mouseenter/foco sintéticos do toque abriam a
+    // bandeja sob o dedo e o navegador engolia o click: o 1º toque
+    // não reagia, só o 2º (#830). Um toque curto tem que reagir de
+    // primeira — e a bandeja continua sendo do toque longo.
+    await react.tap();
+    await expect(react).toHaveAttribute('aria-pressed', 'true');
+    await expect(dialog.getByRole('menu')).toHaveCount(0);
+  });
+
+  test('rajada de toques com descarte STALE reverte e a página não quebra', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('rajada830');
+    const id = await createPostViaApi(author, {
+      title: `Post da rajada ${author.username}`,
+      content: 'Publicação para a rajada de reações.',
+    });
+
+    // O primeiro lote volta descartado (STALE — o reenvio do item
+    // após o keepalive do pagehide é descartado pelo carimbo); os
+    // seguintes aplicam. Era a reversão desse descarte, com o post
+    // nascido do cache do feed, que prendia a tela no loop de
+    // adoção do eco e derrubava a página em branco (#830).
+    let calls = 0;
+    await page.route('**/posts/reactions/batch', async (route) => {
+      calls += 1;
+      const body = route.request().postDataJSON() as {
+        items: Array<{ target: string; id: string; type: string | null }>;
+      };
+      const stale = calls === 1;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          results: body.items.map((item) =>
+            stale
+              ? {
+                  target: item.target,
+                  id: item.id,
+                  status: 'DISCARDED',
+                  code: 'STALE',
+                }
+              : {
+                  target: item.target,
+                  id: item.id,
+                  status: 'APPLIED',
+                  reactionCount: item.type ? 1 : 0,
+                  reactedByMe: Boolean(item.type),
+                  type: item.type,
+                  reactionTypes: item.type ? [item.type] : [],
+                },
+          ),
+        }),
+      });
+    });
+
+    await applySession(page, author);
+    const dialog = await openPost(page, id);
+    const react = dialog.getByRole('button', {
+      name: /reagir à publicação|remover reação/i,
+    });
+
+    // Rajada: aplica, desfaz e reaplica em sequência rápida; o gesto
+    // final (curtido) é o que fica pendente para o flush.
+    await react.click();
+    await react.click();
+    await react.click();
+    await expect(react).toHaveAttribute('aria-pressed', 'true');
+
+    // O flush sai, o servidor descarta (STALE) e a fila reverte em
+    // silêncio: a reação apaga e a página continua de pé.
+    await expect
+      .poll(() => calls, { timeout: 20_000 })
+      .toBeGreaterThanOrEqual(1);
+    await expect(react).toHaveAttribute('aria-pressed', 'false', {
+      timeout: 10_000,
+    });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText(/post da rajada/i)).toBeVisible();
+
+    // E reagir de novo funciona: o segundo lote aplica e assenta.
+    await react.click();
+    await expect
+      .poll(() => calls, { timeout: 20_000 })
+      .toBeGreaterThanOrEqual(2);
+    await expect(
+      dialog.getByRole('button', { name: /remover reação/i }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(dialog).toBeVisible();
+  });
+});
+
 test.describe('linha de ações do comentário no celular (#643)', () => {
   test('resposta própria reagida mantém reação, Responder, Editar e Apagar numa linha só', async ({
     page,

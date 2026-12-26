@@ -268,6 +268,86 @@ describe('useToggleReaction (#788)', () => {
     expect(result.current.reactionTypes).toEqual(['LIKE', 'IDEA']);
   });
 
+  it('descarte (STALE) com o post nascido do cache reverte e assenta, sem loop (#830)', async () => {
+    const { client, wrapper: feedWrapper } = wrapperWithFeedCache();
+    // Composição real do feed: o post que o componente recebe NASCE
+    // do cache — o mesmo cache que o efeito de exibição alimenta com
+    // o valor otimista. Quando o lote volta descartado, a fila
+    // reverte e o pendente limpa, mas o cache ainda guarda o
+    // otimista nesse instante: sem a guarda do eco, o efeito de
+    // adoção lia o otimista como "servidor", o efeito de exibição
+    // regravava o valor revertido, e os dois se perseguiam em loop
+    // infinito de render — a barra piscando entre reagido/não
+    // reagido e a página branca do relato do #830.
+    let forwarded = 0;
+    const usePostFromCache = () => {
+      const [cachedPost, setCachedPost] = useState(post);
+      useEffect(
+        () =>
+          client.getQueryCache().subscribe(() => {
+            // Freio do harness: se o loop disparar, o ciclo externo
+            // para de alimentar a prop e o teste reprova na contagem
+            // em vez de travar o worker.
+            if (forwarded >= 30) return;
+            const data = client.getQueryData<{
+              pages: Array<{ content: Post[] }>;
+            }>(['feed', '', '', 'general']);
+            const fresh = data?.pages[0].content[0];
+            if (fresh) {
+              forwarded += 1;
+              setCachedPost(fresh);
+            }
+          }),
+        [client],
+      );
+      return useToggleReaction(cachedPost);
+    };
+    const { result } = renderHook(usePostFromCache, {
+      wrapper: feedWrapper,
+    });
+
+    // Rajada de toques: aplica, troca de tipo e volta para curtir.
+    act(() => {
+      result.current.toggle('LIKE');
+      result.current.toggle('CLAP');
+      result.current.toggle('LIKE');
+    });
+    expect(result.current.myReaction).toBe('LIKE');
+    expect(result.current.reactionCount).toBe(3);
+
+    // O lote volta descartado (STALE — o reenvio do item após o
+    // keepalive do pagehide é descartado pelo carimbo, por desenho):
+    // a fila reverte aquele alvo, em silêncio.
+    batchPost.mockResolvedValue({
+      data: {
+        results: [
+          {
+            target: 'POST',
+            id: 'pub-uuid-7',
+            status: 'DISCARDED',
+            code: 'STALE',
+          },
+        ],
+      },
+    } as never);
+    await act(async () => {
+      await flushReactionQueue();
+    });
+    // Rodadas de efeitos: o estado tem que ASSENTAR no revertido.
+    for (let i = 0; i < 5; i++) {
+      await act(async () => {});
+    }
+
+    expect(result.current.myReaction).toBeNull();
+    expect(result.current.reactionCount).toBe(2);
+    expect(forwarded).toBeLessThan(30);
+    const cached = client.getQueryData<{
+      pages: Array<{ content: Post[] }>;
+    }>(['feed', '', '', 'general']);
+    expect(cached?.pages[0].content[0].reactionCount).toBe(2);
+    expect(cached?.pages[0].content[0].myReactionType).toBeNull();
+  });
+
   it('rajada de cliques colapsa: reagir e desfazer não gera tráfego', async () => {
     const { result } = renderHook(() => useToggleReaction(post), { wrapper });
 

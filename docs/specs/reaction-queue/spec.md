@@ -38,6 +38,19 @@ tipo|null, at }`. Reagir, trocar e desreagir colapsam num item;
   delta a partir da `base` gravada
   (`count + (desired?1:0) − (base?1:0)`); o primeiro flush do ciclo
   confirma ou reverte.
+- **Adoção de prop sem eco (#830)**: a superfície do post espelha o
+  display no cache de onde a prop nasce; o hook só adota prop que
+  difira do último display exibido. Prop igual ao display é o eco
+  da própria pintura — adotá-la na reversão de um `DISCARDED`
+  (ex.: o `STALE` do reenvio pós-keepalive) desfazia a reversão e
+  prendia a adoção e o espelho num loop infinito de render (barra
+  piscando e página branca). Com a guarda, a reversão assenta no
+  estado do servidor.
+- **Bandeja de tipos no toque (#830)**: hover e foco só abrem a
+  bandeja para mouse e teclado. No toque, os eventos sintéticos de
+  mouseenter/foco do Safari iOS abriam a bandeja sob o dedo e o
+  navegador engolia o click — reagir exigia dois toques. Toque
+  curto reage de primeira; no toque, a bandeja é só do toque longo.
 
 ## Constituição (como esta spec a respeita)
 
