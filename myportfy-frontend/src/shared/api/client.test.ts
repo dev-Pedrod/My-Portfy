@@ -32,6 +32,16 @@ function ok(config: AdapterConfig, data: unknown = {}) {
   return { data, status: 200, statusText: 'OK', headers: {}, config };
 }
 
+function networkError(config: AdapterConfig) {
+  const error = new Error('sem rede') as Error & {
+    config: AdapterConfig;
+    isAxiosError: boolean;
+  };
+  error.config = config;
+  error.isAxiosError = true;
+  return error;
+}
+
 describe('cliente HTTP', () => {
   afterEach(() => {
     setUnauthorizedHandler(null);
@@ -94,6 +104,8 @@ describe('cliente HTTP', () => {
   });
 
   // Regressão da #172 — coberto por este teste (auditoria #734).
+  // Desde a #859 a recusa ganha uma segunda tentativa antes de cair:
+  // recusado nas duas, avisa o handler uma vez só e não entra em loop.
   it('refresh falhando avisa o handler e não entra em loop', async () => {
     const handler = vi.fn();
     setUnauthorizedHandler(handler);
@@ -104,8 +116,52 @@ describe('cliente HTTP', () => {
     };
 
     await expect(api.get('/users/me')).rejects.toThrow();
-    expect(refreshes).toBe(1);
+    expect(refreshes).toBe(2);
+    expect(handler).toHaveBeenCalledTimes(1);
     expect(handler).toHaveBeenCalledWith('/users/me');
+  });
+
+  // #859: a segunda tentativa relê o cookie que outra superfície pode
+  // ter acabado de rotacionar — a sessão não cai na primeira recusa.
+  it('refresh aceito na segunda tentativa mantém a sessão', async () => {
+    const handler = vi.fn();
+    setUnauthorizedHandler(handler);
+    let refreshes = 0;
+    let attempts = 0;
+    api.defaults.adapter = async (config) => {
+      if (config.url?.includes('/auth/refresh-token')) {
+        refreshes += 1;
+        if (refreshes === 1) throw httpError(config, 401);
+        return ok(config);
+      }
+      attempts += 1;
+      if (attempts === 1) throw httpError(config, 401);
+      return ok(config, { ok: true });
+    };
+
+    const response = await api.get('/users/me');
+    expect(response.data).toEqual({ ok: true });
+    expect(refreshes).toBe(2);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  // #859: erro de rede/5xx no refresh não é recusa — não repete a
+  // tentativa e não encerra a sessão (ex.: cold start do servidor).
+  it('erro de rede no refresh não repete nem encerra a sessão', async () => {
+    const handler = vi.fn();
+    setUnauthorizedHandler(handler);
+    let refreshes = 0;
+    api.defaults.adapter = async (config) => {
+      if (config.url?.includes('/auth/refresh-token')) {
+        refreshes += 1;
+        throw networkError(config);
+      }
+      throw httpError(config, 401);
+    };
+
+    await expect(api.get('/users/me')).rejects.toThrow();
+    expect(refreshes).toBe(1);
+    expect(handler).not.toHaveBeenCalled();
   });
 
   it('401 no login não tenta renovar nem avisa o handler', async () => {
