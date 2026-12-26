@@ -629,9 +629,26 @@ visualizações)))` (o piso de 25 impede post novo de nascer
   compartilhado entre usuários.
 - Contador de visualizações (`viewCount`): pessoas únicas, sai na
   projeção só quando quem olha pode ver — o autor sempre; os
-  demais, quando a preferência do autor (`view_count_visibility`,
-  em GET/PUT `/users/me`, ajustada nas configurações do perfil)
-  é `PUBLIC` (padrão). Nunca existe lista de quem viu.
+  demais, quando a visibilidade efetiva é `PUBLIC`. A efetiva é o
+  override do post (`view_count_visibility_override`, #852),
+  quando ele existe; senão, a preferência da conta do autor
+  (`view_count_visibility`, em GET/PUT `/users/me`, ajustada nas
+  configurações do perfil), cujo padrão é `ONLY_AUTHOR` desde a
+  V57 (a migration também virou as contas existentes para
+  `ONLY_AUTHOR`). Fora das condições, o campo não sai da API
+  (null, some do JSON): o número não sai do servidor, não é
+  ocultação na tela. Vale para feed, detalhe (inclusive anônimo),
+  posts do perfil e salvos, resolvido na própria projeção, sem
+  query a mais; a busca nunca expôs o contador. O override cru
+  (`viewCountVisibilityOverride`) só sai para o autor, que é quem
+  o edita. Nunca existe lista de quem viu.
+- Escrita do override (#852): `POST /posts` e `PUT /posts/{id}`
+  aceitam `viewCountVisibilityOverride` (`PUBLIC`/`ONLY_AUTHOR`).
+  No `POST`, ausente = o post nasce seguindo a conta. No `PUT`,
+  ausente = mantém o atual; presente aplica como veio —
+  inclusive o null explícito, que limpa a exceção e volta a
+  seguir a conta (o request registra que o campo veio no JSON
+  para distinguir os dois casos).
 - Retenção: linhas de `post_view` de posts com mais de 30 dias
   (fora da janela de relevância) são expurgadas no job de
   retenção; os contadores históricos do post permanecem.
