@@ -14,22 +14,32 @@ export const Container = styled.article`
 
 /**
  * Capa do card. FEED: a moldura é sempre QUADRADA (1:1) na largura
- * da coluna, com a foto em `cover` recortada no centro — decisão do
- * dono do produto em 2026-12-25, no padrão dos apps de foto: toda
- * imagem do feed ocupa o mesmo tamanho, qualquer que seja o
- * formato de origem (substitui a metade "feed" da #709, que
- * mostrava a foto contida na proporção natural). DETALHE: não
- * muda — a foto sai inteira em largura cheia, com teto de 85vh.
- * Na galeria do detalhe a moldura segue a primeira foto (o
- * carrossel passa o aspect-ratio inline); no feed a galeria usa o
- * mesmo quadrado do post de foto única.
+ * da coluna — decisão do dono do produto em 2026-12-25, no padrão
+ * dos apps de foto: toda imagem do feed ocupa o mesmo tamanho,
+ * qualquer que seja o formato de origem (substitui a metade "feed"
+ * da #709, que mostrava a foto contida na proporção natural).
+ * Dentro da moldura vale a regra híbrida da #857: foto de 4:5 ou
+ * mais larga sai inteira sobre o fundo limpo desta moldura (a cor
+ * de fundo do tema, sólida, sem borrão); retrato mais alto que
+ * 4:5 segue em cover, recortado no centro. DETALHE: não muda —
+ * a foto sai inteira em largura cheia, com teto de 85vh, e sem
+ * fundo próprio. Na galeria do detalhe a moldura segue a primeira
+ * foto (o carrossel passa o aspect-ratio inline); no feed a
+ * galeria usa o mesmo quadrado do post de foto única.
  */
 export const Cover = styled.div<{ $detail?: boolean; $gallery?: boolean }>`
-  ${({ $detail, $gallery }) => css`
+  ${({ theme, $detail, $gallery }) => css`
     position: relative;
     overflow: hidden;
     margin: 1.6rem 2rem 0;
     border-radius: 1.2rem;
+    ${
+      !$detail &&
+      css`
+        /* Fundo limpo da faixa que a foto inteira não cobre (#857). */
+        background: ${theme.colors.background};
+      `
+    }
     /* No celular a imagem é full-bleed (#673): borda a borda, sem
        margem lateral nem raio — no feed e no detalhe. */
     @media (max-width: 820px) {
@@ -51,8 +61,11 @@ export const Cover = styled.div<{ $detail?: boolean; $gallery?: boolean }>`
   `}
 `;
 
-export const PostImage = styled.img<{ $detail?: boolean }>`
-  ${({ $detail }) =>
+export const PostImage = styled.img<{
+  $detail?: boolean;
+  $fit?: 'cover' | 'contain';
+}>`
+  ${({ $detail, $fit }) =>
     $detail
       ? css`
           /* Detalhe: largura cheia na proporção natural, teto de
@@ -64,14 +77,17 @@ export const PostImage = styled.img<{ $detail?: boolean }>`
           object-fit: contain;
         `
       : css`
-          /* Feed: quadrado fixo (1:1) na largura da coluna; a foto
-             preenche a moldura (cover) recortada no centro. O
+          /* Feed: quadrado fixo (1:1) na largura da coluna. O
              aspect-ratio reserva a altura antes da foto carregar:
-             zero salto de layout. */
+             zero salto de layout. O encaixe é o da regra híbrida
+             (#857): $fit vem da proporção medida da foto — contain
+             (inteira, sobre o fundo limpo da moldura) de 4:5 para
+             cima, cover (recorte no centro) no retrato extremo;
+             sem medida, cover. */
           display: block;
           width: 100%;
           aspect-ratio: 1 / 1;
-          object-fit: cover;
+          object-fit: ${$fit ?? 'cover'};
           object-position: center;
         `}
 `;

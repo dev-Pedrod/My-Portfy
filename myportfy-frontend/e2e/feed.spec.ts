@@ -178,13 +178,19 @@ test.describe('feed e publicações', () => {
     };
     expect(created.imageURL).toBeTruthy();
 
-    // No feed, a capa é o quadrado 1:1 da #829: object-fit cover
-    // preenchendo a moldura, recortada no centro — sempre o mesmo
-    // tamanho, qualquer que seja o formato da foto (o detalhe segue
-    // com a foto inteira da #709). A stack E2E não serve os bytes da
-    // imagem (o stub devolve URL local sem conteúdo), então os
-    // sinais estáveis são o fit e a geometria da caixa: o
-    // aspect-ratio reserva o quadrado mesmo sem a foto carregar.
+    // No feed, a capa é a moldura quadrada 1:1 da #829 — sempre o
+    // mesmo tamanho, qualquer que seja o formato da foto (o detalhe
+    // segue com a foto inteira da #709). O encaixe dentro da
+    // moldura é o híbrido da #857: foto inteira (contain) de 4:5
+    // para cima, cover no retrato extremo, decidido pela proporção
+    // medida no carregamento. A stack E2E não serve os bytes da
+    // imagem (o stub devolve URL local sem conteúdo), então a foto
+    // nunca carrega, a proporção fica sem medida e o fit estável
+    // aqui é o padrão cover; os casos da regra híbrida (16:9 e 4:5
+    // inteiras, 9:16 cortada) são cobertos pelos testes de
+    // componente com dimensões naturais simuladas (#857). Os sinais
+    // estáveis são o fit e a geometria da caixa: o aspect-ratio
+    // reserva o quadrado mesmo sem a foto carregar.
     const readCover = async () => {
       const cover = page.locator(`img[src="${created.imageURL}"]`);
       await expect(cover).toBeAttached();

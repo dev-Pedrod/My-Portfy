@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  cloudinarySquareVariant,
-  cloudinaryVariant,
-  imageSquareSrcSet,
-  imageSrcSet,
-} from './image-variants';
+import { cloudinaryVariant, imageSrcSet } from './image-variants';
 
 const BASE =
   'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto:best/v123/myportfy/POST-x.jpg';
@@ -41,23 +36,16 @@ describe('image-variants', () => {
     expect(imageSrcSet(BASE, [2048])).toContain('q_auto:good');
   });
 
-  it('derivada quadrada do feed recorta 1:1 no provedor (c_fill)', () => {
-    expect(cloudinarySquareVariant(BASE, 1080)).toBe(
-      'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto:good,w_1080,h_1080,c_fill/v123/myportfy/POST-x.jpg',
+  it('feed pede a variante normal (c_limit) até 1080, nunca a quadrada (#857)', () => {
+    // A derivada quadrada (c_fill) chegaria cortada do provedor e
+    // a proporção medida no carregamento seria sempre 1:1 — a
+    // regra híbrida da #857 precisa da foto inteira para decidir
+    // o encaixe, então o feed usa a mesma variante do detalhe,
+    // com teto de 1080.
+    expect(cloudinaryVariant(BASE, 1080)).toBe(
+      'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto:good,w_1080,c_limit/v123/myportfy/POST-x.jpg',
     );
-    const srcSet = imageSquareSrcSet(BASE, [800, 480]);
-    expect(srcSet).toContain(
-      'w_480,h_480,c_fill/v123/myportfy/POST-x.jpg 480w',
-    );
-    expect(srcSet).toContain(
-      'w_800,h_800,c_fill/v123/myportfy/POST-x.jpg 800w',
-    );
-    expect(
-      imageSquareSrcSet('https://exemplo.com/foto.png', [480]),
-    ).toBeUndefined();
-    expect(cloudinarySquareVariant('https://exemplo.com/foto.png', 480)).toBe(
-      'https://exemplo.com/foto.png',
-    );
+    expect(cloudinaryVariant(BASE, 1080)).not.toContain('c_fill');
   });
 
   it('URL externa ou vazia não ganha srcSet', () => {

@@ -1,14 +1,13 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import {
-  cloudinarySquareVariant,
   cloudinaryVariant,
-  imageSquareSrcSet,
   imageSrcSet,
 } from '../../../../shared/lib/image-variants';
 import type { Post as PostType } from '../../types/post';
 import * as Styled from './styles';
 import { PostCarousel } from './PostCarousel';
+import { feedImageFit } from './feed-image-fit';
 
 type PostCoverProps = {
   post: PostType;
@@ -25,6 +24,18 @@ export const PostCover = ({
   onOpen,
   badge,
 }: PostCoverProps) => {
+  // Proporção da foto medida quando ela carrega (#857): a API não
+  // expõe as dimensões, e é a proporção que decide o encaixe da
+  // regra híbrida no feed. Por isso o feed pede a variante normal
+  // (c_limit, até 1080) e não a derivada quadrada da #829: a
+  // quadrada já chegaria cortada do provedor e a proporção medida
+  // seria sempre 1:1. A medida é guardada com a URL para uma
+  // foto nova (lista virtualizada reaproveitando o card) não
+  // herdar o encaixe da anterior.
+  const [measured, setMeasured] = useState<{
+    url: string;
+    ratio: number;
+  } | null>(null);
   const gallery = post.images ?? [];
   // Galeria com mais de uma foto vira carrossel (#560); foto única
   // segue exatamente a exibição de hoje.
@@ -40,6 +51,9 @@ export const PostCover = ({
     );
   }
   if (!post.imageURL) return null;
+  const imageURL = post.imageURL;
+  const fit =
+    measured?.url === imageURL ? feedImageFit(measured.ratio) : 'cover';
   return (
     <Styled.Cover
       $detail={isDetail}
@@ -60,17 +74,16 @@ export const PostCover = ({
     >
       <Styled.PostImage
         $detail={isDetail}
+        $fit={isDetail ? undefined : fit}
         src={
-          !post.imageURL
-            ? post.imageURL
-            : isDetail
-              ? cloudinaryVariant(post.imageURL, 2048, 'best')
-              : cloudinarySquareVariant(post.imageURL, 1080, 'good')
+          isDetail
+            ? cloudinaryVariant(imageURL, 2048, 'best')
+            : cloudinaryVariant(imageURL, 1080, 'good')
         }
         srcSet={
           isDetail
-            ? imageSrcSet(post.imageURL, [800, 1200, 1600, 2048, 3200], 'best')
-            : imageSquareSrcSet(post.imageURL, [480, 800, 1080], 'good')
+            ? imageSrcSet(imageURL, [800, 1200, 1600, 2048, 3200], 'best')
+            : imageSrcSet(imageURL, [480, 800, 1080], 'good')
         }
         sizes={
           isDetail
@@ -80,6 +93,19 @@ export const PostCover = ({
         loading={isDetail ? 'eager' : 'lazy'}
         decoding="async"
         alt=""
+        onLoad={
+          isDetail
+            ? undefined
+            : (event) => {
+                const img = event.currentTarget;
+                if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                  setMeasured({
+                    url: imageURL,
+                    ratio: img.naturalWidth / img.naturalHeight,
+                  });
+                }
+              }
+        }
       />
       {badge}
     </Styled.Cover>

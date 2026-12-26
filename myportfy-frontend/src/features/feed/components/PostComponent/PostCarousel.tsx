@@ -7,14 +7,13 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
-  cloudinarySquareVariant,
   cloudinaryVariant,
-  imageSquareSrcSet,
   imageSrcSet,
 } from '../../../../shared/lib/image-variants';
 import type { Post as PostType, PostImage } from '../../types/post';
 import * as Styled from './styles';
 import * as Carousel from './carousel-styles';
+import { feedImageFit } from './feed-image-fit';
 
 /** Movimento mínimo (px) para o toque/clique virar arrasto. */
 const DRAG_SLOP_PX = 6;
@@ -85,9 +84,12 @@ type PostCarouselProps = {
  * bolinhas de posição, arrasto lateral e toque. Arrastar não abre
  * o post; tocar sem arrastar abre, como hoje. A moldura muda por
  * contexto: no FEED ela é o mesmo quadrado (1:1) do post de foto
- * única (decisão de 2026-12-25) e cada foto preenche a moldura
- * (cover, recorte no centro); no DETALHE segue a #709 — a moldura
- * assume o formato da **primeira foto** da galeria e as demais
+ * única (decisão de 2026-12-25) e cada foto segue a regra híbrida
+ * da #857 — inteira (contain) sobre o fundo limpo da moldura de
+ * 4:5 para cima, cover (recorte no centro) no retrato extremo,
+ * com a proporção medida no carregamento de cada foto; no
+ * DETALHE segue a #709 — a moldura assume o formato da
+ * **primeira foto** da galeria e as demais
  * aparecem inteiras dentro dela (contain), sem corte e sem salto
  * de altura ao passar. O recorte salvo (foco/escala) não se aplica
  * à exibição de posts. As setas laterais saíram em 2026-12-24
@@ -109,9 +111,15 @@ export const PostCarousel = ({
   const [isDragging, setIsDragging] = useState(false);
   // Formato da moldura no DETALHE = formato da primeira foto
   // (#709), medido quando ela carrega; antes disso a moldura usa
-  // 4/3 provisório. No FEED a moldura é sempre o quadrado 1:1 e a
-  // medida nem é usada.
+  // 4/3 provisório. No FEED a moldura é sempre o quadrado 1:1 e
+  // esta medida não se aplica (lá quem usa proporção é o
+  // encaixe híbrido, no estado `ratios` abaixo).
   const [frameRatio, setFrameRatio] = useState<number | null>(null);
+  // Proporção de cada foto do FEED, medida no carregamento dela
+  // (#857): é ela que decide o encaixe híbrido de cada slide. Como
+  // na foto única, o feed pede a variante normal (c_limit) — a
+  // derivada quadrada chegaria cortada e mediria sempre 1:1.
+  const [ratios, setRatios] = useState<Record<string, number>>({});
   const viewportRef = useRef<HTMLDivElement>(null);
   const gestureRef = useRef<{
     pointerId: number;
@@ -264,14 +272,15 @@ export const PostCarousel = ({
               : [480, 800, 1080];
             const src = isDetail
               ? cloudinaryVariant(image.url, 2048, quality)
-              : cloudinarySquareVariant(image.url, 1080, quality);
-            const srcSet = isDetail
-              ? imageSrcSet(image.url, widths, quality)
-              : imageSquareSrcSet(image.url, widths, quality);
+              : cloudinaryVariant(image.url, 1080, quality);
+            const srcSet = imageSrcSet(image.url, widths, quality);
             return (
               <Carousel.Slide key={image.publicId}>
                 <Carousel.SlideImageCover
                   $detail={isDetail}
+                  $fit={
+                    isDetail ? undefined : feedImageFit(ratios[image.publicId])
+                  }
                   src={src}
                   srcSet={srcSet}
                   sizes={
@@ -283,16 +292,23 @@ export const PostCarousel = ({
                   decoding="async"
                   alt=""
                   draggable={false}
-                  onLoad={
-                    isDetail && image === images[0]
-                      ? (event) => {
-                          const img = event.currentTarget;
-                          if (img.naturalWidth > 0) {
-                            setFrameRatio(img.naturalWidth / img.naturalHeight);
-                          }
-                        }
-                      : undefined
-                  }
+                  onLoad={(event) => {
+                    const img = event.currentTarget;
+                    if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+                      return;
+                    }
+                    const ratio = img.naturalWidth / img.naturalHeight;
+                    if (isDetail) {
+                      // A moldura do detalhe segue a primeira foto (#709).
+                      if (image === images[0]) setFrameRatio(ratio);
+                    } else {
+                      setRatios((previous) =>
+                        previous[image.publicId] === ratio
+                          ? previous
+                          : { ...previous, [image.publicId]: ratio },
+                      );
+                    }
+                  }}
                 />
               </Carousel.Slide>
             );
