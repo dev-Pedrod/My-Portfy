@@ -262,7 +262,6 @@ test.describe('feed e publicações', () => {
     // A galeria fica abaixo do campo de texto e acima do rodapé,
     // na ordem de leitura do post publicado (#851): texto → fotos
     // → Publicar, conferido pela ordem no DOM do diálogo.
-    const following = 4; // Node.DOCUMENT_POSITION_FOLLOWING
     const contentHandle = await dialog
       .getByRole('textbox', { name: /conteúdo da publicação/i })
       .elementHandle();
@@ -273,17 +272,25 @@ test.describe('feed e publicações', () => {
     if (!contentHandle || !publishHandle || !thumbHandle) {
       throw new Error('composer sem elementos para conferir a ordem');
     }
+    // A função do evaluate roda no navegador: a máscara de posição
+    // vem do Node global da página, não de variável deste processo.
     await expect(
       contentHandle.evaluate(
         (element, other) =>
-          Boolean(element.compareDocumentPosition(other as Node) & following),
+          Boolean(
+            element.compareDocumentPosition(other as Node) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+          ),
         thumbHandle,
       ),
     ).resolves.toBe(true);
     await expect(
       thumbHandle.evaluate(
         (element, other) =>
-          Boolean(element.compareDocumentPosition(other as Node) & following),
+          Boolean(
+            element.compareDocumentPosition(other as Node) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+          ),
         publishHandle,
       ),
     ).resolves.toBe(true);
