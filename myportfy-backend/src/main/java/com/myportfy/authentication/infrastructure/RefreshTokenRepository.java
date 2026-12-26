@@ -17,6 +17,21 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     @Query("select t from RefreshToken t join fetch t.user where t.tokenHash = :hash")
     Optional<RefreshToken> findByTokenHashForUpdate(@Param("hash") String hash);
 
+    /**
+     * O token existe e o dono esta desativado? (#859) Nativo pelo mesmo
+     * motivo das consultas de conta desativada do UserRepository: o
+     * join fetch acima carrega o usuario sob a @SQLRestriction dele
+     * (disabled_at is null), entao o token de conta desativada some da
+     * busca por hash — sem esta leitura, a recusa dele seria registrada
+     * como token desconhecido. Vazio = hash inexistente; true = dono
+     * desativado; false = token existe com dono ativo.
+     */
+    @Query(
+            value = "select u.disabled_at is not null from refresh_token t"
+                    + " join _user u on u.id = t.user_id where t.token_hash = :hash",
+            nativeQuery = true)
+    Optional<Boolean> findTokenOwnerDisabled(@Param("hash") String hash);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update RefreshToken t set t.revokedAt = :now where t.familyId = :familyId and t.revokedAt is null")
     int revokeFamily(@Param("familyId") String familyId, @Param("now") LocalDateTime now);

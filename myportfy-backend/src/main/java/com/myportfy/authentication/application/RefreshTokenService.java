@@ -22,7 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Ciclo de vida do refresh token: emissao no login, rotacao a cada uso,
  * deteccao de reuso com revogacao da familia e revogacao por logout ou
- * troca de senha. So o hash SHA-256 do token vai para o banco.
+ * troca de senha. So o hash SHA-256 do token vai para o banco. Toda
+ * recusa de rotacao registra o motivo ({@link RefreshRefusalReason})
+ * no log, sem valor de token, hash ou dado do usuario (#859).
  */
 @Service
 public class RefreshTokenService {
@@ -71,20 +73,26 @@ public class RefreshTokenService {
     @Transactional
     public RotatedSession rotate(String rawToken, String userAgent) {
         if (rawToken == null || rawToken.isBlank()) {
-            throw new SessionExpiredException();
+            throw refuse(RefreshRefusalReason.COOKIE_MISSING);
         }
-        RefreshToken current =
-                repository.findByTokenHashForUpdate(hash(rawToken)).orElseThrow(SessionExpiredException::new);
+        String tokenHash = hash(rawToken);
+        RefreshToken current = repository
+                .findByTokenHashForUpdate(tokenHash)
+                .orElseThrow(() -> refuse(refusalForMissingToken(tokenHash)));
         LocalDateTime now = LocalDateTime.now();
 
-        if (current.getRevokedAt() != null || current.getUser().getDisabledAt() != null) {
+        if (current.getRevokedAt() != null) {
+            throw refuse(RefreshRefusalReason.TOKEN_REVOKED);
+        }
+        if (current.getUser().getDisabledAt() != null) {
             // Conta desativada nao renova: e aqui, no refresh, que o
             // banco volta a ser consultado sobre quem pode continuar.
-            throw new SessionExpiredException();
+            throw refuse(RefreshRefusalReason.ACCOUNT_DISABLED);
         }
         if (current.getReplacedAt() != null) {
             if (current.getReplacedAt().plus(REUSE_LEEWAY).isAfter(now)) {
                 // Outra aba rotacionou primeiro; emite um irmao na familia.
+                log.info("Refresh rotation raced within the leeway window; sibling token issued");
                 return new RotatedSession(
                         current.getUser(),
                         principalOf(current.getUser()),
@@ -92,15 +100,17 @@ public class RefreshTokenService {
             }
             // Reuso de token ja substituido: sinal classico de roubo.
             repository.revokeFamily(current.getFamilyId(), now);
-            log.warn(
-                    "Refresh token reuse detected; family revoked for user {}",
-                    current.getUser().getUsername());
-            throw new SessionExpiredException();
+            throw refuse(RefreshRefusalReason.TOKEN_REUSED);
         }
-        if (current.getExpiresAt().isBefore(now) || current.getFamilyExpiresAt().isBefore(now)) {
+        if (current.getExpiresAt().isBefore(now)) {
             current.setRevokedAt(now);
             repository.save(current);
-            throw new SessionExpiredException();
+            throw refuse(RefreshRefusalReason.TOKEN_EXPIRED);
+        }
+        if (current.getFamilyExpiresAt().isBefore(now)) {
+            current.setRevokedAt(now);
+            repository.save(current);
+            throw refuse(RefreshRefusalReason.FAMILY_EXPIRED);
         }
         current.setReplacedAt(now);
         repository.save(current);
@@ -108,6 +118,27 @@ public class RefreshTokenService {
                 current.getUser(),
                 principalOf(current.getUser()),
                 create(current.getUser(), current.getFamilyId(), userAgent, current.getFamilyExpiresAt()));
+    }
+
+    /**
+     * Motivo quando a busca por hash nao encontra o token: ou o hash
+     * nao existe, ou o token e de conta desativada — o join fetch no
+     * usuario esconde a linha dele sob a @SQLRestriction (disabled_at
+     * is null), e a leitura nativa do repositorio separa os dois casos.
+     */
+    private RefreshRefusalReason refusalForMissingToken(String tokenHash) {
+        boolean ownerDisabled = repository.findTokenOwnerDisabled(tokenHash).orElse(false);
+        return ownerDisabled ? RefreshRefusalReason.ACCOUNT_DISABLED : RefreshRefusalReason.TOKEN_UNKNOWN;
+    }
+
+    /**
+     * Registra o motivo da recusa (#859) e devolve a excecao generica
+     * de sessao expirada: o motivo e so do log, a resposta ao cliente
+     * nao distingue os casos.
+     */
+    private static SessionExpiredException refuse(RefreshRefusalReason reason) {
+        log.warn("Refresh refused: reason={}", reason);
+        return new SessionExpiredException();
     }
 
     /** Logout: revoga a familia do token apresentado (idempotente). */
