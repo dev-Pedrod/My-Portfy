@@ -55,6 +55,12 @@
   mais comum, componentes, SLA por faixa (extremo ou score ≥ 50: 4h;
   ≥ 25: 24h; ≥ 10: 72h; senão 7 dias) e ações descartar, ocultar,
   remover (post some; comentário soft-delete), restaurar e histórico.
+  Remover comentário sincroniza a contribuição do autor no post
+  como a exclusão normal (#842): decrementa o `comment_count` e
+  ressincroniza a escada (flag `commented` e delta no
+  `engagement_score` a partir dos comentários vivos do autor);
+  autor desativado não sofre delta nenhum — a contribuição dele já
+  foi revertida na desativação (#833).
   Caso resolvido não aceita outra ação (409), exceto restaurar alvo
   que continua oculto: `GET /moderation/cases?hidden=true` expõe os
   resolvidos ocultos (seção "Ocultos aguardando restauração" na tela)
