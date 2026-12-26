@@ -52,10 +52,19 @@ public class PostResponse extends ResponseBase {
     /**
      * Pessoas únicas que viram o post (#621): sai da API só quando
      * quem olha pode ver o contador — o autor sempre; os demais,
-     * quando a preferência do autor é PUBLIC. Fora isso fica null e
-     * some do JSON.
+     * quando a visibilidade efetiva é PUBLIC (#852: o override do
+     * post, quando existe; senão, a preferência da conta do autor,
+     * cujo padrão é ONLY_AUTHOR). Fora isso fica null e some do
+     * JSON — o número não sai do servidor.
      */
     private Integer viewCount;
+
+    /**
+     * Override de visibilidade do contador neste post (#852): sai
+     * só para o autor, que é quem edita a exceção; para os demais
+     * fica null e some do JSON.
+     */
+    private com.myportfy.account.domain.ViewCountVisibility viewCountVisibilityOverride;
 
     /** Salvo por quem olha (privado, sem contador público). */
     private boolean favoritedByMe;

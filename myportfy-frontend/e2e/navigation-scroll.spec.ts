@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
 
@@ -83,6 +83,62 @@ test.describe('rolagem na troca de página (#841)', () => {
     return page.evaluate(() => window.scrollY);
   }
 
+  // Espera o alvo ser o elemento atingível no centro dele antes
+  // de clicar. Com o feed montando a lista virtualizada sob a
+  // barra fixa, um <article> do <main> pode cobrir o link do
+  // menu inferior bem no instante do clique: o link está
+  // visível, habilitado e estável, mas o hit test do Playwright
+  // nunca passa e o click repete até o timeout global do teste,
+  // sem dizer onde travou (visto no CI: mais de cem tentativas
+  // de clique seguidas no aquecimento desta spec). O poll lê o
+  // elementFromPoint no centro da caixa do alvo e só libera
+  // quando o atingido é o próprio alvo ou um descendente dele;
+  // se a cobertura não passar, a falha é a mensagem deste poll,
+  // legível, e não o timeout mudo do click.
+  async function waitForHitTarget(target: Locator) {
+    await expect
+      .poll(
+        async () => {
+          const box = await target.boundingBox();
+          if (!box) return false;
+          return target.evaluate(
+            (element, point) => {
+              const hit = document.elementFromPoint(point.x, point.y);
+              return !!hit && element.contains(hit);
+            },
+            { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+          );
+        },
+        { timeout: 20_000 },
+      )
+      .toBe(true);
+  }
+
+  // Toca no centro do alvo com eventos de ponteiro crus, sem o
+  // scrollIntoView que o click() do Playwright faz antes de
+  // clicar. Um toque de dedo de verdade não rola a página antes
+  // de tocar — mas o click() rola, e no menu inferior essa
+  // rolagem é o que quebra o clique: rolar para baixo recolhe a
+  // barra deslizante do celular (#758: progresso proporcional ao
+  // deslocamento, retorno só rolando para cima), um <article> do
+  // <main> passa a interceptar os eventos de ponteiro no ponto
+  // do link e o Playwright repete o clique sem nunca rolar de
+  // volta — a barra não retorna e o clique morre no timeout
+  // global (visto no CI já com o waitForHitTarget passando: em
+  // repouso o ponto era do link e deixava de ser durante o
+  // próprio clique). O mouse.click no centro da caixa dispara os
+  // eventos no ponto como ele está, sem rolar nada; quem prova
+  // que o toque caiu no link são as asserções seguintes (URL,
+  // título, scrollY), que não se cumpririam se o toque caísse no
+  // artigo.
+  async function tapLocator(page: Page, target: Locator) {
+    const box = await target.boundingBox();
+    if (!box) {
+      throw new Error('tapLocator: o alvo não tem caixa visível para tocar');
+    }
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  }
+
   test('no celular, trocar de página pelo menu inferior abre no topo @smoke', async ({
     page,
   }, testInfo) => {
@@ -103,11 +159,15 @@ test.describe('rolagem na troca de página (#841)', () => {
     // herdada ao trocar o conteúdo — o defeito some da prova sem
     // ter sido corrigido.
     const bar = page.getByRole('navigation', { name: /navegação inferior/i });
-    await bar.getByRole('link', { name: /perfil/i }).click();
+    const profileLink = bar.getByRole('link', { name: /perfil/i });
+    await waitForHitTarget(profileLink);
+    await tapLocator(page, profileLink);
     await expect(
       page.getByRole('heading', { name: author.fullName }),
     ).toBeVisible({ timeout: 20_000 });
-    await bar.getByRole('link', { name: /comunidade/i }).click();
+    const feedLink = bar.getByRole('link', { name: /comunidade/i });
+    await waitForHitTarget(feedLink);
+    await tapLocator(page, feedLink);
     await expect(page.locator('article').first()).toBeVisible({
       timeout: 20_000,
     });
@@ -128,7 +188,6 @@ test.describe('rolagem na troca de página (#841)', () => {
     await expect
       .poll(() => page.evaluate(() => window.scrollY))
       .toBeGreaterThan(0);
-    const profileLink = bar.getByRole('link', { name: /perfil/i });
     await expect
       .poll(async () => {
         const box = await profileLink.boundingBox();
@@ -138,8 +197,14 @@ test.describe('rolagem na troca de página (#841)', () => {
         );
       })
       .toBe(true);
+    // Estar dentro da viewport não basta: espera também o link
+    // ser o elemento atingível no centro dele (ver
+    // waitForHitTarget) e toca sem rolar (ver tapLocator) — o
+    // clique comum rolaria a página e recolheria a barra de
+    // novo bem no instante da prova.
+    await waitForHitTarget(profileLink);
 
-    await profileLink.click();
+    await tapLocator(page, profileLink);
     await expect(page).toHaveURL(new RegExp(`/u/${author.username}$`));
     await expect(
       page.getByRole('heading', { name: author.fullName }),
@@ -226,7 +291,13 @@ test.describe('rolagem na troca de página (#841)', () => {
       .poll(() => page.evaluate(() => window.scrollY))
       .toBeGreaterThan(400);
 
-    await card.getByText(middleTitle).click();
+    // O clique que abre o detalhe corre a mesma corrida da
+    // lista virtualizada: espera o título ser o elemento
+    // atingível no centro dele antes de clicar (ver
+    // waitForHitTarget).
+    const titleText = card.getByText(middleTitle);
+    await waitForHitTarget(titleText);
+    await titleText.click();
     const dialog = page.getByRole('dialog', { name: /publicação/i });
     await expect(dialog).toBeVisible();
     await expect(page).toHaveURL(/\/post\//);

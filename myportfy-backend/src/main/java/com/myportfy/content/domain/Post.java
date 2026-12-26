@@ -72,6 +72,14 @@ public class Post extends DomainEntity {
     @ColumnDefault("0")
     private int viewCount;
 
+    // Exceção por post à preferência da conta sobre quem vê o
+    // contador (#852): null segue a conta do autor; PUBLIC mostra
+    // neste post; ONLY_AUTHOR oculta neste post. A visibilidade
+    // efetiva é resolvida na projeção de leitura.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "view_count_visibility_override", length = 20)
+    private com.myportfy.account.domain.ViewCountVisibility viewCountVisibilityOverride;
+
     @Column(name = "return_count", nullable = false, updatable = false)
     @ColumnDefault("0")
     private int returnCount;
