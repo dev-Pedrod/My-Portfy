@@ -235,8 +235,11 @@
   sem abrir o post (voltar só aparece a partir da segunda foto;
   avançar some na última). **Arrastar para o lado** também passa: a
   foto acompanha o gesto com a vizinha aparecendo na borda,
-  soltando além do meio do caminho encaixa na seguinte/anterior e
-  nas pontas o arrasto tem resistência; arrastar **não** abre o
+  soltando a partir de ~25% da largura — ou com um flick rápido,
+  mesmo mais curto — encaixa na seguinte/anterior, um gesto nunca
+  pula duas fotos, e nas pontas o arrasto tem resistência (#845);
+  o gesto que o navegador assume para rolar a página na vertical
+  não troca a foto; arrastar **não** abre o
   post — tocar sem arrastar abre, como hoje. **Selo discreto** no
   canto com a posição e o total (ex.: 2/5). A publicação aberta usa
   o mesmo formato, em tamanho maior (moldura de altura fixa).

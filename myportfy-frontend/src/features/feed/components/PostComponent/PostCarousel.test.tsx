@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders } from '../../../../test/render';
 import type { Post } from '../../types/post';
+import { swipeDirection } from './PostCarousel';
 import { PostCover } from './PostCover';
 
 const postComTresFotos: Post = {
@@ -171,5 +172,75 @@ describe('PostCarousel (#560)', () => {
 
     expect(images[0]?.style.objectPosition).toBe('');
     expect(images[0]?.style.transform).toBe('');
+  });
+
+  // Regressão da #845 — coberto por este teste.
+  it('arrastar 30% da largura já passa a foto, sem precisar de velocidade', () => {
+    renderCover();
+    const viewport = screen.getByRole('button', {
+      name: /abrir publicação/i,
+    });
+    Object.defineProperty(viewport, 'clientWidth', {
+      value: 400,
+      configurable: true,
+    });
+
+    fireEvent.pointerDown(viewport, { pointerId: 7, clientX: 300 });
+    fireEvent.pointerMove(viewport, { pointerId: 7, clientX: 180 });
+    fireEvent.pointerUp(viewport, { pointerId: 7, clientX: 180 });
+
+    expectActiveDot(2);
+  });
+
+  // Regressão da #845 — coberto por este teste.
+  it('gesto assumido pelo navegador (pointercancel) não troca a foto', () => {
+    renderCover();
+    const viewport = screen.getByRole('button', {
+      name: /abrir publicação/i,
+    });
+    Object.defineProperty(viewport, 'clientWidth', {
+      value: 400,
+      configurable: true,
+    });
+
+    // Arrasto longo (60%) interrompido pela rolagem vertical da
+    // página: quem decide é o navegador, não o soltar do usuário.
+    fireEvent.pointerDown(viewport, { pointerId: 9, clientX: 300 });
+    fireEvent.pointerMove(viewport, { pointerId: 9, clientX: 60 });
+    fireEvent.pointerCancel(viewport, { pointerId: 9, clientX: 60 });
+
+    expectActiveDot(1);
+  });
+});
+
+// Regressão da #845 — a decisão do arrasto ao soltar, isolada do
+// componente: distância, velocidade e direção combinadas.
+describe('swipeDirection (#845)', () => {
+  const width = 400;
+
+  it('arrasto de 30% da largura troca mesmo sem velocidade', () => {
+    expect(swipeDirection(-120, 0, width)).toBe(1);
+    expect(swipeDirection(120, 0, width)).toBe(-1);
+  });
+
+  it('arrasto de exatamente 25% troca; abaixo disso e lento, fica', () => {
+    expect(swipeDirection(-100, 0, width)).toBe(1);
+    expect(swipeDirection(-40, -0.1, width)).toBe(0);
+    expect(swipeDirection(40, 0.1, width)).toBe(0);
+  });
+
+  it('flick rápido troca mesmo abaixo do limiar de distância', () => {
+    expect(swipeDirection(-40, -0.8, width)).toBe(1);
+    expect(swipeDirection(40, 0.9, width)).toBe(-1);
+  });
+
+  it('flick contra a direção do arrasto não troca', () => {
+    expect(swipeDirection(-40, 0.9, width)).toBe(0);
+    expect(swipeDirection(40, -0.9, width)).toBe(0);
+  });
+
+  it('um gesto nunca pula duas fotos, nem com arrasto e flick fortes', () => {
+    expect(swipeDirection(-900, -3, width)).toBe(1);
+    expect(swipeDirection(900, 3, width)).toBe(-1);
   });
 });

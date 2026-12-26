@@ -20,6 +20,56 @@ import * as Carousel from './carousel-styles';
 const DRAG_SLOP_PX = 6;
 /** Nas pontas, o arrasto rende só esta fração do gesto (resistência). */
 const EDGE_RESISTANCE = 0.35;
+/** Fração da largura que, ao soltar, já troca de foto (#845). */
+const SWIPE_DISTANCE_RATIO = 0.25;
+/** Velocidade final (px/ms) que faz do arrasto um flick (#845). */
+const FLICK_VELOCITY_PX_PER_MS = 0.5;
+/** Janela final do gesto (ms) em que a velocidade é medida. */
+const VELOCITY_WINDOW_MS = 100;
+
+type GestureSample = { x: number; t: number };
+
+/**
+ * Para onde o carrossel vai quando o gesto solta (#845): 1 passa
+ * para a próxima foto, -1 volta para a anterior, 0 fica na atual.
+ * Troca quem arrastou pelo menos SWIPE_DISTANCE_RATIO da largura
+ * ou fez flick — velocidade final alta na mesma direção do
+ * deslocamento, mesmo com arrasto curto. Um gesto nunca passa
+ * de uma foto: a decisão devolve no máximo um passo.
+ */
+export const swipeDirection = (
+  offsetX: number,
+  velocityX: number,
+  width: number,
+): 1 | 0 | -1 => {
+  const pastDistance = Math.abs(offsetX) >= width * SWIPE_DISTANCE_RATIO;
+  const flicked =
+    Math.abs(velocityX) >= FLICK_VELOCITY_PX_PER_MS &&
+    Math.sign(velocityX) === Math.sign(offsetX);
+  if (offsetX < 0 && (pastDistance || flicked)) return 1;
+  if (offsetX > 0 && (pastDistance || flicked)) return -1;
+  return 0;
+};
+
+/**
+ * Velocidade média (px/ms) no trecho final do gesto: compara o
+ * ponto de soltura com a amostra mais antiga dentro da janela —
+ * quem segurou a foto parada antes de soltar chega com
+ * velocidade ~0, mesmo que o começo do arrasto tenha sido rápido.
+ */
+const finalGestureVelocity = (
+  samples: GestureSample[],
+  endX: number,
+  endT: number,
+): number => {
+  const windowStart = endT - VELOCITY_WINDOW_MS;
+  const reference =
+    samples.find((sample) => sample.t >= windowStart) ??
+    samples[samples.length - 1];
+  if (!reference) return 0;
+  const elapsed = endT - reference.t;
+  return elapsed > 0 ? (endX - reference.x) / elapsed : 0;
+};
 
 type PostCarouselProps = {
   post: PostType;
@@ -42,7 +92,10 @@ type PostCarouselProps = {
  * de altura ao passar. O recorte salvo (foco/escala) não se aplica
  * à exibição de posts. As setas laterais saíram em 2026-12-24
  * (efeito neon rejeitado): navegação é por arrasto e pelas
- * bolinhas, no padrão dos apps de foto.
+ * bolinhas, no padrão dos apps de foto. Ao soltar, o arrasto
+ * troca de foto com ~25% da largura ou com um flick rápido
+ * (#845) — antes o limiar era metade da largura e um arrasto
+ * curto sempre voltava.
  */
 export const PostCarousel = ({
   post,
@@ -64,6 +117,7 @@ export const PostCarousel = ({
     pointerId: number;
     startX: number;
     dragged: boolean;
+    samples: GestureSample[];
   } | null>(null);
   const suppressClickRef = useRef(false);
 
@@ -92,12 +146,14 @@ export const PostCarousel = ({
       pointerId: event.pointerId,
       startX: event.clientX,
       dragged: false,
+      samples: [{ x: event.clientX, t: event.timeStamp }],
     };
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const gesture = gestureRef.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
+    gesture.samples.push({ x: event.clientX, t: event.timeStamp });
     const offsetX = event.clientX - gesture.startX;
     if (!gesture.dragged && Math.abs(offsetX) <= DRAG_SLOP_PX) return;
     gesture.dragged = true;
@@ -117,11 +173,33 @@ export const PostCarousel = ({
       // (renderização assíncrona) e um arrasto rápido terminaria
       // sem cruzar o limiar mesmo com o gesto completo.
       const finalOffset = resistedOffset(event.clientX - gesture.startX);
-      if (finalOffset <= -width / 2 && current < count - 1) {
+      const velocity = finalGestureVelocity(
+        gesture.samples,
+        event.clientX,
+        event.timeStamp,
+      );
+      const direction = swipeDirection(finalOffset, velocity, width);
+      if (direction === 1 && current < count - 1) {
         goTo(current + 1);
-      } else if (finalOffset >= width / 2 && current > 0) {
+      } else if (direction === -1 && current > 0) {
         goTo(current - 1);
       }
+    }
+    setDragOffset(0);
+    setIsDragging(false);
+  };
+
+  /**
+   * O navegador assume o gesto (a rolagem vertical da página,
+   * liberada pelo pan-y) e cancela o ponteiro: não é um soltar —
+   * a foto não troca, só desfaz o arrasto em andamento (#845).
+   */
+  const cancelGesture = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const gesture = gestureRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    gestureRef.current = null;
+    if (gesture.dragged) {
+      suppressClickRef.current = true;
     }
     setDragOffset(0);
     setIsDragging(false);
@@ -171,7 +249,7 @@ export const PostCarousel = ({
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={endGesture}
-        onPointerCancel={endGesture}
+        onPointerCancel={cancelGesture}
       >
         <Carousel.Track
           $dragging={isDragging}
