@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../../../shared/api/client';
@@ -181,6 +181,54 @@ describe('useToggleReaction (#788)', () => {
     expect(client.getQueryData(['feed', 'suggestions'])).toEqual([
       { username: 'alguem' },
     ]);
+  });
+
+  it('contador não realimenta o próprio overlay pelo cache (#807)', async () => {
+    const { client, wrapper: feedWrapper } = wrapperWithFeedCache();
+    // Composição real do feed: o post que o componente recebe NASCE
+    // do cache — o mesmo cache que o efeito de exibição alimenta com
+    // o valor otimista. Sem a guarda de adoção com pendente, cada
+    // ciclo somava o delta de novo e o contador subia sem parar.
+    const usePostFromCache = () => {
+      const [cachedPost, setCachedPost] = useState(post);
+      useEffect(
+        () =>
+          client.getQueryCache().subscribe(() => {
+            const data = client.getQueryData<{
+              pages: Array<{ content: Post[] }>;
+            }>(['feed', '', '', 'general']);
+            const fresh = data?.pages[0].content[0];
+            if (fresh) setCachedPost(fresh);
+          }),
+        [client],
+      );
+      return useToggleReaction(cachedPost);
+    };
+    const { result } = renderHook(usePostFromCache, {
+      wrapper: feedWrapper,
+    });
+
+    act(() => {
+      result.current.toggle('LIKE');
+    });
+    // Deixa os efeitos girarem várias rodadas: o número tem que
+    // ficar estável em base+1, na tela e no cache.
+    for (let i = 0; i < 5; i++) {
+      await act(async () => {});
+    }
+
+    expect(result.current.reactionCount).toBe(3);
+    const cached = client.getQueryData<{
+      pages: Array<{ content: Post[] }>;
+    }>(['feed', '', '', 'general']);
+    expect(cached?.pages[0].content[0].reactionCount).toBe(3);
+
+    // E ao confirmar o lote, assenta no resumo autoritativo.
+    batchPost.mockResolvedValue(batchSummary({ reactionCount: 3 }));
+    await act(async () => {
+      await flushReactionQueue();
+    });
+    expect(result.current.reactionCount).toBe(3);
   });
 
   it('remover sendo o único do tipo esvazia o resumo', () => {

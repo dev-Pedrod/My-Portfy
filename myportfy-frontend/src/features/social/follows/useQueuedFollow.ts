@@ -30,17 +30,25 @@ export function useQueuedFollow(
   const serverRef = useRef(serverState);
   serverRef.current = serverState;
 
+  const pending = userId ? getPendingFollow(userId) : undefined;
+  const hasPending = pending !== undefined;
+
   // O pai recebeu dado novo do servidor (refetch, cache): ele vira a
   // referência — o overlay continua ancorado na base gravada na fila.
+  // Com item pendente a prop NÃO é adotada (mesma invariante da
+  // #807): um refetch no meio do voo pode trazer o contador já com o
+  // meu gesto e o overlay somaria o delta de novo; o resumo
+  // autoritativo chega pelo evento `applied` da fila.
   const serverKey = `${server.following}|${server.followerCount ?? ''}`;
   const lastServerKey = useRef(serverKey);
   useEffect(() => {
+    if (hasPending) return;
     if (lastServerKey.current === serverKey) return;
     lastServerKey.current = serverKey;
     setServerState(server);
     // server entra pela chave serializada (objeto novo a cada render).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serverKey]);
+  }, [serverKey, hasPending]);
 
   useEffect(() => {
     if (!userId) return;
@@ -61,7 +69,6 @@ export function useQueuedFollow(
     });
   }, [userId]);
 
-  const pending = userId ? getPendingFollow(userId) : undefined;
   const display = overlayFollow(serverState, pending);
 
   const toggle = (): boolean => {
