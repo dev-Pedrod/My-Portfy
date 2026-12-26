@@ -31,6 +31,7 @@ export const SuggestionList = ({ authors }: { authors: SuggestedAuthor[] }) => (
         </span>
         <FollowButton
           username={author.username}
+          userPublicId={author.publicId}
           followedByMe={author.followedByMe}
           displayName={author.fullName}
           compact

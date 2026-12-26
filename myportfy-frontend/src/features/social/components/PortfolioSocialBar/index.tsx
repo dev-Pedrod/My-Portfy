@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import type { FollowListKind } from '../../types';
+import { useQueuedFollow } from '../../follows/useQueuedFollow';
 import { AuthorMenu } from '../AuthorMenu';
 import { FollowButton } from '../FollowButton';
 import { FollowListDialog } from '../FollowListDialog';
@@ -8,6 +9,8 @@ import * as Styled from './styles';
 
 type PortfolioSocialBarProps = {
   username: string;
+  /** publicId do dono do portfólio: chave do lote de seguir (#792). */
+  userPublicId?: string;
   displayName?: string | null;
   followerCount?: number | null;
   followingCount?: number | null;
@@ -20,11 +23,12 @@ type PortfolioSocialBarProps = {
 /**
  * Contadores de seguidores/seguindo do portfólio público com listas
  * em diálogo e botão Seguir para quem visita. O contador de
- * seguidores acompanha o toggle na hora (delta local reconciliado
- * pelo refetch do portfólio).
+ * seguidores acompanha o gesto na hora pelo overlay da fila de
+ * seguir (#792) e reconcilia com o resumo do lote aplicado.
  */
 export const PortfolioSocialBar = ({
   username,
+  userPublicId,
   displayName,
   followerCount,
   followingCount,
@@ -34,13 +38,16 @@ export const PortfolioSocialBar = ({
   isOwner,
 }: PortfolioSocialBarProps) => {
   const [listKind, setListKind] = useState<FollowListKind | null>(null);
-  const [delta, setDelta] = useState(0);
+  const { followerCount: followersOverlay } = useQueuedFollow(
+    userPublicId ?? null,
+    username,
+    {
+      following: Boolean(followedByMe),
+      followerCount: followerCount ?? null,
+    },
+  );
 
-  useEffect(() => {
-    setDelta(0);
-  }, [username, followerCount]);
-
-  const followers = (followerCount ?? 0) + delta;
+  const followers = followersOverlay ?? followerCount ?? 0;
   const following = followingCount ?? 0;
 
   return (
@@ -65,11 +72,9 @@ export const PortfolioSocialBar = ({
         {!isOwner && !blockedByMe && (
           <FollowButton
             username={username}
+            userPublicId={userPublicId}
             followedByMe={Boolean(followedByMe)}
             displayName={displayName ?? undefined}
-            onToggled={(followed) =>
-              setDelta((value) => value + (followed ? 1 : -1))
-            }
           />
         )}
         {!isOwner && (

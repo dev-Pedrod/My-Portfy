@@ -116,6 +116,7 @@ export const FollowListDialog = ({
                   </span>
                   <FollowButton
                     username={person.username}
+                    userPublicId={person.publicId}
                     followedByMe={person.followedByMe}
                     displayName={person.fullName ?? undefined}
                     compact

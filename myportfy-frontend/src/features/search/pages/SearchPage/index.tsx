@@ -160,6 +160,7 @@ export const SearchPage = () => {
                     </div>
                     <FollowButton
                       username={user.username}
+                      userPublicId={user.publicId}
                       followedByMe={user.followedByMe}
                       displayName={user.fullName ?? undefined}
                       compact

@@ -10,7 +10,20 @@ import {
  * Jornada de seguidores (#260): seguir pelo perfil público,
  * ver o post de quem sigo (e o meu) no feed Seguindo, conferir a
  * lista de seguidores e deixar de seguir.
+ *
+ * Desde a #792 o seguir sai em lote (POST /users/follows/batch,
+ * flush de 10s): a pintura do botão é otimista, mas a prova de
+ * registro no servidor — lista de seguidores e feed Seguindo — é
+ * a resposta do lote.
  */
+function waitForFollowBatch(page: import('@playwright/test').Page) {
+  return page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname.endsWith('/users/follows/batch') &&
+      response.request().method() === 'POST',
+    { timeout: 30_000 },
+  );
+}
 test.describe('seguidores e feed Seguindo', () => {
   test('seguir, feed Seguindo e deixar de seguir @smoke', async ({ page }) => {
     const author = await createConfirmedUser('autor');
@@ -42,9 +55,10 @@ test.describe('seguidores e feed Seguindo', () => {
     ).toHaveCount(0);
 
     // Seguir pelo perfil público: botão vira Seguindo e o
-    // contador de seguidores sobe.
+    // contador de seguidores sobe (overlay da fila, na hora).
     await page.goto(`/u/${author.username}`);
     const profileHeader = page.getByLabel(`Perfil de ${author.fullName}`);
+    const followed = waitForFollowBatch(page);
     await profileHeader.getByRole('button', { name: /^Seguir / }).click();
     await expect(
       profileHeader.getByRole('button', { name: /^Deixar de seguir / }),
@@ -54,6 +68,8 @@ test.describe('seguidores e feed Seguindo', () => {
     await expect(
       page.getByRole('button', { name: /Ver seguidores de .*, 1/ }),
     ).toBeVisible();
+    // O lote confirma no servidor antes de conferir a lista.
+    expect((await followed).status()).toBe(200);
 
     // Lista de seguidores mostra quem seguiu.
     await page.getByRole('button', { name: /Ver seguidores de .*, 1/ }).click();
@@ -72,6 +88,7 @@ test.describe('seguidores e feed Seguindo', () => {
     // Deixar de seguir pelo perfil remove do feed Seguindo.
     await page.goto(`/u/${author.username}`);
     const headerAgain = page.getByLabel(`Perfil de ${author.fullName}`);
+    const unfollowed = waitForFollowBatch(page);
     await headerAgain
       .getByRole('button', { name: /^Deixar de seguir / })
       .click();
@@ -81,9 +98,75 @@ test.describe('seguidores e feed Seguindo', () => {
     await expect(
       page.getByRole('button', { name: /Ver seguidores de .*, 0/ }),
     ).toBeVisible();
+    expect((await unfollowed).status()).toBe(200);
 
     await page.goto('/feed?scope=following');
     await expect(page.getByText(ownTitle)).toBeVisible();
     await expect(page.getByText(authorTitle)).toHaveCount(0);
+  });
+});
+
+test.describe('seguir em rajada (#792)', () => {
+  test('cliques colapsam e sai um lote só com o estado final', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('autor');
+    const visitor = await createConfirmedUser('visitante');
+    await ensurePortfolioViaApi(author);
+
+    // A rede do lote fica segurada: os cliques pintam na hora e
+    // colapsam na fila; ao soltar, um pedido só leva o estado
+    // final (seguindo), como na rajada de reações da #788.
+    type BatchBody = {
+      items: Array<{ userId: string; following: boolean; at: number }>;
+    };
+    const batches: BatchBody[] = [];
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/users/follows/batch', async (route) => {
+      const body = route.request().postDataJSON() as BatchBody;
+      batches.push(body);
+      await gate;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          results: body.items.map((item) => ({
+            userId: item.userId,
+            status: 'APPLIED',
+            code: null,
+            following: item.following,
+            followerCount: item.following ? 1 : 0,
+          })),
+        }),
+      });
+    });
+
+    await applySession(page, visitor);
+    await page.goto(`/u/${author.username}`);
+    const profileHeader = page.getByLabel(`Perfil de ${author.fullName}`);
+    const followButton = profileHeader.getByRole('button', {
+      name: /^Seguir /,
+    });
+    const unfollowButton = profileHeader.getByRole('button', {
+      name: /^Deixar de seguir /,
+    });
+
+    await followButton.click();
+    await expect(unfollowButton).toBeVisible();
+    await unfollowButton.click();
+    await expect(followButton).toBeVisible();
+    await followButton.click();
+    await expect(unfollowButton).toBeVisible();
+
+    // O flush (10s) sai com os três gestos já colapsados.
+    await expect.poll(() => batches.length, { timeout: 20_000 }).toBe(1);
+    expect(batches[0].items).toHaveLength(1);
+    expect(batches[0].items[0].following).toBe(true);
+
+    release();
+    await expect(unfollowButton).toBeVisible();
   });
 });
