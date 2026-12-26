@@ -61,6 +61,57 @@ insegurança. O `TokenPurpose.ACCOUNT_REACTIVATION` ficou no enum, sem uso.
 
 Com isso, username, e-mail e (provedor, id do provedor) voltam ao cadastro.
 
+## Reversão do engajamento na desativação — #833
+
+Desativar não apaga os gestos da conta nos posts de outros (as linhas
+ficam para a volta), mas eles **param de contar** enquanto a conta está
+desativada — o mesmo princípio da #802, que já valia para
+seguidores/seguindo:
+
+- **Na desativação** (mesma transação de `UserService.delete`), as
+  contribuições da conta são revertidas nos posts de outros:
+  `reaction_count`, `comment_count` (só comentários vivos),
+  `view_count`, `favorite_count` e `return_count` por contagem direta
+  das linhas dela; o `engagement_score` perde a parcela da escada de
+  profundidade da pessoa naquele post (`PostViewRepository`: reagiu 3 +
+  comentou 4 + salvou 5, teto 12, + retorno teto 3, sobre a linha de
+  `post_view`; sem a linha — expurgada pela retenção em post antigo —,
+  a parcela é derivada dos gestos gravados, com retorno zero). O
+  `reaction_count` dos comentários perde as reações dela. Os posts
+  próprios são apagados na mesma transação e não entram na conta.
+- **Superfícies vivas corrigem na leitura**, sem contabilidade: os
+  tipos de reação acesos (post e comentário, em todas as projeções e
+  no resumo do lote de reações) e o `reply_count` ignoram autores
+  desativados; a mesma régua entra na visibilidade da raiz removida da
+  #803, para não restar lápide com `reply_count = 0` sustentada só por
+  resposta de desativado. Comentários da conta desativada continuam
+  listados sem autor (desenho da #763 — não muda).
+- **Na reativação**, só na transição real (a conta estava de fato
+  desativada — leitura nativa por e-mail; conta ativa ou inexistente
+  segue o no-op de hoje), as contribuições são **restauradas
+  recomputando das linhas vigentes**, na transação do retorno:
+  comentário apagado por terceiro durante a janela não volta a contar.
+  Desativar → reativar → desativar reflete o estado vigente de cada
+  momento, sem snapshot e sem acúmulo de erro.
+- **Guarda contra subtração em dobro**: os caminhos de exclusão de
+  comentário por terceiro (dono do post e moderação) pulam os deltas
+  de contador e a ressincronização da flag quando o autor do
+  comentário está desativado — a contribuição já foi revertida; sem a
+  guarda, subtrairia de novo (a sincronização que falta para autor
+  **ativo** na moderação é a #842, fora deste escopo).
+- **Depois do expurgo, segue revertido**: o expurgo não restaura
+  nada; as recalculações dele (reações apagadas, comentários-lápide)
+  recaem sobre o estado já corrigido.
+- **Saneamento do passivo (V56)**: quem já estava desativado quando a
+  correção entrou não passa pela reversão — a migration V56 roda a
+  mesma matemática uma única vez sobre as contas desativadas **dentro
+  da janela de 30 dias** e ainda não anonimizadas (decisão do João,
+  2026-12-26; conta anonimizada fica de fora). Resíduo consciente:
+  contribuição cuja linha de `post_view` já tinha sido expurgada pela
+  retenção (posts com +30 dias) antes da desativação não tem
+  `return_count` recuperável e o `view_count` não é distinguível —
+  fica contada, fora da janela de relevância do feed.
+
 ## Front
 
 - Tela de login ganha a entrada "Reativar conta" → `/reativar-conta`
@@ -89,3 +140,9 @@ Com isso, username, e-mail e (provedor, id do provedor) voltam ao cadastro.
   e e-mail cadastram de novo; conta com 29 dias não é tocada; rodar o job
   duas vezes não muda a conta já expurgada.
 - Exclusão dispara o e-mail com o prazo.
+- Engajamento (#833, `DisabledEngagementReversalIntegrationTest`):
+  desativar some com as contribuições da conta nos posts de outros
+  (contadores, score, tipos, `reply_count`, reação em comentário) e
+  reativar restaura; comentário apagado pelo dono do post durante a
+  janela não subtrai em dobro nem ressuscita na volta; o segundo
+  ciclo de desativação reflete o estado vigente.
