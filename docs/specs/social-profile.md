@@ -13,7 +13,9 @@
   @username, headline do portfólio, contadores de
   seguidores/seguindo/posts, `followedByMe`/`mutedByMe`/`blockedByMe`
   só da direção de quem olha, `postsVisible`, `showInteractions`,
-  `isMe`, `portfolioSlug`) + 5 posts recentes e `hasMorePosts`.
+  `isMe`, `portfolioSlug`) + 1 post recente e `hasMorePosts`
+  (eram 5 até a #369, que reduziu a 1 e pôs o botão "Ver todos
+  os posts" no front).
   Orçamento: 2 queries de projeção (cabeçalho + recentes).
 - `GET /users/{username}/posts` (autenticado): lista completa keyset
   `(created_at, id)`, 1 query, mesma projeção do feed.
