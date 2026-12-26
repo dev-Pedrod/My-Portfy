@@ -48,7 +48,7 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void perfilMostraCabecalhoContadoresEPostsRecentes() throws Exception {
-        mockMvc.perform(put("/users/perfilana/follow").cookie(bruno.cookie())).andExpect(status().isOk());
+        followViaBatch(bruno, "perfilana", true);
         LoginResult terceiro = registerConfirmAndLogin("perfilterceiro", "perfilterceiro@example.com");
 
         // Terceiro sem relação lê o perfil; estado de quem olha vem
@@ -111,7 +111,7 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
     @Test
     void interacoesRefletemAcaoESomemAoDesfazer() throws Exception {
         // Bruno segue Ana, reage e comenta no post dela.
-        mockMvc.perform(put("/users/perfilana/follow").cookie(bruno.cookie())).andExpect(status().isOk());
+        followViaBatch(bruno, "perfilana", true);
         reactToPostViaBatch(bruno, anaPostId, "LIKE").andExpect(status().isOk());
         MvcResult comment = mockMvc.perform(post("/posts/" + anaPostId + "/comments")
                         .cookie(bruno.cookie())
@@ -135,8 +135,7 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(delete("/posts/" + anaPostId + "/comments/" + commentId).cookie(bruno.cookie()))
                 .andExpect(status().isNoContent());
         reactToPostViaBatch(bruno, anaPostId, null).andExpect(status().isOk());
-        mockMvc.perform(delete("/users/perfilana/follow").cookie(bruno.cookie()))
-                .andExpect(status().isOk());
+        followViaBatch(bruno, "perfilana", false);
         mockMvc.perform(get("/users/perfilbruno/activity").cookie(ana.cookie()))
                 .andExpect(jsonPath("$.items.length()").value(0));
     }
@@ -183,8 +182,16 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.items.length()").value(0));
         mockMvc.perform(get("/users/perfilana/activity").cookie(bruno.cookie()))
                 .andExpect(jsonPath("$.items.length()").value(0));
-        // E não consegue seguir.
-        mockMvc.perform(put("/users/perfilana/follow").cookie(bruno.cookie())).andExpect(status().isForbidden());
+        // E não consegue seguir: no lote, o item volta descartado.
+        mockMvc.perform(post("/users/follows/batch")
+                        .cookie(bruno.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\":[{\"userId\":\"" + ana.userId()
+                                + "\",\"following\":true,\"at\":"
+                                + System.currentTimeMillis() + "}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
+                .andExpect(jsonPath("$.results[0].code").value("INTERACTION_NOT_ALLOWED"));
 
         // Silenciado, ao contrário, vê o perfil inteiro direto.
         mockMvc.perform(delete("/users/perfilbruno/block").cookie(ana.cookie())).andExpect(status().isOk());

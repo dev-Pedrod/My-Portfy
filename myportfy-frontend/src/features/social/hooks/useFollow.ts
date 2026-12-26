@@ -4,11 +4,9 @@ import { getFollowList } from '../api/follow';
 import type { FollowListKind } from '../types';
 
 /**
- * Alternar seguir saiu deste arquivo na #792: o clique agora
- * registra o estado desejado na fila de seguir
- * (`features/social/follows/`) e o envio é em lote. Os wrappers
- * unitários `followUser`/`unfollowUser` seguem em `api/follow.ts`
- * sem chamadores no caminho de seguir até a remoção da #793.
+ * Alternar seguir não mora aqui: o clique registra o estado
+ * desejado na fila de seguir (`features/social/follows/`) e o
+ * envio é em lote; os endpoints unitários saíram na #793.
  */
 
 /** Lista de seguidores/seguindo paginada por cursor (scroll). */

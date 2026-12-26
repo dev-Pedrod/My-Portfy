@@ -3,7 +3,6 @@ package com.myportfy.integration;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -13,7 +12,7 @@ import org.springframework.http.MediaType;
 /**
  * Regressão da #802: conta desativada (janela de 30 dias da exclusão)
  * some da lista de seguidores/seguindo, então também não pode somar
- * nos contadores — cabeçalho do perfil, resposta do seguir e a
+ * nos contadores — cabeçalho do perfil, resposta do lote de seguir e a
  * paginação das listas usam a mesma régua.
  */
 class FollowCountsDisabledIntegrationTest extends IntegrationTestSupport {
@@ -24,9 +23,9 @@ class FollowCountsDisabledIntegrationTest extends IntegrationTestSupport {
         LoginResult ativo = registerConfirmAndLogin("c802ativo", "c802ativo@example.com");
         LoginResult some = registerConfirmAndLogin("c802some", "c802some@example.com");
 
-        mockMvc.perform(put("/users/c802alvo/follow").cookie(ativo.cookie())).andExpect(status().isOk());
+        followViaBatch(ativo, "c802alvo", true);
         // O que desativa segue por último: é o mais recente da lista.
-        mockMvc.perform(put("/users/c802alvo/follow").cookie(some.cookie())).andExpect(status().isOk());
+        followViaBatch(some, "c802alvo", true);
         mockMvc.perform(get("/users/c802alvo/profile").cookie(ativo.cookie()))
                 .andExpect(jsonPath("$.followerCount").value(2));
 
@@ -47,11 +46,11 @@ class FollowCountsDisabledIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].username").value("c802ativo"));
 
-        // A resposta do seguir traz o contador já corrigido.
+        // A resposta do lote de seguir traz o contador já corrigido.
         LoginResult terceiro = registerConfirmAndLogin("c802terceiro", "c802terceiro@example.com");
-        mockMvc.perform(put("/users/c802alvo/follow").cookie(terceiro.cookie()))
+        followBatchCall(terceiro, alvo.userId(), true)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.followerCount").value(2));
+                .andExpect(jsonPath("$.results[0].followerCount").value(2));
 
         // E o lote de seguir (#791) responde com a mesma régua.
         LoginResult quarto = registerConfirmAndLogin("c802quarto", "c802quarto@example.com");
@@ -71,8 +70,8 @@ class FollowCountsDisabledIntegrationTest extends IntegrationTestSupport {
         LoginResult ativo = registerConfirmAndLogin("c802destino", "c802destino@example.com");
         LoginResult some = registerConfirmAndLogin("c802some2", "c802some2@example.com");
 
-        mockMvc.perform(put("/users/c802destino/follow").cookie(fonte.cookie())).andExpect(status().isOk());
-        mockMvc.perform(put("/users/c802some2/follow").cookie(fonte.cookie())).andExpect(status().isOk());
+        followViaBatch(fonte, "c802destino", true);
+        followViaBatch(fonte, "c802some2", true);
         mockMvc.perform(get("/users/c802fonte/profile").cookie(fonte.cookie()))
                 .andExpect(jsonPath("$.followingCount").value(2));
 

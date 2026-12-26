@@ -1,12 +1,6 @@
 import type { Post } from '../feed/types/post';
 import type { PostComment } from '../engagement/types';
 
-export type FollowState = {
-  username: string;
-  followedByMe: boolean;
-  followerCount: number;
-};
-
 export type FollowUser = {
   publicId: string;
   username: string;

@@ -7,9 +7,6 @@ import java.util.List;
 public final class FollowResponses {
     private FollowResponses() {}
 
-    /** Estado após seguir/deixar de seguir, para o front reconciliar. */
-    public record FollowState(String username, boolean followedByMe, long followerCount) {}
-
     /** Pessoa da lista, com o estado de quem está olhando. */
     public record FollowUserResponse(
             java.util.UUID publicId,

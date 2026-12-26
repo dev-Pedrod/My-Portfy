@@ -96,7 +96,7 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
     @Test
     void silenciarEscondeFeedBuscaThreadENotificacaoSemAvisar() throws Exception {
         // Ana segue Bruno: silenciar não desfaz o follow.
-        mockMvc.perform(put("/users/mutebruno/follow").cookie(ana.cookie())).andExpect(status().isOk());
+        followViaBatch(ana, "mutebruno", true);
         notification("muteana", "mutebruno");
 
         mockMvc.perform(put("/users/mutebruno/mute")
@@ -206,8 +206,8 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void bloquearRemoveFollowsCortaInteracaoEMantemPortfolio() throws Exception {
-        mockMvc.perform(put("/users/mutebruno/follow").cookie(ana.cookie())).andExpect(status().isOk());
-        mockMvc.perform(put("/users/muteana/follow").cookie(bruno.cookie())).andExpect(status().isOk());
+        followViaBatch(ana, "mutebruno", true);
+        followViaBatch(bruno, "muteana", true);
         notification("muteana", "mutebruno");
 
         mockMvc.perform(put("/users/mutebruno/block").cookie(ana.cookie()))
@@ -250,10 +250,24 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.items.length()").value(0));
 
         // Interação rejeitada pela API nos dois sentidos.
-        mockMvc.perform(put("/users/muteana/follow").cookie(bruno.cookie()))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("INTERACTION_NOT_ALLOWED"));
-        mockMvc.perform(put("/users/mutebruno/follow").cookie(ana.cookie())).andExpect(status().isForbidden());
+        mockMvc.perform(post("/users/follows/batch")
+                        .cookie(bruno.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\":[{\"userId\":\"" + ana.userId()
+                                + "\",\"following\":true,\"at\":"
+                                + System.currentTimeMillis() + "}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
+                .andExpect(jsonPath("$.results[0].code").value("INTERACTION_NOT_ALLOWED"));
+        mockMvc.perform(post("/users/follows/batch")
+                        .cookie(ana.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\":[{\"userId\":\"" + bruno.userId()
+                                + "\",\"following\":true,\"at\":"
+                                + System.currentTimeMillis() + "}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
+                .andExpect(jsonPath("$.results[0].code").value("INTERACTION_NOT_ALLOWED"));
         mockMvc.perform(post("/posts/" + anaPost.getPublicId() + "/comments")
                         .cookie(bruno.cookie())
                         .contentType(MediaType.APPLICATION_JSON)

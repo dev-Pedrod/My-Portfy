@@ -7,8 +7,7 @@ import java.util.UUID;
  * Resultado do lote de seguir (#791), um item por alvo do pedido
  * (na ordem do pedido): aplicado traz o estado autoritativo para
  * quem segue — {@code following} (o meu estado atual com o alvo) e
- * {@code followerCount} (o contador do alvo), o mesmo conteúdo do
- * {@code FollowState} dos endpoints unitários — e descartado traz
+ * {@code followerCount} (o contador do alvo) — e descartado traz
  * só o {@code code} do descarte, sem derrubar o lote. Campos de
  * resumo nulos em item descartado.
  */

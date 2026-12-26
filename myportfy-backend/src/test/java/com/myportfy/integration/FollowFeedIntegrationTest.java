@@ -3,9 +3,7 @@ package com.myportfy.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -61,14 +59,15 @@ class FollowFeedIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void seguirPersisteIdempotenteERefleteEmContadoresEListas() throws Exception {
-        mockMvc.perform(put("/users/followbruno/follow").cookie(ana.cookie()))
+        followBatchCall(ana, bruno.userId(), true)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.followedByMe").value(true))
-                .andExpect(jsonPath("$.followerCount").value(1));
+                .andExpect(jsonPath("$.results[0].status").value("APPLIED"))
+                .andExpect(jsonPath("$.results[0].following").value(true))
+                .andExpect(jsonPath("$.results[0].followerCount").value(1));
         // Idempotente: repetir não duplica nem muda o contador.
-        mockMvc.perform(put("/users/followbruno/follow").cookie(ana.cookie()))
+        followBatchCall(ana, bruno.userId(), true)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.followerCount").value(1));
+                .andExpect(jsonPath("$.results[0].followerCount").value(1));
 
         mockMvc.perform(get("/users/followbruno/followers").cookie(bruno.cookie()))
                 .andExpect(status().isOk())
@@ -100,13 +99,14 @@ class FollowFeedIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.users.content[0].followedByMe").value(true));
 
         // Deixar de seguir também é idempotente.
-        mockMvc.perform(delete("/users/followbruno/follow").cookie(ana.cookie()))
+        followBatchCall(ana, bruno.userId(), false)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.followedByMe").value(false))
-                .andExpect(jsonPath("$.followerCount").value(0));
-        mockMvc.perform(delete("/users/followbruno/follow").cookie(ana.cookie()))
+                .andExpect(jsonPath("$.results[0].status").value("APPLIED"))
+                .andExpect(jsonPath("$.results[0].following").value(false))
+                .andExpect(jsonPath("$.results[0].followerCount").value(0));
+        followBatchCall(ana, bruno.userId(), false)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.followerCount").value(0));
+                .andExpect(jsonPath("$.results[0].followerCount").value(0));
         mockMvc.perform(get("/users/followbruno/followers").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0));
@@ -114,7 +114,7 @@ class FollowFeedIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void feedSeguindoTemQuemSigoEOsMeusPosts() throws Exception {
-        mockMvc.perform(put("/users/followbruno/follow").cookie(ana.cookie())).andExpect(status().isOk());
+        followViaBatch(ana, "followbruno", true);
 
         mockMvc.perform(get("/posts").param("scope", "following").cookie(ana.cookie()))
                 .andExpect(status().isOk())
@@ -139,26 +139,41 @@ class FollowFeedIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void autoSeguirEInexistenteSaoErroDeDominio() throws Exception {
-        mockMvc.perform(put("/users/followana/follow").cookie(ana.cookie()))
-                .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.code").value("CANNOT_FOLLOW_SELF"));
-        mockMvc.perform(put("/users/naoexiste/follow").cookie(ana.cookie())).andExpect(status().isNotFound());
+        // No lote, erro de domínio do alvo é descarte do item,
+        // sem derrubar a chamada.
+        followBatchCall(ana, ana.userId(), true)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
+                .andExpect(jsonPath("$.results[0].code").value("SELF_FOLLOW_NOT_ALLOWED"));
+        followBatchCall(ana, java.util.UUID.randomUUID().toString(), true)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
+                .andExpect(jsonPath("$.results[0].code").value("TARGET_NOT_FOUND"));
         mockMvc.perform(get("/users/naoexiste/followers").cookie(ana.cookie())).andExpect(status().isNotFound());
         // Sem login não segue.
-        mockMvc.perform(put("/users/followbruno/follow")).andExpect(status().isUnauthorized());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/users/follows/batch")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"items\":[]}"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
     void semEmailConfirmadoNaoSegue() throws Exception {
         registerUser("follownovo", "follownovo@example.com");
         LoginResult novo = login("follownovo");
-        mockMvc.perform(put("/users/followbruno/follow").cookie(novo.cookie())).andExpect(status().isForbidden());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/users/follows/batch")
+                        .cookie(novo.cookie())
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"items\":[{\"userId\":\"" + bruno.userId()
+                                + "\",\"following\":true,\"at\":"
+                                + System.currentTimeMillis() + "}]}"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
     void notificacaoFollowAgrupadaSemRenotificarEmRefollow() throws Exception {
-        mockMvc.perform(put("/users/followbruno/follow").cookie(ana.cookie())).andExpect(status().isOk());
-        mockMvc.perform(put("/users/followbruno/follow").cookie(carla.cookie())).andExpect(status().isOk());
+        followViaBatch(ana, "followbruno", true);
+        followViaBatch(carla, "followbruno", true);
 
         // Listener é AFTER_COMMIT: commita a tx do teste para ele
         // disparar de verdade e limpa tudo depois.
@@ -181,10 +196,8 @@ class FollowFeedIntegrationTest extends IntegrationTestSupport {
                     .andExpect(jsonPath("$.items[0].postPublicId").value(org.hamcrest.Matchers.nullValue()));
 
             // Unfollow não notifica; refollow dentro da janela também não.
-            mockMvc.perform(delete("/users/followbruno/follow").cookie(ana.cookie()))
-                    .andExpect(status().isOk());
-            mockMvc.perform(put("/users/followbruno/follow").cookie(ana.cookie()))
-                    .andExpect(status().isOk());
+            followViaBatch(ana, "followbruno", false);
+            followViaBatch(ana, "followbruno", true);
             assertThat(notificationRepository.findAll().stream()
                             .filter(n -> n.getType() == NotificationType.FOLLOW)
                             .count())
@@ -210,8 +223,8 @@ class FollowFeedIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void listasPaginamPorKeyset() throws Exception {
-        mockMvc.perform(put("/users/followbruno/follow").cookie(ana.cookie())).andExpect(status().isOk());
-        mockMvc.perform(put("/users/followbruno/follow").cookie(carla.cookie())).andExpect(status().isOk());
+        followViaBatch(ana, "followbruno", true);
+        followViaBatch(carla, "followbruno", true);
 
         String first = mockMvc.perform(
                         get("/users/followbruno/followers").param("size", "1").cookie(ana.cookie()))
