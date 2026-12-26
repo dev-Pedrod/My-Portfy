@@ -46,14 +46,21 @@ export const Slide = styled.div`
 
 /**
  * Foto do slide. No DETALHE sai inteira dentro da moldura da
- * galeria (#709): contain, sem recorte. No FEED preenche o
- * quadrado (cover), recortada no centro.
+ * galeria (#709): contain, sem recorte. No FEED vale a regra
+ * híbrida da #857, igual à foto única: $fit vem da proporção
+ * medida da foto — contain (inteira, sobre o fundo limpo da
+ * moldura) de 4:5 para cima, cover (recorte no centro) no
+ * retrato extremo; sem medida, cover.
  */
-export const SlideImageCover = styled.img<{ $detail?: boolean }>`
+export const SlideImageCover = styled.img<{
+  $detail?: boolean;
+  $fit?: 'cover' | 'contain';
+}>`
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: ${({ $detail }) => ($detail ? 'contain' : 'cover')};
+  object-fit: ${({ $detail, $fit }) =>
+    $detail ? 'contain' : ($fit ?? 'cover')};
   object-position: center;
   user-select: none;
   -webkit-user-drag: none;
@@ -93,6 +100,12 @@ export const Dot = styled.button<{ $active: boolean }>`
     border-radius: 999px;
     background: ${({ $active }) =>
       $active ? '#ffffff' : 'rgba(255, 255, 255, 0.45)'};
+    /* Sombra escura suave: sobre a faixa limpa da foto inteira
+       (#857) a bolinha branca/translúcida sumia; a sombra devolve
+       o contraste sem mudar a linguagem das bolinhas. */
+    box-shadow:
+      0 0 0 0.1rem rgba(16, 21, 34, 0.16),
+      0 0.1rem 0.4rem rgba(16, 21, 34, 0.4);
     transition:
       width 200ms ease,
       background-color 200ms ease;

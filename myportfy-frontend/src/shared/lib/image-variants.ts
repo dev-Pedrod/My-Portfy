@@ -33,35 +33,6 @@ export function cloudinaryVariant(
   return withTransformation(url, `f_auto,q_auto:${quality},w_${width},c_limit`);
 }
 
-/**
- * Derivada quadrada (1:1) para o feed: o provedor já entrega a foto
- * recortada no centro em `c_fill` no tamanho de exibição (teto de
- * 1080px), em vez de baixar a foto alta inteira para o CSS cortar.
- * O detalhe não usa: lá a foto sai inteira, sem recorte.
- */
-export function cloudinarySquareVariant(
-  url: string,
-  size: number,
-  quality: 'good' | 'best' = 'good',
-): string {
-  return withTransformation(
-    url,
-    `f_auto,q_auto:${quality},w_${size},h_${size},c_fill`,
-  );
-}
-
-export function imageSquareSrcSet(
-  url: string | null | undefined,
-  sizes: number[],
-  quality: 'good' | 'best' = 'good',
-): string | undefined {
-  if (!url || !url.includes('res.cloudinary.com')) return undefined;
-  const unique = [...new Set(sizes)].sort((a, b) => a - b);
-  return unique
-    .map((size) => `${cloudinarySquareVariant(url, size, quality)} ${size}w`)
-    .join(', ');
-}
-
 export function imageSrcSet(
   url: string | null | undefined,
   widths: number[],
