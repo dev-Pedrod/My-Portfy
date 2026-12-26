@@ -142,21 +142,17 @@ sempre, que já tem a janela anti-refollow de 24h): seguir e
 desseguir dentro da janela nunca existiu no servidor e nunca
 notifica. Desseguir não notifica — como no unitário.
 
-## Endpoint unitário: um caminho só por baixo
+## Um caminho só: o lote
 
-Nasce o serviço de aplicação único `ApplyFollowBatch`; o passe
-serve 1 ou 50 itens. `FollowService` mantém as validações do
-contrato unitário (resolução por username, auto-seguir 422,
-bloqueio 403) e delega a aplicação a
-`ApplyFollowBatch.applyDesired`, que roda o mesmo passe com
-`at` = agora do servidor e força autoritativa (o gesto unitário
-é síncrono: nunca é descartado como velho). O resumo devolvido
-é o mesmo que os unitários montavam. Com a delegação, os
-métodos de escrita exclusivos do `FollowRepository`
-(`insert`/`delete`/`followerCount`) ficaram sem chamador e
-saíram; as listas e a resolução por username ficam.
-**Nenhum endpoint é removido nesta issue** — a remoção dos
-unitários é a #793, depois que o front migrar (#792).
+O desenho original previa os endpoints unitários delegando ao
+mesmo passe do lote (`ApplyFollowBatch.applyDesired`, com força
+autoritativa para o gesto síncrono). Esse estágio acabou: a
+#793 removeu os endpoints unitários depois que o front migrou
+(#792) e a #816 removeu o `applyDesired` e o parâmetro
+`authoritative` do passe, que ficou sem chamador. Desde então o
+lote é o caminho único do seguir — o passe serve 1 ou 50 itens
+e é ele que valida resolução, auto-seguir e bloqueio, com os
+descartes por item do contrato.
 
 ## Defasagem de leitura
 
