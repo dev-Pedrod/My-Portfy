@@ -40,6 +40,8 @@ public class PostUpdateRequest extends ResponseBase {
     private com.myportfy.account.domain.ViewCountVisibility viewCountVisibilityOverride;
 
     @com.fasterxml.jackson.annotation.JsonIgnore
+    @Getter(lombok.AccessLevel.NONE)
+    @Setter(lombok.AccessLevel.NONE)
     private boolean viewCountVisibilityOverridePresent;
 
     public void setViewCountVisibilityOverride(
