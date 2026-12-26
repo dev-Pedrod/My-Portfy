@@ -1,23 +1,10 @@
 import { create } from 'zustand';
 
-type FollowUiState = {
-  /**
-   * Estado otimista por username: o mesmo botão aparece no feed, na
-   * busca, no portfólio e nas listas; o override mantém todos em
-   * sincronia sem refetch (O(1) por leitura/escrita).
-   */
-  overrides: Record<string, boolean>;
-  setOverride: (username: string, followed: boolean) => void;
-};
-
-export const useFollowUiStore = create<FollowUiState>()((set) => ({
-  overrides: {},
-  setOverride: (username, followed) =>
-    set((state) => ({
-      overrides: { ...state.overrides, [username.toLowerCase()]: followed },
-    })),
-}));
-
+/**
+ * O override otimista de seguir saiu na #792: quem sincroniza os
+ * botões de uma pessoa agora é a fila de seguir
+ * (`features/social/follows/`), fonte única do estado pendente.
+ */
 type BlockMuteUiState = {
   /**
    * Estado de silêncio/bloqueio por username após agir: o menu fecha

@@ -13,7 +13,8 @@ import {
   unblockUser,
   unmuteUser,
 } from '../api/block-mute';
-import { useBlockMuteUiStore, useFollowUiStore } from '../store';
+import { discardPendingFollowByUsername } from '../follows/queue';
+import { useBlockMuteUiStore } from '../store';
 import type { BlockMuteKind, MuteDuration } from '../types';
 
 /**
@@ -28,7 +29,6 @@ export function useBlockMute(
   initialBlocked = false,
 ) {
   const queryClient = useQueryClient();
-  const setFollowOverride = useFollowUiStore((state) => state.setOverride);
   const override = useBlockMuteUiStore(
     (state) => state.overrides[username.toLowerCase()],
   );
@@ -67,8 +67,10 @@ export function useBlockMute(
     mutationFn: () => blockUser(username),
     onSuccess: (state) => {
       setOverride(username, { blocked: state.blockedByMe });
-      // Bloquear remove os follows dos dois lados no servidor.
-      setFollowOverride(username, false);
+      // Bloquear remove os follows dos dois lados no servidor e
+      // descarta o gesto de seguir pendente da fila (#792): o lote
+      // o descartaria do mesmo jeito, sem esperar o flush.
+      discardPendingFollowByUsername(username);
       invalidate();
     },
   });
