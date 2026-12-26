@@ -45,17 +45,49 @@ type RetriableConfig = InternalAxiosRequestConfig & {
 let refreshInFlight: Promise<void> | null = null;
 
 /**
- * Renova a sessão pelo refresh token. Chamadas simultâneas compartilham
- * a mesma promessa: uma só rotação por vez, sem loop de retry. O header
- * customizado é a defesa CSRF exigida pelo back-end.
+ * Pausa antes da segunda tentativa de refresh (#859): tempo de outra
+ * superfície (aba, janela do app) concluir a rotação dela e gravar o
+ * cookie novo no navegador.
  */
-export function refreshSession(): Promise<void> {
-  refreshInFlight ??= api
+export const REFRESH_RETRY_DELAY_MS = 500;
+
+function requestRefresh(): Promise<void> {
+  return api
     .post('/auth/refresh-token', null, {
       headers: { 'X-Requested-With': 'XMLHttpRequest' },
       _skipAuthRefresh: true,
     } as unknown as RetriableConfig)
-    .then(() => undefined)
+    .then(() => undefined);
+}
+
+function isRefreshRefusal(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 401;
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Renova a sessão pelo refresh token. Chamadas simultâneas compartilham
+ * a mesma promessa: uma só rotação por vez, sem loop de retry. O header
+ * customizado é a defesa CSRF exigida pelo back-end.
+ *
+ * Recusa (401) ganha UMA segunda tentativa após uma pausa curta (#859):
+ * a tentativa repetida não reapresenta token por conta própria — só
+ * relê o cookie atual do navegador, que outra superfície pode ter
+ * acabado de rotacionar (a divergência de cookie que derrubava a
+ * sessão com a família ainda válida no servidor). Se a segunda
+ * tentativa também for recusada, a recusa é definitiva e propaga.
+ * Erro de rede/5xx não espera nem repete: propaga na hora, como antes.
+ */
+export function refreshSession(): Promise<void> {
+  refreshInFlight ??= requestRefresh()
+    .catch(async (error: unknown) => {
+      if (!isRefreshRefusal(error)) throw error;
+      await wait(REFRESH_RETRY_DELAY_MS);
+      await requestRefresh();
+    })
     .finally(() => {
       refreshInFlight = null;
     });
