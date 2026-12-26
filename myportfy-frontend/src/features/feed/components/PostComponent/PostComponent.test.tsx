@@ -11,7 +11,7 @@ import {
 } from '../../../engagement/reactions/queue';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import type { Post as PostType } from '../../types/post';
-import { deletePost } from '../../api/posts';
+import { deletePost, updatePost } from '../../api/posts';
 import { Post } from '.';
 
 vi.mock('../../../engagement/api/interactions', () => ({
@@ -26,6 +26,7 @@ vi.mock('../../../engagement/api/interactions', () => ({
 vi.mock('../../api/posts', () => ({
   getPostById: vi.fn(),
   deletePost: vi.fn(),
+  updatePost: vi.fn(),
 }));
 
 const navigateMock = vi.fn();
@@ -388,6 +389,127 @@ describe('Post view counter placement (#737)', () => {
       counter.compareDocumentPosition(commentButton) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+});
+
+describe('Visibilidade do contador no post do autor (#853)', () => {
+  const authorUser = {
+    publicId: 'user-2',
+    username: 'joao',
+  } as AuthState['user'];
+
+  beforeEach(() => {
+    vi.mocked(updatePost).mockResolvedValue({ status: 200 } as never);
+  });
+
+  it('olhinho abre o painel e "Mostrar neste post" salva na hora pelo PUT', async () => {
+    renderPost(authorUser, { viewCount: 5 });
+    const eyeButton = screen.getByRole('button', {
+      name: 'Visibilidade do contador de visualizações',
+    });
+    // Padrão da conta novo (só o autor): o título anuncia o estado.
+    expect(eyeButton).toHaveAttribute('title', 'Contador visível só para você');
+
+    await userEvent.click(eyeButton);
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Visibilidade das visualizações',
+    });
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getByText('Visualizações: só você')).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: /Seguir o padrão da conta/ }),
+    ).toHaveAttribute('aria-checked', 'true');
+
+    await userEvent.click(
+      screen.getByRole('radio', { name: /Mostrar neste post/ }),
+    );
+
+    await waitFor(() =>
+      expect(updatePost).toHaveBeenCalledWith(
+        'pub-uuid-7',
+        expect.objectContaining({ viewCountVisibilityOverride: 'PUBLIC' }),
+      ),
+    );
+    // Aplicou: o painel fecha e o olhinho passa a anunciar "todos".
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', {
+          name: 'Visibilidade das visualizações',
+        }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(eyeButton).toHaveAttribute('title', 'Contador visível para todos');
+  });
+
+  it('"Seguir o padrão da conta" manda o null explícito no PUT', async () => {
+    renderPost(authorUser, {
+      viewCount: 5,
+      viewCountVisibilityOverride: 'PUBLIC',
+    });
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: 'Visibilidade do contador de visualizações',
+      }),
+    );
+    expect(await screen.findByText('Visualizações: todos')).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: /Mostrar neste post/ }),
+    ).toHaveAttribute('aria-checked', 'true');
+
+    await userEvent.click(
+      screen.getByRole('radio', { name: /Seguir o padrão da conta/ }),
+    );
+
+    await waitFor(() =>
+      expect(updatePost).toHaveBeenCalledWith(
+        'pub-uuid-7',
+        expect.objectContaining({ viewCountVisibilityOverride: null }),
+      ),
+    );
+  });
+
+  it('erro ao salvar mantém o painel aberto com o erro dentro dele', async () => {
+    vi.mocked(updatePost).mockRejectedValue(new Error('falhou'));
+    renderPost(authorUser, { viewCount: 5 });
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: 'Visibilidade do contador de visualizações',
+      }),
+    );
+    await userEvent.click(
+      await screen.findByRole('radio', { name: /Ocultar neste post/ }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível salvar a visibilidade do contador.',
+    );
+    expect(
+      screen.getByRole('dialog', { name: 'Visibilidade das visualizações' }),
+    ).toBeInTheDocument();
+  });
+
+  it('post de outro com viewCount null: sem contador, sem linha e sem olhinho', () => {
+    const { container } = renderPost(
+      { publicId: 'user-1', username: 'eu' } as AuthState['user'],
+      { viewCount: null, imageURL: 'https://exemplo.com/foto.png' },
+    );
+    expect(screen.queryByLabelText(/Visualizações:/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: 'Visibilidade do contador de visualizações',
+      }),
+    ).not.toBeInTheDocument();
+    // Sem buraco: a moldura da foto não carrega selo nenhum.
+    const coverImg = container.querySelector('img[src*="foto.png"]');
+    expect(coverImg?.parentElement?.textContent ?? '').not.toMatch(
+      /Visualizações/,
+    );
+  });
+
+  it('post de outro sem foto e com viewCount null não ganha a linha do contador', () => {
+    renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user'], {
+      viewCount: null,
+    });
+    expect(screen.queryByLabelText(/Visualizações:/)).not.toBeInTheDocument();
   });
 });
 

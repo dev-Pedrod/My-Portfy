@@ -637,11 +637,16 @@ visualizações)))` (o piso de 25 impede post novo de nascer
   V57 (a migration também virou as contas existentes para
   `ONLY_AUTHOR`). Fora das condições, o campo não sai da API
   (null, some do JSON): o número não sai do servidor, não é
-  ocultação na tela. Vale para feed, detalhe (inclusive anônimo),
-  posts do perfil e salvos, resolvido na própria projeção, sem
-  query a mais; a busca nunca expôs o contador. O override cru
-  (`viewCountVisibilityOverride`) só sai para o autor, que é quem
-  o edita. Nunca existe lista de quem viu.
+  ocultação na tela — e o front não renderiza contador nenhum
+  (sem selo, sem linha, sem buraco). Vale para feed, detalhe
+  (inclusive anônimo), posts do perfil e salvos, resolvido na
+  própria projeção, sem query a mais; a busca nunca expôs o
+  contador. O override cru (`viewCountVisibilityOverride`) só
+  sai para o autor, que é quem o edita: ele controla por post no
+  olhinho da linha de ações (painel de três estados com
+  aplicação imediata pelo PUT do post) e no editor (linha
+  "Contador de visualizações", salva junto do post) (#853).
+  Nunca existe lista de quem viu.
 - Escrita do override (#852): `POST /posts` e `PUT /posts/{id}`
   aceitam `viewCountVisibilityOverride` (`PUBLIC`/`ONLY_AUTHOR`).
   No `POST`, ausente = o post nasce seguindo a conta. No `PUT`,

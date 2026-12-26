@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { FaRegComment } from 'react-icons/fa';
-import { FiEdit2, FiFlag, FiTrash2 } from 'react-icons/fi';
+import { FiEdit2, FiEye, FiEyeOff, FiFlag, FiTrash2 } from 'react-icons/fi';
 
 import { useAuth } from '../../../auth';
-import { useDeletePost } from '../../hooks/usePostMutations';
+import { useDeletePost, useUpdatePost } from '../../hooks/usePostMutations';
 import {
   PostComments,
   TopCommentPreview,
@@ -34,6 +34,10 @@ import { PostCover } from './PostCover';
 import { PostHeader } from './PostHeader';
 import { PostReactions } from './PostReactions';
 import { ViewCount } from './ViewCount';
+import {
+  ViewVisibilityPanel,
+  type ViewVisibilityValue,
+} from '../ViewVisibility';
 import * as ViewStyled from './view-count-styles';
 import { useImpressionRegister } from '../../impressions/ImpressionsContext';
 import { usePostIntentPrefetch } from '../../hooks/usePostIntentPrefetch';
@@ -70,6 +74,7 @@ export const Post = ({
   };
   const { user } = useAuth();
   const deletePostMutation = useDeletePost();
+  const updatePostMutation = useUpdatePost();
   // Tracker de impressões da lista (#622): sem provider (detalhe,
   // busca, salvos), o card não registra exibição.
   const registerImpression = useImpressionRegister();
@@ -95,6 +100,17 @@ export const Post = ({
   const [isDeleted, setDeleted] = useState(false);
   const [showReactors, setShowReactors] = useState(false);
   const [showReport, setShowReport] = useState(false);
+  // Painel de visibilidade do contador (#853): o override local
+  // acompanha o post e muda na hora quando o painel salva.
+  const [showViewPanel, setShowViewPanel] = useState(false);
+  const [viewError, setViewError] = useState<string | null>(null);
+  const [viewOverride, setViewOverride] = useState<ViewVisibilityValue>(
+    props.viewCountVisibilityOverride ?? null,
+  );
+
+  useEffect(() => {
+    setViewOverride(props.viewCountVisibilityOverride ?? null);
+  }, [props.viewCountVisibilityOverride]);
   const {
     myReaction,
     reactionCount,
@@ -141,12 +157,52 @@ export const Post = ({
   // moldura; sem foto, linha própria acima da barrinha (#745) —
   // nunca dentro dela, onde quebrava o layout em tela estreita.
   const hasMedia = (props.images?.length ?? 0) > 0 || Boolean(props.imageURL);
+  // #853: `viewCount: null` é "quem olha não pode ver" — o contador
+  // não renderiza (sem selo, sem linha, sem buraco no layout).
   const showViewCount =
-    props.publicId !== undefined && props.viewCount !== undefined;
+    props.publicId !== undefined &&
+    props.viewCount !== undefined &&
+    props.viewCount !== null;
   const viewBadge =
     showViewCount && hasMedia ? (
       <ViewCount count={props.viewCount as number} variant="badge" />
     ) : undefined;
+  // Visibilidade efetiva do contador (#853): o override do post
+  // vence o padrão da conta do autor (nesta tela, o próprio usuário).
+  const accountViewDefault = user?.viewCountVisibility ?? 'ONLY_AUTHOR';
+  const effectiveViewVisibility = viewOverride ?? accountViewDefault;
+
+  // Pelo painel do post, aplicar é imediato: salva pelo PUT do post
+  // com o override novo (o `null` explícito volta a seguir a conta).
+  const handleSelectViewVisibility = async (next: ViewVisibilityValue) => {
+    if (props.publicId === undefined) return;
+    if (next === viewOverride) {
+      setShowViewPanel(false);
+      return;
+    }
+    setViewError(null);
+    try {
+      const response = await updatePostMutation.mutateAsync({
+        id: props.publicId,
+        post: {
+          ...props,
+          categoriesId: [],
+          viewCountVisibilityOverride: next,
+        },
+      });
+      if (response.status === 200) {
+        setViewOverride(next);
+        setShowViewPanel(false);
+      }
+    } catch (viewUpdateError) {
+      setViewError(
+        getApiErrorMessage(
+          viewUpdateError,
+          'Não foi possível salvar a visibilidade do contador.',
+        ),
+      );
+    }
+  };
   // Ações da publicação moram na linha de ações, depois de salvar
   // (#546): post alheio ganha a bandeira de denúncia; o próprio post
   // ganha editar/excluir. Sem login, a bandeira leva ao login, como
@@ -213,6 +269,20 @@ export const Post = ({
           targetType="POST"
           targetPublicId={props.publicId}
           onClose={() => setShowReport(false)}
+        />
+      )}
+      {isAuthor && props.publicId !== undefined && (
+        <ViewVisibilityPanel
+          isOpen={showViewPanel}
+          value={viewOverride}
+          accountDefault={accountViewDefault}
+          pending={updatePostMutation.isPending}
+          error={viewError}
+          onSelect={(next) => void handleSelectViewVisibility(next)}
+          onClose={() => {
+            setShowViewPanel(false);
+            setViewError(null);
+          }}
         />
       )}
       <Styled.Container
@@ -333,6 +403,26 @@ export const Post = ({
                 )}
                 {isAuthor && (
                   <>
+                    <Styled.IconAction
+                      type="button"
+                      aria-label="Visibilidade do contador de visualizações"
+                      title={
+                        effectiveViewVisibility === 'PUBLIC'
+                          ? 'Contador visível para todos'
+                          : 'Contador visível só para você'
+                      }
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setViewError(null);
+                        setShowViewPanel(true);
+                      }}
+                    >
+                      {effectiveViewVisibility === 'PUBLIC' ? (
+                        <FiEye aria-hidden="true" />
+                      ) : (
+                        <FiEyeOff aria-hidden="true" />
+                      )}
+                    </Styled.IconAction>
                     <Styled.IconAction
                       type="button"
                       aria-label="Editar publicação"
