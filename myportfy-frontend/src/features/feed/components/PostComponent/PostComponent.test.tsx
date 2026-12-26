@@ -390,3 +390,107 @@ describe('Post view counter placement (#737)', () => {
     ).toBeTruthy();
   });
 });
+
+/**
+ * Regressão da #857: o cover universal da #829 cortava as
+ * laterais das fotos largas (texto de screenshot ilegível). A
+ * regra híbrida mostra a foto inteira (contain) de 4:5 para cima
+ * e mantém o cover no retrato extremo; a proporção é a das
+ * dimensões naturais, medida no carregamento.
+ */
+describe('Post cover fit híbrido (#857)', () => {
+  const cloudinaryURL =
+    'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto:best/v1/foto.jpg';
+
+  /** Simula o carregamento da imagem com as dimensões dadas. */
+  function loadWithSize(img: HTMLImageElement, width: number, height: number) {
+    Object.defineProperty(img, 'naturalWidth', {
+      value: width,
+      configurable: true,
+    });
+    Object.defineProperty(img, 'naturalHeight', {
+      value: height,
+      configurable: true,
+    });
+    fireEvent.load(img);
+  }
+
+  /** A foto da publicação (o primeiro img do card é o avatar). */
+  function coverImage(container: HTMLElement): HTMLImageElement {
+    const img = container.querySelector<HTMLImageElement>(
+      'img[src*="foto.jpg"]',
+    );
+    expect(img).not.toBeNull();
+    return img!;
+  }
+
+  it('foto única: feed pede a variante normal (c_limit), não a quadrada cortada', () => {
+    const { container } = renderPost(null, { imageURL: cloudinaryURL });
+    const img = coverImage(container);
+    expect(img.getAttribute('src')).toContain('w_1080,c_limit');
+    expect(img.getAttribute('src')).not.toContain('c_fill');
+    expect(img.getAttribute('srcset')).not.toContain('c_fill');
+  });
+
+  it('foto larga (16:9) sai inteira: contain depois de carregar', () => {
+    const { container } = renderPost(null, { imageURL: cloudinaryURL });
+    const img = coverImage(container);
+    // Antes da medida, vale o cover de hoje.
+    expect(getComputedStyle(img).objectFit).toBe('cover');
+    loadWithSize(img, 1600, 900);
+    expect(getComputedStyle(img).objectFit).toBe('contain');
+  });
+
+  it('foto 4:5 sai inteira: contain depois de carregar', () => {
+    const { container } = renderPost(null, { imageURL: cloudinaryURL });
+    const img = coverImage(container);
+    loadWithSize(img, 800, 1000);
+    expect(getComputedStyle(img).objectFit).toBe('contain');
+  });
+
+  it('foto quadrada (1:1) preenche a moldura: contain que ocupa tudo', () => {
+    const { container } = renderPost(null, { imageURL: cloudinaryURL });
+    const img = coverImage(container);
+    loadWithSize(img, 1000, 1000);
+    expect(getComputedStyle(img).objectFit).toBe('contain');
+  });
+
+  it('retrato extremo (9:16) continua cortado: cover depois de carregar', () => {
+    const { container } = renderPost(null, { imageURL: cloudinaryURL });
+    const img = coverImage(container);
+    loadWithSize(img, 900, 1600);
+    expect(getComputedStyle(img).objectFit).toBe('cover');
+  });
+
+  it('carrossel: cada slide segue a própria proporção', () => {
+    const { container } = renderPost(null, {
+      images: [
+        { publicId: 'img-1', url: cloudinaryURL, position: 0 },
+        {
+          publicId: 'img-2',
+          url: 'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto:best/v1/retrato.jpg',
+          position: 1,
+        },
+      ],
+    });
+    const [wide, tall] = container.querySelectorAll<HTMLImageElement>(
+      'img[src*="res.cloudinary.com"]',
+    );
+    expect(wide?.getAttribute('src')).not.toContain('c_fill');
+    loadWithSize(wide!, 1600, 900);
+    loadWithSize(tall!, 900, 1600);
+    expect(getComputedStyle(wide!).objectFit).toBe('contain');
+    expect(getComputedStyle(tall!).objectFit).toBe('cover');
+  });
+
+  it('detalhe não muda: foto inteira (contain) sem esperar medida', () => {
+    const { container } = renderPost(
+      null,
+      { imageURL: cloudinaryURL },
+      'detail',
+    );
+    const img = coverImage(container);
+    expect(getComputedStyle(img).objectFit).toBe('contain');
+    expect(img.getAttribute('src')).toContain('w_2048,c_limit');
+  });
+});

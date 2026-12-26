@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import postCardStyles from './styles.ts?raw';
+import carouselStyles from './carousel-styles.ts?raw';
 import authorStyles from './author-styles.ts?raw';
 import templateCardStyles from '../../../portfolio/components/TemplatesSection/styles.ts?raw';
 import portfolioStyles from '../../../portfolio/templates/generic/styles/sections.ts?raw';
@@ -36,14 +37,31 @@ describe('card hover (#88)', () => {
 });
 
 describe('post cover image (feed quadrado 2026-12-25; detalhe #709)', () => {
-  it('feed mostra a foto quadrada (1:1) preenchendo a moldura, sempre no mesmo tamanho', () => {
-    // Decisão do dono do produto: toda imagem do feed no mesmo
-    // tamanho, padrão dos apps de foto — substitui no feed o modo
-    // contido da #709 (que segue valendo no detalhe).
+  it('feed: moldura quadrada (1:1) sempre no mesmo tamanho, com fundo limpo sólido', () => {
+    // Decisão do dono do produto: toda imagem do feed na mesma
+    // moldura, padrão dos apps de foto — substitui no feed o modo
+    // contido da #709 (que segue valendo no detalhe). A faixa que
+    // a foto inteira não cobre (#857) é a cor de fundo do tema,
+    // sólida — o borrão da própria foto foi mostrado e rejeitado.
     expect(postCardStyles).toContain('aspect-ratio: 1 / 1');
-    expect(postCardStyles).toContain('object-fit: cover');
+    expect(postCardStyles).toContain('background: ${theme.colors.background}');
+    expect(postCardStyles).not.toContain('blur');
     expect(postCardStyles).not.toContain('max-height: min(72vh, 64rem)');
     expect(postCardStyles).not.toContain('margin: 0 auto');
+  });
+
+  it('feed: o encaixe é dinâmico pela proporção medida (#857), com cover de padrão', () => {
+    // $fit vem de feedImageFit: contain de 4:5 para cima, cover no
+    // retrato extremo e enquanto a foto não carregou.
+    expect(postCardStyles).toContain("object-fit: ${$fit ?? 'cover'}");
+    expect(carouselStyles).toContain("$detail ? 'contain' : ($fit ?? 'cover')");
+  });
+
+  it('bolinhas do carrossel têm sombra para não sumir sobre a faixa limpa (#857)', () => {
+    // Branco/translúcido sobre o fundo claro da foto inteira
+    // perdia o contraste; a sombra escura suave devolve.
+    expect(carouselStyles).toContain('box-shadow:');
+    expect(carouselStyles).toContain('rgba(16, 21, 34, 0.4)');
   });
 
   it('detalhe mostra a foto em largura cheia, com teto de 85vh', () => {
