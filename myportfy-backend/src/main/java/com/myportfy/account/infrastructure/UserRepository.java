@@ -122,6 +122,21 @@ public interface UserRepository extends JpaRepository<User, Long> {
     int reactivateByEmail(String email);
 
     /**
+     * Id da conta desativada naquele e-mail, se houver (#833).
+     * Nativo pelo mesmo motivo das consultas vizinhas: a restrição
+     * da entidade esconde desativados do JPA. É a leitura que separa
+     * a reativação de verdade (transição) do no-op em conta ativa.
+     */
+    @Query(
+            value = "select id from _user where lower(email) = lower(?1) and disabled_at is not null",
+            nativeQuery = true)
+    java.util.Optional<Long> findDisabledIdByEmailIgnoreCase(String email);
+
+    /** Conta desativada? Leitura nativa, pelo mesmo motivo acima (#833). */
+    @Query(value = "select count(*) > 0 from _user where id = ?1 and disabled_at is not null", nativeQuery = true)
+    boolean existsDisabledById(Long id);
+
+    /**
      * Candidatos ao expurgo (#763): desativados ha mais de 30 dias e
      * ainda nao anonimizados (o prefixo removido- e o marcador).
      * Retorna pares (id, public_id) em lote, sem entidade.

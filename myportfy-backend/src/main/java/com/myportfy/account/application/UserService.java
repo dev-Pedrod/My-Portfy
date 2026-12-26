@@ -8,6 +8,7 @@ import com.myportfy.account.api.request.UserMeUpdateRequest;
 import com.myportfy.account.api.response.UserMeResponse;
 import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.account.domain.AccountDeletedEvent;
+import com.myportfy.account.domain.AccountReactivatedEvent;
 import com.myportfy.account.domain.User;
 import com.myportfy.account.domain.UserRegisteredEvent;
 import com.myportfy.account.infrastructure.UserRepository;
@@ -15,6 +16,7 @@ import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.authentication.application.RefreshTokenService;
 import com.myportfy.authentication.application.TokenVersionRegistry;
 import com.myportfy.authentication.application.UserPrincipal;
+import com.myportfy.content.application.PostViewTracker;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
@@ -45,6 +47,7 @@ public class UserService implements org.springframework.security.core.userdetail
     private final RefreshTokenService refreshTokens;
     private final TokenVersionRegistry tokenVersions;
     private final ProfileUpdater profileUpdater;
+    private final PostViewTracker views;
 
     public UserService(
             UserRepository userRepository,
@@ -56,7 +59,8 @@ public class UserService implements org.springframework.security.core.userdetail
             AuthorCacheEviction cacheEviction,
             RefreshTokenService refreshTokens,
             TokenVersionRegistry tokenVersions,
-            ProfileUpdater profileUpdater) {
+            ProfileUpdater profileUpdater,
+            PostViewTracker views) {
         this.tokenVersions = tokenVersions;
         this.refreshTokens = refreshTokens;
         this.currentUser = currentUser;
@@ -67,6 +71,7 @@ public class UserService implements org.springframework.security.core.userdetail
         this.bCryptPasswordEncoder = bCryptPasswordEncoder;
         this.eventPublisher = eventPublisher;
         this.profileUpdater = profileUpdater;
+        this.views = views;
     }
 
     /** GET /users/me: 1 projecao (a autenticacao nao le mais o banco). */
@@ -171,6 +176,12 @@ public class UserService implements org.springframework.security.core.userdetail
         user.setTokenVersion(user.getTokenVersion() + 1);
         log.info("Deactivating user, id: {}", id);
         userRepository.saveAndFlush(user);
+        // Desativar reverte o engajamento da conta nos posts de
+        // outros (#833): contadores e score param de contá-la na
+        // mesma transação — a volta dentro da janela restaura. O
+        // restante (reações em comentários) reverte no listener do
+        // evento de exclusão, no módulo dono daquele contador.
+        views.reverseContributions(user.getId());
         // Exclusao derruba as sessoes: refresh revogado nao volta nem
         // apos reativacao, e o access JWT anterior (claim tv antiga)
         // deixa de autenticar na hora, sem esperar a expiracao.
@@ -181,7 +192,7 @@ public class UserService implements org.springframework.security.core.userdetail
         evictAuthor(user);
         // O aviso da janela de 30 dias (#763) sai por listener, como o
         // e-mail de confirmacao do cadastro.
-        eventPublisher.publishEvent(new AccountDeletedEvent(user.getEmail(), user.getUsername()));
+        eventPublisher.publishEvent(new AccountDeletedEvent(user.getId(), user.getEmail(), user.getUsername()));
     }
 
     /** Janela de retorno da conta excluida (#763): 30 dias do disabledAt. */
@@ -201,10 +212,29 @@ public class UserService implements org.springframework.security.core.userdetail
         return userRepository.findDisabledUsernameWithinWindow(email.trim(), now().minusDays(REACTIVATION_WINDOW_DAYS));
     }
 
-    /** Volta da exclusao (#763): limpa o disabledAt; sessoes nao voltam. */
+    /**
+     * Volta da exclusao (#763): limpa o disabledAt; sessoes nao voltam.
+     * A restauração do engajamento (#833) só roda na transição real —
+     * a leitura nativa diz se a conta está de fato desativada (conta
+     * ativa ou inexistente segue o no-op de hoje) — e recomputa das
+     * linhas vigentes dentro da transação de quem chamou (o token).
+     */
     public void reactivateUser(String email) {
         log.info("Reactivate user requested");
+        java.util.Optional<Long> disabledId = userRepository.findDisabledIdByEmailIgnoreCase(email);
+        disabledId.ifPresent(views::restoreContributions);
         userRepository.reactivateByEmail(email);
+        disabledId.ifPresent(id -> eventPublisher.publishEvent(new AccountReactivatedEvent(id)));
+    }
+
+    /**
+     * Conta desativada (na janela da #763)? Leitura nativa: a
+     * restrição da entidade esconde desativados das cargas JPA —
+     * quem pergunta por um autor de conteúdo não o carrega (#833).
+     */
+    @Transactional(readOnly = true)
+    public boolean isDisabled(Long userId) {
+        return userId != null && userRepository.existsDisabledById(userId);
     }
 
     @Transactional(readOnly = true)

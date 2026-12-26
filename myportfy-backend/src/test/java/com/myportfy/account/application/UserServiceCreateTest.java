@@ -48,7 +48,8 @@ class UserServiceCreateTest {
                         io.micrometer.tracing.Tracer.NOOP)),
                 mock(com.myportfy.authentication.application.RefreshTokenService.class),
                 mock(com.myportfy.authentication.application.TokenVersionRegistry.class),
-                mock(ProfileUpdater.class));
+                mock(ProfileUpdater.class),
+                mock(com.myportfy.content.application.PostViewTracker.class));
     }
 
     private User femaleUser() {
