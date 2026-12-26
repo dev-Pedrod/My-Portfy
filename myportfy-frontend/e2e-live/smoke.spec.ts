@@ -1,4 +1,10 @@
-import { test, expect, type Page } from '@playwright/test';
+import {
+  test,
+  expect,
+  request as pwRequest,
+  type APIRequestContext,
+  type Page,
+} from '@playwright/test';
 
 /**
  * Jornadas que não podem quebrar no ambiente publicado (#630).
@@ -15,6 +21,53 @@ const username = process.env.SMOKE_USERNAME;
 const password = process.env.SMOKE_PASSWORD;
 const hasCredentials = Boolean(username && password);
 const requireAuth = process.env.SMOKE_REQUIRE_AUTH === '1';
+const baseURL =
+  process.env.SMOKE_BASE_URL ?? 'https://dev-myportfy.netlify.app';
+
+/**
+ * Varredura da conta de smoke: apaga TODOS os posts dela com o
+ * título da suíte, pela API. Roda no beforeAll (limpa o que uma
+ * rodada morta no meio — cancelada ou com o job cortado — deixou
+ * para trás) e no afterAll (limpa o que os testes desta rodada
+ * criaram, mesmo os que falharam antes do passo de apagar pela
+ * tela). Sem isso, rodada vermelha vazava post no feed de verdade
+ * — visto pelo João em 25/12. Falha da varredura não derruba a
+ * suíte: ela avisa e a próxima rodada tenta de novo.
+ */
+async function sweepSmokePosts(): Promise<void> {
+  if (!hasCredentials) return;
+  let api: APIRequestContext | null = null;
+  try {
+    api = await pwRequest.newContext({ baseURL });
+    const login = await api.post('/api/login', {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      data: { username, password },
+    });
+    if (!login.ok()) {
+      console.warn(`smoke sweep: login respondeu ${login.status()}`);
+      return;
+    }
+    const list = await api.get(`/api/users/${username}/posts?size=50`);
+    if (!list.ok()) {
+      console.warn(`smoke sweep: lista respondeu ${list.status()}`);
+      return;
+    }
+    const body = (await list.json()) as {
+      items?: Array<{ publicId: string; title?: string }>;
+    };
+    for (const post of body.items ?? []) {
+      if (post.title?.startsWith('Smoke')) {
+        await api.delete(`/api/posts/${post.publicId}`, {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        });
+      }
+    }
+  } catch (error) {
+    console.warn('smoke sweep falhou (a próxima rodada tenta de novo):', error);
+  } finally {
+    await api?.dispose();
+  }
+}
 
 /** A casca renderizou de verdade (nada de tela branca). */
 async function expectAppRendered(page: Page) {
@@ -68,6 +121,15 @@ test.describe('configuração da suíte', () => {
 });
 
 test.describe('smoke autenticado', () => {
+  // A varredura abre e fecha a rodada: limpa o vazamento de
+  // rodadas mortas e o que esta rodada criar, falhe o que falhar.
+  test.beforeAll(async () => {
+    await sweepSmokePosts();
+  });
+  test.afterAll(async () => {
+    await sweepSmokePosts();
+  });
+
   test.beforeEach(async ({ page }) => {
     test.skip(!hasCredentials, 'sem SMOKE_USERNAME/SMOKE_PASSWORD no ambiente');
     await page.goto('/signin');
@@ -113,14 +175,22 @@ test.describe('smoke autenticado', () => {
       .locator('input[type="file"]')
       .first()
       .setInputFiles({ name: 'smoke.png', mimeType: 'image/png', buffer: png });
-    await expect(composer.locator('img[src^="data:image/png"]')).toBeVisible();
+    // A prévia renderiza a foto mais de uma vez no diálogo (principal
+    // + miniatura): sem o .first() o expect estoura strict mode
+    // (rodada 46 da #630).
+    await expect(
+      composer.locator('img[src^="data:image/png"]').first(),
+    ).toBeVisible();
     await composer.getByRole('button', { name: /publicar/i }).click();
     const mine = page.locator('article', { hasText: title }).first();
     await expect(mine).toBeVisible();
     await expect(mine.locator('img').first()).toBeVisible();
     await mine.getByRole('button', { name: /excluir/i }).click();
-    const confirm = page.getByRole('dialog');
-    await confirm.getByRole('button', { name: /excluir|confirmar/i }).click();
+    // A confirmação é o ConfirmAction do produto: role alertdialog,
+    // botão "Confirmar". Buscar por role dialog não casava nunca e
+    // o passo estourava o timeout inteiro (rodada 46 da #630).
+    const confirm = page.getByRole('alertdialog');
+    await confirm.getByRole('button', { name: 'Confirmar' }).click();
     await expect(page.locator('article', { hasText: title })).toHaveCount(0);
   });
 
@@ -139,8 +209,10 @@ test.describe('smoke autenticado', () => {
     const mine = page.locator('article', { hasText: title }).first();
     await expect(mine).toBeVisible();
     await mine.getByRole('button', { name: /excluir/i }).click();
-    const confirm = page.getByRole('dialog');
-    await confirm.getByRole('button', { name: /excluir|confirmar/i }).click();
+    // ConfirmAction: role alertdialog, botão "Confirmar" (idem o
+    // teste da foto — dialog não casava e o passo dava timeout).
+    const confirm = page.getByRole('alertdialog');
+    await confirm.getByRole('button', { name: 'Confirmar' }).click();
     await expect(page.locator('article', { hasText: title })).toHaveCount(0);
   });
 });
