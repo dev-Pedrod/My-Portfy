@@ -30,6 +30,9 @@ export function useQueuedReaction(
   const pending = target ? getPendingReaction(target) : undefined;
   const hasPending = pending !== undefined;
 
+  const display = overlaySummary(serverState, pending);
+  const displayKey = `${display.mine ?? ''}|${display.count}|${display.types.join(',')}`;
+
   // O pai recebeu dado novo do servidor (refetch, cache): ele vira a
   // referência — o overlay continua ancorado na base gravada na fila.
   // Com item pendente a prop NÃO é adotada (#807): nesse intervalo ela
@@ -38,16 +41,35 @@ export function useQueuedReaction(
   // somava o delta de novo, em loop). O resumo autoritativo chega
   // pelo evento `applied` da fila; ao limpar o pendente, a prop mais
   // recente volta a ser adotada.
+  //
+  // E prop igual ao último display NÃO é adotada (#830): é o eco da
+  // nossa própria pintura voltando pelo cache. Na reversão do lote
+  // (descarte definitivo), o cache ainda guarda o otimista quando o
+  // pendente limpa; adotar esse eco como "servidor" desfazia a
+  // reversão, o efeito de exibição do consumidor regravava o valor
+  // revertido no cache, a adoção lia de novo — os dois efeitos se
+  // perseguiam em loop infinito de render (a barra piscando entre
+  // reagido/não reagido e a página branca). Dado genuíno novo difere
+  // do último display; eco, não.
   const serverKey = `${server.mine ?? ''}|${server.count}|${server.types.join(',')}`;
   const lastServerKey = useRef(serverKey);
+  const lastDisplayKey = useRef(displayKey);
   useEffect(() => {
     if (hasPending) return;
     if (lastServerKey.current === serverKey) return;
+    if (lastDisplayKey.current === serverKey) return;
     lastServerKey.current = serverKey;
     setServerState(server);
     // server entra pela chave serializada (arrays novos a cada render).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serverKey, hasPending]);
+
+  // Registra o display DEPOIS da adoção: dentro do mesmo commit, a
+  // adoção compara a prop com o display do commit anterior — é ele
+  // que o cache está ecoando.
+  useEffect(() => {
+    lastDisplayKey.current = displayKey;
+  });
 
   const targetKey = target ? `${target.kind}:${target.id}` : null;
   useEffect(() => {
@@ -66,8 +88,6 @@ export function useQueuedReaction(
     // target é identificado pela chave serializada.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetKey]);
-
-  const display = overlaySummary(serverState, pending);
 
   const toggle = (type: ReactionType) => {
     if (!target) return;
