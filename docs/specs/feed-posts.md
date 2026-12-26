@@ -629,9 +629,18 @@ visualizações)))` (o piso de 25 impede post novo de nascer
   compartilhado entre usuários.
 - Contador de visualizações (`viewCount`): pessoas únicas, sai na
   projeção só quando quem olha pode ver — o autor sempre; os
-  demais, quando a preferência do autor (`view_count_visibility`,
-  em GET/PUT `/users/me`, ajustada nas configurações do perfil)
-  é `PUBLIC` (padrão). Nunca existe lista de quem viu.
+  demais, quando a visibilidade efetiva é `PUBLIC`. A efetiva é o
+  override do post (`view_count_visibility_override`: `PUBLIC`/
+  `ONLY_AUTHOR`; `null` segue a conta), senão a preferência do
+  autor (`view_count_visibility`, em GET/PUT `/users/me`, ajustada
+  nas configurações do perfil), cujo padrão é `ONLY_AUTHOR`
+  (#852). Para quem não pode ver, o campo volta `null` e o front
+  não renderiza contador nenhum (sem selo, sem linha, sem buraco).
+  O autor controla por post no olhinho da linha de ações (painel de
+  três estados com aplicação imediata pelo PUT do post) e no
+  editor (linha "Contador de visualizações", salva junto do post)
+  (#853). O override só sai na resposta para o próprio autor.
+  Nunca existe lista de quem viu.
 - Retenção: linhas de `post_view` de posts com mais de 30 dias
   (fora da janela de relevância) são expurgadas no job de
   retenção; os contadores históricos do post permanecem.
