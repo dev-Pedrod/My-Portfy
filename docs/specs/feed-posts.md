@@ -104,11 +104,22 @@
 - Imagem: o arquivo original sobe sem reencodar no browser (#523,
   teto de 15MB no back); provedor plug-and-play (ver providers.md).
   No card do feed (e nas demais superfícies do card: salvos e
-  posts do perfil) a foto aparece **quadrada (1:1), sempre no
-  mesmo tamanho, em `cover` recortada no centro** (#829, que
-  substitui no feed o modo contido da #709); no detalhe, a foto
-  segue em **largura cheia na proporção natural, com teto de
-  85vh**, inteira e sem recorte (#709). Imagem
+  posts do perfil) a foto aparece na **moldura quadrada (1:1),
+  sempre no mesmo tamanho** (#829, que substitui no feed o modo
+  contido da #709), com o encaixe híbrido da #857: proporção
+  (largura/altura) **≥ 0,8 (4:5 ou mais larga)** → foto
+  **inteira** (`contain`) sobre o fundo limpo e sólido da
+  moldura (a cor de fundo do tema, sem borrão); **mais alta que
+  4:5** (ex.: 9:16) → `cover` recortada no centro, como a #829
+  fazia para todas. A quadrada preenche a moldura igual nos dois
+  modos. A proporção é medida das dimensões naturais no
+  carregamento (a API não expõe dimensões) e, sem medida, vale
+  `cover`; por isso o feed pede a derivada normal do Cloudinary
+  (`c_limit`, até 1080) — a derivada quadrada (`c_fill`) chegaria
+  já cortada e mediria sempre 1:1. As bolinhas do carrossel têm
+  sombra escura suave para não sumir sobre a faixa limpa. No
+  detalhe, a foto segue em **largura cheia na proporção natural,
+  com teto de 85vh**, inteira e sem recorte (#709). Imagem
   de comentário idem: teto de altura e variantes do tamanho
   exibido. Publicação sem foto não
   exibe capa, ilustração nem espaço de mídia: card do feed, modal,
@@ -124,8 +135,9 @@
   tracejada com miniatura e nome do arquivo.
 - **Não há ajuste de recorte no fluxo de post** (a etapa de
   recorte saiu com a #709 e os campos foco/escala saíram da API
-  na #751): a foto aparece como é na prévia; no feed, o quadrado
-  recorta no centro. O ajuste
+  na #751): a foto aparece como é na prévia; no feed, a moldura
+  quadrada mostra a foto inteira de 4:5 para cima e só recorta
+  no centro o retrato mais alto (#857). O ajuste
   por gestos (`card-crop`) segue existindo só nos cards do
   portfólio (#519).
 - Ao publicar: o upload usa `POST /posts/{postId}/images` (#559),
@@ -137,10 +149,11 @@
   fluxo legado de imagem única, que esvazia a galeria pelo
   `DELETE /posts/delete-image/{id}`).
 - **Exibição**: a capa do post (feed, salvos, perfil) é a foto da
-  posição 0 **quadrada (1:1), em `cover` recortada no centro**
-  (#829); no detalhe ela vai em **largura cheia na
-  proporção natural, com teto de 85vh** — o clique na capa segue
-  abrindo o detalhe.
+  posição 0 na **moldura quadrada (1:1)** (#829), com o encaixe
+  híbrido da #857 (inteira de 4:5 para cima sobre o fundo limpo;
+  `cover` no retrato mais alto); no detalhe ela vai em **largura
+  cheia na proporção natural, com teto de 85vh** — o clique na
+  capa segue abrindo o detalhe.
 - O campo de título **não tem mais o rótulo "Título (opcional)"**:
   fica só o placeholder "Título" (o nome acessível do campo segue
   "Título", via `aria-label`).
@@ -243,8 +256,10 @@
   post — tocar sem arrastar abre, como hoje. **Selo discreto** no
   canto com a posição e o total (ex.: 2/5). A publicação aberta usa
   o mesmo formato, em tamanho maior (moldura de altura fixa).
-- No card (feed, salvos, perfil) cada foto preenche o quadrado
-  1:1 da capa em `cover`, recortada no centro (#829); no detalhe
+- No card (feed, salvos, perfil) cada foto entra no quadrado
+  1:1 da capa com o encaixe híbrido da #857 (inteira de 4:5 para
+  cima sobre o fundo limpo da moldura; `cover`, recortada no
+  centro, no retrato mais alto que 4:5); no detalhe
   cada foto aparece **inteira, na proporção natural dela**
   (#709). Post de **1 foto**:
   exatamente como hoje, sem setas nem selo.
