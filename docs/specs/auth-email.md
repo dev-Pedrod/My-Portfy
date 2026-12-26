@@ -12,7 +12,30 @@
   `X-Requested-With` (CSRF) e tem rate limit por IP. Reuso de token
   já substituído (fora da tolerância de 10s para corrida entre abas)
   revoga a família inteira. Front renova de forma transparente com
-  fila única e repete a requisição original uma vez. Limpeza
+  fila única e repete a requisição original uma vez.
+- Recusa do refresh é **diagnosticável** (#859): toda recusa registra
+  o motivo em log estruturado (`RefreshRefusalReason`, contável):
+  `COOKIE_MISSING` (sem o cookie), `TOKEN_UNKNOWN` (hash inexistente),
+  `TOKEN_REVOKED`, `ACCOUNT_DISABLED`, `TOKEN_REUSED` (substituído
+  fora da tolerância, com a família revogada), `TOKEN_EXPIRED` e
+  `FAMILY_EXPIRED`. O log nunca traz valor de token, hash nem dado do
+  usuário, e a resposta continua o 401 genérico `SESSION_EXPIRED` —
+  o motivo é só do servidor. Token substituído **dentro** da
+  tolerância não é recusa: emite o irmão na família, como sempre.
+  Detalhe de implementação: a busca por hash faz join fetch no
+  usuário sob a `@SQLRestriction` dele, que esconde o token de conta
+  desativada — uma leitura nativa enxuta separa esse caso do hash
+  inexistente, para o motivo não sair trocado.
+- Resiliência à divergência de cookie entre superfícies (#859): a
+  tolerância de 10s **não** aumentou (aceitar token substituído por
+  mais tempo enfraqueceria a detecção de reuso). Quem ganhou
+  resiliência foi o cliente: recusado (401), o refresh espera 500 ms
+  e tenta **uma** segunda vez antes de encerrar a sessão local — a
+  nova tentativa não reapresenta token, só relê o cookie atual do
+  navegador, que outra superfície (aba, janela do app) pode ter
+  acabado de rotacionar. Recusa nas duas tentativas encerra a sessão;
+  erro de rede/5xx não repete nem desloga (cold start não derruba
+  sessão), como já era. Limpeza
   periódica (a cada 6h) apaga refresh expirados, substituídos ou
   revogados há mais de 7 dias; substituído recente fica para a
   detecção de reuso e token ativo nunca é apagado.
