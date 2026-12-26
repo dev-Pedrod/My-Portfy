@@ -37,3 +37,12 @@ outra feature; o que é genérico sobe para `shared/`.
 Home é eager; feed, editor/portfólio público, auth e conta são
 lazy (`React.lazy` + `Suspense` com a tela de carregamento
 original), para o chunk inicial não carregar o app inteiro.
+
+Trocar de página abre a página nova no topo (#841): o roteador
+zera a rolagem quando muda o pathname da página de fundo
+(`useScrollToTopOnPageChange`, com a restauração automática do
+navegador em `manual`). O modal da publicação (`/post/:id`) não
+é troca de página — a página de fundo é a mesma, então abrir e
+fechar o modal preserva a rolagem dela; trocar de aba ou de
+ordenação dentro da mesma página muda só a query (`?aba=`,
+`?scope=`, `?sort=`) e também não rola.
