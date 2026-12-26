@@ -567,24 +567,7 @@ export const PostModal = ({
           title={post.title}
           onToggle={toggle}
           onChange={onChange}
-        >
-          {selectedImage && (
-            <Styled.ImagePreviewSlot>
-              <ImagePreview
-                imagePreview={selectedImage.url}
-                onRemove={() => handleRemoveAt(selectedIndex)}
-              />
-              <GalleryStrip
-                images={gallery}
-                selectedIndex={selectedIndex}
-                onSelect={setSelectedIndex}
-                onRemove={handleRemoveAt}
-                onReorder={handleReorder}
-                onAddFiles={(files) => void handleAddFiles(files)}
-              />
-            </Styled.ImagePreviewSlot>
-          )}
-        </EditorHeader>
+        />
 
         <Styled.PostForm
           onSubmit={handleSubmit}
@@ -610,6 +593,22 @@ export const PostModal = ({
               }}
             />
           </Suspense>
+          {selectedImage && (
+            <Styled.ImagePreviewSlot>
+              <ImagePreview
+                imagePreview={selectedImage.url}
+                onRemove={() => handleRemoveAt(selectedIndex)}
+              />
+              <GalleryStrip
+                images={gallery}
+                selectedIndex={selectedIndex}
+                onSelect={setSelectedIndex}
+                onRemove={handleRemoveAt}
+                onReorder={handleReorder}
+                onAddFiles={(files) => void handleAddFiles(files)}
+              />
+            </Styled.ImagePreviewSlot>
+          )}
           {editConflict && (
             <Styled.ErrorBox>
               <Styled.ErrorMessage role="alert">
