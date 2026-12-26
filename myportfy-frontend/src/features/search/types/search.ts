@@ -1,3 +1,9 @@
+/**
+ * Termo mínimo da busca: abaixo de 3 caracteres nenhuma chamada sai
+ * da tela — é a mesma regra do servidor (#839).
+ */
+export const MIN_SEARCH_TERM_LENGTH = 3;
+
 export type SearchType = 'all' | 'users' | 'posts' | 'portfolios';
 
 /** Um tipo por vez: a tela busca e pagina cada seção separada (#837). */
