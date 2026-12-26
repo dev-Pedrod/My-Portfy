@@ -114,6 +114,31 @@ test.describe('rolagem na troca de página (#841)', () => {
       .toBe(true);
   }
 
+  // Toca no centro do alvo com eventos de ponteiro crus, sem o
+  // scrollIntoView que o click() do Playwright faz antes de
+  // clicar. Um toque de dedo de verdade não rola a página antes
+  // de tocar — mas o click() rola, e no menu inferior essa
+  // rolagem é o que quebra o clique: rolar para baixo recolhe a
+  // barra deslizante do celular (#758: progresso proporcional ao
+  // deslocamento, retorno só rolando para cima), um <article> do
+  // <main> passa a interceptar os eventos de ponteiro no ponto
+  // do link e o Playwright repete o clique sem nunca rolar de
+  // volta — a barra não retorna e o clique morre no timeout
+  // global (visto no CI já com o waitForHitTarget passando: em
+  // repouso o ponto era do link e deixava de ser durante o
+  // próprio clique). O mouse.click no centro da caixa dispara os
+  // eventos no ponto como ele está, sem rolar nada; quem prova
+  // que o toque caiu no link são as asserções seguintes (URL,
+  // título, scrollY), que não se cumpririam se o toque caísse no
+  // artigo.
+  async function tapLocator(page: Page, target: Locator) {
+    const box = await target.boundingBox();
+    if (!box) {
+      throw new Error('tapLocator: o alvo não tem caixa visível para tocar');
+    }
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  }
+
   test('no celular, trocar de página pelo menu inferior abre no topo @smoke', async ({
     page,
   }, testInfo) => {
@@ -136,13 +161,13 @@ test.describe('rolagem na troca de página (#841)', () => {
     const bar = page.getByRole('navigation', { name: /navegação inferior/i });
     const profileLink = bar.getByRole('link', { name: /perfil/i });
     await waitForHitTarget(profileLink);
-    await profileLink.click();
+    await tapLocator(page, profileLink);
     await expect(
       page.getByRole('heading', { name: author.fullName }),
     ).toBeVisible({ timeout: 20_000 });
     const feedLink = bar.getByRole('link', { name: /comunidade/i });
     await waitForHitTarget(feedLink);
-    await feedLink.click();
+    await tapLocator(page, feedLink);
     await expect(page.locator('article').first()).toBeVisible({
       timeout: 20_000,
     });
@@ -174,10 +199,12 @@ test.describe('rolagem na troca de página (#841)', () => {
       .toBe(true);
     // Estar dentro da viewport não basta: espera também o link
     // ser o elemento atingível no centro dele (ver
-    // waitForHitTarget) antes do clique da prova.
+    // waitForHitTarget) e toca sem rolar (ver tapLocator) — o
+    // clique comum rolaria a página e recolheria a barra de
+    // novo bem no instante da prova.
     await waitForHitTarget(profileLink);
 
-    await profileLink.click();
+    await tapLocator(page, profileLink);
     await expect(page).toHaveURL(new RegExp(`/u/${author.username}$`));
     await expect(
       page.getByRole('heading', { name: author.fullName }),
