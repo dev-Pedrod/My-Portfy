@@ -157,8 +157,10 @@ EmailService                (domínio: tokens, templates, status;
 - `EmailProvider` (`email/infrastructure/`): `name()`, `priority()`,
   `isConfigured()`, `canDeliverToAnyRecipient()`,
   `send(EmailMessage)`.
-- Entrega vai para o primeiro provedor configurado (Brevo > Resend >
-  SMTP). Falha de envio é lançada e traduzida para `EmailException`
+- Entrega percorre a escada dos provedores configurados (Brevo >
+  Resend > SMTP) com failover só em recusa por cota/limite e
+  orçamento por provedor (#861; desenho em `docs/specs/providers.md`).
+  Falha de envio é lançada e traduzida para `EmailException`
   pelo serviço — nunca engolida.
 - `canDeliverToAnyRecipient()` é respondido pelo provedor que
   entregaria e alimenta o `emailConfirmationSent` honesto do
