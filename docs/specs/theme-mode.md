@@ -71,11 +71,19 @@ nenhum componente escolhe cor por modo; quem troca é o tema.
   (aprovado assim). A escolha é do hook `useThemedArt`
   (`src/shared/ui/ThemedArt`) ou de mapa equivalente
   (TemplatesSection, SectionRenderer).
-- Os avatares padrão por gênero (`shared/lib/avatar.ts`) **não**
-  ganharam variante: a função é pura e chamada fora de componentes;
-  os arquivos `*-dark.svg` de avatar do protótipo não foram
-  ligados. Fica registrado como pendência consciente, não como
-  comportamento prometido.
+- Os avatares padrão por gênero (`shared/lib/avatar.ts`) têm
+  variante escura com a mesma regra: `female_avatar-dark.svg`,
+  `PeopleAvatar-dark.svg` e `neutral_avatar-dark.svg`, só com o
+  verde remapeado (o masculino não tem verde na arte original —
+  a variante dele é idêntica à clara). `resolveAvatarUrl(user, dark)` segue pura e com
+  o mesmo comportamento no claro; quem está num componente usa o
+  hook `useAvatarResolver` (`src/shared/ui/useAvatarResolver.ts`),
+  que lê o modo resolvido e devolve o resolvedor já ciente do
+  tema — é ele que alimenta todos os lugares onde o avatar padrão
+  aparece (feed, comentários, reações, notificações, busca,
+  listas sociais, barras de navegação e perfil). A foto real do
+  usuário é a mesma nos dois temas: o escuro troca **só** o avatar
+  padrão de quem não tem foto.
 
 ## Controles do navegador e toast
 
@@ -99,6 +107,9 @@ nenhum componente escolhe cor por modo; quem troca é o tema.
 - Unidade (`BrandLogo.test.tsx`, `ThemedArt.test.tsx`,
   `SettingsPage.test.tsx`): troca de arquivo por modo e o cartão
   Aparência (aria-pressed + persistência).
+- Unidade (`avatar.test.ts`, `useAvatarResolver.test.tsx`):
+  avatar padrão dos três gêneros nos dois temas, foto real
+  inalterada no escuro e foto legada caindo no padrão dark.
 - E2E (`e2e/theme-mode.spec.ts`, @smoke, desktop e mobile): abrir
   Configurações, trocar para Escuro, conferir o fundo aplicado e a
   persistência ao recarregar; voltar para Claro.
