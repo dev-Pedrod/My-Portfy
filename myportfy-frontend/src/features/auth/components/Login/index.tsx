@@ -6,6 +6,7 @@ import { SocialLoginButtons } from '../SocialLoginButtons';
 import {
   Turnstile,
   TurnstileConfigError,
+  TurnstileConfigLoadError,
   useCaptchaChallenge,
   type TurnstileHandle,
 } from '../Turnstile';
@@ -50,8 +51,11 @@ export const Login = () => {
   // widget; ele aparece quando o servidor responde CAPTCHA_REQUIRED
   // e fica até o login passar, com o token acompanhando as tentativas.
   // Se o servidor exige mas a página não tem a site key (#905), o
-  // lugar do widget mostra o erro de configuração.
+  // lugar do widget mostra o erro de configuração; se a consulta
+  // ao servidor falhou, mostra o erro de carregamento (#961).
   const captchaChallenge = useCaptchaChallenge();
+  const captchaBlocked =
+    captchaChallenge === 'misconfigured' || captchaChallenge === 'unavailable';
   const [captchaRequired, setCaptchaRequired] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const turnstileRef = useRef<TurnstileHandle>(null);
@@ -186,7 +190,10 @@ export const Login = () => {
         {captchaRequired && captchaChallenge === 'misconfigured' && (
           <TurnstileConfigError />
         )}
-        {captchaRequired && captchaChallenge !== 'misconfigured' && (
+        {captchaRequired && captchaChallenge === 'unavailable' && (
+          <TurnstileConfigLoadError />
+        )}
+        {captchaRequired && !captchaBlocked && (
           <>
             <Styled.CaptchaHint>
               Confirme que você não é um robô para continuar.
@@ -203,7 +210,7 @@ export const Login = () => {
             type="submit"
             disabled={
               submitting ||
-              (captchaRequired && captchaChallenge === 'misconfigured') ||
+              (captchaRequired && captchaBlocked) ||
               (captchaRequired &&
                 captchaChallenge === 'enabled' &&
                 !captchaToken)

@@ -17,3 +17,21 @@ export const LoadError = styled.p`
     text-align: center;
   `}
 `;
+
+export const RetryButton = styled.button`
+  ${({ theme }) => css`
+    padding: 0;
+    border: none;
+    background: none;
+    color: ${theme.colors.text};
+    font-size: 1.35rem;
+    font-weight: ${theme.font.weight.semibold};
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+  `}
+`;
