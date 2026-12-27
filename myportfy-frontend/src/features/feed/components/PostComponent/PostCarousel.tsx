@@ -13,7 +13,7 @@ import {
 import type { Post as PostType, PostImage } from '../../types/post';
 import * as Styled from './styles';
 import * as Carousel from './carousel-styles';
-import { feedImageFit } from './feed-image-fit';
+import { feedDesktopFrameRatio, feedImageFit } from './feed-image-fit';
 
 /** Movimento mínimo (px) para o toque/clique virar arrasto. */
 const DRAG_SLOP_PX = 6;
@@ -91,7 +91,11 @@ type PostCarouselProps = {
  * DETALHE segue a #709 — a moldura assume o formato da
  * **primeira foto** da galeria e as demais
  * aparecem inteiras dentro dela (contain), sem corte e sem salto
- * de altura ao passar. O recorte salvo (foco/escala) não se aplica
+ * de altura ao passar. No DESKTOP, a moldura do feed abraça a
+ * proporção da PRIMEIRA foto quando ela sai inteira (#924, o
+ * mesmo desdobramento da foto única) — a moldura é uma só por
+ * post, então navegar não muda a altura; no celular a galeria
+ * segue no quadrado. O recorte salvo (foco/escala) não se aplica
  * à exibição de posts. As setas laterais saíram em 2026-12-24
  * (efeito neon rejeitado): navegação é por arrasto e pelas
  * bolinhas, no padrão dos apps de foto. Ao soltar, o arrasto
@@ -132,6 +136,15 @@ export const PostCarousel = ({
   const count = images.length;
   const current = Math.min(index, count - 1);
   const canOpen = !isDetail && post.publicId !== undefined;
+  // Moldura do feed no desktop (#924): abraça a proporção da
+  // PRIMEIRA foto quando ela sai inteira — como o detalhe segue a
+  // primeira foto (#709). É uma moldura só por post: trocar de
+  // foto não muda a altura. Sem a medida da primeira foto (ou com
+  // ela no ramo cover/quadrada), null e a moldura fica no
+  // quadrado; o estilo aplica o abraço só acima de 821px.
+  const feedFrameRatio = isDetail
+    ? null
+    : feedDesktopFrameRatio(ratios[images[0].publicId]);
 
   const goTo = (next: number) => {
     setIndex(Math.min(count - 1, Math.max(0, next)));
@@ -241,7 +254,8 @@ export const PostCarousel = ({
     <Styled.Cover
       $detail={isDetail}
       $gallery
-      style={{ aspectRatio: isDetail ? (frameRatio ?? 4 / 3) : 1 }}
+      $frameRatio={feedFrameRatio ?? undefined}
+      style={isDetail ? { aspectRatio: frameRatio ?? 4 / 3 } : undefined}
     >
       <Carousel.Viewport
         ref={viewportRef}
