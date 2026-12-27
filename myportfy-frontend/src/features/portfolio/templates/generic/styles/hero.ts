@@ -131,15 +131,13 @@ export const HeroTitle = styled.h1`
 `;
 
 export const HeroText = styled.p`
-  ${({ theme }) => css`
-    margin-top: 1.8rem;
-    max-width: var(--pf-text-width, 48rem);
-    font-size: 1.65rem;
-    line-height: 1.65;
-    color: var(--pf-text, ${theme.colors.textMuted});
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  `}
+  margin-top: 1.8rem;
+  max-width: var(--pf-text-width, 48rem);
+  font-size: 1.65rem;
+  line-height: 1.65;
+  color: var(--pf-text, #47536b);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 `;
 
 export const HeroActions = styled.div`
@@ -167,8 +165,8 @@ const accentCss = css`
     padding: 0 2.6rem;
     border: 0.2rem solid transparent;
     border-radius: var(--pf-button-radius, ${theme.radii.pill});
-    background: var(--pf-button, var(--pf-accent, ${theme.colors.mintStrong}));
-    color: var(--pf-button-text, ${theme.colors.navy});
+    background: var(--pf-button, var(--pf-accent, #5cebae));
+    color: var(--pf-button-text, #101522);
     font-family: var(--pf-heading, 'Montserrat', sans-serif);
     font-size: 1.55rem;
     font-weight: 700;
@@ -176,7 +174,7 @@ const accentCss = css`
     cursor: pointer;
 
     &:focus-visible {
-      outline: 0.2rem solid ${theme.colors.mintDark};
+      outline: 0.2rem solid var(--pf-accent, #0e7a4f);
       outline-offset: 0.3rem;
     }
   `}
@@ -197,10 +195,10 @@ const ghostCss = css`
     justify-content: center;
     min-height: 5.2rem;
     padding: 0 2.6rem;
-    border: 0.2rem solid ${theme.colors.border};
+    border: 0.2rem solid var(--pf-item-border, #d8e2dc);
     border-radius: var(--pf-button-radius, ${theme.radii.pill});
     background: transparent;
-    color: var(--pf-heading-color, ${theme.colors.navy});
+    color: var(--pf-heading-color, #101522);
     font-family: var(--pf-heading, 'Montserrat', sans-serif);
     font-size: 1.55rem;
     font-weight: 600;
@@ -208,11 +206,11 @@ const ghostCss = css`
     cursor: pointer;
 
     &:hover {
-      border-color: var(--pf-accent, ${theme.colors.mintStrong});
+      border-color: var(--pf-accent, #5cebae);
     }
 
     &:focus-visible {
-      outline: 0.2rem solid ${theme.colors.mintDark};
+      outline: 0.2rem solid var(--pf-accent, #0e7a4f);
       outline-offset: 0.3rem;
     }
   `}
@@ -236,7 +234,7 @@ export const HeroArt = styled.div`
       content: '';
       position: absolute;
       inset: 0;
-      background: var(--pf-accent, ${theme.colors.mint});
+      background: var(--pf-accent, #a0f3d0);
       opacity: 0.45;
     }
 
