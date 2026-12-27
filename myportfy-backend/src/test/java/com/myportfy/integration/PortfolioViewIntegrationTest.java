@@ -99,7 +99,7 @@ class PortfolioViewIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
 
         String setCookie = result.getResponse().getHeader("Set-Cookie");
-        assertThat(setCookie).contains("visitor_id=").contains("HttpOnly").contains("Path=/api/templates");
+        assertThat(setCookie).contains("visitor_id=").contains("HttpOnly").contains("Path=/;");
         String rawValue = setCookie.substring("visitor_id=".length(), setCookie.indexOf(';'));
         assertThat(rawValue).isNotBlank();
 
@@ -108,6 +108,42 @@ class PortfolioViewIntegrationTest extends IntegrationTestSupport {
         // O banco guarda só o hash: difere do valor do cookie.
         assertThat(countViews("visitor_key = '" + sha256(rawValue) + "'")).isEqualTo(1);
         assertThat(countViews("visitor_key = '" + rawValue + "'")).isZero();
+    }
+
+    @Test
+    void cookieSaiComPathRaizEVisitanteEmitidoEhReusadoNaSegundaExibicao() throws Exception {
+        // #906: com Path=/api/templates, na origem direta de
+        // desenvolvimento (beacon em /templates/..., sem o prefixo
+        // /api que só o navegador vê atrás do proxy) o navegador
+        // nunca devolvia o cookie: cada exibição gerava um
+        // visitante novo e uma linha nova. O Path raiz casa com o
+        // caminho visível ao navegador nas duas topologias, e os
+        // demais atributos não mudam.
+        MvcResult first = mockMvc.perform(post("/templates/{id}/views", templatePublicId))
+                .andExpect(status().isNoContent())
+                .andReturn();
+
+        String setCookie = first.getResponse().getHeader("Set-Cookie");
+        assertThat(setCookie)
+                .contains("Path=/;")
+                .contains("Secure")
+                .contains("HttpOnly")
+                .contains("SameSite=Lax")
+                .doesNotContain("Path=/api");
+        String rawValue = setCookie.substring("visitor_id=".length(), setCookie.indexOf(';'));
+
+        // Segunda exibição apresentando o cookie emitido: reusa o
+        // visitante — nenhum Set-Cookie novo, nenhuma linha nova.
+        MvcResult second = mockMvc.perform(
+                        post("/templates/{id}/views", templatePublicId).cookie(new Cookie("visitor_id", rawValue)))
+                .andExpect(status().isNoContent())
+                .andReturn();
+        assertThat(second.getResponse().getHeader("Set-Cookie")).isNull();
+
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(countViews("visitor_key = '" + sha256(rawValue) + "'")).isEqualTo(1);
+        assertThat(countViews("1 = 1")).isEqualTo(1);
     }
 
     @Test

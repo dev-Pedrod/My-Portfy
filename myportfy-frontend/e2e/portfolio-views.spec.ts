@@ -44,7 +44,9 @@ test.describe('visualização do portfólio público', () => {
     expect(response.status()).toBe(204);
     // Primeira visita anônima: o servidor emite o cookie de
     // visitante nesta resposta e o navegador o guarda (httpOnly,
-    // no caminho da API de templates). A asserção lê o efeito no
+    // Path na raiz — #906: o caminho restrito à API de templates
+    // não casava com a origem direta de desenvolvimento e o
+    // cookie nunca voltava). A asserção lê o efeito no
     // navegador, não o cabeçalho cru: o `headers()` do Playwright
     // não expõe `set-cookie` de forma confiável (no CI do PR #897 a
     // resposta 204 chegou sem o cabeçalho visível, com a emissão
@@ -53,6 +55,6 @@ test.describe('visualização do portfólio público', () => {
     const visitor = cookies.find((cookie) => cookie.name === 'visitor_id');
     expect(visitor).toBeTruthy();
     expect(visitor?.httpOnly).toBe(true);
-    expect(visitor?.path).toBe('/api/templates');
+    expect(visitor?.path).toBe('/');
   });
 });
