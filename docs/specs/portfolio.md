@@ -102,6 +102,19 @@
   claras, sem variante `-dark`. Tokens do app seguem valendo só
   no chrome do editor (campos, painéis, barras, seletores e os
   controles que só existem editando).
+- **Selo "Feito com MyPortfy" (#916)**: a página pública termina
+  com a faixa da plataforma — glifo "M" primeiro e a frase "Feito
+  com MyPortfy" depois, numa fonte só, em faixa sutil de largura
+  total que é um único link para `/`. Só na página pública: não
+  entra no editor, na prévia nem nas telas de não
+  encontrado/erro. O selo é conteúdo do portfólio e segue a regra
+  da #936 pelo **tom do template** (luminância do fundo, helper
+  `isDarkColor` em `portfolio/theme.ts`): template claro usa a
+  paleta clara do produto e template escuro, a paleta escura
+  (`darkTheme`) — as duas lidas dos objetos de tema, nunca do
+  tema vigente do app, e o glifo segue o mesmo tom (prop `tone`
+  de `BrandLogoMark`), independente do tema do app de quem
+  visita.
 - Personalização avançada (campos opcionais, null = visual padrão;
   migration V4): cores de fundo/texto/títulos/botões/texto dos
   botões/logo (hex, color picker + paletas prontas), catálogo de
