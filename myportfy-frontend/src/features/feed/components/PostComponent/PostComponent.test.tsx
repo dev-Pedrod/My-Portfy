@@ -671,3 +671,107 @@ describe('Post cover fit híbrido (#857)', () => {
     expect(img.getAttribute('src')).toContain('w_2048,c_limit');
   });
 });
+
+/**
+ * Regressão da #924: no desktop a foto larga inteira ficava na
+ * moldura 1:1 com faixas enormes. A moldura passa a abraçar a
+ * proporção da foto — mas só no desktop: a regra mora numa media
+ * (min-width: 821px) do CSS gerado, que é o que estes testes leem
+ * (a janela do jsdom tem 1024px, largura de desktop, então a
+ * media também aparece no estilo computado). Sem a regra na
+ * media — foto quadrada, retrato em cover, detalhe — a moldura
+ * segue o quadrado em qualquer largura, o celular incluído.
+ */
+describe('Post cover: moldura desktop da foto larga (#924)', () => {
+  const cloudinaryURL =
+    'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto:best/v1/foto.jpg';
+
+  function loadWithSize(img: HTMLImageElement, width: number, height: number) {
+    Object.defineProperty(img, 'naturalWidth', {
+      value: width,
+      configurable: true,
+    });
+    Object.defineProperty(img, 'naturalHeight', {
+      value: height,
+      configurable: true,
+    });
+    fireEvent.load(img);
+  }
+
+  function coverImage(container: HTMLElement): HTMLImageElement {
+    const img = container.querySelector<HTMLImageElement>(
+      'img[src*="foto.jpg"]',
+    );
+    expect(img).not.toBeNull();
+    return img!;
+  }
+
+  /** Declarações da regra de desktop (min-width: 821px) do elemento. */
+  function desktopRuleOf(element: HTMLElement): string | null {
+    const css = Array.from(document.querySelectorAll('style'))
+      .map((tag) => tag.textContent ?? '')
+      .join('\n');
+    for (const cls of Array.from(element.classList)) {
+      const match = new RegExp(
+        `@media \\(min-width: ?821px\\)\\{\\.${cls}\\{([^}]*)\\}`,
+      ).exec(css);
+      if (match) return match[1];
+    }
+    return null;
+  }
+
+  it('foto larga (16:9): a media de desktop manda a moldura abraçar a proporção, com teto de 85vh', () => {
+    const { container } = renderPost(null, { imageURL: cloudinaryURL });
+    const img = coverImage(container);
+    // Antes da medida não há regra de desktop: moldura quadrada.
+    expect(desktopRuleOf(img)).toBeNull();
+    loadWithSize(img, 1600, 900);
+    const rule = desktopRuleOf(img);
+    expect(rule).not.toBeNull();
+    expect(rule).toContain(`aspect-ratio:${1600 / 900}`);
+    expect(rule).toContain('max-height:85vh');
+    // A janela do jsdom tem 1024px — largura de desktop: a media
+    // vence e o estilo computado é a proporção da foto, não mais
+    // o quadrado. (Abaixo de 821px a regra nem existe; a base é o
+    // quadrado, como o teste da quadrada abaixo confere.)
+    const [computedRatio] = getComputedStyle(img)
+      .aspectRatio.split('/')
+      .map((part) => Number(part.trim()));
+    expect(computedRatio).toBeCloseTo(1600 / 900, 3);
+  });
+
+  it('foto 4:5: a moldura abraça a proporção dela no desktop', () => {
+    const { container } = renderPost(null, { imageURL: cloudinaryURL });
+    const img = coverImage(container);
+    loadWithSize(img, 800, 1000);
+    const rule = desktopRuleOf(img);
+    expect(rule).not.toBeNull();
+    expect(rule).toContain(`aspect-ratio:${800 / 1000}`);
+  });
+
+  it('foto quadrada (1:1): sem regra de desktop — a moldura é o quadrado em qualquer largura', () => {
+    const { container } = renderPost(null, { imageURL: cloudinaryURL });
+    const img = coverImage(container);
+    loadWithSize(img, 1000, 1000);
+    expect(desktopRuleOf(img)).toBeNull();
+    expect(getComputedStyle(img).aspectRatio).toBe('1 / 1');
+  });
+
+  it('retrato extremo (9:16): sem regra de desktop — cover no quadrado, como hoje', () => {
+    const { container } = renderPost(null, { imageURL: cloudinaryURL });
+    const img = coverImage(container);
+    loadWithSize(img, 900, 1600);
+    expect(desktopRuleOf(img)).toBeNull();
+    expect(getComputedStyle(img).objectFit).toBe('cover');
+  });
+
+  it('detalhe: foto larga não ganha a moldura do feed', () => {
+    const { container } = renderPost(
+      null,
+      { imageURL: cloudinaryURL },
+      'detail',
+    );
+    const img = coverImage(container);
+    expect(desktopRuleOf(img)).toBeNull();
+  });
+});

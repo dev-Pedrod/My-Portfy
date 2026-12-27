@@ -75,6 +75,32 @@ describe('post cover image (feed quadrado 2026-12-25; detalhe #709)', () => {
   });
 });
 
+/**
+ * Moldura desktop da foto larga (#924): no PC a coluna é larga
+ * (~622px) e a foto 16:9 inteira deixava ~136px de faixa em cima
+ * e embaixo no quadrado 1:1. Acima de 821px — o corte que separa
+ * o desktop do full-bleed do celular nestes estilos — a moldura
+ * da foto inteira (foto única e galeria) abraça a proporção dela,
+ * com teto de 85vh; fora da media de desktop a regra não existe:
+ * o celular fica pixel-idêntico ao quadrado da #857.
+ */
+describe('post cover frame on desktop (#924)', () => {
+  // A declaração do abraço, inteira: media + proporção + teto.
+  const hugPattern =
+    /@media \(min-width: 821px\) \{\s*aspect-ratio: \$\{\$frameRatio\} \/ 1;\s*max-height: 85vh;/g;
+
+  it('foto única e galeria abraçam a proporção no desktop, com teto de 85vh', () => {
+    // Um bloco na foto única (PostImage) e um na galeria (Cover).
+    expect(postCardStyles.match(hugPattern)).toHaveLength(2);
+  });
+
+  it('o abraço só existe dentro da media de desktop: a base segue o quadrado 1:1', () => {
+    const withoutDesktop = postCardStyles.replace(hugPattern, '');
+    expect(withoutDesktop).not.toContain('aspect-ratio: ${$frameRatio}');
+    expect(withoutDesktop).toContain('aspect-ratio: 1 / 1');
+  });
+});
+
 describe('feed divider and top comment (#361)', () => {
   it('posts are separated by a 3px gray band', () => {
     expect(postCardStyles).toContain('border-bottom: 0.3rem solid');

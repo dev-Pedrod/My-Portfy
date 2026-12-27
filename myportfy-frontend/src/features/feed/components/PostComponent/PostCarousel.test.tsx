@@ -69,16 +69,19 @@ describe('PostCarousel (#560)', () => {
     expectActiveDot(1);
   });
 
-  it('no feed a moldura do carrossel é o quadrado 1:1; no detalhe, segue a primeira foto', () => {
+  it('no feed a moldura do carrossel é o quadrado 1:1 da CSS (sem inline, para a media de desktop da #924 poder vencer); no detalhe, segue a primeira foto (inline)', () => {
     const feed = renderCover();
-    expect(feed.container.querySelector('div')?.style.aspectRatio).toBe(
-      '1 / 1',
-    );
+    // Inline venceria a folha: a moldura do feed foi para a CSS
+    // (quadrado na base, abraço da primeira foto no desktop).
+    expect(feed.container.querySelector('div')?.style.aspectRatio).toBe('');
     feed.unmount();
 
     const detail = renderCover(true);
     expect(detail.container.querySelector('div')?.style.aspectRatio).not.toBe(
       '1 / 1',
+    );
+    expect(detail.container.querySelector('div')?.style.aspectRatio).not.toBe(
+      '',
     );
   });
 
@@ -190,6 +193,88 @@ describe('PostCarousel (#560)', () => {
     fireEvent.pointerUp(viewport, { pointerId: 7, clientX: 180 });
 
     expectActiveDot(2);
+  });
+
+  // Regressão da #924 — coberto por estes testes.
+  describe('moldura desktop da galeria (#924)', () => {
+    /** Simula o carregamento da imagem com as dimensões dadas. */
+    function loadWithSize(
+      img: HTMLImageElement,
+      width: number,
+      height: number,
+    ) {
+      Object.defineProperty(img, 'naturalWidth', {
+        value: width,
+        configurable: true,
+      });
+      Object.defineProperty(img, 'naturalHeight', {
+        value: height,
+        configurable: true,
+      });
+      fireEvent.load(img);
+    }
+
+    /** Declarações da regra de desktop (min-width: 821px) do elemento. */
+    function desktopRuleOf(element: HTMLElement): string | null {
+      const css = Array.from(document.querySelectorAll('style'))
+        .map((tag) => tag.textContent ?? '')
+        .join('\n');
+      for (const cls of Array.from(element.classList)) {
+        const match = new RegExp(
+          `@media \\(min-width: ?821px\\)\\{\\.${cls}\\{([^}]*)\\}`,
+        ).exec(css);
+        if (match) return match[1];
+      }
+      return null;
+    }
+
+    function coverOf(container: HTMLElement): HTMLElement {
+      const cover = container.querySelector<HTMLElement>('div');
+      expect(cover).not.toBeNull();
+      return cover!;
+    }
+
+    it('primeira foto larga: a media de desktop abraça a proporção dela na moldura, com teto de 85vh', () => {
+      const { container } = renderCover();
+      const cover = coverOf(container);
+      // Sem a medida da primeira foto, sem regra de desktop.
+      expect(desktopRuleOf(cover)).toBeNull();
+      const [first] = container.querySelectorAll<HTMLImageElement>('img');
+      loadWithSize(first!, 1600, 900);
+      const rule = desktopRuleOf(cover);
+      expect(rule).not.toBeNull();
+      expect(rule).toContain(`aspect-ratio:${1600 / 900}`);
+      expect(rule).toContain('max-height:85vh');
+    });
+
+    it('a moldura não muda ao navegar: a classe da capa é a mesma na segunda foto', async () => {
+      const { container } = renderCover();
+      const cover = coverOf(container);
+      const [first] = container.querySelectorAll<HTMLImageElement>('img');
+      loadWithSize(first!, 1600, 900);
+      const classBefore = cover.className;
+      await userEvent.click(screen.getByRole('button', { name: 'Foto 2' }));
+      expectActiveDot(2);
+      // Mesma classe = mesma regra gerada = mesma altura de
+      // moldura: navegar não faz o post pular.
+      expect(coverOf(container).className).toBe(classBefore);
+    });
+
+    it('primeira foto alta (cover): sem abraço — a moldura segue o quadrado', () => {
+      const { container } = renderCover();
+      const cover = coverOf(container);
+      const [first] = container.querySelectorAll<HTMLImageElement>('img');
+      loadWithSize(first!, 900, 1600);
+      expect(desktopRuleOf(cover)).toBeNull();
+    });
+
+    it('no detalhe a moldura segue a primeira foto (inline), sem a regra do feed', () => {
+      const { container } = renderCover(true);
+      const cover = coverOf(container);
+      const [first] = container.querySelectorAll<HTMLImageElement>('img');
+      loadWithSize(first!, 1600, 900);
+      expect(desktopRuleOf(cover)).toBeNull();
+    });
   });
 
   // Regressão da #845 — coberto por este teste.
