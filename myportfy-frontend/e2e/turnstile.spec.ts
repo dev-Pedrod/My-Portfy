@@ -71,15 +71,11 @@ test.describe('desafio anti-robô (#880)', () => {
     await expect(loginViaApi(user)).rejects.toThrow();
   });
 
-  test('token que não é o dummy de teste é recusado na verificação @smoke', async () => {
-    const user = newUser('tokenruim');
-
-    const signup = await postSignup(user, 'token-qualquer-inventado');
-    expect(signup.status).toBe(403);
-    expect((await signup.json()).code).toBe('CAPTCHA_INVALID');
-
-    await expect(loginViaApi(user)).rejects.toThrow();
-  });
+  // Token inválido → 403 CAPTCHA_INVALID não é exercitável nesta stack: o
+  // secret de teste oficial da Cloudflare usado nela aprova QUALQUER token
+  // por desenho. A recusa do token inválido é coberta onde o verificador é
+  // controlável: CaptchaFlowIntegrationTest (cadastro, recuperação e login
+  // progressivo com o verificador stubado).
 
   test('com o script do desafio bloqueado, a recuperação mostra o erro e não envia', async ({
     page,
