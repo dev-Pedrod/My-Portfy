@@ -69,21 +69,20 @@ export const InputButton = styled.button`
   margin-left: auto;
 `;
 
-/** Faixa do topo do modal onde a prévia entra, acima dos textos (#522). */
+/**
+ * Faixa da galeria no formulário do composer: prévia e miniaturas
+ * abaixo do campo de texto, na ordem de leitura do post publicado
+ * (texto → fotos → rodapé) desde a #851. O respiro horizontal é o
+ * do próprio formulário; aqui fica só o afastamento do texto.
+ */
 export const ImagePreviewSlot = styled.div`
-  ${({ theme }) => css`
-    padding: 1.6rem 2rem 0;
-
-    @media ${theme.media.lteMedium} {
-      padding: 1.6rem 1.6rem 0;
-    }
-  `}
+  margin-top: 1.2rem;
 `;
 
 /**
- * Moldura da prévia no topo do composer (#522): mesma apresentação
- * da capa do feed (formato natural da foto desde a #709, cantos
- * arredondados).
+ * Moldura da prévia da galeria do composer (#522): mesma
+ * apresentação da capa do feed (formato natural da foto desde a
+ * #709, cantos arredondados).
  */
 export const ImagePreviewFrame = styled.div`
   ${({ theme }) => css`
