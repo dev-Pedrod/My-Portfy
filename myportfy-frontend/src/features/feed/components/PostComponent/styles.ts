@@ -19,8 +19,9 @@ export const Container = styled.article`
  * qualquer que seja o formato de origem (substitui a metade "feed"
  * da #709, que mostrava a foto contida na proporção natural).
  * Dentro da moldura vale a regra híbrida da #857: foto de 4:5 ou
- * mais larga sai inteira sobre o fundo limpo desta moldura (a cor
- * de fundo do tema, sólida, sem borrão); retrato mais alto que
+ * mais larga sai inteira sobre o fundo desta moldura (a cor da
+ * própria div do post, `surface`, sólida, sem borrão — para a
+ * faixa se fundir ao fundo, sem borda aparente; João, 2026-12-27); retrato mais alto que
  * 4:5 segue em cover, recortado no centro. DETALHE: não muda —
  * a foto sai inteira em largura cheia, com teto de 85vh, e sem
  * fundo próprio. Na galeria do detalhe a moldura segue a primeira
@@ -36,8 +37,12 @@ export const Cover = styled.div<{ $detail?: boolean; $gallery?: boolean }>`
     ${
       !$detail &&
       css`
-        /* Fundo limpo da faixa que a foto inteira não cobre (#857). */
-        background: ${theme.colors.background};
+        /* Fundo da faixa que a foto inteira não cobre (#857): a
+         * cor da própria div do post ('surface', a coluna onde o
+         * post está) — a faixa se funde ao fundo e parece não ter
+         * borda (João, 2026-12-27; antes era o fundo da página,
+         * que no escuro destoava da div). */
+        background: ${theme.colors.surface};
       `
     }
     /* No celular a imagem é full-bleed (#673): borda a borda, sem

@@ -109,7 +109,9 @@
   contido da #709), com o encaixe híbrido da #857: proporção
   (largura/altura) **≥ 0,8 (4:5 ou mais larga)** → foto
   **inteira** (`contain`) sobre o fundo limpo e sólido da
-  moldura (a cor de fundo do tema, sem borrão); **mais alta que
+  moldura (a cor da div do post, `surface`, sem borrão — #934;
+  antes era o fundo da página, que no tema escuro destoava da
+  div); **mais alta que
   4:5** (ex.: 9:16) → `cover` recortada no centro, como a #829
   fazia para todas. A quadrada preenche a moldura igual nos dois
   modos. A proporção é medida das dimensões naturais no

@@ -52,6 +52,13 @@ export const theme = {
     surfaceHoverSoft: '#F8F8F8',
     surfaceTint: '#EEF3F0',
     skeletonBase: '#EFEFEF',
+    // Superfície rebaixada: um degrau só abaixo da `surface` —
+    // a caixa do comentário em destaque sobre a div do post. No
+    // claro vale o fundo da página (#FCFCFC sob o branco); no
+    // escuro NÃO pode ser o fundo da página (#0D1220 sob #161E30
+    // é salto de dois degraus — João, 2026-12-27), por isso o
+    // darkTheme sobrescreve com um degrau intermediário.
+    surfaceSunken: '#FCFCFC',
     neutral: '#DDDDDD',
     borderCool: '#D8DEE9',
     borderSoft: '#EDF1F5',
@@ -215,6 +222,7 @@ export const darkTheme: AppTheme = {
     ...theme.colors,
     background: '#0D1220',
     surface: '#161E30',
+    surfaceSunken: '#121A2C',
     surfaceMuted: '#1E293D',
     surfaceHoverSoft: '#1A2438',
     surfaceTint: '#182238',
