@@ -312,4 +312,9 @@ CHECK constraints; o histórico é a mesma linha, com o valor novo).
   completa** (carregou e não há próximo cursor) — incompleta, o
   filtro segue no servidor, que filtra antes de paginar, e a
   pré-busca nem dispara quando a lista já está completa. O
-  `staleTime` de 30 s da leitura não muda.
+  `staleTime` de 30 s da leitura não muda. No estado placeholder
+  (#907), a lista esmaecida **não aceita clique**
+  (`pointer-events: none`) — as linhas exibidas são as do grupo
+  anterior, não as do chip ativo — e o glifo de cada linha fica
+  **sempre visível**, mostrando o emoji com que aquela pessoa
+  reagiu em qualquer grupo selecionado.
