@@ -30,17 +30,17 @@ public class PostReaction {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Enumerated(EnumType.STRING)
+    /** O próprio emoji da reação, já canonizado (#855). */
     @Column(nullable = false, length = 32)
-    private ReactionType type;
+    private String type;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    public PostReaction(Post post, User user, ReactionType type) {
+    public PostReaction(Post post, User user, ReactionEmoji type) {
         this.post = post;
         this.user = user;
-        this.type = type;
+        this.type = type.value();
         this.createdAt = Instant.now();
     }
 }

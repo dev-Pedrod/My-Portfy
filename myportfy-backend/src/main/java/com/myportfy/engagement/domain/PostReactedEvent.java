@@ -2,4 +2,5 @@ package com.myportfy.engagement.domain;
 
 import java.time.Instant;
 
-public record PostReactedEvent(Long postId, Long actorId, Long authorId, ReactionType type, Instant reactedAt) {}
+/** Reação nova em post (transição sem → com do lote); {@code type} é o emoji canonizado (#855). */
+public record PostReactedEvent(Long postId, Long actorId, Long authorId, String type, Instant reactedAt) {}

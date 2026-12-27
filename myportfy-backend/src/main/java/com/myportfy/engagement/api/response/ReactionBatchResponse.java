@@ -1,6 +1,5 @@
 package com.myportfy.engagement.api.response;
 
-import com.myportfy.engagement.domain.ReactionType;
 import java.util.List;
 import java.util.UUID;
 
@@ -9,6 +8,9 @@ import java.util.UUID;
  * (na ordem do pedido): aplicado traz o resumo autoritativo do alvo
  * para quem reagiu e descartado traz só o {@code code} do descarte,
  * sem derrubar o lote. Campos de resumo nulos em item descartado.
+ * Desde a #855, {@code type} é o meu emoji atual (o grafema
+ * canonizado) e {@code reactionSummary} é o resumo agrupado do alvo
+ * (emoji + contagem, contagem desc).
  */
 public record ReactionBatchResponse(List<Item> results) {
 
@@ -22,6 +24,6 @@ public record ReactionBatchResponse(List<Item> results) {
             String code,
             Integer reactionCount,
             Boolean reactedByMe,
-            ReactionType type,
-            List<ReactionType> reactionTypes) {}
+            String type,
+            List<ReactionSummary> reactionSummary) {}
 }
