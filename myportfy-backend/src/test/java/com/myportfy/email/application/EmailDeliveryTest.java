@@ -4,20 +4,31 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.myportfy.email.infrastructure.EmailMessage;
 import com.myportfy.email.infrastructure.EmailProvider;
+import com.myportfy.email.infrastructure.SmtpEmailProvider;
 import com.myportfy.shared.domain.EmailException;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.tracing.Tracer;
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.mail.MailProperties;
 import org.springframework.mail.MailSendException;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientResponseException;
 
@@ -232,6 +243,55 @@ class EmailDeliveryTest {
                 delivery(budget(Map.of("brevo", new EmailBudget.Limits(0, -1))), new FakeProvider("brevo", 10));
 
         assertFalse(deliverDigest(delivery));
+    }
+
+    /**
+     * #901: com Brevo/Resend sem orçamento e o SMTP sem host, o SMTP
+     * nem é tentado — o essencial lança a EmailException de limite e o
+     * digest é adiado, em vez de os dois propagarem a MailException de
+     * um SMTP inexistente.
+     */
+    @Test
+    void smtpSemHostNaoETentadoQuandoAsApisEsgotam() throws Exception {
+        JavaMailSender mailSender = mock(JavaMailSender.class);
+        SmtpEmailProvider smtp = smtpProvider(mailSender, null);
+        EmailDelivery delivery = delivery(
+                budget(Map.of(
+                        "brevo", new EmailBudget.Limits(0, -1),
+                        "resend", new EmailBudget.Limits(0, -1))),
+                new FakeProvider("brevo", 10),
+                new FakeProvider("resend", 20),
+                smtp);
+
+        assertThrows(EmailException.class, () -> deliverEssential(delivery));
+        assertFalse(deliverDigest(delivery));
+        verify(mailSender, never()).send(any(MimeMessage.class));
+    }
+
+    /** #901: com host configurado, o SMTP entra na escada e entrega. */
+    @Test
+    void smtpComHostFechaAEscadaQuandoAsApisEsgotam() throws Exception {
+        JavaMailSender mailSender = mock(JavaMailSender.class);
+        MimeMessage mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
+        when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+        SmtpEmailProvider smtp = smtpProvider(mailSender, "smtp.example.com");
+        EmailDelivery delivery = delivery(
+                budget(Map.of(
+                        "brevo", new EmailBudget.Limits(0, -1),
+                        "resend", new EmailBudget.Limits(0, -1))),
+                new FakeProvider("brevo", 10),
+                new FakeProvider("resend", 20),
+                smtp);
+
+        assertTrue(deliverEssential(delivery));
+        verify(mailSender).send(mimeMessage);
+    }
+
+    private static SmtpEmailProvider smtpProvider(JavaMailSender mailSender, String host) {
+        MailProperties properties = new MailProperties();
+        properties.setHost(host);
+        properties.setUsername("conta@example.com");
+        return new SmtpEmailProvider(mailSender, properties);
     }
 
     /** #861: a reserva da tentativa recusada volta — o próximo e-mail tenta o Brevo de novo. */
