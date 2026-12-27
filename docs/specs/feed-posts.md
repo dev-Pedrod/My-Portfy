@@ -367,7 +367,7 @@
   confirmado, como publicar.
 - Comentários com respostas: `GET/POST /posts/{id}/comments`,
   `GET .../{commentId}/replies`, `PUT/DELETE .../{commentId}`.
-  Adjacency + `path` materializado, soft delete com placeholder
+  Adjacency, soft delete com placeholder
   mantendo filhos, contador `comment_count` só de visíveis, paginação
   por cursor, raízes mais antigas primeiro, limite de 2000 caracteres,
   edição livre só do autor, apagar autor, ADMIN ou autor do post
@@ -381,6 +381,10 @@
   resposta traz `replyTo` {username, publicId do respondido} e a
   lista de raízes não traz mais respostas aninhadas — só o
   `replyCount` do fio (orçamento da página de comentários: 1 query).
+  A coluna `path` (caminho materializado do modelo em árvore) foi
+  removida na #957 (V60, com o índice `idx_comments_post_path`):
+  seguia escrita na criação e nunca era lida — o fio se resolve por
+  `root_id`/`parent_id`/`created_at`.
   **Exibição plana (#607):** o front mostra dois níveis no máximo —
   a raiz e todas as respostas num único nível recuado, em ordem
   cronológica, acompanhadas só pela linha vertical do fio (sem
