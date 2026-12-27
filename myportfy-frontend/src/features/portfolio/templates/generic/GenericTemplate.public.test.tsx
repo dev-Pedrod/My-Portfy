@@ -274,3 +274,68 @@ describe('GenericTemplate (publico) - ancoras e cards (#58)', () => {
     expect(container.innerHTML).not.toContain('javascript:');
   });
 });
+
+describe('GenericTemplate — selo "Feito com MyPortfy" (#916)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAuthStore.setState({ user: null, authenticated: false });
+  });
+
+  it('mostra o selo na página pública, como link para a página inicial', async () => {
+    mockedGetByUsername.mockResolvedValue(portfolio);
+
+    renderPublic();
+
+    const badge = await screen.findByRole('link', {
+      name: /feito com myportfy/i,
+    });
+    expect(badge).toHaveAttribute('href', '/');
+    expect(badge).toHaveTextContent('Feito com MyPortfy');
+  });
+
+  it('não mostra o selo no editor', async () => {
+    mockedGetMine.mockResolvedValue(portfolio);
+    mockedGetMyPosts.mockResolvedValue([]);
+
+    renderEditor();
+
+    expect(await screen.findByText('Maria Silva')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /feito com myportfy/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('selo acompanha o tom do template: claro no claro, escuro no escuro', async () => {
+    mockedGetByUsername.mockResolvedValue(portfolio);
+
+    const { unmount } = renderPublic();
+
+    const lightBadge = await screen.findByRole('link', {
+      name: /feito com myportfy/i,
+    });
+    expect(lightBadge).toHaveAttribute('href', '/');
+    expect(lightBadge.closest('[data-tone]')).toHaveAttribute(
+      'data-tone',
+      'light',
+    );
+    unmount();
+
+    mockedGetByUsername.mockResolvedValue({
+      ...portfolio,
+      backgroundColor: '#101522',
+      textColor: '#D8DEE9',
+      headingColor: '#FFFFFF',
+    } as Portfolio);
+
+    renderPublic();
+
+    const darkBadge = await screen.findByRole('link', {
+      name: /feito com myportfy/i,
+    });
+    expect(darkBadge).toHaveAttribute('href', '/');
+    expect(darkBadge.closest('[data-tone]')).toHaveAttribute(
+      'data-tone',
+      'dark',
+    );
+  });
+});

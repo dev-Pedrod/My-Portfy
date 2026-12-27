@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../../../../shared/ui/toast';
 import { ThemeModeProvider } from '../../../../shared/ui/styles/theme-mode';
 import { useAuthStore } from '../../../auth';
+import type { Portfolio } from '../../types';
 import { GenericTemplate } from '.';
 import { mockedGetByUsername, portfolio } from './GenericTemplate.test-utils';
 
@@ -108,5 +109,76 @@ describe('GenericTemplate (público) — isolamento do tema do app (#936)', () =
     expect(lightCss).toContain(fixedDrop);
     expect(darkCss).toContain(fixedDrop);
     expect(darkCss).not.toContain(darkDrop);
+  });
+});
+
+const darkPortfolio = {
+  ...portfolio,
+  backgroundColor: '#101522',
+  textColor: '#D8DEE9',
+  headingColor: '#FFFFFF',
+} as Portfolio;
+
+/** Tom do arquivo do glifo dentro do selo, pelo conteúdo do SVG. */
+const badgeMarkTone = (badge: HTMLElement): 'light' | 'dark' => {
+  const src = badge.querySelector('img')?.getAttribute('src') ?? '';
+  // A marca pequena pode ser embutida pelo Vite como data URI; nesse
+  // caso a variante é conferida pelas cores gravadas no SVG (mesmo
+  // padrão do BrandLogo.test): o escuro tem #05070D, o claro não.
+  if (src.startsWith('data:image/svg+xml')) {
+    return decodeURIComponent(src).includes('#05070D') ? 'dark' : 'light';
+  }
+  return src.includes('logo-m-dark') ? 'dark' : 'light';
+};
+
+async function renderBadgeWithStoredMode(mode: 'light' | 'dark') {
+  const view = renderPublicWithStoredMode(mode);
+  const badge = await screen.findByRole('link', {
+    name: /feito com myportfy/i,
+  });
+  const bar = badge.closest('[data-tone]') as HTMLElement;
+  return {
+    view,
+    tone: bar.getAttribute('data-tone'),
+    barClass: bar.className,
+    markTone: badgeMarkTone(badge),
+  };
+}
+
+describe('GenericTemplate (público) — selo "Feito com MyPortfy" (#916)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    useAuthStore.setState({ user: null, authenticated: false });
+    mockedGetByUsername.mockResolvedValue(portfolio);
+  });
+
+  it('template claro: selo claro e idêntico nos dois temas do app', async () => {
+    const appLight = await renderBadgeWithStoredMode('light');
+    expect(appLight.tone).toBe('light');
+    expect(appLight.markTone).toBe('light');
+    appLight.view.unmount();
+
+    const appDark = await renderBadgeWithStoredMode('dark');
+    // O tema do app não muda o selo: mesmo tom, mesmo glifo e a
+    // mesma classe gerada (o styled-components deriva a classe do
+    // CSS — classe igual, estilo igual).
+    expect(appDark.tone).toBe('light');
+    expect(appDark.markTone).toBe('light');
+    expect(appDark.barClass).toBe(appLight.barClass);
+  });
+
+  it('template escuro: selo escuro e idêntico nos dois temas do app', async () => {
+    mockedGetByUsername.mockResolvedValue(darkPortfolio);
+
+    const appLight = await renderBadgeWithStoredMode('light');
+    expect(appLight.tone).toBe('dark');
+    expect(appLight.markTone).toBe('dark');
+    appLight.view.unmount();
+
+    const appDark = await renderBadgeWithStoredMode('dark');
+    expect(appDark.tone).toBe('dark');
+    expect(appDark.markTone).toBe('dark');
+    expect(appDark.barClass).toBe(appLight.barClass);
   });
 });

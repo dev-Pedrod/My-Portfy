@@ -110,6 +110,24 @@ export const PALETTE_PRESETS: PalettePreset[] = [
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const safeColor = (value: string | null | undefined, fallback: string) =>
   value && HEX.test(value) ? value : fallback;
+
+/**
+ * Tom de uma cor hex `#RRGGBB` pela luminância relativa (WCAG):
+ * abaixo de 0,5, o fundo é escuro e pede conteúdo claro por cima.
+ * Usado pelo selo "Feito com MyPortfy" para acompanhar o tom do
+ * template do portfólio. Cor fora do formato conta como clara.
+ */
+export function isDarkColor(value: string | null | undefined): boolean {
+  if (!value || !HEX.test(value)) return false;
+  const channel = (start: number) => {
+    const c = parseInt(value.slice(start, start + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance =
+    0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+  return luminance < 0.5;
+}
+
 const safeFont = (value: string | null | undefined, fallback: string) =>
   value && (PORTFOLIO_FONTS as readonly string[]).includes(value)
     ? value

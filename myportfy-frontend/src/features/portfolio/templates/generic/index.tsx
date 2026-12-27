@@ -92,6 +92,7 @@ import {
 import {
   PALETTE_PRESETS,
   PORTFOLIO_FONTS,
+  isDarkColor,
   loadPortfolioFonts,
   portfolioCssVars,
   resolvePortfolioTheme,
@@ -133,6 +134,7 @@ import {
   type SectionRenderContext,
 } from './SectionRenderer';
 import { AlignmentToolbar, SECTION_LABELS } from './AlignmentToolbar';
+import { MadeWithBadge } from './MadeWithBadge';
 import { usePortfolioSave } from './usePortfolioSave';
 import * as Styled from './styles';
 
@@ -1920,6 +1922,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
     return (
       <Styled.PublicWrap>
         <Styled.Canvas $public>{portfolioView}</Styled.Canvas>
+        <MadeWithBadge dark={isDarkColor(theme.background)} />
         {isOwner && (
           <Styled.EditPortfolioButton to="/editor">
             <FaPencilAlt aria-hidden="true" /> Editar portfólio
