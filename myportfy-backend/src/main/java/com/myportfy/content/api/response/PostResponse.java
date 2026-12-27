@@ -4,6 +4,7 @@ import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.engagement.api.response.ReactionSummary;
 import com.myportfy.shared.api.response.ResponseBase;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,11 +44,13 @@ public class PostResponse extends ResponseBase {
     private UserResponse author;
     private List<CategoryResponse> categories = new ArrayList<>();
     private int reactionCount;
-    /** Tipos de reação presentes (ícones ao lado do contador). */
-    private List<String> reactionTypes = new ArrayList<>();
+    /** Resumo agrupado das reações (emoji + contagem, contagem desc) ao lado do contador (#855). */
+    private List<ReactionSummary> reactionSummary = new ArrayList<>();
 
     private boolean reactedByMe;
-    private String myReactionType;
+    /** O meu emoji de reação neste post (o grafema canonizado), ou null quando não reagi (#855). */
+    private String myReaction;
+
     private int commentCount;
     /**
      * Pessoas únicas que viram o post (#621): sai da API só quando

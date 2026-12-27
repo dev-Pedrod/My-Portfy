@@ -1,7 +1,7 @@
 package com.myportfy.engagement.application;
 
 import com.myportfy.authentication.application.CurrentUserProvider;
-import com.myportfy.engagement.domain.ReactionType;
+import com.myportfy.engagement.api.response.ReactionSummary;
 import com.myportfy.engagement.infrastructure.CommentReactionRepository;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
 import java.util.Collection;
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Leitura de apoio dos comentários: contagem de respostas, minha
- * reação e tipos de reação por comentário. Separado do caso de uso
+ * reação e resumo de reações por comentário. Separado do caso de uso
  * de escrita (PostCommentService) para ele ficar só com
  * criação/edição/exclusão.
  */
@@ -32,10 +32,10 @@ public class CommentReadSupport {
         this.currentUser = currentUser;
     }
 
-    public Map<Long, ReactionType> myReactions(Collection<Long> ids) {
+    public Map<Long, String> myReactions(Collection<Long> ids) {
         if (ids.isEmpty() || currentUser.id() == null) return Map.of();
-        Map<Long, ReactionType> map = new HashMap<>();
-        commentReactions.findMyReactions(currentUser.id(), ids).forEach(r -> map.put((Long) r[0], (ReactionType) r[1]));
+        Map<Long, String> map = new HashMap<>();
+        commentReactions.findMyReactions(currentUser.id(), ids).forEach(r -> map.put((Long) r[0], (String) r[1]));
         return map;
     }
 
@@ -46,7 +46,10 @@ public class CommentReadSupport {
         return map;
     }
 
-    public List<String> reactionTypes(Long commentId) {
-        return commentReactions.findTypesByCommentId(commentId);
+    /** Resumo agrupado do comentário (emoji + contagem), contagem desc. */
+    public List<ReactionSummary> reactionSummary(Long commentId) {
+        return ReactionSummary.sorted(commentReactions.findSummaryByCommentId(commentId).stream()
+                .map(r -> new ReactionSummary((String) r[0], ((Number) r[1]).intValue()))
+                .toList());
     }
 }

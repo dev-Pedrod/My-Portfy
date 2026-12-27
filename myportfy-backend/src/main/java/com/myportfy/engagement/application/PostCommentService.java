@@ -282,7 +282,7 @@ public class PostCommentService {
                 comment,
                 readSupport.replyCounts(List.of(commentId)).getOrDefault(commentId, 0L),
                 readSupport.myReactions(List.of(commentId)).get(commentId),
-                readSupport.reactionTypes(commentId));
+                readSupport.reactionSummary(commentId));
     }
 
     @Transactional

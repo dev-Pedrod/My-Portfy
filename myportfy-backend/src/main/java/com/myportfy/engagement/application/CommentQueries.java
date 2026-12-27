@@ -6,7 +6,6 @@ import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.api.response.CommentResponse;
 import com.myportfy.engagement.api.response.CommentResponseMapper;
 import com.myportfy.engagement.api.response.CursorPage;
-import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.engagement.infrastructure.CommentReactionRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository.CommentRow;
@@ -137,9 +136,9 @@ public class CommentQueries {
                 deleted,
                 r.replyCount(),
                 deleted ? 0 : r.reactionCount(),
-                !deleted && r.myReactionType() != null,
-                deleted ? null : r.myReactionType(),
-                deleted ? List.of() : r.reactionTypes(),
+                !deleted && r.myReaction() != null,
+                deleted ? null : r.myReaction(),
+                deleted ? List.of() : r.reactionSummary(),
                 replyTo(r, deleted, parentDeleted),
                 r.hiddenAt() != null);
     }
@@ -159,10 +158,10 @@ public class CommentQueries {
         return new CommentResponse.ReplyTo(r.parentAuthorUsername(), r.parentPublicId());
     }
 
-    private Map<Long, ReactionType> myReactions(Collection<Long> ids) {
+    private Map<Long, String> myReactions(Collection<Long> ids) {
         if (ids.isEmpty() || currentUser.id() == null) return Map.of();
-        Map<Long, ReactionType> map = new HashMap<>();
-        commentReactions.findMyReactions(currentUser.id(), ids).forEach(r -> map.put((Long) r[0], (ReactionType) r[1]));
+        Map<Long, String> map = new HashMap<>();
+        commentReactions.findMyReactions(currentUser.id(), ids).forEach(r -> map.put((Long) r[0], (String) r[1]));
         return map;
     }
     /** Fio inteiro e plano em 1 query de projecao (existencia da ancora incluida). */

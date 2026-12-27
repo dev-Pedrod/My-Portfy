@@ -2,6 +2,7 @@ package com.myportfy.content.infrastructure;
 
 import com.myportfy.content.api.response.PostImageResponse;
 import com.myportfy.content.api.response.PostResponse;
+import com.myportfy.engagement.api.response.ReactionSummary;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -288,12 +289,12 @@ public class FeedQueryRepository {
         PostProjection.addCategory(dto, row);
     }
 
-    public static String reactionTypesExpr(String table, String fk, String outerId) {
-        return PostProjection.reactionTypesExpr(table, fk, outerId);
+    public static String reactionSummaryExpr(String table, String fk, String outerId) {
+        return PostProjection.reactionSummaryExpr(table, fk, outerId);
     }
 
-    public static List<String> parseReactionTypes(String csv) {
-        return PostProjection.parseReactionTypes(csv);
+    public static List<ReactionSummary> parseReactionSummary(String csv) {
+        return PostProjection.parseReactionSummary(csv);
     }
 
     public static LocalDateTime toLocalDateTime(Object value) {

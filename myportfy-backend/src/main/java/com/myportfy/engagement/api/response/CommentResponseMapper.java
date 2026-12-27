@@ -2,7 +2,6 @@ package com.myportfy.engagement.api.response;
 
 import com.myportfy.account.api.response.UserMapper;
 import com.myportfy.engagement.domain.PostComment;
-import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.media.application.CommentImageDelivery;
 import java.util.List;
 
@@ -12,7 +11,7 @@ public final class CommentResponseMapper {
     private CommentResponseMapper() {}
 
     public static CommentResponse toResponse(
-            PostComment c, long replyCount, ReactionType mine, List<String> reactionTypes) {
+            PostComment c, long replyCount, String mine, List<ReactionSummary> reactionSummary) {
         boolean deleted = c.getDeletedAt() != null;
         boolean parentDeleted = c.getParent() != null && c.getParent().getDeletedAt() != null;
         return new CommentResponse(
@@ -30,8 +29,8 @@ public final class CommentResponseMapper {
                 replyCount,
                 deleted ? 0 : c.getReactionCount(),
                 !deleted && mine != null,
-                deleted || mine == null ? null : mine.name(),
-                deleted ? List.of() : reactionTypes,
+                deleted || mine == null ? null : mine,
+                deleted ? List.of() : reactionSummary,
                 replyTo(c, deleted, parentDeleted),
                 c.getHiddenAt() != null);
     }
