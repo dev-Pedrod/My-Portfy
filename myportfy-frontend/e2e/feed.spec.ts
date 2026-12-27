@@ -122,7 +122,7 @@ test.describe('feed e publicações', () => {
     await expect(detail.locator('img').first()).toBeVisible();
   });
 
-  test('prévia no topo, sem etapa de recorte, e capa quadrada no feed após recarregar @smoke', async ({
+  test('prévia abaixo do texto, sem etapa de recorte, e capa quadrada no feed após recarregar @smoke', async ({
     page,
   }) => {
     const author = await createConfirmedUser('natural');
@@ -144,20 +144,23 @@ test.describe('feed e publicações', () => {
       buffer: solidPng(),
     });
 
-    // A prévia nasce no topo do composer, acima do campo de título,
-    // e o título não tem mais o rótulo "Título (opcional)".
+    // A prévia nasce abaixo do campo de texto (#851), na ordem de
+    // leitura do post publicado (texto → fotos), e o título não tem
+    // mais o rótulo "Título (opcional)".
     const preview = dialog.locator('img[src^="data:image/png"]').first();
     await expect(preview).toBeVisible();
     await expect(dialog.getByText(/título \(opcional\)/i)).toHaveCount(0);
     await preview.scrollIntoViewIfNeeded();
     const previewBox = await preview.boundingBox();
-    const titleBox = await dialog
-      .getByRole('textbox', { name: /^título$/i })
+    const contentBox = await dialog
+      .getByRole('textbox', { name: /conteúdo da publicação/i })
       .boundingBox();
-    if (!previewBox || !titleBox) {
+    if (!previewBox || !contentBox) {
       throw new Error('composer sem caixas para comparar a posição');
     }
-    expect(previewBox.y + previewBox.height).toBeLessThanOrEqual(titleBox.y);
+    expect(previewBox.y).toBeGreaterThanOrEqual(
+      contentBox.y + contentBox.height,
+    );
 
     // Sem etapa de recorte (#709): da prévia publica direto.
     await dialog.getByRole('button', { name: /^publicar$/i }).click();
@@ -255,11 +258,53 @@ test.describe('feed e publicações', () => {
     await expect(dialog.getByText('3 fotos')).toBeVisible();
     const thumbs = dialog.getByRole('button', { name: /foto \d+ de 3/i });
     await expect(thumbs).toHaveCount(3);
+
+    // A galeria fica abaixo do campo de texto e acima do rodapé,
+    // na ordem de leitura do post publicado (#851): texto → fotos
+    // → Publicar, conferido pela ordem no DOM do diálogo.
+    const contentHandle = await dialog
+      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .elementHandle();
+    const publishHandle = await dialog
+      .getByRole('button', { name: /^publicar$/i })
+      .elementHandle();
+    const thumbHandle = await thumbs.first().elementHandle();
+    if (!contentHandle || !publishHandle || !thumbHandle) {
+      throw new Error('composer sem elementos para conferir a ordem');
+    }
+    // A função do evaluate roda no navegador: a máscara de posição
+    // vem do Node global da página, não de variável deste processo.
+    await expect(
+      contentHandle.evaluate(
+        (element, other) =>
+          Boolean(
+            element.compareDocumentPosition(other as Node) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+          ),
+        thumbHandle,
+      ),
+    ).resolves.toBe(true);
+    await expect(
+      thumbHandle.evaluate(
+        (element, other) =>
+          Boolean(
+            element.compareDocumentPosition(other as Node) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+          ),
+        publishHandle,
+      ),
+    ).resolves.toBe(true);
     const srcsBefore = await thumbs.evaluateAll((buttons) =>
       buttons.map(
         (button) => button.querySelector('img')?.getAttribute('src') ?? '',
       ),
     );
+
+    // Com a galeria abaixo do texto (#851), a faixa pode nascer
+    // fora da área visível do diálogo, que rola por dentro: sem
+    // trazer a faixa à vista, as caixas das miniaturas caem fora
+    // da viewport e o mouse não alcança a primeira miniatura.
+    await thumbs.first().scrollIntoViewIfNeeded();
 
     // Arrasta a primeira miniatura até a última posição: as outras
     // abrem espaço ao vivo e a ordem confirma ao soltar.

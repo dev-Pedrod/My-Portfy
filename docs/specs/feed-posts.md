@@ -126,13 +126,16 @@
   busca e seção Publicações do portfólio mostram só texto (categoria
   continua acessível no topo do card).
 
-## Composer: prévia no topo e galeria em faixa (#522, #560)
+## Composer: galeria abaixo do texto, em faixa (#522, #560, #851)
 
-- A imagem anexada aparece numa **prévia no topo do modal**, acima
-  do título e do conteúdo, na proporção natural dela, com cantos
-  arredondados (no feed ela entra no quadrado 1:1 da #829), com a
-  remoção pelo botão padrão sobre a imagem. Some a caixinha
-  tracejada com miniatura e nome do arquivo.
+- A imagem anexada aparece numa **prévia abaixo do campo de
+  conteúdo**, na ordem de leitura do post publicado (texto →
+  fotos → rodapé) desde a #851 — antes ela abria no topo do
+  modal, acima do título e do conteúdo (#522). A prévia guarda a
+  proporção natural da foto, com cantos arredondados (no feed ela
+  entra no quadrado 1:1 da #829), com a remoção pelo botão padrão
+  sobre a imagem. Some a caixinha tracejada com miniatura e nome
+  do arquivo.
 - **Não há ajuste de recorte no fluxo de post** (a etapa de
   recorte saiu com a #709 e os campos foco/escala saíram da API
   na #751): a foto aparece como é na prévia; no feed, a moldura
@@ -217,10 +220,10 @@
   back impõe o mesmo); o que passa do teto nem entra na lista. GIF
   vale em qualquer posição, com os limites dele (5MB e 1600px no
   maior lado, validados no front e no back, sem reencodar).
-- A **prévia grande no topo é a da foto selecionada**, na
-  proporção natural dela (#709): sem ajuste de recorte — a foto
-  aparece como é na prévia; no feed ela entra no quadrado 1:1
-  da #829.
+- A **prévia grande é a da foto selecionada** e fica abaixo do
+  texto, com a faixa logo em seguida (#851), na proporção
+  natural dela (#709): sem ajuste de recorte — a foto aparece
+  como é na prévia; no feed ela entra no quadrado 1:1 da #829.
 - **Faixa de miniaturas** sob a prévia, com todas as fotos: a
   primeira tem o selo **"Capa"**; o × remove a foto; o tile "+"
   adiciona até o teto; clicar seleciona a foto da prévia; o contador
@@ -641,11 +644,16 @@ visualizações)))` (o piso de 25 impede post novo de nascer
   V57 (a migration também virou as contas existentes para
   `ONLY_AUTHOR`). Fora das condições, o campo não sai da API
   (null, some do JSON): o número não sai do servidor, não é
-  ocultação na tela. Vale para feed, detalhe (inclusive anônimo),
-  posts do perfil e salvos, resolvido na própria projeção, sem
-  query a mais; a busca nunca expôs o contador. O override cru
-  (`viewCountVisibilityOverride`) só sai para o autor, que é quem
-  o edita. Nunca existe lista de quem viu.
+  ocultação na tela — e o front não renderiza contador nenhum
+  (sem selo, sem linha, sem buraco). Vale para feed, detalhe
+  (inclusive anônimo), posts do perfil e salvos, resolvido na
+  própria projeção, sem query a mais; a busca nunca expôs o
+  contador. O override cru (`viewCountVisibilityOverride`) só
+  sai para o autor, que é quem o edita: ele controla por post no
+  olhinho da linha de ações (painel de três estados com
+  aplicação imediata pelo PUT do post) e no editor (linha
+  "Contador de visualizações", salva junto do post) (#853).
+  Nunca existe lista de quem viu.
 - Escrita do override (#852): `POST /posts` e `PUT /posts/{id}`
   aceitam `viewCountVisibilityOverride` (`PUBLIC`/`ONLY_AUTHOR`).
   No `POST`, ausente = o post nasce seguindo a conta. No `PUT`,

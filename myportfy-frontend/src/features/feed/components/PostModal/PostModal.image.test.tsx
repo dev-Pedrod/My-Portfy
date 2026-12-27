@@ -110,20 +110,29 @@ describe('PostModal - imagem', () => {
     expect(addPostImage).toHaveBeenCalledTimes(2);
   });
 
-  it('prévia fica no topo, acima do título e do conteúdo, sem a caixinha tracejada', async () => {
+  it('galeria fica abaixo do conteúdo e acima do rodapé, na ordem do post publicado (#851)', async () => {
     renderModal();
     await fillAndAttachImage();
 
-    // A prévia grande é a imagem fora dos botões da faixa.
-    const preview = [...document.querySelectorAll('img')].find(
-      (img) => !img.closest('button'),
-    );
-    expect(preview).toBeDefined();
+    // A prévia grande é a imagem da moldura com o botão de remover
+    // (o avatar do autor também é uma <img> fora de botão).
+    const preview = (
+      await screen.findByRole('button', { name: 'Remover imagem anexada' })
+    ).parentElement?.querySelector('img');
+    expect(preview).not.toBeNull();
     const title = screen.getByLabelText('Título', { selector: 'input' });
     const content = screen.getByLabelText(/conteúdo da publicação/i);
+    const publish = screen.getByRole('button', { name: 'Publicar' });
+    const thumb = screen.getByRole('button', { name: /foto 1 de 1/i });
     const following = Node.DOCUMENT_POSITION_FOLLOWING;
-    expect(preview!.compareDocumentPosition(title) & following).toBeTruthy();
-    expect(preview!.compareDocumentPosition(content) & following).toBeTruthy();
+    const preceding = Node.DOCUMENT_POSITION_PRECEDING;
+    // Ordem de leitura do post publicado: título, texto, fotos e
+    // rodapé — o conteúdo vem antes da prévia e da faixa, e a
+    // galeria inteira vem antes do botão de publicar.
+    expect(content.compareDocumentPosition(title) & preceding).toBeTruthy();
+    expect(preview!.compareDocumentPosition(content) & preceding).toBeTruthy();
+    expect(thumb.compareDocumentPosition(content) & preceding).toBeTruthy();
+    expect(preview!.compareDocumentPosition(publish) & following).toBeTruthy();
     // Sem nome do arquivo nem rótulo do título: só o placeholder.
     expect(screen.queryByText(/post\.png/)).not.toBeInTheDocument();
     expect(screen.queryByText(/título \(opcional\)/i)).not.toBeInTheDocument();

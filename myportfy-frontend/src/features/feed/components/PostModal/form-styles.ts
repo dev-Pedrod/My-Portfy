@@ -127,3 +127,44 @@ export const CategoryChips = styled.div`
 export const CategoryChip = styled.button<{ $selected: boolean }>`
   ${({ $selected }) => chipButtonStyles($selected)}
 `;
+
+/**
+ * Linha do contador de visualizações no editor (#853): texto à
+ * esquerda com o estado atual em destaque e o olhinho à direita;
+ * tocar abre o painel de três estados. Alvo de toque confortável
+ * no celular (≥44px).
+ */
+export const ViewVisibilityRow = styled.button`
+  ${({ theme }) => css`
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    width: 100%;
+    min-height: 4.4rem;
+    margin-top: 1.2rem;
+    padding: 0.8rem 0.4rem;
+    border: none;
+    border-top: 0.1rem solid ${theme.colors.border};
+    background: transparent;
+    color: ${theme.colors.textMuted};
+    font: inherit;
+    font-size: 1.4rem;
+    text-align: left;
+    cursor: pointer;
+
+    strong {
+      color: ${theme.colors.navy};
+      font-weight: ${theme.font.weight.semibold};
+    }
+
+    svg {
+      flex: none;
+      margin-left: auto;
+      color: ${theme.colors.mintDark};
+    }
+
+    &:hover {
+      color: ${theme.colors.navy};
+    }
+  `}
+`;

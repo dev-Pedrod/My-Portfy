@@ -173,4 +173,5 @@ export {
   PostForm,
   ResendButton,
   TextArea,
+  ViewVisibilityRow,
 } from './form-styles';

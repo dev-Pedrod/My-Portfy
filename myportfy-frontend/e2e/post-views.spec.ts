@@ -137,6 +137,65 @@ test.describe('contador de visualizações', () => {
     );
   });
 
+  test('autor libera o contador num post só, pelo painel do post (#853)', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('autor');
+    const visitor = await createConfirmedUser('visitante');
+    const title = `Post liberado ${author.username}`;
+    await createPostViaApi(author, {
+      title,
+      content: 'Conteúdo do post liberado.',
+    });
+    await setViewVisibility(author, 'ONLY_AUTHOR');
+
+    // Com a conta fechada, o visitante não vê o contador.
+    await applySession(page, visitor);
+    await page.goto('/feed');
+    await expect(postCard(page, title)).toBeVisible();
+    await expect(viewCounter(page, title)).toHaveCount(0);
+
+    // O autor abre o painel pelo olhinho do próprio post e mostra
+    // o contador só neste post: aplicar é imediato.
+    await applySession(page, author);
+    await page.goto('/feed');
+    const card = postCard(page, title);
+    await card.scrollIntoViewIfNeeded();
+    await card
+      .getByRole('button', {
+        name: 'Visibilidade do contador de visualizações',
+      })
+      .click();
+    const panel = page.getByRole('dialog', {
+      name: 'Visibilidade das visualizações',
+    });
+    await expect(
+      panel.getByRole('radio', { name: /Seguir o padrão da conta/ }),
+    ).toHaveAttribute('aria-checked', 'true');
+    await panel.getByRole('radio', { name: /Mostrar neste post/ }).click();
+    await expect(panel).toBeHidden();
+
+    // Recarregar persiste: o painel reabre com o estado salvo.
+    await page.reload();
+    const reloadedCard = postCard(page, title);
+    await reloadedCard.scrollIntoViewIfNeeded();
+    await reloadedCard
+      .getByRole('button', {
+        name: 'Visibilidade do contador de visualizações',
+      })
+      .click();
+    await expect(
+      panel.getByRole('radio', { name: /Mostrar neste post/ }),
+    ).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+
+    // E o visitante passa a ver o contador neste post.
+    await applySession(page, visitor);
+    await page.goto('/feed');
+    await expect(viewCounter(page, title)).toBeVisible();
+  });
+
   test('busca não conta como visto; abrir o post conta', async ({ page }) => {
     const author = await createConfirmedUser('autor');
     const visitor = await createConfirmedUser('visitante');

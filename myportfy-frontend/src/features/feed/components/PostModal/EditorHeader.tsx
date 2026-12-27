@@ -1,4 +1,4 @@
-import type { ChangeEvent, ReactNode } from 'react';
+import type { ChangeEvent } from 'react';
 import { FaTimes } from 'react-icons/fa';
 
 import type { User } from '../../../../shared/types/user';
@@ -14,8 +14,6 @@ type EditorHeaderProps = {
   onChange: (
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => void;
-  /** Prévia da imagem anexada: entra no topo, acima dos textos (#522). */
-  children?: ReactNode;
 };
 
 /** Cabeçalho do modal: título, autor e campo de título do post. */
@@ -25,7 +23,6 @@ export const EditorHeader = ({
   title,
   onToggle,
   onChange,
-  children,
 }: EditorHeaderProps) => (
   <>
     <Styled.Header>
@@ -36,8 +33,6 @@ export const EditorHeader = ({
         <FaTimes aria-hidden="true" />
       </Styled.CloseButton>
     </Styled.Header>
-
-    {children}
 
     <Styled.TopDiv>
       <Styled.UserDiv>
