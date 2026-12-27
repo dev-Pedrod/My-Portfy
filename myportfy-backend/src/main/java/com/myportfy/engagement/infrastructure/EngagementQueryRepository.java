@@ -269,7 +269,7 @@ public class EngagementQueryRepository {
                 + " and ru.disabled_at is null)"
                 + " and (r.created_at < :cursorAt"
                 + " or (r.created_at = :cursorAt and r.id < :cursorId))"
-                + " and (:typeFilter is null or r.type = :typeFilter)"
+                + " and (cast(:typeFilter as text) is null or r.type = cast(:typeFilter as text))"
                 + " left join _user u on u.id = r.user_id and u.disabled_at is null"
                 + " where p.public_id = :postPublicId"
                 + " and (p.hidden_at is null or p.user_id = :me) and "
