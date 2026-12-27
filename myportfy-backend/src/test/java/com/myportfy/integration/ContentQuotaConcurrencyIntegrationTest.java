@@ -158,7 +158,6 @@ class ContentQuotaConcurrencyIntegrationTest extends IntegrationTestSupport {
             seed.setAuthor(author);
             seed.setContent("Seed");
             seed.setDepth(0);
-            seed.setPath("000000000001");
             seed.setCreatedAt(Instant.now());
             commentRepository.saveAndFlush(seed); // 1 de 2 no minuto
 
