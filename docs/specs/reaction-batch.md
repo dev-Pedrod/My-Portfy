@@ -295,3 +295,21 @@ CHECK constraints; o histórico é a mesma linha, com o valor novo).
   com o teclado aberto, ela fica inteira acima dele, com a
   busca e os resultados visíveis — o teclado do iOS cobre a
   página sem encolher a viewport de layout.
+- **Folha "quem reagiu" responsiva (#894)**: a lentidão relatada
+  era percepção de espera, não a consulta (1 query, SQL de
+  0,12–0,28 ms; os 356–651 ms por chamada são a latência de rede
+  do ambiente). Sem mudar contrato nem SQL, a folha ganha:
+  **skeleton** da lista na primeira abertura (no lugar do
+  "Carregando..." seco); **placeholder** na troca de chip — a
+  lista anterior fica visível e esmaecida enquanto a página do
+  grupo chega (`keepPreviousData`), e a paginação espera os dados
+  reais em vez de paginar sobre o placeholder; **pré-busca**
+  limitada da primeira página dos **3 grupos mais reagidos** ao
+  abrir (os grupos chegam ordenados por contagem desc; com 100
+  emojis diferentes são 3 requisições extras, nunca uma por
+  grupo), com os demais grupos sob demanda como sempre; e
+  **filtro em memória só com a lista "Todos" comprovadamente
+  completa** (carregou e não há próximo cursor) — incompleta, o
+  filtro segue no servidor, que filtra antes de paginar, e a
+  pré-busca nem dispara quando a lista já está completa. O
+  `staleTime` de 30 s da leitura não muda.

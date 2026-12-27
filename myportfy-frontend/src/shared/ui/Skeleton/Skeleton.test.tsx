@@ -9,6 +9,7 @@ import {
   PortfolioSkeleton,
   PostSkeleton,
   ProfileSkeleton,
+  ReactorListSkeleton,
   UserRowSkeleton,
 } from '.';
 
@@ -24,6 +25,12 @@ describe('Skeleton (#636)', () => {
     );
     // 3 quadros de post (cada um é o primeiro filho com borda inferior).
     expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3);
+  });
+
+  it('ReactorListSkeleton anuncia as reações e desenha as linhas pedidas', () => {
+    const { container } = renderSkeleton(<ReactorListSkeleton count={2} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando reações');
+    expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2);
   });
 
   it('CommentSkeleton, NotificationSkeleton e UserRowSkeleton têm status próprio', () => {

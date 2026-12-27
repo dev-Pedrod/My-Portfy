@@ -1220,6 +1220,151 @@ test.describe('reação com qualquer emoji (#854)', () => {
   });
 });
 
+test.describe('folha de reações responsiva (#894)', () => {
+  const HEART = '\u2764\uFE0F';
+  const FIRE = '\u{1F525}';
+
+  async function seedReactedPost(page: Page, suffix: string) {
+    const author = await createConfirmedUser(`autor${suffix}`);
+    const visitor = await createConfirmedUser(`visita${suffix}`);
+    const id = await createPostViaApi(author, {
+      title: `Post da folha responsiva ${author.username}`,
+      content: 'Publicação para a folha de reações.',
+    });
+    // Uma reação real do visitante: é ela que faz o botão "ver quem
+    // reagiu" existir na publicação.
+    const visitorReact = await fetch(`${API_URL}/posts/reactions/batch`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: visitor.cookieHeader,
+      },
+      body: JSON.stringify({
+        items: [{ target: 'POST', id, type: HEART, at: Date.now() }],
+      }),
+    });
+    expect(visitorReact.ok).toBeTruthy();
+    await applySession(page, author);
+    return { author, visitor, id };
+  }
+
+  test('abertura mostra o esqueleto enquanto a lista não chega @smoke', async ({
+    page,
+  }) => {
+    const { visitor, id } = await seedReactedPost(page, '894a');
+
+    // Segura TODAS as leituras da lista até o teste liberar: a folha
+    // abre sem dado nenhum, que é quando o esqueleto aparece.
+    let releaseList!: () => void;
+    const listHeld = new Promise<void>((resolve) => {
+      releaseList = resolve;
+    });
+    await page.route(/\/posts\/[^/]+\/reactions(\?|$)/, async (route) => {
+      if (route.request().method() !== 'GET') return route.continue();
+      await listHeld;
+      return route.continue();
+    });
+
+    const dialog = await openPost(page, id);
+    await dialog.getByRole('button', { name: /ver quem reagiu/i }).click();
+    const sheet = page.getByRole('dialog', { name: /^reações$/i });
+    // O marcador do esqueleto é o status visualmente oculto da casa
+    // (role=status com o texto; status não tem nome acessível pelo
+    // conteúdo, então a busca é pelo papel + texto, como nos testes
+    // unitários dos skeletons).
+    await expect(sheet.getByRole('status')).toHaveText(/carregando reações/i);
+    await expect(sheet.getByText('Carregando...')).toHaveCount(0);
+
+    releaseList();
+    await expect(sheet.getByText(visitor.fullName)).toBeVisible();
+  });
+
+  test('trocar de chip mantém a lista visível enquanto o grupo carrega @smoke', async ({
+    page,
+  }) => {
+    const { id } = await seedReactedPost(page, '894b');
+
+    const groups = [
+      { emoji: HEART, count: 1 },
+      { emoji: FIRE, count: 1 },
+    ];
+    const ana = {
+      user: {
+        publicId: 'pessoa-ana-894',
+        username: 'ana894',
+        fullName: 'Ana Reagente',
+        email: '',
+      },
+      emoji: HEART,
+      createdAt: '2026-12-27T10:00:00.000Z',
+    };
+    const bia = {
+      user: {
+        publicId: 'pessoa-bia-894',
+        username: 'bia894',
+        fullName: 'Bia Reagente',
+        email: '',
+      },
+      emoji: FIRE,
+      createdAt: '2026-12-27T10:00:00.000Z',
+    };
+
+    // As leituras da lista são respondidas pela rota: a página 1 do
+    // "Todos" declara próximo cursor (lista incompleta de propósito,
+    // para a troca de chip ir ao servidor) e a página seguinte fica
+    // segurada — a lista nunca se completa durante o teste. O filtro
+    // por grupo também fica segurado até o teste liberar.
+    let releaseFiltered!: () => void;
+    const filteredHeld = new Promise<void>((resolve) => {
+      releaseFiltered = resolve;
+    });
+    let releaseCursor!: () => void;
+    const cursorHeld = new Promise<void>((resolve) => {
+      releaseCursor = resolve;
+    });
+    await page.route(/\/posts\/[^/]+\/reactions(\?|$)/, async (route) => {
+      if (route.request().method() !== 'GET') return route.continue();
+      const url = new URL(route.request().url());
+      if (url.searchParams.get('type')) {
+        await filteredHeld;
+        return route.fulfill({
+          json: { items: [bia], nextCursor: null, groups, total: 2 },
+        });
+      }
+      if (url.searchParams.get('cursor')) {
+        await cursorHeld;
+        return route.fulfill({
+          json: { items: [], nextCursor: null, groups, total: 2 },
+        });
+      }
+      return route.fulfill({
+        json: {
+          items: [ana, bia],
+          nextCursor: 'proxima',
+          groups,
+          total: 2,
+        },
+      });
+    });
+
+    const dialog = await openPost(page, id);
+    await dialog.getByRole('button', { name: /ver quem reagiu/i }).click();
+    const sheet = page.getByRole('dialog', { name: /^reações$/i });
+    await expect(sheet.getByText('Ana Reagente')).toBeVisible();
+    await expect(sheet.getByText('Bia Reagente')).toBeVisible();
+
+    await sheet.locator('button', { hasText: FIRE }).click();
+    // O grupo ainda não respondeu: a lista anterior continua na tela.
+    await expect(sheet.getByText('Ana Reagente')).toBeVisible();
+    await expect(sheet.getByText('Bia Reagente')).toBeVisible();
+
+    releaseFiltered();
+    await expect(sheet.getByText('Ana Reagente')).toHaveCount(0);
+    await expect(sheet.getByText('Bia Reagente')).toBeVisible();
+    releaseCursor();
+  });
+});
+
 test.describe('linha de ações do comentário no celular (#643)', () => {
   test('resposta própria reagida mantém reação, Responder, Editar e Apagar numa linha só', async ({
     page,

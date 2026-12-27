@@ -115,12 +115,14 @@ export const Chips = styled.div`
   }
 `;
 
-export const List = styled.div`
+export const List = styled.div<{ $dimmed?: boolean }>`
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding-bottom: 0.8rem;
   overscroll-behavior: contain;
+  opacity: ${({ $dimmed }) => ($dimmed ? 0.55 : 1)};
+  transition: opacity 150ms ease;
 `;
 
 export const Chip = styled.button<{ $selected: boolean }>`

@@ -57,6 +57,14 @@ export const CommentFrame = styled.div`
   padding: 1.2rem 0;
 `;
 
+/** Linha de pessoa da folha de reações: mesmo respiro da linha real. */
+export const ReactorFrame = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 0.8rem 1.6rem;
+`;
+
 /**
  * Placeholder da foto do post: o mesmo quadrado (1:1) e o mesmo
  * respiro da capa real do feed — a altura do post já nasce

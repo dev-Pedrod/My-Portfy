@@ -63,6 +63,23 @@ export function CommentSkeleton({ count = 3 }: { count?: number }) {
   );
 }
 
+export function ReactorListSkeleton({ count = 5 }: { count?: number }) {
+  return (
+    <div>
+      <Status label="Carregando reações" />
+      {Array.from({ length: count }, (_, i) => (
+        <Styled.ReactorFrame key={i} aria-hidden="true">
+          <Styled.Block $w="4rem" $h="4rem" $round />
+          <Styled.Column $gap="0.6rem">
+            <Styled.Block $w="42%" $h="1.45rem" />
+            <Styled.Block $w="26%" $h="1.3rem" />
+          </Styled.Column>
+        </Styled.ReactorFrame>
+      ))}
+    </div>
+  );
+}
+
 export function ProfileSkeleton() {
   return (
     <div>
