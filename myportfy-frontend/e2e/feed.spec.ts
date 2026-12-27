@@ -1268,9 +1268,11 @@ test.describe('folha de reações responsiva (#894)', () => {
     const dialog = await openPost(page, id);
     await dialog.getByRole('button', { name: /ver quem reagiu/i }).click();
     const sheet = page.getByRole('dialog', { name: /^reações$/i });
-    await expect(
-      sheet.getByRole('status', { name: /carregando reações/i }),
-    ).toBeVisible();
+    // O marcador do esqueleto é o status visualmente oculto da casa
+    // (role=status com o texto; status não tem nome acessível pelo
+    // conteúdo, então a busca é pelo papel + texto, como nos testes
+    // unitários dos skeletons).
+    await expect(sheet.getByRole('status')).toHaveText(/carregando reações/i);
     await expect(sheet.getByText('Carregando...')).toHaveCount(0);
 
     releaseList();
