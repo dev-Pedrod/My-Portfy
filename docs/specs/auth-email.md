@@ -120,6 +120,21 @@
     `XXXX.DUMMY.TOKEN.XXXX`); a secret que sempre reprova só
     existe como dublê nos testes do back, porque a stack E2E é
     uma só e compartilhada por todas as jornadas.
+  - **Fonte única do estado (#905):** quem decide se o desafio
+    está exigido é o servidor. `GET /auth/config` (público, como
+    a disponibilidade de username) devolve só
+    `{ "captchaRequired": boolean }` — a presença da secret,
+    sem segredo nenhum na resposta. O front combina o estado do
+    servidor com a site key local: servidor exigindo + site key
+    → widget e trava pelo token; servidor sem exigência → sem
+    widget e sem trava, mesmo com site key sobrando no ambiente;
+    servidor exigindo + sem site key → **erro de configuração
+    visível** no lugar do widget e envio travado, nunca um
+    formulário que submete para um beco (o `CAPTCHA_REQUIRED`
+    eterno do cadastro/recuperação, o widget que nunca aparece
+    no login). Enquanto a configuração não respondeu (ou a
+    consulta falhou), vale a site key — o comportamento anterior
+    —, então o par consistente não muda em nenhum momento.
   - **Front**: componente único do widget (script carregado uma
     vez, modo gerenciado, tema claro) nos três formulários.
     Cadastro (na etapa final do assistente, a do envio) e
