@@ -51,14 +51,11 @@ export async function getModerationLog(caseId: number) {
 
 export type ModerationAction = 'dismiss' | 'hide' | 'remove' | 'restore';
 
+/** Ação aplicada responde 204 sem corpo (#926): a fila refaz a leitura. */
 export async function moderationAction(
   caseId: number,
   action: ModerationAction,
   reason?: string,
-) {
-  const response = await api.post<ModerationCase>(
-    `/moderation/cases/${caseId}/${action}`,
-    { reason },
-  );
-  return response.data;
+): Promise<void> {
+  await api.post(`/moderation/cases/${caseId}/${action}`, { reason });
 }

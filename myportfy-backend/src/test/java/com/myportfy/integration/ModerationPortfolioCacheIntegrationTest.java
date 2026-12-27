@@ -142,12 +142,12 @@ class ModerationPortfolioCacheIntegrationTest extends IntegrationTestSupport {
 
         warmPortfolioCache();
         mockMvc.perform(post("/moderation/cases/" + caseId + "/hide").cookie(admin.cookie()))
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
         assertThat(store).doesNotContainKey(PORTFOLIO_KEY);
 
         warmPortfolioCache();
         mockMvc.perform(post("/moderation/cases/" + caseId + "/restore").cookie(admin.cookie()))
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
         assertThat(store).doesNotContainKey(PORTFOLIO_KEY);
     }
 }

@@ -132,7 +132,7 @@ class ModerationRemovalScoreIntegrationTest extends IntegrationTestSupport {
         assertThat(items.size()).isEqualTo(1);
         long caseId = items.get(0).get("id").asLong();
         mockMvc.perform(post("/moderation/cases/" + caseId + "/remove").cookie(admin.cookie()))
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
         entityManager.flush();
         entityManager.clear();
     }

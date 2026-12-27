@@ -56,7 +56,7 @@ class ModerationDigestDelayIntegrationTest extends IntegrationTestSupport {
                         .cookie(admin.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"grave\"}"))
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
 
         var notifications = notificationRepository.findAll().stream()
                 .filter(n -> n.getType() == NotificationType.MODERATION)

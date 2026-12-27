@@ -33,18 +33,17 @@ class ModerationRisk {
         double historyFactor = 1 + 0.5 * Math.min(agg.priorActionedCases(), 4);
         double trustFactor = 0.5 + agg.averageTrust();
         double score = agg.maxSeverity() * trustFactor * velocityFactor * reachFactor * historyFactor;
+        // Só os componentes que a fila exibe (#926): os fatores
+        // compostos e o score duplicado não eram lidos por ninguém —
+        // o score vive na própria coluna do caso.
         String components = "{"
                 + "\"severity\":" + agg.maxSeverity()
                 + ",\"averageTrust\":" + ModerationText.round(agg.averageTrust())
                 + ",\"trustedReporters\":" + agg.trustedReporters()
                 + ",\"distinctReporters\":" + agg.distinctReporters()
                 + ",\"reportsLastHour\":" + agg.reportsLastHour()
-                + ",\"velocityFactor\":" + ModerationText.round(velocityFactor)
                 + ",\"reach\":" + agg.reach()
-                + ",\"reachFactor\":" + ModerationText.round(reachFactor)
                 + ",\"priorActionedCases\":" + agg.priorActionedCases()
-                + ",\"historyFactor\":" + ModerationText.round(historyFactor)
-                + ",\"score\":" + ModerationText.round(score)
                 + "}";
         boolean extreme = agg.maxSeverity() >= 4
                 && score >= properties.autoHideScoreThreshold()

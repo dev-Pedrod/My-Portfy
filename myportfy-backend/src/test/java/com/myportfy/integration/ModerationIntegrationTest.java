@@ -190,8 +190,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                         .cookie(admin.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"grave\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.targetHidden").value(true));
+                .andExpect(status().isNoContent());
 
         // Link direto: 404 para terceiros/anônimo, autor vê hidden.
         mockMvc.perform(get("/posts/" + postId).cookie(reporter.cookie())).andExpect(status().isNotFound());
@@ -224,7 +223,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         reportOk(reporter, "POST", postId, "OTHER");
         long caseId = onlyCaseId();
         mockMvc.perform(post("/moderation/cases/" + caseId + "/dismiss").cookie(admin.cookie()))
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
         mockMvc.perform(get("/posts/" + postId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hidden").value(false));
@@ -242,7 +241,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         reportOk(reporter, "POST", postId, "SEXUAL");
         long caseId = onlyCaseId();
         mockMvc.perform(post("/moderation/cases/" + caseId + "/remove").cookie(admin.cookie()))
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
         mockMvc.perform(get("/posts/" + postId).cookie(author.cookie())).andExpect(status().isNotFound());
         mockMvc.perform(get("/notifications").cookie(author.cookie()))
                 .andExpect(content().string(containsString("MODERATION")));
@@ -312,7 +311,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         reportCommentOk(author, commentId, "HATE");
         long caseId = onlyCaseId();
         mockMvc.perform(post("/moderation/cases/" + caseId + "/hide").cookie(admin.cookie()))
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
         mockMvc.perform(get("/posts/" + postId + "/comments").cookie(author.cookie()))
                 .andExpect(content().string(not(containsString("comentario alvo"))));
         mockMvc.perform(get("/posts/" + postId + "/comments").cookie(reporter.cookie()))
@@ -337,7 +336,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
 
     private void hideOnlyCase() throws Exception {
         mockMvc.perform(post("/moderation/cases/" + onlyCaseId() + "/hide").cookie(admin.cookie()))
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
         // O hide é update nativo em massa: limpa o contexto para as próximas
         // requisições do teste enxergarem o hidden_at (idem simulateAutoHide).
         entityManager.flush();
@@ -383,15 +382,15 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         reactToPostViaBatch(reporter, postId, "\u2764\uFE0F")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
-                .andExpect(jsonPath("$.results[0].code").value("TARGET_NOT_FOUND"));
+                .andExpect(jsonPath("$.results[0].code").doesNotExist());
         reactToPostViaBatch(reporter, postId, null)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
-                .andExpect(jsonPath("$.results[0].code").value("TARGET_NOT_FOUND"));
+                .andExpect(jsonPath("$.results[0].code").doesNotExist());
         reactToCommentViaBatch(reporter, commentId, "\u26A1")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
-                .andExpect(jsonPath("$.results[0].code").value("TARGET_NOT_FOUND"));
+                .andExpect(jsonPath("$.results[0].code").doesNotExist());
         mockMvc.perform(put("/posts/" + postId + "/favorite").cookie(reporter.cookie()))
                 .andExpect(status().isNotFound());
 
@@ -436,11 +435,11 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         reactToCommentViaBatch(third, commentId, "\u26A1")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
-                .andExpect(jsonPath("$.results[0].code").value("TARGET_NOT_FOUND"));
+                .andExpect(jsonPath("$.results[0].code").doesNotExist());
         reactToCommentViaBatch(third, commentId, null)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
-                .andExpect(jsonPath("$.results[0].code").value("TARGET_NOT_FOUND"));
+                .andExpect(jsonPath("$.results[0].code").doesNotExist());
 
         // Autor do comentário continua vendo e interagindo.
         mockMvc.perform(get("/posts/" + postId + "/comments/" + commentId + "/replies")
@@ -483,8 +482,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/posts/" + postId)).andExpect(status().isNotFound());
 
         mockMvc.perform(post("/moderation/cases/" + caseId + "/dismiss").cookie(admin.cookie()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.targetHidden").value(false));
+                .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/posts/" + postId))
                 .andExpect(status().isOk())
@@ -518,8 +516,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         reportOk(reporter, "POST", postId, "VIOLENCE");
         long caseId = onlyCaseId();
         mockMvc.perform(post("/moderation/cases/" + caseId + "/hide").cookie(admin.cookie()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.targetHidden").value(true));
+                .andExpect(status().isNoContent());
         mockMvc.perform(get("/posts/" + postId)).andExpect(status().isNotFound());
 
         // Fora da fila de revisão, mas exposto como oculto restaurável.
@@ -537,8 +534,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                         .cookie(admin.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"ocultado por engano\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.targetHidden").value(false));
+                .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/posts/" + postId))
                 .andExpect(status().isOk())

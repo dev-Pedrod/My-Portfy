@@ -1,7 +1,6 @@
 package com.myportfy.moderation.application;
 
 import com.myportfy.moderation.api.request.ReportRequest;
-import com.myportfy.moderation.api.response.ModerationCaseResponse;
 import com.myportfy.moderation.api.response.MyReportResponse;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -35,22 +34,22 @@ public class ModerationService {
         return reportContent.myReports();
     }
 
-    public ModerationCaseResponse dismiss(long caseId, String reason) {
-        return cases.dismiss(caseId, reason);
+    public void dismiss(long caseId, String reason) {
+        cases.dismiss(caseId, reason);
     }
 
     /** Ocultar: some das listagens e do link direto para terceiros. */
-    public ModerationCaseResponse hide(long caseId, String reason) {
-        return cases.hide(caseId, reason);
+    public void hide(long caseId, String reason) {
+        cases.hide(caseId, reason);
     }
 
     /** Remover: apaga o conteúdo (post some; comentário soft-delete). */
-    public ModerationCaseResponse remove(long caseId, String reason) {
-        return cases.remove(caseId, reason);
+    public void remove(long caseId, String reason) {
+        cases.remove(caseId, reason);
     }
 
     /** Restaurar conteúdo ocultado e fechar o caso como descartado. */
-    public ModerationCaseResponse restore(long caseId, String reason) {
-        return cases.restore(caseId, reason);
+    public void restore(long caseId, String reason) {
+        cases.restore(caseId, reason);
     }
 }
