@@ -25,9 +25,10 @@ public interface EmailProvider {
 
     /**
      * True quando este provedor pode ser selecionado para entregar
-     * (credenciais presentes). O fallback final pode retornar true
-     * sempre, para a tentativa de envio acontecer — nesse caso quem
-     * diz se a entrega é confiável é {@link #canDeliverToAnyRecipient()}.
+     * (credenciais presentes). Vale também para o fallback final:
+     * sem a configuração mínima (no SMTP, o host), o provedor fica
+     * fora da escada e nem é tentado (#901). Quem diz se a entrega
+     * é confiável é {@link #canDeliverToAnyRecipient()}.
      */
     boolean isConfigured();
 

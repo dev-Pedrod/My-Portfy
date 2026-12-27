@@ -15,20 +15,25 @@ import org.springframework.util.StringUtils;
  * produção quem entrega é um provedor de API HTTPS (Brevo/Resend);
  * o SMTP serve ao ambiente local e a hosts com SMTP liberado.
  *
- * <p>{@link #isConfigured()} é sempre true de propósito: sem nenhum
- * provedor de API, a tentativa de envio pelo SMTP acontece como
- * antes. Quem diz se a entrega é confiável é
- * {@link #canDeliverToAnyRecipient()} (usuário SMTP presente).
+ * <p>{@link #isConfigured()} reflete a configuração real (#901): sem
+ * host SMTP ({@code spring.mail.host} vazio), o provedor nem entra
+ * na escada de failover — tentar um SMTP inexistente pagaria os
+ * timeouts de conexão e a {@code MailException} resultante
+ * mascararia a recusa por cota dos provedores de API. Quem diz se
+ * a entrega é confiável é {@link #canDeliverToAnyRecipient()}
+ * (usuário SMTP presente).
  */
 @Component
 @Slf4j
 public class SmtpEmailProvider implements EmailProvider {
 
     private final JavaMailSender emailSender;
+    private final String mailHost;
     private final String mailUsername;
 
     public SmtpEmailProvider(JavaMailSender emailSender, MailProperties mailProperties) {
         this.emailSender = emailSender;
+        this.mailHost = mailProperties.getHost();
         this.mailUsername = mailProperties.getUsername();
     }
 
@@ -37,7 +42,7 @@ public class SmtpEmailProvider implements EmailProvider {
         return "smtp";
     }
 
-    /** Último da fila: só entrega quando nenhum provedor de API está configurado. */
+    /** Último da fila: o degrau final da escada de failover. */
     @Override
     public int priority() {
         return 30;
@@ -45,7 +50,7 @@ public class SmtpEmailProvider implements EmailProvider {
 
     @Override
     public boolean isConfigured() {
-        return true;
+        return StringUtils.hasText(mailHost);
     }
 
     @Override
