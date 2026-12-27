@@ -5,13 +5,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders } from '../../../../test/render';
 import { forgotPassword } from '../../api/auth';
+import { getAuthConfig } from '../../api/config';
 import { Forgot } from '.';
 
 vi.mock('../../api/auth', () => ({
   forgotPassword: vi.fn(),
 }));
 
+vi.mock('../../api/config', () => ({
+  getAuthConfig: vi.fn(async () => ({ captchaRequired: true })),
+}));
+
 const forgotMock = vi.mocked(forgotPassword);
+const authConfigMock = vi.mocked(getAuthConfig);
 const renderWidget = vi.fn(
   (_container: unknown, _options: unknown) => 'widget-1',
 );
@@ -26,6 +32,7 @@ function widgetOptions() {
 describe('Forgot com desafio anti-robô (#880)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    authConfigMock.mockResolvedValue({ captchaRequired: true });
     vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
     window.turnstile = {
       render: renderWidget,
@@ -83,5 +90,50 @@ describe('Forgot com desafio anti-robô (#880)', () => {
       /confirmação anti-robô falhou/i,
     );
     expect(resetWidget).toHaveBeenCalledWith('widget-1');
+  });
+});
+
+describe('Forgot com a fonte única do desafio (#905)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.turnstile = {
+      render: renderWidget,
+      reset: resetWidget,
+      remove: vi.fn(),
+    };
+  });
+
+  afterEach(() => {
+    delete window.turnstile;
+    vi.unstubAllEnvs();
+  });
+
+  it('servidor sem exigência: a site key presente não trava o envio nem pede token', async () => {
+    authConfigMock.mockResolvedValue({ captchaRequired: false });
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
+    forgotMock.mockResolvedValue({} as never);
+    renderWithProviders(<Forgot />, '/forgot');
+
+    await userEvent.type(screen.getByLabelText('E-mail'), 'maria@example.com');
+
+    const submit = screen.getByRole('button', { name: 'Enviar' });
+    await waitFor(() => expect(submit).toBeEnabled());
+
+    await userEvent.click(submit);
+    expect(forgotMock).toHaveBeenCalledWith('maria@example.com', undefined);
+    expect(await screen.findByText('Verifique seu email')).toBeInTheDocument();
+  });
+
+  it('servidor exige sem site key: erro de configuração visível e envio travado', async () => {
+    authConfigMock.mockResolvedValue({ captchaRequired: true });
+    forgotMock.mockResolvedValue({} as never);
+    renderWithProviders(<Forgot />, '/forgot');
+
+    expect(
+      await screen.findByText(/proteção anti-robô está ativa no servidor/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
+    expect(renderWidget).not.toHaveBeenCalled();
+    expect(forgotMock).not.toHaveBeenCalled();
   });
 });

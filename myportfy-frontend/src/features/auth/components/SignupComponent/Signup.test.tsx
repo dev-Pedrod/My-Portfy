@@ -7,6 +7,7 @@ vi.setConfig({ testTimeout: 20000 });
 import { type AuthState } from '../../store';
 import { ToastProvider } from '../../../../shared/ui/toast';
 import { checkUsernameAvailability, createUser } from '../../api/auth';
+import { getAuthConfig } from '../../api/config';
 import { getExternalProviders } from '../../api/external';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import { Signup } from '.';
@@ -25,6 +26,11 @@ vi.mock('../../api/external', () => ({
     `http://localhost:8080/auth/oauth/${provider.toLowerCase()}/authorize`,
 }));
 
+vi.mock('../../api/config', () => ({
+  getAuthConfig: vi.fn(async () => ({ captchaRequired: true })),
+}));
+
+const authConfigMock = vi.mocked(getAuthConfig);
 const createUserMock = vi.mocked(createUser);
 const availabilityMock = vi.mocked(checkUsernameAvailability);
 const providersMock = vi.mocked(getExternalProviders);
@@ -85,6 +91,10 @@ describe('Signup em etapas (#586)', () => {
       available: true,
     });
     providersMock.mockResolvedValue([]);
+    // Sem site key nestes testes, o ambiente é o de desafio
+    // desligado; os testes do desafio ligam a exigência no
+    // describe próprio (#880/#905).
+    authConfigMock.mockResolvedValue({ captchaRequired: false });
   });
 
   it('começa na etapa 1 com o indicador e o cartão de perfil ao vivo', async () => {
@@ -349,6 +359,10 @@ describe('Signup em etapas (#586)', () => {
       };
     }
 
+    beforeEach(() => {
+      authConfigMock.mockResolvedValue({ captchaRequired: true });
+    });
+
     afterEach(() => {
       delete window.turnstile;
       vi.unstubAllEnvs();
@@ -382,6 +396,51 @@ describe('Signup em etapas (#586)', () => {
         expect.objectContaining({ username: 'joao.pedro' }),
         'token-do-cadastro',
       );
+    });
+
+    it('servidor sem exigência: a site key presente não mostra widget nem trava a criação (#905)', async () => {
+      authConfigMock.mockResolvedValue({ captchaRequired: false });
+      vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
+      installFakeTurnstile();
+      createUserMock.mockResolvedValue({
+        status: 201,
+        data: { emailConfirmationSent: true },
+      } as never);
+      renderSignup();
+      await walkToStep3();
+      await fillStep3();
+
+      const submit = screen.getByRole('button', {
+        name: 'Criar minha conta',
+      });
+      await waitFor(() => expect(submit).toBeEnabled());
+      expect(renderWidget).not.toHaveBeenCalled();
+
+      await userEvent.click(submit);
+      expect(await screen.findByText('Conta criada!')).toBeInTheDocument();
+      expect(createUserMock).toHaveBeenCalledWith(
+        expect.objectContaining({ username: 'joao.pedro' }),
+        undefined,
+      );
+    });
+
+    it('servidor exige sem site key: etapa final mostra o erro de configuração e trava a criação (#905)', async () => {
+      authConfigMock.mockResolvedValue({ captchaRequired: true });
+      createUserMock.mockResolvedValue({
+        status: 201,
+        data: { emailConfirmationSent: true },
+      } as never);
+      renderSignup();
+      await walkToStep3();
+      await fillStep3();
+
+      expect(
+        await screen.findByText(/proteção anti-robô está ativa no servidor/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Criar minha conta' }),
+      ).toBeDisabled();
+      expect(createUserMock).not.toHaveBeenCalled();
     });
 
     it('CAPTCHA_INVALID mostra o erro inline na etapa final e reseta o widget', async () => {
