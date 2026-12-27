@@ -126,10 +126,10 @@ export const StepAccount = ({
         {username ? (
           <>
             É o endereço do seu portfólio:{' '}
-            <strong>myportfy.app/@{username}</strong>
+            <strong>myportfy.app/p/{username}</strong>
           </>
         ) : (
-          'É o endereço do seu portfólio: myportfy.app/@usuario'
+          'É o endereço do seu portfólio: myportfy.app/p/usuario'
         )}
       </Wizard.PortfolioPreview>
     </Wizard.StepSlide>

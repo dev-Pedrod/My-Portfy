@@ -5,11 +5,14 @@ import {
   Route,
   Routes,
   useLocation,
+  useParams,
 } from 'react-router-dom';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 
 import { Loading } from '../shared/ui/Loading';
+import { isReservedUsername } from '../shared/lib/reserved-usernames';
+import { USERNAME_PATTERN } from '../shared/lib/validation';
 import { useScrollToTopOnPageChange } from './layout/useScrollToTopOnPageChange';
 import { AuthProvider } from '../features/auth/components/AuthProvider';
 import { ReactionQueueProvider } from '../features/engagement/reactions/ReactionQueueContext';
@@ -84,6 +87,11 @@ const GenericTemplate = lazy(() =>
     default: module.GenericTemplate,
   })),
 );
+const NotFoundPage = lazy(() =>
+  import('./NotFoundPage').then((module) => ({
+    default: module.NotFoundPage,
+  })),
+);
 
 const OwnProfileRedirect = ({ tab }: { tab?: string }) => {
   const { user, loading } = useAuth();
@@ -106,6 +114,28 @@ const OwnProfileRedirect = ({ tab }: { tab?: string }) => {
   return (
     <Navigate to={`/u/${encodeURIComponent(user.username)}${suffix}`} replace />
   );
+};
+
+/**
+ * Link legado do portfólio: antes de `/p/:username`, o portfólio
+ * público morava na raiz (`/:username`) e links compartilhados por aí
+ * usam esse formato. Um segmento que pode ser nome de usuário
+ * (formato válido e não reservado) redireciona para a rota nova; o
+ * resto — termo reservado do produto (`/privacy`, `/termos`...) ou
+ * texto fora do formato de username — nunca foi portfólio de
+ * ninguém e cai na página 404 padrão.
+ */
+const LegacyPortfolioRedirect = () => {
+  const { username } = useParams();
+  const segment = username ?? '';
+  if (isReservedUsername(segment) || !USERNAME_PATTERN.test(segment)) {
+    return (
+      <Suspense fallback={<Loading />}>
+        <NotFoundPage />
+      </Suspense>
+    );
+  }
+  return <Navigate to={`/p/${encodeURIComponent(segment)}`} replace />;
 };
 
 const Private = ({ children }: { children: ReactNode }) => {
@@ -321,12 +351,11 @@ const AppRoutes = () => {
         />
 
         {/*
-              Portfólio público: /:username, somente leitura, com os
+              Portfólio público: /p/:username, somente leitura, com os
               dados daquele usuário (GET /templates/by-username/:username).
-              Fica depois das rotas estáticas para não capturá-las.
             */}
         <Route
-          path="/:username"
+          path="/p/:username"
           element={
             <Suspense fallback={<Loading />}>
               <GenericTemplate />
@@ -334,7 +363,21 @@ const AppRoutes = () => {
           }
         />
 
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/*
+              Legado: /:username era o portfólio antes de /p/:username.
+              Redireciona o que pode ser username; o resto é 404 padrão.
+            */}
+        <Route path="/:username" element={<LegacyPortfolioRedirect />} />
+
+        {/* Qualquer outro endereço: a página 404 padrão do produto. */}
+        <Route
+          path="*"
+          element={
+            <Suspense fallback={<Loading />}>
+              <NotFoundPage />
+            </Suspense>
+          }
+        />
       </Routes>
       {isPostDetail && authenticated && (
         <Routes>

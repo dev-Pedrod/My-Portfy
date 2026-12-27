@@ -273,7 +273,7 @@ function PortfolioCard({ portfolio }: { portfolio: PortfolioResult }) {
       </ProfileLink>
       <div>
         <h3>
-          <Link to={`/${portfolio.username}`}>
+          <Link to={`/p/${portfolio.username}`}>
             {portfolio.displayName || portfolio.username}
           </Link>
         </h3>
