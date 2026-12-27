@@ -120,7 +120,15 @@
   div); **mais alta que
   4:5** (ex.: 9:16) → `cover` recortada no centro, como a #829
   fazia para todas. A quadrada preenche a moldura igual nos dois
-  modos. A proporção é medida das dimensões naturais no
+  modos. **Desdobramento desktop (#924):** só acima de **821px**,
+  a moldura da foto que sai inteira **abraça a proporção dela**
+  (altura = largura da coluna × altura/largura, com **teto de
+  85vh** — acima do teto, volta a conter com as faixas mínimas),
+  porque no PC a coluna larga deixava faixas enormes no quadrado;
+  a quadrada e a do ramo `cover` seguem no quadrado, e **abaixo
+  de 821px nada muda** (ordem do João: apenas no PC). Na galeria,
+  a moldura é uma só por post e o abraço segue a **primeira
+  foto** — navegar não muda a altura. A proporção é medida das dimensões naturais no
   carregamento (a API não expõe dimensões) e, sem medida, vale
   `cover`; por isso o feed pede a derivada normal do Cloudinary
   (`c_limit`, até 1080) — a derivada quadrada (`c_fill`) chegaria
@@ -162,7 +170,9 @@
 - **Exibição**: a capa do post (feed, salvos, perfil) é a foto da
   posição 0 na **moldura quadrada (1:1)** (#829), com o encaixe
   híbrido da #857 (inteira de 4:5 para cima sobre o fundo limpo;
-  `cover` no retrato mais alto); no detalhe ela vai em **largura
+  `cover` no retrato mais alto) — no **desktop** (acima de
+  821px) a moldura da foto inteira abraça a proporção dela, com
+  teto de 85vh (#924); no detalhe ela vai em **largura
   cheia na proporção natural, com teto de 85vh** — o clique na
   capa segue abrindo o detalhe.
 - O campo de título **não tem mais o rótulo "Título (opcional)"**:
@@ -270,7 +280,10 @@
 - No card (feed, salvos, perfil) cada foto entra no quadrado
   1:1 da capa com o encaixe híbrido da #857 (inteira de 4:5 para
   cima sobre o fundo limpo da moldura; `cover`, recortada no
-  centro, no retrato mais alto que 4:5); no detalhe
+  centro, no retrato mais alto que 4:5) — no **desktop** a
+  moldura (uma só por post) abraça a proporção da **primeira
+  foto** quando ela sai inteira, com teto de 85vh, sem mudar de
+  altura ao navegar (#924); no detalhe
   cada foto aparece **inteira, na proporção natural dela**
   (#709). Post de **1 foto**:
   exatamente como hoje, sem setas nem selo.

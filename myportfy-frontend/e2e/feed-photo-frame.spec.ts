@@ -1,0 +1,219 @@
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import { PNG } from 'pngjs';
+import {
+  API_URL,
+  applySession,
+  createConfirmedUser,
+  createPostViaApi,
+  type E2eUser,
+} from './helpers';
+
+/**
+ * Regressão da #924: no DESKTOP, a foto larga exibida inteira
+ * (ramo contain da #857) ficava na moldura quadrada 1:1 — com a
+ * coluna de ~622px, uma 16:9 de ~350px deixava ~136px de faixa
+ * em cima e embaixo. A moldura agora abraça a proporção da foto
+ * acima de 821px (altura = largura × altura/largura, teto de
+ * 85vh); quadrada e retrato em cover seguem no quadrado, e no
+ * CELULAR nada muda (ordem do João: "APENAS NO PC").
+ *
+ * A stack E2E não serve os bytes das imagens (o stub devolve a
+ * URL sem conteúdo), então a jornada intercepta o pedido de cada
+ * foto e entrega um PNG de verdade, com as dimensões do caso —
+ * é a medida das dimensões naturais que decide o encaixe e a
+ * moldura, como no navegador do usuário.
+ */
+
+type PhotoCase = {
+  key: string;
+  title: string;
+  width: number;
+  height: number;
+  rgb: [number, number, number];
+  imageURL: string;
+  png: Buffer;
+};
+
+function sizedPng(
+  width: number,
+  height: number,
+  [red, green, blue]: [number, number, number],
+): Buffer {
+  const png = new PNG({ width, height });
+  for (let i = 0; i < png.data.length; i += 4) {
+    png.data[i] = red;
+    png.data[i + 1] = green;
+    png.data[i + 2] = blue;
+    png.data[i + 3] = 255;
+  }
+  return PNG.sync.write(png);
+}
+
+const PHOTOS: Array<Omit<PhotoCase, 'imageURL' | 'png'>> = [
+  {
+    key: 'larga',
+    title: 'Foto larga da moldura',
+    width: 1600,
+    height: 900,
+    rgb: [220, 40, 40],
+  },
+  {
+    key: 'quadrada',
+    title: 'Foto quadrada da moldura',
+    width: 1000,
+    height: 1000,
+    rgb: [40, 180, 80],
+  },
+  {
+    key: 'alta',
+    title: 'Foto alta da moldura',
+    width: 900,
+    height: 1600,
+    rgb: [40, 80, 220],
+  },
+  {
+    key: 'retrato45',
+    title: 'Foto quatro por cinco da moldura',
+    width: 800,
+    height: 1000,
+    rgb: [230, 180, 40],
+  },
+];
+
+test.describe('moldura da foto do feed no desktop (#924)', () => {
+  let author: E2eUser;
+  const cases: PhotoCase[] = [];
+
+  test.beforeAll(async () => {
+    test.setTimeout(180_000);
+    author = await createConfirmedUser('moldura');
+    for (const photo of PHOTOS) {
+      const png = sizedPng(photo.width, photo.height, photo.rgb);
+      const publicId = await createPostViaApi(author, {
+        title: `${photo.title} ${author.username}`,
+        content: 'Publicação da jornada da moldura desktop (#924).',
+      });
+      const form = new FormData();
+      form.append(
+        'file',
+        new Blob([new Uint8Array(png)], { type: 'image/png' }),
+        'foto.png',
+      );
+      const upload = await fetch(`${API_URL}/posts/${publicId}/images`, {
+        method: 'POST',
+        headers: { Cookie: author.cookieHeader },
+        body: form,
+      });
+      if (!upload.ok) {
+        throw new Error(`upload da foto ${photo.key} falhou: ${upload.status}`);
+      }
+      const detail = await fetch(`${API_URL}/posts/${publicId}`, {
+        headers: { Cookie: author.cookieHeader },
+      });
+      const created = (await detail.json()) as { imageURL?: string };
+      if (!created.imageURL) {
+        throw new Error(`post ${photo.key} ficou sem imageURL`);
+      }
+      cases.push({ ...photo, imageURL: created.imageURL, png });
+    }
+  });
+
+  /** Intercepta as fotos e entrega os bytes reais de cada caso. */
+  async function serveRealPhotos(page: Page) {
+    for (const photo of cases) {
+      await page.route(
+        (url) => url.href === photo.imageURL,
+        (route) => route.fulfill({ contentType: 'image/png', body: photo.png }),
+      );
+    }
+  }
+
+  /** Rola o feed até a capa do caso montar e a foto carregar. */
+  async function revealCover(page: Page, photo: PhotoCase): Promise<Locator> {
+    const img = page.locator(`img[src="${photo.imageURL}"]`);
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      if ((await img.count()) > 0) {
+        await img.scrollIntoViewIfNeeded();
+        await expect
+          .poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth))
+          .toBe(photo.width);
+        return img;
+      }
+      await page.evaluate(() => window.scrollBy(0, 600));
+      await page.waitForTimeout(150);
+    }
+    throw new Error(`capa do caso ${photo.key} não montou no feed`);
+  }
+
+  async function measure(
+    page: Page,
+    photo: PhotoCase,
+  ): Promise<{ width: number; height: number; fit: string }> {
+    const img = await revealCover(page, photo);
+    const fit = await img.evaluate((el) => getComputedStyle(el).objectFit);
+    const box = await img.boundingBox();
+    if (!box) throw new Error(`capa do caso ${photo.key} sem caixa`);
+    return { width: box.width, height: box.height, fit };
+  }
+
+  function byKey(key: string): PhotoCase {
+    const found = cases.find((photo) => photo.key === key);
+    if (!found) throw new Error(`caso ${key} não criado`);
+    return found;
+  }
+
+  test('desktop: a foto larga sai do quadrado e a moldura abraça a proporção; quadrada e alta seguem no quadrado @smoke', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await applySession(page, author);
+    await serveRealPhotos(page);
+    await page.goto('/feed');
+
+    const larga = await measure(page, byKey('larga'));
+    expect(larga.fit).toBe('contain');
+    // Sem a correção a altura seria a largura (quadrado 1:1).
+    expect(
+      Math.abs(larga.height - (larga.width * 900) / 1600),
+    ).toBeLessThanOrEqual(3);
+
+    const quadrada = await measure(page, byKey('quadrada'));
+    expect(quadrada.fit).toBe('contain');
+    expect(Math.abs(quadrada.height - quadrada.width)).toBeLessThanOrEqual(2);
+
+    const alta = await measure(page, byKey('alta'));
+    expect(alta.fit).toBe('cover');
+    expect(Math.abs(alta.height - alta.width)).toBeLessThanOrEqual(2);
+  });
+
+  test('desktop baixo: a foto 4:5 abraça até o teto de 85vh e contém o resto @smoke', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1440, height: 500 });
+    await applySession(page, author);
+    await serveRealPhotos(page);
+    await page.goto('/feed');
+
+    const retrato = await measure(page, byKey('retrato45'));
+    expect(retrato.fit).toBe('contain');
+    // Altura natural seria largura × 1,25 — bem acima do teto.
+    expect(retrato.height).toBeLessThan(retrato.width);
+    expect(Math.abs(retrato.height - 0.85 * 500)).toBeLessThanOrEqual(2);
+  });
+
+  test('celular: a foto larga segue no quadrado 1:1, como hoje @smoke', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await applySession(page, author);
+    await serveRealPhotos(page);
+    await page.goto('/feed');
+
+    const larga = await measure(page, byKey('larga'));
+    expect(larga.fit).toBe('contain');
+    expect(Math.abs(larga.height - larga.width)).toBeLessThanOrEqual(2);
+  });
+});
