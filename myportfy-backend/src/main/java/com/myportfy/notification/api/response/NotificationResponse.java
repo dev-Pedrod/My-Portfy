@@ -1,6 +1,6 @@
 package com.myportfy.notification.api.response;
 
-import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.notification.domain.NotificationType;
 import java.time.Instant;
 import java.util.UUID;
@@ -8,7 +8,7 @@ import java.util.UUID;
 public record NotificationResponse(
         UUID publicId,
         NotificationType type,
-        UserResponse actor,
+        AuthorResponse actor,
         int actorCount,
         UUID postPublicId,
         String postTitle,

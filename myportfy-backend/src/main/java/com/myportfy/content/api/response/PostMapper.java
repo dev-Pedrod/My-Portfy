@@ -1,7 +1,7 @@
 package com.myportfy.content.api.response;
 
+import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.account.api.response.UserMapper;
-import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.content.api.request.PostCreateRequest;
 import com.myportfy.content.api.request.PostUpdateRequest;
 import com.myportfy.content.domain.Post;
@@ -13,11 +13,11 @@ public final class PostMapper {
     private PostMapper() {}
 
     public static PostResponse toResponse(Post post) {
-        return toResponse(post, post == null ? null : UserMapper.toResponse(post.getAuthor()));
+        return toResponse(post, post == null ? null : UserMapper.toAuthorResponse(post.getAuthor()));
     }
 
     /** Autor já resolvido (projeção em lote das listagens, sem N+1). */
-    public static PostResponse toResponse(Post post, UserResponse author) {
+    public static PostResponse toResponse(Post post, AuthorResponse author) {
         if (post == null) {
             return null;
         }

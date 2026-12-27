@@ -3,7 +3,7 @@ package com.myportfy.content.api.response;
 import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.engagement.api.response.ReactionSummary;
 import com.myportfy.shared.api.response.ResponseBase;
 import java.util.ArrayList;
@@ -41,7 +41,7 @@ public class PostResponse extends ResponseBase {
      */
     private Long version;
 
-    private UserResponse author;
+    private AuthorResponse author;
     private List<CategoryResponse> categories = new ArrayList<>();
     private int reactionCount;
     /** Resumo agrupado das reações (emoji + contagem, contagem desc) ao lado do contador (#855). */

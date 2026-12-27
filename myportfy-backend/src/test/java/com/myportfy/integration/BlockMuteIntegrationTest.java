@@ -141,14 +141,16 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.posts.content.length()").value(0));
 
         // Thread da Ana sem o comentário do Bruno; detalhe direto do
-        // post dele continua acessível, com o estado de quem olha.
+        // post dele continua acessível. O estado de quem olha NÃO vai
+        // no autor do post (#925): vive na resposta do perfil, como
+        // conferido logo abaixo.
         mockMvc.perform(get("/posts/" + anaPost.getPublicId() + "/comments").cookie(ana.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Bruno na thread da Ana"))));
         mockMvc.perform(get("/posts/" + brunoPost.getPublicId()).cookie(ana.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.author.mutedByMe").value(true))
-                .andExpect(jsonPath("$.author.followedByMe").value(true));
+                .andExpect(jsonPath("$.author.mutedByMe").doesNotExist())
+                .andExpect(jsonPath("$.author.followedByMe").doesNotExist());
 
         // Notificação existente some da lista e do contador.
         mockMvc.perform(get("/notifications").cookie(ana.cookie()))

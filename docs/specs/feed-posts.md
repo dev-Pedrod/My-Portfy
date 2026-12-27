@@ -24,7 +24,14 @@
   `CategoryResponse` não traz timestamps (só `id` + `name`) e
   `GET /categories` devolve a lista do catálogo ordenada por nome,
   sem Page/COUNT. Campo sem consumidor sai do DTO, da projeção e
-  da query ao mesmo tempo.
+  da query ao mesmo tempo. Desde a #925 o autor aninhado é o
+  `AuthorResponse` enxuto (`publicId`, `username`, `fullName`,
+  `profilePictureURL`, `gender` — o gênero alimenta o avatar
+  padrão): nada de `createdAt` da conta nem de flags de relação
+  em post/comentário/reação/notificação; a única exceção é o
+  `followedByMe` do autor no feed (botão Seguir das sugestões),
+  que detalhe, salvos e posts do perfil nem selecionam. As flags
+  completas vivem onde há menu/botão: perfil público e busca.
   A busca é `lower(...) like '%termo%'` em título e conteúdo,
   atendida pelos índices GIN trigram (`pg_trgm`) sobre
   `lower(title)`/`lower(content)` — criados na V8 (busca global) e
@@ -64,8 +71,7 @@
   visível, inclusive logado. Desbloquear não restaura follow.
   Filtros são NOT EXISTS nas PKs dentro da mesma projeção (feed 1
   query, comentários no máximo 2, notificações 1); proibido lista
-  de IDs + NOT IN. Autor traz `mutedByMe`/`blockedByMe` (só a
-  direção de quem olha). Silenciar/Bloquear moram no menu do autor
+  de IDs + NOT IN. Silenciar/Bloquear moram no menu do autor
   no perfil público e na barra social do portfólio, com
   confirmação — o card da publicação não tem menu (#546);
   Configurações lista silenciados/bloqueados

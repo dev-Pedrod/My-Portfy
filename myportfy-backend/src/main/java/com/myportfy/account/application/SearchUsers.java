@@ -1,6 +1,6 @@
 package com.myportfy.account.application;
 
-import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.account.api.response.UserSuggestionResponse;
 import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.authentication.application.CurrentUserProvider;
@@ -35,12 +35,12 @@ public class SearchUsers {
     }
 
     @Transactional(readOnly = true)
-    public Map<Long, UserResponse> authorProjections(Collection<Long> userIds) {
+    public Map<Long, AuthorResponse> authorProjections(Collection<Long> userIds) {
         if (userIds == null || userIds.isEmpty()) {
             return Map.of();
         }
         return userRepository.findAuthorProjections(userIds).stream()
-                .collect(Collectors.toMap(UserResponse::getId, response -> response));
+                .collect(Collectors.toMap(AuthorResponse::getId, response -> response));
     }
 
     private static String sanitize(String term) {

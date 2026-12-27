@@ -1,6 +1,6 @@
 package com.myportfy.engagement.infrastructure;
 
-import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.account.domain.Gender;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository.CommentRow;
@@ -76,24 +76,20 @@ final class CommentRowMapping {
     }
 
     /**
-     * Autor pela família de aliases {@code <prefixo>_*}: public_id,
-     * created_at, username, full_name, profile_pictureurl, gender,
-     * muted_by_me e blocked_by_me.
+     * Autor enxuto (#925) pela família de aliases {@code <prefixo>_*}:
+     * public_id, username, full_name, profile_pictureurl e gender —
+     * sem a data de criação da conta e sem flags de relação.
      */
-    static UserResponse author(Tuple row, String prefix) {
+    static AuthorResponse author(Tuple row, String prefix) {
         if (row.get(prefix + "_public_id") == null) {
             return null;
         }
-        UserResponse dto = new UserResponse(
+        return new AuthorResponse(
                 toUuid(row.get(prefix + "_public_id")),
-                FeedQueryRepository.toLocalDateTime(row.get(prefix + "_created_at")),
                 (String) row.get(prefix + "_username"),
                 (String) row.get(prefix + "_full_name"),
                 (String) row.get(prefix + "_profile_pictureurl"),
                 row.get(prefix + "_gender") == null ? null : Gender.valueOf((String) row.get(prefix + "_gender")));
-        dto.setMutedByMe(Boolean.TRUE.equals(row.get(prefix + "_muted_by_me")));
-        dto.setBlockedByMe(Boolean.TRUE.equals(row.get(prefix + "_blocked_by_me")));
-        return dto;
     }
 
     /**

@@ -2,8 +2,8 @@ package com.myportfy.account.infrastructure;
 
 import static org.springframework.transaction.annotation.Propagation.REQUIRED;
 
+import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.account.api.response.UserMeResponse;
-import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.account.api.response.UserSuggestionResponse;
 import com.myportfy.account.domain.User;
 import jakarta.persistence.LockModeType;
@@ -59,13 +59,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<Long> findIdsByUsernames(@Param("usernames") java.util.Collection<String> usernames);
 
     /**
-     * Autores de uma página em 1 query, só com os campos públicos do DTO:
-     * não carrega a entidade (nem roles) por autor nas listagens.
+     * Autores de uma página em 1 query, só com os campos do autor enxuto
+     * (#925: sem a data de criação da conta): não carrega a entidade
+     * (nem roles) por autor nas listagens. O id interno só indexa o lote.
      */
-    @Query("select new com.myportfy.account.api.response.UserResponse(u.publicId, u.createdAt, "
+    @Query("select new com.myportfy.account.api.response.AuthorResponse(u.id, u.publicId, "
             + "u.username, u.fullName, "
             + "u.profilePictureURL, u.gender) from _user u where u.id in :ids")
-    List<UserResponse> findAuthorProjections(@Param("ids") Collection<Long> ids);
+    List<AuthorResponse> findAuthorProjections(@Param("ids") Collection<Long> ids);
 
     /** Conta do logado em 1 projecao, sem carregar a entidade inteira. */
     @Query(

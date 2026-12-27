@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
@@ -57,7 +57,7 @@ class PostServiceFeedProjectionTest {
         post.setContent("Conteudo");
         post.setCreatedAt(LocalDateTime.of(2026, 12, 20, 10, 0));
         post.setReactionCount(1);
-        UserResponse author = new UserResponse();
+        AuthorResponse author = new AuthorResponse();
         author.setId(9L);
         author.setUsername("autor");
         post.setAuthor(author);
@@ -71,7 +71,7 @@ class PostServiceFeedProjectionTest {
         PostResponse mine = service.feed(null, 20, null, null, null).content().get(0);
         assertTrue(mine.isReactedByMe());
         assertEquals("\u2764\uFE0F", mine.getMyReaction());
-        assertTrue(mine.getAuthor().isFollowedByMe());
+        assertTrue(Boolean.TRUE.equals(mine.getAuthor().getFollowedByMe()));
 
         // Anonimo projeta sem estado pessoal — e projeta de novo na
         // segunda leitura, porque nao ha pagina base compartilhada.
@@ -80,7 +80,7 @@ class PostServiceFeedProjectionTest {
                 service.feed(null, 20, null, null, null).content().get(0);
         assertFalse(anonymous.isReactedByMe());
         assertNull(anonymous.getMyReaction());
-        assertFalse(anonymous.getAuthor().isFollowedByMe());
+        assertFalse(Boolean.TRUE.equals(anonymous.getAuthor().getFollowedByMe()));
         service.feed(null, 20, null, null, null);
 
         // Outro logado projeta a propria visao e nao herda a reacao
@@ -88,7 +88,7 @@ class PostServiceFeedProjectionTest {
         when(currentUser.id()).thenReturn(2L);
         PostResponse other = service.feed(null, 20, null, null, null).content().get(0);
         assertFalse(other.isReactedByMe());
-        assertFalse(other.getAuthor().isFollowedByMe());
+        assertFalse(Boolean.TRUE.equals(other.getAuthor().getFollowedByMe()));
 
         // 1 projecao por leitura: nada e reaproveitado entre leitores.
         verify(feedQuery, times(4)).feed(anyLong(), any(), anyLong(), anyInt(), any(), any(), any(), anyBoolean());

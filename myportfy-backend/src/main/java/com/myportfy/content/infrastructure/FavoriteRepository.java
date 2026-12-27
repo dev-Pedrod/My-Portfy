@@ -102,16 +102,15 @@ public class FavoriteRepository {
                 + " = 'PUBLIC' or p.user_id = :user then p.view_count end as post_view_count,"
                 + " case when p.user_id = :user then p.view_count_visibility_override end"
                 + " as post_view_count_visibility_override,"
-                + " a.public_id as author_public_id, a.created_at as author_created_at,"
+                // Autor enxuto (#925): sem a data de criação da conta
+                // e sem nenhuma flag de relação nesta superfície.
+                + " a.public_id as author_public_id,"
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
                 + " mr.type as my_reaction,"
                 + " c.id as category_id, c.name as category_name,"
                 + FeedQueryRepository.reactionSummaryExpr("post_reactions", "post_id", "p.id")
                 + " as reaction_summary"
-                + ", case when mf.follower_id is null then false else true end as author_followed_by_me"
-                + ", " + BlockMuteSql.mutedByMeExpr("p.user_id", ":user") + " as author_muted_by_me"
-                + ", " + BlockMuteSql.blockedByMeExpr("p.user_id", ":user") + " as author_blocked_by_me"
                 + ", true as favorited_by_me, p.hidden_at as post_hidden_at"
                 + " from (" + inner + ") page"
                 + " join _post p on p.id = page.post_id"
@@ -119,8 +118,6 @@ public class FavoriteRepository {
                 + " and a.disabled_at is null"
                 + " left join post_reactions mr on mr.post_id = p.id"
                 + " and mr.user_id = :user"
-                + " left join user_follow mf on mf.follower_id = :user"
-                + " and mf.following_id = p.user_id"
                 + " left join _post_categories pc on pc.posts_id = p.id"
                 + " left join _category c on c.id = pc.categories_id"
                 + " order by page.created_at desc, page.post_id desc, c.name asc";
