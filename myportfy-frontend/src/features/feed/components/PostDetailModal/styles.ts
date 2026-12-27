@@ -50,7 +50,7 @@ export const CloseButton = styled.button`
     border: 0;
     border-radius: 50%;
     background: ${theme.colors.mediaCloseBackground};
-    color: ${theme.colors.navy};
+    color: ${theme.colors.mediaCloseForeground};
     font-size: 2rem;
     cursor: pointer;
     box-shadow: ${theme.shadows.card};
