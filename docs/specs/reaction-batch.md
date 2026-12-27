@@ -288,7 +288,8 @@ CHECK constraints; o histórico é a mesma linha, com o valor novo).
   fixo de fundo sólido e a lista em infinite scroll por cursor
   (filtro `type` ao trocar de chip). A validação local espelha a
   do back (1 grafema via `Intl.Segmenter`, pictográfico/bandeira/
-  keycap, teto de 32 bytes UTF-8): emoji inválido nem entra na
+  keycap, tom de pele só em base `Emoji_Modifier_Base` (#911),
+  teto de 32 bytes UTF-8): emoji inválido nem entra na
   fila, e item persistido da fila com o nome antigo do tipo é
   descartado na leitura. Desde a #889, a folha do picker no
   celular acompanha a viewport visual (base e altura máxima):
