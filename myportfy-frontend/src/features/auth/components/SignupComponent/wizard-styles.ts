@@ -1,7 +1,5 @@
 import styled, { css, keyframes } from 'styled-components';
 
-import { theme } from '../../../../shared/ui/styles/theme';
-
 /**
  * Estilos do cadastro em etapas (#586): indicador de etapas, cartão
  * de perfil ao vivo, chips de gênero, nascimento segmentado, senha
@@ -17,12 +15,6 @@ const pop = keyframes`
 const slideIn = keyframes`
   from { opacity: 0; transform: translateX(1.6rem); }
   to { opacity: 1; transform: translateX(0); }
-`;
-
-const pulseRing = keyframes`
-  0% { box-shadow: 0 0 0 0 ${theme.colors.pulseMint}; }
-  70% { box-shadow: 0 0 0 1rem ${theme.colors.pulseMintFade}; }
-  100% { box-shadow: 0 0 0 0 ${theme.colors.pulseMintFade}; }
 `;
 
 const confettiFall = keyframes`
@@ -399,11 +391,19 @@ export const BackButton = styled.button`
 `;
 
 export const PulseWrap = styled.div<{ $pulse: boolean }>`
-  ${({ $pulse }) =>
+  ${({ theme, $pulse }) =>
     $pulse &&
     css`
       button[type='submit'] {
-        animation: ${pulseRing} 1.6s ease-out infinite;
+        /* O anel pulsa nas cores do tema vigente (#909): os
+           keyframes nascem aqui dentro porque em nível de módulo
+           eles liam os tokens do tema claro mesmo no escuro. */
+        animation: ${keyframes`
+          0% { box-shadow: 0 0 0 0 ${theme.colors.pulseMint}; }
+          70% { box-shadow: 0 0 0 1rem ${theme.colors.pulseMintFade}; }
+          100% { box-shadow: 0 0 0 0 ${theme.colors.pulseMintFade}; }
+        `}
+          1.6s ease-out infinite;
       }
 
       @media (prefers-reduced-motion: reduce) {

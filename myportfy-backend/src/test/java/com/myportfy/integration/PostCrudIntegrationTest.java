@@ -172,6 +172,30 @@ class PostCrudIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void authorNoCorpoEhIgnoradoEPostNasceDoAutenticado() throws Exception {
+        // #899: o campo author saiu do PostCreateRequest (era morto:
+        // ninguem lia). O autor do post vem sempre do usuario
+        // autenticado (CurrentUserProvider), nunca do corpo — cliente
+        // que ainda manda author e ignorado como propriedade
+        // desconhecida, no mesmo desenho do description (#326).
+        String postId = createPostRaw(
+                author,
+                """
+                {
+                  "title": "Post com author no corpo",
+                  "content": "Conteudo",
+                  "author": {"username": "outro"},
+                  "categoriesId": [%d]
+                }
+                """
+                        .formatted(categoryId));
+
+        mockMvc.perform(get("/posts/" + postId).cookie(author.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.author.username").value("autora"));
+    }
+
+    @Test
     void criarPostSemTokenEhNegado() throws Exception {
         mockMvc.perform(post("/posts")
                         .contentType(MediaType.APPLICATION_JSON)

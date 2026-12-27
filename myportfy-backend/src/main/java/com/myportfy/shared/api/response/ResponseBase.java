@@ -10,5 +10,4 @@ public abstract class ResponseBase {
     private Long id;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-    private LocalDateTime disabledAt;
 }

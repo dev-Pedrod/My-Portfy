@@ -99,6 +99,18 @@ nenhum componente escolhe cor por modo; quem troca é o tema.
   base da lib nos dois modos (filete e sombra valem também no
   claro).
 
+## Superfícies leem o tema vigente, nunca o módulo
+
+- Estilo de componente lê o tema do `ThemeProvider` (prop do
+  styled-components ou `useTheme()`), nunca o import estático
+  do tema claro: o import congela os valores do claro no
+  escuro. A rodada 10 achou cinco escapes (#909): véu do
+  FileDrop, confete do cadastro, keyframes `pulseRing` do
+  assistente de cadastro (nascem dentro do `PulseWrap`, onde há
+  tema), borda de "senha válida" do UpdatePassword e o widget
+  do Turnstile (parâmetro `theme` pelo modo resolvido, #929).
+  No claro, nada muda: são os mesmos tokens.
+
 ## Testes
 
 - Unidade (`theme-mode.test.tsx`): primeiro acesso claro mesmo com
@@ -110,6 +122,10 @@ nenhum componente escolhe cor por modo; quem troca é o tema.
 - Unidade (`avatar.test.ts`, `useAvatarResolver.test.tsx`):
   avatar padrão dos três gêneros nos dois temas, foto real
   inalterada no escuro e foto legada caindo no padrão dark.
+- Unidade (`theme.test.ts`, `theme-escapes.test.tsx`): os
+  escapes da #909 — tokens nos dois temas, fontes sem o import
+  estático e o CSS gerado do véu, do confete e do anel sob
+  cada tema.
 - E2E (`e2e/theme-mode.spec.ts`, @smoke, desktop e mobile): abrir
   Configurações, trocar para Escuro, conferir o fundo aplicado e a
   persistência ao recarregar; voltar para Claro.
