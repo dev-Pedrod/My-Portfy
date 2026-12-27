@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import femaleAvatar from '../../assets/images/female_avatar.svg';
+import femaleAvatarDark from '../../assets/images/female_avatar-dark.svg';
 import maleAvatar from '../../assets/images/PeopleAvatar.svg';
+import maleAvatarDark from '../../assets/images/PeopleAvatar-dark.svg';
 import neutralAvatar from '../../assets/images/neutral_avatar.svg';
+import neutralAvatarDark from '../../assets/images/neutral_avatar-dark.svg';
 import { LEGACY_DEFAULT_AVATAR_URL, resolveAvatarUrl } from './avatar';
 
 describe('resolveAvatarUrl', () => {
@@ -56,6 +59,26 @@ describe('resolveAvatarUrl', () => {
     expect(resolveAvatarUrl({ profilePictureURL: photo })).toBe(
       'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto:good,w_256,c_limit/v1/myportfy/USER-ana.jpg',
     );
+  });
+
+  it('no escuro, usa a variante dark do avatar padrão de cada gênero (#873)', () => {
+    expect(resolveAvatarUrl({ gender: 'FEMALE' }, true)).toBe(femaleAvatarDark);
+    expect(resolveAvatarUrl({ gender: 'Female' }, true)).toBe(femaleAvatarDark);
+    expect(resolveAvatarUrl({ gender: 'MALE' }, true)).toBe(maleAvatarDark);
+    expect(resolveAvatarUrl({ gender: 'OTHER' }, true)).toBe(neutralAvatarDark);
+    expect(resolveAvatarUrl({}, true)).toBe(neutralAvatarDark);
+    expect(resolveAvatarUrl(null, true)).toBe(neutralAvatarDark);
+  });
+
+  it('no escuro, foto real segue a mesma e a legada cai no padrão dark (#873)', () => {
+    const photo = 'https://cdn.example.com/users/ana.jpg';
+    expect(resolveAvatarUrl({ profilePictureURL: photo }, true)).toBe(photo);
+    expect(
+      resolveAvatarUrl(
+        { profilePictureURL: LEGACY_DEFAULT_AVATAR_URL, gender: 'MALE' },
+        true,
+      ),
+    ).toBe(maleAvatarDark);
   });
 
   it('trata foto vazia/em branco como ausência de foto', () => {
