@@ -78,7 +78,7 @@ public class SearchRepository {
 
     private static <T> SearchPage<T> page(List<T> content, int page, int size) {
         boolean hasNext = content.size() > size;
-        return new SearchPage<>(hasNext ? content.subList(0, size) : content, page, size, hasNext);
+        return new SearchPage<>(hasNext ? content.subList(0, size) : content, page, hasNext);
     }
 
     /**

@@ -12,7 +12,6 @@ export type SearchSectionType = 'users' | 'posts' | 'portfolios';
 export type SearchPage<T> = {
   content: T[];
   page: number;
-  size: number;
   /** Sem total no servidor (sem COUNT): só se há próxima página. */
   hasNext: boolean;
 };
@@ -52,7 +51,6 @@ export type PortfolioResult = {
 };
 
 export type SearchResponse = {
-  query: string;
   users: SearchPage<UserResult>;
   posts: SearchPage<PostResult>;
   portfolios: SearchPage<PortfolioResult>;
