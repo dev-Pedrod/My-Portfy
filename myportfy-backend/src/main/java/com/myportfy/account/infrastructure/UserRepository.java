@@ -39,7 +39,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /** Sugestões de @menção: projeção enxuta, 1 query, sem entidade. */
     // Sugestao de mencao nao oferece silenciado/bloqueado de quem digita.
     @Query("select new com.myportfy.account.api.response.UserSuggestionResponse(u.publicId, u.username, "
-            + "u.fullName, u.profilePictureURL) from _user u "
+            + "u.fullName) from _user u "
             + "where u.disabledAt is null and (lower(u.username) like lower(concat(:q, '%')) "
             + "or lower(u.fullName) like lower(concat('%', :q, '%'))) "
             + "and not exists (select 1 from UserMute um where um.muterId = :viewer "
@@ -71,7 +71,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /** Conta do logado em 1 projecao, sem carregar a entidade inteira. */
     @Query(
             "select new com.myportfy.account.api.response.UserMeResponse(u.publicId, u.username, "
-                    + "u.fullName, u.email, u.profilePictureURL, u.birthDate, u.gender, u.genderDescription, "
+                    + "u.fullName, u.email, u.profilePictureURL, u.birthDate, u.gender, "
                     + "u.isEmailEnabled, u.showInteractions, u.biography, u.version, u.viewCountVisibility) from _user u where u.id = :id")
     java.util.Optional<UserMeResponse> findMeById(@Param("id") Long id);
     // Autenticação (login e filtro JWT) roda fora de transação e precisa

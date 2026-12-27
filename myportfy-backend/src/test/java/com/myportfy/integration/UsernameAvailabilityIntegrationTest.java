@@ -22,7 +22,8 @@ class UsernameAvailabilityIntegrationTest extends IntegrationTestSupport {
 
         mockMvc.perform(get("/users/username-availability").param("username", "nome-livre-588"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.username").value("nome-livre-588"))
+                // #926: sem o eco do nome consultado — só o booleano.
+                .andExpect(jsonPath("$.username").doesNotExist())
                 .andExpect(jsonPath("$.available").value(true));
 
         // Ocupado (a comparação ignora a caixa, como no cadastro).
