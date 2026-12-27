@@ -42,7 +42,7 @@ public class PostResponse extends ResponseBase {
     private Long version;
 
     private AuthorResponse author;
-    private List<CategoryResponse> categories = new ArrayList<>();
+    private List<PostCategoryResponse> categories = new ArrayList<>();
     private int reactionCount;
     /** Resumo agrupado das reações (emoji + contagem, contagem desc) ao lado do contador (#855). */
     private List<ReactionSummary> reactionSummary = new ArrayList<>();

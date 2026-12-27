@@ -2,7 +2,7 @@ package com.myportfy.content.infrastructure;
 
 import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.account.domain.Gender;
-import com.myportfy.content.api.response.CategoryResponse;
+import com.myportfy.content.api.response.PostCategoryResponse;
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.engagement.api.response.ReactionSummary;
 import jakarta.persistence.Query;
@@ -58,7 +58,7 @@ final class PostProjection {
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
                 + " mr.type as my_reaction,"
-                + " c.id as category_id, c.name as category_name,"
+                + " c.name as category_name,"
                 + reactionSummaryExpr("post_reactions", "post_id", "p.id") + " as reaction_summary,"
                 + (authorFollowedByMe
                         ? " case when mf.follower_id is null then false else true end as author_followed_by_me,"
@@ -103,18 +103,15 @@ final class PostProjection {
     }
 
     static void addCategory(PostResponse dto, Tuple row) {
-        if (row.get("category_id") != null) {
-            CategoryResponse category = new CategoryResponse();
-            category.setId(((Number) row.get("category_id")).longValue());
-            category.setName((String) row.get("category_name"));
-            dto.getCategories().add(category);
+        if (row.get("category_name") != null) {
+            dto.getCategories().add(new PostCategoryResponse((String) row.get("category_name")));
         }
     }
 
     /**
      * Linha da projeção de post (feed/detalhe/perfil/salvos) para DTO,
      * lida pelos aliases de {@link #columns()}: post, autor enxuto,
-     * minhaReação, categorias (id e nome), tipos, seguido (só onde a
+     * minhaReação, categorias (só o nome, #926), tipos, seguido (só onde a
      * projeção o seleciona) e favoritado.
      */
     public static PostResponse toResponse(Tuple row) {

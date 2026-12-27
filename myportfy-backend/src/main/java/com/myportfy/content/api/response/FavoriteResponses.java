@@ -6,7 +6,8 @@ import java.util.List;
 public final class FavoriteResponses {
     private FavoriteResponses() {}
 
-    public record FavoriteState(java.util.UUID postPublicId, boolean favoritedByMe) {}
+    /** Só o estado: quem chamou já sabe qual post favoritou (#926). */
+    public record FavoriteState(boolean favoritedByMe) {}
 
     /** Página keyset de salvos (sem COUNT, size+1). */
     public record FavoritePage(List<PostResponse> items, String nextCursor) {}

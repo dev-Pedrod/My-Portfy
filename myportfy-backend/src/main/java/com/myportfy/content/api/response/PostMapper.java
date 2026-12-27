@@ -37,7 +37,7 @@ public final class PostMapper {
         dto.setViewCountVisibilityOverride(post.getViewCountVisibilityOverride());
         if (post.getCategories() != null) {
             dto.setCategories(post.getCategories().stream()
-                    .map(CategoryMapper::toResponse)
+                    .map(category -> new PostCategoryResponse(category.getName()))
                     .collect(Collectors.toList()));
         }
         return dto;

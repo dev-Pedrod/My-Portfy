@@ -2,7 +2,6 @@ import { api } from '../../../shared/api/client';
 import type { Post } from '../types/post';
 
 export type FavoriteState = {
-  postPublicId: string | null;
   favoritedByMe: boolean;
 };
 
