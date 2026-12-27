@@ -1,6 +1,7 @@
 package com.myportfy.authentication.infrastructure.security;
 
 import com.myportfy.account.application.UserService;
+import com.myportfy.authentication.application.CaptchaGate;
 import com.myportfy.authentication.application.RefreshTokenService;
 import com.myportfy.authentication.application.TokenVersionRegistry;
 import com.myportfy.platform.application.ratelimit.ClientIpResolver;
@@ -38,6 +39,7 @@ public class SecurityConfig {
     private final RateLimitProperties rateLimitProperties;
     private final TokenVersionRegistry tokenVersions;
     private final MeterRegistry meters;
+    private final CaptchaGate captchaGate;
 
     public SecurityConfig(
             Environment environment,
@@ -48,7 +50,8 @@ public class SecurityConfig {
             ClientIpResolver clientIp,
             RateLimitProperties rateLimitProperties,
             TokenVersionRegistry tokenVersions,
-            MeterRegistry meters) {
+            MeterRegistry meters,
+            CaptchaGate captchaGate) {
         this.meters = meters;
         this.environment = environment;
         this.userService = userService;
@@ -58,6 +61,7 @@ public class SecurityConfig {
         this.clientIp = clientIp;
         this.rateLimitProperties = rateLimitProperties;
         this.tokenVersions = tokenVersions;
+        this.captchaGate = captchaGate;
     }
 
     private static final String[] PUBLIC_MATCHERS_GET = {
@@ -178,7 +182,8 @@ public class SecurityConfig {
                         userService,
                         tokenVersions,
                         new LoginAttemptGate(rateLimiter, clientIp, rateLimitProperties),
-                        new LoginMetrics(meters)));
+                        new LoginMetrics(meters),
+                        captchaGate));
 
         if (testProfile) {
             // O console do H2 usa frames.

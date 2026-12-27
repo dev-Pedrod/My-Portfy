@@ -1,7 +1,7 @@
-import { screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.setConfig({ testTimeout: 20000 });
 import { type AuthState } from '../../store';
@@ -57,7 +57,7 @@ describe('Login', () => {
     await userEvent.type(screen.getByLabelText(/^senha$/i), 'Senha123');
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
-    expect(login).toHaveBeenCalledWith('joao', 'Senha123', '/feed');
+    expect(login).toHaveBeenCalledWith('joao', 'Senha123', '/feed', undefined);
   });
 
   it('autentica com e-mail e senha informados', async () => {
@@ -75,7 +75,12 @@ describe('Login', () => {
     await userEvent.type(screen.getByLabelText(/^senha$/i), 'Senha123');
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
-    expect(login).toHaveBeenCalledWith('joao@example.com', 'Senha123', '/feed');
+    expect(login).toHaveBeenCalledWith(
+      'joao@example.com',
+      'Senha123',
+      '/feed',
+      undefined,
+    );
   });
 
   it('mostra erro amigável quando as credenciais são inválidas', async () => {
@@ -212,6 +217,126 @@ describe('Login', () => {
       divider.compareDocumentPosition(usernameField) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  describe('desafio anti-robô progressivo (#880)', () => {
+    const renderWidget = vi.fn(
+      (_container: unknown, _options: unknown) => 'widget-1',
+    );
+    const resetWidget = vi.fn();
+
+    function installFakeTurnstile() {
+      window.turnstile = {
+        render: renderWidget,
+        reset: resetWidget,
+        remove: vi.fn(),
+      };
+    }
+
+    function captchaError(code: string, message: string) {
+      return new AxiosError(
+        'Forbidden',
+        'ERR_BAD_REQUEST',
+        undefined,
+        undefined,
+        {
+          status: 403,
+          statusText: 'Forbidden',
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: { code, message },
+        },
+      );
+    }
+
+    function widgetOptions() {
+      return renderWidget.mock.calls.at(-1)![1] as unknown as {
+        callback: (token: string) => void;
+      };
+    }
+
+    afterEach(() => {
+      delete window.turnstile;
+      vi.unstubAllEnvs();
+      renderWidget.mockClear();
+      resetWidget.mockClear();
+    });
+
+    it('após CAPTCHA_REQUIRED, o widget aparece e a nova tentativa leva o token', async () => {
+      vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
+      installFakeTurnstile();
+      let attempts = 0;
+      const login = vi.fn(async () => {
+        attempts += 1;
+        if (attempts === 1) {
+          throw captchaError(
+            'CAPTCHA_REQUIRED',
+            'Confirme que você não é um robô para continuar.',
+          );
+        }
+      });
+      renderLogin(login);
+
+      await userEvent.type(screen.getByLabelText(/nome de usuário/i), 'joao');
+      await userEvent.type(screen.getByLabelText(/^senha$/i), 'Senha123');
+      await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+      expect(
+        await screen.findByText(
+          'Confirme que você não é um robô para continuar.',
+        ),
+      ).toBeInTheDocument();
+      await waitFor(() => expect(renderWidget).toHaveBeenCalled());
+
+      // Sem o token do widget, o envio fica travado.
+      const submit = screen.getByRole('button', { name: 'Entrar' });
+      expect(submit).toBeDisabled();
+      act(() => widgetOptions().callback('token-do-desafio'));
+      expect(submit).toBeEnabled();
+
+      await userEvent.click(submit);
+      expect(login).toHaveBeenCalledTimes(2);
+      expect(login).toHaveBeenLastCalledWith(
+        'joao',
+        'Senha123',
+        '/feed',
+        'token-do-desafio',
+      );
+    });
+
+    it('CAPTCHA_INVALID mantém o widget, reseta para um token novo e mostra o erro', async () => {
+      vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
+      installFakeTurnstile();
+      let attempts = 0;
+      const login = vi.fn(async () => {
+        attempts += 1;
+        if (attempts === 1) {
+          throw captchaError(
+            'CAPTCHA_REQUIRED',
+            'Confirme que você não é um robô para continuar.',
+          );
+        }
+        if (attempts === 2) {
+          throw captchaError(
+            'CAPTCHA_INVALID',
+            'A confirmação anti-robô falhou. Tente novamente.',
+          );
+        }
+      });
+      renderLogin(login);
+
+      await userEvent.type(screen.getByLabelText(/nome de usuário/i), 'joao');
+      await userEvent.type(screen.getByLabelText(/^senha$/i), 'Senha123');
+      await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+      await waitFor(() => expect(renderWidget).toHaveBeenCalled());
+      act(() => widgetOptions().callback('token-expirado'));
+      await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        /confirmação anti-robô falhou/i,
+      );
+      expect(resetWidget).toHaveBeenCalledWith('widget-1');
+    });
   });
 
   it('erro de credencial aparece como alerta na caixinha (#594)', async () => {

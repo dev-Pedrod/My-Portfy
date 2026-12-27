@@ -110,6 +110,13 @@ services:
         sync: false
       - key: OAUTH_LINKEDIN_CLIENT_SECRET
         sync: false
+      # Desafio anti-robô Cloudflare Turnstile (#880): secret key do
+      # widget de dev no painel da Cloudflare. Sem ela o desafio
+      # fica desligado (cadastro/recuperação sem captcha) — em
+      # ambiente real ela fica sempre preenchida. A site key par
+      # (VITE_TURNSTILE_SITE_KEY) vai nas envs do front na Netlify.
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
       # Filled in the dashboard (sync: false = not stored in git)
       - key: JWT_SECRET
         sync: false
@@ -143,6 +150,14 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+      # Notification digest (#862): on/off and delay per environment.
+      # Off = the job sends and marks nothing; pending unread digests
+      # become eligible again when re-enabled. Essential emails
+      # (account confirmation, password recovery) ignore this toggle.
+      - key: NOTIFICATIONS_EMAIL_ENABLED
+        value: "true"
+      - key: NOTIFICATIONS_EMAIL_DELAY
+        value: "1h"
       # Image upload (post/profile): Cloudinary free is the preferred
       # provider — create a free account at cloudinary.com and copy
       # cloud name / API key / API secret from its dashboard.

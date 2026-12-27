@@ -4,6 +4,11 @@ import type { Password, User } from '../../../shared/types/user';
 export type LoginCredentials = {
   username: string;
   password: string;
+  /**
+   * Token do desafio anti-robô (#880): o login só o exige depois
+   * do limiar de falhas; fora da janela ele nem é enviado.
+   */
+  turnstileToken?: string;
 };
 
 /**
@@ -20,8 +25,10 @@ export async function logoutSession() {
   return api.post('/auth/logout');
 }
 
-export async function forgotPassword(email: string) {
-  return api.post('/auth/forgot-password', null, { params: { email } });
+export async function forgotPassword(email: string, turnstileToken?: string) {
+  return api.post('/auth/forgot-password', null, {
+    params: { email, ...(turnstileToken ? { turnstileToken } : {}) },
+  });
 }
 
 /**
@@ -56,8 +63,11 @@ export type CreateUserResponse = {
   emailConfirmationSent?: boolean;
 };
 
-export async function createUser(data: User) {
-  return api.post<CreateUserResponse>('/users', data);
+export async function createUser(data: User, turnstileToken?: string) {
+  return api.post<CreateUserResponse>(
+    '/users',
+    turnstileToken ? { ...data, turnstileToken } : data,
+  );
 }
 
 export type UsernameAvailability = {

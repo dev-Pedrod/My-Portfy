@@ -66,6 +66,14 @@ async function expectOk(response: Response, what: string): Promise<Response> {
   return response;
 }
 
+/**
+ * Token dummy que o widget de teste do Turnstile emite (#880): a
+ * stack roda com as chaves de teste oficiais da Cloudflare, cuja
+ * secret só aceita este token — é o mesmo valor que a tela de
+ * cadastro recebe do widget de verdade.
+ */
+export const TURNSTILE_TEST_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
+
 /** Cadastra via API (sem confirmar o e-mail ainda). */
 export async function registerViaApi(user: E2eUser): Promise<void> {
   const response = await api('/users', {
@@ -75,6 +83,7 @@ export async function registerViaApi(user: E2eUser): Promise<void> {
       fullName: user.fullName,
       username: user.username,
       password: { password: user.password, confirmPassword: user.password },
+      turnstileToken: TURNSTILE_TEST_TOKEN,
     }),
   });
   await expectOk(response, `cadastro de ${user.username}`);

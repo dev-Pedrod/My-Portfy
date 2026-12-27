@@ -47,10 +47,20 @@
   endpoint de respostas aceita qualquer membro do fio como âncora)
   e o expande antes de rolar e destacar; alvo removido ou
   inexistente abre a publicação normalmente, sem destaque (#650).
-  Sem tempo real na v1 (Render free). E-mail: só 1h depois
-  (`email_due_at`) e apenas se ainda não vista no site; job leve a cada
-  5 min agrupa por usuário num e-mail só via provedor plug-and-play e
-  marca `email_sent_at` após o envio. O e-mail usa a identidade
+  Sem tempo real na v1 (Render free). E-mail: só depois do atraso
+  configurado (`email_due_at`) e apenas se ainda não vista no site;
+  job leve a cada 5 min agrupa por usuário num e-mail só via provedor
+  plug-and-play e marca `email_sent_at` após o envio. Atraso e
+  liga/desliga do digest são configuráveis por ambiente (#862):
+  `NOTIFICATIONS_EMAIL_DELAY` (propriedade `notifications.email.delay`,
+  padrão `1h`) substitui o atraso fixo de 1h no carimbo do
+  `email_due_at`, e `NOTIFICATIONS_EMAIL_ENABLED` (propriedade
+  `notifications.email.enabled`, padrão ligado) é checado no job —
+  desligado, o job não envia nem marca nada e as notificações
+  pendentes ficam intactas; religando, o que estiver vencido e não
+  lido volta a ser elegível. E-mails essenciais (confirmação de
+  conta, recuperação de senha) não usam o digest e não passam por
+  esse liga/desliga. O e-mail usa a identidade
   menta/navy, cada item leva ao post/comentário
   (`/post/:id?comment=<id>`) e o botão principal abre
   `/feed?notifications=1` já com o dropdown de notificações aberto.
