@@ -332,6 +332,33 @@ describe('Login', () => {
       expect(login).toHaveBeenCalledTimes(1);
     });
 
+    it('consulta da configuração em erro: CAPTCHA_REQUIRED mostra o erro de carregamento e trava o envio, sem laço (#961)', async () => {
+      authConfigMock.mockRejectedValue(new Error('Network Error'));
+      const login = vi.fn(async () => {
+        throw captchaError(
+          'CAPTCHA_REQUIRED',
+          'Confirme que você não é um robô para continuar.',
+        );
+      });
+      renderLogin(login);
+
+      await userEvent.type(screen.getByLabelText(/nome de usuário/i), 'joao');
+      await userEvent.type(screen.getByLabelText(/^senha$/i), 'Senha123');
+      await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+      expect(
+        await screen.findByText(/não foi possível carregar a configuração/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/está ativa no servidor, mas não foi configurada/i),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Entrar' })).toBeDisabled();
+      expect(renderWidget).not.toHaveBeenCalled();
+      expect(login).toHaveBeenCalledTimes(1);
+
+      authConfigMock.mockResolvedValue({ captchaRequired: true });
+    });
+
     it('CAPTCHA_INVALID mantém o widget, reseta para um token novo e mostra o erro', async () => {
       vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
       installFakeTurnstile();

@@ -7,7 +7,33 @@ import {
   useThemeMode,
 } from '../../../../shared/ui/styles/theme-mode';
 import { renderWithProviders } from '../../../../test/render';
-import { Turnstile, type TurnstileHandle } from '.';
+import { useAuthConfig } from '../../hooks/useAuthConfig';
+import {
+  Turnstile,
+  TurnstileConfigLoadError,
+  useCaptchaChallenge,
+  type TurnstileHandle,
+} from '.';
+
+vi.mock('../../hooks/useAuthConfig', () => ({
+  useAuthConfig: vi.fn(),
+}));
+
+const useAuthConfigMock = vi.mocked(useAuthConfig);
+
+function mockAuthConfig(partial: Partial<ReturnType<typeof useAuthConfig>>) {
+  useAuthConfigMock.mockReturnValue({
+    data: undefined,
+    isError: false,
+    isFetching: false,
+    refetch: vi.fn(),
+    ...partial,
+  } as ReturnType<typeof useAuthConfig>);
+}
+
+function ChallengeProbe() {
+  return <p>{useCaptchaChallenge()}</p>;
+}
 
 type RenderOptions = {
   sitekey: string;
@@ -153,5 +179,59 @@ describe('Turnstile (#880)', () => {
     expect(
       await screen.findByText(/não foi possível carregar a confirmação/i),
     ).toBeInTheDocument();
+  });
+});
+
+describe('estado do desafio com a consulta da configuração (#961)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('erro persistente sem resposta vira unavailable, não "carregando" eterno', () => {
+    mockAuthConfig({ data: undefined, isError: true });
+    renderWithProviders(<ChallengeProbe />);
+
+    expect(screen.getByText('unavailable')).toBeInTheDocument();
+  });
+
+  it('enquanto a consulta não respondeu, sem site key o estado é disabled', () => {
+    mockAuthConfig({ data: undefined, isError: false });
+    renderWithProviders(<ChallengeProbe />);
+
+    expect(screen.getByText('disabled')).toBeInTheDocument();
+  });
+
+  it('enquanto a consulta não respondeu, com site key o estado é enabled', () => {
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
+    mockAuthConfig({ data: undefined, isError: false });
+    renderWithProviders(<ChallengeProbe />);
+
+    expect(screen.getByText('enabled')).toBeInTheDocument();
+  });
+
+  it('resposta em cache continua valendo mesmo com a reconsulta em erro', () => {
+    mockAuthConfig({ data: { captchaRequired: true }, isError: true });
+    renderWithProviders(<ChallengeProbe />);
+
+    expect(screen.getByText('misconfigured')).toBeInTheDocument();
+  });
+
+  it('o erro de carregamento tem texto próprio e oferece a reconsulta', () => {
+    renderWithProviders(<TurnstileConfigLoadError />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /não foi possível carregar a configuração/i,
+    );
+    expect(
+      screen.queryByText(/está ativa no servidor/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Tentar novamente' }),
+    ).toBeEnabled();
   });
 });

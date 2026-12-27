@@ -89,4 +89,40 @@ test.describe('desafio anti-robô (#880)', () => {
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Enviar' })).toBeDisabled();
   });
+
+  test('com a configuração do desafio inacessível, a recuperação mostra o erro de carregamento, trava o envio e recupera ao reconsultar (#961)', async ({
+    page,
+  }) => {
+    // A fonte única do estado (#905) fora do ar: a consulta ao
+    // /auth/config aborta sempre, como numa falha persistente de
+    // rede — o formulário não pode cair no "carregando" eterno
+    // nem enviar sem saber se o desafio é exigido (#961).
+    let configBlocked = true;
+    await page.route(/\/auth\/config/, (route) => {
+      if (configBlocked) {
+        return route.abort();
+      }
+      return route.continue();
+    });
+    await page.goto('/forgot');
+    await page.getByLabel('E-mail').fill('alguem@example.com');
+
+    await expect(
+      page.getByText(/não foi possível carregar a configuração/i),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enviar' })).toBeDisabled();
+
+    // A consulta volta: o botão de tentar de novo reconsulta e o
+    // estado normal (widget de teste, que resolve sozinho)
+    // retorna sem recarregar a página.
+    configBlocked = false;
+    await page.getByRole('button', { name: 'Tentar novamente' }).click();
+
+    await expect(
+      page.getByText(/não foi possível carregar a configuração/i),
+    ).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Enviar' })).toBeEnabled({
+      timeout: 15_000,
+    });
+  });
 });
