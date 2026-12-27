@@ -209,6 +209,25 @@ describe('Signup em etapas (#586)', () => {
     expect(screen.getByText('Etapa 2 de 3')).toBeInTheDocument();
   });
 
+  // Fronteira do mínimo de 3 caracteres (#944): nome de 2 caracteres
+  // mostra a mensagem nova e não avança; o de 3 avança.
+  it('etapa 2 bloqueia username de 2 caracteres e aceita o de 3 (#944)', async () => {
+    renderSignup();
+    await fillStep1();
+    await advance();
+    await fillStep2('joao@example.com', 'ab');
+    await advance();
+    expect(
+      await screen.findByText(/entre 3 e 16 caracteres/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Etapa 2 de 3')).toBeInTheDocument();
+    expect(availabilityMock).not.toHaveBeenCalledWith('ab');
+
+    await userEvent.type(screen.getByLabelText(/nome de usuário/i), 'c');
+    await advance();
+    expect(screen.getByText('Etapa 3 de 3')).toBeInTheDocument();
+  });
+
   it('voltar não apaga o que foi digitado', async () => {
     renderSignup();
     await fillStep1('Ana Beatriz');

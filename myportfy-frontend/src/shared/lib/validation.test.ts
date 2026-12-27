@@ -25,6 +25,19 @@ describe('validation', () => {
     expect(validateFullName("Maria D'Ávila")).toBeNull();
   });
 
+  // Fronteira do mínimo de 3 caracteres (#944): 2 recusa com a
+  // mensagem nova, 3 aceita.
+  it('username exige mínimo de 3 caracteres (#944)', () => {
+    expect(validateUsername('ab')).toBe(
+      'O nome de usuário deve ter entre 3 e 16 caracteres.',
+    );
+    expect(validateUsername('a1')).toBe(
+      'O nome de usuário deve ter entre 3 e 16 caracteres.',
+    );
+    expect(validateUsername('abc')).toBeNull();
+    expect(validateUsername('a1b')).toBeNull();
+  });
+
   it('nome, e-mail e senha espelham o back-end', () => {
     expect(validateFullName('João Pedro')).toBeNull();
     expect(validateFullName('João123')).not.toBeNull();
