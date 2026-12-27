@@ -8,6 +8,7 @@ import {
 } from 'react-router-dom';
 import { FaTimes } from 'react-icons/fa';
 
+import { getApiStatus } from '../../../../shared/api/api-error';
 import { PostSkeleton } from '../../../../shared/ui/Skeleton';
 import { useDialogFocus } from '../../../../shared/ui/useDialogFocus';
 import { useVisualViewportBox } from '../../../../shared/ui/useVisualViewportBox';
@@ -36,7 +37,13 @@ export const PostDetailModal = () => {
   // busca do detalhe corre em segundo plano. Link direto não traz
   // seed e cai no skeleton regional do post (#636, #858).
   const seed = (location.state as { post?: PostType } | null)?.post;
-  const { data: post, isError } = usePostDetail(postId, seed);
+  const { data: post, error, isError } = usePostDetail(postId, seed);
+  // #904: com o post do seed pintado, a falha transitória da busca em
+  // segundo plano (rede/5xx) não troca a tela pelo erro; mas o 404
+  // prova que a publicação não existe mais (removida entre a lista e
+  // o clique) e a mensagem de erro vence o seed.
+  const detailNotFound = isError && getApiStatus(error) === 404;
+  const showError = detailNotFound || (isError && !post);
   const [searchParams] = useSearchParams();
   const highlightCommentId = searchParams.get('comment') ?? undefined;
   const hasBackground = Boolean(
@@ -90,18 +97,18 @@ export const PostDetailModal = () => {
         >
           <FaTimes aria-hidden="true" />
         </Styled.CloseButton>
-        {post ? (
+        {showError ? (
+          <Styled.Message role="alert">
+            Não foi possível carregar essa publicação. Ela pode ter sido
+            removida.
+          </Styled.Message>
+        ) : post ? (
           <Post
             props={post}
             toggleUpdated={toggleUpdated}
             variant="detail"
             highlightCommentId={highlightCommentId}
           />
-        ) : isError ? (
-          <Styled.Message role="alert">
-            Não foi possível carregar essa publicação. Ela pode ter sido
-            removida.
-          </Styled.Message>
         ) : (
           <PostSkeleton />
         )}

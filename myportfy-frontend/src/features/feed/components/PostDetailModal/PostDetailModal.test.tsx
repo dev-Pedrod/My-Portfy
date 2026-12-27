@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from 'styled-components';
@@ -155,6 +156,71 @@ describe('PostDetailModal', () => {
       ).toBe('error');
     });
     // ...e o post do seed continua pintado, sem mensagem de erro.
+    expect(screen.getByText('Meu projeto')).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Não foi possível carregar essa publicação/),
+    ).not.toBeInTheDocument();
+  });
+
+  function axiosErrorWithStatus(status: number) {
+    return new AxiosError(
+      'erro da API',
+      'ERR_BAD_REQUEST',
+      undefined,
+      undefined,
+      {
+        status,
+        statusText: '',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: {},
+      },
+    );
+  }
+
+  // Regressão #904: com seed, a ordem de renderização testava o post
+  // antes do erro, então a revalidação que voltava 404 (post removido
+  // entre a lista e o clique) nunca mostrava a mensagem — o post
+  // removido seguia exibido e interativo. O 404 é definitivo e vence
+  // o seed.
+  it('com o post no estado, revalidação 404 troca a tela pela mensagem de erro (#904)', async () => {
+    vi.mocked(getPostById).mockRejectedValue(axiosErrorWithStatus(404));
+    renderModalWithSeed();
+
+    expect(
+      await screen.findByText(/Não foi possível carregar essa publicação/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Meu projeto')).not.toBeInTheDocument();
+  });
+
+  it('com o post no estado, revalidação com sucesso atualiza o post no lugar, sem erro (#904)', async () => {
+    vi.mocked(getPostById).mockResolvedValue({
+      ...post,
+      title: 'Meu projeto atualizado',
+    } as never);
+    renderModalWithSeed();
+
+    expect(await screen.findByText('Meu projeto')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Meu projeto atualizado'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Não foi possível carregar essa publicação/),
+    ).not.toBeInTheDocument();
+  });
+
+  // Erro transitório (5xx) não é prova de remoção: o post do seed
+  // continua na tela, sem mensagem de erro (#904).
+  it('com o post no estado, revalidação 500 mantém o post e não mostra erro (#904)', async () => {
+    vi.mocked(getPostById).mockRejectedValue(axiosErrorWithStatus(500));
+    const queryClient = renderModalWithSeed();
+
+    expect(await screen.findByText('Meu projeto')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        queryClient.getQueryState(queryKeys.post(post.publicId))?.status,
+      ).toBe('error');
+    });
     expect(screen.getByText('Meu projeto')).toBeInTheDocument();
     expect(
       screen.queryByText(/Não foi possível carregar essa publicação/),

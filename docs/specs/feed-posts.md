@@ -455,8 +455,11 @@
   hora — sem load global e sem skeleton. A busca do detalhe roda em
   segundo plano mesmo assim (é ela que registra o retorno ao post e
   traz o que só o detalhe tem, ex.: a versão de edição), atualizando
-  o post no lugar quando volta; se ela falhar com o post já pintado,
-  a tela não troca pelo erro. Sem post no estado (link direto,
+  o post no lugar quando volta; se ela falhar com erro transitório
+  (rede/5xx) com o post já pintado, a tela não troca pelo erro; se
+  voltar 404, a publicação não existe mais (removida entre a lista e
+  o clique) e a mensagem de erro vence o post do estado (#904). Sem
+  post no estado (link direto,
   resultado da busca), a espera é o skeleton regional do post (#636)
   — o load global da marca nunca aparece dentro do modal.
 - Nome, @username e avatar de uma pessoa são sempre clicáveis para o
