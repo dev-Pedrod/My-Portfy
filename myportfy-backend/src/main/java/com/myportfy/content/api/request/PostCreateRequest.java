@@ -1,6 +1,5 @@
 package com.myportfy.content.api.request;
 
-import com.myportfy.account.domain.User;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.HashSet;
@@ -22,7 +21,6 @@ public class PostCreateRequest {
     @NotBlank(message = "O conteúdo não pode estar em branco.")
     private String content;
 
-    private User author;
     private Set<Long> categoriesId = new HashSet<>();
 
     /**
