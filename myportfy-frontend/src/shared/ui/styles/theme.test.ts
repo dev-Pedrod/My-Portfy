@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { darkTheme, theme } from './theme';
+import loginStyles from '../../../features/auth/components/Login/styles.ts?raw';
 import postDetailModalStyles from '../../../features/feed/components/PostDetailModal/styles.ts?raw';
 import postCardStyles from '../../../features/feed/components/PostComponent/styles.ts?raw';
 import topCommentPreviewSource from '../../../features/engagement/components/TopCommentPreview/index.tsx?raw';
@@ -133,5 +134,83 @@ describe('dark theme escapes (#909)', () => {
     expect(updatePasswordSource).toContain('useTheme()');
     expect(updatePasswordSource).toContain('theme.colors.mintDark');
     expect(updatePasswordSource).not.toContain('shared/ui/styles/theme');
+  });
+});
+
+type Rgb = [number, number, number];
+
+function hexToRgb(hex: string): Rgb {
+  return [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16),
+  ];
+}
+
+function mixColors(foreground: Rgb, background: Rgb, weight: number): Rgb {
+  return [
+    foreground[0] * weight + background[0] * (1 - weight),
+    foreground[1] * weight + background[1] * (1 - weight),
+    foreground[2] * weight + background[2] * (1 - weight),
+  ];
+}
+
+function relativeLuminance([red, green, blue]: Rgb): number {
+  const linearize = (channel: number) => {
+    const srgb = channel / 255;
+    return srgb <= 0.03928
+      ? srgb / 12.92
+      : Math.pow((srgb + 0.055) / 1.055, 2.4);
+  };
+  return (
+    0.2126 * linearize(red) +
+    0.7152 * linearize(green) +
+    0.0722 * linearize(blue)
+  );
+}
+
+function contrastRatio(first: Rgb, second: Rgb): number {
+  const [lighter, darker] = [
+    relativeLuminance(first),
+    relativeLuminance(second),
+  ].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/**
+ * Caixa de erro do login (#908): o fundo misturava o `crimson` com o
+ * branco puro literal — era o último literal de cor em `src` fora das
+ * exclusões da #872. No claro a combinação era correta, mas no escuro
+ * o texto `crimsonDark` (#FF8FA3, rosa claro pensado para fundo
+ * escuro) caía sobre o fundo ~93% branco da mistura: contraste
+ * ≈2:1, ilegível. A mistura passa a ser com a `surface` do tema
+ * vigente: no claro ela vale #FFFFFF (a caixa renderiza exatamente
+ * como antes) e no escuro o fundo escurece junto do tema.
+ */
+describe('login error box (#908)', () => {
+  it('mixes the background with the theme surface, with no color literal left', () => {
+    const declarations = loginStyles.replace(/\s+/g, ' ');
+    expect(declarations).toContain(
+      'color-mix( in srgb, ${theme.colors.crimson} 7%, ${theme.colors.surface} )',
+    );
+    expect(loginStyles).not.toContain('white');
+  });
+
+  it('light surface is pure white, so the light box renders exactly as before', () => {
+    expect(theme.colors.surface).toBe('#FFFFFF');
+    expect(darkTheme.colors.surface).toBe('#161E30');
+  });
+
+  it('error text stays legible on the mixed background in both themes', () => {
+    for (const activeTheme of [theme, darkTheme]) {
+      const background = mixColors(
+        hexToRgb(activeTheme.colors.crimson),
+        hexToRgb(activeTheme.colors.surface),
+        0.07,
+      );
+      expect(
+        contrastRatio(hexToRgb(activeTheme.colors.crimsonDark), background),
+      ).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
