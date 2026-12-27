@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 
 import type { Post } from '../../types/post';
@@ -27,19 +33,37 @@ export function VirtualPostList({
   toggleUpdated,
 }: VirtualPostListProps) {
   const listRef = useRef<HTMLDivElement | null>(null);
-  // A margem de rolagem é a distância do topo da página até a lista
-  // (navbar, cabeçalho e composer vêm antes). Ela precisa ser
+  // A margem de rolagem é a distância do topo do documento até a
+  // lista (navbar, cabeçalho e composer vêm antes). Ela precisa ser
   // MEDIDA depois da montagem: ler o ref durante o render entrega 0
   // na primeira pintura e um valor velho nas seguintes, e a janela
   // calculada erra por essa diferença — no celular, onde o bloco
   // acima é mais alto, o fim da lista ficava inalcançável.
+  // A medida usa a posição real no documento (rect + rolagem atual),
+  // não offsetTop, que só coincide quando nenhum ancestral é
+  // posicionado.
   const [scrollMargin, setScrollMargin] = useState(0);
-  useLayoutEffect(() => {
-    const measure = () => setScrollMargin(listRef.current?.offsetTop ?? 0);
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+  const measureScrollMargin = useCallback(() => {
+    const list = listRef.current;
+    if (!list) return;
+    setScrollMargin(list.getBoundingClientRect().top + window.scrollY);
   }, []);
+  // Remede a CADA commit de render, não só na montagem (#920): na
+  // carga fria, a lista monta com o skeleton de carga acima dela
+  // (3 blocos de mídia 1:1 no feed, 2 na aba de posts do perfil) e
+  // a margem medida nesse instante fica ~2,5 mil px maior que a
+  // real; quando os dados chegam e o skeleton sai, a lista sobe,
+  // mas a margem congelada fazia o virtualizador montar a janela
+  // atrasada pela sessão inteira — viewport vazia no meio da
+  // rolagem. Uma leitura de layout por commit é desprezível e a
+  // margem passa a acompanhar qualquer mudança acima da lista.
+  useLayoutEffect(() => {
+    measureScrollMargin();
+  });
+  useEffect(() => {
+    window.addEventListener('resize', measureScrollMargin);
+    return () => window.removeEventListener('resize', measureScrollMargin);
+  }, [measureScrollMargin]);
   const virtualizer = useWindowVirtualizer({
     count: posts.length,
     estimateSize: () => ESTIMATED_POST_HEIGHT,
