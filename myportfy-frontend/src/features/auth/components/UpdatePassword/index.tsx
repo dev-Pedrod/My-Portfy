@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTheme } from 'styled-components';
 
-import { theme } from '../../../../shared/ui/styles/theme';
 import { useToast } from '../../../../shared/ui/toast';
 import { useResetPassword } from '../../hooks/useAuthMutations';
 import type { Password } from '../../../../shared/types/user';
@@ -15,6 +15,9 @@ import { ErrorMessage, PWDRequisiteDiv } from '../SignupComponent/styles';
 import * as Styled from './styles';
 
 export const UpdatePassword = () => {
+  // Tema vigente (#909): a borda de "senha válida" usa o `mintDark`
+  // do tema ativo, não o verde fixo do tema claro.
+  const theme = useTheme();
   const resetPasswordMutation = useResetPassword();
   const navigate = useNavigate();
   const { token } = useParams();

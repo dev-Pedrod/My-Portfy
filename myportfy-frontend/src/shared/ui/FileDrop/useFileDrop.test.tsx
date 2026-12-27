@@ -1,15 +1,21 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { ThemeProvider } from 'styled-components';
 import { describe, expect, it, vi } from 'vitest';
 
+import { theme } from '../styles/theme';
 import { DropOverlay } from './index';
 import { imageFilesFrom, useFileDrop } from './useFileDrop';
 
+// O véu lê o tema vigente (#909) — no app ele sempre está sob o
+// ThemeModeProvider, então o harness monta o ThemeProvider junto.
 const Harness = ({ onFiles }: { onFiles: (files: File[]) => void }) => {
   const { dragging, handlers } = useFileDrop(onFiles);
   return (
-    <div data-testid="zona" {...handlers}>
-      {dragging && <DropOverlay />}
-    </div>
+    <ThemeProvider theme={theme}>
+      <div data-testid="zona" {...handlers}>
+        {dragging && <DropOverlay />}
+      </div>
+    </ThemeProvider>
   );
 };
 
