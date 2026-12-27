@@ -17,8 +17,8 @@ import * as Styled from './styles';
  * chips por grupo (emoji + contagem cheia, contagem desc) ficam em
  * cabeçalho fixo com fundo sólido sobre a lista; a lista de pessoas
  * do grupo selecionado pagina por cursor com infinite scroll —
- * nunca a lista inteira de uma vez. No "Todos", cada linha mostra
- * também o emoji daquela pessoa. Tocar numa pessoa abre o perfil.
+ * nunca a lista inteira de uma vez. Cada linha mostra o emoji
+ * daquela pessoa. Tocar numa pessoa abre o perfil.
  *
  * Performance percebida (#894): a primeira abertura mostra o
  * skeleton da lista; trocar de chip mantém a lista anterior
@@ -28,6 +28,12 @@ import * as Styled from './styles';
  * "Todos" já carregou até o fim (sem próximo cursor), o chip
  * filtra em memória, sem rede — com a lista incompleta, o filtro
  * segue no servidor, que filtra antes de paginar.
+ *
+ * Placeholder honesto (#907): enquanto a página do grupo não
+ * chega, as linhas em tela são as do grupo anterior — por isso a
+ * lista esmaecida não aceita clique (pointer-events: none) e o
+ * glifo de cada linha segue visível, mostrando com o que cada
+ * pessoa de fato reagiu, e não o emoji do chip ativo.
  */
 export const ReactorsSheet = ({
   postId,
@@ -168,9 +174,7 @@ export const ReactorsSheet = ({
                       </ProfileLink>
                     </span>
                   </Styled.Who>
-                  {selected === null && (
-                    <ReactionGlyph emoji={person.emoji} size={18} />
-                  )}
+                  <ReactionGlyph emoji={person.emoji} size={18} />
                 </Styled.Row>
               ))}
               <div ref={sentinelRef} aria-hidden="true" />
