@@ -1,15 +1,25 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { applySession, createConfirmedUser } from './helpers';
+
 /**
  * Jornada do modo escuro (#873): a troca mora só nas Configurações
  * (cartão Aparência, sol/lua em ícone e "Sistema" em texto); o
  * primeiro acesso é sempre claro; a escolha persiste no aparelho
  * (localStorage) ao recarregar, e voltar ao Claro restaura o tema.
  *
- * A âncora do cartão espera até 30s: no projeto mobile, sob a stack
- * do CI carregada, a primeira pintura das Configurações já passou
- * dos 10s padrão do expect (falha repetida no PR #895, sem erro de
- * aplicação no log) — a espera é da página, as asserções são as mesmas.
+ * A âncora do cartão espera até 30s: sob a stack do CI carregada, a
+ * primeira pintura das Configurações pode passar dos 10s padrão do
+ * expect — a espera é da página, as asserções são as mesmas.
+ *
+ * A jornada usa usuário próprio (padrão da suíte: o semente é só
+ * leitura): ela recarrega a página, e cada recarga renova a sessão
+ * pela rotação do refresh token. Com a sessão compartilhada do
+ * semente, os projetos desktop e mobile rodando em paralelo
+ * disputavam a mesma família de tokens — o perdedor recebia
+ * TOKEN_REUSED, a família era revogada e as Configurações nunca
+ * abriam no projeto mobile (falha repetida no PR #895, com o
+ * TOKEN_REUSED registrado no log da stack).
  */
 
 const DARK_BACKGROUND = 'rgb(13, 18, 32)';
@@ -31,6 +41,9 @@ test.describe('aparência', () => {
   test('trocar para Escuro nas configurações aplica e persiste o tema @smoke', async ({
     page,
   }) => {
+    const user = await createConfirmedUser('aparencia');
+    await applySession(page, user);
+
     await page.goto('/settings');
 
     const group = page.getByRole('group', { name: 'Aparência' });
