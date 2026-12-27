@@ -732,4 +732,18 @@ página de comentários (ordenação `recent`, a padrão) e o chunk do
 modal, nas mesmas chaves e `staleTime` da tabela. Com `saveData`
 ligado ou `effectiveType` em `2g`/`slow-2g`, nada é antecipado.
 Rolagem rápida não dispara: sem parada de 75ms, sem prefetch.
+
+## Sugestões de criadores (#935)
+
+O cartão "Criadores para conhecer" (coluna direita) e as sugestões
+do feed Seguindo vazio derivam dos autores dos posts carregados —
+no Seguindo vazio, dos autores recentes do Geral. A derivação
+exclui o próprio usuário e **quem ele já segue**: sugestão é para
+conhecer gente nova, e a lista não é completada com seguidos
+quando faltam nomes (com a lista vazia, vale a mensagem de
+reserva de cada superfície). O "já segue" é o estado efetivo: o
+`followedByMe` do payload com o gesto otimista da fila de seguir
+por cima (#792) — o mesmo estado que o botão Seguir/Seguindo
+pinta; seguir pela própria lista tira a pessoa das sugestões na
+hora, sem esperar refetch do feed.
 =======

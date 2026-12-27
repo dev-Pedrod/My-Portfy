@@ -1,8 +1,9 @@
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type AuthState } from '../../../auth/store';
+import { clearFollowQueue } from '../../../social/follows/queue';
 import { ToastProvider } from '../../../../shared/ui/toast';
 import { getAllPosts } from '../../api/posts';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
@@ -270,6 +271,110 @@ describe('FeedPage - filtros', () => {
       await screen.findByText(/não foi possível carregar o feed/i),
     ).toBeInTheDocument();
     expect(authValue.logout).not.toHaveBeenCalled();
+  });
+});
+
+describe('FeedPage - sugestões de criadores (#935)', () => {
+  const followedPost: Post = {
+    publicId: 'post-4',
+    title: 'Projeto do Carlos',
+    content: 'Um projeto de quem a Maria já segue.',
+    author: {
+      publicId: 'user-5',
+      username: 'carlos',
+      fullName: 'Carlos',
+      followedByMe: true,
+    } as Post['author'],
+    categories: [],
+  };
+  const ownPost: Post = {
+    publicId: 'post-5',
+    title: 'Projeto da Maria',
+    content: 'Post da própria usuária logada.',
+    author: {
+      publicId: 'user-1',
+      username: 'maria',
+      fullName: 'Maria',
+    } as Post['author'],
+    categories: [],
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    clearFollowQueue();
+  });
+
+  it('não sugere quem já é seguido nem o próprio usuário; sugere quem não segue', async () => {
+    vi.mocked(getAllPosts).mockResolvedValue({
+      content: [followedPost, ownPost, posts[0]],
+    } as never);
+    renderFeed();
+
+    expect(await screen.findByText('Projeto do Carlos')).toBeInTheDocument();
+    // A coluna direita some no CSS abaixo de 1180px e o jsdom roda
+    // estreito: as consultas por papel pedem `hidden: true`.
+    const card = within(screen.getByLabelText('Sugestões da comunidade'));
+    expect(card.getByText('@joao')).toBeInTheDocument();
+    expect(
+      card.getByRole('button', { name: 'Seguir João', hidden: true }),
+    ).toBeInTheDocument();
+    expect(card.queryByText('@carlos')).not.toBeInTheDocument();
+    expect(card.queryByText('@maria')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Deixar de seguir Carlos' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('no Seguindo vazio, também não sugere quem já é seguido', async () => {
+    vi.mocked(getAllPosts).mockImplementation(async (params) =>
+      params?.scope === 'following'
+        ? ({ content: [] } as never)
+        : ({ content: [followedPost, posts[0]] } as never),
+    );
+    renderWithProviders(
+      <>
+        {seedAuth(authValue)}
+        <ToastProvider>
+          <FeedPage />
+        </ToastProvider>
+      </>,
+      '/feed?scope=following',
+    );
+
+    expect(
+      await screen.findByText('Seu feed Seguindo está vazio'),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Seguir João' }),
+    ).toBeInTheDocument();
+    // Sem posts na lista, o @carlos só poderia aparecer nas
+    // sugestões do vazio — é justamente o defeito da #935.
+    expect(screen.queryByText('@carlos')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Deixar de seguir Carlos' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('seguir pela lista de sugestões tira a pessoa da lista na hora (otimista)', async () => {
+    vi.mocked(getAllPosts).mockResolvedValue({
+      content: posts,
+    } as never);
+    renderFeed();
+
+    expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
+    const card = within(screen.getByLabelText('Sugestões da comunidade'));
+    // fireEvent porque a coluna está display:none na largura do
+    // jsdom (o userEvent recusa elemento oculto); o clique cai no
+    // mesmo onClick do botão.
+    fireEvent.click(
+      card.getByRole('button', { name: 'Seguir João', hidden: true }),
+    );
+
+    expect(card.queryByText('@joao')).not.toBeInTheDocument();
+    expect(
+      card.getByRole('button', { name: 'Seguir Ana', hidden: true }),
+    ).toBeInTheDocument();
   });
 });
 

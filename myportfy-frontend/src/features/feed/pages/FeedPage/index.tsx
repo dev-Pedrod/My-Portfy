@@ -22,11 +22,11 @@ import {
 import { getAllPosts } from '../../api/posts';
 import { FollowButton } from '../../../social';
 import { useQuery } from '@tanstack/react-query';
-import type { Post } from '../../types/post';
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import * as Styled from './styles';
 import { EmptyFollowing } from './EmptyFollowing';
+import { useSuggestedAuthors } from './useSuggestedAuthors';
 import { FilterBar } from './FilterBar';
 import { ProfileCard } from './ProfileCard';
 import { RightColumn } from './RightColumn';
@@ -164,20 +164,17 @@ export const FeedPage = () => {
 
   const visiblePosts = page?.content ?? [];
 
-  const suggestedAuthors = useMemo(() => {
-    const seen = new Map<string, NonNullable<Post['author']>>();
-    const source =
-      scope === 'following'
-        ? (suggestionsQuery.data?.content ?? [])
-        : (page?.content ?? []);
-    for (const post of source) {
-      const author = post.author;
-      if (author?.username && author.username !== user?.username) {
-        seen.set(author.username, author);
-      }
-    }
-    return [...seen.values()].slice(0, 5);
-  }, [page, scope, suggestionsQuery.data, user?.username]);
+  // Sugestões de criadores (#935): autores dos posts da fonte do
+  // escopo (no Seguindo vazio, os recentes do Geral), sem o
+  // próprio usuário e sem quem ele já segue.
+  const suggestionSource =
+    scope === 'following'
+      ? (suggestionsQuery.data?.content ?? [])
+      : (page?.content ?? []);
+  const suggestedAuthors = useSuggestedAuthors(
+    suggestionSource,
+    user?.username,
+  );
 
   const topCategories = useMemo(() => {
     const counts = new Map<string, number>();
