@@ -80,6 +80,47 @@ class EmailProviderSelectionTest {
         assertThrows(EmailException.class, () -> sendSystemEmail(service(brevo, resend, smtp)));
     }
 
+    /** #861: recusa do Brevo por cota/limite (429) desce a escada ao Resend. */
+    @Test
+    void brevoQuotaFallsOverToResend() throws Exception {
+        when(brevo.isConfigured()).thenReturn(true);
+        when(resend.isConfigured()).thenReturn(true);
+        doThrow(new org.springframework.web.client.RestClientResponseException(
+                        "rate limited",
+                        429,
+                        "Too Many Requests",
+                        null,
+                        "rate limited".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        null))
+                .when(brevo)
+                .send(any());
+
+        sendSystemEmail(service(brevo, resend, smtp));
+
+        verify(resend).send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>"));
+        verify(smtp, never()).send(any());
+    }
+
+    /** #861: 4xx de validação do Brevo NÃO desce a escada — propaga como falha. */
+    @Test
+    void brevoValidationErrorDoesNotFallOver() throws Exception {
+        when(brevo.isConfigured()).thenReturn(true);
+        when(resend.isConfigured()).thenReturn(true);
+        doThrow(new org.springframework.web.client.RestClientResponseException(
+                        "invalid email",
+                        400,
+                        "Bad Request",
+                        null,
+                        "invalid email address".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        null))
+                .when(brevo)
+                .send(any());
+
+        assertThrows(EmailException.class, () -> sendSystemEmail(service(brevo, resend, smtp)));
+        verify(resend, never()).send(any());
+        verify(smtp, never()).send(any());
+    }
+
     @Test
     void canDeliverTrueComBrevoESenderVerificado() {
         when(brevo.isConfigured()).thenReturn(true);
