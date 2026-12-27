@@ -17,7 +17,7 @@ import {
 } from '../../hooks/useNotifications';
 import type { AppNotification } from '../../types';
 import { getApiErrorMessage } from '../../../../shared/api/api-error';
-import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
+import { useAvatarResolver } from '../../../../shared/ui/useAvatarResolver';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { NotificationSkeleton } from '../../../../shared/ui/Skeleton';
 import { timeDifference } from '../../../../shared/lib/time-difference';
@@ -77,6 +77,7 @@ export const NotificationBell = ({
   });
   const queryClient = useQueryClient();
   const { data: unread = 0 } = useUnreadCount();
+  const avatarUrl = useAvatarResolver();
   const list = useNotificationList(open);
   // Páginas anexadas pelo scroll, sem duplicar publicId (retry/resposta repetida).
   const items = useMemo(() => {
@@ -216,7 +217,7 @@ export const NotificationBell = ({
             }
             onNavigate={close}
           >
-            <img src={resolveAvatarUrl(notification.actor)} alt="" />
+            <img src={avatarUrl(notification.actor)} alt="" />
           </ProfileLink>
           <Styled.ItemText>
             <ProfileLink

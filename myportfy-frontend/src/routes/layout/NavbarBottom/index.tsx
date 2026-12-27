@@ -10,7 +10,7 @@ import { FiLayout, FiUsers } from 'react-icons/fi';
 
 import { useAuth } from '../../../features/auth/hooks/useAuth';
 import { NotificationBell } from '../../../features/notifications/components/NotificationBell';
-import { resolveAvatarUrl } from '../../../shared/lib/avatar';
+import { useAvatarResolver } from '../../../shared/ui/useAvatarResolver';
 import { useScrollChrome } from '../scrollChrome';
 import * as Styled from './styles';
 
@@ -68,6 +68,7 @@ type NavbarBottomProps = {
  * navbar principal — o portfólio público tem navegação própria.
  */
 export const NavbarBottom = ({ onNewPost }: NavbarBottomProps) => {
+  const avatarUrl = useAvatarResolver();
   const { user } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -150,7 +151,7 @@ export const NavbarBottom = ({ onNewPost }: NavbarBottomProps) => {
           $active={pathname === profilePath}
           aria-current={pathname === profilePath ? 'page' : undefined}
         >
-          <img src={resolveAvatarUrl(user)} alt="" />
+          <img src={avatarUrl(user)} alt="" />
           <span>Perfil</span>
         </Styled.Item>
       </Styled.Items>

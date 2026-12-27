@@ -1,4 +1,4 @@
-import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
+import { useAvatarResolver } from '../../../../shared/ui/useAvatarResolver';
 import { AuthorMenu } from '../../components/AuthorMenu';
 import { FollowButton } from '../../components/FollowButton';
 import { useQueuedFollow } from '../../follows/useQueuedFollow';
@@ -25,6 +25,7 @@ export const ProfileHeader = ({
 }: ProfileHeaderProps) => {
   // O contador de seguidores acompanha o gesto na hora pelo
   // overlay da fila de seguir (#792), antes do flush confirmar.
+  const avatarUrl = useAvatarResolver();
   const { followerCount } = useQueuedFollow(data.publicId, data.username, {
     following: data.followedByMe,
     followerCount: data.followerCount,
@@ -32,7 +33,7 @@ export const ProfileHeader = ({
   const followers = followerCount ?? data.followerCount;
   return (
     <Styled.Header aria-label={`Perfil de ${displayName}`}>
-      <Styled.Avatar src={resolveAvatarUrl(data)} alt="" />
+      <Styled.Avatar src={avatarUrl(data)} alt="" />
       <Styled.Identity>
         <h1>{displayName}</h1>
         <Styled.Username>@{data.username}</Styled.Username>

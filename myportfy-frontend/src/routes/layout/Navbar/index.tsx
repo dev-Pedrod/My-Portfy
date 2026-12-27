@@ -9,7 +9,7 @@ import { Dropdown } from '../../../shared/ui/Dropdown';
 import { NotificationBell } from '../../../features/notifications/components/NotificationBell';
 import { NavbarBottom } from '../NavbarBottom';
 import { useScrollChrome } from '../scrollChrome';
-import { resolveAvatarUrl } from '../../../shared/lib/avatar';
+import { useAvatarResolver } from '../../../shared/ui/useAvatarResolver';
 import * as Styled from './styles';
 
 type NavbarProps = {
@@ -26,6 +26,7 @@ export const Navbar = ({
   onNewPost,
 }: NavbarProps) => {
   const { logout, user } = useAuth();
+  const avatarUrl = useAvatarResolver();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [searchDraft, setSearchDraft] = useState('');
@@ -105,7 +106,7 @@ export const Navbar = ({
                   aria-haspopup="menu"
                   aria-expanded={isOpen}
                 >
-                  <img src={resolveAvatarUrl(user)} alt="" />
+                  <img src={avatarUrl(user)} alt="" />
                   <span>{user.username}</span>
                 </Styled.ProfileButton>
                 <Dropdown

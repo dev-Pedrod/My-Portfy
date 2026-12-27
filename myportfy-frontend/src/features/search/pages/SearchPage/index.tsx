@@ -10,7 +10,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Navbar } from '../../../../routes/layout/Navbar';
 import { Sidebar } from '../../../../routes/layout/Sidebar';
 import { PostSkeleton, UserRowSkeleton } from '../../../../shared/ui/Skeleton';
-import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
+import { useAvatarResolver } from '../../../../shared/ui/useAvatarResolver';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { useSearchSection } from '../../hooks/useSearch';
 import {
@@ -219,13 +219,14 @@ function PostsSection({
 }
 
 function UserCard({ user }: { user: UserResult }) {
+  const avatarUrl = useAvatarResolver();
   return (
     <Styled.Card>
       <ProfileLink
         username={user.username}
         ariaLabel={`Ver perfil de ${user.fullName || user.username}`}
       >
-        <img src={resolveAvatarUrl(user)} alt="" />
+        <img src={avatarUrl(user)} alt="" />
       </ProfileLink>
       <div>
         <h3>
@@ -256,6 +257,7 @@ function UserCard({ user }: { user: UserResult }) {
 }
 
 function PortfolioCard({ portfolio }: { portfolio: PortfolioResult }) {
+  const avatarUrl = useAvatarResolver();
   return (
     <Styled.Card>
       <ProfileLink
@@ -263,7 +265,7 @@ function PortfolioCard({ portfolio }: { portfolio: PortfolioResult }) {
         ariaLabel={`Ver perfil de ${portfolio.displayName || portfolio.username}`}
       >
         <img
-          src={resolveAvatarUrl({
+          src={avatarUrl({
             profilePictureURL: portfolio.photoUrl,
           })}
           alt=""
@@ -294,6 +296,7 @@ function PostCard({
   post: PostResult;
   location: ReturnType<typeof useLocation>;
 }) {
+  const avatarUrl = useAvatarResolver();
   const excerpt = richTextPlainText(post.content);
   // Post sem título: o link precisa de texto visível,
   // senão o card não tem como ser aberto.
@@ -305,7 +308,7 @@ function PostCard({
         ariaLabel={`Ver perfil de ${post.authorFullName || post.authorUsername}`}
       >
         <img
-          src={resolveAvatarUrl({
+          src={avatarUrl({
             profilePictureURL: post.authorProfilePictureURL,
           })}
           alt=""

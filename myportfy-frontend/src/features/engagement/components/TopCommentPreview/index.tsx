@@ -1,7 +1,7 @@
 import styled, { css } from 'styled-components';
 
 import { useAuth } from '../../../auth';
-import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
+import { useAvatarResolver } from '../../../../shared/ui/useAvatarResolver';
 import { timeDifference } from '../../../../shared/lib/time-difference';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { LinkifiedText } from '../../../../shared/mentions/LinkifiedText';
@@ -34,6 +34,8 @@ export const TopCommentPreview = ({
     },
   );
 
+  const avatarUrl = useAvatarResolver();
+
   const handleToggle = (emoji: string) => {
     if (!user) {
       onOpenThread();
@@ -53,7 +55,7 @@ export const TopCommentPreview = ({
               : undefined
           }
         >
-          <Avatar src={resolveAvatarUrl(comment.author)} alt="" />
+          <Avatar src={avatarUrl(comment.author)} alt="" />
         </ProfileLink>
         <Body>
           <Header>
