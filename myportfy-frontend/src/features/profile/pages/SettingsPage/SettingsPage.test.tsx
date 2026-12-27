@@ -7,6 +7,7 @@ vi.setConfig({ testTimeout: 20000 });
 configure({ asyncUtilTimeout: 10000 });
 import { type AuthState } from '../../../auth/store';
 import { ToastProvider } from '../../../../shared/ui/toast';
+import { ThemeModeProvider } from '../../../../shared/ui/styles/theme-mode';
 import {
   changePassword,
   deleteAccount,
@@ -130,6 +131,51 @@ describe('SettingsPage', () => {
     const soEu = screen.getByRole('button', { name: 'Só eu' });
     await waitFor(() => expect(soEu).toHaveAttribute('aria-pressed', 'true'));
     expect(todos).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('aparência: sol/lua em ícone e Sistema em texto, seleção por aria-pressed e persistência', async () => {
+    window.localStorage.clear();
+    const value: AuthState = {
+      user: me,
+      authenticated: true,
+      loading: false,
+      login: vi.fn(async () => undefined),
+      logout: logoutMock,
+      setUser: vi.fn(),
+      restore: vi.fn(),
+    };
+    renderWithProviders(
+      <ThemeModeProvider>
+        <ToastProvider>
+          <>
+            {seedAuth(value)}
+            <SettingsPage />
+          </>
+        </ToastProvider>
+      </ThemeModeProvider>,
+      '/settings',
+    );
+    const group = await screen.findByRole('group', { name: 'Aparência' });
+    const claro = within(group).getByRole('button', { name: 'Claro' });
+    const escuro = within(group).getByRole('button', { name: 'Escuro' });
+    const sistema = within(group).getByRole('button', { name: 'Sistema' });
+    expect(claro).toHaveAttribute('aria-pressed', 'true');
+    expect(escuro).toHaveAttribute('aria-pressed', 'false');
+    expect(sistema).toHaveAttribute('aria-pressed', 'false');
+
+    await userEvent.click(escuro);
+    expect(escuro).toHaveAttribute('aria-pressed', 'true');
+    expect(claro).toHaveAttribute('aria-pressed', 'false');
+    expect(window.localStorage.getItem('myportfy:theme-mode')).toBe('dark');
+
+    await userEvent.click(sistema);
+    expect(sistema).toHaveAttribute('aria-pressed', 'true');
+    expect(escuro).toHaveAttribute('aria-pressed', 'false');
+    expect(window.localStorage.getItem('myportfy:theme-mode')).toBe('system');
+
+    await userEvent.click(claro);
+    expect(claro).toHaveAttribute('aria-pressed', 'true');
+    expect(window.localStorage.getItem('myportfy:theme-mode')).toBe('light');
   });
 
   it('valida confirmação diferente sem chamar a API', async () => {

@@ -6,6 +6,7 @@ import {
   type FormEvent,
 } from 'react';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
+import { FiMoon, FiSun } from 'react-icons/fi';
 
 import { useAuth } from '../../../auth';
 import { useToast } from '../../../../shared/ui/toast';
@@ -26,6 +27,7 @@ import {
 } from '../../../../shared/lib/validation';
 import { BlockMuteSettings } from '../../../social';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
+import { useThemeMode } from '../../../../shared/ui/styles/theme-mode';
 import { MyReportsSection } from '../../components/MyReports';
 import { AccountShell } from '../../components/account/AccountShell';
 import { ConnectedAccountsSection } from '../../components/ConnectedAccounts/Section';
@@ -56,6 +58,7 @@ function formatMemberSince(createdAt?: string): string | null {
 export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
   const { user: contextUser, logout } = useAuth();
   const { showToast } = useToast();
+  const { mode: themeMode, setMode: setThemeMode } = useThemeMode();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [account, setAccount] = useState<User | null>(contextUser);
@@ -352,6 +355,42 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
             onClick={() => void onSelectViewCountVisibility('ONLY_AUTHOR')}
           >
             Só eu
+          </Styled.TextOption>
+        </Styled.OptionRow>
+      </Styled.Card>
+
+      <Styled.Card>
+        <Styled.CardTitle>Aparência</Styled.CardTitle>
+        <Styled.CardText>
+          O tema do site neste aparelho. “Sistema” acompanha o modo claro ou
+          escuro do seu dispositivo.
+        </Styled.CardText>
+        <Styled.OptionRow role="group" aria-label="Aparência">
+          <Styled.IconOption
+            type="button"
+            $active={themeMode === 'light'}
+            aria-label="Claro"
+            aria-pressed={themeMode === 'light'}
+            onClick={() => setThemeMode('light')}
+          >
+            <FiSun aria-hidden />
+          </Styled.IconOption>
+          <Styled.IconOption
+            type="button"
+            $active={themeMode === 'dark'}
+            aria-label="Escuro"
+            aria-pressed={themeMode === 'dark'}
+            onClick={() => setThemeMode('dark')}
+          >
+            <FiMoon aria-hidden />
+          </Styled.IconOption>
+          <Styled.TextOption
+            type="button"
+            $active={themeMode === 'system'}
+            aria-pressed={themeMode === 'system'}
+            onClick={() => setThemeMode('system')}
+          >
+            Sistema
           </Styled.TextOption>
         </Styled.OptionRow>
       </Styled.Card>
