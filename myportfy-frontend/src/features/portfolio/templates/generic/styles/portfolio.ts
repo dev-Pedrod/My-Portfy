@@ -102,9 +102,9 @@ export const PortfolioNav = styled.nav`
         white-space: nowrap;
       }
     }
-    border-bottom: 0.1rem solid ${theme.colors.border};
-    background: var(--pf-bg, ${theme.colors.surface});
-    color: var(--pf-heading-color, ${theme.colors.navy});
+    border-bottom: 0.1rem solid var(--pf-item-border, #d8e2dc);
+    background: var(--pf-bg, #ffffff);
+    color: var(--pf-heading-color, #101522);
 
     &[data-logo-align='center'] .brand {
       margin-inline: auto;
@@ -130,17 +130,17 @@ export const PortfolioNav = styled.nav`
         min-height: 4.4rem;
         font-size: 1.45rem;
         font-weight: 600;
-        color: var(--pf-heading-color, ${theme.colors.navy});
+        color: var(--pf-heading-color, #101522);
         text-decoration: none;
         cursor: pointer;
 
         &:hover {
-          color: var(--pf-accent, ${theme.colors.mintDark});
+          color: var(--pf-accent, #0e7a4f);
           text-decoration: underline;
         }
 
         &:focus-visible {
-          outline: 0.2rem solid ${theme.colors.mintDark};
+          outline: 0.2rem solid var(--pf-accent, #0e7a4f);
           outline-offset: 0.3rem;
           border-radius: 0.4rem;
         }
@@ -185,19 +185,17 @@ export const PortfolioNav = styled.nav`
 `;
 
 export const Avatar = styled.span`
-  ${({ theme }) => css`
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: 3.6rem;
-    height: 3.6rem;
-    border-radius: var(--pf-button-radius, 50%);
-    background: var(--pf-logo, var(--pf-accent, ${theme.colors.mintStrong}));
-    color: var(--pf-button-text, ${theme.colors.navy});
-    font-size: 1.35rem;
-    font-weight: 800;
-  `}
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: var(--pf-button-radius, 50%);
+  background: var(--pf-logo, var(--pf-accent, #5cebae));
+  color: var(--pf-button-text, #101522);
+  font-size: 1.35rem;
+  font-weight: 800;
 `;
 
 export const LogoImage = styled.img`
@@ -236,8 +234,8 @@ const hireCss = css`
     padding: 0 2rem;
     border: 0.2rem solid transparent;
     border-radius: var(--pf-button-radius, ${theme.radii.pill});
-    background: var(--pf-button, var(--pf-accent, ${theme.colors.mintStrong}));
-    color: var(--pf-button-text, ${theme.colors.navy});
+    background: var(--pf-button, var(--pf-accent, #5cebae));
+    color: var(--pf-button-text, #101522);
     font-family: var(--pf-heading, 'Montserrat', sans-serif);
     font-size: 1.45rem;
     font-weight: 700;
@@ -245,7 +243,7 @@ const hireCss = css`
     cursor: pointer;
 
     &:focus-visible {
-      outline: 0.2rem solid ${theme.colors.mintDark};
+      outline: 0.2rem solid var(--pf-accent, #0e7a4f);
       outline-offset: 0.3rem;
     }
   `}

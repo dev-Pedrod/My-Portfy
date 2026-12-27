@@ -7,36 +7,33 @@ import { Link } from 'react-router-dom';
 export const FeaturedPostCard = styled(Link)`
   ${projectCardCss}
 
-  ${({ theme }) => css`
-    cursor: pointer;
+  cursor: pointer;
 
-    &:hover {
-      border-color: var(--pf-accent, ${theme.colors.mintStrong});
-      box-shadow: ${theme.shadows.cardHover};
-    }
+  &:hover {
+    border-color: var(--pf-accent, #5cebae);
+    /* sombra fixa do tema claro: conteúdo não segue o tema do app (#936) */
+    box-shadow: 0 0.6rem 2rem rgba(16, 21, 34, 0.14);
+  }
 
-    &:focus-visible {
-      outline: 0.25rem solid ${theme.colors.mintDark};
-      outline-offset: 0.3rem;
-    }
-  `}
+  &:focus-visible {
+    outline: 0.25rem solid var(--pf-accent, #0e7a4f);
+    outline-offset: 0.3rem;
+  }
 `;
 
 export const PostCardMeta = styled.span`
-  ${({ theme }) => css`
-    display: inline-flex;
-    gap: 1.6rem;
-    margin-top: 1.2rem;
-    font-size: 1.35rem;
-    font-weight: 700;
-    color: var(--pf-heading-color, ${theme.colors.mintDark});
+  display: inline-flex;
+  gap: 1.6rem;
+  margin-top: 1.2rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--pf-heading-color, #0e7a4f);
 
-    span {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-  `}
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
 `;
 
 /** Links sociais da seção de contatos (ícone ou ícone + texto). */
@@ -66,8 +63,8 @@ export const SocialList = styled.ul`
       border: 0.12rem solid
         color-mix(in srgb, var(--pf-accent, #5cebae) 55%, transparent);
       border-radius: var(--pf-button-radius, ${theme.radii.pill});
-      background: var(--pf-bg, ${theme.colors.surface});
-      color: var(--pf-heading-color, ${theme.colors.navy});
+      background: var(--pf-bg, #ffffff);
+      color: var(--pf-heading-color, #101522);
       font-size: 1.9rem;
       font-weight: 600;
       text-decoration: none;
@@ -78,8 +75,8 @@ export const SocialList = styled.ul`
 
       &:hover,
       &:focus-visible {
-        border-color: var(--pf-accent, ${theme.colors.mintStrong});
-        color: var(--pf-accent, ${theme.colors.mintDark});
+        border-color: var(--pf-accent, #5cebae);
+        color: var(--pf-accent, #0e7a4f);
         outline: none;
       }
     }

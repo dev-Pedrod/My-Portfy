@@ -10,15 +10,13 @@ export const SectionHeading = styled.h2`
 `;
 
 export const SectionLead = styled.p`
-  ${({ theme }) => css`
-    margin-top: 1.2rem;
-    max-width: var(--pf-text-width, 62rem);
-    font-size: 1.6rem;
-    line-height: 1.65;
-    color: var(--pf-text, ${theme.colors.textMuted});
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  `}
+  margin-top: 1.2rem;
+  max-width: var(--pf-text-width, 62rem);
+  font-size: 1.6rem;
+  line-height: 1.65;
+  color: var(--pf-text, #47536b);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 `;
 
 export const ProjectsGrid = styled.div`
@@ -49,26 +47,25 @@ export const ProjectCardLink = styled.a`
     transition: ${theme.transitions.fast};
 
     &:hover {
-      border-color: var(--pf-accent, ${theme.colors.mintStrong});
-      box-shadow: ${theme.shadows.cardHover};
+      border-color: var(--pf-accent, #5cebae);
+      /* sombra fixa do tema claro: conteúdo não segue o tema do app (#936) */
+      box-shadow: 0 0.6rem 2rem rgba(16, 21, 34, 0.14);
     }
 
     &:focus-visible {
-      outline: 0.25rem solid ${theme.colors.mintDark};
+      outline: 0.25rem solid var(--pf-accent, #0e7a4f);
       outline-offset: 0.3rem;
     }
   `}
 `;
 
 export const ProjectCardCta = styled.span`
-  ${({ theme }) => css`
-    display: inline-block;
-    margin-top: 1.2rem;
-    color: var(--pf-heading-color, ${theme.colors.mintDark});
-    font-family: var(--pf-heading, 'Montserrat', sans-serif);
-    font-size: 1.4rem;
-    font-weight: 700;
-  `}
+  display: inline-block;
+  margin-top: 1.2rem;
+  color: var(--pf-heading-color, #0e7a4f);
+  font-family: var(--pf-heading, 'Montserrat', sans-serif);
+  font-size: 1.4rem;
+  font-weight: 700;
 `;
 
 export const SkillsList = styled.ul`
@@ -91,10 +88,7 @@ export const SkillsList = styled.ul`
         --pf-item-bg,
         color-mix(in srgb, var(--pf-accent, #5cebae) 22%, transparent)
       );
-      color: var(
-        --pf-item-text,
-        var(--pf-heading-color, ${theme.colors.mintDark})
-      );
+      color: var(--pf-item-text, var(--pf-heading-color, #0e7a4f));
       font-size: var(--pf-item-font, 1.4rem);
       font-weight: ${theme.font.weight.semibold};
     }
@@ -110,8 +104,7 @@ export const Timeline = styled.ul`
 
     li {
       padding-left: 2.4rem;
-      border-left: 0.3rem solid
-        var(--pf-item-border, var(--pf-accent, ${theme.colors.mintStrong}));
+      border-left: 0.3rem solid var(--pf-item-border, var(--pf-accent, #5cebae));
       background: var(--pf-item-bg, transparent);
       color: var(--pf-item-text, inherit);
       font-size: var(--pf-item-font, 1.4rem);
@@ -126,7 +119,7 @@ export const Timeline = styled.ul`
       display: block;
       margin-top: 0.2rem;
       font-size: 1.35rem;
-      color: var(--pf-heading-color, ${theme.colors.mintDark});
+      color: var(--pf-heading-color, #0e7a4f);
       font-weight: ${theme.font.weight.semibold};
     }
 
@@ -134,7 +127,7 @@ export const Timeline = styled.ul`
       margin-top: 0.6rem;
       font-size: 1.5rem;
       line-height: 1.6;
-      color: var(--pf-text, ${theme.colors.textMuted});
+      color: var(--pf-text, #47536b);
     }
   `}
 `;
@@ -142,18 +135,18 @@ export const Timeline = styled.ul`
 export const ContactBox = styled.div`
   ${({ theme }) => css`
     padding: 3.6rem;
-    border: 0.1rem solid ${theme.colors.border};
+    border: 0.1rem solid var(--pf-item-border, #d8e2dc);
     border-radius: var(--pf-radius, 2.4rem);
     background: color-mix(
       in srgb,
       var(--pf-accent, #5cebae) 16%,
       var(--pf-bg, #fcfcfc)
     );
-    color: var(--pf-text, ${theme.colors.textMuted});
+    color: var(--pf-text, #47536b);
     text-align: center;
 
     h2 {
-      color: var(--pf-heading-color, ${theme.colors.navy});
+      color: var(--pf-heading-color, #101522);
       font-size: 2.8rem;
       overflow-wrap: break-word;
     }
@@ -171,7 +164,7 @@ export const ContactBox = styled.div`
       max-width: 48rem;
       font-size: 1.55rem;
       line-height: 1.6;
-      color: var(--pf-text, ${theme.colors.textMuted});
+      color: var(--pf-text, #47536b);
     }
   `}
 `;

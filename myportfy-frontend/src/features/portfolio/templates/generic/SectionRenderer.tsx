@@ -7,13 +7,8 @@ import type { Location } from 'react-router-dom';
 import { FaBolt, FaCamera, FaCheck, FaComment, FaPlus } from 'react-icons/fa';
 
 import customization from '../../../../assets/images/customization.svg';
-import customizationDark from '../../../../assets/images/customization-dark.svg';
 import personalData from '../../../../assets/images/personal-data.svg';
-import personalDataDark from '../../../../assets/images/personal-data-dark.svg';
 import portfolioImg from '../../../../assets/images/portfolio.svg';
-import portfolioDark from '../../../../assets/images/portfolio-dark.svg';
-import { useThemedArt } from '../../../../shared/ui/ThemedArt';
-import { useThemeMode } from '../../../../shared/ui/styles/theme-mode';
 import { imageSrcSet } from '../../../../shared/lib/image-variants';
 import { RichText } from '../../../../shared/rich-text/RichText';
 import { richTextPlainText } from '../../../../shared/rich-text/rich-text';
@@ -32,8 +27,10 @@ import { EditableCardImage } from './EditableCardImage';
 import { SectionBlocks, type ItemDropProps } from './SectionBlocks';
 import * as Styled from './styles';
 
+// O conteúdo do portfólio é do usuário e renderiza idêntico nos
+// dois temas do app (#936): as ilustrações de fallback são sempre
+// as claras — nada de variante -dark dentro do portfólio.
 const PROJECT_ART = [portfolioImg, personalData, customization];
-const PROJECT_ART_DARK = [portfolioDark, personalDataDark, customizationDark];
 
 export const sectionKey = (section: PortfolioSection, index: number) =>
   `${section.type.toLowerCase()}-${section.id ?? index}`;
@@ -140,9 +137,6 @@ export const SectionRenderer = ({
   index,
   context,
 }: SectionRendererProps) => {
-  const { resolved } = useThemeMode();
-  const projectArt = resolved === 'dark' ? PROJECT_ART_DARK : PROJECT_ART;
-  const heroFallbackArt = useThemedArt(customization, customizationDark);
   const {
     portfolio,
     editing,
@@ -235,7 +229,7 @@ export const SectionRenderer = ({
             >
               <img
                 style={photoUrl ? photoAdjustmentStyle(portfolio) : undefined}
-                src={photoUrl ?? heroFallbackArt}
+                src={photoUrl ?? customization}
                 srcSet={
                   photoUrl
                     ? imageSrcSet(photoUrl, [480, 800, 1200, 1600, 2048])
@@ -312,7 +306,7 @@ export const SectionRenderer = ({
                 const linkUrl = safeHttpUrl(item.linkUrl);
                 const imageUrl =
                   safeHttpUrl(item.imageUrl) ??
-                  projectArt[itemIndex % projectArt.length];
+                  PROJECT_ART[itemIndex % PROJECT_ART.length];
                 const cardImage = editing ? (
                   <EditableCardImage
                     item={item}
