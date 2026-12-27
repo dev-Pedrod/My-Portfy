@@ -133,12 +133,13 @@ public class RefreshTokenService {
 
     /**
      * Registra o motivo da recusa (#859) e devolve a excecao generica
-     * de sessao expirada: o motivo e so do log, a resposta ao cliente
-     * nao distingue os casos.
+     * de sessao expirada: a resposta ao cliente nao distingue os casos.
+     * O motivo viaja na excecao so para a camada HTTP decidir a
+     * limpeza dos cookies (#910); no corpo da resposta, nada muda.
      */
     private static SessionExpiredException refuse(RefreshRefusalReason reason) {
         log.warn("Refresh refused: reason={}", reason);
-        return new SessionExpiredException();
+        return new RefreshRefusedException(reason);
     }
 
     /** Logout: revoga a familia do token apresentado (idempotente). */
