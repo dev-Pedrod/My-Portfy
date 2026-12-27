@@ -129,11 +129,11 @@ Nada de laço item a item com save por item. Uma transação:
    nativo via `IN` + `CASE` parametrizado): trava das linhas dos
    posts/comentários em ordem de id (serializa os lotes
    concorrentes), insert das reações novas (`ON CONFLICT DO
-   NOTHING`), update das trocas de tipo, delete das remoções,
+NOTHING`), update das trocas de tipo, delete das remoções,
    deltas de `reaction_count` de post e de comentário (com a trava
    de não negativar).
 5. **Escada e flags** no mesmo passe (`PostViewRepository.
-   applyReactionStates`, via `PostViewTracker`): garante as linhas
+applyReactionStates`, via `PostViewTracker`): garante as linhas
    de `post_view` das transições (quem interage, viu — com o bump
    de `view_count` das linhas criadas), delta de
    `engagement_score` de **+3/−3** lido do estado atual da flag
@@ -276,3 +276,18 @@ CHECK constraints; o histórico é a mesma linha, com o valor novo).
   e a reversão de engajamento de conta desativada — que segue
   escondendo os grupos da conta nas leituras, como escondia os
   tipos.
+- **Front (#854)**: o clique simples continua sendo o ❤️. A
+  bandeja mostra os **recentes do usuário** (localStorage, até 24,
+  mais recente primeiro; sem recentes, os cinco clássicos) e o
+  botão "+" abre o **picker próprio** (folha no celular, popover
+  no desktop que abre abaixo do botão quando não há altura acima;
+  busca insensível a acento; catálogo por codepoints num módulo
+  único, em chunk lazy). O botão de reagir mostra o meu emoji; a
+  pilha ao lado do contador mostra os 3 grupos mais reagidos. O
+  "quem reagiu" é folha/modal com os chips por grupo em cabeçalho
+  fixo de fundo sólido e a lista em infinite scroll por cursor
+  (filtro `type` ao trocar de chip). A validação local espelha a
+  do back (1 grafema via `Intl.Segmenter`, pictográfico/bandeira/
+  keycap, teto de 32 bytes UTF-8): emoji inválido nem entra na
+  fila, e item persistido da fila com o nome antigo do tipo é
+  descartado na leitura.

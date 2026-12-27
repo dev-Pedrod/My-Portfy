@@ -35,7 +35,7 @@
 - Seguidores e feed Seguindo (#260): a escrita do seguir é o lote
   `POST /users/follows/batch` desde a #791 (spec própria,
   `follow-batch.md`); os unitários `PUT/DELETE
-  /users/{username}/follow` do desenho original foram removidos
+/users/{username}/follow` do desenho original foram removidos
   na #793. `GET /users/{username}/followers|following` autenticados desde
   a #598, projeção DTO keyset em 1 query. `GET /posts?scope=general|following`
   (padrão general): Seguindo exige login (401 anônimo), traz posts
@@ -335,11 +335,13 @@
   removido/trocado não continuar aparecendo.
   Comentário exibe o tempo relativo (`createdAt`, mesmo
   `timeDifference` do post) ao lado do autor.
-  Escolher outro tipo é por hover estilo LinkedIn (bandeja sobre o
-  botão, com tolerância de mouse), foco de teclado ou toque longo
-  no mobile — sem setinha de expandir; vale para post e comentário.
-  O contador de quem reagiu é botão separado, sem conflito com a
-  bandeja.
+  Escolher outro emoji é por hover estilo LinkedIn (bandeja sobre
+  o botão, com tolerância de mouse), foco de teclado ou toque
+  longo no mobile — sem setinha de expandir; vale para post e
+  comentário. Desde a #854 a bandeja traz os recentes do usuário
+  e o "+" do picker completo, e o "quem reagiu" abre a folha de
+  grupos (detalhe em `reaction-batch.md`). O contador de quem
+  reagiu é botão separado, sem conflito com a bandeja.
   Reagir no próprio post é permitido, mas não notifica. Exige e-mail
   confirmado, como publicar.
 - Comentários com respostas: `GET/POST /posts/{id}/comments`,
