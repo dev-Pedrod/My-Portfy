@@ -6,8 +6,10 @@
  * The expected CSP mirrors the origins the frontend actually uses (API
  * via the same-origin /api proxy, Cloudinary/user images plus
  * data:/blob: previews, styled-components inline styles, Google
- * Fonts). Adding a new external origin is a deliberate change: update
- * netlify.toml and this guard together.
+ * Fonts, and the Cloudflare Turnstile widget, whose script, frame and
+ * calls live on challenges.cloudflare.com). Adding a new external
+ * origin is a deliberate change: update netlify.toml and this guard
+ * together.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -30,7 +32,9 @@ const EXPECTED_CSP = {
   "img-src": ["'self'", "data:", "blob:", "https:"],
   "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
   "font-src": ["'self'", "https://fonts.gstatic.com"],
-  "connect-src": ["'self'"],
+  "script-src": ["'self'", "https://challenges.cloudflare.com"],
+  "frame-src": ["https://challenges.cloudflare.com"],
+  "connect-src": ["'self'", "https://challenges.cloudflare.com"],
 };
 
 function globalHeaderValues(toml) {
