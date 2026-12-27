@@ -120,7 +120,7 @@ class PostViewsIntegrationTest extends IntegrationTestSupport {
     @Test
     void escadaDeProfundidadeSobeEDescePorDelta() throws Exception {
         // Reagiu: +3.
-        reactToPostViaBatch(viewer, postPublicId, "LIKE").andExpect(status().isOk());
+        reactToPostViaBatch(viewer, postPublicId, "\u2764\uFE0F").andExpect(status().isOk());
         assertEquals(3, postInt("engagement_score"));
         assertEquals(1, postInt("view_count")); // quem interage, viu
 
@@ -219,7 +219,7 @@ class PostViewsIntegrationTest extends IntegrationTestSupport {
         String gemeo = result.getResponse().getContentAsString().trim();
 
         // O leitor interage com o primeiro; o gêmeo segue intocado.
-        reactToPostViaBatch(viewer, postPublicId, "LIKE").andExpect(status().isOk());
+        reactToPostViaBatch(viewer, postPublicId, "\u2764\uFE0F").andExpect(status().isOk());
 
         // #731: interagir é interesse — o fator pessoal do interagido
         // é ×0.8 (rotação leve), e a profundidade que a reação somou

@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -94,11 +100,13 @@ describe('Post reactions', () => {
             username: 'maria',
             fullName: 'Maria',
           } as never,
-          type: 'LIGHTNING',
+          emoji: '⚡',
           createdAt: new Date().toISOString(),
         },
       ],
       nextCursor: null,
+      groups: [{ emoji: '⚡', count: 1 }],
+      total: 1,
     });
   });
 
@@ -128,11 +136,12 @@ describe('Post reactions', () => {
     await waitFor(() =>
       expect(
         getPendingReaction({ kind: 'POST', id: 'pub-uuid-7' })?.desired,
-      ).toBe('LIGHTNING'),
+      ).toBe('⚡'),
     );
 
     await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
-    expect(await screen.findByText(/Maria \(@maria\)/)).toBeInTheDocument();
+    expect(await screen.findByText('Maria')).toBeInTheDocument();
+    expect(screen.getByText('@maria')).toBeInTheDocument();
   });
 
   it('erro ao listar quem reagiu não mostra toast (#790)', async () => {
@@ -140,7 +149,11 @@ describe('Post reactions', () => {
     renderPost(null, { reactionCount: 2 });
     await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
     await waitFor(() =>
-      expect(getPostReactions).toHaveBeenCalledWith('pub-uuid-7', undefined),
+      expect(getPostReactions).toHaveBeenCalledWith(
+        'pub-uuid-7',
+        undefined,
+        undefined,
+      ),
     );
     // O popup abre sem a lista e sem aviso: fechar e reabrir é a
     // nova tentativa.
@@ -149,64 +162,100 @@ describe('Post reactions', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('lista de quem reagiu carrega a próxima página no Ver mais (#575)', async () => {
-    vi.mocked(getPostReactions)
-      .mockResolvedValueOnce({
-        items: [
-          {
-            user: {
-              publicId: 'user-3',
-              username: 'maria',
-              fullName: 'Maria',
-            } as never,
-            type: 'LIGHTNING',
-            createdAt: new Date().toISOString(),
-          },
-        ],
-        nextCursor: 'cursor-2',
-      })
-      .mockResolvedValueOnce({
-        items: [
-          {
-            user: {
-              publicId: 'user-4',
-              username: 'joao',
-              fullName: 'João',
-            } as never,
-            type: 'LIKE',
-            createdAt: new Date().toISOString(),
-          },
-        ],
-        nextCursor: null,
-      });
-    renderPost(null, { reactionCount: 51 });
-    await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
-    expect(await screen.findByText(/Maria \(@maria\)/)).toBeInTheDocument();
-    expect(screen.queryByText(/João \(@joao\)/)).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Ver mais' }));
-    expect(await screen.findByText(/João \(@joao\)/)).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Ver mais' }),
-    ).not.toBeInTheDocument();
-    expect(getPostReactions).toHaveBeenLastCalledWith('pub-uuid-7', 'cursor-2');
+  it('lista de quem reagiu carrega a próxima página ao rolar (#575, #854)', async () => {
+    // jsdom não tem IntersectionObserver: o dublê dispara
+    // "visível" ao observar a sentinela, como a rolagem faria.
+    class ImmediateObserver {
+      constructor(private callback: IntersectionObserverCallback) {}
+      observe(target: Element) {
+        this.callback(
+          [{ isIntersecting: true, target } as IntersectionObserverEntry],
+          this as unknown as IntersectionObserver,
+        );
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+    const original = globalThis.IntersectionObserver;
+    globalThis.IntersectionObserver =
+      ImmediateObserver as unknown as typeof IntersectionObserver;
+    try {
+      vi.mocked(getPostReactions)
+        .mockResolvedValueOnce({
+          items: [
+            {
+              user: {
+                publicId: 'user-3',
+                username: 'maria',
+                fullName: 'Maria',
+              } as never,
+              emoji: '⚡',
+              createdAt: new Date().toISOString(),
+            },
+          ],
+          nextCursor: 'cursor-2',
+          groups: [
+            { emoji: '⚡', count: 1 },
+            { emoji: '❤️', count: 1 },
+          ],
+          total: 2,
+        })
+        .mockResolvedValue({
+          items: [
+            {
+              user: {
+                publicId: 'user-4',
+                username: 'joao',
+                fullName: 'João',
+              } as never,
+              emoji: '❤️',
+              createdAt: new Date().toISOString(),
+            },
+          ],
+          nextCursor: null,
+          groups: [
+            { emoji: '⚡', count: 1 },
+            { emoji: '❤️', count: 1 },
+          ],
+          total: 2,
+        });
+      renderPost(null, { reactionCount: 51 });
+      await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
+      const sheet = within(screen.getByRole('dialog', { name: 'Reações' }));
+      expect(await sheet.findByText('Maria')).toBeInTheDocument();
+      expect(sheet.getByText('@maria')).toBeInTheDocument();
+      // Sem clique em "Ver mais": a sentinela visível pagina sozinha.
+      expect(await sheet.findByText('@joao')).toBeInTheDocument();
+      expect(getPostReactions).toHaveBeenLastCalledWith(
+        'pub-uuid-7',
+        'cursor-2',
+        undefined,
+      );
+    } finally {
+      globalThis.IntersectionObserver = original;
+    }
   });
 
   it('popup de quem reagiu fecha ao clicar fora e com Esc (#574)', async () => {
     renderPost(null, { reactionCount: 3 });
     await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
-    expect(await screen.findByText(/Maria \(@maria\)/)).toBeInTheDocument();
+    expect(await screen.findByText('Maria')).toBeInTheDocument();
+    expect(screen.getByText('@maria')).toBeInTheDocument();
 
-    fireEvent.pointerDown(document.body);
+    const backdrop = screen.getByRole('dialog', {
+      name: 'Reações',
+    }).parentElement as HTMLElement;
+    fireEvent.click(backdrop);
     await waitFor(() =>
-      expect(screen.queryByText(/Maria \(@maria\)/)).not.toBeInTheDocument(),
+      expect(screen.queryByText('Maria')).not.toBeInTheDocument(),
     );
 
     await userEvent.click(screen.getByLabelText(/Ver quem reagiu/));
-    expect(await screen.findByText(/Maria \(@maria\)/)).toBeInTheDocument();
+    expect(await screen.findByText('Maria')).toBeInTheDocument();
+    expect(screen.getByText('@maria')).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     await waitFor(() =>
-      expect(screen.queryByText(/Maria \(@maria\)/)).not.toBeInTheDocument(),
+      expect(screen.queryByText('Maria')).not.toBeInTheDocument(),
     );
   });
 });
@@ -220,23 +269,29 @@ describe('Post (reação padrão)', () => {
   it('mostra ícones dos tipos de reação presentes ao lado do contador', () => {
     renderPost(null, {
       reactionCount: 3,
-      reactionTypes: ['LIKE', 'IDEA', 'LIGHTNING'],
+      reactionSummary: [
+        { emoji: '⚡', count: 1 },
+        { emoji: '❤️', count: 1 },
+        { emoji: '💡', count: 1 },
+      ],
     });
     expect(
-      screen.getByRole('img', { name: 'Reações: Curtir, Impulsionar, Ideia' }),
+      screen.getByRole('img', {
+        name: 'Reações: Impulsionar 1, Curtir 1, Ideia 1',
+      }),
     ).toBeInTheDocument();
     expect(
       screen.getByLabelText(/Ver quem reagiu, 3 reações/),
     ).toBeInTheDocument();
   });
 
-  it('clique direto curte com coração (LIKE)', async () => {
+  it('clique direto curte com coração', async () => {
     renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user']);
     await userEvent.click(screen.getByLabelText(/Reagir à publicação/));
     await waitFor(() =>
       expect(
         getPendingReaction({ kind: 'POST', id: 'pub-uuid-7' })?.desired,
-      ).toBe('LIKE'),
+      ).toBe('❤️'),
     );
   });
 });

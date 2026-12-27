@@ -14,7 +14,7 @@ import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.domain.CommentReaction;
 import com.myportfy.engagement.domain.PostComment;
 import com.myportfy.engagement.domain.PostReaction;
-import com.myportfy.engagement.domain.ReactionType;
+import com.myportfy.engagement.domain.ReactionEmoji;
 import com.myportfy.engagement.infrastructure.CommentReactionRepository;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
@@ -112,9 +112,9 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
         // Reacoes de varios usuarios + a minha, no post principal.
         List<PostReaction> reactions = new ArrayList<>();
         for (User author : authors) {
-            reactions.add(new PostReaction(mainPost, author, ReactionType.LIKE));
+            reactions.add(new PostReaction(mainPost, author, new ReactionEmoji("\u2764\uFE0F")));
         }
-        reactions.add(new PostReaction(mainPost, viewerUser, ReactionType.CLAP));
+        reactions.add(new PostReaction(mainPost, viewerUser, new ReactionEmoji("\uD83D\uDC4F")));
         reactionRepository.saveAllAndFlush(reactions);
 
         // Raizes com respostas e minha reacao em comentario.
@@ -140,7 +140,8 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
                 reply.setPath(root.getPath() + "." + String.format("%012d", reply.getId()));
                 commentRepository.saveAndFlush(reply);
             }
-            commentReactionRepository.saveAndFlush(new CommentReaction(root, viewerUser, ReactionType.IDEA));
+            commentReactionRepository.saveAndFlush(
+                    new CommentReaction(root, viewerUser, new ReactionEmoji("\uD83D\uDCA1")));
         }
 
         // Notificacoes nao lidas para o viewer.

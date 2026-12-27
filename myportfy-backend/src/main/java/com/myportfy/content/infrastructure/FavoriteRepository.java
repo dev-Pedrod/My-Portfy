@@ -105,10 +105,10 @@ public class FavoriteRepository {
                 + " a.public_id as author_public_id, a.created_at as author_created_at,"
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
-                + " mr.type as my_reaction_type,"
+                + " mr.type as my_reaction,"
                 + " c.id as category_id, c.name as category_name,"
-                + FeedQueryRepository.reactionTypesExpr("post_reactions", "post_id", "p.id")
-                + " as reaction_types"
+                + FeedQueryRepository.reactionSummaryExpr("post_reactions", "post_id", "p.id")
+                + " as reaction_summary"
                 + ", case when mf.follower_id is null then false else true end as author_followed_by_me"
                 + ", " + BlockMuteSql.mutedByMeExpr("p.user_id", ":user") + " as author_muted_by_me"
                 + ", " + BlockMuteSql.blockedByMeExpr("p.user_id", ":user") + " as author_blocked_by_me"

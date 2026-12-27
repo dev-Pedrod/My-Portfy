@@ -34,7 +34,7 @@ class PostServiceFeedProjectionTest {
         // Projecao do usuario 1 (reagiu LIKE e segue o autor).
         PostResponse projected = projectedPost();
         projected.setReactedByMe(true);
-        projected.setMyReactionType("LIKE");
+        projected.setMyReaction("\u2764\uFE0F");
         projected.getAuthor().setFollowedByMe(true);
         when(feedQuery.feed(eq(1L), any(), anyLong(), anyInt(), isNull(), isNull(), isNull(), eq(false)))
                 .thenReturn(List.of(projected));
@@ -70,7 +70,7 @@ class PostServiceFeedProjectionTest {
         when(currentUser.id()).thenReturn(1L);
         PostResponse mine = service.feed(null, 20, null, null, null).content().get(0);
         assertTrue(mine.isReactedByMe());
-        assertEquals("LIKE", mine.getMyReactionType());
+        assertEquals("\u2764\uFE0F", mine.getMyReaction());
         assertTrue(mine.getAuthor().isFollowedByMe());
 
         // Anonimo projeta sem estado pessoal — e projeta de novo na
@@ -79,7 +79,7 @@ class PostServiceFeedProjectionTest {
         PostResponse anonymous =
                 service.feed(null, 20, null, null, null).content().get(0);
         assertFalse(anonymous.isReactedByMe());
-        assertNull(anonymous.getMyReactionType());
+        assertNull(anonymous.getMyReaction());
         assertFalse(anonymous.getAuthor().isFollowedByMe());
         service.feed(null, 20, null, null, null);
 

@@ -1,7 +1,7 @@
 package com.myportfy.engagement.api.response;
 
 import com.myportfy.account.api.response.UserResponse;
-import com.myportfy.engagement.domain.ReactionType;
 import java.time.Instant;
 
-public record ReactionUserResponse(UserResponse user, ReactionType type, Instant createdAt) {}
+/** Uma linha do "quem reagiu": a pessoa, o emoji dela (canonizado, #855) e quando reagiu. */
+public record ReactionUserResponse(UserResponse user, String emoji, Instant createdAt) {}

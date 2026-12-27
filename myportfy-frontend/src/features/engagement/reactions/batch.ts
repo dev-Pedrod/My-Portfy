@@ -1,5 +1,6 @@
 import { api } from '../../../shared/api/client';
-import type { ReactionType } from '../types';
+import type { ReactionSummaryGroup } from '../types';
+import { isValidReactionEmoji } from './emoji';
 import type { PendingReaction, ReactionSummary, ReactionTarget } from './queue';
 
 /**
@@ -7,6 +8,10 @@ import type { PendingReaction, ReactionSummary, ReactionTarget } from './queue';
  * `POST /posts/reactions/batch`, normaliza a resposta por item para
  * o resumo interno e oferece a variante keepalive do pagehide.
  * Quem decide o que fazer com cada resultado é a fila.
+ *
+ * Desde a #855 o `type` do pedido e da resposta é o próprio emoji
+ * (o grafema canonizado pelo servidor) e o resumo do alvo vem
+ * agrupado em `reactionSummary` (emoji + contagem, contagem desc).
  */
 
 export type BatchResult = {
@@ -15,13 +20,13 @@ export type BatchResult = {
   summary: ReactionSummary | null;
 };
 
-function isReactionType(value: unknown): value is ReactionType {
+function isSummaryGroup(value: unknown): value is ReactionSummaryGroup {
+  if (typeof value !== 'object' || value === null) return false;
+  const record = value as Record<string, unknown>;
   return (
-    value === 'LIKE' ||
-    value === 'LIGHTNING' ||
-    value === 'CLAP' ||
-    value === 'IDEA' ||
-    value === 'FUNNY'
+    isValidReactionEmoji(record.emoji) &&
+    typeof record.count === 'number' &&
+    record.count > 0
   );
 }
 
@@ -51,35 +56,13 @@ function normalizeResult(raw: unknown): BatchResult | null {
   if (status === 'DISCARDED') {
     return { target: { kind, id }, status, summary: null };
   }
-  const listed = Array.isArray(record.reactionTypes)
-    ? record.reactionTypes.filter(isReactionType)
-    : Array.isArray(record.reactions)
-      ? record.reactions
-          .map((entry) =>
-            typeof entry === 'object' && entry !== null
-              ? (entry as Record<string, unknown>).type
-              : null,
-          )
-          .filter(isReactionType)
-      : [];
-  const counted = Array.isArray(record.reactions)
-    ? record.reactions.reduce((total, entry) => {
-        const count =
-          typeof entry === 'object' && entry !== null
-            ? (entry as Record<string, unknown>).count
-            : null;
-        return total + (typeof count === 'number' ? count : 0);
-      }, 0)
-    : null;
-  const type = isReactionType(record.type) ? record.type : null;
-  const mineField = isReactionType(record.myReactionType)
-    ? record.myReactionType
-    : isReactionType(record.myReaction)
-      ? record.myReaction
-      : null;
-  // Sem `reactedByMe`, o `type` do resumo do lote é o meu tipo
-  // atual (null quando não tenho reação) — mesmo contrato do PUT.
-  const mine = mineField ?? (record.reactedByMe === false ? null : type);
+  const summary = Array.isArray(record.reactionSummary)
+    ? record.reactionSummary.filter(isSummaryGroup)
+    : [];
+  const counted = summary.reduce((total, group) => total + group.count, 0);
+  // O `type` do item aplicado é o meu emoji atual (null quando não
+  // tenho reação) — mesmo contrato das leituras.
+  const mine = isValidReactionEmoji(record.type) ? record.type : null;
   return {
     target: { kind, id },
     status,
@@ -88,8 +71,8 @@ function normalizeResult(raw: unknown): BatchResult | null {
       count:
         typeof record.reactionCount === 'number'
           ? record.reactionCount
-          : (counted ?? 0),
-      types: listed,
+          : counted,
+      summary,
     },
   };
 }

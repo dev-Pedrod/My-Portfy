@@ -24,7 +24,8 @@ const post: Post = {
   content: 'Conteúdo',
   reactionCount: 2,
   reactedByMe: false,
-  myReactionType: null,
+  myReaction: null,
+  reactionSummary: [],
 };
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -70,8 +71,8 @@ function batchSummary(overrides: Record<string, unknown> = {}) {
           postPublicId: 'pub-uuid-7',
           reactionCount: 3,
           reactedByMe: true,
-          type: 'LIKE',
-          reactionTypes: ['LIKE'],
+          type: '❤️',
+          reactionSummary: [{ emoji: '❤️', count: 3 }],
           ...overrides,
         },
       ],
@@ -91,11 +92,11 @@ describe('useToggleReaction (#788)', () => {
     const { result } = renderHook(() => useToggleReaction(post), { wrapper });
 
     act(() => {
-      result.current.toggle('LIKE');
+      result.current.toggle('❤️');
     });
 
     expect(result.current.isLiked).toBe(true);
-    expect(result.current.myReaction).toBe('LIKE');
+    expect(result.current.myReaction).toBe('❤️');
     expect(result.current.reactionCount).toBe(3);
     // Nada foi enviado ainda: o lote sai no ritmo da fila.
     expect(batchPost).not.toHaveBeenCalled();
@@ -103,19 +104,23 @@ describe('useToggleReaction (#788)', () => {
 
   it('reconcilia com o resumo autoritativo quando o lote volta', async () => {
     batchPost.mockResolvedValue(
-      batchSummary({ reactionCount: 5, type: 'CLAP', reactionTypes: ['CLAP'] }),
+      batchSummary({
+        reactionCount: 5,
+        type: '👏',
+        reactionSummary: [{ emoji: '👏', count: 5 }],
+      }),
     );
     const { result } = renderHook(() => useToggleReaction(post), { wrapper });
 
     act(() => {
-      result.current.toggle('CLAP');
+      result.current.toggle('👏');
     });
     await act(async () => {
       await flushReactionQueue();
     });
 
     expect(result.current.isLiked).toBe(true);
-    expect(result.current.myReaction).toBe('CLAP');
+    expect(result.current.myReaction).toBe('👏');
     expect(result.current.reactionCount).toBe(5);
   });
 
@@ -135,7 +140,7 @@ describe('useToggleReaction (#788)', () => {
     const { result } = renderHook(() => useToggleReaction(post), { wrapper });
 
     act(() => {
-      result.current.toggle('LIKE');
+      result.current.toggle('❤️');
     });
     expect(result.current.reactionCount).toBe(3);
 
@@ -153,13 +158,13 @@ describe('useToggleReaction (#788)', () => {
     const { result } = renderHook(() => useToggleReaction(post), { wrapper });
 
     act(() => {
-      result.current.toggle('LIKE');
+      result.current.toggle('❤️');
     });
     await act(async () => {
       await flushReactionQueue();
     });
 
-    expect(result.current.myReaction).toBe('LIKE');
+    expect(result.current.myReaction).toBe('❤️');
     expect(result.current.reactionCount).toBe(3);
   });
 
@@ -170,7 +175,7 @@ describe('useToggleReaction (#788)', () => {
     });
 
     act(() => {
-      result.current.toggle('LIKE');
+      result.current.toggle('❤️');
     });
 
     const cached = client.getQueryData<{
@@ -209,7 +214,7 @@ describe('useToggleReaction (#788)', () => {
     });
 
     act(() => {
-      result.current.toggle('LIKE');
+      result.current.toggle('❤️');
     });
     // Deixa os efeitos girarem várias rodadas: o número tem que
     // ficar estável em base+1, na tela e no cache.
@@ -236,18 +241,18 @@ describe('useToggleReaction (#788)', () => {
       ...post,
       reactionCount: 1,
       reactedByMe: true,
-      myReactionType: 'CLAP',
-      reactionTypes: ['CLAP'],
+      myReaction: '👏',
+      reactionSummary: [{ emoji: '👏', count: 1 }],
     };
     const { result } = renderHook(() => useToggleReaction(mine), { wrapper });
 
     act(() => {
-      result.current.toggle('CLAP');
+      result.current.toggle('👏');
     });
 
     expect(result.current.myReaction).toBeNull();
     expect(result.current.reactionCount).toBe(0);
-    expect(result.current.reactionTypes).toEqual([]);
+    expect(result.current.reactionSummary).toEqual([]);
   });
 
   it('trocar de tipo tira o antigo do resumo e entra o novo', () => {
@@ -255,17 +260,23 @@ describe('useToggleReaction (#788)', () => {
       ...post,
       reactionCount: 3,
       reactedByMe: true,
-      myReactionType: 'CLAP',
-      reactionTypes: ['LIKE', 'CLAP'],
+      myReaction: '👏',
+      reactionSummary: [
+        { emoji: '❤️', count: 2 },
+        { emoji: '👏', count: 1 },
+      ],
     };
     const { result } = renderHook(() => useToggleReaction(mine), { wrapper });
 
     act(() => {
-      result.current.toggle('IDEA');
+      result.current.toggle('💡');
     });
 
-    expect(result.current.myReaction).toBe('IDEA');
-    expect(result.current.reactionTypes).toEqual(['LIKE', 'IDEA']);
+    expect(result.current.myReaction).toBe('💡');
+    expect(result.current.reactionSummary).toEqual([
+      { emoji: '❤️', count: 2 },
+      { emoji: '💡', count: 1 },
+    ]);
   });
 
   it('descarte (STALE) com o post nascido do cache reverte e assenta, sem loop (#830)', async () => {
@@ -308,11 +319,11 @@ describe('useToggleReaction (#788)', () => {
 
     // Rajada de toques: aplica, troca de tipo e volta para curtir.
     act(() => {
-      result.current.toggle('LIKE');
-      result.current.toggle('CLAP');
-      result.current.toggle('LIKE');
+      result.current.toggle('❤️');
+      result.current.toggle('👏');
+      result.current.toggle('❤️');
     });
-    expect(result.current.myReaction).toBe('LIKE');
+    expect(result.current.myReaction).toBe('❤️');
     expect(result.current.reactionCount).toBe(3);
 
     // O lote volta descartado (STALE — o reenvio do item após o
@@ -345,16 +356,16 @@ describe('useToggleReaction (#788)', () => {
       pages: Array<{ content: Post[] }>;
     }>(['feed', '', '', 'general']);
     expect(cached?.pages[0].content[0].reactionCount).toBe(2);
-    expect(cached?.pages[0].content[0].myReactionType).toBeNull();
+    expect(cached?.pages[0].content[0].myReaction).toBeNull();
   });
 
   it('rajada de cliques colapsa: reagir e desfazer não gera tráfego', async () => {
     const { result } = renderHook(() => useToggleReaction(post), { wrapper });
 
     act(() => {
-      result.current.toggle('LIKE');
-      result.current.toggle('CLAP');
-      result.current.toggle('CLAP');
+      result.current.toggle('❤️');
+      result.current.toggle('👏');
+      result.current.toggle('👏');
     });
 
     expect(result.current.myReaction).toBeNull();

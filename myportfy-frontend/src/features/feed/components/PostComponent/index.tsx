@@ -8,21 +8,16 @@ import { useDeletePost, useUpdatePost } from '../../hooks/usePostMutations';
 import {
   PostComments,
   TopCommentPreview,
-  ReactionButton,
   ReactionEmailNotice,
-  ReactionIcon,
-  ReactionTypeIcons,
-  useReactors,
+  HEART_EMOJI,
   useToggleReaction,
   type PostComment,
-  type ReactionType,
 } from '../../../engagement';
 import type { Post as PostType } from '../../types/post';
 import { getApiErrorMessage } from '../../../../shared/api/api-error';
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { imageSrcSet } from '../../../../shared/lib/image-variants';
 import { timeDifference } from '../../../../shared/lib/time-difference';
-import { useCloseOnOutside } from '../../../../shared/ui/useCloseOnOutside';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
 import { PostModal } from '../PostModal';
 import { FavoriteButton } from '../FavoriteButton';
@@ -98,7 +93,6 @@ export const Post = ({
   const [commentCount, setCommentCount] = useState(props.commentCount ?? 0);
   const [showComments, setShowComments] = useState(isDetail);
   const [isDeleted, setDeleted] = useState(false);
-  const [showReactors, setShowReactors] = useState(false);
   const [showReport, setShowReport] = useState(false);
   // Painel de visibilidade do contador (#853): o override local
   // acompanha o post e muda na hora quando o painel salva.
@@ -114,41 +108,25 @@ export const Post = ({
   const {
     myReaction,
     reactionCount,
-    reactionTypes,
+    reactionSummary,
     toggle: toggleReaction,
   } = useToggleReaction(props);
-  const reactorsQuery = useReactors(props.publicId, showReactors);
-  const reactors =
-    reactorsQuery.data?.pages.flatMap((page) => page.items) ?? [];
 
   useEffect(() => {
     setCommentCount(props.commentCount ?? 0);
   }, [props.commentCount]);
 
-  // Erro ao listar quem reagiu não avisa (#790): o popup abre
-  // vazio/carregando e fechar e reabrir tenta de novo.
-
   // Clique 100% síncrono pela fila (#788): sem guarda anti-clique,
   // sem disabled, sem await e sem toast — erro definitivo reverte
   // em silêncio na própria fila.
-  const handleToggleReaction = (type: ReactionType = 'LIKE') => {
+  const handleToggleReaction = (emoji: string = HEART_EMOJI) => {
     if (props.publicId === undefined) return;
     if (!user) {
       navigate('/signin');
       return;
     }
-    toggleReaction(type);
+    toggleReaction(emoji);
   };
-
-  const toggleReactors = () => {
-    if (props.publicId === undefined) return;
-    setShowReactors((value) => !value);
-  };
-  // Popup de quem reagiu no padrão do produto: clicar fora ou Esc
-  // fecha (#574).
-  const reactorsRef = useCloseOnOutside<HTMLDivElement>(showReactors, () =>
-    setShowReactors(false),
-  );
 
   const isAuthor =
     user?.publicId !== undefined && user.publicId === props.author?.publicId;
@@ -361,17 +339,11 @@ export const Post = ({
         <Styled.BottomDiv>
           <Styled.MetaRow>
             <PostReactions
+              postId={props.publicId}
               myReaction={myReaction}
               reactionCount={reactionCount}
-              reactionTypes={reactionTypes}
+              reactionSummary={reactionSummary}
               onToggleReaction={handleToggleReaction}
-              showReactors={showReactors}
-              reactors={reactors}
-              onToggleReactors={toggleReactors}
-              wrapRef={reactorsRef}
-              hasMoreReactors={reactorsQuery.hasNextPage}
-              onLoadMoreReactors={() => void reactorsQuery.fetchNextPage()}
-              loadingMoreReactors={reactorsQuery.isFetchingNextPage}
             />
             <Styled.CommentButton
               type="button"

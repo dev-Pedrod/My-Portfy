@@ -976,7 +976,7 @@ test.describe('reações em lote (#788)', () => {
 
     // O lote é segurado na rede: os cliques precisam pintar e
     // colapsar sem nenhuma resposta — e sair num pedido só, com o
-    // estado final (CLAP), não um pedido por clique.
+    // estado final (o aplauso), não um pedido por clique.
     type BatchBody = {
       items: Array<{
         target: string;
@@ -1004,7 +1004,7 @@ test.describe('reações em lote (#788)', () => {
             reactionCount: item.type ? 1 : 0,
             reactedByMe: Boolean(item.type),
             type: item.type,
-            reactionTypes: item.type ? [item.type] : [],
+            reactionSummary: item.type ? [{ emoji: item.type, count: 1 }] : [],
           })),
         }),
       });
@@ -1021,7 +1021,7 @@ test.describe('reações em lote (#788)', () => {
     // O flush (10s) sai com os dois gestos já colapsados.
     await expect.poll(() => batches.length, { timeout: 20_000 }).toBe(1);
     expect(batches[0].items).toHaveLength(1);
-    expect(batches[0].items[0].type).toBe('CLAP');
+    expect(batches[0].items[0].type).toBe('\u{1F44F}');
 
     release();
     await expect(
@@ -1099,7 +1099,9 @@ test.describe('reação com um toque e descarte sem tela branca (#830)', () => {
                   reactionCount: item.type ? 1 : 0,
                   reactedByMe: Boolean(item.type),
                   type: item.type,
-                  reactionTypes: item.type ? [item.type] : [],
+                  reactionSummary: item.type
+                    ? [{ emoji: item.type, count: 1 }]
+                    : [],
                 },
           ),
         }),
@@ -1139,6 +1141,82 @@ test.describe('reação com um toque e descarte sem tela branca (#830)', () => {
       dialog.getByRole('button', { name: /remover reação/i }),
     ).toHaveAttribute('aria-pressed', 'true');
     await expect(dialog).toBeVisible();
+  });
+});
+
+test.describe('reação com qualquer emoji (#854)', () => {
+  test('picker aplica emoji fora dos clássicos e o "quem reagiu" filtra por grupo', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('autor854');
+    const visitor = await createConfirmedUser('visita854');
+    const id = await createPostViaApi(author, {
+      title: `Post do emoji livre ${author.username}`,
+      content: 'Publicação para reagir com qualquer emoji.',
+    });
+
+    // O visitante reage com o coração via API: o post já nasce com
+    // um grupo no resumo quando o autor abre.
+    const visitorReact = await fetch(`${API_URL}/posts/reactions/batch`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: visitor.cookieHeader,
+      },
+      body: JSON.stringify({
+        items: [
+          {
+            target: 'POST',
+            id,
+            type: '\u2764\uFE0F',
+            at: Date.now(),
+          },
+        ],
+      }),
+    });
+    expect(visitorReact.ok).toBeTruthy();
+
+    await applySession(page, author);
+    const dialog = await openPost(page, id);
+    const react = dialog.getByRole('button', {
+      name: /reagir à publicação|remover reação/i,
+    });
+
+    // Bandeja → "+" → picker: buscar "fogo" e escolher o 🔥, que
+    // não está entre os 5 clássicos.
+    const batchSent = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.endsWith('/posts/reactions/batch') &&
+        response.request().method() === 'POST',
+      { timeout: 30_000 },
+    );
+    await react.hover();
+    await dialog.getByRole('menuitem', { name: /mais emojis/i }).click();
+    const picker = page.getByRole('dialog', { name: /escolher emoji/i });
+    await expect(picker).toBeVisible();
+    await picker.getByLabel(/buscar emoji/i).fill('fogo');
+    await picker.getByRole('button', { name: /reagir com fogo/i }).click();
+    // O botão passa a mostrar o MEU emoji, não o coração padrão.
+    await expect(react).toHaveAttribute('aria-pressed', 'true');
+    await expect(react).toContainText('\u{1F525}');
+    expect((await batchSent).status()).toBe(200);
+
+    // O 🔥 vira o primeiro recente da bandeja.
+    await react.hover();
+    await expect(
+      dialog.getByRole('menuitem', { name: /reagir com 🔥/i }),
+    ).toBeVisible();
+
+    // "Quem reagiu": chips por grupo com a contagem cheia; filtrar
+    // pelo 🔥 deixa só quem reagiu com ele.
+    await dialog.getByRole('button', { name: /ver quem reagiu/i }).click();
+    const sheet = page.getByRole('dialog', { name: /^reações$/i });
+    await expect(sheet.getByRole('button', { name: /todos 2/i })).toBeVisible();
+    await expect(sheet.getByText(visitor.fullName)).toBeVisible();
+    await expect(sheet.getByText(author.fullName)).toBeVisible();
+    await sheet.locator('button', { hasText: '\u{1F525}' }).click();
+    await expect(sheet.getByText(author.fullName)).toBeVisible();
+    await expect(sheet.getByText(visitor.fullName)).toHaveCount(0);
   });
 });
 

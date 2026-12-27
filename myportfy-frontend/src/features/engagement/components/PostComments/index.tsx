@@ -5,11 +5,10 @@ import { IoClose, IoSend } from 'react-icons/io5';
 import { useAuth } from '../../../auth';
 import { useMobileViewport } from '../../../../shared/ui/useMobileViewport';
 import { useComments, type CommentSort } from '../../hooks/useComments';
-import type { PostComment, ReactionType } from '../../types';
+import type { PostComment } from '../../types';
 import { getApiErrorMessage } from '../../../../shared/api/api-error';
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { imageSrcSet } from '../../../../shared/lib/image-variants';
-import { ReactionButton } from '../ReactionButton';
 import { timeDifference } from '../../../../shared/lib/time-difference';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { MentionTextarea } from '../../../../shared/mentions';
@@ -336,12 +335,12 @@ export const PostComments = ({
 
   // Reação é síncrona pela fila (#788): sem await, sem toast — a
   // reversão de erro definitivo é silenciosa e a própria fila faz.
-  const toggleCommentReaction = (comment: PostComment, type: ReactionType) => {
+  const toggleCommentReaction = (comment: PostComment, emoji: string) => {
     if (!user) {
       navigate('/signin');
       return;
     }
-    toggleReaction(comment, type);
+    toggleReaction(comment, emoji);
   };
 
   const loadMore = async () => {

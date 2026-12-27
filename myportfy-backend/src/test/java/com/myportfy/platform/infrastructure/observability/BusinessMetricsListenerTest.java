@@ -7,7 +7,6 @@ import com.myportfy.account.domain.UserRegisteredEvent;
 import com.myportfy.content.domain.PostCreatedEvent;
 import com.myportfy.engagement.domain.PostCommentedEvent;
 import com.myportfy.engagement.domain.PostReactedEvent;
-import com.myportfy.engagement.domain.ReactionType;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
 import java.util.Set;
@@ -24,7 +23,7 @@ class BusinessMetricsListenerTest {
         listener.onPostCreated(new PostCreatedEvent(10L, 1L));
         listener.onPostCreated(new PostCreatedEvent(11L, 2L));
         listener.onCommentCreated(new PostCommentedEvent(10L, 5L, 1L, 2L, null));
-        listener.onReactionCreated(new PostReactedEvent(10L, 1L, 2L, ReactionType.LIKE, Instant.now()));
+        listener.onReactionCreated(new PostReactedEvent(10L, 1L, 2L, "\u2764\uFE0F", Instant.now()));
 
         assertThat(count(registry, "user_registered")).isEqualTo(1.0);
         assertThat(count(registry, "post_created")).isEqualTo(2.0);

@@ -79,7 +79,12 @@ test.describe('ordenação do feed', () => {
       },
       body: JSON.stringify({
         items: [
-          { target: 'POST', id: engagedId, type: 'LIKE', at: Date.now() },
+          {
+            target: 'POST',
+            id: engagedId,
+            type: '\u2764\uFE0F',
+            at: Date.now(),
+          },
         ],
       }),
     });

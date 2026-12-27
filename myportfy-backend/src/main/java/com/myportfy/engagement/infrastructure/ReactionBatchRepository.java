@@ -1,7 +1,8 @@
 package com.myportfy.engagement.infrastructure;
 
+import com.myportfy.engagement.api.response.ReactionSummary;
+import com.myportfy.engagement.domain.ReactionEmoji;
 import com.myportfy.engagement.domain.ReactionTarget;
-import com.myportfy.engagement.domain.ReactionType;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
@@ -149,9 +150,9 @@ public class ReactionBatchRepository {
     }
 
     /** Insere as reações novas de post (uma por pessoa/post; conflito é no-op). */
-    public void insertPostReactions(long userId, Map<Long, ReactionType> typeByPost, Instant now) {
+    public void insertPostReactions(long userId, Map<Long, ReactionEmoji> typeByPost, Instant now) {
         if (typeByPost.isEmpty()) return;
-        CaseSql cases = CaseSql.of("p.id", typeByPost, type -> type.name());
+        CaseSql cases = CaseSql.of("p.id", typeByPost, emoji -> emoji.value());
         Query query = em.createNativeQuery("insert into post_reactions (post_id, user_id, type, created_at)"
                         + " select p.id, :me, " + cases.expression + ", :now"
                         + " from _post p where p.id in :ids on conflict do nothing")
@@ -163,9 +164,9 @@ public class ReactionBatchRepository {
     }
 
     /** Troca o tipo das reações de post que já existiam. */
-    public void changePostReactionTypes(long userId, Map<Long, ReactionType> typeByPost) {
+    public void changePostReactionEmojis(long userId, Map<Long, ReactionEmoji> typeByPost) {
         if (typeByPost.isEmpty()) return;
-        CaseSql cases = CaseSql.of("post_id", typeByPost, type -> type.name());
+        CaseSql cases = CaseSql.of("post_id", typeByPost, emoji -> emoji.value());
         Query query = em.createNativeQuery("update post_reactions set type = " + cases.expression
                         + " where user_id = :me and post_id in :ids")
                 .setParameter("me", userId)
@@ -183,9 +184,9 @@ public class ReactionBatchRepository {
     }
 
     /** Insere as reações novas de comentário (conflito é no-op). */
-    public void insertCommentReactions(long userId, Map<Long, ReactionType> typeByComment, Instant now) {
+    public void insertCommentReactions(long userId, Map<Long, ReactionEmoji> typeByComment, Instant now) {
         if (typeByComment.isEmpty()) return;
-        CaseSql cases = CaseSql.of("c.id", typeByComment, type -> type.name());
+        CaseSql cases = CaseSql.of("c.id", typeByComment, emoji -> emoji.value());
         Query query = em.createNativeQuery("insert into comment_reactions (comment_id, user_id, type, created_at)"
                         + " select c.id, :me, " + cases.expression + ", :now"
                         + " from post_comments c where c.id in :ids on conflict do nothing")
@@ -197,9 +198,9 @@ public class ReactionBatchRepository {
     }
 
     /** Troca o tipo das reações de comentário que já existiam. */
-    public void changeCommentReactionTypes(long userId, Map<Long, ReactionType> typeByComment) {
+    public void changeCommentReactionEmojis(long userId, Map<Long, ReactionEmoji> typeByComment) {
         if (typeByComment.isEmpty()) return;
-        CaseSql cases = CaseSql.of("comment_id", typeByComment, type -> type.name());
+        CaseSql cases = CaseSql.of("comment_id", typeByComment, emoji -> emoji.value());
         Query query = em.createNativeQuery("update comment_reactions set type = " + cases.expression
                         + " where user_id = :me and comment_id in :ids")
                 .setParameter("me", userId)
@@ -285,40 +286,40 @@ public class ReactionBatchRepository {
     }
 
     /**
-     * Tipos presentes por post (usuários ativos), para o resumo
-     * autoritativo. Reação de conta desativada não acende tipo
+     * Resumo agrupado por post (usuários ativos), para o resumo
+     * autoritativo: emoji + quantas pessoas reagiram com ele, numa
+     * query agrupada só. Reação de conta desativada não acende grupo
      * (#833): a linha segue gravada, mas o resumo concorda com as
      * projeções de leitura, que a ignoram até a reativação.
      */
-    public Map<Long, List<ReactionType>> postTypes(Collection<Long> postIds) {
-        return types(
-                "select post_id, type from post_reactions where post_id in :ids"
+    public Map<Long, List<ReactionSummary>> postSummary(Collection<Long> postIds) {
+        return summary(
+                "select post_id, type, count(*) from post_reactions where post_id in :ids"
                         + " and exists (select 1 from _user u where u.id = post_reactions.user_id"
-                        + " and u.disabled_at is null)",
+                        + " and u.disabled_at is null) group by post_id, type",
                 postIds);
     }
 
-    public Map<Long, List<ReactionType>> commentTypes(Collection<Long> commentIds) {
-        return types(
-                "select comment_id, type from comment_reactions where comment_id in :ids"
+    public Map<Long, List<ReactionSummary>> commentSummary(Collection<Long> commentIds) {
+        return summary(
+                "select comment_id, type, count(*) from comment_reactions where comment_id in :ids"
                         + " and exists (select 1 from _user u where u.id = comment_reactions.user_id"
-                        + " and u.disabled_at is null)",
+                        + " and u.disabled_at is null) group by comment_id, type",
                 commentIds);
     }
 
-    private Map<Long, List<ReactionType>> types(String sql, Collection<Long> ids) {
-        Map<Long, List<ReactionType>> found = new LinkedHashMap<>();
+    private Map<Long, List<ReactionSummary>> summary(String sql, Collection<Long> ids) {
+        Map<Long, List<ReactionSummary>> found = new LinkedHashMap<>();
         if (ids.isEmpty()) return found;
         List<?> rows = em.createNativeQuery(sql).setParameter("ids", ids).getResultList();
-        Map<Long, List<ReactionType>> present = new HashMap<>();
+        Map<Long, List<ReactionSummary>> grouped = new HashMap<>();
         for (Object raw : rows) {
             Object[] row = (Object[]) raw;
             long targetId = ((Number) row[0]).longValue();
-            ReactionType type = ReactionType.valueOf(String.valueOf(row[1]));
-            List<ReactionType> list = present.computeIfAbsent(targetId, k -> new ArrayList<>());
-            if (!list.contains(type)) list.add(type);
+            grouped.computeIfAbsent(targetId, k -> new ArrayList<>())
+                    .add(new ReactionSummary(String.valueOf(row[1]), ((Number) row[2]).intValue()));
         }
-        present.forEach((id, list) -> found.put(id, ReactionType.inTrayOrder(list)));
+        grouped.forEach((id, groups) -> found.put(id, ReactionSummary.sorted(groups)));
         return found;
     }
 

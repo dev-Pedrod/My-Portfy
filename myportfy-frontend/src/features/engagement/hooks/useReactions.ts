@@ -11,7 +11,7 @@ import type { Post } from '../../feed/types/post';
 import { getPostReactions } from '../api/interactions';
 import { subscribeReactionQueue } from '../reactions/queue';
 import { useQueuedReaction } from '../reactions/useQueuedReaction';
-import type { ReactionType } from '../types';
+import { HEART_EMOJI } from '../types';
 
 /**
  * Atualiza o post em todas as páginas do feed em cache. O feed é
@@ -58,23 +58,25 @@ export function useToggleReaction(post: Post) {
       ? ({ kind: 'POST', id: post.publicId } as const)
       : null;
   const queued = useQueuedReaction(target, {
-    mine: post.myReactionType ?? (post.reactedByMe ? 'LIKE' : null),
+    mine: post.myReaction ?? (post.reactedByMe ? HEART_EMOJI : null),
     count: post.reactionCount ?? 0,
-    types: post.reactionTypes ?? [],
+    summary: post.reactionSummary ?? [],
   });
-  const { myReaction, reactionCount, reactionTypes } = queued;
+  const { myReaction, reactionCount, reactionSummary } = queued;
 
   // O cache do feed acompanha o que a tela mostra (otimista,
   // reconciliado ou revertido): é o mesmo patch para todos os
   // desfechos, sem snapshot/rollback manual.
-  const displayKey = `${myReaction ?? ''}|${reactionCount}|${reactionTypes.join(',')}`;
+  const displayKey = `${myReaction ?? ''}|${reactionCount}|${reactionSummary
+    .map((group) => `${group.emoji}:${group.count}`)
+    .join(',')}`;
   useEffect(() => {
     if (post.publicId === undefined) return;
     patchFeedPost(queryClient, post.publicId, {
       reactedByMe: myReaction !== null,
-      myReactionType: myReaction,
+      myReaction,
       reactionCount,
-      reactionTypes,
+      reactionSummary,
     });
     // A identidade muda a cada render; a chave serializada é a
     // dependência real (mesmo padrão do sync de props).
@@ -102,16 +104,26 @@ export function useToggleReaction(post: Post) {
     isLiked: queued.isLiked,
     myReaction,
     reactionCount,
-    reactionTypes,
-    toggle: (type: ReactionType = 'LIKE') => queued.toggle(type),
+    reactionSummary,
+    toggle: (emoji: string = HEART_EMOJI) => queued.toggle(emoji),
   };
 }
 
-/** Quem reagiu, buscado só quando a lista abre, paginado por cursor. */
-export function useReactors(postId: string | undefined, enabled: boolean) {
+/**
+ * Quem reagiu, buscado só quando a folha abre, paginado por cursor
+ * com infinite scroll. `type` filtra por um grupo de emoji (#855);
+ * sem filtro, a página traz todo mundo e cada linha mostra o emoji
+ * da pessoa. Os grupos e o total vêm na resposta de qualquer página.
+ */
+export function useReactors(
+  postId: string | undefined,
+  enabled: boolean,
+  type?: string,
+) {
   return useInfiniteQuery({
-    queryKey: queryKeys.reactors(postId ?? ''),
-    queryFn: ({ pageParam }) => getPostReactions(postId as string, pageParam),
+    queryKey: [...queryKeys.reactors(postId ?? ''), type ?? null] as const,
+    queryFn: ({ pageParam }) =>
+      getPostReactions(postId as string, pageParam, type),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: enabled && postId !== undefined,

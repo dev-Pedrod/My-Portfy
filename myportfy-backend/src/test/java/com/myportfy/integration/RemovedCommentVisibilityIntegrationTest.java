@@ -74,7 +74,7 @@ class RemovedCommentVisibilityIntegrationTest extends IntegrationTestSupport {
         // por relevância ignora score 0 (quirk pré-existente da
         // expressão extract(epoch) — na dev limpa idem; no Postgres
         // do CI o score 0 também entra).
-        reactToCommentViaBatch(autor, fico, "LIKE").andExpect(status().isOk());
+        reactToCommentViaBatch(autor, fico, "\u2764\uFE0F").andExpect(status().isOk());
 
         deleteComment(autor, postId, root);
 
@@ -96,7 +96,7 @@ class RemovedCommentVisibilityIntegrationTest extends IntegrationTestSupport {
         String postId = createPost(dono);
         String root = comment(autor, postId, "vou sumir", null);
         String fico = comment(dono, postId, "fico", null);
-        reactToCommentViaBatch(autor, fico, "LIKE").andExpect(status().isOk());
+        reactToCommentViaBatch(autor, fico, "\u2764\uFE0F").andExpect(status().isOk());
 
         deleteComment(autor, postId, root);
 

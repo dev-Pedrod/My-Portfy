@@ -8,7 +8,7 @@
   nasce autenticada; pública só com justificativa de auth/infra
   (cadastro, login, recuperação de senha, confirmação, OAuth,
   health) ou decisão de produto explícita e registrada.** A primeira página do feed é servida em
-  2 queries: a projeção com `reactedByMe`/`myReactionType` em
+  2 queries: a projeção com `reactedByMe`/`myReaction` em
   LEFT JOIN e as galerias da página em lote (#559), com
   `Cache-Control: private` (o desenho antigo de página base
   anônima cacheada saiu com o fechamento da leitura pública).
@@ -35,7 +35,7 @@
 - Seguidores e feed Seguindo (#260): a escrita do seguir é o lote
   `POST /users/follows/batch` desde a #791 (spec própria,
   `follow-batch.md`); os unitários `PUT/DELETE
-  /users/{username}/follow` do desenho original foram removidos
+/users/{username}/follow` do desenho original foram removidos
   na #793. `GET /users/{username}/followers|following` autenticados desde
   a #598, projeção DTO keyset em 1 query. `GET /posts?scope=general|following`
   (padrão general): Seguindo exige login (401 anônimo), traz posts
@@ -310,32 +310,38 @@
 
 ## Interação: reações e comentários
 
-- Reações: tipos `LIKE` (Curtir, padrão do clique direto),
-  `LIGHTNING` (Impulsionar), `CLAP` (Aplaudir), `IDEA` (Ideia) e
-  `FUNNY` (Engraçado, desde a #372), apresentados com emojis
-  (❤️ ⚡ 👏 💡 😂) — a exceção aprovada à regra de ícones, só nas
-  reações —, um tipo por usuário/post (trocar substitui, contador
-  não muda). A escrita é pelo lote `POST /posts/reactions/batch`
-  (estado desejado por alvo, idempotente; #787 — os endpoints
-  unitários de reação saíram na #789);
-  `GET /posts/{id}/reactions` lista quem reagiu (cursor). Feed traz
-  `reactionCount`, `reactedByMe` e `myReactionType` (1 query por página).
+- Reações: desde a #855 a reação é **qualquer emoji** — o banco
+  guarda o próprio grafema canonizado (validação e canonização no
+  `ReactionEmoji`, migration V58; o desenho completo está em
+  `reaction-batch.md`). Os cinco antigos (❤️ ⚡ 👏 💡 😂) viraram a
+  barra rápida padrão do front — a exceção aprovada à regra de
+  ícones, só nas reações. Uma reação por usuário/post (trocar
+  substitui, contador não muda). A escrita é pelo lote
+  `POST /posts/reactions/batch` (estado desejado por alvo,
+  idempotente; #787 — os endpoints unitários de reação saíram na
+  #789); `GET /posts/{id}/reactions` lista quem reagiu (cursor),
+  com os grupos do post e filtro por grupo (#855). Feed traz
+  `reactionCount`, `reactedByMe` e `myReaction` (o meu emoji;
+  1 query por página).
   Contador desnormalizado em `_post.reaction_count`, incremento atômico.
   Contador zero é escondido na UI; visitante clicando vai para o login.
-  Ao lado do contador (post e comentário) aparecem os ícones dos
-  tipos de reação presentes (`reactionTypes`, agregados na mesma
-  query de projeção do feed/comentários, sem N+1), estilo LinkedIn.
+  Ao lado do contador (post e comentário) aparece o resumo
+  agrupado das reações (`reactionSummary`: emoji + contagem por
+  grupo, contagem desc, agregado na mesma query de projeção do
+  feed/comentários, sem N+1), estilo LinkedIn.
   As respostas do lote (item aplicado, post e comentário)
-  também trazem `reactionTypes` já refletindo a mutação: é a fonte
-  autoritativa do resumo no front, para o tipo removido/trocado não
-  continuar aparecendo.
+  também trazem `reactionSummary` já refletindo a mutação: é a
+  fonte autoritativa do resumo no front, para o grupo
+  removido/trocado não continuar aparecendo.
   Comentário exibe o tempo relativo (`createdAt`, mesmo
   `timeDifference` do post) ao lado do autor.
-  Escolher outro tipo é por hover estilo LinkedIn (bandeja sobre o
-  botão, com tolerância de mouse), foco de teclado ou toque longo
-  no mobile — sem setinha de expandir; vale para post e comentário.
-  O contador de quem reagiu é botão separado, sem conflito com a
-  bandeja.
+  Escolher outro emoji é por hover estilo LinkedIn (bandeja sobre
+  o botão, com tolerância de mouse), foco de teclado ou toque
+  longo no mobile — sem setinha de expandir; vale para post e
+  comentário. Desde a #854 a bandeja traz os recentes do usuário
+  e o "+" do picker completo, e o "quem reagiu" abre a folha de
+  grupos (detalhe em `reaction-batch.md`). O contador de quem
+  reagiu é botão separado, sem conflito com a bandeja.
   Reagir no próprio post é permitido, mas não notifica. Exige e-mail
   confirmado, como publicar.
 - Comentários com respostas: `GET/POST /posts/{id}/comments`,
@@ -434,7 +440,7 @@
   preservada; voltar/Esc/backdrop fecha; acesso direto cai sobre o
   feed). Dentro do modal: texto completo, reações e comentários
   abertos e funcionais. Mobile em tela cheia. `GET /posts/{id}` traz
-  `reactedByMe` e `myReactionType` como o feed.
+  `reactedByMe` e `myReaction` como o feed.
 - Abertura instantânea a partir de lista (#858): quem abre o detalhe
   de um card (feed, salvos, perfil) leva o post que já está na tela
   no estado da navegação (`state.post`) e o modal pinta com ele na

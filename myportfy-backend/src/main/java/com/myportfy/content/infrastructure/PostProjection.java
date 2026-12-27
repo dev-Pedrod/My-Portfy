@@ -4,6 +4,7 @@ import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.account.domain.Gender;
 import com.myportfy.content.api.response.CategoryResponse;
 import com.myportfy.content.api.response.PostResponse;
+import com.myportfy.engagement.api.response.ReactionSummary;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.Query;
 import jakarta.persistence.Tuple;
@@ -45,9 +46,9 @@ final class PostProjection {
                 + " a.public_id as author_public_id, a.created_at as author_created_at,"
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
-                + " mr.type as my_reaction_type,"
+                + " mr.type as my_reaction,"
                 + " c.id as category_id, c.name as category_name,"
-                + reactionTypesExpr("post_reactions", "post_id", "p.id") + " as reaction_types,"
+                + reactionSummaryExpr("post_reactions", "post_id", "p.id") + " as reaction_summary,"
                 + " case when mf.follower_id is null then false else true end as author_followed_by_me,"
                 + " " + BlockMuteSql.mutedByMeExpr("p.user_id") + " as author_muted_by_me,"
                 + " " + BlockMuteSql.blockedByMeExpr("p.user_id") + " as author_blocked_by_me,"
@@ -140,52 +141,55 @@ final class PostProjection {
             dto.getAuthor().setMutedByMe(Boolean.TRUE.equals(row.get("author_muted_by_me")));
             dto.getAuthor().setBlockedByMe(Boolean.TRUE.equals(row.get("author_blocked_by_me")));
         }
-        String myReaction = (String) row.get("my_reaction_type");
+        String myReaction = (String) row.get("my_reaction");
         dto.setReactedByMe(myReaction != null);
-        dto.setMyReactionType(myReaction);
-        dto.setReactionTypes(parseReactionTypes((String) row.get("reaction_types")));
+        dto.setMyReaction(myReaction);
+        dto.setReactionSummary(parseReactionSummary((String) row.get("reaction_summary")));
         dto.setFavoritedByMe(Boolean.TRUE.equals(row.get("favorited_by_me")));
         dto.setHidden(row.get("post_hidden_at") != null);
         return dto;
     }
 
     /**
-     * Tipos de reação presentes como CSV ("LIKE,IDEA"), agregados na
-     * mesma query da página (sem N+1 e sem multiplicar linhas do join
-     * de categorias). CASE+SUM é portável Postgres/H2; ordem fixa é a
-     * da bandeja de reações. A subquery usa o índice (fk, user_id).
+     * Resumo agrupado das reações como CSV de pares ("emoji:3,emoji:1"),
+     * agregado na mesma query da página (sem N+1 e sem multiplicar
+     * linhas do join de categorias): a subquery agrupa por (alvo,
+     * emoji) e o {@code string_agg} junta os pares do alvo — forma
+     * portável Postgres/H2 (a derivada agrupada não é correlacionada;
+     * o filtro pelo alvo entra no WHERE da subquery escalar, que os
+     * dois bancos resolvem). Emoji nunca contém ':' nem ',', então o
+     * par se separa sem ambiguidade; a ordenação (contagem desc) é do
+     * {@link #parseReactionSummary(String)}, em memória.
      *
-     * <p>Reação de conta desativada não acende tipo (#833, régua da
+     * <p>Reação de conta desativada não acende grupo (#833, régua da
      * #802): a linha segue gravada e volta a acender na reativação,
-     * mas enquanto a conta está desativada ela não aparece — o
-     * filtro é na leitura, sem tocar em contador.</p>
+     * mas enquanto a conta está desativada ela não entra na contagem
+     * — o filtro é na leitura, sem tocar em contador.</p>
      */
-    public static String reactionTypesExpr(String table, String fk, String outerId) {
-        StringBuilder expr = new StringBuilder("(select ");
-        String[] types = {"LIKE", "LIGHTNING", "CLAP", "IDEA", "FUNNY"};
-        for (int i = 0; i < types.length; i++) {
-            if (i > 0) expr.append(" || ");
-            expr.append("case when sum(case when type = '")
-                    .append(types[i])
-                    .append("' then 1 else 0 end) > 0 then '")
-                    .append(types[i])
-                    .append(",' else '' end");
-        }
-        return expr.append(" from ")
-                .append(table)
-                .append(" where ")
-                .append(fk)
-                .append(" = ")
-                .append(outerId)
-                .append(" and exists (select 1 from _user ru where ru.id = ")
-                .append(table)
-                .append(".user_id and ru.disabled_at is null))")
-                .toString();
+    public static String reactionSummaryExpr(String table, String fk, String outerId) {
+        return "(select string_agg(g.type || ':' || g.cnt, ',') from (select "
+                + fk
+                + " as grp_target, type, count(*) as cnt from "
+                + table
+                + " where exists (select 1 from _user ru where ru.id = "
+                + table
+                + ".user_id and ru.disabled_at is null) group by "
+                + fk
+                + ", type) g where g.grp_target = "
+                + outerId
+                + ")";
     }
 
-    public static List<String> parseReactionTypes(String csv) {
+    public static List<ReactionSummary> parseReactionSummary(String csv) {
         if (csv == null || csv.isBlank()) return List.of();
-        return java.util.Arrays.stream(csv.split(",")).filter(t -> !t.isBlank()).toList();
+        List<ReactionSummary> groups = new ArrayList<>();
+        for (String pair : csv.split(",")) {
+            int separator = pair.lastIndexOf(':');
+            if (separator <= 0) continue;
+            groups.add(
+                    new ReactionSummary(pair.substring(0, separator), Integer.parseInt(pair.substring(separator + 1))));
+        }
+        return ReactionSummary.sorted(groups);
     }
 
     /** Timestamp nativo varia por banco (H2 x Postgres); normaliza aqui. */

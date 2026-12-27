@@ -191,6 +191,4 @@ export {
   IconAction,
   ReactionWrap,
   CountButton,
-  ReactorsList,
-  ReactorItem,
 } from './reaction-styles';

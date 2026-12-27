@@ -38,13 +38,13 @@ class DisabledActorReadsIntegrationTest extends IntegrationTestSupport {
         LoginResult fantasma = registerConfirmAndLogin("c832fantasma", "c832fantasma@example.com");
         String postId = createPost(autor);
 
-        reactToPostViaBatch(um, postId, "LIKE")
+        reactToPostViaBatch(um, postId, "\u2764\uFE0F")
                 .andExpect(jsonPath("$.results[0].status").value("APPLIED"));
-        reactToPostViaBatch(dois, postId, "CLAP")
+        reactToPostViaBatch(dois, postId, "\uD83D\uDC4F")
                 .andExpect(jsonPath("$.results[0].status").value("APPLIED"));
-        reactToPostViaBatch(tres, postId, "IDEA")
+        reactToPostViaBatch(tres, postId, "\uD83D\uDCA1")
                 .andExpect(jsonPath("$.results[0].status").value("APPLIED"));
-        reactToPostViaBatch(fantasma, postId, "FUNNY")
+        reactToPostViaBatch(fantasma, postId, "\uD83D\uDE02")
                 .andExpect(jsonPath("$.results[0].status").value("APPLIED"));
 
         // Ordem determinística (desc): o fantasma é o reagente mais recente.

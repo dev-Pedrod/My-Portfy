@@ -89,28 +89,3 @@ export const CountButton = styled.button`
     }
   `}
 `;
-
-export const ReactorsList = styled.div`
-  ${({ theme }) => css`
-    position: absolute;
-    bottom: 4.6rem;
-    left: 0;
-    z-index: 90;
-    min-width: 24rem;
-    max-height: 28rem;
-    overflow-y: auto;
-    padding: 0.8rem;
-    border: 0.1rem solid ${theme.colors.border};
-    border-radius: 1.4rem;
-    background: ${theme.colors.surface};
-    box-shadow: ${theme.shadows.cardHover};
-  `}
-`;
-
-export const ReactorItem = styled.p`
-  ${({ theme }) => css`
-    padding: 0.6rem 0.8rem;
-    font-size: 1.4rem;
-    color: ${theme.colors.navy};
-  `}
-`;

@@ -46,25 +46,25 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void reacaoPersisteIdempotenteEContabiliza() throws Exception {
-        reactToPostViaBatch(other, postId, "LIGHTNING")
+        reactToPostViaBatch(other, postId, "\u26A1")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].reactionCount").value(1))
                 .andExpect(jsonPath("$.results[0].reactedByMe").value(true));
         // Repetir o gesto no lote não duplica nem soma.
-        reactToPostViaBatch(other, postId, "LIGHTNING")
+        reactToPostViaBatch(other, postId, "\u26A1")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].reactionCount").value(1));
         mockMvc.perform(get("/posts").cookie(other.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].reactionCount").value(1))
                 .andExpect(jsonPath("$.content[0].reactedByMe").value(true))
-                .andExpect(jsonPath("$.content[0].reactionTypes[0]").value("LIGHTNING"));
+                .andExpect(jsonPath("$.content[0].reactionSummary[0].emoji").value("\u26A1"));
         // Detalhe do post (modal) traz minha reação igual ao feed.
         mockMvc.perform(get("/posts/" + postId).cookie(other.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reactedByMe").value(true))
-                .andExpect(jsonPath("$.myReactionType").value("LIGHTNING"))
-                .andExpect(jsonPath("$.reactionTypes[0]").value("LIGHTNING"));
+                .andExpect(jsonPath("$.myReaction").value("\u26A1"))
+                .andExpect(jsonPath("$.reactionSummary[0].emoji").value("\u26A1"));
         mockMvc.perform(get("/posts/" + postId + "/reactions").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].user.username").value("outro2"));
@@ -179,14 +179,14 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void notificacoesDeReacaoEComentarioSemNotificarSiMesmo() throws Exception {
-        reactToPostViaBatch(other, postId, "LIGHTNING").andExpect(status().isOk());
+        reactToPostViaBatch(other, postId, "\u26A1").andExpect(status().isOk());
         mockMvc.perform(post("/posts/" + postId + "/comments")
                         .cookie(other.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"Oi\"}"))
                 .andExpect(status().isCreated());
         // Autor reage no próprio post: não gera para si.
-        reactToPostViaBatch(author, postId, "LIGHTNING").andExpect(status().isOk());
+        reactToPostViaBatch(author, postId, "\u26A1").andExpect(status().isOk());
 
         // Listener é AFTER_COMMIT: commita a tx do teste para ele disparar
         // de verdade e limpa tudo depois para não vazar para os outros testes.
@@ -256,17 +256,17 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.imageUrl").value(COMMENT_IMAGE_URL))
                 .andReturn();
         String commentId = extractPublicId(created);
-        reactToCommentViaBatch(author, commentId, "CLAP")
+        reactToCommentViaBatch(author, commentId, "\uD83D\uDC4F")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].reactionCount").value(1))
-                .andExpect(jsonPath("$.results[0].type").value("CLAP"));
+                .andExpect(jsonPath("$.results[0].type").value("\uD83D\uDC4F"));
         mockMvc.perform(get("/posts/" + postId + "/comments")
                         .param("sort", "relevant")
                         .cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].reactionCount").value(1))
-                .andExpect(jsonPath("$.items[0].myReactionType").value("CLAP"))
-                .andExpect(jsonPath("$.items[0].reactionTypes[0]").value("CLAP"))
+                .andExpect(jsonPath("$.items[0].myReaction").value("\uD83D\uDC4F"))
+                .andExpect(jsonPath("$.items[0].reactionSummary[0].emoji").value("\uD83D\uDC4F"))
                 .andExpect(jsonPath("$.items[0].createdAt").exists());
         // Autor do post apaga comentário de outro no próprio post.
         mockMvc.perform(delete("/posts/" + postId + "/comments/" + commentId).cookie(author.cookie()))

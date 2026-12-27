@@ -69,7 +69,7 @@ class DeletedCommentPrivacyIntegrationTest extends IntegrationTestSupport {
                         .content("{\"content\":\"vou sumir mesmo\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.editedAt").exists());
-        reactToCommentViaBatch(outra, root, "CLAP").andExpect(status().isOk());
+        reactToCommentViaBatch(outra, root, "\uD83D\uDC4F").andExpect(status().isOk());
 
         deleteComment(autor, postId, root);
 
@@ -82,7 +82,7 @@ class DeletedCommentPrivacyIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.items[0].imageUrl").value(org.hamcrest.Matchers.nullValue()))
                 .andExpect(jsonPath("$.items[0].editedAt").value(org.hamcrest.Matchers.nullValue()))
                 .andExpect(jsonPath("$.items[0].reactionCount").value(0))
-                .andExpect(jsonPath("$.items[0].reactionTypes.length()").value(0))
+                .andExpect(jsonPath("$.items[0].reactionSummary.length()").value(0))
                 .andExpect(jsonPath("$.items[0].replyTo").value(org.hamcrest.Matchers.nullValue()))
                 .andReturn();
         assertThat(result.getResponse().getContentAsString()).doesNotContain("privautor");

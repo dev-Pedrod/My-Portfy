@@ -102,6 +102,14 @@
 			<artifactId>caffeine</artifactId>
 		</dependency>
 		<dependency>
+			<!-- Segmentação por grafema e propriedades Unicode da
+			     validação de emoji de reação (#855): o JDK não expõe
+			     Extended_Pictographic nem quebra de grafema completa. -->
+			<groupId>com.ibm.icu</groupId>
+			<artifactId>icu4j</artifactId>
+			<version>76.1</version>
+		</dependency>
+		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-core</artifactId>
 		</dependency>

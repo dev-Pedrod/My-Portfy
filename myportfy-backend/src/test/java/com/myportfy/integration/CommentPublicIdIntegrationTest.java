@@ -85,7 +85,7 @@ class CommentPublicIdIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.items[1].replyTo.publicId").value(commentPublicId));
 
         // Escrita pelo publicId: reação funciona (pelo lote, #789).
-        reactToCommentViaBatch(author, commentPublicId, "LIKE").andExpect(status().isOk());
+        reactToCommentViaBatch(author, commentPublicId, "\u2764\uFE0F").andExpect(status().isOk());
 
         // A notificação nasce em listener AFTER_COMMIT: commita a tx
         // do teste para ela existir e limpa as tabelas no finally.

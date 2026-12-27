@@ -12,7 +12,7 @@ import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.domain.PostComment;
 import com.myportfy.engagement.domain.PostReaction;
-import com.myportfy.engagement.domain.ReactionType;
+import com.myportfy.engagement.domain.ReactionEmoji;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
 import com.myportfy.notification.domain.Notification;
@@ -90,7 +90,7 @@ class LazyRolesIntegrationTest extends IntegrationTestSupport {
         postId = post.getPublicId();
 
         for (User other : others) {
-            reactionRepository.save(new PostReaction(post, other, ReactionType.LIGHTNING));
+            reactionRepository.save(new PostReaction(post, other, new ReactionEmoji("\u26A1")));
             Notification notification = new Notification();
             notification.setRecipient(authorUser);
             notification.setActor(other);

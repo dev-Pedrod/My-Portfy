@@ -66,7 +66,9 @@ test.describe('perfil público', () => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        items: [{ target: 'POST', id: postId, type: 'LIKE', at: Date.now() }],
+        items: [
+          { target: 'POST', id: postId, type: '\u2764\uFE0F', at: Date.now() },
+        ],
       }),
     });
 

@@ -1,10 +1,11 @@
 import { getApiErrorCode, getApiStatus } from '../../../shared/api/api-error';
-import { nextReactionTypes, type ReactionType } from '../types';
+import { nextReactionSummary, type ReactionSummaryGroup } from '../types';
 import {
   sendReactionBatch,
   sendReactionBatchKeepalive,
   type BatchResult,
 } from './batch';
+import { isValidReactionEmoji } from './emoji';
 import { readStoredQueue, writeStoredQueue } from './storage';
 
 /**
@@ -38,17 +39,19 @@ export type ReactionTarget = {
 };
 
 export type ReactionSummary = {
-  mine: ReactionType | null;
+  /** Meu emoji atual (canonizado pelo servidor) ou null. */
+  mine: string | null;
   count: number;
-  types: ReactionType[];
+  /** Resumo agrupado por emoji (#855), na ordem do servidor. */
+  summary: ReactionSummaryGroup[];
 };
 
 export type PendingReaction = {
   target: ReactionTarget;
-  /** Estado final que eu quero no servidor. null = sem reação. */
-  desired: ReactionType | null;
+  /** Estado final que eu quero no servidor: o emoji ou null (sem reação). */
+  desired: string | null;
   /** Último estado meu confirmado pelo servidor (delta e reversão). */
-  base: ReactionType | null;
+  base: string | null;
   at: number;
 };
 
@@ -112,9 +115,13 @@ function scheduleFlush(): void {
  */
 export function setDesiredReaction(
   target: ReactionTarget,
-  desired: ReactionType | null,
-  base: ReactionType | null,
+  desired: string | null,
+  base: string | null,
 ): void {
+  // Emoji inválido nem entra na fila (#854): a validação local
+  // espelha o back e o gesto é ignorado em silêncio, como o
+  // descarte do lote — a próxima leitura reconcilia a tela.
+  if (desired !== null && !isValidReactionEmoji(desired)) return;
   initReactionQueue();
   const key = reactionTargetKey(target);
   const existing = pending.get(key);
@@ -167,7 +174,12 @@ export function overlaySummary(
   return {
     mine: item.desired,
     count,
-    types: nextReactionTypes(server.types, item.base, item.desired, count),
+    summary: nextReactionSummary(
+      server.summary,
+      item.base,
+      item.desired,
+      count,
+    ),
   };
 }
 

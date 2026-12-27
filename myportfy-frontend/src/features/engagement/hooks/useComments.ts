@@ -13,11 +13,10 @@ import {
 } from '../api/interactions';
 import { getPendingReaction, setDesiredReaction } from '../reactions/queue';
 import {
-  nextReactionTypes,
+  nextReactionSummary,
   type CommentThread,
   type CursorPage,
   type PostComment,
-  type ReactionType,
 } from '../types';
 
 export type CommentSort = 'recent' | 'relevant';
@@ -289,8 +288,8 @@ export function useComments(postId: string, sort: CommentSort) {
         replyCount: 0,
         reactionCount: 0,
         reactedByMe: false,
-        myReactionType: null,
-        reactionTypes: [],
+        myReaction: null,
+        reactionSummary: [],
         replyTo: input.parent
           ? {
               username: input.parent.author?.username ?? '',
@@ -330,31 +329,31 @@ export function useComments(postId: string, sort: CommentSort) {
    * silêncio) é o provider da fila, pelos eventos dela.
    */
   const toggleReaction = useCallback(
-    (comment: PostComment, type: ReactionType) => {
+    (comment: PostComment, emoji: string) => {
       // O comentário pode estar desatualizado entre cliques em
       // rajada: o estado de reação de referência é o do cache.
       const latest = findCached(comment.publicId) ?? comment;
       const target = { kind: 'COMMENT' as const, id: latest.publicId };
       const pendingItem = getPendingReaction(target);
-      const removing = latest.myReactionType === type;
-      const desired = removing ? null : type;
+      const removing = latest.myReaction === emoji;
+      const desired = removing ? null : emoji;
       setDesiredReaction(
         target,
         desired,
-        pendingItem?.base ?? latest.myReactionType,
+        pendingItem?.base ?? latest.myReaction,
       );
       const nextCount = Math.max(
         0,
-        latest.reactionCount + (removing ? -1 : latest.myReactionType ? 0 : 1),
+        latest.reactionCount + (removing ? -1 : latest.myReaction ? 0 : 1),
       );
       setData((data) =>
         patchComment(data, latest.publicId, {
           reactedByMe: !removing,
-          myReactionType: desired,
+          myReaction: desired,
           reactionCount: nextCount,
-          reactionTypes: nextReactionTypes(
-            latest.reactionTypes,
-            latest.myReactionType,
+          reactionSummary: nextReactionSummary(
+            latest.reactionSummary,
+            latest.myReaction,
             desired,
             nextCount,
           ),

@@ -33,8 +33,8 @@ Propostas completas: `my-portfy-reacoes-em-lote-proposta.md`
 ```
 POST /posts/reactions/batch   (autenticado, e-mail confirmado)
 { "items": [
-  { "target": "POST",    "id": "<publicId>", "type": "LIKE", "at": 1766690000000 },
-  { "target": "COMMENT", "id": "<publicId>", "type": null,   "at": 1766690012000 }
+  { "target": "POST",    "id": "<publicId>", "type": "❤️", "at": 1766690000000 },
+  { "target": "COMMENT", "id": "<publicId>", "type": null, "at": 1766690012000 }
 ] }
 → 200 { "results": [ <um item por alvo, na ordem do pedido> ] }
 ```
@@ -52,7 +52,8 @@ POST /posts/reactions/batch   (autenticado, e-mail confirmado)
   era descartado em silêncio).
 - Item aplicado: `status: "APPLIED"` + o resumo autoritativo do
   alvo para quem reagiu (`reactionCount`, `reactedByMe`, `type` —
-  o meu tipo atual, nulo quando não reagi — e `reactionTypes`).
+  o meu emoji atual, nulo quando não reagi — e `reactionSummary`,
+  o resumo agrupado do alvo; #855).
 - Item descartado: `status: "DISCARDED"` + `code`, sem derrubar o
   lote: `TARGET_NOT_FOUND` (inexistente, removido, ou oculto pela
   moderação para quem não é o autor), `INTERACTION_NOT_ALLOWED`
@@ -128,11 +129,11 @@ Nada de laço item a item com save por item. Uma transação:
    nativo via `IN` + `CASE` parametrizado): trava das linhas dos
    posts/comentários em ordem de id (serializa os lotes
    concorrentes), insert das reações novas (`ON CONFLICT DO
-   NOTHING`), update das trocas de tipo, delete das remoções,
+NOTHING`), update das trocas de tipo, delete das remoções,
    deltas de `reaction_count` de post e de comentário (com a trava
    de não negativar).
 5. **Escada e flags** no mesmo passe (`PostViewRepository.
-   applyReactionStates`, via `PostViewTracker`): garante as linhas
+applyReactionStates`, via `PostViewTracker`): garante as linhas
    de `post_view` das transições (quem interage, viu — com o bump
    de `view_count` das linhas criadas), delta de
    `engagement_score` de **+3/−3** lido do estado atual da flag
@@ -227,3 +228,66 @@ perder reações de contas ativas.
   com commit real da transação de teste);
 - orçamento: lote de 10 itens custa o mesmo de statements que o
   de 2 (16 medidos), com teto absoluto no teste.
+
+## Qualquer emoji (#855)
+
+O tipo da reação deixou de ser o enum de cinco nomes: o banco
+guarda **o próprio emoji** (migration V58 converte os cinco valores
+gravados para o grafema de cada um nas duas tabelas e remove os
+CHECK constraints; o histórico é a mesma linha, com o valor novo).
+
+- **Validação** (`engagement.domain.ReactionEmoji`, ICU4J): a
+  string inteira é **um único cluster de grafema** e uma sequência
+  emoji válida (RGI) — base pictográfica com VS16/modificador,
+  bandeira (par de indicadores regionais), keycap, sequência ZWJ
+  ou sequência de tags. Rejeita texto, dígito/letra soltos, mais de
+  um grafema, modificador solto e o que passar de **32 bytes** em
+  UTF-8 depois de canonizar.
+- **Canonização na escrita**: a base que admite VS16 e veio sem
+  ele ganha o VS16 (❤ → ❤️, inclusive como primeira unidade de
+  uma sequência ZWJ; no keycap, o VS16 entra antes da marca). Um
+  emoji, uma forma gravada, um grupo — o agrupamento nunca racha
+  o mesmo emoji em dois baldes por divergência de teclado.
+- **Contrato**: no lote, `type` carrega o emoji (nome de enum
+  antigo não é grafema e cai como item inválido, sem
+  compatibilidade dupla — a troca é coordenada com o front, #854).
+  Nas leituras, `myReactionType` virou `myReaction` (o meu emoji)
+  e `reactionTypes` virou `reactionSummary`: lista de
+  `{emoji, count}` por grupo, **contagem desc** (desempate pelo
+  emoji), resolvida na mesma query de projeção de sempre
+  (agregação por (alvo, emoji) + `string_agg` dos pares; orçamento
+  intacto). No item aplicado do lote, `type` é o meu emoji e
+  `reactionSummary` é o mesmo resumo agrupado do alvo.
+- **Erros**: emoji inválido em superfície síncrona é **422
+  `REACTION_EMOJI_INVALID`** (`InvalidReactionEmojiException`).
+  No lote, item com emoji inválido é **descartado por item** com o
+  código `INVALID_REACTION_TYPE` de sempre, sem derrubar o lote —
+  a reconciliação do front corrige a tela na próxima leitura.
+- **Quem reagiu** (`GET /posts/{id}/reactions`): a resposta ganha
+  `groups` (emoji + contagem cheia do post inteiro, mesma
+  visibilidade da lista — conta ativa, sem bloqueio/silêncio com
+  quem lê) e `total`, na mesma query da página (coluna agregada).
+  O parâmetro `type` (um emoji, canonizado na leitura) filtra a
+  lista para um grupo só, com o cursor andando dentro do grupo;
+  os grupos voltam completos em qualquer página. Cada item traz
+  `emoji` no lugar do antigo `type`.
+- **Não muda**: notificações (o evento carrega o emoji, o texto
+  não muda), escada de relevância (o tipo nunca pesou), retenção
+  e a reversão de engajamento de conta desativada — que segue
+  escondendo os grupos da conta nas leituras, como escondia os
+  tipos.
+- **Front (#854)**: o clique simples continua sendo o ❤️. A
+  bandeja mostra os **recentes do usuário** (localStorage, até 24,
+  mais recente primeiro; sem recentes, os cinco clássicos) e o
+  botão "+" abre o **picker próprio** (folha no celular, popover
+  no desktop que abre abaixo do botão quando não há altura acima;
+  busca insensível a acento; catálogo por codepoints num módulo
+  único, em chunk lazy). O botão de reagir mostra o meu emoji; a
+  pilha ao lado do contador mostra os 3 grupos mais reagidos. O
+  "quem reagiu" é folha/modal com os chips por grupo em cabeçalho
+  fixo de fundo sólido e a lista em infinite scroll por cursor
+  (filtro `type` ao trocar de chip). A validação local espelha a
+  do back (1 grafema via `Intl.Segmenter`, pictográfico/bandeira/
+  keycap, teto de 32 bytes UTF-8): emoji inválido nem entra na
+  fila, e item persistido da fila com o nome antigo do tipo é
+  descartado na leitura.

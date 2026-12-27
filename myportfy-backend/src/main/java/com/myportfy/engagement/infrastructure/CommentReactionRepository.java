@@ -12,14 +12,16 @@ public interface CommentReactionRepository extends JpaRepository<CommentReaction
     List<Object[]> findMyReactions(@Param("userId") Long userId, @Param("commentIds") Collection<Long> commentIds);
 
     /**
-     * Tipos acesos no comentário, só de contas ativas (#833): reação
-     * de conta desativada não acende tipo enquanto ela está fora —
-     * nativo porque o filtro é sobre o autor, que a JPQL da entidade
-     * não alcança sem carregar o usuário (escondido pela restrição).
+     * Resumo agrupado do comentário (emoji + contagem), só de contas
+     * ativas (#833): reação de conta desativada não acende grupo
+     * enquanto ela está fora — nativo porque o filtro é sobre o
+     * autor, que a JPQL da entidade não alcança sem carregar o
+     * usuário (escondido pela restrição). Linhas {@code [type, count]}.
      */
     @Query(
-            value = "select distinct r.type from comment_reactions r where r.comment_id = :commentId"
-                    + " and exists (select 1 from _user u where u.id = r.user_id and u.disabled_at is null)",
+            value = "select r.type, count(*) from comment_reactions r where r.comment_id = :commentId"
+                    + " and exists (select 1 from _user u where u.id = r.user_id and u.disabled_at is null)"
+                    + " group by r.type",
             nativeQuery = true)
-    List<String> findTypesByCommentId(@Param("commentId") Long commentId);
+    List<Object[]> findSummaryByCommentId(@Param("commentId") Long commentId);
 }

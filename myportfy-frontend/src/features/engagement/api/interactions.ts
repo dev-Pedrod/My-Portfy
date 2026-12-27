@@ -1,10 +1,25 @@
 import { api, UPLOAD_TIMEOUT_MS } from '../../../shared/api/client';
-import type { CursorPage, PostComment, ReactionUser } from '../types';
+import type { CursorPage, PostComment, ReactionListResponse } from '../types';
 
-export async function getPostReactions(postId: string, cursor?: string) {
-  const response = await api.get<CursorPage<ReactionUser>>(
+/**
+ * "Quem reagiu" (#855): página de pessoas por cursor e os grupos do
+ * post inteiro. `type` filtra a página por um grupo (o emoji
+ * canonizado, como o servidor devolve nos grupos).
+ */
+export async function getPostReactions(
+  postId: string,
+  cursor?: string,
+  type?: string,
+) {
+  const response = await api.get<ReactionListResponse>(
     `/posts/${postId}/reactions`,
-    { params: { limit: 50, ...(cursor ? { cursor } : {}) } },
+    {
+      params: {
+        limit: 50,
+        ...(cursor ? { cursor } : {}),
+        ...(type ? { type } : {}),
+      },
+    },
   );
   return response.data;
 }

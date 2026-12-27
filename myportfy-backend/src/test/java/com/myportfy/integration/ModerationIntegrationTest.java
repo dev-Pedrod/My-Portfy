@@ -349,7 +349,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     void postOcultoNaoVazaNemAceitaInteracaoPorId() throws Exception {
         String commentId = commentOk(reporter, "comentario do post oculto", null);
         commentOk(reporter, "resposta do post oculto", commentId);
-        reactToPostViaBatch(reporter, postId, "LIGHTNING").andExpect(status().isOk());
+        reactToPostViaBatch(reporter, postId, "\u26A1").andExpect(status().isOk());
         mockMvc.perform(put("/posts/" + postId + "/favorite").cookie(reporter.cookie()))
                 .andExpect(status().isOk());
 
@@ -380,7 +380,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         // Reações do terceiro no lote: item descartado como
         // TARGET_NOT_FOUND (para o item, o post oculto não existe)
         // e nada é aplicado (#789).
-        reactToPostViaBatch(reporter, postId, "LIKE")
+        reactToPostViaBatch(reporter, postId, "\u2764\uFE0F")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
                 .andExpect(jsonPath("$.results[0].code").value("TARGET_NOT_FOUND"));
@@ -388,7 +388,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
                 .andExpect(jsonPath("$.results[0].code").value("TARGET_NOT_FOUND"));
-        reactToCommentViaBatch(reporter, commentId, "LIGHTNING")
+        reactToCommentViaBatch(reporter, commentId, "\u26A1")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
                 .andExpect(jsonPath("$.results[0].code").value("TARGET_NOT_FOUND"));
@@ -433,7 +433,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isNotFound());
         // Reação do terceiro no lote: item descartado como
         // TARGET_NOT_FOUND, nada aplicado (#789).
-        reactToCommentViaBatch(third, commentId, "LIGHTNING")
+        reactToCommentViaBatch(third, commentId, "\u26A1")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
                 .andExpect(jsonPath("$.results[0].code").value("TARGET_NOT_FOUND"));
@@ -448,7 +448,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("resposta visivel")));
         commentOk(reporter, "autor responde no proprio", commentId);
-        reactToCommentViaBatch(reporter, commentId, "LIGHTNING").andExpect(status().isOk());
+        reactToCommentViaBatch(reporter, commentId, "\u26A1").andExpect(status().isOk());
     }
 
     private void simulateAutoHide(long caseId) {

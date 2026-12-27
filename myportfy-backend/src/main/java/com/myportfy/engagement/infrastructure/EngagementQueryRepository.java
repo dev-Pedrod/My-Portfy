@@ -2,6 +2,7 @@ package com.myportfy.engagement.infrastructure;
 
 import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
+import com.myportfy.engagement.api.response.ReactionSummary;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -41,8 +42,8 @@ public class EngagementQueryRepository {
             Instant deletedAt,
             long replyCount,
             int reactionCount,
-            String myReactionType,
-            List<String> reactionTypes,
+            String myReaction,
+            List<ReactionSummary> reactionSummary,
             double score,
             Instant hiddenAt,
             String parentAuthorUsername,
@@ -68,9 +69,9 @@ public class EngagementQueryRepository {
             // soma no contador — mesma régua da visibilidade abaixo.
             + " and exists (select 1 from _user ru where ru.id = r.author_id"
             + " and ru.disabled_at is null)) as reply_count,"
-            + " mr.type as my_reaction_type,"
-            + FeedQueryRepository.reactionTypesExpr("comment_reactions", "comment_id", "c.id")
-            + " as reaction_types"
+            + " mr.type as my_reaction,"
+            + FeedQueryRepository.reactionSummaryExpr("comment_reactions", "comment_id", "c.id")
+            + " as reaction_summary"
             + ", " + BlockMuteSql.mutedByMeExpr("c.author_id") + " as author_muted_by_me"
             + ", " + BlockMuteSql.blockedByMeExpr("c.author_id") + " as author_blocked_by_me"
             + ", c.hidden_at as comment_hidden_at";
@@ -238,16 +239,26 @@ public class EngagementQueryRepository {
         return rows == null ? List.of() : rows;
     }
 
-    /** Quem reagiu (keyset desc). Null = post inexistente. */
-    public List<ReactionRow> reactions(
-            long me, java.util.UUID postPublicId, Instant cursorAt, long cursorId, int limit) {
+    /** A página do "quem reagiu" e os grupos do post inteiro, na mesma query. */
+    public record ReactionListData(List<ReactionRow> rows, List<ReactionSummary> groups) {}
+
+    /**
+     * Quem reagiu (keyset desc; com {@code typeFilter}, só o grupo
+     * daquele emoji — o cursor anda dentro do grupo). Os grupos do
+     * post (emoji + contagem cheia, mesma visibilidade da lista) vêm
+     * como coluna agregada da mesma query: é o que alimenta os chips
+     * da folha de reações sem segunda query. Null = post inexistente.
+     */
+    public ReactionListData reactions(
+            long me, java.util.UUID postPublicId, Instant cursorAt, long cursorId, int limit, String typeFilter) {
         String sql = "select r.id as reaction_id, r.type as reaction_type,"
                 + " r.created_at as reaction_created_at,"
                 + " u.public_id as user_public_id, u.created_at as user_created_at,"
                 + " u.username as user_username, u.full_name as user_full_name,"
                 + " u.profile_pictureurl as user_profile_pictureurl, u.gender as user_gender,"
                 + " " + BlockMuteSql.mutedByMeExpr("r.user_id") + " as user_muted_by_me,"
-                + " " + BlockMuteSql.blockedByMeExpr("r.user_id") + " as user_blocked_by_me"
+                + " " + BlockMuteSql.blockedByMeExpr("r.user_id") + " as user_blocked_by_me,"
+                + " " + reactionGroupsExpr()
                 + " from _post p"
                 + " left join post_reactions r on r.post_id = p.id"
                 + " and " + BlockMuteSql.authorVisible("r.user_id")
@@ -258,6 +269,7 @@ public class EngagementQueryRepository {
                 + " and ru.disabled_at is null)"
                 + " and (r.created_at < :cursorAt"
                 + " or (r.created_at = :cursorAt and r.id < :cursorId))"
+                + " and (:typeFilter is null or r.type = :typeFilter)"
                 + " left join _user u on u.id = r.user_id and u.disabled_at is null"
                 + " where p.public_id = :postPublicId"
                 + " and (p.hidden_at is null or p.user_id = :me) and "
@@ -270,11 +282,14 @@ public class EngagementQueryRepository {
                 .setParameter("cursorAt", cursorAt)
                 .setParameter("cursorId", cursorId)
                 .setParameter("limit", limit)
+                .setParameter("typeFilter", typeFilter)
                 .getResultList();
         if (rows.isEmpty()) {
             return null;
         }
-        return rows.stream()
+        List<ReactionSummary> groups =
+                FeedQueryRepository.parseReactionSummary((String) rows.get(0).get("reaction_groups"));
+        List<ReactionRow> list = rows.stream()
                 .filter(row -> row.get("reaction_id") != null)
                 .map(row -> new ReactionRow(
                         ((Number) row.get("reaction_id")).longValue(),
@@ -282,6 +297,21 @@ public class EngagementQueryRepository {
                         (String) row.get("reaction_type"),
                         CommentRowMapping.toInstant(row.get("reaction_created_at"))))
                 .toList();
+        return new ReactionListData(list, groups);
+    }
+
+    /**
+     * Grupos do post como CSV de pares ("emoji:3,emoji:1"), na mesma forma
+     * e visibilidade da projeção do feed ({@link FeedQueryRepository#reactionSummaryExpr}),
+     * mas com a visibilidade de ator do "quem reagiu" (bloqueio e
+     * silêncio de quem lê também escondem o grupo).
+     */
+    private static String reactionGroupsExpr() {
+        return "(select string_agg(g.type || ':' || g.cnt, ',') from (select post_id as grp_target,"
+                + " type, count(*) as cnt from post_reactions r"
+                + " where exists (select 1 from _user ru where ru.id = r.user_id and ru.disabled_at is null)"
+                + " and " + BlockMuteSql.authorVisible("r.user_id")
+                + " group by post_id, type) g where g.grp_target = p.id) as reaction_groups";
     }
 
     public static Instant toInstant(Object value) {

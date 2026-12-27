@@ -18,8 +18,8 @@ public record CommentResponse(
         long replyCount,
         int reactionCount,
         boolean reactedByMe,
-        String myReactionType,
-        List<String> reactionTypes,
+        String myReaction,
+        List<ReactionSummary> reactionSummary,
         ReplyTo replyTo,
         boolean hidden) {
 

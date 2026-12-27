@@ -5,9 +5,10 @@ import com.myportfy.account.domain.User;
 import com.myportfy.content.application.PostViewTracker;
 import com.myportfy.engagement.api.request.ReactionBatchRequest;
 import com.myportfy.engagement.api.response.ReactionBatchResponse;
+import com.myportfy.engagement.api.response.ReactionSummary;
 import com.myportfy.engagement.domain.PostReactedEvent;
+import com.myportfy.engagement.domain.ReactionEmoji;
 import com.myportfy.engagement.domain.ReactionTarget;
-import com.myportfy.engagement.domain.ReactionType;
 import com.myportfy.engagement.infrastructure.CommentReactionRepository;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
 import com.myportfy.engagement.infrastructure.ReactionBatchRepository;
@@ -25,6 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
@@ -82,22 +84,22 @@ public class ApplyReactionBatch {
         this.events = events;
     }
 
-    /** Um desejo já resolvido: alvo interno, tipo final (nulo = sem reação) e o instante do ato. */
+    /** Um desejo já resolvido: alvo interno, emoji final (nulo = sem reação) e o instante do ato. */
     public record DesiredReaction(
-            ReactionTarget target, long targetId, long postAuthorId, ReactionType desired, Instant at) {}
+            ReactionTarget target, long targetId, long postAuthorId, ReactionEmoji desired, Instant at) {}
 
     /** Resumo autoritativo de um alvo após a aplicação. */
-    public record ReactionSummary(int reactionCount, ReactionType myType, List<ReactionType> reactionTypes) {}
+    public record AppliedSummary(int reactionCount, String myEmoji, List<ReactionSummary> summary) {}
 
     private record ParsedItem(
             ReactionTarget target,
             String rawTarget,
             UUID publicId,
-            ReactionType desired,
+            ReactionEmoji desired,
             boolean typeValid,
             Instant at) {}
 
-    private record Outcome(boolean applied, String code, ReactionSummary summary) {
+    private record Outcome(boolean applied, String code, AppliedSummary summary) {
         static Outcome discarded(String code) {
             return new Outcome(false, code, null);
         }
@@ -199,16 +201,16 @@ public class ApplyReactionBatch {
                 results.add(new ReactionBatchResponse.Item(
                         target, publicId, ReactionBatchResponse.DISCARDED, code, null, null, null, null));
             } else {
-                ReactionSummary summary = outcome.summary();
+                AppliedSummary summary = outcome.summary();
                 results.add(new ReactionBatchResponse.Item(
                         target,
                         publicId,
                         ReactionBatchResponse.APPLIED,
                         null,
                         summary.reactionCount(),
-                        summary.myType() != null,
-                        summary.myType(),
-                        summary.reactionTypes()));
+                        summary.myEmoji() != null,
+                        summary.myEmoji(),
+                        summary.summary()));
             }
         }
         return new ReactionBatchResponse(results);
@@ -239,15 +241,15 @@ public class ApplyReactionBatch {
         // o mesmo diff e o contador somava duas vezes por uma linha só.
         batch.lockPosts(postIds);
         batch.lockComments(commentIds);
-        Map<Long, ReactionType> myPosts = myReactions(ReactionTarget.POST, userId, postIds);
-        Map<Long, ReactionType> myComments = myReactions(ReactionTarget.COMMENT, userId, commentIds);
+        Map<Long, String> myPosts = myReactions(ReactionTarget.POST, userId, postIds);
+        Map<Long, String> myComments = myReactions(ReactionTarget.COMMENT, userId, commentIds);
         Map<StampKey, Instant> stamps = batch.stamps(userId, postIds, commentIds);
 
-        Map<Long, ReactionType> postInserts = new LinkedHashMap<>();
-        Map<Long, ReactionType> postChanges = new LinkedHashMap<>();
+        Map<Long, ReactionEmoji> postInserts = new LinkedHashMap<>();
+        Map<Long, ReactionEmoji> postChanges = new LinkedHashMap<>();
         List<Long> postDeletes = new ArrayList<>();
-        Map<Long, ReactionType> commentInserts = new LinkedHashMap<>();
-        Map<Long, ReactionType> commentChanges = new LinkedHashMap<>();
+        Map<Long, ReactionEmoji> commentInserts = new LinkedHashMap<>();
+        Map<Long, ReactionEmoji> commentChanges = new LinkedHashMap<>();
         List<Long> commentDeletes = new ArrayList<>();
         List<Long> newPostIds = new ArrayList<>();
         List<Long> removedPostIds = new ArrayList<>();
@@ -259,9 +261,10 @@ public class ApplyReactionBatch {
 
         for (DesiredReaction item : items) {
             Key key = new Key(item.target(), item.targetId());
-            ReactionType current = (item.target() == ReactionTarget.POST ? myPosts : myComments).get(item.targetId());
+            String current = (item.target() == ReactionTarget.POST ? myPosts : myComments).get(item.targetId());
+            String desired = item.desired() == null ? null : item.desired().value();
             Instant stamp = stamps.get(new StampKey(item.target(), item.targetId()));
-            boolean stale = stamp != null && !item.at().isAfter(stamp) && !Objects.equals(item.desired(), current);
+            boolean stale = stamp != null && !item.at().isAfter(stamp) && !Objects.equals(desired, current);
             if (stale) {
                 outcomes.put(key, Outcome.discarded(STALE));
                 continue;
@@ -274,7 +277,7 @@ public class ApplyReactionBatch {
             } else if (current != null && item.desired() == null) {
                 (isPost ? postDeletes : commentDeletes).add(item.targetId());
                 (isPost ? removedPostIds : removedCommentIds).add(item.targetId());
-            } else if (current != null && current != item.desired()) {
+            } else if (current != null && !current.equals(desired)) {
                 (isPost ? postChanges : commentChanges).put(item.targetId(), item.desired());
             }
             if (stamp == null || item.at().isAfter(stamp)) {
@@ -283,12 +286,12 @@ public class ApplyReactionBatch {
         }
 
         batch.insertPostReactions(userId, postInserts, now);
-        batch.changePostReactionTypes(userId, postChanges);
+        batch.changePostReactionEmojis(userId, postChanges);
         batch.deletePostReactions(userId, postDeletes);
         batch.addPostReactionCounts(newPostIds, 1);
         batch.addPostReactionCounts(removedPostIds, -1);
         batch.insertCommentReactions(userId, commentInserts, now);
-        batch.changeCommentReactionTypes(userId, commentChanges);
+        batch.changeCommentReactionEmojis(userId, commentChanges);
         batch.deleteCommentReactions(userId, commentDeletes);
         batch.addCommentReactionCounts(newCommentIds, 1);
         batch.addCommentReactionCounts(removedCommentIds, -1);
@@ -307,33 +310,46 @@ public class ApplyReactionBatch {
         Set<Long> newPostIdSet = new HashSet<>(newPostIds);
         for (DesiredReaction item : applied) {
             if (item.target() == ReactionTarget.POST && newPostIdSet.contains(item.targetId())) {
-                events.publishEvent(
-                        new PostReactedEvent(item.targetId(), userId, item.postAuthorId(), item.desired(), now));
+                events.publishEvent(new PostReactedEvent(
+                        item.targetId(),
+                        userId,
+                        item.postAuthorId(),
+                        item.desired().value(),
+                        now));
             }
         }
 
         Map<Long, Integer> postCounts = batch.postCounts(postIds);
         Map<Long, Integer> commentCounts = batch.commentCounts(commentIds);
-        Map<Long, List<ReactionType>> postTypes = batch.postTypes(postIds);
-        Map<Long, List<ReactionType>> commentTypes = batch.commentTypes(commentIds);
+        Map<Long, List<ReactionSummary>> postSummary = batch.postSummary(postIds);
+        Map<Long, List<ReactionSummary>> commentSummary = batch.commentSummary(commentIds);
         for (DesiredReaction item : applied) {
             boolean isPost = item.target() == ReactionTarget.POST;
             int count = (isPost ? postCounts : commentCounts).getOrDefault(item.targetId(), 0);
-            List<ReactionType> types = (isPost ? postTypes : commentTypes).getOrDefault(item.targetId(), List.of());
+            List<ReactionSummary> summary =
+                    (isPost ? postSummary : commentSummary).getOrDefault(item.targetId(), List.of());
             outcomes.put(
                     new Key(item.target(), item.targetId()),
-                    new Outcome(true, null, new ReactionSummary(count, item.desired(), types)));
+                    new Outcome(
+                            true,
+                            null,
+                            new AppliedSummary(
+                                    count,
+                                    item.desired() == null
+                                            ? null
+                                            : item.desired().value(),
+                                    summary)));
         }
         return outcomes;
     }
 
-    private Map<Long, ReactionType> myReactions(ReactionTarget target, long userId, List<Long> targetIds) {
-        Map<Long, ReactionType> mine = new HashMap<>();
+    private Map<Long, String> myReactions(ReactionTarget target, long userId, List<Long> targetIds) {
+        Map<Long, String> mine = new HashMap<>();
         if (targetIds.isEmpty()) return mine;
         List<Object[]> rows = target == ReactionTarget.POST
                 ? postReactions.findMyReactions(userId, targetIds)
                 : commentReactions.findMyReactions(userId, targetIds);
-        for (Object[] row : rows) mine.put(((Number) row[0]).longValue(), (ReactionType) row[1]);
+        for (Object[] row : rows) mine.put(((Number) row[0]).longValue(), (String) row[1]);
         return mine;
     }
 
@@ -345,12 +361,17 @@ public class ApplyReactionBatch {
         } catch (IllegalArgumentException invalid) {
             return null;
         }
-        ReactionType desired = null;
+        ReactionEmoji desired = null;
         boolean typeValid = true;
         if (item.type() != null) {
-            try {
-                desired = ReactionType.valueOf(item.type().trim().toUpperCase());
-            } catch (IllegalArgumentException invalid) {
+            // O tipo agora é o próprio emoji (#855): a validação é a
+            // do ReactionEmoji (1 grafema RGI, canonizado com VS16).
+            // Nome de enum antigo ("LIKE") não é grafema emoji e cai
+            // como inválido, sem compatibilidade dupla.
+            Optional<ReactionEmoji> parsed = ReactionEmoji.tryParse(item.type());
+            if (parsed.isPresent()) {
+                desired = parsed.get();
+            } else {
                 typeValid = false;
             }
         }
