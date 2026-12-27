@@ -41,10 +41,12 @@ describe('post cover image (feed quadrado 2026-12-25; detalhe #709)', () => {
     // Decisão do dono do produto: toda imagem do feed na mesma
     // moldura, padrão dos apps de foto — substitui no feed o modo
     // contido da #709 (que segue valendo no detalhe). A faixa que
-    // a foto inteira não cobre (#857) é a cor de fundo do tema,
-    // sólida — o borrão da própria foto foi mostrado e rejeitado.
+    // a foto inteira não cobre (#857) é a cor da div do post
+    // (`surface`), sólida, para se fundir ao fundo sem borda
+    // aparente (João, 2026-12-27) — o borrão da própria foto foi
+    // mostrado e rejeitado.
     expect(postCardStyles).toContain('aspect-ratio: 1 / 1');
-    expect(postCardStyles).toContain('background: ${theme.colors.background}');
+    expect(postCardStyles).toContain('background: ${theme.colors.surface}');
     expect(postCardStyles).not.toContain('blur');
     expect(postCardStyles).not.toContain('max-height: min(72vh, 64rem)');
     expect(postCardStyles).not.toContain('margin: 0 auto');

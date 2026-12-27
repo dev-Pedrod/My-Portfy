@@ -107,7 +107,10 @@ const Section = styled.section`
     margin: 0.4rem 2rem 1.6rem 6.4rem;
     padding: 0.4rem 1.6rem 1.2rem;
     border-radius: 1.2rem;
-    background: ${theme.colors.background};
+    /* Um degrau só abaixo da div do post ('surfaceSunken'):
+       no escuro o fundo da página ficava escuro demais (João,
+       2026-12-27). */
+    background: ${theme.colors.surfaceSunken};
 
     /* No mobile full-bleed (#673), o respiro interno é 1.6rem e a
        linha segue o recuo do autor (1.6 + avatar + folga). */
