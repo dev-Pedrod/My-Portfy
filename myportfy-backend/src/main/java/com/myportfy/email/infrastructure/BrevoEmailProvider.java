@@ -15,7 +15,7 @@ import org.springframework.web.client.RestClientResponseException;
  * Provedor Brevo de e-mail: envio pela API HTTPS (POST /v3/smtp/email).
  *
  * Provedor preferencial: o plano free (300 e-mails/dia) permite verificar um
- * remetente individual (single sender, ex.: um Gmail) e enviar para qualquer
+ * remetente individual (single sender, ex.: um e-mail pessoal) e enviar para qualquer
  * destinatário sem domínio próprio — diferente do Resend, cujo domínio de
  * teste (onboarding@resend.dev) só entrega ao dono da conta. Selecionado
  * quando BREVO_API_KEY está presente (prioridade 10).

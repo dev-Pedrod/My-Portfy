@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 /**
- * Fallback final de e-mail: Google SMTP (spring.mail.*).
+ * Fallback final de e-mail: SMTP genérico (spring.mail.*).
  *
  * <p>Hosts free como o Render bloqueiam as portas SMTP, então em
  * produção quem entrega é um provedor de API HTTPS (Brevo/Resend);
