@@ -7,7 +7,7 @@ editável e o compartilhe com a comunidade.
 - **Conta**: cadastro/login (username ou e-mail), confirmação de
   e-mail, reset de senha, perfil e configurações.
 - **Portfólio genérico**: cada usuário tem o seu, editável no
-  `/editor` e público em `/:username`. Nada de conteúdo fixo de
+  `/editor` e público em `/p/:username`. Nada de conteúdo fixo de
   exemplo no portfólio de um usuário real.
 - **Comunidade (feed)**: posts com categoria, imagem, busca e
   filtros; publicar exige e-mail confirmado.

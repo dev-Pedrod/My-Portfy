@@ -122,10 +122,10 @@ describe('GenericTemplate (público)', () => {
     renderWithProviders(
       <ToastProvider>
         <Routes>
-          <Route path="/:username" element={<GenericTemplate />} />
+          <Route path="/p/:username" element={<GenericTemplate />} />
         </Routes>
       </ToastProvider>,
-      '/maria',
+      '/p/maria',
     );
 
     const edit = await screen.findByRole('link', {
@@ -144,10 +144,10 @@ describe('GenericTemplate (público)', () => {
     renderWithProviders(
       <ToastProvider>
         <Routes>
-          <Route path="/:username" element={<GenericTemplate />} />
+          <Route path="/p/:username" element={<GenericTemplate />} />
         </Routes>
       </ToastProvider>,
-      '/maria',
+      '/p/maria',
     );
 
     expect(await screen.findByText('Maria Silva')).toBeInTheDocument();
@@ -162,10 +162,10 @@ describe('GenericTemplate (público)', () => {
     renderWithProviders(
       <ToastProvider>
         <Routes>
-          <Route path="/:username" element={<GenericTemplate />} />
+          <Route path="/p/:username" element={<GenericTemplate />} />
         </Routes>
       </ToastProvider>,
-      '/maria',
+      '/p/maria',
     );
 
     expect(await screen.findByText('Maria Silva')).toBeInTheDocument();
@@ -181,10 +181,10 @@ describe('GenericTemplate (público)', () => {
     renderWithProviders(
       <ToastProvider>
         <Routes>
-          <Route path="/:username" element={<GenericTemplate />} />
+          <Route path="/p/:username" element={<GenericTemplate />} />
         </Routes>
       </ToastProvider>,
-      '/ninguem',
+      '/p/ninguem',
     );
 
     expect(

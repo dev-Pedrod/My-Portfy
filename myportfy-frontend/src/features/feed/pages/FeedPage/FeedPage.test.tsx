@@ -124,7 +124,7 @@ describe('FeedPage - filtros', () => {
     expect(screen.getByLabelText('Seu perfil')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Meu portfólio' })).toHaveAttribute(
       'href',
-      '/maria',
+      '/p/maria',
     );
     expect(
       screen.getByRole('link', { name: 'Editar portfólio' }),

@@ -37,7 +37,7 @@ import { ProfileTabs } from './ProfileTabs';
  * Perfil público social em /u/:username: navbar do app com voltar,
  * cabeçalho com contadores, Seguir e Ver portfólio, e Posts e
  * Interações na mesma página, em prévia com carregar mais.
- * O portfólio continua em /:username.
+ * O portfólio continua em /p/:username.
  */
 export const PublicProfilePage = () => {
   const { username = '' } = useParams();

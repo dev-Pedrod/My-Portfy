@@ -36,7 +36,7 @@ test.describe('editor de portfólio', () => {
     await page.getByRole('button', { name: /pré-visualizar/i }).click();
     await expect(page.getByRole('heading', { name: headline })).toBeVisible();
 
-    await page.goto(`/${owner.username}`);
+    await page.goto(`/p/${owner.username}`);
     await expect(page.getByRole('heading', { name: headline })).toBeVisible();
     // Visitante/dono na página pública não vê controles de edição inline.
     await expect(
@@ -81,7 +81,7 @@ test.describe('ajuste de recorte da imagem do card', () => {
     expect(position).not.toBe('50% 50%');
 
     // Persiste: a página pública aplica o mesmo recorte no card.
-    await page.goto(`/${owner.username}`);
+    await page.goto(`/p/${owner.username}`);
     const publicImage = page.locator('#pf-projects img').first();
     await expect(publicImage).toBeVisible();
     const publicPosition = await publicImage.evaluate((img) =>
@@ -112,7 +112,7 @@ test.describe('largura das caixas de título e texto', () => {
       .click();
     await expect(page.getByText(/^salvo$/i)).toBeVisible();
 
-    await page.goto(`/${owner.username}`);
+    await page.goto(`/p/${owner.username}`);
     const about = page.locator('#pf-about');
     await expect(about).toBeVisible({ timeout: 20_000 });
     const ratio = await about.evaluate((section) => {

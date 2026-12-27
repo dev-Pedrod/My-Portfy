@@ -138,7 +138,7 @@ describe('PublicProfilePage', () => {
     expect(screen.getByText('seguidores')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver portfólio' })).toHaveAttribute(
       'href',
-      '/ana',
+      '/p/ana',
     );
     expect(screen.getByText('Post da Ana')).toBeInTheDocument();
     expect(

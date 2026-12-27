@@ -116,7 +116,7 @@ test.describe('bloquear e silenciar', () => {
       timeout: 20_000,
     });
     await expect(page.getByText(authorTitle)).toHaveCount(0);
-    await page.goto(`/${author.username}`);
+    await page.goto(`/p/${author.username}`);
     await expect(page.getByText(author.fullName).first()).toBeVisible();
     await expect(page.getByRole('button', { name: /^Seguir / })).toHaveCount(0);
     await expect(

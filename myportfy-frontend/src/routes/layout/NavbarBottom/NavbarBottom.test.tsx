@@ -45,7 +45,7 @@ describe('NavbarBottom', () => {
     ).toHaveAttribute('href', '/feed');
     expect(
       screen.getByRole('link', { name: /portfólio/i, hidden: true }),
-    ).toHaveAttribute('href', '/joao');
+    ).toHaveAttribute('href', '/p/joao');
     expect(
       screen.getByRole('button', { name: /nova publicação/i, hidden: true }),
     ).toBeInTheDocument();

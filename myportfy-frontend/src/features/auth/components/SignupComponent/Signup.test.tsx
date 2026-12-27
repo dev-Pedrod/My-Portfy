@@ -193,7 +193,9 @@ describe('Signup em etapas (#586)', () => {
     expect(
       await screen.findByText(/@joao.pedro está livre/i),
     ).toBeInTheDocument();
-    expect(screen.getByText(/myportfy.app\/@joao.pedro/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/myportfy.app\/p\/joao.pedro/i),
+    ).toBeInTheDocument();
 
     availabilityMock.mockResolvedValue({
       username: 'joao.pedro',

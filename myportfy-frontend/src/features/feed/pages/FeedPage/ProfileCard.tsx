@@ -28,7 +28,9 @@ export const ProfileCard = ({ user }: { user: User | null }) => {
       )}
       {user ? (
         <Styled.ProfileLinks aria-label="Atalhos do perfil">
-          {user.username && <Link to={`/${user.username}`}>Meu portfólio</Link>}
+          {user.username && (
+            <Link to={`/p/${user.username}`}>Meu portfólio</Link>
+          )}
           <Link to="/editor">Editar portfólio</Link>
           <Link to="/salvos">Salvos</Link>
           <Link to={`/u/${user.username}`}>Perfil</Link>

@@ -6,7 +6,10 @@
   da sessão, nunca do corpo.
 - `GET /templates/by-username/{username}` (público): somente
   leitura; 404 só se o username não existir (usuário novo recebe o
-  padrão). Front: `/:username` com loading e 404 amigável.
+  padrão). Front: `/p/:username` com loading e 404 amigável
+  específico ("Portfólio não encontrado"); o endereço legado
+  `/:username` redireciona para `/p/:username`, e endereço que não
+  casa com nenhuma rota cai na página 404 padrão do produto.
   O payload não traz contadores sociais nem estado de quem olha
   (#615): `followerCount`/`followingCount`/`followedByMe`/`mutedByMe`/
   `blockedByMe` vivem só na resposta do perfil
@@ -86,7 +89,7 @@
   resolução real), então tela pequena baixa arquivo pequeno e a
   visualização cheia baixa o grande nítido; avatar pede derivada
   de 256px. URL externa segue sem srcSet.
-- Público (`/:username`) é landing page full-screen: sem card/margens,
+- Público (`/p/:username`) é landing page full-screen: sem card/margens,
   hero ocupando a viewport, seções em largura total com container
   interno legível e navbar própria do portfólio. Seção de contato é
   clara (menta suave), sem bloco dark.

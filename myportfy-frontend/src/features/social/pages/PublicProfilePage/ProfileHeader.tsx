@@ -86,7 +86,7 @@ export const ProfileHeader = ({
           <Styled.ActionLink to="/editor">Editar portfólio</Styled.ActionLink>
         ) : (
           <Styled.PortfolioLink
-            to={`/${encodeURIComponent(data.portfolioSlug)}`}
+            to={`/p/${encodeURIComponent(data.portfolioSlug)}`}
           >
             Ver portfólio
           </Styled.PortfolioLink>

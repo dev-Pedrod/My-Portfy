@@ -107,7 +107,7 @@ export const NavbarBottom = ({ onNewPost }: NavbarBottomProps) => {
     }
   };
 
-  const portfolioPath = `/${user.username}`;
+  const portfolioPath = `/p/${user.username}`;
   const profilePath = `/u/${user.username}`;
 
   return (

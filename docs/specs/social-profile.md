@@ -2,8 +2,9 @@
 
 - Front: `/u/:username`. Clicar em nome/avatar de autor, menção ou
   resultado de busca de usuário leva ao perfil, não direto ao
-  portfólio. O portfólio continua em `/:username`, acessível pelo
-  botão "Ver portfólio" do perfil; links antigos intactos.
+  portfólio. O portfólio continua em `/p/:username`, acessível pelo
+  botão "Ver portfólio" do perfil; o endereço legado `/:username`
+  redireciona para ele.
 - Leitura do perfil social exige login desde a #598 (401 ao
   visitante); no front, `/u/:username` é rota privada desde a
   #601. Regra da #599: rota nova nasce autenticada; pública só

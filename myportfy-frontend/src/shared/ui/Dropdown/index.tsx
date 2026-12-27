@@ -62,7 +62,7 @@ export const Dropdown = ({
         </Styled.LinkOptions>
 
         <Styled.LinkOptions
-          to={username ? `/${username}` : '/editor'}
+          to={username ? `/p/${username}` : '/editor'}
           role="menuitem"
         >
           <Styled.DivOptions>

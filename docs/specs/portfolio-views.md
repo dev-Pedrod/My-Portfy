@@ -1,7 +1,7 @@
 # Spec — visualizações únicas da página pública do portfólio (#879)
 
 Mede quantas pessoas distintas veem a página pública de cada
-portfólio (`/:username`). É a fundação do ranking de portfólios
+portfólio (`/p/:username`). É a fundação do ranking de portfólios
 mais vistos e do analytics do dono (Premium) — nenhum dos dois
 faz parte desta entrega, e **nenhum contador é exposto** em
 resposta de API nesta entrega.

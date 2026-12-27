@@ -34,7 +34,7 @@ test.describe('visualização do portfólio público', () => {
         response.request().method() === 'POST' &&
         response.url().includes(`/templates/${portfolio.publicId}/views`),
     );
-    await page.goto(`/${owner.username}`);
+    await page.goto(`/p/${owner.username}`);
     // Portfólio padrão recém-criado: o título do herói é o padrão.
     await expect(
       page.getByRole('heading', { name: /olá, eu sou/i }),

@@ -145,7 +145,7 @@ const RichTextEditor = lazy(
 type GenericTemplateProps = {
   /**
    * `true` nas rotas de edição (/editor, /test): carrega e salva o
-   * portfólio do usuário logado. Na rota pública /:username, somente
+   * portfólio do usuário logado. Na rota pública /p/:username, somente
    * leitura, com os dados daquele usuário.
    */
   editable?: boolean;
@@ -829,7 +829,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
 
   const share = async () => {
     const url = portfolio?.username
-      ? `${window.location.origin}/${portfolio.username}`
+      ? `${window.location.origin}/p/${portfolio.username}`
       : window.location.href;
     try {
       await navigator.clipboard.writeText(url);
@@ -2857,7 +2857,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             <Styled.PanelNote>
               As alterações são salvas no servidor e aparecem no seu portfólio
               público
-              {portfolio.username ? ` em /${portfolio.username}` : ''}.
+              {portfolio.username ? ` em /p/${portfolio.username}` : ''}.
             </Styled.PanelNote>
           </Styled.CustomizePanel>
         )}
