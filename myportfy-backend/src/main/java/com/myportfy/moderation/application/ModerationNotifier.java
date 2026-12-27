@@ -5,6 +5,7 @@ import com.myportfy.content.application.PostViewTracker;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
 import com.myportfy.moderation.infrastructure.ModerationCaseData;
+import com.myportfy.notification.application.NotificationEmailProperties;
 import com.myportfy.notification.application.NotificationService;
 import com.myportfy.notification.domain.Notification;
 import com.myportfy.notification.domain.NotificationType;
@@ -29,6 +30,7 @@ public class ModerationNotifier {
     private final PostCommentRepository comments;
     private final DistributedCache cache;
     private final PostViewTracker views;
+    private final NotificationEmailProperties emailProperties;
 
     public ModerationNotifier(
             NotificationRepository notifications,
@@ -36,13 +38,15 @@ public class ModerationNotifier {
             PostRepository posts,
             PostCommentRepository comments,
             DistributedCache cache,
-            PostViewTracker views) {
+            PostViewTracker views,
+            NotificationEmailProperties emailProperties) {
         this.notifications = notifications;
         this.users = users;
         this.posts = posts;
         this.comments = comments;
         this.cache = cache;
         this.views = views;
+        this.emailProperties = emailProperties;
     }
 
     public void notifyAuthor(ModerationCaseData moderationCase, boolean hidden) {
@@ -59,7 +63,9 @@ public class ModerationNotifier {
         }
         notification.setGroupKey("MODERATION:" + moderationCase.id() + ":" + (hidden ? "HIDDEN" : "RESTORED"));
         notification.setCreatedAt(Instant.now());
-        notification.setEmailDueAt(Instant.now().plusSeconds(3600));
+        // Mesmo atraso configurado do restante do digest (#862):
+        // notifications.email.delay, padrão 1h (#903).
+        notification.setEmailDueAt(Instant.now().plus(emailProperties.delay()));
         notifications.saveAndFlush(notification);
         cache.evict(NotificationService.unreadKey(moderationCase.targetAuthorId()));
     }
