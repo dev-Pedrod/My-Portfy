@@ -80,6 +80,55 @@
   exista ou não a conta. Reenvio de confirmação: 3/h por usuário
   (429 acima). Envio de e-mail nunca é `GET` (mutação em GET é
   acionável cross-site com `SameSite=Lax`).
+- Desafio anti-robô Cloudflare Turnstile (#880): verificação
+  **sempre no servidor** (siteverify com a secret de env
+  `TURNSTILE_SECRET_KEY`; o front lê a site key par de
+  `VITE_TURNSTILE_SITE_KEY`), pela porta `CaptchaVerifier` do
+  módulo de autenticação com o adaptador
+  `CloudflareTurnstileVerifier` — provedor novo segue o padrão da
+  casa (Strategy + `@Component` + env + teste), e erro de rede na
+  verificação conta como token inválido (**falha fechado**).
+  Campo novo opcional nos três pedidos: `turnstileToken`.
+  - **Cadastro** (`POST /users`) e **recuperação**
+    (`POST /auth/forgot-password`): obrigatórios sempre — sem
+    token, **403 `CAPTCHA_REQUIRED`**; token recusado, **403
+    `CAPTCHA_INVALID`**; a reprovação acontece antes de qualquer
+    efeito (nenhuma conta nasce, nenhum e-mail sai) e o erro do
+    desafio é igual para qualquer e-mail (não vaza existência de
+    conta na recuperação).
+  - **Login** (`POST /login`): **progressivo**, degrau seguinte
+    ao rate limit — após **3 falhas** de credencial do mesmo par
+    identificador+IP numa janela de **15 minutos**, as tentativas
+    seguintes exigem token válido (mesmos códigos 403) até um
+    login bem-sucedido (que zera a contagem) ou a janela expirar.
+    A contagem é efêmera por desenho: Caffeine em memória com TTL
+    da janela e teto de chaves, no mesmo padrão do rate limiter
+    da casa — **sem persistência em banco e sem migration**.
+    Tentativa barrada pelo desafio não soma como falha (não
+    chegou à credencial); bloqueio de taxa/conta também não.
+  - **Sem as chaves no ambiente** (local sem configuração), o
+    comportamento é provedor ausente = **desafio desligado**, com
+    log na subida; ambientes reais (dev hospedado e produção)
+    têm o par sempre configurado, com widgets separados por
+    ambiente (isolamento dev×prod). Local/E2E usam as **chaves de
+    teste oficiais** da Cloudflare (site key que sempre aprova +
+    secret par, que só aceita o token dummy
+    `XXXX.DUMMY.TOKEN.XXXX`); a secret que sempre reprova só
+    existe como dublê nos testes do back, porque a stack E2E é
+    uma só e compartilhada por todas as jornadas.
+  - **Front**: componente único do widget (script carregado uma
+    vez, modo gerenciado, tema claro) nos três formulários.
+    Cadastro (na etapa final do assistente, a do envio) e
+    recuperação mostram o widget desde a abertura e o botão de
+    enviar só libera com o token; login nasce sem widget e o
+    exibe inline ao receber `CAPTCHA_REQUIRED`, com a frase
+    "Confirme que você não é um robô para continuar.". Token é de
+    uso único: expiração reseta o widget sozinho, e resposta
+    `CAPTCHA_INVALID` (ou tentativa que consumiu o token) reseta
+    para um novo antes da próxima tentativa. Erro do desafio é
+    sempre inline no formulário — nada de toast genérico nem
+    popup nativo; falha ao carregar o script da Cloudflare vira
+    erro inline sem travar os demais fluxos.
 - Rate limit geral em memória (Bucket4j + Caffeine com teto de
   chaves, sem custo de Redis por requisição; vale por instância),
   aplicado antes do hash de senha, com 429 `TOO_MANY_REQUESTS` +

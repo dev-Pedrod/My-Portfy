@@ -1,9 +1,15 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 
 import { useAuth } from '../../hooks/useAuth';
 import { SocialLoginButtons } from '../SocialLoginButtons';
 import {
+  Turnstile,
+  turnstileEnabled,
+  type TurnstileHandle,
+} from '../Turnstile';
+import {
+  getApiErrorCode,
   getApiErrorMessage,
   getApiStatus,
 } from '../../../../shared/api/api-error';
@@ -39,6 +45,12 @@ export const Login = () => {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  // Desafio anti-robô progressivo (#880): o formulário nasce sem
+  // widget; ele aparece quando o servidor responde CAPTCHA_REQUIRED
+  // e fica até o login passar, com o token acompanhando as tentativas.
+  const [captchaRequired, setCaptchaRequired] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileHandle>(null);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -52,15 +64,43 @@ export const Login = () => {
     setError(null);
     try {
       const state = location.state as LoginLocationState | null;
-      await login(username.trim(), password, state?.from ?? '/feed');
+      await login(
+        username.trim(),
+        password,
+        state?.from ?? '/feed',
+        captchaRequired ? (captchaToken ?? undefined) : undefined,
+      );
     } catch (loginError) {
-      // Mostra a mensagem vinda da API (ex.: 401 "Usuário ou senha
-      // incorretos."); sem mensagem no corpo, usa o fallback.
-      const fallback =
-        getApiStatus(loginError) === 401
-          ? 'Usuário ou senha incorretos.'
-          : 'Ops! Houve um problema ao fazer login';
-      setError(getApiErrorMessage(loginError, fallback));
+      const code = getApiErrorCode(loginError);
+      if (code === 'CAPTCHA_REQUIRED') {
+        // O widget nasce agora, com a explicação acima dele; o
+        // erro some porque a frase fixa já diz o que fazer.
+        setCaptchaRequired(true);
+        setError(null);
+      } else if (code === 'CAPTCHA_INVALID') {
+        // Token recusado/expirado: widget reseta para gerar outro.
+        setCaptchaRequired(true);
+        turnstileRef.current?.reset();
+        setError(
+          getApiErrorMessage(
+            loginError,
+            'A confirmação anti-robô falhou. Tente novamente.',
+          ),
+        );
+      } else {
+        // Tentativa que passou pelo desafio consome o token (uso
+        // único): a próxima precisa de um novo do widget.
+        if (captchaRequired) {
+          turnstileRef.current?.reset();
+        }
+        // Mostra a mensagem vinda da API (ex.: 401 "Usuário ou senha
+        // incorretos."); sem mensagem no corpo, usa o fallback.
+        const fallback =
+          getApiStatus(loginError) === 401
+            ? 'Usuário ou senha incorretos.'
+            : 'Ops! Houve um problema ao fazer login';
+        setError(getApiErrorMessage(loginError, fallback));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -139,13 +179,25 @@ export const Login = () => {
           <Styled.Link to="/forgot">Esqueci a senha</Styled.Link>
         </Styled.ForgotRow>
 
+        {captchaRequired && (
+          <>
+            <Styled.CaptchaHint>
+              Confirme que você não é um robô para continuar.
+            </Styled.CaptchaHint>
+            <Turnstile ref={turnstileRef} onTokenChange={setCaptchaToken} />
+          </>
+        )}
+
         {error && (
           <Styled.ErrorMessage role="alert">{error}</Styled.ErrorMessage>
         )}
         <PulseWrap $pulse={!submitting && !!username.trim() && !!password}>
           <Styled.FormButton
             type="submit"
-            disabled={submitting}
+            disabled={
+              submitting ||
+              (captchaRequired && turnstileEnabled() && !captchaToken)
+            }
             aria-busy={submitting || undefined}
           >
             {submitting ? (

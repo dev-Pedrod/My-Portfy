@@ -1,7 +1,7 @@
-import { screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.setConfig({ testTimeout: 20000 });
 import { type AuthState } from '../../store';
@@ -134,6 +134,7 @@ describe('Signup em etapas (#586)', () => {
         gender: 'OTHER',
         genderDescription: 'não-binárie',
       }),
+      undefined,
     );
   });
 
@@ -326,5 +327,92 @@ describe('Signup em etapas (#586)', () => {
       screen.queryByRole('link', { name: /continuar com/i }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/ou preencha abaixo/i)).not.toBeInTheDocument();
+  });
+
+  describe('desafio anti-robô (#880)', () => {
+    const renderWidget = vi.fn(
+      (_container: unknown, _options: unknown) => 'widget-1',
+    );
+    const resetWidget = vi.fn();
+
+    function installFakeTurnstile() {
+      window.turnstile = {
+        render: renderWidget,
+        reset: resetWidget,
+        remove: vi.fn(),
+      };
+    }
+
+    function widgetOptions() {
+      return renderWidget.mock.calls.at(-1)![1] as unknown as {
+        callback: (token: string) => void;
+      };
+    }
+
+    afterEach(() => {
+      delete window.turnstile;
+      vi.unstubAllEnvs();
+      renderWidget.mockClear();
+      resetWidget.mockClear();
+    });
+
+    it('etapa final só cria a conta com o token do widget, que acompanha o envio', async () => {
+      vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
+      installFakeTurnstile();
+      createUserMock.mockResolvedValue({
+        status: 201,
+        data: { emailConfirmationSent: true },
+      } as never);
+      renderSignup();
+      await walkToStep3();
+      await fillStep3();
+
+      await waitFor(() => expect(renderWidget).toHaveBeenCalled());
+      const submit = screen.getByRole('button', {
+        name: 'Criar minha conta',
+      });
+      expect(submit).toBeDisabled();
+
+      act(() => widgetOptions().callback('token-do-cadastro'));
+      expect(submit).toBeEnabled();
+      await userEvent.click(submit);
+
+      expect(await screen.findByText('Conta criada!')).toBeInTheDocument();
+      expect(createUserMock).toHaveBeenCalledWith(
+        expect.objectContaining({ username: 'joao.pedro' }),
+        'token-do-cadastro',
+      );
+    });
+
+    it('CAPTCHA_INVALID mostra o erro inline na etapa final e reseta o widget', async () => {
+      vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
+      installFakeTurnstile();
+      createUserMock.mockRejectedValue(
+        new AxiosError('Forbidden', 'ERR_BAD_REQUEST', undefined, undefined, {
+          status: 403,
+          statusText: 'Forbidden',
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: {
+            code: 'CAPTCHA_INVALID',
+            message: 'A confirmação anti-robô falhou. Tente novamente.',
+          },
+        }),
+      );
+      renderSignup();
+      await walkToStep3();
+      await fillStep3();
+      await waitFor(() => expect(renderWidget).toHaveBeenCalled());
+      act(() => widgetOptions().callback('token-recusado'));
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Criar minha conta' }),
+      );
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        /confirmação anti-robô falhou/i,
+      );
+      expect(resetWidget).toHaveBeenCalledWith('widget-1');
+      expect(screen.queryByText('Conta criada!')).not.toBeInTheDocument();
+    });
   });
 });

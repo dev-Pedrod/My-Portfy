@@ -42,4 +42,13 @@ public class UserCreateRequest extends ResponseBase {
     /** Texto livre do gênero "Outro" (#589); o back só grava com gender = OTHER. */
     @Length(max = 60, message = "A descrição do gênero deve ter no máximo 60 caracteres.")
     private String genderDescription;
+
+    /**
+     * Token do desafio anti-robô (#880): verificado no servidor
+     * antes de criar a conta; sem token válido, 403
+     * CAPTCHA_REQUIRED/CAPTCHA_INVALID e nenhuma conta nasce.
+     * Opcional no contrato só para a transição de clientes antigos
+     * — com o desafio ligado no ambiente, ausente já reprova.
+     */
+    private String turnstileToken;
 }

@@ -17,8 +17,16 @@ import type {
   UserError,
 } from '../../../../shared/types/user';
 // Gender entra só no payload final; o formulário usa GenderOption.
-import { getApiErrorMessage } from '../../../../shared/api/api-error';
+import {
+  getApiErrorCode,
+  getApiErrorMessage,
+} from '../../../../shared/api/api-error';
 import { AuthTabs } from '../AuthLayout';
+import {
+  Turnstile,
+  turnstileEnabled,
+  type TurnstileHandle,
+} from '../Turnstile';
 import { Confetti } from './Confetti';
 import { ProfilePreviewCard } from './ProfilePreviewCard';
 import { StepAbout } from './StepAbout';
@@ -74,6 +82,11 @@ export const Signup = ({ onStepChange }: SignupProps) => {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  // Desafio anti-robô obrigatório (#880): o widget mora na etapa
+  // final (a do envio) e a conta só é criada com o token dele.
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaError, setCaptchaError] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileHandle>(null);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [checks, setChecks] = useState<PasswordChecks>({
@@ -200,12 +213,36 @@ export const Signup = ({ onStepChange }: SignupProps) => {
         : {}),
     };
 
+    setCaptchaError(null);
     try {
-      const response = await signup.mutateAsync(newUser);
+      const response = await signup.mutateAsync({
+        user: newUser,
+        turnstileToken: captchaToken ?? undefined,
+      });
       if (response.status === 201) {
         finishSignup(response.data?.emailConfirmationSent === true);
       }
     } catch (signupError) {
+      const captchaCode = getApiErrorCode(signupError);
+      if (
+        captchaCode === 'CAPTCHA_REQUIRED' ||
+        captchaCode === 'CAPTCHA_INVALID'
+      ) {
+        // Erro do desafio é inline na etapa final, nunca toast:
+        // reseta o widget para gerar um token novo e mantém o
+        // usuário onde ele está.
+        turnstileRef.current?.reset();
+        setStep(3);
+        setCaptchaError(
+          getApiErrorMessage(
+            signupError,
+            captchaCode === 'CAPTCHA_REQUIRED'
+              ? 'Confirme que você não é um robô para continuar.'
+              : 'A confirmação anti-robô falhou. Tente novamente.',
+          ),
+        );
+        return;
+      }
       const errorValues = mapSignupFieldErrors(signupError);
       if (Object.keys(errorValues).length === 0) {
         showToast(
@@ -308,6 +345,17 @@ export const Signup = ({ onStepChange }: SignupProps) => {
           />
         )}
 
+        {step === 3 && (
+          <>
+            <Turnstile ref={turnstileRef} onTokenChange={setCaptchaToken} />
+            {captchaError && (
+              <Styled.ErrorMessage role="alert">
+                {captchaError}
+              </Styled.ErrorMessage>
+            )}
+          </>
+        )}
+
         <Wizard.StepNav>
           {step > 1 && (
             <Wizard.BackButton
@@ -325,7 +373,7 @@ export const Signup = ({ onStepChange }: SignupProps) => {
             <Wizard.PulseWrap $pulse={allValid}>
               <Styled.FormButton
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || (turnstileEnabled() && !captchaToken)}
                 aria-busy={submitting || undefined}
               >
                 {submitting ? 'Criando...' : 'Criar minha conta'}

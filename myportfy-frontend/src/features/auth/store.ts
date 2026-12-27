@@ -30,6 +30,7 @@ export type AuthState = {
     username: string,
     password: string,
     redirectTo?: string,
+    turnstileToken?: string,
   ) => Promise<void>;
   logout: () => Promise<void>;
   setUser: (user: User | null) => void;

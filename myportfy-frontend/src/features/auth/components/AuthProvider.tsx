@@ -28,8 +28,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const { showToast } = useToast();
 
   const login = useCallback(
-    async (username: string, password: string, redirectTo = '/feed') => {
-      const response = await authenticate({ username, password });
+    async (
+      username: string,
+      password: string,
+      redirectTo = '/feed',
+      turnstileToken?: string,
+    ) => {
+      const response = await authenticate({
+        username,
+        password,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      });
       const publicId =
         (response.headers['user_public_id'] as string | undefined) ??
         (response.data as { publicId?: string } | undefined)?.publicId;
