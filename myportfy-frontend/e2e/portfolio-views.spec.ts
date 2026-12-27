@@ -43,9 +43,16 @@ test.describe('visualização do portfólio público', () => {
     const response = await beaconResponse;
     expect(response.status()).toBe(204);
     // Primeira visita anônima: o servidor emite o cookie de
-    // visitante (httpOnly) já nesta resposta.
-    const setCookie = response.headers()['set-cookie'] ?? '';
-    expect(setCookie).toContain('visitor_id=');
-    expect(setCookie.toLowerCase()).toContain('httponly');
+    // visitante nesta resposta e o navegador o guarda (httpOnly,
+    // no caminho da API de templates). A asserção lê o efeito no
+    // navegador, não o cabeçalho cru: o `headers()` do Playwright
+    // não expõe `set-cookie` de forma confiável (no CI do PR #897 a
+    // resposta 204 chegou sem o cabeçalho visível, com a emissão
+    // provada pelos testes de integração do back).
+    const cookies = await page.context().cookies();
+    const visitor = cookies.find((cookie) => cookie.name === 'visitor_id');
+    expect(visitor).toBeTruthy();
+    expect(visitor?.httpOnly).toBe(true);
+    expect(visitor?.path).toBe('/api/templates');
   });
 });
