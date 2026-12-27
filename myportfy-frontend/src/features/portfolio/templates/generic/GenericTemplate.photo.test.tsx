@@ -169,10 +169,10 @@ describe('GenericTemplate (foto: upload e ajuste #80)', () => {
     renderWithProviders(
       <ToastProvider>
         <Routes>
-          <Route path="/:username" element={<GenericTemplate />} />
+          <Route path="/p/:username" element={<GenericTemplate />} />
         </Routes>
       </ToastProvider>,
-      '/maria',
+      '/p/maria',
     );
     const img = await screen.findByAltText('Foto de Maria Silva');
     expect(img.style.width).toBe('80%');
@@ -185,10 +185,10 @@ describe('GenericTemplate (foto: upload e ajuste #80)', () => {
     renderWithProviders(
       <ToastProvider>
         <Routes>
-          <Route path="/:username" element={<GenericTemplate />} />
+          <Route path="/p/:username" element={<GenericTemplate />} />
         </Routes>
       </ToastProvider>,
-      '/maria',
+      '/p/maria',
     );
     const img = await screen.findByAltText('Foto de Maria Silva');
     expect(img.style.width).toBe('');

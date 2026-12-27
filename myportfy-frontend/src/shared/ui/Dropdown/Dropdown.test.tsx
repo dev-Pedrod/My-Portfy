@@ -20,7 +20,7 @@ describe('Dropdown do usuário', () => {
     ).toHaveAttribute('href', '/u/joao?aba=configuracoes');
     expect(
       screen.getByRole('menuitem', { name: /portfólio/i }),
-    ).toHaveAttribute('href', '/joao');
+    ).toHaveAttribute('href', '/p/joao');
   });
 
   it('Sair é botão de ação, sem href morto, e chama logout', async () => {

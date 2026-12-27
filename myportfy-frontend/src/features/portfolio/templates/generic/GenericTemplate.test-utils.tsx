@@ -145,9 +145,9 @@ export function renderPublic() {
   return renderWithProviders(
     <ToastProvider>
       <Routes>
-        <Route path="/:username" element={<GenericTemplate />} />
+        <Route path="/p/:username" element={<GenericTemplate />} />
       </Routes>
     </ToastProvider>,
-    '/maria',
+    '/p/maria',
   );
 }

@@ -34,11 +34,11 @@ function renderPublicWithStoredMode(mode: 'light' | 'dark') {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/maria']}>
+      <MemoryRouter initialEntries={['/p/maria']}>
         <ThemeModeProvider>
           <ToastProvider>
             <Routes>
-              <Route path="/:username" element={<GenericTemplate />} />
+              <Route path="/p/:username" element={<GenericTemplate />} />
             </Routes>
           </ToastProvider>
         </ThemeModeProvider>

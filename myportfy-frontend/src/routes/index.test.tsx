@@ -7,6 +7,7 @@ configure({ asyncUtilTimeout: 10000 });
 import { theme } from '../shared/ui/styles/theme';
 import { useAuthStore } from '../features/auth/store';
 import { getPostById } from '../features/feed/api/posts';
+import { getPortfolioByUsername } from '../features/portfolio/api/portfolio';
 import { getCurrentUser } from '../features/profile/api/user';
 import { MyRoutes } from '.';
 
@@ -29,6 +30,20 @@ vi.mock('../features/profile/api/user', () => ({
   getUserByPublicId: vi.fn(),
   createUser: vi.fn(),
   resetPassword: vi.fn(),
+}));
+
+vi.mock('../features/portfolio/api/portfolio', () => ({
+  getMyPortfolio: vi.fn(),
+  getMyPosts: vi.fn(),
+  getMyPresets: vi.fn(async () => []),
+  createMyPreset: vi.fn(),
+  deleteMyPreset: vi.fn(),
+  getPortfolioByUsername: vi.fn(),
+  registerPortfolioView: vi.fn(async () => undefined),
+  saveMyPortfolio: vi.fn(),
+  uploadPortfolioCardImage: vi.fn(),
+  uploadPortfolioLogo: vi.fn(),
+  uploadPortfolioPhoto: vi.fn(),
 }));
 
 const getCurrentUserMock = vi.mocked(getCurrentUser);
@@ -276,5 +291,81 @@ describe('retorno do login social (#641)', () => {
       expect(window.location.pathname).toBe('/feed');
       expect(window.location.search).toBe('?scope=following');
     });
+  });
+});
+
+describe('portfólio em /p/:username, legado e 404 padrão', () => {
+  const mariaPortfolio = {
+    publicId: 'portfolio-1',
+    username: 'maria',
+    displayName: 'Maria Silva',
+    headline: 'Olá, eu sou a Maria — crio sites criativos.',
+    bio: 'Bio da Maria.',
+    photoUrl: null,
+    accentColor: '#5CEBAE',
+    headingFont: 'Montserrat',
+    bodyFont: 'Open Sans',
+    sections: [
+      {
+        id: 1,
+        type: 'HERO',
+        title: 'Início',
+        text: 'Oi!',
+        visible: true,
+        sortOrder: 0,
+        items: [],
+      },
+    ],
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    // Deslogado: o portfólio público não pede login.
+    getCurrentUserMock.mockRejectedValue(new Error('401'));
+    vi.mocked(getPortfolioByUsername).mockResolvedValue(
+      mariaPortfolio as never,
+    );
+  });
+
+  it('/p/:username abre o portfólio público', async () => {
+    renderAt('/p/maria');
+    expect(await screen.findByText('Maria Silva')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/p/maria');
+    expect(vi.mocked(getPortfolioByUsername)).toHaveBeenCalledWith('maria');
+  });
+
+  it('/:username legado redireciona para /p/:username', async () => {
+    renderAt('/maria');
+    expect(await screen.findByText('Maria Silva')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/p/maria');
+  });
+
+  it('/privacy cai na página 404 padrão, sem consultar portfólio', async () => {
+    renderAt('/privacy');
+    expect(
+      await screen.findByText('Página não encontrada'),
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/privacy');
+    expect(vi.mocked(getPortfolioByUsername)).not.toHaveBeenCalled();
+  });
+
+  it('endereço de vários segmentos desconhecidos cai no 404 padrão', async () => {
+    renderAt('/alguma/coisa');
+    expect(
+      await screen.findByText('Página não encontrada'),
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/alguma/coisa');
+  });
+
+  it('/p/:username inexistente mantém o 404 específico do portfólio', async () => {
+    vi.mocked(getPortfolioByUsername).mockRejectedValue({
+      response: { status: 404 },
+    });
+    renderAt('/p/ninguem');
+    expect(
+      await screen.findByText(/portfólio não encontrado/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Página não encontrada')).not.toBeInTheDocument();
   });
 });
