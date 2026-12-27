@@ -13,7 +13,7 @@ export const Container = styled.article`
 `;
 
 /**
- * Capa do card. FEED: a moldura é sempre QUADRADA (1:1) na largura
+ * Capa do card. FEED: a moldura é QUADRADA (1:1) na largura
  * da coluna — decisão do dono do produto em 2026-12-25, no padrão
  * dos apps de foto: toda imagem do feed ocupa o mesmo tamanho,
  * qualquer que seja o formato de origem (substitui a metade "feed"
@@ -22,14 +22,24 @@ export const Container = styled.article`
  * mais larga sai inteira sobre o fundo desta moldura (a cor da
  * própria div do post, `surface`, sólida, sem borrão — para a
  * faixa se fundir ao fundo, sem borda aparente; João, 2026-12-27); retrato mais alto que
- * 4:5 segue em cover, recortado no centro. DETALHE: não muda —
+ * 4:5 segue em cover, recortado no centro. DESKTOP (#924): só
+ * acima de 821px, a moldura da foto que sai inteira abraça a
+ * proporção dela (teto de 85vh) em vez do quadrado — no PC a
+ * coluna é larga e as faixas do quadrado ficavam enormes; no
+ * celular nada muda. DETALHE: não muda —
  * a foto sai inteira em largura cheia, com teto de 85vh, e sem
  * fundo próprio. Na galeria do detalhe a moldura segue a primeira
  * foto (o carrossel passa o aspect-ratio inline); no feed a
- * galeria usa o mesmo quadrado do post de foto única.
+ * galeria usa o mesmo quadrado do post de foto única — e, no
+ * desktop, o mesmo abraço da #924 pela PRIMEIRA foto, para a
+ * altura não pular ao navegar.
  */
-export const Cover = styled.div<{ $detail?: boolean; $gallery?: boolean }>`
-  ${({ theme, $detail, $gallery }) => css`
+export const Cover = styled.div<{
+  $detail?: boolean;
+  $gallery?: boolean;
+  $frameRatio?: number;
+}>`
+  ${({ theme, $detail, $gallery, $frameRatio }) => css`
     position: relative;
     overflow: hidden;
     margin: 1.6rem 2rem 0;
@@ -43,6 +53,29 @@ export const Cover = styled.div<{ $detail?: boolean; $gallery?: boolean }>`
          * borda (João, 2026-12-27; antes era o fundo da página,
          * que no escuro destoava da div). */
         background: ${theme.colors.surface};
+      `
+    }
+    ${
+      $gallery &&
+      !$detail &&
+      css`
+        /* Galeria do feed: a moldura é uma só por post — o
+         * quadrado 1:1, como na foto única. (No detalhe o
+         * aspect-ratio segue inline, pela primeira foto.) */
+        aspect-ratio: 1 / 1;
+        ${
+          $frameRatio != null &&
+          css`
+            /* Desktop (#924): a moldura abraça a proporção da
+             * primeira foto quando ela sai inteira, com o teto
+             * de 85vh; a moldura não muda ao navegar, então a
+             * altura do post não pula entre as fotos. */
+            @media (min-width: 821px) {
+              aspect-ratio: ${$frameRatio} / 1;
+              max-height: 85vh;
+            }
+          `
+        }
       `
     }
     /* No celular a imagem é full-bleed (#673): borda a borda, sem
@@ -69,8 +102,9 @@ export const Cover = styled.div<{ $detail?: boolean; $gallery?: boolean }>`
 export const PostImage = styled.img<{
   $detail?: boolean;
   $fit?: 'cover' | 'contain';
+  $frameRatio?: number;
 }>`
-  ${({ $detail, $fit }) =>
+  ${({ $detail, $fit, $frameRatio }) =>
     $detail
       ? css`
           /* Detalhe: largura cheia na proporção natural, teto de
@@ -92,6 +126,21 @@ export const PostImage = styled.img<{
           display: block;
           width: 100%;
           aspect-ratio: 1 / 1;
+          ${
+            $frameRatio != null &&
+            css`
+              /* Desktop (#924): com a foto inteira medida, a
+               moldura abraça a proporção dela em vez do quadrado
+               — sem as faixas enormes do PC. O teto de 85vh é o
+               do detalhe: acima dele a foto volta a conter com
+               as faixas mínimas. Abaixo de 821px nada muda: o
+               celular segue no quadrado da #857. */
+              @media (min-width: 821px) {
+                aspect-ratio: ${$frameRatio} / 1;
+                max-height: 85vh;
+              }
+            `
+          }
           object-fit: ${$fit ?? 'cover'};
           object-position: center;
         `}

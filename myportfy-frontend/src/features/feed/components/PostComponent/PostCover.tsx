@@ -7,7 +7,7 @@ import {
 import type { Post as PostType } from '../../types/post';
 import * as Styled from './styles';
 import { PostCarousel } from './PostCarousel';
-import { feedImageFit } from './feed-image-fit';
+import { feedDesktopFrameRatio, feedImageFit } from './feed-image-fit';
 
 type PostCoverProps = {
   post: PostType;
@@ -54,6 +54,12 @@ export const PostCover = ({
   const imageURL = post.imageURL;
   const fit =
     measured?.url === imageURL ? feedImageFit(measured.ratio) : 'cover';
+  // Desktop (#924): medida a foto inteira, a moldura abraça a
+  // proporção dela (o estilo aplica só acima de 821px; no celular
+  // a moldura segue o quadrado). Sem medida ou no ramo cover,
+  // null — a moldura fica no quadrado de hoje.
+  const frameRatio =
+    measured?.url === imageURL ? feedDesktopFrameRatio(measured.ratio) : null;
   return (
     <Styled.Cover
       $detail={isDetail}
@@ -75,6 +81,7 @@ export const PostCover = ({
       <Styled.PostImage
         $detail={isDetail}
         $fit={isDetail ? undefined : fit}
+        $frameRatio={frameRatio ?? undefined}
         src={
           isDetail
             ? cloudinaryVariant(imageURL, 2048, 'best')
