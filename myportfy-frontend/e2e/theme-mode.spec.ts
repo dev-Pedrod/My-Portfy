@@ -5,6 +5,11 @@ import { expect, test, type Page } from '@playwright/test';
  * (cartão Aparência, sol/lua em ícone e "Sistema" em texto); o
  * primeiro acesso é sempre claro; a escolha persiste no aparelho
  * (localStorage) ao recarregar, e voltar ao Claro restaura o tema.
+ *
+ * A âncora do cartão espera até 30s: no projeto mobile, sob a stack
+ * do CI carregada, a primeira pintura das Configurações já passou
+ * dos 10s padrão do expect (falha repetida no PR #895, sem erro de
+ * aplicação no log) — a espera é da página, as asserções são as mesmas.
  */
 
 const DARK_BACKGROUND = 'rgb(13, 18, 32)';
@@ -29,7 +34,7 @@ test.describe('aparência', () => {
     await page.goto('/settings');
 
     const group = page.getByRole('group', { name: 'Aparência' });
-    await expect(group).toBeVisible();
+    await expect(group).toBeVisible({ timeout: 30_000 });
     const claro = group.getByRole('button', { name: 'Claro' });
     const escuro = group.getByRole('button', { name: 'Escuro' });
     const sistema = group.getByRole('button', { name: 'Sistema' });
@@ -49,7 +54,7 @@ test.describe('aparência', () => {
 
     // Persiste ao recarregar a página.
     await page.reload();
-    await expect(group).toBeVisible();
+    await expect(group).toBeVisible({ timeout: 30_000 });
     await expect(escuro).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => bodyBackground(page)).toBe(DARK_BACKGROUND);
 
@@ -60,7 +65,7 @@ test.describe('aparência', () => {
     expect(await storedMode(page)).toBe('light');
 
     await page.reload();
-    await expect(group).toBeVisible();
+    await expect(group).toBeVisible({ timeout: 30_000 });
     await expect(claro).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => bodyBackground(page)).toBe(LIGHT_BACKGROUND);
   });
