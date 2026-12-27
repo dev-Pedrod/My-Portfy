@@ -63,7 +63,6 @@ export const theme = {
     borderCool: '#D8DEE9',
     borderSoft: '#EDF1F5',
     navySurface: '#101522',
-    footerBackground: '#101522',
 
     // Texto sobre preenchimento escuro/saturado e sobre mídia (foto)
     onMint: '#101522',
@@ -214,7 +213,7 @@ export type AppTheme = typeof theme;
  * sobre foto) não mudam — foto é foto nos dois modos. `navy`
  * vira cor de primeiro plano (é o papel dele em ~190 usos de
  * texto); superfícies navy sólidas usam
- * `navySurface`/`footerBackground`, que continuam escuros.
+ * `navySurface`, que continua escuro.
  */
 export const darkTheme: AppTheme = {
   ...theme,
@@ -232,7 +231,6 @@ export const darkTheme: AppTheme = {
     borderCool: '#2A364F',
     borderSoft: '#232C42',
     navySurface: '#0A0E18',
-    footerBackground: '#0A0E18',
     text: '#EEF3F1',
     textStrong: '#F4F7F6',
     textMuted: '#9AA7BC',
