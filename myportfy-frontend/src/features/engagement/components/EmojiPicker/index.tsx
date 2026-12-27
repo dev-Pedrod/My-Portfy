@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FiSearch, FiX } from 'react-icons/fi';
 
+import { useVisualViewportBox } from '../../../../shared/ui/useVisualViewportBox';
 import {
   EMOJI_CATEGORIES,
   searchEmojis,
@@ -28,6 +29,17 @@ type Props = {
 export const EmojiPicker = ({ anchorRect, onPick, onClose }: Props) => {
   const [query, setQuery] = useState('');
   const recents = useRecentEmojis();
+
+  // No celular, o teclado abre sobre a página sem encolher a
+  // viewport de layout — só a visual. Sem acompanhar a área
+  // realmente visível, a folha (fixa no rodapé do layout) fica
+  // atrás do teclado e a busca some (#889). Os valores só são
+  // aplicados na media de celular; o popover desktop não muda.
+  const viewportBox = useVisualViewportBox();
+  const vvHeight = viewportBox?.height ?? null;
+  const vvBottom = viewportBox
+    ? Math.max(0, window.innerHeight - viewportBox.height - viewportBox.top)
+    : null;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -92,6 +104,8 @@ export const EmojiPicker = ({ anchorRect, onPick, onClose }: Props) => {
         $left={left}
         $bottom={bottom}
         $top={top}
+        $vvBottom={vvBottom}
+        $vvHeight={vvHeight}
         role="dialog"
         aria-modal="true"
         aria-label="Escolher emoji"
