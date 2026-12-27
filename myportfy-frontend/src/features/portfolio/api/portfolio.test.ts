@@ -4,6 +4,7 @@ import { api } from '../../../shared/api/client';
 import type { Portfolio } from '../types';
 import {
   applyTemplatePreset,
+  registerPortfolioView,
   uploadPortfolioCardImage,
   uploadPortfolioPhoto,
 } from './portfolio';
@@ -111,5 +112,19 @@ describe('uploadPortfolioCardImage (#120)', () => {
     const [url, body] = vi.mocked(api.post).mock.calls[0];
     expect(url).toBe('/templates/me/photo');
     expect((body as FormData).get('file')).toBe(original);
+  });
+});
+
+describe('registerPortfolioView (#879)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('dispara o beacon de visualização pelo publicId do template', async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: undefined } as never);
+
+    await registerPortfolioView('portfolio-1');
+
+    expect(vi.mocked(api.post).mock.calls).toEqual([
+      ['/templates/portfolio-1/views'],
+    ]);
   });
 });

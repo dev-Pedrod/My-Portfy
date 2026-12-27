@@ -4,6 +4,7 @@ import com.myportfy.account.application.AccountRetention;
 import com.myportfy.content.application.ContentRetention;
 import com.myportfy.engagement.application.EngagementRetention;
 import com.myportfy.notification.application.NotificationRetention;
+import com.myportfy.portfolio.application.PortfolioRetention;
 import com.myportfy.social.application.SocialRetention;
 import java.time.Duration;
 import java.time.Instant;
@@ -23,27 +24,32 @@ public class ExpiredDataPurge {
     static final Duration TOKEN_RETENTION = Duration.ofDays(30);
     static final Duration DELETED_COMMENT_RETENTION = Duration.ofDays(30);
     static final Duration POST_VIEW_RETENTION = Duration.ofDays(30);
+    static final Duration PORTFOLIO_VIEW_RETENTION = Duration.ofDays(60);
 
     /** Contagens do expurgo por prazo, sem nenhum dado eliminado. */
-    public record Counts(int notifications, int activities, int tokens, int deletedComments, int postViews) {}
+    public record Counts(
+            int notifications, int activities, int tokens, int deletedComments, int postViews, int portfolioViews) {}
 
     private final AccountRetention account;
     private final EngagementRetention engagement;
     private final NotificationRetention notification;
     private final SocialRetention social;
     private final ContentRetention content;
+    private final PortfolioRetention portfolio;
 
     public ExpiredDataPurge(
             AccountRetention account,
             EngagementRetention engagement,
             NotificationRetention notification,
             SocialRetention social,
-            ContentRetention content) {
+            ContentRetention content,
+            PortfolioRetention portfolio) {
         this.account = account;
         this.engagement = engagement;
         this.notification = notification;
         this.social = social;
         this.content = content;
+        this.portfolio = portfolio;
     }
 
     public Counts purgeExpired(Instant now) {
@@ -52,6 +58,7 @@ public class ExpiredDataPurge {
         int tokens = account.purgeConfirmationTokensOlderThan(now.minus(TOKEN_RETENTION));
         int deletedComments = engagement.purgeDeletedCommentsOlderThan(now.minus(DELETED_COMMENT_RETENTION));
         int postViews = content.purgePostViewsOfPostsOlderThan(now.minus(POST_VIEW_RETENTION));
-        return new Counts(notifications, activities, tokens, deletedComments, postViews);
+        int portfolioViews = portfolio.consolidatePortfolioViewsOlderThan(now.minus(PORTFOLIO_VIEW_RETENTION));
+        return new Counts(notifications, activities, tokens, deletedComments, postViews, portfolioViews);
     }
 }

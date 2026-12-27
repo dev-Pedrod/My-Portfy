@@ -20,6 +20,7 @@ vi.mock('../../api/portfolio', () => ({
   createMyPreset: vi.fn(),
   deleteMyPreset: vi.fn(),
   getPortfolioByUsername: vi.fn(),
+  registerPortfolioView: vi.fn(async () => undefined),
   saveMyPortfolio: vi.fn(),
   uploadPortfolioCardImage: vi.fn(),
   uploadPortfolioLogo: vi.fn(),
