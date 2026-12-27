@@ -1002,7 +1002,6 @@ test.describe('reações em lote (#788)', () => {
             id: item.id,
             status: 'APPLIED',
             reactionCount: item.type ? 1 : 0,
-            reactedByMe: Boolean(item.type),
             type: item.type,
             reactionSummary: item.type ? [{ emoji: item.type, count: 1 }] : [],
           })),
@@ -1097,7 +1096,6 @@ test.describe('reação com um toque e descarte sem tela branca (#830)', () => {
                   id: item.id,
                   status: 'APPLIED',
                   reactionCount: item.type ? 1 : 0,
-                  reactedByMe: Boolean(item.type),
                   type: item.type,
                   reactionSummary: item.type
                     ? [{ emoji: item.type, count: 1 }]

@@ -199,16 +199,14 @@ public class ApplyReactionBatch {
             if (outcome != null && !outcome.applied()) code = outcome.code();
             if (code != null) {
                 results.add(new ReactionBatchResponse.Item(
-                        target, publicId, ReactionBatchResponse.DISCARDED, code, null, null, null, null));
+                        target, publicId, ReactionBatchResponse.DISCARDED, null, null, null));
             } else {
                 AppliedSummary summary = outcome.summary();
                 results.add(new ReactionBatchResponse.Item(
                         target,
                         publicId,
                         ReactionBatchResponse.APPLIED,
-                        null,
                         summary.reactionCount(),
-                        summary.myEmoji() != null,
                         summary.myEmoji(),
                         summary.summary()));
             }

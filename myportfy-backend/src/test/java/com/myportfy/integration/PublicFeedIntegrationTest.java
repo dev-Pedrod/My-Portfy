@@ -60,7 +60,10 @@ class PublicFeedIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/posts/" + postId + "/comments").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].content").value("Comentário público"))
-                .andExpect(jsonPath("$.items[0].reactedByMe").value(false));
+                // #926: sem reactedByMe no comentario — o estado
+                // de quem ve e o myReaction (nulo aqui).
+                .andExpect(jsonPath("$.items[0].reactedByMe").doesNotExist())
+                .andExpect(jsonPath("$.items[0].myReaction").value(org.hamcrest.Matchers.nullValue()));
         mockMvc.perform(get("/posts/" + postId + "/reactions").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].user.username").value("outro94"));

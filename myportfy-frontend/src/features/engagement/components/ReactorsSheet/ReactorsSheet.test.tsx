@@ -32,7 +32,6 @@ function person(fullName: string, emoji: string): ReactionUser {
       email: '',
     },
     emoji,
-    createdAt: '2026-12-27T10:00:00.000Z',
   };
 }
 

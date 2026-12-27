@@ -55,7 +55,6 @@ final class CommentRowMapping {
                 ((Number) row.get("comment_id")).longValue(),
                 toUuid(row.get("comment_public_id")),
                 ((Number) row.get("comment_post_id")).longValue(),
-                toUuid(row.get("comment_post_public_id")),
                 row.get("comment_parent_id") == null ? null : ((Number) row.get("comment_parent_id")).longValue(),
                 toUuid(row.get("comment_parent_public_id")),
                 ((Number) row.get("comment_depth")).intValue(),

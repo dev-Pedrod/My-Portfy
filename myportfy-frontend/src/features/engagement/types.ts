@@ -40,7 +40,6 @@ export type ReactionSummaryGroup = { emoji: string; count: number };
 export type ReactionUser = {
   user?: User;
   emoji: string;
-  createdAt: string;
 };
 
 /**
@@ -55,15 +54,13 @@ export type ReactionListResponse = {
   total: number;
 };
 
-/** A quem uma resposta responde (#606): autor e comentário respondidos. */
+/** A quem uma resposta responde (#606): o autor respondido. */
 export type CommentReplyTo = {
   username: string;
-  publicId: string;
 };
 
 export type PostComment = {
   publicId: string;
-  postPublicId: string;
   parentPublicId: string | null;
   depth: number;
   content: string | null;
@@ -75,7 +72,6 @@ export type PostComment = {
   deleted: boolean;
   replyCount: number;
   reactionCount: number;
-  reactedByMe: boolean;
   myReaction: string | null;
   reactionSummary: ReactionSummaryGroup[];
   /** Só em respostas; raiz traz null. */
@@ -83,6 +79,25 @@ export type PostComment = {
   /** Ocultado pela moderação; só o autor recebe assim. */
   hidden?: boolean;
 };
+
+/**
+ * Só o que a prévia de comentário lê (#926): é o contrato do
+ * comentário aninhado na atividade do perfil — post dono, pai,
+ * profundidade, edição e os demais campos do fio não viajam para
+ * aquela superfície. O comentário completo do fio é atribuível.
+ */
+export type CommentPreview = Pick<
+  PostComment,
+  | 'publicId'
+  | 'content'
+  | 'imageUrl'
+  | 'author'
+  | 'createdAt'
+  | 'replyCount'
+  | 'reactionCount'
+  | 'myReaction'
+  | 'reactionSummary'
+>;
 
 /**
  * Fio plano de um comentário raiz (#607): as respostas carregadas

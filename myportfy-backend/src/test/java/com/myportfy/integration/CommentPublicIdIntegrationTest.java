@@ -57,7 +57,9 @@ class CommentPublicIdIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.publicId", org.hamcrest.Matchers.matchesPattern(UUID_REGEX)))
                 .andExpect(jsonPath("$.id").doesNotExist())
-                .andExpect(jsonPath("$.postPublicId", org.hamcrest.Matchers.matchesPattern(UUID_REGEX)))
+                // #926: nem o publicId do post volta no comentário —
+                // quem chamou já está na rota do post.
+                .andExpect(jsonPath("$.postPublicId").doesNotExist())
                 .andExpect(jsonPath("$.postId").doesNotExist())
                 .andReturn();
         String secondPublicId =
@@ -82,7 +84,8 @@ class CommentPublicIdIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.items[1].parentId").doesNotExist())
                 .andExpect(jsonPath("$.items[1].content").value("@com-outro Resposta"))
                 .andExpect(jsonPath("$.items[1].replyTo.username").value("com-outro"))
-                .andExpect(jsonPath("$.items[1].replyTo.publicId").value(commentPublicId));
+                // #926: replyTo só com o username do autor respondido.
+                .andExpect(jsonPath("$.items[1].replyTo.publicId").doesNotExist());
 
         // Escrita pelo publicId: reação funciona (pelo lote, #789).
         reactToCommentViaBatch(author, commentPublicId, "\u2764\uFE0F").andExpect(status().isOk());
