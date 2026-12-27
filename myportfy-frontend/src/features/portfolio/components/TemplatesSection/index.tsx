@@ -3,10 +3,15 @@ import { Link, useNavigate } from 'react-router-dom';
 import { FaArrowRight, FaHeart } from 'react-icons/fa';
 
 import personalData from '../../../../assets/images/personal-data.svg';
+import personalDataDark from '../../../../assets/images/personal-data-dark.svg';
 import personalFile from '../../../../assets/images/personal-file.svg';
+import personalFileDark from '../../../../assets/images/personal-file-dark.svg';
 import customization from '../../../../assets/images/customization.svg';
+import customizationDark from '../../../../assets/images/customization-dark.svg';
 import portfolio from '../../../../assets/images/portfolio.svg';
+import portfolioDark from '../../../../assets/images/portfolio-dark.svg';
 import { theme } from '../../../../shared/ui/styles/theme';
+import { useThemeMode } from '../../../../shared/ui/styles/theme-mode';
 import { useAuth } from '../../../auth';
 import { useToast } from '../../../../shared/ui/toast';
 import type { TemplatePreset } from '../../api/portfolio';
@@ -81,7 +86,18 @@ const templates: Array<{
   },
 ];
 
+/** Variante escura de cada arte de template (mesma geometria, paleta remapeada). */
+const DARK_ART: Record<string, string> = {
+  [personalData]: personalDataDark,
+  [personalFile]: personalFileDark,
+  [customization]: customizationDark,
+  [portfolio]: portfolioDark,
+};
+
 export const TemplatesSection = () => {
+  const { resolved } = useThemeMode();
+  const artFor = (light: string) =>
+    resolved === 'dark' ? (DARK_ART[light] ?? light) : light;
   const { authenticated } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -132,7 +148,11 @@ export const TemplatesSection = () => {
                   <span />
                   <span />
                 </Styled.PreviewBar>
-                <img src={template.image} alt={template.alt} loading="lazy" />
+                <img
+                  src={artFor(template.image)}
+                  alt={template.alt}
+                  loading="lazy"
+                />
                 <Styled.Favorite aria-hidden="true">
                   <FaHeart />
                 </Styled.Favorite>

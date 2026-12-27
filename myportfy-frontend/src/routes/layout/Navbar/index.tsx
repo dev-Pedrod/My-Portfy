@@ -4,8 +4,7 @@ import { FaBars, FaSearch } from 'react-icons/fa';
 import { FiHome, FiInfo, FiLayout, FiPlus, FiUsers } from 'react-icons/fi';
 
 import { useAuth } from '../../../features/auth/hooks/useAuth';
-import LogoMP from '../../../assets/images/logo.svg';
-import LogoM from '../../../assets/images/logo-m.svg';
+import { BrandLogo, BrandLogoMark } from '../../../shared/ui/BrandLogo';
 import { Dropdown } from '../../../shared/ui/Dropdown';
 import { NotificationBell } from '../../../features/notifications/components/NotificationBell';
 import { NavbarBottom } from '../NavbarBottom';
@@ -47,8 +46,8 @@ export const Navbar = ({
       <Styled.Nav $chrome={chrome}>
         <Styled.NavbarContainer>
           <Styled.Brand to="/feed" aria-label="MyPortfy — Comunidade">
-            <img className="brand-full" src={LogoMP} alt="" />
-            <img className="brand-mark" src={LogoM} alt="" />
+            <BrandLogo className="brand-full" />
+            <BrandLogoMark className="brand-mark" />
           </Styled.Brand>
 
           <Styled.SearchBox as="form" onSubmit={submitSearch} role="search">

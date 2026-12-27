@@ -1,6 +1,3 @@
-// assets
-import LogoMP from '../../../assets/images/logo.svg';
-
 // styles
 import * as Styled from './styles';
 
@@ -21,7 +18,7 @@ export const Loading = ({ message = 'Carregando...' }: LoadingProps) => {
       aria-label={message}
     >
       <Styled.LoadingWrapper>
-        <Styled.Logo src={LogoMP} alt="" />
+        <Styled.Logo />
         <Styled.LoadingBar aria-hidden="true" />
       </Styled.LoadingWrapper>
     </Styled.LoadingContainer>

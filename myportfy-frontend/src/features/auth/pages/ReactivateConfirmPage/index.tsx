@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import email from '../../../../assets/images/email.svg';
+import emailDark from '../../../../assets/images/email-dark.svg';
+import { useThemedArt } from '../../../../shared/ui/ThemedArt';
 import { AuthLayout } from '../../components/AuthLayout';
 import * as Styled from '../../components/Reactivate/styles';
 import { reactivateUser } from '../../api/auth';
@@ -16,6 +18,7 @@ type State = 'loading' | 'done' | 'failed';
  * de transformar um sucesso em erro.
  */
 export const ReactivateConfirmPage = () => {
+  const illustration = useThemedArt(email, emailDark);
   const [params] = useSearchParams();
   const [state, setState] = useState<State>('loading');
   const calledRef = useRef(false);
@@ -42,7 +45,7 @@ export const ReactivateConfirmPage = () => {
 
   return (
     <AuthLayout
-      illustration={email}
+      illustration={illustration}
       illustrationAlt="Ilustração de reativação de conta por e-mail"
       welcomeTitle="Quase lá"
       welcomeText="Estamos confirmando o seu retorno."
