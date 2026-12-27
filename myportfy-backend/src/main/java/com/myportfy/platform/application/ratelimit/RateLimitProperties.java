@@ -65,4 +65,11 @@ public record RateLimitProperties(
         // anônimo não tem conta para chavear), no patamar da
         // leitura anônima — a unicidade por visitante limita o
         // estrago de abuso, o teto barra a martelação do endpoint.
-        @DefaultValue("120") int portfolioViewPerIpPerMinute) {}
+        @DefaultValue("120") int portfolioViewPerIpPerMinute,
+        // Teto por IP antes da verificação do captcha na
+        // recuperação de senha (#902): sem ele, spam com token
+        // lixo gera uma chamada ao siteverify por requisição, sem
+        // limite. Fica acima do teto de envios do próprio fluxo
+        // (10/h por IP, em RequestPasswordReset) para o uso
+        // legítimo nunca esbarrar nele antes dos tetos de envio.
+        @DefaultValue("20") int forgotPerIpPerHour) {}

@@ -95,7 +95,11 @@
     `CAPTCHA_INVALID`**; a reprovação acontece antes de qualquer
     efeito (nenhuma conta nasce, nenhum e-mail sai) e o erro do
     desafio é igual para qualquer e-mail (não vaza existência de
-    conta na recuperação).
+    conta na recuperação). Na recuperação, um teto por IP roda
+    **antes** da verificação (20/h, `RATE_LIMIT_FORGOT_PER_IP`):
+    acima dele a resposta é a uniforme (200) e nada é verificado
+    nem enviado (#902) — sem o teto, spam com token lixo gerava
+    uma chamada ao siteverify por requisição, sem limite.
   - **Login** (`POST /login`): **progressivo**, degrau seguinte
     ao rate limit — após **3 falhas** de credencial do mesmo par
     identificador+IP numa janela de **15 minutos**, as tentativas
@@ -134,7 +138,8 @@
   aplicado antes do hash de senha, com 429 `TOO_MANY_REQUESTS` +
   `Retry-After` no excedente. Limites calibráveis por env
   (`RATE_LIMIT_*`): login 5/min por identificador+IP e 20/min por
-  IP; cadastro 5/h por IP e reset de senha 20/h por IP (rotas
+  IP; cadastro 5/h por IP, reset de senha 20/h por IP e
+  recuperação de senha 20/h por IP antes do captcha (#902) (rotas
   sensíveis avaliadas antes dos limites genéricos, com ou sem JWT,
   para autenticação não trocar o teto estrito pelo de escrita); leitura
   anônima 120/min por IP; escrita anônima 30/min por IP; escrita

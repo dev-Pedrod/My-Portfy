@@ -8,6 +8,7 @@ import com.myportfy.authentication.application.RequestAccountReactivation;
 import com.myportfy.authentication.application.RequestPasswordReset;
 import com.myportfy.authentication.application.ResendConfirmation;
 import com.myportfy.platform.application.ratelimit.ClientIpResolver;
+import com.myportfy.platform.application.ratelimit.RateLimitProperties;
 import com.myportfy.platform.application.ratelimit.RateLimiter;
 import com.myportfy.shared.api.response.ErrorResponse;
 import com.myportfy.shared.domain.SessionExpiredException;
@@ -30,6 +31,7 @@ public class AuthController {
     private final AuthSessionService authSession;
     private final RefreshTokenService refreshTokens;
     private final RateLimiter rateLimiter;
+    private final RateLimitProperties rateLimitProperties;
     private final ClientIpResolver clientIp;
     private final RefreshRequestGuard requestGuard;
     private final RequestPasswordReset passwordReset;
@@ -41,6 +43,7 @@ public class AuthController {
             AuthSessionService authSession,
             RefreshTokenService refreshTokens,
             RateLimiter rateLimiter,
+            RateLimitProperties rateLimitProperties,
             ClientIpResolver clientIp,
             RefreshRequestGuard requestGuard,
             RequestPasswordReset passwordReset,
@@ -50,6 +53,7 @@ public class AuthController {
         this.authSession = authSession;
         this.refreshTokens = refreshTokens;
         this.rateLimiter = rateLimiter;
+        this.rateLimitProperties = rateLimitProperties;
         this.clientIp = clientIp;
         this.requestGuard = requestGuard;
         this.passwordReset = passwordReset;
@@ -153,15 +157,37 @@ public class AuthController {
      * CAPTCHA_REQUIRED/CAPTCHA_INVALID e nenhum e-mail sai. O erro
      * do desafio não vaza existência de conta: ele é igual para
      * qualquer e-mail.</p>
+     *
+     * <p>E antes do desafio, um teto por IP (#902): acima dele a
+     * resposta continua a uniforme (200), mas o siteverify não é
+     * chamado nem o fluxo de reset roda — sem esse teto, spam com
+     * token lixo gerava uma chamada ao provedor por requisição,
+     * sem limite.</p>
      */
     @PostMapping("/forgot-password")
     public ResponseEntity<Void> forgotPassword(
             @RequestParam String email,
             @RequestParam(value = "turnstileToken", required = false) String turnstileToken,
             HttpServletRequest request) {
+        if (!forgotCaptchaBudgetAvailable(request)) {
+            return ResponseEntity.ok().build();
+        }
         captchaGate.requireValid(turnstileToken, request);
         passwordReset.requestReset(email, request);
         return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Orçamento por IP da verificação do captcha na recuperação
+     * (#902), consumido antes de qualquer chamada ao provedor.
+     */
+    private boolean forgotCaptchaBudgetAvailable(HttpServletRequest request) {
+        return rateLimiter
+                .tryAcquire(
+                        "forgot-captcha:ip:" + clientIp.resolve(request),
+                        rateLimitProperties.forgotPerIpPerHour(),
+                        Duration.ofHours(1))
+                .allowed();
     }
 
     /**
