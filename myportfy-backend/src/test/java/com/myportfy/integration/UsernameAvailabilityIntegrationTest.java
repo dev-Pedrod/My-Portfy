@@ -48,6 +48,33 @@ class UsernameAvailabilityIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.available").value(false));
     }
 
+    /**
+     * Fronteira do mínimo de 3 caracteres (#944): nome de 2 caracteres
+     * responde indisponível e o cadastro o recusa; o de 3 é aceito
+     * nos dois caminhos.
+     */
+    @Test
+    void usernameComDoisCaracteresEIndisponivelERecusadoNoCadastro() throws Exception {
+        mockMvc.perform(get("/users/username-availability").param("username", "ab"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(false));
+
+        String body =
+                """
+                {"fullName": "Nome Curto", "email": "curto@example.com",
+                 "username": "ab", "birthDate": "2000-01-01", "gender": "MALE",
+                 "password": {"password": "%s", "confirmPassword": "%s"}}
+                """
+                        .formatted(PASSWORD, PASSWORD);
+        mockMvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isUnprocessableEntity());
+
+        mockMvc.perform(get("/users/username-availability").param("username", "abc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(true));
+        registerUser("abc", "abc@example.com");
+    }
+
     @Test
     void cadastroComNomeReservadoERecusado() throws Exception {
         String body =

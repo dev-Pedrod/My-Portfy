@@ -30,7 +30,7 @@ public class UserCreateRequest extends ResponseBase {
 
     @NotNull(message = "O nome de usuário não pode ser vazio.")
     @NotBlank(message = "O nome de usuário não pode ser em branco.")
-    @Length(min = 2, max = 16, message = "O tamanho deve ser entre 2 e 16 caracteres.")
+    @Length(min = 3, max = 16, message = "O tamanho deve ser entre 3 e 16 caracteres.")
     private String username;
 
     @Valid

@@ -12,7 +12,16 @@ class NameValidatorTest {
     void usernameValidoContinuaAceito() {
         assertTrue(NameValidator.validateUsername("joao"));
         assertTrue(NameValidator.validateUsername("joao.pedro-1_2"));
-        assertTrue(NameValidator.validateUsername("a1"));
+        assertTrue(NameValidator.validateUsername("a1b"));
+    }
+
+    /** Fronteira do mínimo de 3 caracteres (#944): 2 recusa, 3 aceita. */
+    @Test
+    void usernameComDoisCaracteresERecusado() {
+        assertFalse(NameValidator.validateUsername("a1"));
+        assertFalse(NameValidator.validateUsername("ab"));
+        assertTrue(NameValidator.validateUsername("a1b"));
+        assertTrue(NameValidator.validateUsername("abc"));
     }
 
     @Test
