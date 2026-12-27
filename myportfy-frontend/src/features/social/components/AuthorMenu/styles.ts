@@ -46,7 +46,7 @@ export const Menu = styled.div`
     border-radius: 1.4rem;
     background: ${theme.colors.surface};
     border: 0.1rem solid ${theme.colors.border};
-    box-shadow: 0 1.2rem 3.2rem rgba(16, 21, 34, 0.22);
+    box-shadow: ${theme.shadows.popover};
   `}
 `;
 
@@ -89,7 +89,7 @@ export const Overlay = styled.div`
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(16, 21, 34, 0.45);
+  background: ${({ theme }) => theme.colors.overlayLight};
 `;
 
 export const Dialog = styled.div`
@@ -107,7 +107,7 @@ export const Dialog = styled.div`
     border-radius: 1.8rem;
     background: ${theme.colors.surface};
     color: ${theme.colors.navy};
-    box-shadow: 0 1.6rem 4rem rgba(16, 21, 34, 0.28);
+    box-shadow: ${theme.shadows.dialog};
   `}
 `;
 

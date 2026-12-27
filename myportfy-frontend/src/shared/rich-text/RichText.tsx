@@ -31,12 +31,12 @@ const Container = styled.div`
     padding-left: 1.4em;
   }
   blockquote {
-    border-left: 3px solid #5cebae;
+    border-left: 3px solid ${({ theme }) => theme.colors.mintStrong};
     padding-left: 0.8em;
     opacity: 0.9;
   }
   a {
-    color: #0e7a4f;
+    color: ${({ theme }) => theme.colors.mintDark};
     text-decoration: underline;
   }
   a.tag-link {

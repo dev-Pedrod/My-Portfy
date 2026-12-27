@@ -15,7 +15,7 @@ export const Block = styled.div<{
     width: ${$w ?? '100%'};
     height: ${$h ?? '1.4rem'};
     border-radius: ${$round ? '50%' : '0.6rem'};
-    background: ${theme.colors.mediumGray};
+    background: ${theme.colors.skeletonBase};
     animation: ${pulse} 1.4s ease-in-out infinite;
     flex: none;
   `}
@@ -68,7 +68,7 @@ export const MediaBlock = styled.div`
     margin: 0 2rem;
     aspect-ratio: 1 / 1;
     border-radius: 1.2rem;
-    background: ${theme.colors.mediumGray};
+    background: ${theme.colors.skeletonBase};
     animation: ${pulse} 1.4s ease-in-out infinite;
 
     @media (max-width: 820px) {

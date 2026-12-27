@@ -23,7 +23,7 @@ export const Preview = styled.div`
       &:nth-child(1) {
         width: 55%;
         height: 1rem;
-        background: ${theme.colors.navy};
+        background: ${theme.colors.navySurface};
       }
       &:nth-child(2) {
         width: 100%;
@@ -44,7 +44,7 @@ export const Preview = styled.div`
           grid-column: 1 / -1;
           height: 1rem;
           width: 55%;
-          background: ${theme.colors.navy};
+          background: ${theme.colors.navySurface};
         }
         &:nth-child(4) {
           display: none;
@@ -62,7 +62,7 @@ export const Preview = styled.div`
           height: 1rem;
           width: 55%;
           border-radius: 0.4rem;
-          background: ${theme.colors.navy};
+          background: ${theme.colors.navySurface};
         }
       }
     }
@@ -72,7 +72,7 @@ export const Preview = styled.div`
       &:nth-child(1) {
         width: 55%;
         height: 1rem;
-        background: ${theme.colors.navy};
+        background: ${theme.colors.navySurface};
       }
     }
 
@@ -86,7 +86,7 @@ export const Preview = styled.div`
           height: 1rem;
           width: 55%;
           border-radius: 0.4rem;
-          background: ${theme.colors.navy};
+          background: ${theme.colors.navySurface};
         }
       }
     }

@@ -143,7 +143,7 @@ const InlineButton = styled.button`
   }
 
   &:focus-visible {
-    outline: 0.25rem solid #0e7a4f;
+    outline: 0.25rem solid ${({ theme }) => theme.colors.mintDark};
     outline-offset: 0.25rem;
   }
 `;
@@ -160,20 +160,25 @@ const InlineInput = styled.input`
   max-width: 100%;
   min-height: 4.4rem;
   padding: 0.4rem 0.8rem;
-  border: 0.2rem solid #0e7a4f;
+  border: 0.2rem solid ${({ theme }) => theme.colors.mintDark};
   border-radius: 0.8rem;
-  background: #fcfcfc;
-  color: #101522;
+  background: ${({ theme }) => theme.colors.background};
+  color: ${({ theme }) => theme.colors.text};
   font: inherit;
   text-align: inherit;
 
   &:focus-visible {
-    outline: 0.25rem solid color-mix(in srgb, #5cebae 65%, transparent);
+    outline: 0.25rem solid
+      color-mix(
+        in srgb,
+        ${({ theme }) => theme.colors.mintStrong} 65%,
+        transparent
+      );
     outline-offset: 0.15rem;
   }
 
   &[aria-invalid='true'] {
-    border-color: #dc143c;
+    border-color: ${({ theme }) => theme.colors.crimson};
   }
 `;
 
@@ -182,5 +187,5 @@ const InlineError = styled.span`
   font-size: 1.3rem;
   font-weight: 600;
   line-height: 1.4;
-  color: #b01030;
+  color: ${({ theme }) => theme.colors.inlineErrorText};
 `;

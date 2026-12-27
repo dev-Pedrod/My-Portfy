@@ -7,7 +7,7 @@ export const Backdrop = styled.div`
   display: grid;
   place-items: center;
   padding: 1.6rem;
-  background: rgba(16, 21, 34, 0.55);
+  background: ${({ theme }) => theme.colors.overlay};
   overflow-y: auto;
 `;
 
@@ -121,8 +121,8 @@ export const Shapes = styled.div`
   margin-top: 1.4rem;
 
   button[aria-pressed='true'] {
-    background: #a0f3d0;
-    border-color: #0e7a4f;
+    background: ${({ theme }) => theme.colors.mint};
+    border-color: ${({ theme }) => theme.colors.mintDark};
   }
 `;
 
@@ -136,7 +136,7 @@ export const Slider = styled.label`
   input {
     width: 100%;
     min-height: 3.2rem;
-    accent-color: #0e7a4f;
+    accent-color: ${({ theme }) => theme.colors.mintDark};
   }
 `;
 
@@ -155,13 +155,13 @@ export const Actions = styled.div`
 `;
 
 export const Primary = styled.button`
-  background: #5cebae !important;
-  color: #101522 !important;
-  border-color: #5cebae !important;
+  background: ${({ theme }) => theme.colors.mintStrong} !important;
+  color: ${({ theme }) => theme.colors.onMint} !important;
+  border-color: ${({ theme }) => theme.colors.mintStrong} !important;
 `;
 
 export const ErrorText = styled.p`
   margin-top: 1.2rem;
   font-size: 1.4rem;
-  color: #b00020;
+  color: ${({ theme }) => theme.colors.errorText};
 `;

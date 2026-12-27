@@ -8,7 +8,7 @@ export const Overlay = styled.div`
   align-items: center;
   justify-content: center;
   padding: 1.6rem;
-  background: rgba(16, 21, 34, 0.55);
+  background: ${({ theme }) => theme.colors.overlay};
 `;
 
 export const Dialog = styled.div`
@@ -20,7 +20,7 @@ export const Dialog = styled.div`
     border-radius: 2rem;
     background: ${theme.colors.surface};
     color: ${theme.colors.text};
-    box-shadow: 0 1.6rem 4.8rem rgba(16, 21, 34, 0.35);
+    box-shadow: ${theme.shadows.dialogStrong};
     overflow: hidden;
   `}
 `;

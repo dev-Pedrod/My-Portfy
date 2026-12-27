@@ -79,7 +79,7 @@ export const CategoryList = styled.ul`
     text-align: left;
 
     &:hover {
-      background: rgba(160, 243, 208, 0.35);
+      background: ${({ theme }) => theme.colors.mintWash};
     }
   }
 `;

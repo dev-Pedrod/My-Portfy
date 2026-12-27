@@ -149,7 +149,7 @@ export const AvailabilityHint = styled.p<{
 
 export const PWDRequisiteDiv = styled.div`
   ${({ theme }) => css`
-    color: ${theme.colors.black};
+    color: ${theme.colors.textStrong};
   `}
 `;
 

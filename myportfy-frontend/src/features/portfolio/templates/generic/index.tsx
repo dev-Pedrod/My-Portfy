@@ -36,6 +36,7 @@ import {
 
 import logo from '../../../../assets/images/logo.svg';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
+import { theme as appTheme } from '../../../../shared/ui/styles/theme';
 import { Loading } from '../../../../shared/ui/Loading';
 import { PromptDialog } from '../../../../shared/ui/PromptDialog';
 import { PortfolioSkeleton } from '../../../../shared/ui/Skeleton';
@@ -148,12 +149,12 @@ type GenericTemplateProps = {
 };
 
 const ACCENTS = [
-  { name: 'Verde-menta', value: '#5CEBAE' },
-  { name: 'Menta claro', value: '#A0F3D0' },
-  { name: 'Navy', value: '#101522' },
-  { name: 'Carmesim', value: '#DC143C' },
-  { name: 'Coral', value: '#FF8A7A' },
-  { name: 'Ardósia', value: '#2F2E41' },
+  { name: 'Verde-menta', value: appTheme.colors.mintStrong },
+  { name: 'Menta claro', value: appTheme.colors.mint },
+  { name: 'Navy', value: appTheme.colors.navy },
+  { name: 'Carmesim', value: appTheme.colors.crimson },
+  { name: 'Coral', value: appTheme.colors.coral },
+  { name: 'Ardósia', value: appTheme.colors.slate },
 ];
 
 const FONTS = PORTFOLIO_FONTS;
@@ -1540,21 +1541,21 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             sectionIndex,
             'Fundo',
             'itemBackgroundColor',
-            '#A0F3D0',
+            appTheme.colors.mint,
           )}
           {styleColor(
             section,
             sectionIndex,
             'Texto',
             'itemTextColor',
-            '#101522',
+            appTheme.colors.navy,
           )}
           {styleColor(
             section,
             sectionIndex,
             'Borda',
             'itemBorderColor',
-            '#5CEBAE',
+            appTheme.colors.mintStrong,
           )}
           {(section.itemBackgroundColor ||
             section.itemTextColor ||

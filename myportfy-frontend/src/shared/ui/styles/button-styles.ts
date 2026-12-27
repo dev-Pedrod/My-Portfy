@@ -61,7 +61,7 @@ export const primaryButtonStyles = (size: Size = 'medium') => css`
   ${sizeCss(size)}
   ${({ theme }) => css`
     background: ${theme.colors.mintStrong};
-    color: ${theme.colors.navy};
+    color: ${theme.colors.onMint};
 
     &:hover:not(:disabled) {
       background: ${theme.colors.mint};
@@ -107,7 +107,7 @@ export const chipButtonStyles = (active: boolean) => css`
   ${({ theme }) => css`
     background: ${active ? theme.colors.mint : theme.colors.surface};
     border-color: ${active ? theme.colors.mintStrong : theme.colors.border};
-    color: ${theme.colors.navy};
+    color: ${active ? theme.colors.onMint : theme.colors.navy};
     font-weight: ${active ? theme.font.weight.bold : theme.font.weight.semibold};
 
     &:hover:not(:disabled) {

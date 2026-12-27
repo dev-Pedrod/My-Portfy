@@ -4,7 +4,7 @@ import styled, { css } from 'styled-components';
  * X de remover anexo sobre a prévia (#635): círculo visual de 22px com
  * área de toque de ~44px via pseudo-elemento. O fundo escuro
  * translúcido é o padrão de controle sobre foto (não é botão de ação
- * sobre a superfície): rgba(30, 32, 38, 0.55), 0.75 no hover/foco.
+ * sobre a superfície): token onMediaControl, onMediaControlHover no hover/foco.
  */
 export const RemoveButton = styled.button`
   ${({ theme }) => css`
@@ -16,8 +16,8 @@ export const RemoveButton = styled.button`
     padding: 0;
     border: none;
     border-radius: 50%;
-    background: rgba(30, 32, 38, 0.55);
-    color: ${theme.colors.white};
+    background: ${theme.colors.onMediaControl};
+    color: ${theme.colors.onMedia};
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -31,7 +31,7 @@ export const RemoveButton = styled.button`
 
     &:hover,
     &:focus-visible {
-      background: rgba(30, 32, 38, 0.75);
+      background: ${theme.colors.onMediaControlHover};
     }
   `}
 `;

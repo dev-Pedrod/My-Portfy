@@ -131,7 +131,7 @@ export const SortMenu = styled.div`
     border: 0.1rem solid ${theme.colors.border};
     border-radius: 1.2rem;
     background: ${theme.colors.surface};
-    box-shadow: 0 1.2rem 3.2rem rgba(16, 21, 34, 0.22);
+    box-shadow: ${theme.shadows.popover};
   `}
 `;
 

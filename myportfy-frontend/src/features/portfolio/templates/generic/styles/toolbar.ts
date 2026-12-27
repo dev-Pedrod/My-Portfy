@@ -11,7 +11,7 @@ import {
 export const EditorShell = styled.div`
   ${({ theme }) => css`
     min-height: 100vh;
-    background: #eef3f0;
+    background: ${theme.colors.surfaceTint};
     color: ${theme.colors.navy};
   `}
 `;

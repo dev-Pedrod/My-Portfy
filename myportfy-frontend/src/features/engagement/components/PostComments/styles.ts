@@ -103,7 +103,7 @@ export const Ghost = styled.button`
     font-weight: ${theme.font.weight.bold};
     cursor: pointer;
     &:hover {
-      background: ${theme.colors.mediumGray};
+      background: ${theme.colors.surfaceMuted};
       color: ${theme.colors.navy};
     }
   `}
@@ -192,7 +192,7 @@ export const ReplyButton = styled.button<{ $active?: boolean }>`
     padding: 0 0.8rem;
     border: none;
     border-radius: ${theme.radii.pill};
-    background: ${$active ? theme.colors.mediumGray : 'transparent'};
+    background: ${$active ? theme.colors.surfaceMuted : 'transparent'};
     color: ${$active ? theme.colors.navy : theme.colors.textMuted};
     font-size: 1.35rem;
     font-weight: ${theme.font.weight.medium};
@@ -202,7 +202,7 @@ export const ReplyButton = styled.button<{ $active?: boolean }>`
       padding: 0 0.6rem;
     }
     &:hover {
-      background: ${theme.colors.mediumGray};
+      background: ${theme.colors.surfaceMuted};
       color: ${theme.colors.navy};
     }
   `}
@@ -226,7 +226,7 @@ export const ThreadToggle = styled.button`
     white-space: nowrap;
     cursor: pointer;
     &:hover {
-      background: ${theme.colors.mediumGray};
+      background: ${theme.colors.surfaceMuted};
       color: ${theme.colors.navy};
     }
   `}
@@ -319,7 +319,7 @@ export const ReplyContextLine = styled.button`
       font-weight: ${theme.font.weight.semibold};
     }
     &:hover {
-      background: ${theme.colors.mediumGray};
+      background: ${theme.colors.surfaceMuted};
     }
   `}
 `;

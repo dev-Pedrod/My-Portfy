@@ -93,6 +93,6 @@ export const TextTimer = styled.span`
     font-size: ${theme.font.sizes.xxsmall};
     text-align: center;
     margin: 0.3rem;
-    color: ${theme.colors.darkGray};
+    color: ${theme.colors.textSecondary};
   `}
 `;

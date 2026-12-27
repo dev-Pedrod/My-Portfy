@@ -6,6 +6,7 @@ import personalData from '../../../../assets/images/personal-data.svg';
 import personalFile from '../../../../assets/images/personal-file.svg';
 import customization from '../../../../assets/images/customization.svg';
 import portfolio from '../../../../assets/images/portfolio.svg';
+import { theme } from '../../../../shared/ui/styles/theme';
 import { useAuth } from '../../../auth';
 import { useToast } from '../../../../shared/ui/toast';
 import type { TemplatePreset } from '../../api/portfolio';
@@ -34,7 +35,7 @@ const templates: Array<{
     image: personalData,
     alt: 'Pré-visualização do template Essencial',
     preset: {
-      accentColor: '#5CEBAE',
+      accentColor: theme.colors.mintStrong,
       headingFont: 'Montserrat',
       bodyFont: 'Open Sans',
     },
@@ -47,7 +48,7 @@ const templates: Array<{
     image: portfolio,
     alt: 'Pré-visualização do template Criativo',
     preset: {
-      accentColor: '#FF8A7A',
+      accentColor: theme.colors.coral,
       headingFont: 'Montserrat',
       bodyFont: 'Open Sans',
     },
@@ -60,7 +61,7 @@ const templates: Array<{
     image: personalFile,
     alt: 'Pré-visualização do template Profissional',
     preset: {
-      accentColor: '#A0F3D0',
+      accentColor: theme.colors.mint,
       headingFont: 'Open Sans',
       bodyFont: 'Open Sans',
     },
@@ -73,7 +74,7 @@ const templates: Array<{
     image: customization,
     alt: 'Pré-visualização do template Personalizável',
     preset: {
-      accentColor: '#5CEBAE',
+      accentColor: theme.colors.mintStrong,
       headingFont: 'Montserrat',
       bodyFont: 'Montserrat',
     },

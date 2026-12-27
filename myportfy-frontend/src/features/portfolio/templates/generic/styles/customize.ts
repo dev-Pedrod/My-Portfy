@@ -94,7 +94,7 @@ export const Swatch = styled.button<{ $color: string; $active?: boolean }>`
     border: 0.3rem solid
       ${$active ? theme.colors.mintDark : theme.colors.border};
     background: ${$color};
-    color: ${theme.colors.white};
+    color: ${theme.colors.onMedia};
     cursor: pointer;
     display: inline-flex;
     align-items: center;

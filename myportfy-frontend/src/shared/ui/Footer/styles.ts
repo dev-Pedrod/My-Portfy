@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 export const FooterContainer = styled.footer`
   ${({ theme }) => css`
-    background-color: ${theme.colors.darkBlue};
+    background-color: ${theme.colors.footerBackground};
     cursor: default;
   `}
 `;
@@ -61,7 +61,7 @@ export const FooterLinksItems = styled.div`
     text-align: left;
     width: 16rem;
     box-sizing: border-box;
-    color: ${theme.colors.white};
+    color: ${theme.colors.onDark};
 
     @media screen and (max-width: 42rem) {
       margin: 0;
@@ -82,7 +82,7 @@ export const FooterLinkTitle = styled.h2`
 
 export const FooterLink = styled.a`
   ${({ theme }) => css`
-    color: ${theme.colors.white};
+    color: ${theme.colors.onDark};
     text-decoration: none;
     display: inline-flex;
     align-items: center;
@@ -122,7 +122,7 @@ export const SocialMediaWrap = styled.div`
 
 export const SocialLogo = styled(Link)`
   ${({ theme }) => css`
-    color: ${theme.colors.white};
+    color: ${theme.colors.onDark};
     justify-self: start;
     cursor: pointer;
     text-decoration: none;
@@ -141,7 +141,7 @@ export const SocialLogo = styled(Link)`
 
 export const WebsiteRights = styled.p`
   ${({ theme }) => css`
-    color: ${theme.colors.white};
+    color: ${theme.colors.onDark};
     margin-bottom: ${theme.spacings.xsmall};
     font-size: ${theme.font.sizes.xxsmall};
     padding: 0 1rem 0 1rem;
@@ -165,12 +165,12 @@ export const SocailIconLink = styled.a`
     width: 4.4rem;
     height: 4.4rem;
     border-radius: 50%;
-    color: ${theme.colors.ligthGray};
+    color: ${theme.colors.onDarkSoft};
     font-size: ${theme.font.sizes.medium};
 
     &:hover {
       color: ${theme.colors.primaryColor_II};
-      background: rgba(255, 255, 255, 0.08);
+      background: ${theme.colors.onDarkDivider};
     }
   `}
 `;

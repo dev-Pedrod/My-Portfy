@@ -22,7 +22,7 @@ const sheetIn = keyframes`
 export const Overlay = styled.div`
   position: fixed;
   inset: 0;
-  background: rgba(16, 21, 34, 0.55);
+  background: ${({ theme }) => theme.colors.overlay};
   z-index: 200;
   animation: ${fadeIn} 0.18s ease-out;
 

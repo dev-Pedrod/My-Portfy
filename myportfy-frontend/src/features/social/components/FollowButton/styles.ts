@@ -20,7 +20,13 @@ export const Button = styled.button<{
     border: 0.15rem solid
       ${$compact ? 'transparent' : $followed ? theme.colors.navy : theme.colors.mintStrong};
     background: ${$compact ? 'transparent' : $followed ? theme.colors.surface : theme.colors.mintStrong};
-    color: ${$compact ? theme.colors.mintDark : theme.colors.navy};
+    color: ${
+      $compact
+        ? theme.colors.mintDark
+        : $followed
+          ? theme.colors.navy
+          : theme.colors.onMint
+    };
     font-family: ${theme.font.family.heading};
     font-size: ${$compact ? '1.3rem' : '1.45rem'};
     font-weight: ${theme.font.weight.semibold};
@@ -34,7 +40,7 @@ export const Button = styled.button<{
     &:focus-visible:not(:disabled) {
       background: ${$compact ? theme.colors.mintSoft : theme.colors.mint};
       border-color: ${$compact ? 'transparent' : theme.colors.mint};
-      color: ${$compact ? theme.colors.mintDark : theme.colors.navy};
+      color: ${$compact ? theme.colors.mintDark : theme.colors.onMint};
     }
 
     &:disabled {

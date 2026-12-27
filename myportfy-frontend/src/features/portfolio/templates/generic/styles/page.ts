@@ -28,7 +28,7 @@ export const EditPortfolioButton = styled(Link)`
     font-size: 1.5rem;
     font-weight: ${theme.font.weight.semibold};
     text-decoration: none;
-    box-shadow: 0 0.8rem 2.4rem rgba(16, 21, 34, 0.28);
+    box-shadow: ${theme.shadows.portfolioCard};
 
     &:hover,
     &:focus-visible {

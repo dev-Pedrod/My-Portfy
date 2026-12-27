@@ -98,14 +98,12 @@ export const Dot = styled.button<{ $active: boolean }>`
     height: 0.8rem;
     width: ${({ $active }) => ($active ? '2.4rem' : '0.8rem')};
     border-radius: 999px;
-    background: ${({ $active }) =>
-      $active ? '#ffffff' : 'rgba(255, 255, 255, 0.45)'};
+    background: ${({ theme, $active }) =>
+      $active ? theme.colors.onMedia : theme.colors.onMediaDim};
     /* Sombra escura suave: sobre a faixa limpa da foto inteira
        (#857) a bolinha branca/translúcida sumia; a sombra devolve
        o contraste sem mudar a linguagem das bolinhas. */
-    box-shadow:
-      0 0 0 0.1rem rgba(16, 21, 34, 0.16),
-      0 0.1rem 0.4rem rgba(16, 21, 34, 0.4);
+    box-shadow: ${({ theme }) => theme.shadows.onMediaDot};
     transition:
       width 200ms ease,
       background-color 200ms ease;
@@ -127,8 +125,8 @@ export const PositionBadge = styled.span`
     z-index: 2;
     padding: 0.3rem 0.9rem;
     border-radius: 999px;
-    background: rgba(16, 21, 34, 0.72);
-    color: ${theme.colors.white};
+    background: ${theme.colors.onMediaBadge};
+    color: ${theme.colors.onMedia};
     font-size: 1.25rem;
     font-weight: ${theme.font.weight.bold};
     line-height: 1.5;

@@ -107,7 +107,7 @@ export const CtaRow = styled.div`
 
 export const PrimaryCta = styled(Link)`
   ${primaryButtonStyles('large')}
-  box-shadow: 0 1rem 2.4rem rgba(92, 235, 174, 0.45);
+  box-shadow: ${({ theme }) => theme.shadows.mintGlow};
 
   &:hover {
     transform: translateY(-0.2rem);
@@ -133,7 +133,7 @@ export const SocialProof = styled.p`
     }
 
     .stars {
-      color: #f5a623;
+      color: ${theme.colors.star};
       letter-spacing: 0.2rem;
     }
   `}

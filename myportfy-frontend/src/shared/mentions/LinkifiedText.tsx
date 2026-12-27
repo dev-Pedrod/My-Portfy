@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import styled from 'styled-components';
 
 const TagLink = styled(Link)`
-  color: #0e7a4f;
+  color: ${({ theme }) => theme.colors.mintDark};
   font-weight: 700;
   text-decoration: none;
   &:hover {

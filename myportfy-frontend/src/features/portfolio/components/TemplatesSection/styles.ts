@@ -89,7 +89,11 @@ export const Card = styled.article`
 export const Preview = styled.div`
   ${({ theme }) => css`
     position: relative;
-    background: linear-gradient(135deg, ${theme.colors.mintSoft}, #ffffff);
+    background: linear-gradient(
+      135deg,
+      ${theme.colors.mintSoft},
+      ${theme.colors.surface}
+    );
     padding: 1.6rem 1.6rem 0;
 
     img {
@@ -118,7 +122,7 @@ export const PreviewBar = styled.div`
       }
 
       &:nth-child(2) {
-        background: #ffc24b;
+        background: ${theme.colors.amberDot};
       }
     }
   `}

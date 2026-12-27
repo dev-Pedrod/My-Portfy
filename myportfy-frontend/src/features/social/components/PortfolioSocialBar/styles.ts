@@ -14,7 +14,7 @@ export const Bar = styled.div`
     border-radius: 999px;
     background: ${theme.colors.surface};
     border: 0.1rem solid ${theme.colors.border};
-    box-shadow: 0 0.8rem 2.4rem rgba(16, 21, 34, 0.22);
+    box-shadow: ${theme.shadows.barSoft};
 
     @media ${theme.media.lteMedium} {
       left: 1.2rem;

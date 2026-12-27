@@ -24,7 +24,7 @@ export const LoadingDiv = styled.div`
     border-radius: 5rem;
     align-items: center;
     justify-content: center;
-    background: ${theme.colors.mediumGray};
+    background: ${theme.colors.surfaceMuted};
     min-height: 4.4rem;
     margin-left: auto;
     padding: 0 1.6rem;
@@ -39,7 +39,7 @@ export const LoadingDiv = styled.div`
 export const LoadingText = styled.p`
   ${({ theme }) => css`
     font-size: ${theme.font.sizes.xsmall};
-    color: ${theme.colors.darkGray};
+    color: ${theme.colors.textSecondary};
     word-wrap: break-word;
     width: auto;
 
@@ -51,7 +51,7 @@ export const LoadingText = styled.p`
 
 export const Loading = styled(AiOutlineLoading3Quarters)`
   ${({ theme }) => css`
-    color: ${theme.colors.darkGray};
+    color: ${theme.colors.textSecondary};
     animation: loop 1s infinite linear;
     margin-top: 0.2rem;
     width: 2rem;

@@ -269,7 +269,7 @@ export const HeroArt = styled.div`
       max-width: none;
       transform: translateX(-50%);
       /* foto recortada (fundo transparente) integrada à forma menta */
-      filter: drop-shadow(0 1.6rem 2.4rem rgba(16, 21, 34, 0.18));
+      filter: ${theme.shadows.portfolioDrop};
     }
   `}
 `;
