@@ -37,6 +37,9 @@ class LimitsIntegrationTest extends IntegrationTestSupport {
         LoginResult user = registerConfirmAndLogin("limitsearch", "limitsearch@example.com");
         mockMvc.perform(get("/search").param("q", "a").param("size", "500").cookie(user.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.posts.size").value(50));
+                // #926: a pagina nao devolve mais o size pedido —
+                // o teto de 50 se prova pelo conteudo e pelo hasNext.
+                .andExpect(jsonPath("$.posts.size").doesNotExist())
+                .andExpect(jsonPath("$.posts.hasNext").value(false));
     }
 }

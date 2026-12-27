@@ -44,7 +44,8 @@ public class NotificationQueryRepository {
                 + " n.read_at as read_at, n.created_at as created_at,"
                 // Ator enxuto (#925): sem a data de criação da conta
                 // de quem agiu — a lista de notificações não a exibe.
-                + " a.public_id as actor_public_id,"
+                // E sem o publicId (#926): a navegação daqui é pelo
+                // username, o identificador não é lido nesta tela.
                 + " a.username as actor_username, a.full_name as actor_full_name,"
                 + " a.profile_pictureurl as actor_profile_pictureurl, a.gender as actor_gender"
                 + " from notifications n"
@@ -69,14 +70,7 @@ public class NotificationQueryRepository {
                         ((Number) row.get("notification_id")).longValue(),
                         toUuid(row.get("notification_public_id")),
                         (String) row.get("notification_type"),
-                        new AuthorResponse(
-                                toUuid(row.get("actor_public_id")),
-                                (String) row.get("actor_username"),
-                                (String) row.get("actor_full_name"),
-                                (String) row.get("actor_profile_pictureurl"),
-                                row.get("actor_gender") == null
-                                        ? null
-                                        : Gender.valueOf((String) row.get("actor_gender"))),
+                        actor(row),
                         ((Number) row.get("actor_count")).intValue(),
                         toUuid(row.get("post_public_id")),
                         (String) row.get("post_title"),
@@ -84,6 +78,20 @@ public class NotificationQueryRepository {
                         row.get("read_at") != null,
                         EngagementQueryRepository.toInstant(row.get("created_at"))))
                 .toList();
+    }
+
+    /**
+     * Ator da notificação: identidade de exibição e avatar, sem o
+     * {@code publicId} — nesta superfície ele não é lido (#926) e o
+     * campo fica null, fora do JSON ({@code NON_NULL}).
+     */
+    private static AuthorResponse actor(Tuple row) {
+        AuthorResponse actor = new AuthorResponse();
+        actor.setUsername((String) row.get("actor_username"));
+        actor.setFullName((String) row.get("actor_full_name"));
+        actor.setProfilePictureURL((String) row.get("actor_profile_pictureurl"));
+        actor.setGender(row.get("actor_gender") == null ? null : Gender.valueOf((String) row.get("actor_gender")));
+        return actor;
     }
 
     /** UUID da projeção nativa: Postgres devolve UUID, o H2 devolve byte[16]. */

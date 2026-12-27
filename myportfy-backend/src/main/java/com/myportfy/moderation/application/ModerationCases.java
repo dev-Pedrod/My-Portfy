@@ -2,7 +2,6 @@ package com.myportfy.moderation.application;
 
 import com.myportfy.account.domain.Role;
 import com.myportfy.authentication.application.CurrentUserProvider;
-import com.myportfy.moderation.api.response.ModerationCaseResponse;
 import com.myportfy.moderation.infrastructure.ModerationCaseData;
 import com.myportfy.moderation.infrastructure.ModerationCaseQueries;
 import com.myportfy.moderation.infrastructure.ModerationMaintenanceQueries;
@@ -50,8 +49,10 @@ public class ModerationCases {
     // auto-hidden, resolve o caso, registra o log e aprende a
     // confiança. O readOnly herdado da refatoração modular deixava
     // essas escritas numa transação de leitura (#510).
+    // As ações não devolvem o caso (#926): a fila descartava o corpo
+    // e refazia a leitura — resposta vazia, sem a query final.
     @Transactional
-    public ModerationCaseResponse dismiss(long caseId, String reason) {
+    public void dismiss(long caseId, String reason) {
         long adminId = requireAdmin();
         ModerationCaseData current = openCase(caseId);
         Instant now = Instant.now();
@@ -66,12 +67,11 @@ public class ModerationCases {
             notifier.notifyAuthor(current, false);
             cacheEviction.evictPublicViews();
         }
-        return caseQueries.caseById(caseId, now).orElseThrow();
     }
 
     /** Ocultar: some das listagens e do link direto para terceiros. */
     @Transactional
-    public ModerationCaseResponse hide(long caseId, String reason) {
+    public void hide(long caseId, String reason) {
         long adminId = requireAdmin();
         ModerationCaseData current = openCase(caseId);
         Instant now = Instant.now();
@@ -81,12 +81,11 @@ public class ModerationCases {
         risk.learnTrust(caseId, true, now);
         notifier.notifyAuthor(current, true);
         cacheEviction.evictPublicViews();
-        return caseQueries.caseById(caseId, now).orElseThrow();
     }
 
     /** Remover: apaga o conteúdo (post some; comentário soft-delete). */
     @Transactional
-    public ModerationCaseResponse remove(long caseId, String reason) {
+    public void remove(long caseId, String reason) {
         long adminId = requireAdmin();
         ModerationCaseData current = openCase(caseId);
         Instant now = Instant.now();
@@ -96,7 +95,6 @@ public class ModerationCases {
         risk.learnTrust(caseId, true, now);
         notifier.notifyAuthor(current, true);
         cacheEviction.evictPublicViews();
-        return caseQueries.caseById(caseId, now).orElseThrow();
     }
 
     /**
@@ -107,7 +105,7 @@ public class ModerationCases {
      * ocultos. Resolvido sem alvo oculto continua 409.
      */
     @Transactional
-    public ModerationCaseResponse restore(long caseId, String reason) {
+    public void restore(long caseId, String reason) {
         long adminId = requireAdmin();
         ModerationCaseData current = caseQueries
                 .caseDataById(caseId)
@@ -123,7 +121,6 @@ public class ModerationCases {
         scoreQueries.log(caseId, adminId, "RESTORE", ModerationText.sanitize(reason), current.scoreComponents(), now);
         notifier.notifyAuthor(current, false);
         cacheEviction.evictPublicViews();
-        return caseQueries.caseById(caseId, now).orElseThrow();
     }
 
     private ModerationCaseData openCase(long caseId) {

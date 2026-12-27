@@ -198,12 +198,13 @@ class FollowBatchIntegrationTest extends IntegrationTestSupport {
         MvcResult stale = batch(follower, item(alvoA, false, at.minusSeconds(60)));
         String body = stale.getResponse().getContentAsString();
         assertThat(text(body, "$.results[0].status")).isEqualTo("DISCARDED");
-        assertThat(text(body, "$.results[0].code")).isEqualTo("STALE");
+        // #926: o motivo do descarte não volta mais no item.
+        assertThat(body).doesNotContain("\"code\"");
 
         // Troca com o mesmo instante da ação gravada também é velha.
         MvcResult staleSame = batch(follower, item(alvoA, false, at));
-        assertThat(text(staleSame.getResponse().getContentAsString(), "$.results[0].code"))
-                .isEqualTo("STALE");
+        assertThat(text(staleSame.getResponse().getContentAsString(), "$.results[0].status"))
+                .isEqualTo("DISCARDED");
         assertThat(following(alvoA)).isTrue();
 
         // Desseguir aplicado em lote grava o carimbo: um seguir
@@ -211,8 +212,8 @@ class FollowBatchIntegrationTest extends IntegrationTestSupport {
         batch(follower, item(alvoA, false, Instant.now()));
         MvcResult staleAfterUnitary =
                 batch(follower, item(alvoA, true, Instant.now().minusSeconds(60)));
-        assertThat(text(staleAfterUnitary.getResponse().getContentAsString(), "$.results[0].code"))
-                .isEqualTo("STALE");
+        assertThat(text(staleAfterUnitary.getResponse().getContentAsString(), "$.results[0].status"))
+                .isEqualTo("DISCARDED");
         assertThat(following(alvoA)).isFalse();
     }
 
@@ -222,7 +223,7 @@ class FollowBatchIntegrationTest extends IntegrationTestSupport {
         MvcResult result = batch(follower, item(alvoA, true, old));
         String body = result.getResponse().getContentAsString();
         assertThat(text(body, "$.results[0].status")).isEqualTo("DISCARDED");
-        assertThat(text(body, "$.results[0].code")).isEqualTo("EXPIRED");
+        assertThat(body).doesNotContain("\"code\"");
         assertThat(following(alvoA)).isFalse();
     }
 
@@ -230,13 +231,13 @@ class FollowBatchIntegrationTest extends IntegrationTestSupport {
     void instanteInvalidoEhDescartado() throws Exception {
         String negative = "{\"userId\":\"" + alvoA + "\",\"following\":true,\"at\":-1}";
         MvcResult result = batch(follower, negative);
-        assertThat(text(result.getResponse().getContentAsString(), "$.results[0].code"))
-                .isEqualTo("INVALID_TIMESTAMP");
+        assertThat(text(result.getResponse().getContentAsString(), "$.results[0].status"))
+                .isEqualTo("DISCARDED");
 
         Instant future = Instant.now().plusSeconds(24 * 3600);
         MvcResult futureResult = batch(follower, item(alvoA, true, future));
-        assertThat(text(futureResult.getResponse().getContentAsString(), "$.results[0].code"))
-                .isEqualTo("INVALID_TIMESTAMP");
+        assertThat(text(futureResult.getResponse().getContentAsString(), "$.results[0].status"))
+                .isEqualTo("DISCARDED");
         assertThat(following(alvoA)).isFalse();
     }
 
@@ -247,7 +248,7 @@ class FollowBatchIntegrationTest extends IntegrationTestSupport {
                 batch(follower, item(UUID.randomUUID().toString(), true, now), item(alvoA, true, now.plusMillis(1)));
         String body = result.getResponse().getContentAsString();
         assertThat(text(body, "$.results[0].status")).isEqualTo("DISCARDED");
-        assertThat(text(body, "$.results[0].code")).isEqualTo("TARGET_NOT_FOUND");
+        assertThat(body).doesNotContain("\"code\"");
         assertThat(text(body, "$.results[1].status")).isEqualTo("APPLIED");
         assertThat(following(alvoA)).isTrue();
     }
@@ -257,7 +258,7 @@ class FollowBatchIntegrationTest extends IntegrationTestSupport {
         MvcResult result = batch(follower, item(follower.userId(), true, Instant.now()));
         String body = result.getResponse().getContentAsString();
         assertThat(text(body, "$.results[0].status")).isEqualTo("DISCARDED");
-        assertThat(text(body, "$.results[0].code")).isEqualTo("SELF_FOLLOW_NOT_ALLOWED");
+        assertThat(body).doesNotContain("\"code\"");
     }
 
     @Test
@@ -272,7 +273,7 @@ class FollowBatchIntegrationTest extends IntegrationTestSupport {
         MvcResult result = batch(follower, item(alvoC, true, Instant.now()));
         String body = result.getResponse().getContentAsString();
         assertThat(text(body, "$.results[0].status")).isEqualTo("DISCARDED");
-        assertThat(text(body, "$.results[0].code")).isEqualTo("USER_INACTIVE");
+        assertThat(body).doesNotContain("\"code\"");
         assertThat(followerCount(alvoC)).isEqualTo(0);
     }
 
@@ -282,15 +283,15 @@ class FollowBatchIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(put("/users/loteseguidor/block").cookie(targetA.cookie()))
                 .andExpect(status().isOk());
         MvcResult blocked = batch(follower, item(alvoA, true, Instant.now()));
-        assertThat(text(blocked.getResponse().getContentAsString(), "$.results[0].code"))
-                .isEqualTo("INTERACTION_NOT_ALLOWED");
+        assertThat(text(blocked.getResponse().getContentAsString(), "$.results[0].status"))
+                .isEqualTo("DISCARDED");
         assertThat(following(alvoA)).isFalse();
 
         // Silenciar o alvo também impede passar a seguir...
         mockMvc.perform(put("/users/lotealvob/mute").cookie(follower.cookie())).andExpect(status().isOk());
         MvcResult muted = batch(follower, item(alvoB, true, Instant.now()));
-        assertThat(text(muted.getResponse().getContentAsString(), "$.results[0].code"))
-                .isEqualTo("INTERACTION_NOT_ALLOWED");
+        assertThat(text(muted.getResponse().getContentAsString(), "$.results[0].status"))
+                .isEqualTo("DISCARDED");
 
         // ...mas desseguir nunca é barrado: segue o alvo C, silencia
         // e o desseguir em lote aplica normalmente.

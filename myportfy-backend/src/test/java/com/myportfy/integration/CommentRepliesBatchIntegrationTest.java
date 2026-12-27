@@ -123,7 +123,10 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.items[2].content").value("aninhada"))
                 .andExpect(jsonPath("$.items[2].depth").value(1))
                 .andExpect(jsonPath("$.items[2].replyTo.username").value("perfautor"))
-                .andExpect(jsonPath("$.items[2].replyTo.publicId").value(firstReplyPublicId))
+                // #926: replyTo só com o username; o pai é o
+                // parentPublicId do próprio item.
+                .andExpect(jsonPath("$.items[2].parentPublicId").value(firstReplyPublicId))
+                .andExpect(jsonPath("$.items[2].replyTo.publicId").doesNotExist())
                 .andExpect(jsonPath("$.items[8].content").value("resposta-0-6"));
 
         int small = statementsForCommentsPage(smallPost);

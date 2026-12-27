@@ -121,7 +121,6 @@ public class CommentQueries {
         boolean parentDeleted = r.parentDeletedAt() != null;
         return new CommentResponse(
                 r.publicId(),
-                r.postPublicId(),
                 r.parentPublicId(),
                 r.depth(),
                 deleted ? null : content(r, parentDeleted),
@@ -136,7 +135,6 @@ public class CommentQueries {
                 deleted,
                 r.replyCount(),
                 deleted ? 0 : r.reactionCount(),
-                !deleted && r.myReaction() != null,
                 deleted ? null : r.myReaction(),
                 deleted ? List.of() : r.reactionSummary(),
                 replyTo(r, deleted, parentDeleted),
@@ -155,7 +153,7 @@ public class CommentQueries {
      */
     private CommentResponse.ReplyTo replyTo(CommentRow r, boolean deleted, boolean parentDeleted) {
         if (r.parentPublicId() == null || deleted || parentDeleted) return null;
-        return new CommentResponse.ReplyTo(r.parentAuthorUsername(), r.parentPublicId());
+        return new CommentResponse.ReplyTo(r.parentAuthorUsername());
     }
 
     private Map<Long, String> myReactions(Collection<Long> ids) {

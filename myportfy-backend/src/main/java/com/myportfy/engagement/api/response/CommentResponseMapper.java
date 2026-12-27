@@ -16,7 +16,6 @@ public final class CommentResponseMapper {
         boolean parentDeleted = c.getParent() != null && c.getParent().getDeletedAt() != null;
         return new CommentResponse(
                 c.getPublicId(),
-                c.getPost().getPublicId(),
                 c.getParent() == null ? null : c.getParent().getPublicId(),
                 c.getDepth(),
                 deleted ? null : content(c, parentDeleted),
@@ -28,7 +27,6 @@ public final class CommentResponseMapper {
                 deleted,
                 replyCount,
                 deleted ? 0 : c.getReactionCount(),
-                !deleted && mine != null,
                 deleted || mine == null ? null : mine,
                 deleted ? List.of() : reactionSummary,
                 replyTo(c, deleted, parentDeleted),
@@ -44,8 +42,7 @@ public final class CommentResponseMapper {
         // Comentário removido não carrega replyTo, e resposta a
         // comentário removido não expõe o autor dele (#634).
         if (c.getParent() == null || deleted || parentDeleted) return null;
-        return new CommentResponse.ReplyTo(
-                c.getParent().getAuthor().getUsername(), c.getParent().getPublicId());
+        return new CommentResponse.ReplyTo(c.getParent().getAuthor().getUsername());
     }
 
     /**

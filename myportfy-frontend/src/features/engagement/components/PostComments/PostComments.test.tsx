@@ -48,7 +48,6 @@ function auth(): AuthState {
 function comment(partial: Partial<PostComment>): PostComment {
   return {
     publicId: 'comment-10',
-    postPublicId: 'post-3',
     parentPublicId: null,
     depth: 0,
     content: 'pai',
@@ -64,7 +63,6 @@ function comment(partial: Partial<PostComment>): PostComment {
     deleted: false,
     replyCount: 0,
     reactionCount: 0,
-    reactedByMe: false,
     myReaction: null,
     reactionSummary: [],
     replyTo: null,
@@ -215,7 +213,7 @@ describe('PostComments thread e envio imediato', () => {
       parentPublicId: 'comment-10',
       depth: 1,
       content: '@joao resposta um',
-      replyTo: { username: 'joao', publicId: 'comment-10' },
+      replyTo: { username: 'joao' },
       author: bia,
     });
     const secondReply = comment({
@@ -223,7 +221,7 @@ describe('PostComments thread e envio imediato', () => {
       parentPublicId: 'comment-11',
       depth: 1,
       content: '@bia resposta dois',
-      replyTo: { username: 'bia', publicId: 'comment-11' },
+      replyTo: { username: 'bia' },
     });
     vi.mocked(getComments).mockResolvedValue({
       items: [rootComment],
@@ -277,7 +275,7 @@ describe('PostComments thread e envio imediato', () => {
       parentPublicId: 'comment-10',
       depth: 1,
       content: '@joao primeira',
-      replyTo: { username: 'joao', publicId: 'comment-10' },
+      replyTo: { username: 'joao' },
       author: bia,
     });
     const secondReply = comment({
@@ -285,7 +283,7 @@ describe('PostComments thread e envio imediato', () => {
       parentPublicId: 'comment-11',
       depth: 1,
       content: '@bia segunda',
-      replyTo: { username: 'bia', publicId: 'comment-11' },
+      replyTo: { username: 'bia' },
     });
     vi.mocked(getComments).mockResolvedValue({
       items: [rootComment],
@@ -337,7 +335,7 @@ describe('PostComments thread e envio imediato', () => {
       parentPublicId: 'comment-10',
       depth: 1,
       content: 'resposta única',
-      replyTo: { username: 'joao', publicId: 'comment-10' },
+      replyTo: { username: 'joao' },
       author: bia,
     });
     vi.mocked(getComments).mockResolvedValue({
@@ -378,7 +376,7 @@ describe('PostComments thread e envio imediato', () => {
       parentPublicId: 'comment-10',
       depth: 1,
       content: 'primeira página',
-      replyTo: { username: 'joao', publicId: 'comment-10' },
+      replyTo: { username: 'joao' },
       author: bia,
     });
     const second = comment({
@@ -386,7 +384,7 @@ describe('PostComments thread e envio imediato', () => {
       parentPublicId: 'comment-10',
       depth: 1,
       content: 'segunda página',
-      replyTo: { username: 'joao', publicId: 'comment-10' },
+      replyTo: { username: 'joao' },
       author: bia,
     });
     vi.mocked(getComments).mockResolvedValue({
@@ -469,7 +467,7 @@ describe('PostComments thread e envio imediato', () => {
       parentPublicId: 'comment-10',
       depth: 1,
       content: '@bia minha resposta',
-      replyTo: { username: 'bia', publicId: 'comment-10' },
+      replyTo: { username: 'bia' },
       reactionCount: 3,
       reactionSummary: [{ emoji: '❤️', count: 3 }],
     });
@@ -516,7 +514,7 @@ describe('PostComments thread e envio imediato', () => {
       parentPublicId: 'comment-10',
       depth: 1,
       content: '@joao resposta da bia',
-      replyTo: { username: 'joao', publicId: 'comment-10' },
+      replyTo: { username: 'joao' },
       author: bia,
     });
     vi.mocked(getComments).mockResolvedValue({
@@ -533,7 +531,7 @@ describe('PostComments thread e envio imediato', () => {
         parentPublicId: 'comment-11',
         depth: 1,
         content: '@bia resposta da resposta',
-        replyTo: { username: 'bia', publicId: 'comment-11' },
+        replyTo: { username: 'bia' },
       }),
     );
     const { container } = renderComments();
@@ -908,7 +906,7 @@ describe('PostComments thread e envio imediato', () => {
       parentPublicId: 'comment-10',
       depth: 1,
       content: '@joao minha resposta',
-      replyTo: { username: 'joao', publicId: 'comment-10' },
+      replyTo: { username: 'joao' },
     });
     vi.mocked(getComments).mockResolvedValue({
       items: [rootComment],
@@ -999,7 +997,7 @@ describe('PostComments deep link de comentário (#650)', () => {
       parentPublicId: 'comment-10',
       depth: 1,
       content: '@joao resposta no fio',
-      replyTo: { username: 'joao', publicId: 'comment-10' },
+      replyTo: { username: 'joao' },
       author: bia,
     });
 

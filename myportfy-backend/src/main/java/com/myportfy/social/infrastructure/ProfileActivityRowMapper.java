@@ -2,7 +2,7 @@ package com.myportfy.social.infrastructure;
 
 import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.account.domain.Gender;
-import com.myportfy.engagement.api.response.CommentResponse;
+import com.myportfy.social.api.response.UserProfileResponses.ActivityCommentResponse;
 import com.myportfy.social.api.response.UserProfileResponses.ActivityResponse;
 import com.myportfy.social.infrastructure.ProfileActivityRepository.ActivityRow;
 import jakarta.persistence.Tuple;
@@ -29,7 +29,7 @@ final class ProfileActivityRowMapper {
                 continue;
             }
             Long postId = row.get("target_post_id") == null ? null : ((Number) row.get("target_post_id")).longValue();
-            CommentResponse comment = row.get("comment_id") == null ? null : comment(row, postId);
+            ActivityCommentResponse comment = row.get("comment_id") == null ? null : comment(row);
             items.add(new ActivityRow(
                     new ActivityResponse(
                             (String) row.get("activity_type"),
@@ -68,14 +68,13 @@ final class ProfileActivityRowMapper {
         return java.util.UUID.fromString(value.toString());
     }
 
-    private static CommentResponse comment(Tuple row, Long postId) {
-        // postId interno nao sai da API (#571): a resposta usa o
-        // publicId do post que a propria projecao ja traz.
+    private static ActivityCommentResponse comment(Tuple row) {
         // Comentário removido não expõe autor nem conteúdo (#634),
-        // como nas leituras de comentários.
+        // como nas leituras de comentários. Projeção enxuta da
+        // atividade (#926): só o que a prévia lê — e o autor sem o
+        // publicId, que esta superfície não usa.
         boolean deleted = row.get("comment_deleted_at") != null;
         var author = new AuthorResponse();
-        author.setPublicId(toUuid(row.get("owner_public_id")));
         author.setUsername((String) row.get("owner_username"));
         author.setFullName((String) row.get("owner_full_name"));
         author.setProfilePictureURL((String) row.get("owner_profile_pictureurl"));
@@ -83,26 +82,18 @@ final class ProfileActivityRowMapper {
             author.setGender(Gender.valueOf((String) row.get("owner_gender")));
         }
         String myReaction = (String) row.get("my_reaction_type");
-        return new CommentResponse(
+        return new ActivityCommentResponse(
                 toUuid(row.get("comment_public_id")),
-                toUuid(row.get("post_public_id")),
-                toUuid(row.get("comment_parent_public_id")),
-                row.get("comment_depth") == null ? 0 : ((Number) row.get("comment_depth")).intValue(),
                 deleted ? null : (String) row.get("comment_content"),
                 deleted ? null : (String) row.get("comment_image_url"),
                 deleted ? null : author,
                 toInstant(row.get("comment_created_at")),
-                deleted || row.get("comment_edited_at") == null ? null : toInstant(row.get("comment_edited_at")),
-                deleted,
                 row.get("comment_reply_count") == null ? 0 : ((Number) row.get("comment_reply_count")).longValue(),
                 deleted || row.get("comment_reaction_count") == null
                         ? 0
                         : ((Number) row.get("comment_reaction_count")).intValue(),
-                !deleted && myReaction != null,
                 deleted ? null : myReaction,
-                List.of(),
-                null,
-                false);
+                List.of());
     }
 
     private static Instant toInstant(Object value) {

@@ -15,7 +15,8 @@ import lombok.Setter;
  * Dados da conta do usuário logado (GET/PUT /users/me), para as telas de
  * Perfil e Configurações. Inclui e-mail e status de confirmação, que o
  * UserResponse público não expõe. birthDate em yyyy-MM-dd (formato do
- * input type=date).
+ * input type=date). O texto livre do gênero "Outro" (#589) não volta
+ * nesta resposta (#926): nenhuma tela o lê — ele entra só no cadastro.
  */
 @Getter
 @Setter
@@ -34,12 +35,6 @@ public class UserMeResponse {
     private LocalDate birthDate;
 
     private Gender gender;
-
-    /**
-     * Texto livre do gênero "Outro" (#589): só na resposta da própria
-     * conta — o UserResponse público nunca o carrega.
-     */
-    private String genderDescription;
 
     private Boolean emailConfirmed;
     /** Interações do perfil público visíveis (preferência do dono). */
@@ -66,7 +61,6 @@ public class UserMeResponse {
             String profilePictureURL,
             LocalDate birthDate,
             Gender gender,
-            String genderDescription,
             Boolean isEmailEnabled,
             Boolean showInteractions,
             String biography,
@@ -79,7 +73,6 @@ public class UserMeResponse {
         this.profilePictureURL = profilePictureURL;
         this.birthDate = birthDate;
         this.gender = gender;
-        this.genderDescription = genderDescription;
         this.emailConfirmed = Boolean.TRUE.equals(isEmailEnabled);
         this.showInteractions = !Boolean.FALSE.equals(showInteractions);
         this.biography = biography;
@@ -98,7 +91,6 @@ public class UserMeResponse {
         dto.setProfilePictureURL(user.getProfilePictureURL());
         dto.setBirthDate(user.getBirthDate());
         dto.setGender(user.getGender());
-        dto.setGenderDescription(user.getGenderDescription());
         dto.setEmailConfirmed(Boolean.TRUE.equals(user.getIsEmailEnabled()));
         dto.setShowInteractions(user.isShowInteractions());
         dto.setViewCountVisibility(

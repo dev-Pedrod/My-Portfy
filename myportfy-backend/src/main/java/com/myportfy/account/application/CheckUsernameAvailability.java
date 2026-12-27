@@ -30,6 +30,6 @@ public class CheckUsernameAvailability {
         boolean available = NameValidator.validateUsername(username)
                 && !ReservedUsernames.isReserved(username)
                 && !userRepository.existsByUsernameIgnoreCase(username);
-        return new UsernameAvailabilityResponse(username, available);
+        return new UsernameAvailabilityResponse(available);
     }
 }

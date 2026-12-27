@@ -183,11 +183,11 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
         String body = result.getResponse().getContentAsString();
         assertThat(text(body, "$.results[0].status")).isEqualTo("APPLIED");
         assertThat(num(body, "$.results[0].reactionCount")).isEqualTo(1);
-        assertThat(bool(body, "$.results[0].reactedByMe")).isTrue();
+        // #926: sem reactedByMe no item — o `type` é o meu emoji.
         assertThat(text(body, "$.results[0].type")).isEqualTo("\u2764\uFE0F");
         assertThat(text(body, "$.results[1].status")).isEqualTo("APPLIED");
         assertThat(num(body, "$.results[1].reactionCount")).isEqualTo(1);
-        assertThat(bool(body, "$.results[2].reactedByMe")).isFalse();
+        assertThat(text(body, "$.results[2].type")).isNull();
 
         assertThat(postInt(postA, "reaction_count")).isEqualTo(1);
         // Escada: 3 da reação do reator + 4 do comentário que o
@@ -247,12 +247,13 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
         MvcResult stale = batch(reactor, item("POST", postA, null, at.minusMillis(60_000)));
         String body = stale.getResponse().getContentAsString();
         assertThat(text(body, "$.results[0].status")).isEqualTo("DISCARDED");
-        assertThat(text(body, "$.results[0].code")).isEqualTo("STALE");
+        // #926: o motivo do descarte não volta mais no item.
+        assertThat(body).doesNotContain("\"code\"");
 
         // Troca com o mesmo instante da ação gravada também é velha.
         MvcResult staleChange = batch(reactor, item("POST", postA, "\uD83D\uDE02", at));
         String changeBody = staleChange.getResponse().getContentAsString();
-        assertThat(text(changeBody, "$.results[0].code")).isEqualTo("STALE");
+        assertThat(text(changeBody, "$.results[0].status")).isEqualTo("DISCARDED");
 
         assertThat(postInt(postA, "reaction_count")).isEqualTo(1);
         assertThat(postViewReacted(postA)).isTrue();
@@ -264,7 +265,7 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
         MvcResult result = batch(reactor, item("POST", postA, "\u2764\uFE0F", old));
         String body = result.getResponse().getContentAsString();
         assertThat(text(body, "$.results[0].status")).isEqualTo("DISCARDED");
-        assertThat(text(body, "$.results[0].code")).isEqualTo("EXPIRED");
+        assertThat(body).doesNotContain("\"code\"");
         assertThat(postInt(postA, "reaction_count")).isEqualTo(0);
     }
 
@@ -290,7 +291,7 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
                 item("POST", postA, "\u2764\uFE0F", now.plusMillis(1)));
         String body = result.getResponse().getContentAsString();
         assertThat(text(body, "$.results[0].status")).isEqualTo("DISCARDED");
-        assertThat(text(body, "$.results[0].code")).isEqualTo("TARGET_NOT_FOUND");
+        assertThat(body).doesNotContain("\"code\"");
         assertThat(text(body, "$.results[1].status")).isEqualTo("APPLIED");
         assertThat(postInt(postA, "reaction_count")).isEqualTo(1);
     }

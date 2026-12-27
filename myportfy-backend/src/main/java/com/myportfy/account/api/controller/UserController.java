@@ -151,7 +151,7 @@ public class UserController {
      * nao voltam — a pessoa entra de novo com a senha.
      */
     @GetMapping("/reactivate-user")
-    public ResponseEntity<String> reactivateUser(@RequestParam(value = "token", required = false) String token) {
+    public ResponseEntity<Void> reactivateUser(@RequestParam(value = "token", required = false) String token) {
         if (token == null || token.isBlank()) {
             // Sem o parâmetro, o Spring lançaria MissingServletRequestParameter
             // e o handler genérico responderia 500 (#763): token ausente é
@@ -159,7 +159,9 @@ public class UserController {
             throw new ConfirmationTokenException("Token de reativação ausente.");
         }
         tokenService.validateAndReactivateUser(token);
-        return ResponseEntity.ok("Reactivated!");
+        // 200 sem corpo (#926): quem chama decide pelo status — o
+        // texto fixo não era lido por ninguém.
+        return ResponseEntity.ok().build();
     }
 
     /**
@@ -177,10 +179,12 @@ public class UserController {
     }
 
     @PutMapping("/reset-password")
-    public ResponseEntity<String> confirmResetPassword(
+    public ResponseEntity<Void> confirmResetPassword(
             @RequestParam("token") String token, @Valid @RequestBody PasswordRequest password) {
         tokenService.validateAndConfirmResetPassword(token, password);
-        return ResponseEntity.ok("Password changed successfully!");
+        // 200 sem corpo (#926): quem chama decide pelo status — o
+        // texto fixo não era lido por ninguém.
+        return ResponseEntity.ok().build();
     }
 
     /** Troca a foto de perfil; devolve a URL nova para o front atualizar sem relogar. */

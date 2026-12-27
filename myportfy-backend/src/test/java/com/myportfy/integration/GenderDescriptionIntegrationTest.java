@@ -1,5 +1,6 @@
 package com.myportfy.integration;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -11,8 +12,9 @@ import org.springframework.http.MediaType;
 
 /**
  * Texto livre do gênero "Outro" (#589): grava no cadastro e na edição
- * de perfil, só aparece na resposta da própria conta e some ao trocar
- * o gênero para MALE/FEMALE.
+ * de perfil e some ao trocar o gênero para MALE/FEMALE. Desde a #926
+ * ele não volta em resposta nenhuma: nenhuma tela o lê de volta — a
+ * gravação é conferida no dado persistido.
  */
 class GenderDescriptionIntegrationTest extends IntegrationTestSupport {
 
@@ -41,14 +43,20 @@ class GenderDescriptionIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void cadastroComOutroGravaEDevolveOTextoNaPropriaConta() throws Exception {
+    void cadastroComOutroGravaOTextoMasNaoDevolveNaPropriaConta() throws Exception {
         LoginResult user = registerConfirmAndLogin("livre", "livre@example.com", "OTHER", "  não-binárie  ");
 
         mockMvc.perform(get("/users/me").cookie(user.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.gender").value("OTHER"))
-                // O texto volta aparado.
-                .andExpect(jsonPath("$.genderDescription").value("não-binárie"));
+                // #926: o texto não volta na resposta.
+                .andExpect(jsonPath("$.genderDescription").doesNotExist());
+
+        // Gravado aparado, conferido no dado persistido.
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(userRepository.findByUsernameIgnoreCase("livre").getGenderDescription())
+                .isEqualTo("não-binárie");
     }
 
     @Test
@@ -73,7 +81,12 @@ class GenderDescriptionIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(editText))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.genderDescription").value("gênero fluido"));
+                // #926: a edição aceita o texto, mas a resposta não o devolve.
+                .andExpect(jsonPath("$.genderDescription").doesNotExist());
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(userRepository.findByUsernameIgnoreCase("troca").getGenderDescription())
+                .isEqualTo("gênero fluido");
 
         // Trocar para FEMALE limpa o texto mesmo sem mandar o campo.
         String switchGender = """
@@ -86,6 +99,10 @@ class GenderDescriptionIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.gender").value("FEMALE"))
                 .andExpect(jsonPath("$.genderDescription").doesNotExist());
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(userRepository.findByUsernameIgnoreCase("troca").getGenderDescription())
+                .isNull();
     }
 
     @Test

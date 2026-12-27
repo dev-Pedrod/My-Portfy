@@ -30,7 +30,6 @@ public class EngagementQueryRepository {
             Long id,
             java.util.UUID publicId,
             Long postId,
-            java.util.UUID postPublicId,
             Long parentId,
             java.util.UUID parentPublicId,
             int depth,
@@ -52,7 +51,7 @@ public class EngagementQueryRepository {
     public record ReactionRow(Long id, AuthorResponse user, String type, Instant createdAt) {}
 
     private static final String COMMENT_COLUMNS = "c.id as comment_id, c.public_id as comment_public_id,"
-            + " c.post_id as comment_post_id, cp.public_id as comment_post_public_id,"
+            + " c.post_id as comment_post_id,"
             + " c.parent_id as comment_parent_id, pc.public_id as comment_parent_public_id,"
             + " c.depth as comment_depth,"
             + " c.content as comment_content, c.image_url as comment_image_url,"
@@ -82,7 +81,6 @@ public class EngagementQueryRepository {
             // a atribuição da resposta sobrevive à conta desativada,
             // como a menção aponta para o perfil mesmo assim.
             + " left join _user pa on pa.id = pc.author_id"
-            + " left join _post cp on cp.id = c.post_id"
             + " left join comment_reactions mr"
             + " on mr.comment_id = c.id and mr.user_id = :me";
 

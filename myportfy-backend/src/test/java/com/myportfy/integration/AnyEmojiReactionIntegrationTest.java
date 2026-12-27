@@ -68,12 +68,12 @@ class AnyEmojiReactionIntegrationTest extends IntegrationTestSupport {
         reactToPostViaBatch(ana, postId, "LIKE")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
-                .andExpect(jsonPath("$.results[0].code").value("INVALID_REACTION_TYPE"));
+                .andExpect(jsonPath("$.results[0].code").doesNotExist());
         // Dois grafemas também não.
         reactToPostViaBatch(ana, postId, CORACAO + CORACAO)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
-                .andExpect(jsonPath("$.results[0].code").value("INVALID_REACTION_TYPE"));
+                .andExpect(jsonPath("$.results[0].code").doesNotExist());
         // E o lote segue vivo para o item válido seguinte.
         reactToPostViaBatch(ana, otherPostId, PALMAS)
                 .andExpect(status().isOk())

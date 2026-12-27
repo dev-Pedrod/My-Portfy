@@ -4,9 +4,14 @@ import com.myportfy.account.api.response.AuthorResponse;
 import java.time.Instant;
 import java.util.List;
 
+/**
+ * Comentário exibido (raízes, fio, destaque e escrita). Só o que as
+ * telas leem (#926): o post dono é o da própria rota — {@code
+ * postPublicId} não viaja aqui — e o estado da minha reação é o {@code
+ * myReaction} (o booleano derivado não viaja).
+ */
 public record CommentResponse(
         java.util.UUID publicId,
-        java.util.UUID postPublicId,
         java.util.UUID parentPublicId,
         int depth,
         String content,
@@ -17,18 +22,18 @@ public record CommentResponse(
         boolean deleted,
         long replyCount,
         int reactionCount,
-        boolean reactedByMe,
         String myReaction,
         List<ReactionSummary> reactionSummary,
         ReplyTo replyTo,
         boolean hidden) {
 
     /**
-     * A quem esta resposta responde (#606): username do autor
-     * respondido e publicId do comentário respondido. Só em
-     * respostas; a árvore aninhada saiu da resposta do feed — o
-     * fio inteiro vem plano pelo endpoint de respostas, e a raiz
-     * carrega só o replyCount do fio.
+     * A quem esta resposta responde (#606): só o username do autor
+     * respondido — o salto para o comentário usa o {@code
+     * parentPublicId} do próprio item. Só em respostas; a árvore
+     * aninhada saiu da resposta do feed — o fio inteiro vem plano
+     * pelo endpoint de respostas, e a raiz carrega só o replyCount
+     * do fio.
      */
-    public record ReplyTo(String username, java.util.UUID publicId) {}
+    public record ReplyTo(String username) {}
 }

@@ -170,9 +170,11 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         // restrito; o access acima e curto e renova sem novo login.
         User user = userService.findById(id);
         jwtTokenService.addRefreshCookie(res, refreshTokens.issue(user, req.getHeader("User-Agent")));
-        res.addHeader("Authorization", token);
+        // Sem o token também no cabeçalho Authorization (#926):
+        // o front é cookie-only e não lia o cabeçalho — token cru
+        // fora do cookie httpOnly só amplia a superfície de vazamento.
         res.addHeader("user_public_id", user.getPublicId().toString());
-        res.addHeader("access-control-expose-headers", "Authorization, user_public_id");
+        res.addHeader("access-control-expose-headers", "user_public_id");
     }
 
     @Override

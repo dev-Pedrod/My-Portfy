@@ -123,7 +123,7 @@ class ModerationDismissTransactionIntegrationTest extends IntegrationTestSupport
             long caseId = items.get(0).get("id").asLong();
 
             mockMvc.perform(post("/moderation/cases/" + caseId + "/dismiss").cookie(admin.cookie()))
-                    .andExpect(status().isOk());
+                    .andExpect(status().isNoContent());
 
             // Releitura fora de qualquer transação do teste: o que o
             // descarte gravou tem que ter persistido — caso resolvido

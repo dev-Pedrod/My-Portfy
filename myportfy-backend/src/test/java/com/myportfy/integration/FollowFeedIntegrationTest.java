@@ -144,11 +144,11 @@ class FollowFeedIntegrationTest extends IntegrationTestSupport {
         followBatchCall(ana, ana.userId(), true)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
-                .andExpect(jsonPath("$.results[0].code").value("SELF_FOLLOW_NOT_ALLOWED"));
+                .andExpect(jsonPath("$.results[0].code").doesNotExist());
         followBatchCall(ana, java.util.UUID.randomUUID().toString(), true)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
-                .andExpect(jsonPath("$.results[0].code").value("TARGET_NOT_FOUND"));
+                .andExpect(jsonPath("$.results[0].code").doesNotExist());
         mockMvc.perform(get("/users/naoexiste/followers").cookie(ana.cookie())).andExpect(status().isNotFound());
         // Sem login não segue.
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/users/follows/batch")

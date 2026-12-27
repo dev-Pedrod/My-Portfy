@@ -63,7 +63,6 @@ function patchCachedComment(
 
 function summaryPatch(summary: ReactionSummary): Partial<PostComment> {
   return {
-    reactedByMe: summary.mine !== null,
     myReaction: summary.mine,
     reactionCount: summary.count,
     reactionSummary: summary.summary,
@@ -113,7 +112,6 @@ function reconcileCommentCaches(
         current.reactionCount - ((desired ? 1 : 0) - (base ? 1 : 0)),
       );
       return patchCachedComment(data, id, {
-        reactedByMe: base !== null,
         myReaction: base,
         reactionCount: count,
         reactionSummary: nextReactionSummary(

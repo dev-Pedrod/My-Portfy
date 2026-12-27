@@ -6,7 +6,7 @@ import { timeDifference } from '../../../../shared/lib/time-difference';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { LinkifiedText } from '../../../../shared/mentions/LinkifiedText';
 import { useQueuedReaction } from '../../reactions/useQueuedReaction';
-import type { PostComment } from '../../types';
+import type { CommentPreview } from '../../types';
 import { ReactionButton } from '../ReactionButton';
 
 /**
@@ -18,7 +18,7 @@ export const TopCommentPreview = ({
   comment,
   onOpenThread,
 }: {
-  comment: PostComment;
+  comment: CommentPreview;
   onOpenThread: () => void;
 }) => {
   const { user } = useAuth();

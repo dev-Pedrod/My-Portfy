@@ -30,6 +30,13 @@ public class PortfolioSectionResponse {
     private String text;
 
     private Boolean visible;
+
+    /**
+     * Interno (pipeline de salvamento: ordem recalculada no
+     * servidor); nunca serializado (#926) — o front ordena pelos
+     * índices dos arrays e nenhuma tela lê o campo.
+     */
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private Integer sortOrder;
 
     @Pattern(regexp = "chips|list|cards", message = "Formato de exibição inválido.")

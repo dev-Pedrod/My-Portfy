@@ -1,5 +1,5 @@
 import type { Post } from '../feed/types/post';
-import type { PostComment } from '../engagement/types';
+import type { CommentPreview } from '../engagement/types';
 
 export type FollowUser = {
   publicId: string;
@@ -8,7 +8,6 @@ export type FollowUser = {
   profilePictureURL?: string | null;
   gender?: string | null;
   followedByMe: boolean;
-  followedAt: string;
   mutedByMe?: boolean;
   blockedByMe?: boolean;
 };
@@ -23,13 +22,10 @@ export type FollowListKind = 'followers' | 'following';
 export type MuteDuration = 'SEVEN_DAYS' | 'THIRTY_DAYS' | 'PERMANENT';
 
 export type MuteState = {
-  username: string;
   mutedByMe: boolean;
-  muteExpiresAt: string | null;
 };
 
 export type BlockState = {
-  username: string;
   blockedByMe: boolean;
 };
 
@@ -39,7 +35,6 @@ export type BlockMuteUser = {
   fullName?: string | null;
   profilePictureURL?: string | null;
   gender?: string | null;
-  since: string;
   muteExpiresAt?: string | null;
 };
 
@@ -89,7 +84,7 @@ export type UserActivity = {
   /** Post interagido completo, vindo junto da interação (#369). */
   post?: Post | null;
   /** Comentário do dono do perfil na interação de comentário (#369). */
-  comment?: PostComment | null;
+  comment?: CommentPreview | null;
 };
 
 export type ActivityPage = {

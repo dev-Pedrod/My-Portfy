@@ -28,7 +28,6 @@ describe('FavoriteButton', () => {
 
   it('salva otimista e confirma com o servidor', async () => {
     vi.mocked(favoritePost).mockResolvedValue({
-      postPublicId: 'post-7',
       favoritedByMe: true,
     });
     renderWithProviders(

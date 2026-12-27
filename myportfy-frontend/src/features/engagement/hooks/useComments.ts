@@ -276,7 +276,6 @@ export function useComments(postId: string, sort: CommentSort) {
           : null;
       const optimistic: PostComment = {
         publicId: input.tempId,
-        postPublicId: '',
         parentPublicId: input.parentId,
         depth: input.parent ? 1 : 0,
         content: input.content || null,
@@ -287,13 +286,11 @@ export function useComments(postId: string, sort: CommentSort) {
         deleted: false,
         replyCount: 0,
         reactionCount: 0,
-        reactedByMe: false,
         myReaction: null,
         reactionSummary: [],
         replyTo: input.parent
           ? {
               username: input.parent.author?.username ?? '',
-              publicId: input.parent.publicId,
             }
           : null,
       };
@@ -348,7 +345,6 @@ export function useComments(postId: string, sort: CommentSort) {
       );
       setData((data) =>
         patchComment(data, latest.publicId, {
-          reactedByMe: !removing,
           myReaction: desired,
           reactionCount: nextCount,
           reactionSummary: nextReactionSummary(

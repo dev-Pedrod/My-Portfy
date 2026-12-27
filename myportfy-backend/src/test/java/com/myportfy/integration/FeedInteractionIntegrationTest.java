@@ -49,7 +49,11 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
         reactToPostViaBatch(other, postId, "\u26A1")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].reactionCount").value(1))
-                .andExpect(jsonPath("$.results[0].reactedByMe").value(true));
+                // #926: o item do lote não traz mais reactedByMe nem
+                // code — o meu emoji no `type` é a prova da aplicação.
+                .andExpect(jsonPath("$.results[0].type").value("\u26A1"))
+                .andExpect(jsonPath("$.results[0].reactedByMe").doesNotExist())
+                .andExpect(jsonPath("$.results[0].code").doesNotExist());
         // Repetir o gesto no lote não duplica nem soma.
         reactToPostViaBatch(other, postId, "\u26A1")
                 .andExpect(status().isOk())
@@ -72,7 +76,7 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
         reactToPostViaBatch(other, postId, "NOPE")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
-                .andExpect(jsonPath("$.results[0].code").value("INVALID_REACTION_TYPE"));
+                .andExpect(jsonPath("$.results[0].code").doesNotExist());
         reactToPostViaBatch(other, postId, null)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].reactionCount").value(0));
@@ -172,7 +176,10 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(26))
                 .andExpect(jsonPath("$.items[25].depth").value(1))
-                .andExpect(jsonPath("$.items[25].replyTo.publicId").value(nivel24Id));
+                // #926: o salto para o pai usa o parentPublicId do
+                // próprio item — o replyTo só traz o username.
+                .andExpect(jsonPath("$.items[25].parentPublicId").value(nivel24Id))
+                .andExpect(jsonPath("$.items[25].replyTo.publicId").doesNotExist());
         mockMvc.perform(get("/posts").cookie(other.cookie()))
                 .andExpect(jsonPath("$.content[0].commentCount").value(26));
     }

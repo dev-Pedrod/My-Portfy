@@ -65,7 +65,7 @@ public class FavoriteService {
             posts.addFavoriteCount(postId, 1);
             views.saved(me.getId(), postId, true);
         }
-        return new FavoriteState(publicIdOf(postId), true);
+        return new FavoriteState(true);
     }
 
     /** Desfavoritar é idempotente, mesmo se o post já sumiu. */
@@ -77,14 +77,7 @@ public class FavoriteService {
             posts.addFavoriteCount(postId, -1);
             views.saved(me.getId(), postId, false);
         }
-        return new FavoriteState(publicIdOf(postId), false);
-    }
-
-    /** O estado devolve o identificador público (#569); post já removido devolve null. */
-    private java.util.UUID publicIdOf(long postId) {
-        return posts.findById(postId)
-                .map(com.myportfy.content.domain.Post::getPublicId)
-                .orElse(null);
+        return new FavoriteState(false);
     }
 
     @Transactional(readOnly = true)

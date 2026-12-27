@@ -67,7 +67,7 @@ public class PostReactionService {
         long total = data.groups().stream().mapToLong(ReactionSummary::count).sum();
         return new ReactionListResponse(
                 rows.stream()
-                        .map(r -> new ReactionUserResponse(r.user(), r.type(), r.createdAt()))
+                        .map(r -> new ReactionUserResponse(r.user(), r.type()))
                         .toList(),
                 next,
                 data.groups(),

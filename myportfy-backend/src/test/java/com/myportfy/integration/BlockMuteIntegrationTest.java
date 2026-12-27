@@ -105,14 +105,24 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
                         .content("{\"duration\":\"SEVEN_DAYS\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mutedByMe").value(true))
-                .andExpect(jsonPath("$.muteExpiresAt").isNotEmpty());
+                // #926: a resposta da ação é só o estado — sem o
+                // username ecoado e sem a expiração (ela é da lista).
+                .andExpect(jsonPath("$.username").doesNotExist())
+                .andExpect(jsonPath("$.muteExpiresAt").doesNotExist());
+        // A expiração vive na lista de silenciados das configurações.
+        mockMvc.perform(get("/users/me/muted").cookie(ana.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].muteExpiresAt").isNotEmpty());
         // Idempotente e renova a duração.
         mockMvc.perform(put("/users/mutebruno/mute")
                         .cookie(ana.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"duration\":\"PERMANENT\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.muteExpiresAt").value(org.hamcrest.Matchers.nullValue()));
+                .andExpect(jsonPath("$.mutedByMe").value(true));
+        mockMvc.perform(get("/users/me/muted").cookie(ana.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].muteExpiresAt").value(org.hamcrest.Matchers.nullValue()));
 
         // Feed geral e Seguindo da Ana sem Bruno; Carla continua.
         mockMvc.perform(get("/posts").cookie(ana.cookie()))
@@ -260,7 +270,7 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
                                 + System.currentTimeMillis() + "}]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
-                .andExpect(jsonPath("$.results[0].code").value("INTERACTION_NOT_ALLOWED"));
+                .andExpect(jsonPath("$.results[0].code").doesNotExist());
         mockMvc.perform(post("/users/follows/batch")
                         .cookie(ana.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -269,7 +279,7 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
                                 + System.currentTimeMillis() + "}]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
-                .andExpect(jsonPath("$.results[0].code").value("INTERACTION_NOT_ALLOWED"));
+                .andExpect(jsonPath("$.results[0].code").doesNotExist());
         mockMvc.perform(post("/posts/" + anaPost.getPublicId() + "/comments")
                         .cookie(bruno.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -278,11 +288,11 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
         reactToPostViaBatch(bruno, anaPost.getPublicId().toString(), "\u2764\uFE0F")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
-                .andExpect(jsonPath("$.results[0].code").value("INTERACTION_NOT_ALLOWED"));
+                .andExpect(jsonPath("$.results[0].code").doesNotExist());
         reactToPostViaBatch(ana, brunoPost.getPublicId().toString(), "\u2764\uFE0F")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
-                .andExpect(jsonPath("$.results[0].code").value("INTERACTION_NOT_ALLOWED"));
+                .andExpect(jsonPath("$.results[0].code").doesNotExist());
 
         // Contadores públicos não mudam por causa do bloqueio.
         mockMvc.perform(get("/posts/" + anaPost.getPublicId()).cookie(carla.cookie()))

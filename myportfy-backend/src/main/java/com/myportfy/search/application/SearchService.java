@@ -42,22 +42,18 @@ public class SearchService {
         int safeSize = Math.min(Math.max(size, 1), 50);
         if (query.length() < MIN_QUERY_LENGTH) {
             return new SearchResponse(
-                    query,
-                    SearchPage.empty(safePage, safeSize),
-                    SearchPage.empty(safePage, safeSize),
-                    SearchPage.empty(safePage, safeSize));
+                    SearchPage.empty(safePage), SearchPage.empty(safePage), SearchPage.empty(safePage));
         }
         long viewerId = currentUser.id() == null ? -1L : currentUser.id();
         return new SearchResponse(
-                query,
                 type == Type.ALL || type == Type.USERS
                         ? repository.searchUsers(query, safePage, safeSize, viewerId)
-                        : SearchPage.empty(safePage, safeSize),
+                        : SearchPage.empty(safePage),
                 type == Type.ALL || type == Type.POSTS
                         ? repository.searchPosts(query, safePage, safeSize, viewerId)
-                        : SearchPage.empty(safePage, safeSize),
+                        : SearchPage.empty(safePage),
                 type == Type.ALL || type == Type.PORTFOLIOS
                         ? repository.searchPortfolios(query, safePage, safeSize, viewerId)
-                        : SearchPage.empty(safePage, safeSize));
+                        : SearchPage.empty(safePage));
     }
 }

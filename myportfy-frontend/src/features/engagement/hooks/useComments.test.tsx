@@ -29,7 +29,6 @@ const batchPost = vi.mocked(api.post);
 function comment(partial: Partial<PostComment>): PostComment {
   return {
     publicId: 'comment-10',
-    postPublicId: 'post-3',
     parentPublicId: null,
     depth: 0,
     content: 'pai',
@@ -45,7 +44,6 @@ function comment(partial: Partial<PostComment>): PostComment {
     deleted: false,
     replyCount: 0,
     reactionCount: 0,
-    reactedByMe: false,
     myReaction: null,
     reactionSummary: [],
     replyTo: null,
@@ -109,7 +107,6 @@ describe('useComments toggleReaction', () => {
   it('remover sendo o único do tipo esvazia o resumo', async () => {
     const mine = comment({
       reactionCount: 1,
-      reactedByMe: true,
       myReaction: '👏',
       reactionSummary: [{ emoji: '👏', count: 1 }],
     });
@@ -127,7 +124,6 @@ describe('useComments toggleReaction', () => {
   it('trocar de tipo tira o antigo do resumo e entra o novo', async () => {
     const mine = comment({
       reactionCount: 3,
-      reactedByMe: true,
       myReaction: '👏',
       reactionSummary: [
         { emoji: '❤️', count: 2 },
@@ -159,7 +155,6 @@ describe('useComments toggleReaction', () => {
             status: 'APPLIED',
             commentPublicId: 'comment-10',
             reactionCount: 1,
-            reactedByMe: false,
             // Contrato da #855: `type` é o meu emoji atual — nulo
             // quando a reação foi removida.
             type: null,
@@ -170,7 +165,6 @@ describe('useComments toggleReaction', () => {
     } as never);
     const mine = comment({
       reactionCount: 2,
-      reactedByMe: true,
       myReaction: '👏',
       reactionSummary: [{ emoji: '👏', count: 2 }],
     });
@@ -206,7 +200,7 @@ describe('useComments fio plano (#607)', () => {
       parentPublicId: 'comment-10',
       depth: 1,
       content: '@joao resposta',
-      replyTo: { username: 'joao', publicId: 'comment-10' },
+      replyTo: { username: 'joao' },
       author: {
         publicId: 'user-2',
         username: 'bia',
@@ -237,9 +231,9 @@ describe('useComments fio plano (#607)', () => {
     const thread = data()?.threads?.['comment-10'];
     expect(thread?.items).toHaveLength(1);
     expect(thread?.items[0].publicId).toBe('comment-11');
+    // #926: replyTo só com o username do autor respondido.
     expect(thread?.items[0].replyTo).toEqual({
       username: 'joao',
-      publicId: 'comment-10',
     });
   });
 
@@ -249,7 +243,7 @@ describe('useComments fio plano (#607)', () => {
       publicId: 'comment-12',
       parentPublicId: 'comment-11',
       content: '@bia outra resposta',
-      replyTo: { username: 'bia', publicId: 'comment-11' },
+      replyTo: { username: 'bia' },
     });
     vi.mocked(createComment).mockResolvedValue(second);
     vi.mocked(getReplies).mockResolvedValue({
@@ -366,7 +360,6 @@ describe('useComments fio plano (#607)', () => {
     });
 
     const updated = data()!.threads!['comment-10'].items[0];
-    expect(updated.reactedByMe).toBe(true);
     expect(updated.myReaction).toBe('❤️');
     expect(updated.reactionCount).toBe(1);
   });
@@ -386,7 +379,7 @@ describe('useComments resolveThread do deep link (#650)', () => {
       parentPublicId: 'comment-10',
       depth: 1,
       content: '@joao resposta',
-      replyTo: { username: 'joao', publicId: 'comment-10' },
+      replyTo: { username: 'joao' },
       author: {
         publicId: 'user-2',
         username: 'bia',

@@ -1,7 +1,8 @@
 package com.myportfy.social.api.response;
 
+import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.content.api.response.PostResponse;
-import com.myportfy.engagement.api.response.CommentResponse;
+import com.myportfy.engagement.api.response.ReactionSummary;
 import java.time.Instant;
 import java.util.List;
 
@@ -55,13 +56,33 @@ public final class UserProfileResponses {
             String targetUsername,
             String targetFullName,
             PostResponse post,
-            CommentResponse comment) {
+            ActivityCommentResponse comment) {
 
         public ActivityResponse withPost(PostResponse post) {
             return new ActivityResponse(
                     type, createdAt, postPublicId, postTitle, targetUsername, targetFullName, post, comment);
         }
     }
+
+    /**
+     * Comentário da atividade na medida do preview que o exibe
+     * (#926): o {@code CommentResponse} inteiro viajava para uma
+     * prévia que lê 9 campos — post dono, pai, profundidade, edição,
+     * remoção, replyTo e o {@code publicId} do autor não são lidos
+     * nesta superfície e não saem daqui. O autor vai no {@link
+     * AuthorResponse} sem {@code publicId} (a navegação da prévia é
+     * pelo username).
+     */
+    public record ActivityCommentResponse(
+            java.util.UUID publicId,
+            String content,
+            String imageUrl,
+            AuthorResponse author,
+            Instant createdAt,
+            long replyCount,
+            int reactionCount,
+            String myReaction,
+            List<ReactionSummary> reactionSummary) {}
 
     /** Página keyset de interações (created_at, id). */
     public record ActivityPage(List<ActivityResponse> items, String nextCursor) {}

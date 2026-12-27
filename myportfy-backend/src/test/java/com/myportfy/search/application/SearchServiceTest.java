@@ -44,10 +44,10 @@ class SearchServiceTest {
     @Test
     void termoComTresCaracteresBuscaNormalmente() {
         when(currentUser.id()).thenReturn(7L);
-        when(repository.searchUsers(anyString(), anyInt(), anyInt(), anyLong())).thenReturn(SearchPage.empty(0, 10));
-        when(repository.searchPosts(anyString(), anyInt(), anyInt(), anyLong())).thenReturn(SearchPage.empty(0, 10));
+        when(repository.searchUsers(anyString(), anyInt(), anyInt(), anyLong())).thenReturn(SearchPage.empty(0));
+        when(repository.searchPosts(anyString(), anyInt(), anyInt(), anyLong())).thenReturn(SearchPage.empty(0));
         when(repository.searchPortfolios(anyString(), anyInt(), anyInt(), anyLong()))
-                .thenReturn(SearchPage.empty(0, 10));
+                .thenReturn(SearchPage.empty(0));
 
         service.search("rea", SearchService.Type.ALL, 0, 10);
 
@@ -60,7 +60,7 @@ class SearchServiceTest {
     void termoNuloRetornaVazioSemTocarORepositorio() {
         SearchResponse response = service.search(null, SearchService.Type.ALL, 0, 10);
 
-        assertThat(response.query()).isEmpty();
+        assertThat(response.users().content()).isEmpty();
         verify(repository, never()).searchUsers(any(), anyInt(), anyInt(), anyLong());
     }
 }

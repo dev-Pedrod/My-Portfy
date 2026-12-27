@@ -155,16 +155,11 @@ public class ApplyFollowBatch {
             Outcome outcome = code == null ? outcomes.get(targetIdByKey.get(key)) : null;
             if (outcome != null && !outcome.applied()) code = outcome.code();
             if (code != null) {
-                results.add(
-                        new FollowBatchResponse.Item(item.publicId(), FollowBatchResponse.DISCARDED, code, null, null));
+                results.add(new FollowBatchResponse.Item(item.publicId(), FollowBatchResponse.DISCARDED, null, null));
             } else {
                 FollowSummary summary = outcome.summary();
                 results.add(new FollowBatchResponse.Item(
-                        item.publicId(),
-                        FollowBatchResponse.APPLIED,
-                        null,
-                        summary.following(),
-                        summary.followerCount()));
+                        item.publicId(), FollowBatchResponse.APPLIED, summary.following(), summary.followerCount()));
             }
         }
         return new FollowBatchResponse(results);

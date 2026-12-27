@@ -3,7 +3,6 @@ package com.myportfy.moderation.api.controller;
 import com.myportfy.moderation.api.request.ModerationActionRequest;
 import com.myportfy.moderation.api.request.ReportRequest;
 import com.myportfy.moderation.api.response.ModerationCasePage;
-import com.myportfy.moderation.api.response.ModerationCaseResponse;
 import com.myportfy.moderation.api.response.ModerationLogResponse;
 import com.myportfy.moderation.api.response.MyReportResponse;
 import com.myportfy.moderation.application.ModerationQueue;
@@ -73,27 +72,32 @@ public class ModerationController {
                 .body(queue.caseLog(id));
     }
 
+    /** Ações sobre o caso: 204 sem corpo, como a criação da denúncia (#926). */
     @PostMapping("/moderation/cases/{id}/dismiss")
-    public ResponseEntity<ModerationCaseResponse> dismiss(
+    public ResponseEntity<Void> dismiss(
             @PathVariable long id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
-        return ResponseEntity.ok(moderation.dismiss(id, request == null ? null : request.reason()));
+        moderation.dismiss(id, request == null ? null : request.reason());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/moderation/cases/{id}/hide")
-    public ResponseEntity<ModerationCaseResponse> hide(
+    public ResponseEntity<Void> hide(
             @PathVariable long id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
-        return ResponseEntity.ok(moderation.hide(id, request == null ? null : request.reason()));
+        moderation.hide(id, request == null ? null : request.reason());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/moderation/cases/{id}/remove")
-    public ResponseEntity<ModerationCaseResponse> remove(
+    public ResponseEntity<Void> remove(
             @PathVariable long id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
-        return ResponseEntity.ok(moderation.remove(id, request == null ? null : request.reason()));
+        moderation.remove(id, request == null ? null : request.reason());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/moderation/cases/{id}/restore")
-    public ResponseEntity<ModerationCaseResponse> restore(
+    public ResponseEntity<Void> restore(
             @PathVariable long id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
-        return ResponseEntity.ok(moderation.restore(id, request == null ? null : request.reason()));
+        moderation.restore(id, request == null ? null : request.reason());
+        return ResponseEntity.noContent().build();
     }
 }
