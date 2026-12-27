@@ -32,7 +32,7 @@ test.describe('regressão visual e acessibilidade', () => {
   });
 
   test('portfólio público do semente', async ({ page }, testInfo) => {
-    await page.goto('/e2eseed');
+    await page.goto('/p/e2eseed');
     await expect(page.getByRole('heading').first()).toBeVisible();
     await expectVisualBaseline(page, testInfo, 'portfolio');
     await expectNoCriticalAxeViolations(page);
@@ -115,7 +115,7 @@ test.describe('identidade clara sem botão escuro', () => {
     await expect(active).toHaveCSS('font-weight', '800');
     await expect(active).toHaveCSS('border-bottom-color', 'rgb(92, 235, 174)');
 
-    await page.goto(`/${owner.username}`);
+    await page.goto(`/p/${owner.username}`);
     await expect(page.getByRole('heading').first()).toBeVisible({
       timeout: 30_000,
     });

@@ -48,7 +48,7 @@ test.describe('seguidores e feed Seguindo', () => {
     await expect(page.getByText(authorTitle)).toHaveCount(0);
 
     // Portfólio público não exibe controles sociais (#297).
-    await page.goto(`/${author.username}`);
+    await page.goto(`/p/${author.username}`);
     await expect(page.getByRole('button', { name: /^Seguir / })).toHaveCount(0);
     await expect(
       page.getByRole('button', { name: /Ver seguidores/ }),
