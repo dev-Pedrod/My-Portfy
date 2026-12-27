@@ -45,6 +45,15 @@ public class CaptchaGate {
     }
 
     /**
+     * O desafio está exigido neste ambiente? É a fonte única que as
+     * telas consultam (#905): quem decide é a secret do servidor —
+     * a site key do front, sozinha, não liga nem desliga nada.
+     */
+    public boolean isChallengeEnabled() {
+        return verifier.isEnabled();
+    }
+
+    /**
      * Fluxo obrigatório (cadastro/recuperação): sem token →
      * {@link CaptchaRequiredException}; token recusado →
      * {@link CaptchaInvalidException}. O IP é o que a aplicação já

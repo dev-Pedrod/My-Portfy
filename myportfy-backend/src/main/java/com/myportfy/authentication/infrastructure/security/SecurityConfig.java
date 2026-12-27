@@ -78,6 +78,11 @@ public class SecurityConfig {
         // por desenho (o cadastro é pré-login), só devolve booleano
         // e tem rate limit próprio apertado por IP no filtro.
         "/users/username-availability",
+        // Configuração pública das telas de entrada (#905): se o
+        // desafio anti-robô está exigido no servidor. Pública pelo
+        // mesmo desenho da disponibilidade — pré-login, só devolve
+        // booleano e cai no teto genérico de leitura por IP.
+        "/auth/config",
         // Públicos por decisão de produto (#598): o portfólio por
         // username e o detalhe de uma publicação (link compartilhável).
         // Todo o resto do conteúdo — feed, comentários, reações,
