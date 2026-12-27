@@ -108,7 +108,7 @@ class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"Comentário no meu post\"}"))
                 .andExpect(status().isCreated());
-        reactToPostViaBatch(author, ownPostId, "LIKE").andExpect(status().isOk());
+        reactToPostViaBatch(author, ownPostId, "\u2764\uFE0F").andExpect(status().isOk());
         mockMvc.perform(get("/users/autoautor/activity").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0));
@@ -119,7 +119,7 @@ class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"Comentário no post alheio\"}"))
                 .andExpect(status().isCreated());
-        reactToPostViaBatch(author, otherPostId, "LIKE").andExpect(status().isOk());
+        reactToPostViaBatch(author, otherPostId, "\u2764\uFE0F").andExpect(status().isOk());
         mockMvc.perform(get("/users/autoautor/activity").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2));

@@ -80,7 +80,7 @@ class ReactionBatchConcurrencyIntegrationTest extends IntegrationTestSupport {
         try {
             long at = System.currentTimeMillis();
             ReactionBatchRequest request = new ReactionBatchRequest(
-                    List.of(new ReactionBatchRequest.Item("POST", post.getPublicId(), "LIKE", at)));
+                    List.of(new ReactionBatchRequest.Item("POST", post.getPublicId(), "\u2764\uFE0F", at)));
 
             ExecutorService pool = Executors.newFixedThreadPool(2);
             CountDownLatch ready = new CountDownLatch(2);

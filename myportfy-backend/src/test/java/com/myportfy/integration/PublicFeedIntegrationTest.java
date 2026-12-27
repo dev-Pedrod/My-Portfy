@@ -30,7 +30,7 @@ class PublicFeedIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isCreated())
                 .andReturn();
         postId = result.getResponse().getContentAsString();
-        reactToPostViaBatch(other, postId, "LIKE").andExpect(status().isOk());
+        reactToPostViaBatch(other, postId, "\u2764\uFE0F").andExpect(status().isOk());
         mockMvc.perform(post("/posts/" + postId + "/comments")
                         .cookie(other.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -56,7 +56,7 @@ class PublicFeedIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.content[0].reactionCount").value(1))
                 .andExpect(jsonPath("$.content[0].commentCount").value(1))
                 .andExpect(jsonPath("$.content[0].reactedByMe").value(false))
-                .andExpect(jsonPath("$.content[0].myReactionType").doesNotExist());
+                .andExpect(jsonPath("$.content[0].myReaction").doesNotExist());
         mockMvc.perform(get("/posts/" + postId + "/comments").cookie(author.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].content").value("Comentário público"))
@@ -73,7 +73,7 @@ class PublicFeedIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/posts").cookie(other.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].reactedByMe").value(true))
-                .andExpect(jsonPath("$.content[0].myReactionType").value("LIKE"));
+                .andExpect(jsonPath("$.content[0].myReaction").value("\u2764\uFE0F"));
         // Outro logado não herda a reação alheia; anônimo nem lê.
         mockMvc.perform(get("/posts").cookie(author.cookie()))
                 .andExpect(status().isOk())

@@ -65,8 +65,8 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
                     // Resposta a resposta: no fio plano vira irmã da
                     // raiz, não um nível novo (#606).
                     comment(postId, "aninhada", replyId);
-                    reactToCommentViaBatch(author, rootId, "CLAP").andExpect(status().isOk());
-                    reactToCommentViaBatch(author, replyId, "IDEA").andExpect(status().isOk());
+                    reactToCommentViaBatch(author, rootId, "\uD83D\uDC4F").andExpect(status().isOk());
+                    reactToCommentViaBatch(author, replyId, "\uD83D\uDCA1").andExpect(status().isOk());
                 }
             }
         }
@@ -104,7 +104,7 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.items.length()").value(10))
                 .andExpect(jsonPath("$.items[0].content").value("raiz-0"))
                 .andExpect(jsonPath("$.items[0].replyCount").value(8))
-                .andExpect(jsonPath("$.items[0].myReactionType").value("CLAP"))
+                .andExpect(jsonPath("$.items[0].myReaction").value("\uD83D\uDC4F"))
                 .andExpect(jsonPath("$.items[0].replies").doesNotExist())
                 .andExpect(jsonPath("$.items[9].content").value("raiz-9"))
                 .andExpect(jsonPath("$.items[9].replyCount").value(7));
@@ -119,7 +119,7 @@ class CommentRepliesBatchIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.items.length()").value(9))
                 .andExpect(jsonPath("$.items[0].content").value("raiz-0"))
                 .andExpect(jsonPath("$.items[1].content").value("resposta-0-0"))
-                .andExpect(jsonPath("$.items[1].myReactionType").value("IDEA"))
+                .andExpect(jsonPath("$.items[1].myReaction").value("\uD83D\uDCA1"))
                 .andExpect(jsonPath("$.items[2].content").value("aninhada"))
                 .andExpect(jsonPath("$.items[2].depth").value(1))
                 .andExpect(jsonPath("$.items[2].replyTo.username").value("perfautor"))

@@ -112,7 +112,7 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
     void interacoesRefletemAcaoESomemAoDesfazer() throws Exception {
         // Bruno segue Ana, reage e comenta no post dela.
         followViaBatch(bruno, "perfilana", true);
-        reactToPostViaBatch(bruno, anaPostId, "LIKE").andExpect(status().isOk());
+        reactToPostViaBatch(bruno, anaPostId, "\u2764\uFE0F").andExpect(status().isOk());
         MvcResult comment = mockMvc.perform(post("/posts/" + anaPostId + "/comments")
                         .cookie(bruno.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -142,7 +142,7 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void interruptorDesligadoEscondeInteracoesDeTerceiros() throws Exception {
-        reactToPostViaBatch(bruno, anaPostId, "LIKE").andExpect(status().isOk());
+        reactToPostViaBatch(bruno, anaPostId, "\u2764\uFE0F").andExpect(status().isOk());
 
         // Bruno desliga a exibição nas configurações (PUT /users/me).
         mockMvc.perform(put("/users/me")
@@ -167,7 +167,7 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
 
     @Test
     void bloqueadoVeCabecalhoSemPostsNemInteracoes() throws Exception {
-        reactToPostViaBatch(bruno, anaPostId, "LIKE").andExpect(status().isOk());
+        reactToPostViaBatch(bruno, anaPostId, "\u2764\uFE0F").andExpect(status().isOk());
         // Ana bloqueia Bruno.
         mockMvc.perform(put("/users/perfilbruno/block").cookie(ana.cookie())).andExpect(status().isOk());
 

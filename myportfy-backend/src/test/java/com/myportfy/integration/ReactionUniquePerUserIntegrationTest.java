@@ -9,7 +9,7 @@ import com.myportfy.account.domain.User;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.domain.PostReaction;
-import com.myportfy.engagement.domain.ReactionType;
+import com.myportfy.engagement.domain.ReactionEmoji;
 import com.myportfy.engagement.infrastructure.PostReactionRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,13 +43,13 @@ class ReactionUniquePerUserIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
         String postPublicId = created.getResponse().getContentAsString();
 
-        reactToPostViaBatch(other, postPublicId, "LIGHTNING")
+        reactToPostViaBatch(other, postPublicId, "\u26A1")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].reactionCount").value(1));
-        reactToPostViaBatch(other, postPublicId, "LIKE")
+        reactToPostViaBatch(other, postPublicId, "\u2764\uFE0F")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].reactionCount").value(1))
-                .andExpect(jsonPath("$.results[0].type").value("LIKE"));
+                .andExpect(jsonPath("$.results[0].type").value("\u2764\uFE0F"));
 
         // Direto no banco: segunda linha do mesmo usuario, mesmo com
         // outro tipo, viola a unique (post_id, user_id).
@@ -59,6 +59,6 @@ class ReactionUniquePerUserIntegrationTest extends IntegrationTestSupport {
         User user = userRepository.findByUsernameIgnoreCase("unique-outro");
         assertThrows(
                 DataIntegrityViolationException.class,
-                () -> reactionRepository.saveAndFlush(new PostReaction(post, user, ReactionType.CLAP)));
+                () -> reactionRepository.saveAndFlush(new PostReaction(post, user, new ReactionEmoji("\uD83D\uDC4F"))));
     }
 }

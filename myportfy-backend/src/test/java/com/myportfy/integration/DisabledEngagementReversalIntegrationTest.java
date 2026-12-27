@@ -52,11 +52,11 @@ class DisabledEngagementReversalIntegrationTest extends IntegrationTestSupport {
         comment(vera, postId, "resposta da vera", raizIvo);
         String raizVera = comment(vera, postId, "raiz da vera", null);
 
-        reactToPostViaBatch(ivo, postId, "LIKE")
+        reactToPostViaBatch(ivo, postId, "\u2764\uFE0F")
                 .andExpect(jsonPath("$.results[0].status").value("APPLIED"));
-        reactToPostViaBatch(vera, postId, "CLAP")
+        reactToPostViaBatch(vera, postId, "\uD83D\uDC4F")
                 .andExpect(jsonPath("$.results[0].status").value("APPLIED"));
-        reactToCommentViaBatch(ivo, raizVera, "LIKE")
+        reactToCommentViaBatch(ivo, raizVera, "\u2764\uFE0F")
                 .andExpect(jsonPath("$.results[0].status").value("APPLIED"));
         mockMvc.perform(put("/posts/" + postId + "/favorite").cookie(ivo.cookie()))
                 .andExpect(status().isOk());
@@ -75,8 +75,8 @@ class DisabledEngagementReversalIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reactionCount").value(1))
                 .andExpect(jsonPath("$.commentCount").value(3))
-                .andExpect(jsonPath("$.reactionTypes.length()").value(1))
-                .andExpect(jsonPath("$.reactionTypes[0]").value("CLAP"));
+                .andExpect(jsonPath("$.reactionSummary.length()").value(1))
+                .andExpect(jsonPath("$.reactionSummary[0].emoji").value("\uD83D\uDC4F"));
         // A resposta do ivo não sustenta mais o reply_count da raiz do autor...
         assertThat(rootField(autor, postId, raizAutor, "replyCount")).isEqualTo(List.of(0));
         // ...mas a raiz do ivo segue listada (sem autor) e a resposta
@@ -85,7 +85,7 @@ class DisabledEngagementReversalIntegrationTest extends IntegrationTestSupport {
         assertThat(rootAuthorIsNull(autor, postId, raizIvo)).isTrue();
         // A reação do ivo no comentário da vera some do contador e dos tipos.
         assertThat(rootField(autor, postId, raizVera, "reactionCount")).isEqualTo(List.of(0));
-        assertThat(rootField(autor, postId, raizVera, "reactionTypes")).isEqualTo(List.of(List.of()));
+        assertThat(rootField(autor, postId, raizVera, "reactionSummary")).isEqualTo(List.of(List.of()));
 
         reactivate("c833ivo@example.com");
 
@@ -95,9 +95,9 @@ class DisabledEngagementReversalIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reactionCount").value(2))
                 .andExpect(jsonPath("$.commentCount").value(5))
-                .andExpect(jsonPath("$.reactionTypes.length()").value(2))
-                .andExpect(jsonPath("$.reactionTypes[0]").value("LIKE"))
-                .andExpect(jsonPath("$.reactionTypes[1]").value("CLAP"));
+                .andExpect(jsonPath("$.reactionSummary.length()").value(2))
+                .andExpect(jsonPath("$.reactionSummary[0].emoji").value("\u2764\uFE0F"))
+                .andExpect(jsonPath("$.reactionSummary[1].emoji").value("\uD83D\uDC4F"));
         assertThat(rootField(autor, postId, raizAutor, "replyCount")).isEqualTo(List.of(1));
         assertThat(rootField(autor, postId, raizVera, "reactionCount")).isEqualTo(List.of(1));
     }
@@ -148,7 +148,7 @@ class DisabledEngagementReversalIntegrationTest extends IntegrationTestSupport {
         LoginResult ivo = registerConfirmAndLogin("c833volta", "c833volta@example.com");
         String postId = createPost(autor);
 
-        reactToPostViaBatch(ivo, postId, "LIKE")
+        reactToPostViaBatch(ivo, postId, "\u2764\uFE0F")
                 .andExpect(jsonPath("$.results[0].status").value("APPLIED"));
         comment(ivo, postId, "raiz do ivo", null);
         assertThat(counters(postId)).isEqualTo(new Counters(1, 1, 1, 0, 7));

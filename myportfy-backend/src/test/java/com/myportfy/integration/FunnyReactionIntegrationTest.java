@@ -28,9 +28,9 @@ class FunnyReactionIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
         String postId = created.getResponse().getContentAsString();
 
-        reactToPostViaBatch(other, postId, "FUNNY")
+        reactToPostViaBatch(other, postId, "\uD83D\uDE02")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.results[0].type").value("FUNNY"))
+                .andExpect(jsonPath("$.results[0].type").value("\uD83D\uDE02"))
                 .andExpect(jsonPath("$.results[0].reactionCount").value(1));
 
         MvcResult comment = mockMvc.perform(post("/posts/" + postId + "/comments")
@@ -41,9 +41,9 @@ class FunnyReactionIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
         String commentId = extractPublicId(comment);
 
-        reactToCommentViaBatch(author, commentId, "FUNNY")
+        reactToCommentViaBatch(author, commentId, "\uD83D\uDE02")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.results[0].type").value("FUNNY"));
+                .andExpect(jsonPath("$.results[0].type").value("\uD83D\uDE02"));
     }
 
     private String extractPublicId(MvcResult result) throws Exception {

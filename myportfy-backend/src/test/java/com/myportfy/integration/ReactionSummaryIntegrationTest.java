@@ -9,12 +9,17 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
- * O item aplicado do lote de reações traz os tipos presentes após a
- * mutação (reactionTypes), para o resumo de emojis do front não
- * manter o tipo removido ou trocado (#429). Desde a #789 o lote é
- * o único caminho de escrita de reação.
+ * O item aplicado do lote de reações traz o resumo agrupado após a
+ * mutação (reactionSummary: emoji + contagem, contagem desc), para a
+ * pilha do front não manter o grupo removido ou trocado (#429).
+ * Desde a #789 o lote é o único caminho de escrita de reação; desde
+ * a #855 o resumo agrupa pelo próprio emoji.
  */
 class ReactionSummaryIntegrationTest extends IntegrationTestSupport {
+
+    private static final String CORACAO = "\u2764\uFE0F";
+    private static final String PALMAS = "\uD83D\uDC4F";
+    private static final String LAMPADA = "\uD83D\uDCA1";
 
     @Test
     void resumoDoPostRefleteRemocaoETroca() throws Exception {
@@ -29,19 +34,23 @@ class ReactionSummaryIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
         String postId = created.getResponse().getContentAsString();
 
-        reactPost(ana, postId, "CLAP", 1, "CLAP");
-        reactPost(beto, postId, "LIKE", 2, "LIKE", "CLAP");
+        reactPost(ana, postId, PALMAS, 1, PALMAS);
+        reactPost(beto, postId, CORACAO, 2, CORACAO, PALMAS);
 
-        // Ana remove: CLAP era só dela, some do resumo; LIKE do Beto fica.
+        // Ana remove: o grupo das palmas era só dela, some do resumo;
+        // o coração do Beto fica, com a contagem dele.
         reactToPostViaBatch(ana, postId, null)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].reactionCount").value(1))
-                .andExpect(jsonPath("$.results[0].reactionTypes.length()").value(1))
-                .andExpect(jsonPath("$.results[0].reactionTypes[0]").value("LIKE"));
+                .andExpect(jsonPath("$.results[0].reactionSummary.length()").value(1))
+                .andExpect(jsonPath("$.results[0].reactionSummary[0].emoji").value(CORACAO))
+                .andExpect(jsonPath("$.results[0].reactionSummary[0].count").value(1));
 
-        reactPost(ana, postId, "LIKE", 2, "LIKE");
-        // Ana troca LIKE por IDEA: LIKE continua (é do Beto) e IDEA entra.
-        reactPost(ana, postId, "IDEA", 2, "LIKE", "IDEA");
+        reactPost(ana, postId, CORACAO, 2, CORACAO);
+        // Ana troca o coração pela lâmpada: o coração continua (é do
+        // Beto) e a lâmpada entra; os dois grupos têm 1, o desempate
+        // é o emoji.
+        reactPost(ana, postId, LAMPADA, 2, CORACAO, LAMPADA);
     }
 
     @Test
@@ -65,39 +74,43 @@ class ReactionSummaryIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
         String commentId = extractPublicId(comment);
 
-        reactComment(ana, commentId, "CLAP", 1, "CLAP");
-        reactComment(beto, commentId, "LIKE", 2, "LIKE", "CLAP");
+        reactComment(ana, commentId, PALMAS, 1, PALMAS);
+        reactComment(beto, commentId, CORACAO, 2, CORACAO, PALMAS);
 
         reactToCommentViaBatch(ana, commentId, null)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].reactionCount").value(1))
-                .andExpect(jsonPath("$.results[0].reactionTypes.length()").value(1))
-                .andExpect(jsonPath("$.results[0].reactionTypes[0]").value("LIKE"));
+                .andExpect(jsonPath("$.results[0].reactionSummary.length()").value(1))
+                .andExpect(jsonPath("$.results[0].reactionSummary[0].emoji").value(CORACAO))
+                .andExpect(jsonPath("$.results[0].reactionSummary[0].count").value(1));
 
-        reactComment(ana, commentId, "LIKE", 2, "LIKE");
-        reactComment(ana, commentId, "IDEA", 2, "LIKE", "IDEA");
+        reactComment(ana, commentId, CORACAO, 2, CORACAO);
+        reactComment(ana, commentId, LAMPADA, 2, CORACAO, LAMPADA);
     }
 
-    private void reactPost(LoginResult user, String postId, String type, int count, String... types) throws Exception {
-        var result = reactToPostViaBatch(user, postId, type)
+    private void reactPost(LoginResult user, String postId, String emoji, int count, String... groups)
+            throws Exception {
+        var result = reactToPostViaBatch(user, postId, emoji)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("APPLIED"))
                 .andExpect(jsonPath("$.results[0].reactionCount").value(count))
-                .andExpect(jsonPath("$.results[0].reactionTypes.length()").value(types.length));
-        for (int i = 0; i < types.length; i++) {
-            result.andExpect(jsonPath("$.results[0].reactionTypes[" + i + "]").value(types[i]));
+                .andExpect(jsonPath("$.results[0].reactionSummary.length()").value(groups.length));
+        for (int i = 0; i < groups.length; i++) {
+            result.andExpect(
+                    jsonPath("$.results[0].reactionSummary[" + i + "].emoji").value(groups[i]));
         }
     }
 
-    private void reactComment(LoginResult user, String commentId, String type, int count, String... types)
+    private void reactComment(LoginResult user, String commentId, String emoji, int count, String... groups)
             throws Exception {
-        var result = reactToCommentViaBatch(user, commentId, type)
+        var result = reactToCommentViaBatch(user, commentId, emoji)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("APPLIED"))
                 .andExpect(jsonPath("$.results[0].reactionCount").value(count))
-                .andExpect(jsonPath("$.results[0].reactionTypes.length()").value(types.length));
-        for (int i = 0; i < types.length; i++) {
-            result.andExpect(jsonPath("$.results[0].reactionTypes[" + i + "]").value(types[i]));
+                .andExpect(jsonPath("$.results[0].reactionSummary.length()").value(groups.length));
+        for (int i = 0; i < groups.length; i++) {
+            result.andExpect(
+                    jsonPath("$.results[0].reactionSummary[" + i + "].emoji").value(groups[i]));
         }
     }
 

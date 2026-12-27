@@ -137,7 +137,7 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
         // #814: o corpo é montado exatamente como o front monta
         // (raiz "items" de features/engagement/reactions/batch.ts) —
         // o lote aplica e a reação persiste (contador do post).
-        String body = "{\"items\":[" + item("POST", postA, "LIKE", Instant.now()) + "]}";
+        String body = "{\"items\":[" + item("POST", postA, "\u2764\uFE0F", Instant.now()) + "]}";
         MvcResult result = mockMvc.perform(post("/posts/reactions/batch")
                         .cookie(reactor.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -155,7 +155,7 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
         // #814: sem a raiz "items" (a raiz antiga "reactions" ou corpo
         // vazio) é divergência de contrato — 422 alto, nunca o 200 com
         // results vazio que escondia a quebra.
-        String antiga = "{\"reactions\":[" + item("POST", postA, "LIKE", Instant.now()) + "]}";
+        String antiga = "{\"reactions\":[" + item("POST", postA, "\u2764\uFE0F", Instant.now()) + "]}";
         mockMvc.perform(post("/posts/reactions/batch")
                         .cookie(reactor.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -176,15 +176,15 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
         Instant now = Instant.now();
         MvcResult result = batch(
                 reactor,
-                item("POST", postA, "LIKE", now),
-                item("COMMENT", commentOnA, "CLAP", now.plusMillis(1)),
+                item("POST", postA, "\u2764\uFE0F", now),
+                item("COMMENT", commentOnA, "\uD83D\uDC4F", now.plusMillis(1)),
                 item("POST", postB, null, now.plusMillis(2)));
 
         String body = result.getResponse().getContentAsString();
         assertThat(text(body, "$.results[0].status")).isEqualTo("APPLIED");
         assertThat(num(body, "$.results[0].reactionCount")).isEqualTo(1);
         assertThat(bool(body, "$.results[0].reactedByMe")).isTrue();
-        assertThat(text(body, "$.results[0].type")).isEqualTo("LIKE");
+        assertThat(text(body, "$.results[0].type")).isEqualTo("\u2764\uFE0F");
         assertThat(text(body, "$.results[1].status")).isEqualTo("APPLIED");
         assertThat(num(body, "$.results[1].reactionCount")).isEqualTo(1);
         assertThat(bool(body, "$.results[2].reactedByMe")).isFalse();
@@ -223,7 +223,9 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
     @Test
     void loteRepetidoEhIdempotente() throws Exception {
         Instant at = Instant.now();
-        String[] items = {item("POST", postA, "LIKE", at), item("COMMENT", commentOnA, "IDEA", at.plusMillis(1))};
+        String[] items = {
+            item("POST", postA, "\u2764\uFE0F", at), item("COMMENT", commentOnA, "\uD83D\uDCA1", at.plusMillis(1))
+        };
         batch(reactor, items);
         MvcResult second = batch(reactor, items);
 
@@ -238,7 +240,7 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
     @Test
     void itemMaisVelhoQueOCarimboEhIgnorado() throws Exception {
         Instant at = Instant.now();
-        batch(reactor, item("POST", postA, "LIKE", at));
+        batch(reactor, item("POST", postA, "\u2764\uFE0F", at));
 
         // Remoção com instante anterior ao da ação gravada:
         // ressuscitaria um estado velho — descartada como STALE.
@@ -248,7 +250,7 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
         assertThat(text(body, "$.results[0].code")).isEqualTo("STALE");
 
         // Troca com o mesmo instante da ação gravada também é velha.
-        MvcResult staleChange = batch(reactor, item("POST", postA, "FUNNY", at));
+        MvcResult staleChange = batch(reactor, item("POST", postA, "\uD83D\uDE02", at));
         String changeBody = staleChange.getResponse().getContentAsString();
         assertThat(text(changeBody, "$.results[0].code")).isEqualTo("STALE");
 
@@ -259,7 +261,7 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
     @Test
     void itemExpiradoEhDescartado() throws Exception {
         Instant old = Instant.now().minusSeconds(25 * 3600);
-        MvcResult result = batch(reactor, item("POST", postA, "LIKE", old));
+        MvcResult result = batch(reactor, item("POST", postA, "\u2764\uFE0F", old));
         String body = result.getResponse().getContentAsString();
         assertThat(text(body, "$.results[0].status")).isEqualTo("DISCARDED");
         assertThat(text(body, "$.results[0].code")).isEqualTo("EXPIRED");
@@ -269,11 +271,11 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
     @Test
     void trocaDeTipoNaoMoveContadorNemScore() throws Exception {
         Instant at = Instant.now();
-        batch(reactor, item("POST", postA, "LIKE", at));
-        MvcResult changed = batch(reactor, item("POST", postA, "CLAP", at.plusMillis(5_000)));
+        batch(reactor, item("POST", postA, "\u2764\uFE0F", at));
+        MvcResult changed = batch(reactor, item("POST", postA, "\uD83D\uDC4F", at.plusMillis(5_000)));
 
         String body = changed.getResponse().getContentAsString();
-        assertThat(text(body, "$.results[0].type")).isEqualTo("CLAP");
+        assertThat(text(body, "$.results[0].type")).isEqualTo("\uD83D\uDC4F");
         assertThat(postInt(postA, "reaction_count")).isEqualTo(1);
         // 7 = 3 da reação (troca não move) + 4 do comentário do setUp.
         assertThat(postInt(postA, "engagement_score")).isEqualTo(7);
@@ -284,8 +286,8 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
         Instant now = Instant.now();
         MvcResult result = batch(
                 reactor,
-                item("POST", UUID.randomUUID().toString(), "LIKE", now),
-                item("POST", postA, "LIKE", now.plusMillis(1)));
+                item("POST", UUID.randomUUID().toString(), "\u2764\uFE0F", now),
+                item("POST", postA, "\u2764\uFE0F", now.plusMillis(1)));
         String body = result.getResponse().getContentAsString();
         assertThat(text(body, "$.results[0].status")).isEqualTo("DISCARDED");
         assertThat(text(body, "$.results[0].code")).isEqualTo("TARGET_NOT_FOUND");
@@ -299,7 +301,7 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
         Instant now = Instant.now();
         for (int i = 0; i < 51; i++) {
             if (i > 0) body.append(',');
-            body.append(item("POST", UUID.randomUUID().toString(), "LIKE", now.plusMillis(i)));
+            body.append(item("POST", UUID.randomUUID().toString(), "\u2764\uFE0F", now.plusMillis(i)));
         }
         body.append("]}");
         mockMvc.perform(post("/posts/reactions/batch")
@@ -317,7 +319,7 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(post("/posts/reactions/batch")
                         .cookie(unconfirmed.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"items\":[" + item("POST", postA, "LIKE", Instant.now()) + "]}"))
+                        .content("{\"items\":[" + item("POST", postA, "\u2764\uFE0F", Instant.now()) + "]}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("EMAIL_NOT_CONFIRMED"));
     }
@@ -329,13 +331,13 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
         Instant at = Instant.now();
 
         // Reagir: contador 1, escada +3.
-        batch(reactor, item("POST", postC, "LIKE", at));
+        batch(reactor, item("POST", postC, "\u2764\uFE0F", at));
         assertThat(postInt(postC, "reaction_count")).isEqualTo(1);
         assertThat(postInt(postC, "engagement_score")).isEqualTo(3);
         assertThat(postViewReacted(postC)).isTrue();
 
         // Trocar de tipo: contador e score não se movem.
-        batch(reactor, item("POST", postC, "CLAP", at.plusMillis(1_000)));
+        batch(reactor, item("POST", postC, "\uD83D\uDC4F", at.plusMillis(1_000)));
         assertThat(postInt(postC, "reaction_count")).isEqualTo(1);
         assertThat(postInt(postC, "engagement_score")).isEqualTo(3);
 
@@ -345,11 +347,11 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
         assertThat(postInt(postC, "engagement_score")).isEqualTo(0);
 
         // Reagir de novo: volta ao mesmo estado final da sequência.
-        MvcResult last = batch(reactor, item("POST", postC, "IDEA", at.plusMillis(3_000)));
+        MvcResult last = batch(reactor, item("POST", postC, "\uD83D\uDCA1", at.plusMillis(3_000)));
         assertThat(postInt(postC, "reaction_count")).isEqualTo(1);
         assertThat(postInt(postC, "engagement_score")).isEqualTo(3);
         String body = last.getResponse().getContentAsString();
-        assertThat(text(body, "$.results[0].type")).isEqualTo("IDEA");
+        assertThat(text(body, "$.results[0].type")).isEqualTo("\uD83D\uDCA1");
     }
 
     @Test
@@ -359,10 +361,10 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
         // desfazer dentro da mesma janela — o lote só carrega o
         // estado final (sem reação), então nunca existiu e não
         // notifica.
-        batch(reactor, item("POST", postA, "LIKE", at));
+        batch(reactor, item("POST", postA, "\u2764\uFE0F", at));
         batch(
                 reactor,
-                item("POST", postB, "LIKE", at.plusMillis(1_000)),
+                item("POST", postB, "\u2764\uFE0F", at.plusMillis(1_000)),
                 item("POST", postB, null, at.plusMillis(2_000)));
 
         long postAId = postInternalId(postA);
@@ -423,11 +425,12 @@ class ReactionBatchIntegrationTest extends IntegrationTestSupport {
             small = Math.min(
                     small,
                     statementsOfBatch(
-                            item("POST", smallPosts[attempt * 2], "LIKE", at.plusMillis(attempt)),
-                            item("POST", smallPosts[attempt * 2 + 1], "CLAP", at.plusMillis(attempt))));
+                            item("POST", smallPosts[attempt * 2], "\u2764\uFE0F", at.plusMillis(attempt)),
+                            item("POST", smallPosts[attempt * 2 + 1], "\uD83D\uDC4F", at.plusMillis(attempt))));
             String[] big = new String[10];
             for (int i = 0; i < big.length; i++) {
-                big[i] = item("POST", largePosts[attempt * 10 + i], "LIKE", at.plusMillis(100 + attempt * 10 + i));
+                big[i] = item(
+                        "POST", largePosts[attempt * 10 + i], "\u2764\uFE0F", at.plusMillis(100 + attempt * 10 + i));
             }
             large = Math.min(large, statementsOfBatch(big));
         }

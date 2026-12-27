@@ -273,11 +273,11 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"content\":\"oi\"}"))
                 .andExpect(status().isForbidden());
-        reactToPostViaBatch(bruno, anaPost.getPublicId().toString(), "LIKE")
+        reactToPostViaBatch(bruno, anaPost.getPublicId().toString(), "\u2764\uFE0F")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
                 .andExpect(jsonPath("$.results[0].code").value("INTERACTION_NOT_ALLOWED"));
-        reactToPostViaBatch(ana, brunoPost.getPublicId().toString(), "LIKE")
+        reactToPostViaBatch(ana, brunoPost.getPublicId().toString(), "\u2764\uFE0F")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
                 .andExpect(jsonPath("$.results[0].code").value("INTERACTION_NOT_ALLOWED"));
