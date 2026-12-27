@@ -17,7 +17,7 @@ export const Backdrop = styled.div`
   background: transparent;
 
   @media ${({ theme }) => theme.media.lteMedium} {
-    background: rgba(16, 21, 34, 0.35);
+    background: ${({ theme }) => theme.colors.overlaySoft};
   }
 `;
 

@@ -73,7 +73,7 @@ export const Badge = styled.span<{ $withLabel?: boolean }>`
     padding: 0 0.5rem;
     border-radius: ${theme.radii.pill};
     background: ${theme.colors.crimson};
-    color: #fff;
+    color: ${theme.colors.onDark};
     font-size: 1.15rem;
     font-weight: ${theme.font.weight.bold};
     display: inline-flex;
@@ -170,7 +170,7 @@ export const Tip = styled.span`
     border-bottom: 0.1rem solid ${theme.colors.border};
     border-bottom-right-radius: 0.4rem;
     background: ${theme.colors.surface};
-    box-shadow: 0.3rem 0.3rem 0.5rem rgba(16, 21, 34, 0.08);
+    box-shadow: ${theme.shadows.panelSoft};
     pointer-events: none;
   `}
 `;

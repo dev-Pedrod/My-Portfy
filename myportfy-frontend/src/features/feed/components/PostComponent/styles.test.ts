@@ -61,7 +61,7 @@ describe('post cover image (feed quadrado 2026-12-25; detalhe #709)', () => {
     // Branco/translúcido sobre o fundo claro da foto inteira
     // perdia o contraste; a sombra escura suave devolve.
     expect(carouselStyles).toContain('box-shadow:');
-    expect(carouselStyles).toContain('rgba(16, 21, 34, 0.4)');
+    expect(carouselStyles).toContain('theme.shadows.onMediaDot');
   });
 
   it('detalhe mostra a foto em largura cheia, com teto de 85vh', () => {

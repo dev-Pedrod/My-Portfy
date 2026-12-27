@@ -18,9 +18,9 @@ export const Container = styled.div<{ $isOpen: boolean }>`
     padding: 0.6rem;
     width: 23rem;
     border-radius: 0.4rem;
-    box-shadow: 0 0 0.5rem 0.1rem ${theme.colors.Gray};
+    box-shadow: 0 0 0.5rem 0.1rem ${theme.colors.neutral};
     position: absolute;
-    background-color: ${theme.colors.white};
+    background-color: ${theme.colors.surface};
 
     @media ${theme.media.lteMedium} {
       display: none;
@@ -36,7 +36,7 @@ export const DivArrow = styled.div`
     display: flex;
     height: 1.8rem;
     width: 1.8rem;
-    box-shadow: -2px -2px 2px -0.3px ${theme.colors.Gray};
+    box-shadow: -2px -2px 2px -0.3px ${theme.colors.neutral};
     position: absolute;
     background-color: inherit;
   `}
@@ -56,7 +56,7 @@ export const LinkOptions = styled(Link)`
   ${({ theme }) => css`
     display: flex;
     text-decoration: none;
-    color: ${theme.colors.black};
+    color: ${theme.colors.textStrong};
     align-items: center;
     min-height: 4.4rem;
     border-radius: 0.8rem;
@@ -68,14 +68,14 @@ export const LinkOptions = styled(Link)`
 export const DivOptions = styled.div`
   ${({ theme }) => css`
     display: flex;
-    color: ${theme.colors.black};
+    color: ${theme.colors.textStrong};
     align-items: center;
     height: 100%;
     position: relative;
     width: 100%;
 
     &:hover {
-      background: #f8f8f8;
+      background: ${theme.colors.surfaceHoverSoft};
     }
   `}
 `;
@@ -83,7 +83,7 @@ export const DivOptions = styled.div`
 export const DivIcon = styled.div`
   ${({ theme }) => css`
     display: flex;
-    color: ${theme.colors.black};
+    color: ${theme.colors.textStrong};
     align-items: center;
     justify-content: center;
     height: 100%;
@@ -99,7 +99,7 @@ export const DivIcon = styled.div`
 export const DivText = styled.div`
   ${({ theme }) => css`
     display: flex;
-    color: ${theme.colors.black};
+    color: ${theme.colors.textStrong};
     align-items: center;
     justify-content: flex-start;
     height: 100%;
@@ -120,7 +120,7 @@ export const ButtonOptions = styled.button`
   ${({ theme }) => css`
     display: flex;
     text-decoration: none;
-    color: ${theme.colors.black};
+    color: ${theme.colors.textStrong};
     align-items: center;
     min-height: 4.4rem;
     border-radius: 0.8rem;

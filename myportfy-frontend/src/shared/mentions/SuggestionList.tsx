@@ -15,10 +15,10 @@ const List = styled.ul`
   margin: 0;
   padding: 0.4rem;
   list-style: none;
-  background: #fff;
-  border: 1px solid #d8dee9;
+  background: ${({ theme }) => theme.colors.surface};
+  border: 1px solid ${({ theme }) => theme.colors.borderCool};
   border-radius: 14px;
-  box-shadow: 0 16px 40px rgba(16, 21, 34, 0.18);
+  box-shadow: ${({ theme }) => theme.shadows.menu};
   max-height: 18rem;
   overflow: auto;
 `;
@@ -32,13 +32,13 @@ const Item = styled.li<{ $active: boolean }>`
   padding: 0.6rem 1rem;
   border-radius: 10px;
   cursor: pointer;
-  color: #101522;
-  background: ${(props) => (props.$active ? '#a0f3d0' : 'transparent')};
+  color: ${({ theme }) => theme.colors.text};
+  background: ${(props) => (props.$active ? props.theme.colors.mint : 'transparent')};
   strong {
     font-family: Montserrat, sans-serif;
   }
   span {
-    color: #5b6478;
+    color: ${({ theme }) => theme.colors.textSubtle};
     font-size: 0.9em;
   }
 `;

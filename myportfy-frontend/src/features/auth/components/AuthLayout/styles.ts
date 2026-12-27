@@ -7,7 +7,7 @@ export const Page = styled.main`
     background:
       radial-gradient(
         70rem 46rem at 12% 0%,
-        ${theme.colors.mintSoft} 0%,
+        ${theme.colors.pageWash} 0%,
         transparent 55%
       ),
       ${theme.colors.background};
@@ -73,8 +73,8 @@ export const WelcomeArt = styled.div`
       border-radius: 46% 54% 52% 48% / 44% 46% 54% 56%;
       background: linear-gradient(
         135deg,
-        ${theme.colors.mintSoft},
-        ${theme.colors.mint}
+        ${theme.colors.welcomeArtFrom},
+        ${theme.colors.welcomeArtTo}
       );
       opacity: 0.8;
     }
@@ -157,7 +157,7 @@ export const Tabs = styled.nav`
     padding: 0.4rem;
     margin-bottom: 2.8rem;
     border-radius: 1.4rem;
-    background: ${theme.colors.mediumGray};
+    background: ${theme.colors.surfaceMuted};
   `}
 `;
 
@@ -200,7 +200,7 @@ export const Blobs = styled.div`
     span {
       position: absolute;
       border-radius: 46% 54% 52% 48% / 44% 46% 54% 56%;
-      background: ${theme.colors.mint};
+      background: ${theme.colors.blob};
       filter: blur(6rem);
       opacity: 0.55;
     }
@@ -217,7 +217,7 @@ export const Blobs = styled.div`
       height: 26rem;
       bottom: -6rem;
       left: 4%;
-      background: ${theme.colors.mintStrong};
+      background: ${theme.colors.blobStrong};
       opacity: 0.35;
     }
 

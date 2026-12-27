@@ -71,7 +71,7 @@ export const PanelTabs = styled.div`
 
       &[aria-selected='true'] {
         background: ${theme.colors.surface};
-        box-shadow: 0 0.2rem 0.8rem rgba(16, 21, 34, 0.12);
+        box-shadow: ${theme.shadows.portfolioPanel};
       }
 
       &:focus-visible {

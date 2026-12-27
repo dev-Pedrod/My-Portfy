@@ -62,7 +62,7 @@ export const FormError = styled.p`
     padding: 1.2rem 1.6rem;
     border: 0.1rem solid ${theme.colors.crimson};
     border-radius: 1.2rem;
-    background: #fff5f7;
+    background: ${theme.colors.formErrorSurface};
     color: ${theme.colors.crimsonDark};
     font-size: 1.45rem;
     font-weight: ${theme.font.weight.semibold};
@@ -114,7 +114,7 @@ export const DangerButton = styled.button`
 
     &:hover:not(:disabled) {
       background: ${theme.colors.crimson};
-      color: ${theme.colors.white};
+      color: ${theme.colors.onDark};
     }
 
     &:disabled {

@@ -6,7 +6,7 @@ export const Backdrop = styled.div<{ $isOpen: boolean }>`
   position: fixed;
   inset: 0;
   z-index: 998;
-  background: rgba(16, 21, 34, 0.55);
+  background: ${({ theme }) => theme.colors.overlay};
   opacity: ${(props) => (props.$isOpen ? 1 : 0)};
   pointer-events: ${(props) => (props.$isOpen ? 'auto' : 'none')};
   transition: opacity 0.25s ease;
@@ -30,7 +30,7 @@ export const Drawer = styled.aside<{ $isOpen: boolean; $dragX: number }>`
     box-sizing: border-box;
     background: ${theme.colors.surface};
     border-left: 0.1rem solid ${theme.colors.border};
-    box-shadow: -1.6rem 0 4rem rgba(16, 21, 34, 0.22);
+    box-shadow: ${theme.shadows.drawer};
     transform: translateX(${$isOpen ? `${$dragX}px` : '105%'});
     transition: ${$dragX ? 'none' : 'transform 0.28s ease'};
     visibility: ${$isOpen ? 'visible' : 'hidden'};

@@ -89,7 +89,7 @@ export const GlobalStyles = createGlobalStyle`
     }
 
     ::-webkit-scrollbar-thumb {
-      background: ${theme.colors.Gray};
+      background: ${theme.colors.neutral};
       border-radius: ${theme.radii.pill};
     }
 

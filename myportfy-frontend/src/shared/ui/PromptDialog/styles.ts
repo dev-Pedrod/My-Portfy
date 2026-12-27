@@ -14,7 +14,7 @@ export const Overlay = styled.div`
     align-items: center;
     justify-content: center;
     padding: 1.6rem;
-    background: rgba(0, 0, 0, 0.6);
+    background: ${theme.colors.overlayBlack};
     position: fixed;
     bottom: 0;
     left: 0;
@@ -32,7 +32,7 @@ export const ContainerModal = styled.div`
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
-    background-color: ${theme.colors.white};
+    background-color: ${theme.colors.surface};
     border-radius: 1.6rem;
     width: min(53rem, calc(100vw - 3.2rem));
     max-height: calc(100dvh - 3.2rem);
@@ -45,7 +45,7 @@ export const ContainerModal = styled.div`
 export const Header = styled.header`
   ${({ theme }) => css`
     align-items: center;
-    border-bottom: 0.1rem solid ${theme.colors.Gray};
+    border-bottom: 0.1rem solid ${theme.colors.neutral};
     display: flex;
     min-height: 5.6rem;
     justify-content: space-between;
@@ -99,7 +99,7 @@ export const Footer = styled.div`
   ${({ theme }) => css`
     padding: 1rem 1.6rem;
     gap: 0.8rem;
-    border-top: 0.1rem solid ${theme.colors.Gray};
+    border-top: 0.1rem solid ${theme.colors.neutral};
     align-items: center;
     display: flex;
     justify-content: flex-end;
@@ -119,7 +119,7 @@ export const CancelButton = styled.button`
     font-weight: ${theme.font.weight.semibold};
     cursor: pointer;
     &:hover {
-      background: ${theme.colors.mediumGray};
+      background: ${theme.colors.surfaceMuted};
       color: ${theme.colors.navy};
     }
     &:disabled {
@@ -135,8 +135,8 @@ export const ConfirmButton = styled.button`
     padding: 0 1.6rem;
     border: none;
     border-radius: ${theme.radii.pill};
-    background: ${theme.colors.darkBlue};
-    color: ${theme.colors.white};
+    background: ${theme.colors.navySurface};
+    color: ${theme.colors.onDark};
     font: inherit;
     font-size: 1.4rem;
     font-weight: ${theme.font.weight.semibold};
@@ -150,7 +150,7 @@ export const ConfirmButton = styled.button`
 
 export const Spinner = styled(AiOutlineLoading3Quarters)`
   ${({ theme }) => css`
-    color: ${theme.colors.white};
+    color: ${theme.colors.onDark};
     height: 1.8rem;
     width: 1.8rem;
     animation: loop 1s infinite linear;
@@ -168,7 +168,7 @@ export const Spinner = styled(AiOutlineLoading3Quarters)`
 export const ErrorMessage = styled.p`
   ${({ theme }) => css`
     font-size: ${theme.font.sizes.xsmall};
-    color: ${theme.colors.secondaryColor};
+    color: ${theme.colors.crimson};
     text-align: center;
     margin-bottom: 1rem;
   `}

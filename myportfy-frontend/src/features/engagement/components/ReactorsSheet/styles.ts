@@ -14,7 +14,7 @@ export const Overlay = styled.div`
   position: fixed;
   inset: 0;
   z-index: 130;
-  background: rgba(16, 21, 34, 0.55);
+  background: ${({ theme }) => theme.colors.overlay};
   display: flex;
   align-items: center;
   justify-content: center;

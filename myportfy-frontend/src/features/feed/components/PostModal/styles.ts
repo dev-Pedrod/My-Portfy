@@ -11,7 +11,7 @@ export const Overlay = styled.div`
     justify-content: center;
     padding: 1.6rem;
     overflow-y: auto;
-    background: rgba(0, 0, 0, 0.6);
+    background: ${theme.colors.overlayBlack};
     position: fixed;
     bottom: 0;
     left: 0;
@@ -28,7 +28,7 @@ export const ContainerModal = styled.div`
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
-    background-color: ${theme.colors.white};
+    background-color: ${theme.colors.surface};
     border-radius: 1.6rem;
     width: min(55rem, calc(100vw - 3.2rem));
     max-height: calc(100dvh - 3.2rem);
@@ -53,7 +53,7 @@ export const CloseButton = styled.button`
     padding: 0;
     border: none;
     background: transparent;
-    color: ${theme.colors.darkGray};
+    color: ${theme.colors.textSecondary};
     cursor: pointer;
     transition: ${theme.transitions.fast};
 
@@ -76,7 +76,7 @@ export const CloseButton = styled.button`
 export const Header = styled.header`
   ${({ theme }) => css`
     align-items: center;
-    border-bottom: 0.1rem solid ${theme.colors.Gray};
+    border-bottom: 0.1rem solid ${theme.colors.neutral};
     display: flex;
     min-height: 5.6rem;
     justify-content: space-between;
@@ -106,7 +106,7 @@ export const UserDiv = styled.div`
 
     ${Text} {
       margin-top: 0.2rem;
-      color: ${theme.colors.black};
+      color: ${theme.colors.textStrong};
       font-size: ${theme.font.sizes.small};
     }
   `}

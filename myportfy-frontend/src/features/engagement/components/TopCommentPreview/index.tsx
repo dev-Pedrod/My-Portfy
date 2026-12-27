@@ -227,7 +227,7 @@ const MoreButton = styled.button`
     color: ${theme.colors.textMuted};
     cursor: pointer;
     &:hover {
-      background: ${theme.colors.mediumGray};
+      background: ${theme.colors.surfaceMuted};
       color: ${theme.colors.navy};
     }
   `}

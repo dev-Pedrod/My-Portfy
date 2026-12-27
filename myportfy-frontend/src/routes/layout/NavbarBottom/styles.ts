@@ -103,7 +103,7 @@ export const CreateButton = styled.button`
     background: ${theme.colors.mintStrong};
     color: ${theme.colors.navy};
     font-size: 2rem;
-    box-shadow: 0 0.4rem 1.2rem rgba(16, 21, 34, 0.25);
+    box-shadow: ${theme.shadows.bottomBar};
     cursor: pointer;
   `}
 `;

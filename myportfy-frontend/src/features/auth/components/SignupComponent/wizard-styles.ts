@@ -1,5 +1,7 @@
 import styled, { css, keyframes } from 'styled-components';
 
+import { theme } from '../../../../shared/ui/styles/theme';
+
 /**
  * Estilos do cadastro em etapas (#586): indicador de etapas, cartão
  * de perfil ao vivo, chips de gênero, nascimento segmentado, senha
@@ -18,9 +20,9 @@ const slideIn = keyframes`
 `;
 
 const pulseRing = keyframes`
-  0% { box-shadow: 0 0 0 0 rgba(92, 235, 174, 0.55); }
-  70% { box-shadow: 0 0 0 1rem rgba(92, 235, 174, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(92, 235, 174, 0); }
+  0% { box-shadow: 0 0 0 0 ${theme.colors.pulseMint}; }
+  70% { box-shadow: 0 0 0 1rem ${theme.colors.pulseMintFade}; }
+  100% { box-shadow: 0 0 0 0 ${theme.colors.pulseMintFade}; }
 `;
 
 const confettiFall = keyframes`
@@ -91,7 +93,7 @@ export const StepIcon = styled.span<{ $state: 'done' | 'current' | 'todo' }>`
     border-radius: 50%;
     font-size: 1.6rem;
     background: ${
-      $state === 'todo' ? theme.colors.mediumGray : theme.colors.mint
+      $state === 'todo' ? theme.colors.surfaceMuted : theme.colors.mint
     };
     color: ${theme.colors.navy};
     border: 0.2rem solid
@@ -167,8 +169,8 @@ export const NewBadge = styled.span`
     margin-left: auto;
     padding: 0.3rem 0.9rem;
     border-radius: ${theme.radii.pill};
-    background: ${theme.colors.navy};
-    color: ${theme.colors.white};
+    background: ${theme.colors.navySurface};
+    color: ${theme.colors.onDark};
     font-size: 1.1rem;
     font-weight: ${theme.font.weight.bold};
     white-space: nowrap;
@@ -190,7 +192,7 @@ export const GenderChip = styled.button<{ $selected: boolean }>`
     border-radius: 1.2rem;
     border: 0.2rem solid
       ${$selected ? theme.colors.mintStrong : theme.colors.border};
-    background: ${$selected ? theme.colors.mintSoft : theme.colors.white};
+    background: ${$selected ? theme.colors.mintSoft : theme.colors.surface};
     color: ${theme.colors.navy};
     font-family: ${theme.font.family.heading};
     font-size: 1.4rem;
@@ -244,7 +246,7 @@ export const BirthInput = styled.input<{ $wide?: boolean }>`
     padding: 0 0.8rem;
     border: 0.2rem solid ${theme.colors.border};
     border-radius: 1.2rem;
-    background: ${theme.colors.white};
+    background: ${theme.colors.surface};
     color: ${theme.colors.navy};
     font-size: 1.6rem;
     text-align: center;
@@ -320,8 +322,6 @@ export const SummaryList = styled.dl`
   `}
 `;
 
-const SEGMENT_COLORS = ['#E8862A', '#D9A404', '#5CEBAE', '#0E7A4F'];
-
 export const StrengthBar = styled.div`
   display: flex;
   gap: 0.6rem;
@@ -332,11 +332,20 @@ export const StrengthSegment = styled.span<{
   $index: number;
   $lit: boolean;
 }>`
-  ${({ $index, $lit }) => css`
+  ${({ theme, $index, $lit }) => css`
     flex: 1;
     height: 0.8rem;
     border-radius: 999px;
-    background: ${$lit ? SEGMENT_COLORS[$index] : '#E5E7EB'};
+    background: ${
+      $lit
+        ? [
+            theme.colors.strengthWeak,
+            theme.colors.strengthFair,
+            theme.colors.mintStrong,
+            theme.colors.mintDark,
+          ][$index]
+        : theme.colors.strengthTrack
+    };
     ${
       $lit &&
       css`
@@ -376,7 +385,7 @@ export const BackButton = styled.button`
     min-height: 4.8rem;
     border-radius: 1.2rem;
     border: 0.2rem solid ${theme.colors.border};
-    background: ${theme.colors.white};
+    background: ${theme.colors.surface};
     color: ${theme.colors.navy};
     font-family: ${theme.font.family.heading};
     font-size: 1.5rem;

@@ -146,8 +146,8 @@ export const CardImageButton = styled.button`
       min-height: 3.4rem;
       padding: 0 1.2rem;
       border-radius: ${theme.radii.pill};
-      background: rgba(16, 21, 34, 0.85);
-      color: #a0f3d0;
+      background: ${theme.colors.onMediaBadgeDeep};
+      color: ${theme.colors.mint};
       font-size: 1.3rem;
       font-weight: 700;
     }

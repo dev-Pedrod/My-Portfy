@@ -5,7 +5,7 @@ export const Overlay = styled.div`
   inset: 0;
   /* Acima do detalhe da publicação (100) e abaixo da confirmação (200). */
   z-index: 110;
-  background: rgba(16, 21, 34, 0.45);
+  background: ${({ theme }) => theme.colors.overlayLight};
 `;
 
 export const Dialog = styled.div`
@@ -24,7 +24,7 @@ export const Dialog = styled.div`
     background: ${theme.colors.surface};
     color: ${theme.colors.navy};
     font-family: ${theme.font.family.body};
-    box-shadow: 0 1.6rem 4rem rgba(16, 21, 34, 0.28);
+    box-shadow: ${theme.shadows.dialog};
   `}
 `;
 

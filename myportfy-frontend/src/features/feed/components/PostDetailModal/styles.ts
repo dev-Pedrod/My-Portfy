@@ -8,7 +8,7 @@ export const Overlay = styled.div`
   align-items: center;
   justify-content: center;
   padding: 2.4rem;
-  background: rgba(16, 21, 34, 0.62);
+  background: ${({ theme }) => theme.colors.overlayStrong};
 
   @media (max-width: 820px) {
     padding: 0;
@@ -49,7 +49,7 @@ export const CloseButton = styled.button`
     justify-content: center;
     border: 0;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.94);
+    background: ${theme.colors.mediaCloseBackground};
     color: ${theme.colors.navy};
     font-size: 2rem;
     cursor: pointer;

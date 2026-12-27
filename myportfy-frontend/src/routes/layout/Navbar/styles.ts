@@ -12,7 +12,7 @@ export const Nav = styled.header<{ $chrome?: number }>`
     position: sticky;
     top: 0;
     z-index: 50;
-    background: rgba(252, 252, 252, 0.92);
+    background: ${theme.colors.chromeBackground};
     backdrop-filter: blur(0.8rem);
     border-bottom: 0.1rem solid ${theme.colors.border};
     box-shadow: ${theme.shadows.card};

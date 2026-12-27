@@ -154,7 +154,7 @@ export const StatusBadge = styled.span<{ $confirmed: boolean }>`
     display: inline-block;
     padding: 0.4rem 1.2rem;
     border-radius: ${theme.radii.pill};
-    background: ${$confirmed ? theme.colors.mint : '#FFF3CD'};
+    background: ${$confirmed ? theme.colors.mint : theme.colors.warningSurface};
     color: ${theme.colors.navy};
     font-size: ${theme.font.sizes.xxsmall};
     font-weight: ${theme.font.weight.bold};

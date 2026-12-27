@@ -128,7 +128,7 @@ export const ActionButton = styled.button<{ $danger?: boolean }>`
 
     &:hover:not(:disabled),
     &:focus-visible:not(:disabled) {
-      background: ${$danger ? '#FDECEC' : theme.colors.mintSoft};
+      background: ${$danger ? theme.colors.dangerSurface : theme.colors.mintSoft};
     }
 
     &:disabled {

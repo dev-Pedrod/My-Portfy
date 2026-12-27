@@ -56,8 +56,8 @@ export const Badge = styled.span`
   gap: 0.5rem;
   padding: 0.5rem 1rem;
   border-radius: 999px;
-  background: rgba(16, 21, 34, 0.72);
-  color: #fff;
+  background: ${({ theme }) => theme.colors.onMediaBadge};
+  color: ${({ theme }) => theme.colors.onMedia};
   cursor: default;
   user-select: none;
   -webkit-touch-callout: none;
@@ -66,7 +66,7 @@ export const Badge = styled.span`
 export const BadgeCount = styled.span`
   font-size: 1.3rem;
   font-weight: 700;
-  color: #fff;
+  color: ${({ theme }) => theme.colors.onMedia};
 `;
 
 /**

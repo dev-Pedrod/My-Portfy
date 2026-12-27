@@ -31,7 +31,7 @@ export const LoadingBar = styled.div`
     margin-top: -1rem;
     width: 20rem;
     height: 0.4rem;
-    background: ${theme.colors.Gray};
+    background: ${theme.colors.neutral};
     position: relative;
     border-radius: 5rem;
     overflow: hidden;
@@ -40,7 +40,7 @@ export const LoadingBar = styled.div`
       content: '';
       width: 6.8rem;
       height: 0.4rem;
-      background: ${theme.colors.primaryColor_II};
+      background: ${theme.colors.mintStrong};
       position: absolute;
       left: -3.4rem;
       animation: grenbar 1.5s infinite ease;

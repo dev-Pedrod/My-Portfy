@@ -38,7 +38,7 @@ export const PhotoPreview = styled.div`
       position: absolute;
       max-width: none;
       pointer-events: none;
-      filter: drop-shadow(0 1.2rem 1.8rem rgba(16, 21, 34, 0.18));
+      filter: ${theme.shadows.portfolioDropSmall};
     }
   `}
 `;

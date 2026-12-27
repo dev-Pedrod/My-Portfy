@@ -48,7 +48,7 @@ export const ThumbButton = styled.button<{ $dragging: boolean }>`
     border: none;
     border-radius: 1rem;
     overflow: hidden;
-    background: ${theme.colors.mediumGray};
+    background: ${theme.colors.surfaceMuted};
     cursor: grab;
     /* O arrasto horizontal é do gesto da faixa; a rolagem vertical
        da página continua passando pelo toque. */
@@ -86,8 +86,8 @@ export const CoverBadge = styled.span`
     z-index: 2;
     padding: 0.2rem 0.6rem;
     border-radius: 999px;
-    background: rgba(16, 21, 34, 0.78);
-    color: ${theme.colors.white};
+    background: ${theme.colors.onMediaBadgeSoft};
+    color: ${theme.colors.onMedia};
     font-size: 1.05rem;
     font-weight: ${theme.font.weight.bold};
     line-height: 1.4;
@@ -109,8 +109,8 @@ export const ThumbRemove = styled.button`
     padding: 0;
     border: none;
     border-radius: 50%;
-    background: rgba(16, 21, 34, 0.82);
-    color: ${theme.colors.white};
+    background: ${theme.colors.onMediaBadgeStrong};
+    color: ${theme.colors.onMedia};
     cursor: pointer;
 
     svg {
@@ -119,7 +119,7 @@ export const ThumbRemove = styled.button`
     }
 
     &:hover {
-      background: ${theme.colors.navy};
+      background: ${theme.colors.navySurface};
     }
 
     &:focus-visible {

@@ -86,8 +86,8 @@ const ResendButton = styled.button`
     padding: 0 1.2rem;
     border: none;
     border-radius: ${theme.radii.pill};
-    background: ${theme.colors.navy};
-    color: #fff;
+    background: ${theme.colors.navySurface};
+    color: ${theme.colors.onDark};
     font: inherit;
     font-size: 1.3rem;
     font-weight: 600;

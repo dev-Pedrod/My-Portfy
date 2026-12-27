@@ -15,7 +15,7 @@ import { FaTrash } from 'react-icons/fa';
 
 export const PostForm = styled.form`
   ${({ theme }) => css`
-    background: ${theme.colors.white};
+    background: ${theme.colors.surface};
     padding: 1.2rem 2rem 2rem;
 
     @media ${theme.media.lteMedium} {
@@ -54,9 +54,9 @@ export const Inputs = styled.input`
 export const TextArea = styled.textarea`
   ${({ theme }) => css`
     padding: 1rem;
-    border: 0.1rem solid ${theme.colors.Gray};
+    border: 0.1rem solid ${theme.colors.neutral};
     border-radius: 0.5rem;
-    color: ${theme.colors.black};
+    color: ${theme.colors.textStrong};
     font-size: ${theme.font.sizes.xsmall};
     height: 18rem;
     outline: 0;
@@ -80,7 +80,7 @@ export const TextArea = styled.textarea`
 export const ErrorMessage = styled.p`
   ${({ theme }) => css`
     font-size: ${theme.font.sizes.xxsmall};
-    color: ${theme.colors.secondaryColor};
+    color: ${theme.colors.crimson};
     text-align: center;
     margin-bottom: 1rem;
   `}

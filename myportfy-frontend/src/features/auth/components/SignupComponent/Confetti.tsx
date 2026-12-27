@@ -1,6 +1,12 @@
+import { theme } from '../../../../shared/ui/styles/theme';
 import * as Wizard from './wizard-styles';
 
-const COLORS = ['#A0F3D0', '#5CEBAE', '#101522', '#0E7A4F'];
+const COLORS = [
+  theme.colors.mint,
+  theme.colors.mintStrong,
+  theme.colors.navy,
+  theme.colors.mintDark,
+];
 
 /**
  * Chuva de confetes da tela de sucesso (#586), nas cores da casa

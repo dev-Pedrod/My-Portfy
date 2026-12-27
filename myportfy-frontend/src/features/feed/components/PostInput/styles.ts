@@ -8,7 +8,7 @@ import { Container as Text } from '../../../../shared/ui/TextComponent/styles';
 
 export const Container = styled.div`
   ${({ theme }) => css`
-    background: ${theme.colors.white};
+    background: ${theme.colors.surface};
     display: flex;
     justify-content: center;
     align-items: center;
@@ -25,7 +25,7 @@ export const Container = styled.div`
     }
 
     ${Text} {
-      color: ${theme.colors.darkGray};
+      color: ${theme.colors.textSecondary};
       font-size: ${theme.font.sizes.xsmall};
     }
   `}
@@ -46,7 +46,7 @@ export const InputButton = styled.button`
     border: 0.1rem solid ${theme.colors.border};
     border-radius: 5rem;
     cursor: pointer;
-    background: ${theme.colors.white};
+    background: ${theme.colors.surface};
     height: 100%;
     padding: 0 1.5rem;
     transition: all 0.5s;
@@ -70,7 +70,7 @@ export const ImageButton = styled.button`
     border-radius: 5rem;
     border: none;
     cursor: pointer;
-    background: ${theme.colors.white};
+    background: ${theme.colors.surface};
     height: 100%;
     transition: all 0.5s;
     width: 5.2rem;

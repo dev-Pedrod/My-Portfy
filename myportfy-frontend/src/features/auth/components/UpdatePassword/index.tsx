@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
+import { theme } from '../../../../shared/ui/styles/theme';
 import { useToast } from '../../../../shared/ui/toast';
 import { useResetPassword } from '../../hooks/useAuthMutations';
 import type { Password } from '../../../../shared/types/user';
@@ -92,9 +93,9 @@ export const UpdatePassword = () => {
               $hasError={errors != null}
               $borderColor={
                 checks.isValidPassword
-                  ? '#0E7A4F'
+                  ? theme.colors.mintDark
                   : data.password !== ''
-                    ? '#DC143C'
+                    ? theme.colors.crimson
                     : undefined
               }
             >
@@ -134,9 +135,9 @@ export const UpdatePassword = () => {
               $hasError={errors != null}
               $borderColor={
                 checks.isValidPassword && data.password === data.confirmPassword
-                  ? '#0E7A4F'
+                  ? theme.colors.mintDark
                   : data.confirmPassword !== ''
-                    ? '#DC143C'
+                    ? theme.colors.crimson
                     : undefined
               }
             >

@@ -24,7 +24,7 @@ const sheetIn = keyframes`
 export const Overlay = styled.div`
   position: fixed;
   inset: 0;
-  background: rgba(16, 21, 34, 0.55);
+  background: ${({ theme }) => theme.colors.overlay};
   /* Camada mais alta da aplicação: a confirmação abre por cima de
      qualquer modal aberto (o detalhe da publicação é 100). */
   z-index: 200;
@@ -101,7 +101,7 @@ export const IconBadge = styled.span<{ $tone: 'danger' | 'neutral' }>`
     width: 5.6rem;
     height: 5.6rem;
     border-radius: 50%;
-    background: ${$tone === 'danger' ? '#FDECEF' : theme.colors.mintSoft};
+    background: ${$tone === 'danger' ? theme.colors.dangerIconSurface : theme.colors.mintSoft};
     color: ${$tone === 'danger' ? theme.colors.crimson : theme.colors.mintDark};
 
     svg {
@@ -158,10 +158,10 @@ export const ConfirmButton = styled.button<{ $tone: 'danger' | 'neutral' }>`
       ? css`
           ${primaryButtonStyles('medium')}
           background: ${theme.colors.crimson};
-          color: ${theme.colors.white};
+          color: ${theme.colors.onDark};
 
           &:hover:not(:disabled) {
-            background: #b30f33;
+            background: ${theme.colors.crimsonHover};
           }
         `
       : primaryButtonStyles('medium')}

@@ -37,6 +37,81 @@ export const theme = {
     focusRing: '#0E7A4F',
     disabledBackground: '#E7ECE9',
     disabledText: '#6B7686',
+
+    // Texto (papéis que viviam em literais/tokens legados)
+    textStrong: '#1B1B1B',
+    textSecondary: '#595959',
+    textSubtle: '#5B6478',
+    placeholder: '#8A93A6',
+    slate: '#2F2E41',
+    errorText: '#B00020',
+    inlineErrorText: '#B01030',
+
+    // Superfícies neutras e bordas
+    surfaceMuted: '#EFEFEF',
+    surfaceHoverSoft: '#F8F8F8',
+    surfaceTint: '#EEF3F0',
+    skeletonBase: '#EFEFEF',
+    neutral: '#DDDDDD',
+    borderCool: '#D8DEE9',
+    borderSoft: '#EDF1F5',
+    navySurface: '#101522',
+    footerBackground: '#101522',
+
+    // Texto sobre preenchimento escuro/saturado e sobre mídia (foto)
+    onMint: '#101522',
+    onDark: '#FFFFFF',
+    onDarkSoft: '#FCFCFC',
+    onDarkDivider: 'rgba(255, 255, 255, 0.08)',
+    onMedia: '#FFFFFF',
+    onMediaDim: 'rgba(255, 255, 255, 0.45)',
+    onMediaBadge: 'rgba(16, 21, 34, 0.72)',
+    onMediaBadgeSoft: 'rgba(16, 21, 34, 0.78)',
+    onMediaBadgeStrong: 'rgba(16, 21, 34, 0.82)',
+    onMediaBadgeDeep: 'rgba(16, 21, 34, 0.85)',
+    onMediaControl: 'rgba(30, 32, 38, 0.55)',
+    onMediaControlHover: 'rgba(30, 32, 38, 0.75)',
+    mediaCloseBackground: 'rgba(255, 255, 255, 0.94)',
+
+    // Véus (fundo de modal/diálogo/folha) e barra translúcida
+    overlay: 'rgba(16, 21, 34, 0.55)',
+    overlayLight: 'rgba(16, 21, 34, 0.45)',
+    overlaySoft: 'rgba(16, 21, 34, 0.35)',
+    overlayStrong: 'rgba(16, 21, 34, 0.62)',
+    overlayBlack: 'rgba(0, 0, 0, 0.6)',
+    chromeBackground: 'rgba(252, 252, 252, 0.92)',
+
+    // Superfícies de estado (perigo/aviso/formulário)
+    dangerSurface: '#FDECEC',
+    dangerIconSurface: '#FDECEF',
+    formErrorSurface: '#FFF5F7',
+    warningSurface: '#FFF3CD',
+    crimsonHover: '#B30F33',
+
+    // Destaques pontuais
+    coral: '#FF8A7A',
+    amberDot: '#FFC24B',
+    star: '#F5A623',
+    strengthWeak: '#E8862A',
+    strengthFair: '#D9A404',
+    strengthTrack: '#E5E7EB',
+    pulseMint: 'rgba(92, 235, 174, 0.55)',
+    pulseMintFade: 'rgba(92, 235, 174, 0)',
+    focusMintRing: 'rgba(92, 235, 174, 0.25)',
+    mintWash: 'rgba(160, 243, 208, 0.35)',
+    mintHighlight: 'rgba(160, 243, 208, 0.55)',
+
+    // Manchas decorativas das telas de autenticação (Blobs e o wash
+    // radial do Page): no claro são o menta da identidade.
+    blob: '#A0F3D0',
+    blobStrong: '#5CEBAE',
+    pageWash: '#E4FBF1',
+
+    // Elipse atrás da ilustração das telas de autenticação
+    // (WelcomeArt do AuthLayout): o gradiente menta da identidade
+    // (mintSoft → mint, os mesmos valores).
+    welcomeArtFrom: '#E4FBF1',
+    welcomeArtTo: '#A0F3D0',
   },
   font: {
     family: {
@@ -87,6 +162,21 @@ export const theme = {
     card: '0 0.2rem 1.2rem rgba(16, 21, 34, 0.08)',
     cardHover: '0 0.6rem 2rem rgba(16, 21, 34, 0.14)',
     focus: '0 0 0 0.35rem rgba(14, 122, 79, 0.28)',
+    popover: '0 1.2rem 3.2rem rgba(16, 21, 34, 0.22)',
+    dialog: '0 1.6rem 4rem rgba(16, 21, 34, 0.28)',
+    dialogStrong: '0 1.6rem 4.8rem rgba(16, 21, 34, 0.35)',
+    panelSoft: '0.3rem 0.3rem 0.5rem rgba(16, 21, 34, 0.08)',
+    bottomBar: '0 0.4rem 1.2rem rgba(16, 21, 34, 0.25)',
+    drawer: '-1.6rem 0 4rem rgba(16, 21, 34, 0.22)',
+    menu: '0 16px 40px rgba(16, 21, 34, 0.18)',
+    barSoft: '0 0.8rem 2.4rem rgba(16, 21, 34, 0.22)',
+    onMediaDot:
+      '0 0 0 0.1rem rgba(16, 21, 34, 0.16), 0 0.1rem 0.4rem rgba(16, 21, 34, 0.4)',
+    mintGlow: '0 1rem 2.4rem rgba(92, 235, 174, 0.45)',
+    portfolioCard: '0 0.8rem 2.4rem rgba(16, 21, 34, 0.28)',
+    portfolioPanel: '0 0.2rem 0.8rem rgba(16, 21, 34, 0.12)',
+    portfolioDrop: 'drop-shadow(0 1.6rem 2.4rem rgba(16, 21, 34, 0.18))',
+    portfolioDropSmall: 'drop-shadow(0 1.2rem 1.8rem rgba(16, 21, 34, 0.18))',
   },
   // Alturas padronizadas de botões/inputs (ver button-styles.ts)
   controls: {
@@ -98,3 +188,5 @@ export const theme = {
     fast: 'all 0.2s ease-in-out',
   },
 };
+
+export type AppTheme = typeof theme;
