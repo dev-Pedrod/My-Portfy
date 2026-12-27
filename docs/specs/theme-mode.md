@@ -38,7 +38,7 @@ nenhum componente escolhe cor por modo; quem troca é o tema.
 | Preenchimento principal (`mint`) | `#A0F3D0` | `#5A9E85` |
 | Texto/link/foco (`mintStrong`/`mintDark`/`focusRing`) | `#5CEBAE`/`#0E7A4F` | `#8FC3AB` |
 | Texto (`text`/`navy`) | `#101522` | `#EEF3F1` |
-| Superfície navy sólida (`navySurface`/`footerBackground`) | `#101522` | `#0A0E18` |
+| Superfície navy sólida (`navySurface`) | `#101522` | `#0A0E18` |
 | Carmesim (`crimson`) | `#DC143C` | `#DC143C` (não muda) |
 
 - A família `#45B07F/#6FC7A5` foi testada e **rejeitada** pelo João;
