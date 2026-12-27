@@ -126,13 +126,16 @@
   busca e seção Publicações do portfólio mostram só texto (categoria
   continua acessível no topo do card).
 
-## Composer: prévia no topo e galeria em faixa (#522, #560)
+## Composer: galeria abaixo do texto, em faixa (#522, #560, #851)
 
-- A imagem anexada aparece numa **prévia no topo do modal**, acima
-  do título e do conteúdo, na proporção natural dela, com cantos
-  arredondados (no feed ela entra no quadrado 1:1 da #829), com a
-  remoção pelo botão padrão sobre a imagem. Some a caixinha
-  tracejada com miniatura e nome do arquivo.
+- A imagem anexada aparece numa **prévia abaixo do campo de
+  conteúdo**, na ordem de leitura do post publicado (texto →
+  fotos → rodapé) desde a #851 — antes ela abria no topo do
+  modal, acima do título e do conteúdo (#522). A prévia guarda a
+  proporção natural da foto, com cantos arredondados (no feed ela
+  entra no quadrado 1:1 da #829), com a remoção pelo botão padrão
+  sobre a imagem. Some a caixinha tracejada com miniatura e nome
+  do arquivo.
 - **Não há ajuste de recorte no fluxo de post** (a etapa de
   recorte saiu com a #709 e os campos foco/escala saíram da API
   na #751): a foto aparece como é na prévia; no feed, a moldura
@@ -217,10 +220,10 @@
   back impõe o mesmo); o que passa do teto nem entra na lista. GIF
   vale em qualquer posição, com os limites dele (5MB e 1600px no
   maior lado, validados no front e no back, sem reencodar).
-- A **prévia grande no topo é a da foto selecionada**, na
-  proporção natural dela (#709): sem ajuste de recorte — a foto
-  aparece como é na prévia; no feed ela entra no quadrado 1:1
-  da #829.
+- A **prévia grande é a da foto selecionada** e fica abaixo do
+  texto, com a faixa logo em seguida (#851), na proporção
+  natural dela (#709): sem ajuste de recorte — a foto aparece
+  como é na prévia; no feed ela entra no quadrado 1:1 da #829.
 - **Faixa de miniaturas** sob a prévia, com todas as fotos: a
   primeira tem o selo **"Capa"**; o × remove a foto; o tile "+"
   adiciona até o teto; clicar seleciona a foto da prévia; o contador
