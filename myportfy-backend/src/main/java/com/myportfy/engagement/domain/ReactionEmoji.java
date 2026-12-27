@@ -17,7 +17,7 @@ import java.util.Optional;
  * ICU4J; post e comentário usam o mesmo valor.
  *
  * <p>Canonização na escrita: a base que admite o seletor de variação
- * emoji (VS16, U+FE0F) e veio sem ele ganha o VS16 — ❤ vira ❤️. Sem
+ * emoji (VS16, U+FE0F) e veio sem ele ganha o VS16 — U+2764 vira U+2764 U+FE0F. Sem
  * isso o mesmo emoji racharia em dois baldes no agrupamento, conforme
  * o teclado de quem reagiu. Teto duro de 32 bytes em UTF-8 depois de
  * canonizar (a coluna é varchar(32) em caracteres; a sequência ZWJ
@@ -127,7 +127,7 @@ public record ReactionEmoji(String value) {
      * ZWJ, é o caso comum). Unidade: base + VS16 opcional + modificador
      * de tom opcional. Base solitária que é emoji de apresentação
      * textual ganha o VS16 na canonização — inclusive dentro da
-     * sequência (❤ no meio de ❤️‍🔥).
+     * sequência (U+2764 solto no meio da sequência de coração com fogo).
      */
     private static String zwjSequenceCanonical(int[] codePoints) {
         StringBuilder canonical = new StringBuilder();
@@ -150,13 +150,13 @@ public record ReactionEmoji(String value) {
         boolean hasVs16 = index < to && codePoints[index] == VS16;
         if (hasVs16) index++;
         // Tom de pele só pendura em base que o admite (Emoji_Modifier_Base):
-        // ❤️🏽 ou ©🏽 não são sequências emoji.
+        // Coração com tom, ou o sinal de copyright com tom, não são sequências emoji.
         boolean hasModifier = index < to && isModifier(codePoints[index]) && isModifierBase(codePoints[from]);
         if (hasModifier) index++;
         if (index != to) return null;
         StringBuilder unit = new StringBuilder().appendCodePoint(codePoints[from]);
         // A canonização insere o VS16 em toda base de apresentação
-        // textual, com ou sem modificador: ☝🏽 e ☝️🏽 são o mesmo
+        // textual, com ou sem modificador: o dedo para cima com tom, com ou sem VS16, é o mesmo
         // emoji e caem no mesmo balde.
         if (hasVs16 || !hasBinary(codePoints[from], UProperty.EMOJI_PRESENTATION)) {
             unit.appendCodePoint(VS16);

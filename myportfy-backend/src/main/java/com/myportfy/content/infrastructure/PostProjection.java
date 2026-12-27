@@ -151,7 +151,7 @@ final class PostProjection {
     }
 
     /**
-     * Resumo agrupado das reações como CSV de pares ("❤️:3,🔥:1"),
+     * Resumo agrupado das reações como CSV de pares ("emoji:3,emoji:1"),
      * agregado na mesma query da página (sem N+1 e sem multiplicar
      * linhas do join de categorias): a subquery agrupa por (alvo,
      * emoji) e o {@code string_agg} junta os pares do alvo — forma

@@ -301,7 +301,7 @@ public class EngagementQueryRepository {
     }
 
     /**
-     * Grupos do post como CSV de pares ("❤️:3,🔥:1"), na mesma forma
+     * Grupos do post como CSV de pares ("emoji:3,emoji:1"), na mesma forma
      * e visibilidade da projeção do feed ({@link FeedQueryRepository#reactionSummaryExpr}),
      * mas com a visibilidade de ator do "quem reagiu" (bloqueio e
      * silêncio de quem lê também escondem o grupo).
