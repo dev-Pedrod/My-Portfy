@@ -143,6 +143,14 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+      # Notification digest (#862): on/off and delay per environment.
+      # Off = the job sends and marks nothing; pending unread digests
+      # become eligible again when re-enabled. Essential emails
+      # (account confirmation, password recovery) ignore this toggle.
+      - key: NOTIFICATIONS_EMAIL_ENABLED
+        value: "true"
+      - key: NOTIFICATIONS_EMAIL_DELAY
+        value: "1h"
       # Image upload (post/profile): Cloudinary free is the preferred
       # provider — create a free account at cloudinary.com and copy
       # cloud name / API key / API secret from its dashboard.

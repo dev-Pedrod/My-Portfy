@@ -28,6 +28,7 @@ public class NotificationListener {
     private final PostCommentRepository comments;
     private final DistributedCache cache;
     private final BlockMuteRepository blockMutes;
+    private final NotificationEmailProperties emailProperties;
 
     public NotificationListener(
             NotificationRepository n,
@@ -35,13 +36,15 @@ public class NotificationListener {
             PostRepository p,
             PostCommentRepository c,
             DistributedCache cache,
-            BlockMuteRepository blockMutes) {
+            BlockMuteRepository blockMutes,
+            NotificationEmailProperties emailProperties) {
         notifications = n;
         users = u;
         posts = p;
         comments = c;
         this.cache = cache;
         this.blockMutes = blockMutes;
+        this.emailProperties = emailProperties;
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -150,8 +153,10 @@ public class NotificationListener {
         if (commentId != null) n.setComment(comments.getReferenceById(commentId));
         n.setGroupKey(groupKey);
         n.setCreatedAt(Instant.now());
-        // E-mail só 1h depois, e apenas se ainda não tiver sido vista no site.
-        n.setEmailDueAt(Instant.now().plusSeconds(3600));
+        // E-mail só após o atraso configurado (#862:
+        // notifications.email.delay, padrão 1h), e apenas se ainda
+        // não tiver sido vista no site.
+        n.setEmailDueAt(Instant.now().plus(emailProperties.delay()));
         notifications.saveAndFlush(n);
         cache.evict(NotificationService.unreadKey(recipientId));
     }

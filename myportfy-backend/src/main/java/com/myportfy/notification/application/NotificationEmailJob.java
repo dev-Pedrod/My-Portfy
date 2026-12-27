@@ -12,27 +12,33 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * E-mail de notificações não vistas após 1h: varre vencidas não lidas,
- * agrupa por usuário num e-mail só e marca email_sent_at apenas após o
- * envio. Quem viu no site (read_at) nunca entra. Leve para o free tier:
- * uma query indexada a cada 5 minutos, lote limitado. O lote vem em
- * projeção enxuta (#619): nenhuma entidade é materializada aqui.
+ * E-mail de notificações não vistas após o atraso configurado: varre
+ * vencidas não lidas, agrupa por usuário num e-mail só e marca
+ * email_sent_at apenas após o envio. Quem viu no site (read_at) nunca
+ * entra. Leve para o free tier: uma query indexada a cada 5 minutos,
+ * lote limitado. O lote vem em projeção enxuta (#619): nenhuma
+ * entidade é materializada aqui. O digest pode ser desligado por
+ * ambiente (#862: notifications.email.enabled); desligado, o job não
+ * envia nem marca nada e o pendente fica intacto para quando religar.
  */
 @Component
 @Slf4j
 public class NotificationEmailJob {
     private final NotificationRepository notifications;
     private final EmailService emailService;
+    private final NotificationEmailProperties properties;
 
-    public NotificationEmailJob(NotificationRepository n, EmailService e) {
+    public NotificationEmailJob(NotificationRepository n, EmailService e, NotificationEmailProperties properties) {
         notifications = n;
         emailService = e;
+        this.properties = properties;
     }
 
     @Scheduled(
             fixedDelayString = "${notifications.email-job-delay-ms:300000}",
             initialDelayString = "${notifications.email-job-initial-delay-ms:60000}")
     public void sendDueDigests() {
+        if (!properties.enabled()) return;
         List<EmailDueNotification> due = notifications.findEmailDue(Instant.now(), PageRequest.of(0, 200));
         if (due.isEmpty()) return;
         Map<Long, List<EmailDueNotification>> byRecipient = new LinkedHashMap<>();
