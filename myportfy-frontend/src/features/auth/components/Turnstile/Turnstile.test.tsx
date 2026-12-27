@@ -1,7 +1,11 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  ThemeModeProvider,
+  useThemeMode,
+} from '../../../../shared/ui/styles/theme-mode';
 import { renderWithProviders } from '../../../../test/render';
 import { Turnstile, type TurnstileHandle } from '.';
 
@@ -26,6 +30,7 @@ function lastRenderOptions(): RenderOptions {
 describe('Turnstile (#880)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
     window.turnstile = {
       render: renderMock,
       reset: resetMock,
@@ -84,6 +89,54 @@ describe('Turnstile (#880)', () => {
 
     expect(onTokenChange).toHaveBeenCalledWith(null);
     expect(resetMock).toHaveBeenCalledWith('widget-1');
+  });
+
+  it('no tema escuro do app, renderiza o widget com theme dark (#909)', async () => {
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
+    window.localStorage.setItem('myportfy:theme-mode', 'dark');
+    render(
+      <ThemeModeProvider>
+        <Turnstile onTokenChange={vi.fn()} />
+      </ThemeModeProvider>,
+    );
+
+    await waitFor(() => expect(renderMock).toHaveBeenCalled());
+    expect(lastRenderOptions().theme).toBe('dark');
+  });
+
+  it('trocar o tema remove o widget, descarta o token e renderiza no tema novo (#909)', async () => {
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
+    const onTokenChange = vi.fn();
+    const SwitchToDark = () => {
+      const { setMode } = useThemeMode();
+      return (
+        <button type="button" onClick={() => setMode('dark')}>
+          escuro
+        </button>
+      );
+    };
+    render(
+      <ThemeModeProvider>
+        <SwitchToDark />
+        <Turnstile onTokenChange={onTokenChange} />
+      </ThemeModeProvider>,
+    );
+
+    await waitFor(() => expect(renderMock).toHaveBeenCalledTimes(1));
+    expect(lastRenderOptions().theme).toBe('light');
+    act(() => lastRenderOptions().callback('token-abc'));
+    expect(onTokenChange).toHaveBeenLastCalledWith('token-abc');
+
+    act(() => screen.getByText('escuro').click());
+
+    await waitFor(() => expect(renderMock).toHaveBeenCalledTimes(2));
+    expect(lastRenderOptions().theme).toBe('dark');
+    expect(removeMock).toHaveBeenCalledWith('widget-1');
+    expect(onTokenChange).toHaveBeenLastCalledWith(null);
+    // O descarte do token vem antes do render no tema novo.
+    const discardOrder = onTokenChange.mock.invocationCallOrder.at(-1)!;
+    const secondRenderOrder = renderMock.mock.invocationCallOrder.at(-1)!;
+    expect(discardOrder).toBeLessThan(secondRenderOrder);
   });
 
   it('falha ao carregar o script vira erro inline', async () => {
