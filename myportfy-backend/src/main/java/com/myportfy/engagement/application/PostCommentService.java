@@ -203,12 +203,9 @@ public class PostCommentService {
         comment.setContent(content);
         comment.setImageUrl(imageUrl);
         comment.setCreatedAt(Instant.now());
-        comment.setPath("pending");
         comments.saveAndFlush(comment);
-        String segment = String.format("%012d", comment.getId());
-        comment.setPath(parent == null ? segment : parent.getPath() + "." + segment);
         // A raiz do fio é ela mesma: o root_id nasce no segundo save,
-        // quando o id já existe (mesmo padrão do path).
+        // quando o id já existe.
         if (comment.getRootId() == null) comment.setRootId(comment.getId());
         comments.saveAndFlush(comment);
         activities.commented(author.getId(), postId, comment.getId());

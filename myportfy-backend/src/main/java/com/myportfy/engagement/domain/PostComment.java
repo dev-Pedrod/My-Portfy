@@ -49,9 +49,6 @@ public class PostComment {
     @Column(name = "root_id")
     private Long rootId;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
-    private String path;
-
     @Column(nullable = false)
     private int depth;
 
