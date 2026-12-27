@@ -138,11 +138,13 @@ describe('PostModal - galeria de fotos (#560)', () => {
     await userEvent.upload(fileInput(), [file('a.png'), file('b.png')]);
     await screen.findByText('2 fotos');
 
-    // A prévia grande é a imagem fora dos botões da faixa.
+    // A prévia grande é a imagem da moldura com o botão de remover
+    // (o avatar do autor também é uma <img> fora de botão e vem
+    // antes dela no DOM desde que a galeria desceu, #851).
     const previewImg = () =>
-      [...document.querySelectorAll('img')].find(
-        (img) => !img.closest('button'),
-      );
+      screen
+        .getByRole('button', { name: 'Remover imagem anexada' })
+        .parentElement?.querySelector('img');
     const firstSrc = previewImg()?.getAttribute('src');
     expect(firstSrc).toBe(thumbSrcs()[0]);
 
@@ -356,6 +358,25 @@ describe('PostModal - sincronização da galeria na edição (#560)', () => {
     ]);
     // Sem toast de sucesso (#790): o modal simplesmente fecha.
     await waitFor(() => expect(toggle).toHaveBeenCalled());
+  });
+
+  it('na edição, a galeria também fica abaixo do texto (#851)', async () => {
+    renderEditGallery();
+    await screen.findByText('3 fotos');
+
+    const content = screen.getByLabelText(/conteúdo da publicação/i);
+    const preview = screen
+      .getByRole('button', { name: 'Remover imagem anexada' })
+      .parentElement?.querySelector('img');
+    expect(preview).not.toBeNull();
+    expect(
+      preview!.compareDocumentPosition(content) &
+        Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
+    const save = screen.getByRole('button', { name: 'Salvar' });
+    expect(
+      preview!.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('sem mexer na ordem, salvar não chama a reordem', async () => {
