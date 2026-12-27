@@ -25,14 +25,20 @@ export const Backdrop = styled.div`
  * Desktop: popover de ~340px ancorado à bandeja (posição calculada
  * pelo chamador a partir do retângulo do botão). Celular: folha de
  * baixo na linguagem do produto (alça, raio só no topo, safe-area),
- * como o painel de notificações.
+ * como o painel de notificações. No celular, $vvBottom/$vvHeight
+ * são a base e a altura da viewport visual: com o teclado aberto,
+ * a folha sobe e encolhe junto da área visível, em vez de ficar
+ * atrás dele (#889); sem viewport visual, valem o rodapé e os
+ * 72vh de sempre.
  */
 export const Panel = styled.div<{
   $left: number;
   $bottom: number | null;
   $top: number | null;
+  $vvBottom: number | null;
+  $vvHeight: number | null;
 }>`
-  ${({ theme, $left, $bottom, $top }) => css`
+  ${({ theme, $left, $bottom, $top, $vvBottom, $vvHeight }) => css`
     position: fixed;
     left: ${$left}px;
     ${$top !== null ? `top: ${$top}px;` : `bottom: ${$bottom ?? 8}px;`}
@@ -53,10 +59,10 @@ export const Panel = styled.div<{
       left: 0;
       right: 0;
       top: auto;
-      bottom: 0;
+      bottom: ${$vvBottom ?? 0}px;
       width: auto;
       max-width: none;
-      max-height: 72vh;
+      max-height: ${$vvHeight === null ? '72vh' : `min(72vh, ${$vvHeight}px)`};
       border: none;
       border-radius: ${theme.radii.medium} ${theme.radii.medium} 0 0;
       padding-bottom: env(safe-area-inset-bottom);

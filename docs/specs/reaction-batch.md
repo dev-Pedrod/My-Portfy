@@ -290,4 +290,8 @@ CHECK constraints; o histórico é a mesma linha, com o valor novo).
   do back (1 grafema via `Intl.Segmenter`, pictográfico/bandeira/
   keycap, teto de 32 bytes UTF-8): emoji inválido nem entra na
   fila, e item persistido da fila com o nome antigo do tipo é
-  descartado na leitura.
+  descartado na leitura. Desde a #889, a folha do picker no
+  celular acompanha a viewport visual (base e altura máxima):
+  com o teclado aberto, ela fica inteira acima dele, com a
+  busca e os resultados visíveis — o teclado do iOS cobre a
+  página sem encolher a viewport de layout.
