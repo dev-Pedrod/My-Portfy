@@ -1,6 +1,6 @@
 package com.myportfy.engagement.infrastructure;
 
-import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.engagement.api.response.ReactionSummary;
 import com.myportfy.social.infrastructure.BlockMuteSql;
@@ -36,7 +36,7 @@ public class EngagementQueryRepository {
             int depth,
             String content,
             String imageUrl,
-            UserResponse author,
+            AuthorResponse author,
             Instant createdAt,
             Instant editedAt,
             Instant deletedAt,
@@ -49,7 +49,7 @@ public class EngagementQueryRepository {
             String parentAuthorUsername,
             Instant parentDeletedAt) {}
 
-    public record ReactionRow(Long id, UserResponse user, String type, Instant createdAt) {}
+    public record ReactionRow(Long id, AuthorResponse user, String type, Instant createdAt) {}
 
     private static final String COMMENT_COLUMNS = "c.id as comment_id, c.public_id as comment_public_id,"
             + " c.post_id as comment_post_id, cp.public_id as comment_post_public_id,"
@@ -58,7 +58,9 @@ public class EngagementQueryRepository {
             + " c.content as comment_content, c.image_url as comment_image_url,"
             + " c.created_at as comment_created_at, c.edited_at as comment_edited_at,"
             + " c.deleted_at as comment_deleted_at, c.reaction_count as comment_reaction_count,"
-            + " a.public_id as author_public_id, a.created_at as author_created_at,"
+            // Autor enxuto (#925): sem a data de criação da conta do
+            // autor e sem as expressões de silêncio/bloqueio por linha.
+            + " a.public_id as author_public_id,"
             + " a.username as author_username, a.full_name as author_full_name,"
             + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
             + " pa.username as parent_author_username, pc.deleted_at as parent_deleted_at,"
@@ -72,8 +74,6 @@ public class EngagementQueryRepository {
             + " mr.type as my_reaction,"
             + FeedQueryRepository.reactionSummaryExpr("comment_reactions", "comment_id", "c.id")
             + " as reaction_summary"
-            + ", " + BlockMuteSql.mutedByMeExpr("c.author_id") + " as author_muted_by_me"
-            + ", " + BlockMuteSql.blockedByMeExpr("c.author_id") + " as author_blocked_by_me"
             + ", c.hidden_at as comment_hidden_at";
 
     private static final String COMMENT_JOINS = " left join _user a on a.id = c.author_id and a.disabled_at is null"
@@ -251,13 +251,14 @@ public class EngagementQueryRepository {
      */
     public ReactionListData reactions(
             long me, java.util.UUID postPublicId, Instant cursorAt, long cursorId, int limit, String typeFilter) {
+        // Quem reagiu com autor enxuto (#925): sem a data de criação
+        // da conta e sem as expressões de silêncio/bloqueio por linha —
+        // a folha não lê nenhum dos dois.
         String sql = "select r.id as reaction_id, r.type as reaction_type,"
                 + " r.created_at as reaction_created_at,"
-                + " u.public_id as user_public_id, u.created_at as user_created_at,"
+                + " u.public_id as user_public_id,"
                 + " u.username as user_username, u.full_name as user_full_name,"
                 + " u.profile_pictureurl as user_profile_pictureurl, u.gender as user_gender,"
-                + " " + BlockMuteSql.mutedByMeExpr("r.user_id") + " as user_muted_by_me,"
-                + " " + BlockMuteSql.blockedByMeExpr("r.user_id") + " as user_blocked_by_me,"
                 + " " + reactionGroupsExpr()
                 + " from _post p"
                 + " left join post_reactions r on r.post_id = p.id"

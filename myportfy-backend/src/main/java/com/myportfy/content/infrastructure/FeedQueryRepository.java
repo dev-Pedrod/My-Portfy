@@ -213,11 +213,11 @@ public class FeedQueryRepository {
 
     @SuppressWarnings("unchecked")
     public Optional<PostResponse> detail(long postId, long me) {
-        String sql = "select " + PostProjection.columns() + " from _post p"
+        // Detalhe sem o estado de seguir do autor (#925): a projeção
+        // nem seleciona a coluna nem paga o join de follows.
+        String sql = "select " + PostProjection.columns(false) + " from _post p"
                 + " left join _user a on a.id = p.user_id and a.disabled_at is null"
                 + " left join post_reactions mr on mr.post_id = p.id and mr.user_id = :me"
-                + " left join user_follow mf on mf.follower_id = :me"
-                + " and mf.following_id = p.user_id"
                 + " left join post_favorite mfav on mfav.post_id = p.id"
                 + " and mfav.user_id = :me"
                 + " left join _post_categories pc on pc.posts_id = p.id"

@@ -13,6 +13,24 @@ public final class UserMapper {
 
     private UserMapper() {}
 
+    /**
+     * Autor enxuto (#925) para as respostas de conteúdo (post/comentário
+     * criados ou editados): sem a data de criação da conta e sem flags de
+     * relação, como nas projeções de leitura.
+     */
+    public static AuthorResponse toAuthorResponse(User user) {
+        if (user == null) {
+            return null;
+        }
+        AuthorResponse dto = new AuthorResponse();
+        dto.setPublicId(user.getPublicId());
+        dto.setUsername(user.getUsername());
+        dto.setFullName(user.getFullName());
+        dto.setProfilePictureURL(user.getProfilePictureURL());
+        dto.setGender(user.getGender());
+        return dto;
+    }
+
     public static UserResponse toResponse(User user) {
         if (user == null) {
             return null;

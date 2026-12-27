@@ -5,8 +5,8 @@ import static java.time.LocalDateTime.now;
 import static org.springframework.transaction.annotation.Propagation.REQUIRED;
 
 import com.myportfy.account.api.request.UserMeUpdateRequest;
+import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.account.api.response.UserMeResponse;
-import com.myportfy.account.api.response.UserResponse;
 import com.myportfy.account.domain.AccountDeletedEvent;
 import com.myportfy.account.domain.AccountReactivatedEvent;
 import com.myportfy.account.domain.User;
@@ -258,7 +258,7 @@ public class UserService implements org.springframework.security.core.userdetail
         return profileUpdater.updateCurrentUserProfile(object);
     }
 
-    public java.util.Map<Long, UserResponse> authorProjections(java.util.Collection<Long> userIds) {
+    public java.util.Map<Long, AuthorResponse> authorProjections(java.util.Collection<Long> userIds) {
         return searchUsers.authorProjections(userIds);
     }
 

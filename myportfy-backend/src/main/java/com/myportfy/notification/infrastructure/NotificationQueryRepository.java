@@ -1,8 +1,7 @@
 package com.myportfy.notification.infrastructure;
 
-import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.account.domain.Gender;
-import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
@@ -28,7 +27,7 @@ public class NotificationQueryRepository {
             Long id,
             java.util.UUID publicId,
             String type,
-            UserResponse actor,
+            AuthorResponse actor,
             int actorCount,
             java.util.UUID postPublicId,
             String postTitle,
@@ -43,7 +42,9 @@ public class NotificationQueryRepository {
                 + " p.title as post_title,"
                 + " cm.public_id as comment_public_id,"
                 + " n.read_at as read_at, n.created_at as created_at,"
-                + " a.public_id as actor_public_id, a.created_at as actor_created_at,"
+                // Ator enxuto (#925): sem a data de criação da conta
+                // de quem agiu — a lista de notificações não a exibe.
+                + " a.public_id as actor_public_id,"
                 + " a.username as actor_username, a.full_name as actor_full_name,"
                 + " a.profile_pictureurl as actor_profile_pictureurl, a.gender as actor_gender"
                 + " from notifications n"
@@ -68,9 +69,8 @@ public class NotificationQueryRepository {
                         ((Number) row.get("notification_id")).longValue(),
                         toUuid(row.get("notification_public_id")),
                         (String) row.get("notification_type"),
-                        new UserResponse(
+                        new AuthorResponse(
                                 toUuid(row.get("actor_public_id")),
-                                FeedQueryRepository.toLocalDateTime(row.get("actor_created_at")),
                                 (String) row.get("actor_username"),
                                 (String) row.get("actor_full_name"),
                                 (String) row.get("actor_profile_pictureurl"),

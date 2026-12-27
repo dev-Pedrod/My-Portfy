@@ -1,6 +1,6 @@
 package com.myportfy.social.infrastructure;
 
-import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.account.domain.Gender;
 import com.myportfy.engagement.api.response.CommentResponse;
 import com.myportfy.social.api.response.UserProfileResponses.ActivityResponse;
@@ -74,7 +74,7 @@ final class ProfileActivityRowMapper {
         // Comentário removido não expõe autor nem conteúdo (#634),
         // como nas leituras de comentários.
         boolean deleted = row.get("comment_deleted_at") != null;
-        var author = new UserResponse();
+        var author = new AuthorResponse();
         author.setPublicId(toUuid(row.get("owner_public_id")));
         author.setUsername((String) row.get("owner_username"));
         author.setFullName((String) row.get("owner_full_name"));

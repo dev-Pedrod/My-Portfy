@@ -1,6 +1,6 @@
 package com.myportfy.engagement.api.response;
 
-import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.api.response.AuthorResponse;
 import java.time.Instant;
 import java.util.List;
 
@@ -11,7 +11,7 @@ public record CommentResponse(
         int depth,
         String content,
         String imageUrl,
-        UserResponse author,
+        AuthorResponse author,
         Instant createdAt,
         Instant editedAt,
         boolean deleted,

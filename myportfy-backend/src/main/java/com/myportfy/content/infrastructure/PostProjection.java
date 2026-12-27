@@ -1,11 +1,10 @@
 package com.myportfy.content.infrastructure;
 
-import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.account.domain.Gender;
 import com.myportfy.content.api.response.CategoryResponse;
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.engagement.api.response.ReactionSummary;
-import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.Query;
 import jakarta.persistence.Tuple;
 import java.sql.Timestamp;
@@ -24,6 +23,15 @@ final class PostProjection {
 
     /** Colunas da projeção do post, com aliases lidos em {@link #toResponse(Tuple)}. */
     static String columns() {
+        return columns(true);
+    }
+
+    /**
+     * @param authorFollowedByMe o feed carrega o estado de seguir do autor
+     *                           (botão Seguir das sugestões); as demais
+     *                           superfícies nem selecionam a coluna (#925)
+     */
+    static String columns(boolean authorFollowedByMe) {
         return "p.id as post_id, p.public_id as post_public_id, p.created_at as post_created_at,"
                 + " p.updated_at as post_updated_at,"
                 + " p.title as post_title, p.content as post_content, p.imageurl as post_imageurl,"
@@ -43,27 +51,35 @@ final class PostProjection {
                 // vem null, indistinguível de "segue a conta".
                 + " case when p.user_id = :me then p.view_count_visibility_override end"
                 + " as post_view_count_visibility_override,"
-                + " a.public_id as author_public_id, a.created_at as author_created_at,"
+                // Autor enxuto (#925): sem a data de criação da conta
+                // e sem as expressões de silêncio/bloqueio — nenhuma
+                // superfície de post as lê.
+                + " a.public_id as author_public_id,"
                 + " a.username as author_username, a.full_name as author_full_name,"
                 + " a.profile_pictureurl as author_profile_pictureurl, a.gender as author_gender,"
                 + " mr.type as my_reaction,"
                 + " c.id as category_id, c.name as category_name,"
                 + reactionSummaryExpr("post_reactions", "post_id", "p.id") + " as reaction_summary,"
-                + " case when mf.follower_id is null then false else true end as author_followed_by_me,"
-                + " " + BlockMuteSql.mutedByMeExpr("p.user_id") + " as author_muted_by_me,"
-                + " " + BlockMuteSql.blockedByMeExpr("p.user_id") + " as author_blocked_by_me,"
+                + (authorFollowedByMe
+                        ? " case when mf.follower_id is null then false else true end as author_followed_by_me,"
+                        : "")
                 + " case when mfav.user_id is null then false else true end as favorited_by_me,"
                 + " p.hidden_at as post_hidden_at";
     }
 
     static String joins() {
+        return joins(true);
+    }
+
+    static String joins(boolean authorFollowedByMe) {
         return " join _post p on p.id = page.id"
                 // Autor desativado some do DTO, como na projecao JPQL
                 // anterior (SQLRestriction de _user).
                 + " left join _user a on a.id = p.user_id and a.disabled_at is null"
                 + " left join post_reactions mr on mr.post_id = p.id and mr.user_id = :me"
-                + " left join user_follow mf on mf.follower_id = :me"
-                + " and mf.following_id = p.user_id"
+                + (authorFollowedByMe
+                        ? " left join user_follow mf on mf.follower_id = :me" + " and mf.following_id = p.user_id"
+                        : "")
                 + " left join post_favorite mfav on mfav.post_id = p.id"
                 + " and mfav.user_id = :me"
                 + " left join _post_categories pc on pc.posts_id = p.id"
@@ -97,9 +113,9 @@ final class PostProjection {
 
     /**
      * Linha da projeção de post (feed/detalhe/perfil/salvos) para DTO,
-     * lida pelos aliases de {@link #columns()}: post, autor,
-     * minhaReação, categorias (id e nome), tipos, seguido, silenciado,
-     * bloqueado, favoritado.
+     * lida pelos aliases de {@link #columns()}: post, autor enxuto,
+     * minhaReação, categorias (id e nome), tipos, seguido (só onde a
+     * projeção o seleciona) e favoritado.
      */
     public static PostResponse toResponse(Tuple row) {
         PostResponse dto = new PostResponse();
@@ -130,16 +146,20 @@ final class PostProjection {
             // sem override nesta projeção
         }
         if (row.get("author_public_id") != null) {
-            dto.setAuthor(new UserResponse(
+            dto.setAuthor(new AuthorResponse(
                     toUuid(row.get("author_public_id")),
-                    toLocalDateTime(row.get("author_created_at")),
                     (String) row.get("author_username"),
                     (String) row.get("author_full_name"),
                     (String) row.get("author_profile_pictureurl"),
                     row.get("author_gender") == null ? null : Gender.valueOf((String) row.get("author_gender"))));
-            dto.getAuthor().setFollowedByMe(Boolean.TRUE.equals(row.get("author_followed_by_me")));
-            dto.getAuthor().setMutedByMe(Boolean.TRUE.equals(row.get("author_muted_by_me")));
-            dto.getAuthor().setBlockedByMe(Boolean.TRUE.equals(row.get("author_blocked_by_me")));
+            // Superfícies sem o estado de seguir (detalhe/salvos/perfil)
+            // não selecionam a coluna: alias ausente = campo fora.
+            try {
+                Object followed = row.get("author_followed_by_me");
+                if (followed != null) dto.getAuthor().setFollowedByMe(Boolean.TRUE.equals(followed));
+            } catch (IllegalArgumentException aliasAusente) {
+                // sem estado de seguir nesta projeção
+            }
         }
         String myReaction = (String) row.get("my_reaction");
         dto.setReactedByMe(myReaction != null);

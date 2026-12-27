@@ -1,6 +1,6 @@
 package com.myportfy.content.application;
 
-import com.myportfy.account.api.response.UserResponse;
+import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.account.application.SearchUsers;
 import com.myportfy.content.api.response.PostImageResponse;
 import com.myportfy.content.api.response.PostMapper;
@@ -36,7 +36,7 @@ class PostResponses {
             return List.of();
         }
         postRepository.findAllPosts(posts);
-        Map<Long, UserResponse> authors = searchUsers.authorProjections(posts.stream()
+        Map<Long, AuthorResponse> authors = searchUsers.authorProjections(posts.stream()
                 .map(PostResponses::authorId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet()));

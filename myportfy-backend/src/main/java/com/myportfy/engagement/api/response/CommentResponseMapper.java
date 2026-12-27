@@ -22,7 +22,7 @@ public final class CommentResponseMapper {
                 deleted ? null : content(c, parentDeleted),
                 // Imagem entregue na medida da exibição (#640).
                 deleted ? null : CommentImageDelivery.derive(c.getImageUrl()),
-                deleted ? null : UserMapper.toResponse(c.getAuthor()),
+                deleted ? null : UserMapper.toAuthorResponse(c.getAuthor()),
                 c.getCreatedAt(),
                 deleted ? null : c.getEditedAt(),
                 deleted,
