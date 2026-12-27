@@ -148,7 +148,13 @@ class RefreshRefusalReasonIntegrationTest extends IntegrationTestSupport {
     void familiaExpiradaRegistraMotivoFamilyExpired() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
         RefreshToken live = liveTokenOf("maria");
-        live.setFamilyExpiresAt(LocalDateTime.now().minusMinutes(1));
+        // Fim natural da familia pelo caminho real (#960): o create()
+        // trunca o expiresAt no teto da familia, entao os dois prazos
+        // caem juntos — sem isso o motivo registrado era TOKEN_EXPIRED
+        // e o FAMILY_EXPIRED nunca aparecia no log.
+        LocalDateTime familyEnd = LocalDateTime.now().minusMinutes(1);
+        live.setFamilyExpiresAt(familyEnd);
+        live.setExpiresAt(familyEnd);
         refreshTokenRepository.saveAndFlush(live);
 
         MvcResult result = refresh(login.refreshCookie());

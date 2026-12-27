@@ -143,7 +143,16 @@ class RefreshCookieClearIntegrationTest extends IntegrationTestSupport {
     void familiaExpiradaSegueLimpandoCookies() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
         RefreshToken live = liveTokenOf("maria");
-        live.setFamilyExpiresAt(LocalDateTime.now().minusMinutes(1));
+        // Fim natural da familia pelo caminho real (#960): o create()
+        // trunca o expiresAt de todo token no teto da familia, entao
+        // quando o teto passa, o token vigente esta expirado junto —
+        // o estado e os dois prazos no passado, com o expiresAt
+        // truncado no familyExpiresAt. (Antes o teste mexia so no
+        // teto, um estado que a emissao nunca produz, e o motivo real
+        // TOKEN_EXPIRED passava despercebido.)
+        LocalDateTime familyEnd = LocalDateTime.now().minusMinutes(1);
+        live.setFamilyExpiresAt(familyEnd);
+        live.setExpiresAt(familyEnd);
         refreshTokenRepository.saveAndFlush(live);
 
         MvcResult result = refresh(login.refreshCookie());
