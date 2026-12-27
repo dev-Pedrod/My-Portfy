@@ -18,7 +18,13 @@
   `COOKIE_MISSING` (sem o cookie), `TOKEN_UNKNOWN` (hash inexistente),
   `TOKEN_REVOKED`, `ACCOUNT_DISABLED`, `TOKEN_REUSED` (substituído
   fora da tolerância, com a família revogada), `TOKEN_EXPIRED` e
-  `FAMILY_EXPIRED`. O log nunca traz valor de token, hash nem dado do
+  `FAMILY_EXPIRED`. Precedência entre os dois prazos (#960): o teto
+  da família é testado **antes** da expiração do token — como a
+  emissão trunca todo `expiresAt` no `familyExpiresAt`, no fim
+  natural da família o token está sempre expirado junto, e o motivo
+  do fim da família é `FAMILY_EXPIRED` (com a limpeza de cookies das
+  recusas definitivas); `TOKEN_EXPIRED` é só o token vencido com a
+  família ainda viva. O log nunca traz valor de token, hash nem dado do
   usuário, e a resposta continua o 401 genérico `SESSION_EXPIRED` —
   o motivo é só do servidor. Token substituído **dentro** da
   tolerância não é recusa: emite o irmão na família, como sempre.
