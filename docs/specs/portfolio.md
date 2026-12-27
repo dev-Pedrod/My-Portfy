@@ -90,6 +90,17 @@
   hero ocupando a viewport, seções em largura total com container
   interno legível e navbar própria do portfólio. Seção de contato é
   clara (menta suave), sem bloco dark.
+- **Isolamento do tema do app (#936)**: o tema claro/escuro do
+  aplicativo governa o chrome do app e os controles do editor, mas
+  **nunca** o conteúdo do portfólio — página pública e prévia no
+  editor renderizam idênticas nos dois temas, sempre com a paleta
+  do dono (`portfolio/theme.ts`, variáveis `--pf-*`). Estilos de
+  conteúdo não consomem tokens de cor do tema do app (nem como
+  fallback de `var(--pf-*)`: o fallback é o hex claro equivalente)
+  e as ilustrações de fallback dentro do portfólio são sempre as
+  claras, sem variante `-dark`. Tokens do app seguem valendo só
+  no chrome do editor (campos, painéis, barras, seletores e os
+  controles que só existem editando).
 - Personalização avançada (campos opcionais, null = visual padrão;
   migration V4): cores de fundo/texto/títulos/botões/texto dos
   botões/logo (hex, color picker + paletas prontas), catálogo de
