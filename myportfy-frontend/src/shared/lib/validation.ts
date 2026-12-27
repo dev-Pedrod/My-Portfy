@@ -3,7 +3,7 @@
  * (UserCreateDto, NameValidator e PasswordValidator).
  */
 
-/** Letras/números com . _ - entre os blocos, sem espaços (2 a 16). */
+/** Letras/números com . _ - entre os blocos, sem espaços (3 a 16). */
 export const USERNAME_PATTERN = /^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$/;
 
 /** Somente letras (com acentos), espaços e apóstrofo. */
@@ -24,8 +24,8 @@ export function validateUsername(username: string): string | null {
   if (!value) {
     return 'Informe um nome de usuário.';
   }
-  if (value.length < 2 || value.length > 16) {
-    return 'O nome de usuário deve ter entre 2 e 16 caracteres.';
+  if (value.length < 3 || value.length > 16) {
+    return 'O nome de usuário deve ter entre 3 e 16 caracteres.';
   }
   if (!USERNAME_PATTERN.test(value)) {
     return 'Use somente letras, números e ._- entre as letras, sem espaços.';
