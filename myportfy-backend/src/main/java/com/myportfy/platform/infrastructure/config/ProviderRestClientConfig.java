@@ -39,4 +39,18 @@ public class ProviderRestClientConfig {
                 .requestFactory(HttpTimeouts.factory(Duration.ofSeconds(3), Duration.ofSeconds(10)))
                 .build();
     }
+
+    /**
+     * Siteverify do Turnstile (#880): timeout ainda mais curto —
+     * a verificação fica no caminho do cadastro/login e uma
+     * Cloudflare muda não pode segurar o fluxo; estourar o tempo
+     * conta como token inválido (falha fechado).
+     */
+    @Bean
+    @Qualifier("captchaRestClient")
+    RestClient captchaRestClient(RestClient.Builder builder) {
+        return builder.clone()
+                .requestFactory(HttpTimeouts.factory(Duration.ofSeconds(2), Duration.ofSeconds(5)))
+                .build();
+    }
 }

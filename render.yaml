@@ -110,6 +110,13 @@ services:
         sync: false
       - key: OAUTH_LINKEDIN_CLIENT_SECRET
         sync: false
+      # Desafio anti-robô Cloudflare Turnstile (#880): secret key do
+      # widget de dev no painel da Cloudflare. Sem ela o desafio
+      # fica desligado (cadastro/recuperação sem captcha) — em
+      # ambiente real ela fica sempre preenchida. A site key par
+      # (VITE_TURNSTILE_SITE_KEY) vai nas envs do front na Netlify.
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
       # Filled in the dashboard (sync: false = not stored in git)
       - key: JWT_SECRET
         sync: false

@@ -16,10 +16,12 @@ import com.myportfy.account.application.SearchUsers;
 import com.myportfy.account.application.UserService;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.AuthSessionService;
+import com.myportfy.authentication.application.CaptchaGate;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.authentication.application.UserPrincipal;
 import com.myportfy.media.application.ImageConversion;
 import com.myportfy.shared.domain.ConfirmationTokenException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -43,6 +45,7 @@ public class UserController {
     private final ChangePassword changePassword;
     private final AuthSessionService authSessions;
     private final CheckUsernameAvailability usernameAvailability;
+    private final CaptchaGate captchaGate;
 
     public UserController(
             UserService userService,
@@ -52,7 +55,8 @@ public class UserController {
             ManageProfilePicture profilePicture,
             ChangePassword changePassword,
             AuthSessionService authSessions,
-            CheckUsernameAvailability usernameAvailability) {
+            CheckUsernameAvailability usernameAvailability,
+            CaptchaGate captchaGate) {
         this.currentUser = currentUser;
         this.userService = userService;
         this.tokenService = tokenService;
@@ -61,6 +65,7 @@ public class UserController {
         this.changePassword = changePassword;
         this.authSessions = authSessions;
         this.usernameAvailability = usernameAvailability;
+        this.captchaGate = captchaGate;
     }
 
     /**
@@ -111,7 +116,11 @@ public class UserController {
      * criada mesmo assim e o front avisa em vez de prometer o e-mail.
      */
     @PostMapping
-    public ResponseEntity<Map<String, Boolean>> createUser(@Valid @RequestBody UserCreateRequest object) {
+    public ResponseEntity<Map<String, Boolean>> createUser(
+            @Valid @RequestBody UserCreateRequest object, HttpServletRequest request) {
+        // Desafio anti-robô (#880) antes de qualquer efeito: sem
+        // token válido verificado no servidor, nenhuma conta nasce.
+        captchaGate.requireValid(object.getTurnstileToken(), request);
         User user = UserMapper.toEntity(object);
         boolean emailConfirmationSent = userService.create(user);
         return ResponseEntity.created(ServletUriComponentsBuilder.fromCurrentRequest()

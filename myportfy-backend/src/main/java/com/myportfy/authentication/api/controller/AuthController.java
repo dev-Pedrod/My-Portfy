@@ -1,6 +1,7 @@
 package com.myportfy.authentication.api.controller;
 
 import com.myportfy.authentication.application.AuthSessionService;
+import com.myportfy.authentication.application.CaptchaGate;
 import com.myportfy.authentication.application.RefreshRequestGuard;
 import com.myportfy.authentication.application.RefreshTokenService;
 import com.myportfy.authentication.application.RequestAccountReactivation;
@@ -34,6 +35,7 @@ public class AuthController {
     private final RequestPasswordReset passwordReset;
     private final RequestAccountReactivation accountReactivation;
     private final ResendConfirmation resendConfirmation;
+    private final CaptchaGate captchaGate;
 
     public AuthController(
             AuthSessionService authSession,
@@ -43,7 +45,8 @@ public class AuthController {
             RefreshRequestGuard requestGuard,
             RequestPasswordReset passwordReset,
             RequestAccountReactivation accountReactivation,
-            ResendConfirmation resendConfirmation) {
+            ResendConfirmation resendConfirmation,
+            CaptchaGate captchaGate) {
         this.authSession = authSession;
         this.refreshTokens = refreshTokens;
         this.rateLimiter = rateLimiter;
@@ -52,6 +55,7 @@ public class AuthController {
         this.passwordReset = passwordReset;
         this.accountReactivation = accountReactivation;
         this.resendConfirmation = resendConfirmation;
+        this.captchaGate = captchaGate;
     }
 
     /**
@@ -142,9 +146,20 @@ public class AuthController {
      * disparado e-mail: sem enumeracao de usuarios e sem email
      * bombing. Teto por e-mail+IP e por IP; acima dele, nada e
      * enviado, mas a resposta e identica.
+     *
+     * <p>Antes de tudo, o desafio anti-robô (#880): a rota dispara
+     * e-mail e sofre abuso por script, então o token é obrigatório
+     * e verificado no servidor — sem ele (ou inválido), 403
+     * CAPTCHA_REQUIRED/CAPTCHA_INVALID e nenhum e-mail sai. O erro
+     * do desafio não vaza existência de conta: ele é igual para
+     * qualquer e-mail.</p>
      */
     @PostMapping("/forgot-password")
-    public ResponseEntity<Void> forgotPassword(@RequestParam String email, HttpServletRequest request) {
+    public ResponseEntity<Void> forgotPassword(
+            @RequestParam String email,
+            @RequestParam(value = "turnstileToken", required = false) String turnstileToken,
+            HttpServletRequest request) {
+        captchaGate.requireValid(turnstileToken, request);
         passwordReset.requestReset(email, request);
         return ResponseEntity.ok().build();
     }
