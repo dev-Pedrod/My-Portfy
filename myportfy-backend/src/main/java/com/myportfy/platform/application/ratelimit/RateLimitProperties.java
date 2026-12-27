@@ -59,4 +59,10 @@ public record RateLimitProperties(
         // Lotes de seguir (#791): mesmo raciocínio do lote de
         // reações — no máximo 50 itens por lote a cada ~10s;
         // 60 lotes por minuto por conta.
-        @DefaultValue("60") int followsBatchPerAccountPerMinute) {}
+        @DefaultValue("60") int followsBatchPerAccountPerMinute,
+        // Beacon de visualização do portfólio público (#879): um
+        // disparo por exibição de página, por IP (o visitante
+        // anônimo não tem conta para chavear), no patamar da
+        // leitura anônima — a unicidade por visitante limita o
+        // estrago de abuso, o teto barra a martelação do endpoint.
+        @DefaultValue("120") int portfolioViewPerIpPerMinute) {}

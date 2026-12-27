@@ -105,6 +105,11 @@ public class SecurityConfig {
         // quem autentica e o refresh token (cookie restrito + CSRF
         // header + rate limit no controller).
         "/auth/refresh-token",
+        // Beacon de visualização do portfólio público (#879):
+        // autenticação opcional — com sessão válida registra por
+        // conta, sem ela pelo cookie de visitante; o bucket próprio
+        // portfolio-view no filtro de rate limit é o teto.
+        "/templates/*/views",
         // Logout idempotente: sempre 204 limpando o cookie, mesmo sem
         // cookie, com sessão expirada ou token inválido.
         "/auth/logout"
