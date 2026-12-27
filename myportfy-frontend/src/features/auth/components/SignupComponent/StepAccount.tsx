@@ -13,6 +13,55 @@ type StepAccountProps = {
   usernameAvailability?: UsernameAvailabilityState;
 };
 
+type UsernameMessageProps = {
+  error?: string | null;
+  availability: UsernameAvailabilityState;
+  username: string;
+};
+
+/**
+ * Linha única de mensagem sob o campo de usuário (#923): o erro do
+ * campo tem precedência; sem erro, a dica de disponibilidade (#588)
+ * ocupa a mesma linha — e sem nenhum dos dois, a linha fica vazia
+ * reservando a altura. Antes eram dois slots empilhados e a linha
+ * vazia do erro empurrava a dica para longe do input.
+ */
+const UsernameMessage = ({
+  error,
+  availability,
+  username,
+}: UsernameMessageProps) => {
+  if (error) {
+    return (
+      <Styled.ErrorMessage id="username-error" role="alert">
+        {error}
+      </Styled.ErrorMessage>
+    );
+  }
+  if (availability === 'checking') {
+    return (
+      <Styled.AvailabilityHint $state="checking">
+        Verificando disponibilidade do nome...
+      </Styled.AvailabilityHint>
+    );
+  }
+  if (availability === 'available') {
+    return (
+      <Styled.AvailabilityHint $state="available">
+        @{username} está livre.
+      </Styled.AvailabilityHint>
+    );
+  }
+  if (availability === 'taken') {
+    return (
+      <Styled.AvailabilityHint $state="taken" role="alert">
+        Este nome de usuário já está em uso.
+      </Styled.AvailabilityHint>
+    );
+  }
+  return <Styled.ErrorMessage id="username-error" />;
+};
+
 /**
  * Etapa 2 — Sua conta (#586): e-mail e nome de usuário com o @ fixo
  * no campo, a dica de disponibilidade da #588 e a prévia viva do
@@ -68,27 +117,11 @@ export const StepAccount = ({
           onChange={onChange}
         />
       </Styled.DivInput>
-      <Styled.ErrorMessage
-        id="username-error"
-        role={errors.username ? 'alert' : undefined}
-      >
-        {errors.username}
-      </Styled.ErrorMessage>
-      {!errors.username && usernameAvailability === 'checking' && (
-        <Styled.AvailabilityHint $state="checking">
-          Verificando disponibilidade do nome...
-        </Styled.AvailabilityHint>
-      )}
-      {!errors.username && usernameAvailability === 'available' && (
-        <Styled.AvailabilityHint $state="available">
-          @{username} está livre.
-        </Styled.AvailabilityHint>
-      )}
-      {!errors.username && usernameAvailability === 'taken' && (
-        <Styled.AvailabilityHint $state="taken" role="alert">
-          Este nome de usuário já está em uso.
-        </Styled.AvailabilityHint>
-      )}
+      <UsernameMessage
+        error={errors.username}
+        availability={usernameAvailability}
+        username={username}
+      />
       <Wizard.PortfolioPreview>
         {username ? (
           <>
