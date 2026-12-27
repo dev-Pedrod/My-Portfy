@@ -72,6 +72,7 @@ export const theme = {
     onMediaControl: 'rgba(30, 32, 38, 0.55)',
     onMediaControlHover: 'rgba(30, 32, 38, 0.75)',
     mediaCloseBackground: 'rgba(255, 255, 255, 0.94)',
+    mediaCloseForeground: '#101522',
 
     // Véus (fundo de modal/diálogo/folha) e barra translúcida
     overlay: 'rgba(16, 21, 34, 0.55)',
