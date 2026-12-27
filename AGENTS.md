@@ -67,6 +67,28 @@ teste que o cobre.
   falta e, se um teste revelar que o bug voltou, reabrir como bug
   novo na frente da fila.
 
+## Minimização executável — guarda de contrato das respostas (#927)
+
+A API só devolve o que o front exibe (auditoria de minimização,
+rodada 1). Isso é regra executável, não revisão humana: cada
+resposta distinta tem um contrato de forma em
+`myportfy-backend/src/test/resources/contracts/<resposta>.keys`
+(conjunto exato de chaves do JSON, raiz e objetos aninhados),
+afirmado pelos testes em `**/api/contract/`, que rodam no
+`mvn verify` do CI.
+
+- Campo de resposta novo só entra no mesmo PR com (i) consumidor
+  no front identificado e (ii) a chave adicionada ao contrato.
+  Campo sem consumidor não entra; campo removido sai do contrato
+  no mesmo PR.
+- A fixture do teste de contrato preenche os campos condicionais
+  (`NON_NULL`) da resposta — foto, autor do post, visibilidade
+  pública etc. — senão o contrato fica cego justamente para os
+  campos que só às vezes saem.
+- Contrato quebrou sem querer? É a guarda funcionando: ou o campo
+  é excesso (remove), ou é deliberado (consumidor + contrato no
+  mesmo PR).
+
 ## Mudança de contrato e smoke pós-publicação (#630)
 
 Mudança de contrato (campo, rota ou formato que front e back
