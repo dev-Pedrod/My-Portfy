@@ -33,7 +33,20 @@
   e tenta **uma** segunda vez antes de encerrar a sessão local — a
   nova tentativa não reapresenta token, só relê o cookie atual do
   navegador, que outra superfície (aba, janela do app) pode ter
-  acabado de rotacionar. Recusa nas duas tentativas encerra a sessão;
+  acabado de rotacionar. Para o resgate ser real, a resposta de
+  recusa **não limpa os cookies** quando a recusa é resgatável
+  (#910): a limpeza é um `Set-Cookie` de expiração que o navegador
+  aplica sobre o cookie vigente ao recebê-la — inclusive um mais
+  novo que outra superfície tenha gravado — e a segunda tentativa
+  nasceria sem credencial (`COOKIE_MISSING`). Só a recusa
+  **definitiva para a família** limpa os cookies na resposta:
+  `TOKEN_REUSED` (família revogada na hora), `FAMILY_EXPIRED`
+  (teto absoluto) e `ACCOUNT_DISABLED` (conta que não renova). Nas
+  resgatáveis (`COOKIE_MISSING`, `TOKEN_UNKNOWN`, `TOKEN_REVOKED`,
+  `TOKEN_EXPIRED`) a resposta é o 401 puro, sem tocar nos cookies:
+  expiração e revogação são por token, e um irmão mais novo da
+  família pode estar válido. Logout segue limpando tudo na própria
+  resposta, como sempre. Recusa nas duas tentativas encerra a sessão;
   erro de rede/5xx não repete nem desloga (cold start não derruba
   sessão), como já era. Limpeza
   periódica (a cada 6h) apaga refresh expirados, substituídos ou
