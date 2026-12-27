@@ -1,0 +1,36 @@
+# Contrato de forma da resposta (#927). Um caminho de chave por linha, ordenado.
+# Mudanca deliberada: identificar o consumidor no front e atualizar este arquivo no mesmo PR (AGENTS.md).
+$
+$.items
+$.items[]
+$.items[].author
+$.items[].author.fullName
+$.items[].author.gender
+$.items[].author.profilePictureURL
+$.items[].author.publicId
+$.items[].author.username
+$.items[].categories
+$.items[].categories[]
+$.items[].categories[].name
+$.items[].commentCount
+$.items[].content
+$.items[].createdAt
+$.items[].favoritedByMe
+$.items[].hidden
+$.items[].imageURL
+$.items[].images
+$.items[].images[]
+$.items[].images[].position
+$.items[].images[].publicId
+$.items[].images[].url
+$.items[].myReaction
+$.items[].publicId
+$.items[].reactedByMe
+$.items[].reactionCount
+$.items[].reactionSummary
+$.items[].reactionSummary[]
+$.items[].reactionSummary[].count
+$.items[].reactionSummary[].emoji
+$.items[].title
+$.items[].viewCount
+$.nextCursor
