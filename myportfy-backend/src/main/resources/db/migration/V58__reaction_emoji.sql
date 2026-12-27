@@ -11,7 +11,7 @@
 -- Os grafemas entram por codepoint (chr() e escape U&), nao como
 -- literais: o guarda de CI (scripts/check-no-emoji.py) proibe emoji
 -- em string de plataforma, e aqui o emoji e dado, nao texto do
--- produto. O chr() cobre o plano basico; os tres fora dele usam o
+-- produto. O chr() cobre o plano basico e os tres fora dele usam o
 -- escape U&'\+XXXXXX', que o Postgres e o H2 leem igual.
 --   coracao  = U+2764 U+FE0F (ja canonizado, com VS16)
 --   raio     = U+26A1
