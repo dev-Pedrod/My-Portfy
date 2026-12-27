@@ -212,6 +212,14 @@
   viraria descoberta de contas. No front, a consulta é com debounce
   e a falha de rede não trava o cadastro — a conferência que vale
   é a do envio.
+- Troca de username no perfil (#959): o `PUT /users/me` valida pelo
+  `NameValidator` só o username **alterado** — a mesma régua do
+  cadastro e da disponibilidade (regex estrita, 3 a 16), com a
+  mesma recusa de formato (422). O username **inalterado** não é
+  revalidado: o front sempre o envia no payload, e conta legada
+  fora da régua atual (ex.: 2 caracteres, criada pelo login social)
+  edita nome, bio e foto sem ser obrigada a renomear. Reservado ou
+  ocupado na troca continua 409 `USERNAME_TAKEN`.
 - Cadastro em etapas no front (#586): 3 etapas nomeadas (Sobre
   você / Sua conta / Sua senha) com cartão de perfil ao vivo,
   validação por etapa reaproveitando `shared/lib/validation` e o

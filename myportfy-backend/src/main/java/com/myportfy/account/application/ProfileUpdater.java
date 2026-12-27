@@ -8,6 +8,7 @@ import com.myportfy.account.domain.ReservedUsernames;
 import com.myportfy.account.domain.User;
 import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.authentication.application.CurrentUserProvider;
+import com.myportfy.platform.api.validation.NameValidator;
 import com.myportfy.shared.domain.EditConflictException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import com.myportfy.shared.domain.ProfileUpdateException;
@@ -74,6 +75,19 @@ public class ProfileUpdater {
             user.setBiography(object.getBiography().trim());
         }
         if (object.getUsername() != null && !object.getUsername().equalsIgnoreCase(user.getUsername())) {
+            // Username ALTERADO segue a mesma régua do cadastro e da
+            // disponibilidade (#959): o NameValidator é a fonte única
+            // (regex estrita, 3 a 16). O INALTERADO nem chega aqui —
+            // conta legada com username fora da régua atual (ex.: 2
+            // caracteres, vindo do login social) edita nome/bio/foto
+            // sem ser obrigada a renomear. A recusa espelha a do
+            // cadastro: 422 com a mesma mensagem de formato.
+            if (!NameValidator.validateUsername(object.getUsername().trim())) {
+                throw new ProfileUpdateException(
+                        HttpStatus.UNPROCESSABLE_ENTITY,
+                        "USERNAME_INVALID",
+                        "Use somente letras, números e .-_ entre as letras.");
+            }
             // O username novo difere do próprio ignorando a caixa, então
             // qualquer correspondência é necessariamente outra conta.
             // Nome reservado do produto entra na mesma recusa (#588).
