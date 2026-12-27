@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { ThemeProvider } from 'styled-components';
 import { describe, expect, it } from 'vitest';
 
+import { theme } from '../ui/styles/theme';
 import { categorySuggestions, triggerBeforeCaret } from './index';
 import { LinkifiedText, linkifyHtml } from './LinkifiedText';
 
@@ -42,9 +44,11 @@ describe('hashtags e menções', () => {
 
   it('menção em comentário vira link do perfil', () => {
     render(
-      <MemoryRouter>
-        <LinkifiedText value="oi @dev-pedrod tudo bem" />
-      </MemoryRouter>,
+      <ThemeProvider theme={theme}>
+        <MemoryRouter>
+          <LinkifiedText value="oi @dev-pedrod tudo bem" />
+        </MemoryRouter>
+      </ThemeProvider>,
     );
     expect(screen.getByRole('link', { name: '@dev-pedrod' })).toHaveAttribute(
       'href',

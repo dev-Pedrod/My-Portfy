@@ -1,7 +1,15 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { ThemeProvider } from 'styled-components';
 import { describe, expect, it, vi } from 'vitest';
 
+import { theme } from '../ui/styles/theme';
 import RichTextEditor from './RichTextEditor';
+
+/** Os estilos do editor leem o tema (#872): renderizar com o provider. */
+function renderWithTheme(ui: ReactElement) {
+  return render(<ThemeProvider theme={theme}>{ui}</ThemeProvider>);
+}
 
 function typeInEditor(editor: HTMLElement, text: string) {
   editor.innerHTML = `<p>${text}</p>`;
@@ -18,7 +26,7 @@ function typeInEditor(editor: HTMLElement, text: string) {
 describe('RichTextEditor autocomplete', () => {
   it('sem botão de link; URL fechada com espaço vira link sozinha', () => {
     const onChange = vi.fn();
-    render(
+    renderWithTheme(
       <RichTextEditor value="" onChange={onChange} ariaLabel="Conteúdo" />,
     );
     expect(
@@ -36,7 +44,7 @@ describe('RichTextEditor autocomplete', () => {
   // Regressão da #183 — coberto por este teste (auditoria #734).
   it('mostra sugestões ao digitar # e insere chip ao escolher', () => {
     const onChange = vi.fn();
-    render(
+    renderWithTheme(
       <RichTextEditor
         value=""
         onChange={onChange}
@@ -65,7 +73,7 @@ describe('RichTextEditor autocomplete', () => {
 
   it('mostra sugestões ao digitar @ e insere menção destacada', async () => {
     const onChange = vi.fn();
-    render(
+    renderWithTheme(
       <RichTextEditor
         value=""
         onChange={onChange}
@@ -106,7 +114,7 @@ describe('RichTextEditor autocomplete', () => {
           insert: `@${query}ilia `,
         },
       ]);
-      render(
+      renderWithTheme(
         <RichTextEditor
           value=""
           onChange={() => {}}
@@ -137,7 +145,7 @@ describe('RichTextEditor autocomplete', () => {
 
   it('hashtag conhecida e menção digitadas por extenso viram chip', () => {
     const onChange = vi.fn();
-    render(
+    renderWithTheme(
       <RichTextEditor
         value=""
         onChange={onChange}
@@ -157,7 +165,7 @@ describe('RichTextEditor autocomplete', () => {
   });
 
   it('destaca hashtag conhecida ao abrir texto salvo', () => {
-    render(
+    renderWithTheme(
       <RichTextEditor
         value="rich:v1:<p>#Tecnologia e @dev-pedrod</p>"
         onChange={() => {}}
@@ -200,7 +208,7 @@ describe('RichTextEditor colar texto plano com URL', () => {
   }
 
   it('URL comum colada vira link com href limpo', () => {
-    render(
+    renderWithTheme(
       <RichTextEditor value="" onChange={() => {}} ariaLabel="Conteúdo" />,
     );
     const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
@@ -218,7 +226,7 @@ describe('RichTextEditor colar texto plano com URL', () => {
 
   // Regressão da #378 — coberto por este teste (auditoria #734).
   it('URL com aspas não injeta atributo na âncora inserida', () => {
-    render(
+    renderWithTheme(
       <RichTextEditor value="" onChange={() => {}} ariaLabel="Conteúdo" />,
     );
     const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
