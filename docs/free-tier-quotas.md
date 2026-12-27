@@ -23,10 +23,14 @@ orçamento aprovado.
 - Polling de notificações: 60s, pausado com a aba oculta
   (`refetchIntervalInBackground: false`), contador cacheado por 45s
   e invalidado na escrita.
-- E-mail: orçamento diário local (`EMAIL_DAILY_LIMIT`, padrão 300).
-  Ao atingir 80%, o digest de notificações é adiado e a reserva fica
-  para confirmação de conta/reset de senha; em 100% nada mais sai.
-  O contador é em memória (instância única); restart reinicia a
+- E-mail: orçamento local por provedor (#861) — Brevo 300/dia
+  (`EMAIL_BREVO_DAILY_LIMIT`), Resend 100/dia e 3.000/mês
+  (`EMAIL_RESEND_DAILY_LIMIT`/`EMAIL_RESEND_MONTHLY_LIMIT`), SMTP
+  sem teto. Em cada provedor, ao atingir 80% o digest de notificações
+  é adiado e a reserva fica para confirmação de conta/reset de senha;
+  em 100% a entrega desce ao próximo provedor da escada (failover só
+  em recusa por cota/limite — ver `docs/specs/providers.md`). Os
+  contadores são em memória (instância única); restart reinicia a
   contagem, por isso o teto configurado não deve passar da cota real.
 - Rate limit em memória (Bucket4j + Caffeine) não gasta comandos do
   Upstash por requisição.
