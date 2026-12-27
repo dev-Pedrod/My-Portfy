@@ -12,7 +12,7 @@ import {
 } from 'react-icons/fa';
 
 import { useAuth } from '../../../features/auth/hooks/useAuth';
-import { resolveAvatarUrl } from '../../../shared/lib/avatar';
+import { useAvatarResolver } from '../../../shared/ui/useAvatarResolver';
 import * as Styled from './styles';
 
 type SidebarProps = {
@@ -27,6 +27,7 @@ type SidebarProps = {
  */
 export const Sidebar = ({ isOpen, toggle }: SidebarProps) => {
   const { logout, user } = useAuth();
+  const avatarUrl = useAvatarResolver();
   const { pathname } = useLocation();
   const [dragX, setDragX] = useState(0);
   const startXRef = useRef<number | null>(null);
@@ -105,7 +106,7 @@ export const Sidebar = ({ isOpen, toggle }: SidebarProps) => {
       >
         <Styled.Header>
           <Styled.Profile>
-            <img src={resolveAvatarUrl(user)} alt="" />
+            <img src={avatarUrl(user)} alt="" />
             <div>
               <strong>{user?.fullName || user?.username || 'MyPortfy'}</strong>
               <span>{user ? `@${user.username}` : 'Crie seu portfólio'}</span>

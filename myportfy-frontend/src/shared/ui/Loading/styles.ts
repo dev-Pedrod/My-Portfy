@@ -1,5 +1,7 @@
 import styled, { css } from 'styled-components';
 
+import { BrandLogo } from '../BrandLogo';
+
 export const LoadingContainer = styled.div`
   ${({ theme }) => css`
     top: 0;
@@ -20,7 +22,7 @@ export const LoadingWrapper = styled.div`
   `}
 `;
 
-export const Logo = styled.img`
+export const Logo = styled(BrandLogo)`
   ${({ theme }) => css`
     width: 20rem;
   `}

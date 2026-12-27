@@ -4,13 +4,12 @@ import { FaBars, FaSearch } from 'react-icons/fa';
 import { FiHome, FiInfo, FiLayout, FiPlus, FiUsers } from 'react-icons/fi';
 
 import { useAuth } from '../../../features/auth/hooks/useAuth';
-import LogoMP from '../../../assets/images/logo.svg';
-import LogoM from '../../../assets/images/logo-m.svg';
+import { BrandLogo, BrandLogoMark } from '../../../shared/ui/BrandLogo';
 import { Dropdown } from '../../../shared/ui/Dropdown';
 import { NotificationBell } from '../../../features/notifications/components/NotificationBell';
 import { NavbarBottom } from '../NavbarBottom';
 import { useScrollChrome } from '../scrollChrome';
-import { resolveAvatarUrl } from '../../../shared/lib/avatar';
+import { useAvatarResolver } from '../../../shared/ui/useAvatarResolver';
 import * as Styled from './styles';
 
 type NavbarProps = {
@@ -27,6 +26,7 @@ export const Navbar = ({
   onNewPost,
 }: NavbarProps) => {
   const { logout, user } = useAuth();
+  const avatarUrl = useAvatarResolver();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [searchDraft, setSearchDraft] = useState('');
@@ -47,8 +47,8 @@ export const Navbar = ({
       <Styled.Nav $chrome={chrome}>
         <Styled.NavbarContainer>
           <Styled.Brand to="/feed" aria-label="MyPortfy — Comunidade">
-            <img className="brand-full" src={LogoMP} alt="" />
-            <img className="brand-mark" src={LogoM} alt="" />
+            <BrandLogo className="brand-full" />
+            <BrandLogoMark className="brand-mark" />
           </Styled.Brand>
 
           <Styled.SearchBox as="form" onSubmit={submitSearch} role="search">
@@ -106,7 +106,7 @@ export const Navbar = ({
                   aria-haspopup="menu"
                   aria-expanded={isOpen}
                 >
-                  <img src={resolveAvatarUrl(user)} alt="" />
+                  <img src={avatarUrl(user)} alt="" />
                   <span>{user.username}</span>
                 </Styled.ProfileButton>
                 <Dropdown

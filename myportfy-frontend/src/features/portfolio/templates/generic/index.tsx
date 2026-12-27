@@ -34,7 +34,7 @@ import {
   FaUpload,
 } from 'react-icons/fa';
 
-import logo from '../../../../assets/images/logo.svg';
+import { BrandLogo } from '../../../../shared/ui/BrandLogo';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
 import { theme as appTheme } from '../../../../shared/ui/styles/theme';
 import { Loading } from '../../../../shared/ui/Loading';
@@ -2012,7 +2012,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
       <Styled.Toolbar>
         <Styled.ToolbarBrand to="/" aria-label="Voltar para o MyPortfy">
           <FaArrowLeft aria-hidden="true" />
-          <img src={logo} alt="" />
+          <BrandLogo />
         </Styled.ToolbarBrand>
         <Styled.ToolbarDivider aria-hidden="true" />
         <Styled.PortfolioName>

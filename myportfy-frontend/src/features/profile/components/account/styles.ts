@@ -202,8 +202,30 @@ export const OptionLabel = styled.p`
 
 export const OptionRow = styled.div`
   display: flex;
+  align-items: center;
   gap: 2rem;
   margin-top: 0.8rem;
+`;
+
+export const IconOption = styled.button<{ $active: boolean }>`
+  ${({ theme, $active }) => css`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 4.4rem;
+    height: 4.4rem;
+    border: none;
+    border-radius: ${theme.radii.pill};
+    background: ${$active ? theme.colors.mintSoft : 'transparent'};
+    color: ${$active ? theme.colors.mintDark : theme.colors.textMuted};
+    font-size: 2.2rem;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 0.3rem solid ${theme.colors.focusRing};
+      outline-offset: 0.2rem;
+    }
+  `}
 `;
 
 export const TextOption = styled.button<{ $active: boolean }>`

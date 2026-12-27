@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { getApiErrorMessage } from '../../../../shared/api/api-error';
 import { queryKeys } from '../../../../shared/api/query-keys';
-import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
+import { useAvatarResolver } from '../../../../shared/ui/useAvatarResolver';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { useToast } from '../../../../shared/ui/toast';
 import { unblockUser, unmuteUser } from '../../api/block-mute';
@@ -22,6 +22,7 @@ function expiryText(person: BlockMuteUser): string {
 const BlockMuteList = ({ kind }: { kind: BlockMuteKind }) => {
   const { showToast } = useToast();
   const queryClient = useQueryClient();
+  const avatarUrl = useAvatarResolver();
   const query = useBlockMuteList(kind);
   const people = query.data?.pages.flatMap((page) => page.items) ?? [];
   const isMuted = kind === 'muted';
@@ -96,7 +97,7 @@ const BlockMuteList = ({ kind }: { kind: BlockMuteKind }) => {
                   username={person.username}
                   ariaLabel={`Ver perfil de ${person.fullName || person.username}`}
                 >
-                  <img src={resolveAvatarUrl(person)} alt="" />
+                  <img src={avatarUrl(person)} alt="" />
                 </ProfileLink>
                 <Styled.Person>
                   <Styled.Name>

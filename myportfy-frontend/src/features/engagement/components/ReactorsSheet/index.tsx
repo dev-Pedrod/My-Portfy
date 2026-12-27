@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FiX } from 'react-icons/fi';
 
-import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
+import { useAvatarResolver } from '../../../../shared/ui/useAvatarResolver';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { useReactors } from '../../hooks/useReactions';
 import { ReactionGlyph } from '../ReactionIcon';
@@ -36,6 +36,7 @@ export const ReactorsSheet = ({
   const listRef = useRef<HTMLDivElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
+  const avatarUrl = useAvatarResolver();
   const firstPage = data?.pages[0];
   const groups = firstPage?.groups ?? [];
   const total = firstPage?.total ?? 0;
@@ -119,10 +120,7 @@ export const ReactorsSheet = ({
                 <Styled.Row
                   key={`${person.emoji}-${person.user?.publicId ?? index}`}
                 >
-                  <img
-                    src={resolveAvatarUrl(person.user ?? undefined)}
-                    alt=""
-                  />
+                  <img src={avatarUrl(person.user ?? undefined)} alt="" />
                   <Styled.Who>
                     <strong>{person.user?.fullName}</strong>
                     <span>

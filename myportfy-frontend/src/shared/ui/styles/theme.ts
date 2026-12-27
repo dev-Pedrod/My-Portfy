@@ -190,3 +190,109 @@ export const theme = {
 };
 
 export type AppTheme = typeof theme;
+
+/**
+ * Paleta escura: os MESMOS tokens do tema claro, com os valores
+ * trocados pelo papel. A base é o navy da identidade aprofundado;
+ * o carmesim não muda. A família menta muda SÓ aqui: o menta claro
+ * do tema claro (#A0F3D0/#5CEBAE) sobre o navy fica claro/neon
+ * demais, então no escuro ele é fechado e dessaturado. A
+ * variante escolhida pelo João (2026-12-26) é a sálvia suave:
+ * preenchimento (`mint`) em #5A9E85 (texto sobre ele segue navy:
+ * `onMint` tem 5,8:1 sobre esse preenchimento); texto/link/foco
+ * (`mintStrong`/`mintDark`/`focusRing`) em #8FC3AB, um degrau
+ * acima do preenchimento, com 9,4:1 sobre o fundo e 8,4:1 sobre
+ * a superfície. Tokens "sobre mídia" (selo, bolinha, controle
+ * sobre foto) não mudam — foto é foto nos dois modos. `navy`
+ * vira cor de primeiro plano (é o papel dele em ~190 usos de
+ * texto); superfícies navy sólidas usam
+ * `navySurface`/`footerBackground`, que continuam escuros.
+ */
+export const darkTheme: AppTheme = {
+  ...theme,
+  colors: {
+    ...theme.colors,
+    background: '#0D1220',
+    surface: '#161E30',
+    surfaceMuted: '#1E293D',
+    surfaceHoverSoft: '#1A2438',
+    surfaceTint: '#182238',
+    skeletonBase: '#232E47',
+    neutral: '#2A364F',
+    border: '#2A364F',
+    borderCool: '#2A364F',
+    borderSoft: '#232C42',
+    navySurface: '#0A0E18',
+    footerBackground: '#0A0E18',
+    text: '#EEF3F1',
+    textStrong: '#F4F7F6',
+    textMuted: '#9AA7BC',
+    textSecondary: '#A7B2C4',
+    textSubtle: '#8B99B0',
+    placeholder: '#71809A',
+    slate: '#C9D2DE',
+    navy: '#EEF3F1',
+    primaryColor: '#5A9E85',
+    primaryColor_II: '#8FC3AB',
+    mint: '#5A9E85',
+    mintStrong: '#8FC3AB',
+    mintSoft: '#143327',
+    mintDark: '#8FC3AB',
+    focusRing: '#8FC3AB',
+    pulseMint: 'rgba(90, 158, 133, 0.55)',
+    pulseMintFade: 'rgba(90, 158, 133, 0)',
+    focusMintRing: 'rgba(143, 195, 171, 0.25)',
+    mintWash: 'rgba(90, 158, 133, 0.35)',
+    mintHighlight: 'rgba(90, 158, 133, 0.55)',
+    crimsonDark: '#FF8FA3',
+    crimsonHover: '#C21837',
+    dangerSurface: '#3A1620',
+    dangerIconSurface: '#3A1620',
+    formErrorSurface: '#33161D',
+    warningSurface: '#3A3013',
+    errorText: '#FF9EAA',
+    inlineErrorText: '#FF9EAA',
+    disabledBackground: '#232C42',
+    disabledText: '#7C879C',
+    strengthTrack: '#232C42',
+    overlay: 'rgba(5, 8, 15, 0.62)',
+    overlayLight: 'rgba(5, 8, 15, 0.5)',
+    overlaySoft: 'rgba(5, 8, 15, 0.42)',
+    overlayStrong: 'rgba(5, 8, 15, 0.7)',
+    overlayBlack: 'rgba(0, 0, 0, 0.7)',
+    chromeBackground: 'rgba(13, 18, 32, 0.92)',
+    // Manchas/wash no escuro: tons navy da família do fundo, um
+    // degrau MAIS CLAROS que ele (#0D1220) — halo tonal sutil e
+    // visível, sem verde. (A versão um degrau mais escura,
+    // #0A0E18/#080B14, ficou invisível no QA do João.)
+    blob: '#1E293D',
+    blobStrong: '#232E47',
+    pageWash: '#161E30',
+    // Elipse da autenticação no escuro: variante CLARA aplicada
+    // (tons de superfície, um degrau acima do fundo #0D1220 —
+    // a elipse vira um "palco" tonal da ilustração). A variante
+    // ESCURA testada usava #0A0E18 → #080B14 (família das
+    // manchas, um degrau abaixo do fundo).
+    welcomeArtFrom: '#1E293D',
+    welcomeArtTo: '#161E30',
+  },
+  shadows: {
+    ...theme.shadows,
+    card: '0 0.2rem 1.2rem rgba(0, 0, 0, 0.4)',
+    cardHover: '0 0.6rem 2rem rgba(0, 0, 0, 0.5)',
+    focus: '0 0 0 0.35rem rgba(143, 195, 171, 0.35)',
+    mintGlow: '0 1rem 2.4rem rgba(90, 158, 133, 0.35)',
+    popover: '0 1.2rem 3.2rem rgba(0, 0, 0, 0.45)',
+    dialog: '0 1.6rem 4rem rgba(0, 0, 0, 0.5)',
+    dialogStrong: '0 1.6rem 4.8rem rgba(0, 0, 0, 0.55)',
+    panelSoft: '0.3rem 0.3rem 0.5rem rgba(0, 0, 0, 0.3)',
+    bottomBar: '0 0.4rem 1.2rem rgba(0, 0, 0, 0.5)',
+    drawer: '-1.6rem 0 4rem rgba(0, 0, 0, 0.45)',
+    menu: '0 16px 40px rgba(0, 0, 0, 0.4)',
+    barSoft: '0 0.8rem 2.4rem rgba(0, 0, 0, 0.45)',
+    portfolioCard: '0 0.8rem 2.4rem rgba(0, 0, 0, 0.5)',
+    portfolioPanel: '0 0.2rem 0.8rem rgba(0, 0, 0, 0.35)',
+    portfolioDrop: 'drop-shadow(0 1.6rem 2.4rem rgba(0, 0, 0, 0.45))',
+    portfolioDropSmall: 'drop-shadow(0 1.2rem 1.8rem rgba(0, 0, 0, 0.4))',
+  },
+};

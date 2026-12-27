@@ -1,7 +1,7 @@
 import { FiEdit2, FiFlag, FiTrash2 } from 'react-icons/fi';
 import { IoSend } from 'react-icons/io5';
 
-import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
+import { useAvatarResolver } from '../../../../shared/ui/useAvatarResolver';
 import { imageSrcSet } from '../../../../shared/lib/image-variants';
 import { timeDifference } from '../../../../shared/lib/time-difference';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
@@ -97,10 +97,11 @@ function CommentAvatar({
 }) {
   // Comentário removido é placeholder neutro: nunca a foto de quem
   // escreveu (#634), mesmo se um payload antigo trouxer o autor.
+  const avatarUrl = useAvatarResolver();
   const avatar = (
     <Styled.Avatar
       $small={small}
-      src={resolveAvatarUrl(comment.deleted ? null : comment.author)}
+      src={avatarUrl(comment.deleted ? null : comment.author)}
       alt=""
     />
   );
