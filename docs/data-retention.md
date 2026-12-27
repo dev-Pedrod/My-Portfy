@@ -14,6 +14,8 @@ prazo aqui exige mudar a rotina correspondente no mesmo PR.
 | Denúncias resolvidas (snapshot/detalhe) | Moderação e defesa de direitos | Legítimo interesse | 180 dias após revisão | Snapshot/detalhe anonimizados; caso/log sem conteúdo pessoal |
 | Imagens (Cloudinary) | Foto, portfólio, posts e comentários | Execução do serviço | Enquanto referenciadas | Troca/exclusão remove do provedor se ninguém mais referenciar o asset |
 | Cache (Upstash) | Performance de leitura pública | Legítimo interesse | TTL curto (minutos) | Expira sozinho; exclusão de conta invalida feed/portfólio |
+| Visualização da página pública do portfólio (detalhe, `portfolio_view`) | Medir a audiência do portfólio público (base do ranking e do analytics futuros) | Legítimo interesse | ~60 dias | Consolida no agregado mensal e o detalhe é apagado pelo job diário (`DataRetentionService`); visitante anônimo guardado só como hash SHA-256 do cookie, valor cru nunca persistido |
+| Visualização do portfólio (agregado mensal, `portfolio_view_monthly`) | Estatística histórica de audiência | Legítimo interesse | Permanente | Sem nenhum identificador (só portfólio, mês e total de visitantes únicos); some junto do portfólio (cascade) |
 | Logs da aplicação | Diagnóstico e segurança | Legítimo interesse | Retenção do provedor de hospedagem/observabilidade | Sem senha, token ou e-mail completo no log |
 | Backups do banco (Neon) | Recuperação de desastre | Legítimo interesse | Janela de restauração do plano contratado | Expiram na janela do provedor; dado anonimizado some ao fim dela |
 

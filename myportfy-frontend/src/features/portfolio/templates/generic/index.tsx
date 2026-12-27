@@ -46,6 +46,7 @@ import {
   usePublicPortfolio,
   useSavePortfolio,
 } from '../../hooks/usePortfolio';
+import { usePortfolioViewBeacon } from '../../hooks/usePortfolioViewBeacon';
 import { useAuthStore } from '../../../auth';
 import { usePortfolioDraftStore } from '../../store';
 import {
@@ -246,6 +247,9 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
   const myQuery = useMyPortfolio(editable);
   const publicQuery = usePublicPortfolio(editable ? '' : (username ?? ''));
   const query = editable ? myQuery : publicQuery;
+  // Beacon de visualização (#879): só na página pública (nunca no
+  // editor/preview), uma vez por portfólio exibido.
+  usePortfolioViewBeacon(editable ? null : (query.data?.publicId ?? null));
   const saveMutation = useSavePortfolio();
   const saving = saveMutation.isPending;
   const loading = query.isPending;

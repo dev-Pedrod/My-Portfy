@@ -92,6 +92,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
             Pattern.compile("^(/posts/" + POST_SEGMENT + "/(comments/upload-image|images)"
                     + "|/templates/me/(photo|logo)"
                     + "|/users/picture)$");
+    // Beacon de visualização do portfólio público (#879): POST
+    // público de autenticação opcional, um disparo por exibição.
+    private static final Pattern PORTFOLIO_VIEW = Pattern.compile("^/templates/[^/]+/views$");
 
     private final RateLimiter rateLimiter;
     private final ClientIpResolver clientIp;
@@ -139,6 +142,16 @@ public class RateLimitFilter extends OncePerRequestFilter {
                     "password-reset:ip:" + clientIp.resolve(request),
                     properties.passwordResetPerIpPerHour(),
                     Duration.ofHours(1));
+        } else if ("POST".equals(method) && PORTFOLIO_VIEW.matcher(path).matches()) {
+            // Beacon de visualização (#879): teto próprio por IP,
+            // exista ou não autenticação — o visitante anônimo não
+            // tem conta e a sessão válida não pode trocar o teto
+            // pelo genérico de escrita. Antes dos buckets de escrita.
+            scope = "portfolio-view";
+            decision = rateLimiter.tryAcquire(
+                    "portfolio-view:ip:" + clientIp.resolve(request),
+                    properties.portfolioViewPerIpPerMinute(),
+                    Duration.ofMinutes(1));
         } else if ("GET".equals(method) && "/users/username-availability".equals(path)) {
             // Consulta pública de disponibilidade de username (#588):
             // barata de chamar em laço, então teto curto por IP,

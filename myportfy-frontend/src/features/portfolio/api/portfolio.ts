@@ -85,6 +85,16 @@ export async function getPortfolioByUsername(
 }
 
 /**
+ * Beacon de visualização da página pública (#879): avisa que a
+ * página foi efetivamente exibida para a visita contar uma vez
+ * por visitante. Fire-and-forget — quem chama ignora o resultado
+ * e a falha é silenciosa; a resposta não traz contador nenhum.
+ */
+export async function registerPortfolioView(publicId: string): Promise<void> {
+  await api.post(`/templates/${encodeURIComponent(publicId)}/views`);
+}
+
+/**
  * Upload da logo em imagem: o arquivo original sobe como está; o SVG
  * é sanitizado no servidor (sem script/referência externa). O back
  * só hospeda e devolve a URL — persistir é o PUT /templates/me do
