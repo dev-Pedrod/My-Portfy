@@ -2,10 +2,19 @@ import Logo from '../../../assets/images/logo.svg';
 import LogoDark from '../../../assets/images/logo-dark.svg';
 import LogoMark from '../../../assets/images/logo-m.svg';
 import LogoMarkDark from '../../../assets/images/logo-m-dark.svg';
-import { useThemeMode } from '../styles/theme-mode';
+import { useThemeMode, type ResolvedTheme } from '../styles/theme-mode';
 
 type BrandLogoProps = {
   className?: string;
+};
+
+type BrandLogoMarkProps = BrandLogoProps & {
+  /**
+   * Tom forçado do arquivo da marca. Sem ele, a variante segue o
+   * tema do app; com ele, quem manda é o tom passado — é o caso do
+   * selo do portfólio público, cujo tom é o do template (#916).
+   */
+  tone?: ResolvedTheme;
 };
 
 /**
@@ -25,13 +34,14 @@ export const BrandLogo = ({ className }: BrandLogoProps) => {
   );
 };
 
-export const BrandLogoMark = ({ className }: BrandLogoProps) => {
+export const BrandLogoMark = ({ className, tone }: BrandLogoMarkProps) => {
   const { resolved } = useThemeMode();
+  const effectiveTone = tone ?? resolved;
 
   return (
     <img
       className={className}
-      src={resolved === 'dark' ? LogoMarkDark : LogoMark}
+      src={effectiveTone === 'dark' ? LogoMarkDark : LogoMark}
       alt=""
     />
   );
