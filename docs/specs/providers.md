@@ -9,7 +9,11 @@ Detalhe de implementação em `docs/architecture.md`.
   continua sem imagem. Delete roteia pela URL (`owns(url)`).
 - **E-mail**: Brevo (10, free 300/dia, sender individual verificado,
   API HTTPS) → Resend (20, exige domínio próprio em produção) →
-  SMTP (30, fallback; Render free bloqueia SMTP).
+  SMTP (30, fallback; Render free bloqueia SMTP). O SMTP só entra
+  na escada com `SPRING_MAIL_HOST` configurado (#901): sem host,
+  ele nem é tentado, e a recusa por cota das APIs não é mascarada
+  pela falha de um SMTP inexistente. Sem `SPRING_MAIL_PORT`, a
+  porta assumida é a de submissão (587).
 - **Failover de e-mail (#861)**: a entrega percorre a escada dos
   provedores configurados e desce ao próximo SOMENTE em recusa por
   cota/limite — HTTP 429, 402 ou 5xx; 4xx com "quota" no corpo; erro

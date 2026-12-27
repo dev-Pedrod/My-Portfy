@@ -169,9 +169,10 @@ EmailService                (domínio: tokens, templates, status;
   não promete o e-mail de confirmação.
 - `EmailSenderAddress` faz o parse compartilhado de `EMAIL_FROM`
   (`"Nome <email>"` ou só e-mail) para os provedores de API.
-- `SmtpEmailProvider.isConfigured()` é sempre true de propósito: é o
-  fallback final e a tentativa de envio acontece como antes; quem
-  diz se a entrega é confiável é `canDeliverToAnyRecipient()`.
+- `SmtpEmailProvider.isConfigured()` reflete o host configurado
+  (#901): sem `SPRING_MAIL_HOST`, o fallback final fica fora da
+  escada e nem é tentado; quem diz se a entrega é confiável é
+  `canDeliverToAnyRecipient()`.
 
 ### Adicionar um provedor de e-mail
 
