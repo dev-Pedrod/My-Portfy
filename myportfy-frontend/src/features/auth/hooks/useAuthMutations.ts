@@ -11,13 +11,25 @@ import {
 
 export function useSignup() {
   return useMutation({
-    mutationFn: (user: User) => createUser(user),
+    mutationFn: ({
+      user,
+      turnstileToken,
+    }: {
+      user: User;
+      turnstileToken?: string;
+    }) => createUser(user, turnstileToken),
   });
 }
 
 export function useForgotPassword() {
   return useMutation({
-    mutationFn: (email: string) => forgotPassword(email),
+    mutationFn: ({
+      email,
+      turnstileToken,
+    }: {
+      email: string;
+      turnstileToken?: string;
+    }) => forgotPassword(email, turnstileToken),
   });
 }
 

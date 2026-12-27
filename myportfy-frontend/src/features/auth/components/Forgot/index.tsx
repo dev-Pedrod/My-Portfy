@@ -1,7 +1,15 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { useForgotPassword } from '../../hooks/useAuthMutations';
-import { getApiErrorMessage } from '../../../../shared/api/api-error';
+import {
+  Turnstile,
+  turnstileEnabled,
+  type TurnstileHandle,
+} from '../Turnstile';
+import {
+  getApiErrorCode,
+  getApiErrorMessage,
+} from '../../../../shared/api/api-error';
 import { Link } from 'react-router-dom';
 import { TextComponent } from '../../../../shared/ui/TextComponent';
 import * as Styled from './styles';
@@ -17,6 +25,10 @@ export const Forgot = () => {
   const [seconds, setSeconds] = useState(45);
   const [btnPlaceHolder, setBtnPlaceHolder] = useState('Enviar');
   const [showTimer, setShowTimer] = useState(false);
+  // Desafio anti-robô obrigatório (#880): a rota dispara e-mail,
+  // então o envio só sai com o token do widget.
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const turnstileRef = useRef<TurnstileHandle>(null);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -24,16 +36,34 @@ export const Forgot = () => {
     setError(null);
     setH1('Enviando email...');
     try {
-      await forgotPasswordMutation.mutateAsync(email.trim());
+      await forgotPasswordMutation.mutateAsync({
+        email: email.trim(),
+        turnstileToken: captchaToken ?? undefined,
+      });
       setH1('Verifique seu email');
       setShowTimer(true);
     } catch (forgotError) {
-      setError(
-        getApiErrorMessage(
-          forgotError,
-          'Ops! Houve um problema ao enviar o e-mail.',
-        ),
-      );
+      const code = getApiErrorCode(forgotError);
+      if (code === 'CAPTCHA_REQUIRED' || code === 'CAPTCHA_INVALID') {
+        // Token recusado/expirado: reseta o widget para gerar
+        // outro e mostra o erro aqui, sem toast genérico.
+        turnstileRef.current?.reset();
+        setError(
+          getApiErrorMessage(
+            forgotError,
+            code === 'CAPTCHA_REQUIRED'
+              ? 'Confirme que você não é um robô para continuar.'
+              : 'A confirmação anti-robô falhou. Tente novamente.',
+          ),
+        );
+      } else {
+        setError(
+          getApiErrorMessage(
+            forgotError,
+            'Ops! Houve um problema ao enviar o e-mail.',
+          ),
+        );
+      }
       setBtnDisabled(false);
       setH1(defaultH1);
     }
@@ -86,11 +116,16 @@ export const Forgot = () => {
               />
             </Styled.DivInput>
 
+            <Turnstile ref={turnstileRef} onTokenChange={setCaptchaToken} />
+
             <Styled.ErrorMessage role={error ? 'alert' : undefined}>
               {error}
             </Styled.ErrorMessage>
 
-            <Styled.FormButton type="submit" disabled={btnDisabled}>
+            <Styled.FormButton
+              type="submit"
+              disabled={btnDisabled || (turnstileEnabled() && !captchaToken)}
+            >
               {btnPlaceHolder}
             </Styled.FormButton>
 

@@ -56,6 +56,16 @@ export const FormSubtitle = styled.p`
   `}
 `;
 
+/** Explicação curta acima do widget quando o login pede o desafio (#880). */
+export const CaptchaHint = styled.p`
+  ${({ theme }) => css`
+    margin: 0 0 1.2rem;
+    font-size: 1.45rem;
+    text-align: center;
+    color: ${theme.colors.textMuted};
+  `}
+`;
+
 export const FormLabel = styled.label`
   ${formLabelStyles}
   font-size: 1.45rem;
