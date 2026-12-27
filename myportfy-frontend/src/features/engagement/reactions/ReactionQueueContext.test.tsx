@@ -66,7 +66,7 @@ describe('ReactionQueueProvider (#788)', () => {
     expect(screen.getByText('sem-aviso')).toBeInTheDocument();
 
     act(() => {
-      setDesiredReaction({ kind: 'POST', id: 'post-1' }, 'LIKE', null);
+      setDesiredReaction({ kind: 'POST', id: 'post-1' }, '❤️', null);
     });
     await act(async () => {
       await flushReactionQueue();

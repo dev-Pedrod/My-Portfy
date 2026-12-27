@@ -36,8 +36,8 @@ const comment = {
   replyCount: 2,
   reactionCount: 4,
   reactedByMe: false,
-  myReactionType: null,
-  reactionTypes: ['LIKE'],
+  myReaction: null,
+  reactionSummary: [{ emoji: '❤️', count: 4 }],
   replyTo: null,
 } as unknown as PostComment;
 
@@ -82,7 +82,7 @@ describe('TopCommentPreview', () => {
     expect(screen.getByText('5')).toBeInTheDocument();
     expect(
       getPendingReaction({ kind: 'COMMENT', id: comment.publicId })?.desired,
-    ).toBe('LIKE');
+    ).toBe('❤️');
   });
 });
 

@@ -46,8 +46,8 @@ function comment(partial: Partial<PostComment>): PostComment {
     replyCount: 0,
     reactionCount: 0,
     reactedByMe: false,
-    myReactionType: null,
-    reactionTypes: [],
+    myReaction: null,
+    reactionSummary: [],
     replyTo: null,
     ...partial,
   };
@@ -110,35 +110,41 @@ describe('useComments toggleReaction', () => {
     const mine = comment({
       reactionCount: 1,
       reactedByMe: true,
-      myReactionType: 'CLAP',
-      reactionTypes: ['CLAP'],
+      myReaction: '👏',
+      reactionSummary: [{ emoji: '👏', count: 1 }],
     });
     const { result, cached } = setup(mine);
 
     act(() => {
-      result.current.toggleReaction(mine, 'CLAP');
+      result.current.toggleReaction(mine, '👏');
     });
 
-    expect(cached()?.myReactionType).toBeNull();
+    expect(cached()?.myReaction).toBeNull();
     expect(cached()?.reactionCount).toBe(0);
-    expect(cached()?.reactionTypes).toEqual([]);
+    expect(cached()?.reactionSummary).toEqual([]);
   });
 
   it('trocar de tipo tira o antigo do resumo e entra o novo', async () => {
     const mine = comment({
       reactionCount: 3,
       reactedByMe: true,
-      myReactionType: 'CLAP',
-      reactionTypes: ['LIKE', 'CLAP'],
+      myReaction: '👏',
+      reactionSummary: [
+        { emoji: '❤️', count: 2 },
+        { emoji: '👏', count: 1 },
+      ],
     });
     const { result, cached } = setup(mine);
 
     act(() => {
-      result.current.toggleReaction(mine, 'IDEA');
+      result.current.toggleReaction(mine, '💡');
     });
 
-    expect(cached()?.myReactionType).toBe('IDEA');
-    expect(cached()?.reactionTypes).toEqual(['LIKE', 'IDEA']);
+    expect(cached()?.myReaction).toBe('💡');
+    expect(cached()?.reactionSummary).toEqual([
+      { emoji: '❤️', count: 2 },
+      { emoji: '💡', count: 1 },
+    ]);
   });
 
   it('resumo da resposta prevalece sobre o otimista ao remover', async () => {
@@ -154,8 +160,10 @@ describe('useComments toggleReaction', () => {
             commentPublicId: 'comment-10',
             reactionCount: 1,
             reactedByMe: false,
-            type: 'CLAP',
-            reactionTypes: ['CLAP'],
+            // Contrato da #855: `type` é o meu emoji atual — nulo
+            // quando a reação foi removida.
+            type: null,
+            reactionSummary: [{ emoji: '👏', count: 1 }],
           },
         ],
       },
@@ -163,24 +171,24 @@ describe('useComments toggleReaction', () => {
     const mine = comment({
       reactionCount: 2,
       reactedByMe: true,
-      myReactionType: 'CLAP',
-      reactionTypes: ['CLAP'],
+      myReaction: '👏',
+      reactionSummary: [{ emoji: '👏', count: 2 }],
     });
     const { result, cached } = setup(mine);
 
     act(() => {
-      result.current.toggleReaction(mine, 'CLAP');
+      result.current.toggleReaction(mine, '👏');
     });
-    // Otimista: meu CLAP some do resumo até o lote confirmar.
-    expect(cached()?.reactionTypes).toEqual([]);
+    // Otimista: o meu 👏 sai da contagem, o da outra pessoa fica.
+    expect(cached()?.reactionSummary).toEqual([{ emoji: '👏', count: 1 }]);
 
     await act(async () => {
       await flushReactionQueue();
     });
 
-    expect(cached()?.myReactionType).toBeNull();
+    expect(cached()?.myReaction).toBeNull();
     expect(cached()?.reactionCount).toBe(1);
-    expect(cached()?.reactionTypes).toEqual(['CLAP']);
+    expect(cached()?.reactionSummary).toEqual([{ emoji: '👏', count: 1 }]);
   });
 });
 
@@ -354,12 +362,12 @@ describe('useComments fio plano (#607)', () => {
     const target = data()!.threads!['comment-10'].items[0];
 
     act(() => {
-      result.current.toggleReaction(target, 'LIKE');
+      result.current.toggleReaction(target, '❤️');
     });
 
     const updated = data()!.threads!['comment-10'].items[0];
     expect(updated.reactedByMe).toBe(true);
-    expect(updated.myReactionType).toBe('LIKE');
+    expect(updated.myReaction).toBe('❤️');
     expect(updated.reactionCount).toBe(1);
   });
 });

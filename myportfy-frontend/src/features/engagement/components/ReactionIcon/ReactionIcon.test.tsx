@@ -1,38 +1,55 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { REACTION_OPTIONS } from '../../types';
-import { ReactionIcon, ReactionTypeIcons, reactionEmoji } from './index';
+import { CLASSIC_REACTIONS } from '../../types';
+import { ReactionGlyph, ReactionSummaryIcons } from './index';
 
-describe('ReactionIcon (#372)', () => {
-  it('renderiza emoji para cada tipo, incluindo Engraçado', () => {
-    for (const option of REACTION_OPTIONS) {
-      const { container } = render(<ReactionIcon type={option.type} />);
-      expect(container.textContent).toBe(reactionEmoji(option.type));
+describe('ReactionIcon (#372, #854)', () => {
+  it('renderiza emoji para cada clássico, incluindo Engraçado', () => {
+    for (const option of CLASSIC_REACTIONS) {
+      const { container } = render(<ReactionGlyph emoji={option.emoji} />);
+      expect(container.textContent).toBe(option.emoji);
       expect(container.querySelector('svg')).toBeNull();
     }
-    expect(REACTION_OPTIONS.map((o) => o.label)).toEqual([
+    expect(CLASSIC_REACTIONS.map((o) => o.label)).toEqual([
       'Curtir',
       'Impulsionar',
       'Aplaudir',
       'Ideia',
       'Engraçado',
     ]);
-    expect(reactionEmoji('FUNNY')).toBe('😂');
+    expect(CLASSIC_REACTIONS[4].emoji).toBe('😂');
   });
 
-  it('contador empilha os tipos com z-index crescente da esquerda para a direita', () => {
+  it('glifo de emoji fora dos clássicos usa o próprio emoji de nome', () => {
+    const { container } = render(<ReactionGlyph emoji="🔥" />);
+    expect(container.textContent).toBe('🔥');
+    expect(container.querySelector('[aria-label="🔥"]')).not.toBeNull();
+  });
+
+  it('pilha do resumo empilha os 3 grupos mais reagidos com z-index crescente', () => {
     const { container } = render(
-      <ReactionTypeIcons types={['LIKE', 'FUNNY']} />,
+      <ReactionSummaryIcons
+        groups={[
+          { emoji: '🔥', count: 9 },
+          { emoji: '❤️', count: 5 },
+          { emoji: '😂', count: 3 },
+          { emoji: '👏', count: 1 },
+        ]}
+      />,
     );
-    const stacked = container.querySelectorAll('span[style]');
     const wrappers = [...container.querySelectorAll('span')].filter(
       (el) => el.style.zIndex !== '',
     );
-    expect(wrappers).toHaveLength(2);
+    // O 4º grupo fica fora da pilha: a diversidade toda mora no
+    // "quem reagiu".
+    expect(wrappers).toHaveLength(3);
+    expect(container.textContent).not.toContain('👏');
     expect(Number(wrappers[0].style.zIndex)).toBeLessThan(
       Number(wrappers[1].style.zIndex),
     );
-    void stacked;
+    expect(Number(wrappers[1].style.zIndex)).toBeLessThan(
+      Number(wrappers[2].style.zIndex),
+    );
   });
 });

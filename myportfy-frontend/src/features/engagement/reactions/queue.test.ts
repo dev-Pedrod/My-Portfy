@@ -33,8 +33,8 @@ function appliedResult(id: string, overrides: Record<string, unknown> = {}) {
           status: 'APPLIED',
           reactionCount: 3,
           reactedByMe: true,
-          type: 'LIKE',
-          reactionTypes: ['LIKE'],
+          type: '❤️',
+          reactionSummary: [{ emoji: '❤️', count: 3 }],
           ...overrides,
         },
       ],
@@ -76,15 +76,15 @@ describe('reaction queue (#788)', () => {
   });
 
   it('colapsa gestos no mesmo alvo em um item só', () => {
-    setDesiredReaction(POST_1, 'LIKE', null);
-    setDesiredReaction(POST_1, 'CLAP', null);
-    expect(getPendingReaction(POST_1)?.desired).toBe('CLAP');
+    setDesiredReaction(POST_1, '❤️', null);
+    setDesiredReaction(POST_1, '👏', null);
+    expect(getPendingReaction(POST_1)?.desired).toBe('👏');
     expect(getPendingReaction(POST_1)?.base).toBeNull();
     expect(storedItems()).toHaveLength(1);
   });
 
   it('desired igual à base remove o item — zero tráfego', async () => {
-    setDesiredReaction(POST_1, 'LIKE', null);
+    setDesiredReaction(POST_1, '❤️', null);
     setDesiredReaction(POST_1, null, null);
     expect(getPendingReaction(POST_1)).toBeUndefined();
     await flushReactionQueue();
@@ -92,26 +92,30 @@ describe('reaction queue (#788)', () => {
   });
 
   it('mantém a base original em gestos seguidos', () => {
-    setDesiredReaction(POST_1, 'CLAP', 'LIKE');
-    setDesiredReaction(POST_1, 'IDEA', 'LIKE');
-    expect(getPendingReaction(POST_1)?.base).toBe('LIKE');
-    expect(getPendingReaction(POST_1)?.desired).toBe('IDEA');
+    setDesiredReaction(POST_1, '👏', '❤️');
+    setDesiredReaction(POST_1, '💡', '❤️');
+    expect(getPendingReaction(POST_1)?.base).toBe('❤️');
+    expect(getPendingReaction(POST_1)?.desired).toBe('💡');
   });
 
   it('persiste e recarrega a fila no próximo acesso (overlay)', async () => {
-    setDesiredReaction(POST_1, 'CLAP', 'LIKE');
+    setDesiredReaction(POST_1, '👏', '❤️');
     vi.resetModules();
     const fresh = await import('./queue');
     fresh.initReactionQueue();
     const pendingItem = fresh.getPendingReaction(POST_1);
-    expect(pendingItem?.desired).toBe('CLAP');
+    expect(pendingItem?.desired).toBe('👏');
     const display = fresh.overlaySummary(
-      { mine: 'LIKE', count: 3, types: ['LIKE'] },
+      { mine: '❤️', count: 3, summary: [{ emoji: '❤️', count: 3 }] },
       pendingItem,
     );
-    expect(display.mine).toBe('CLAP');
+    expect(display.mine).toBe('👏');
     expect(display.count).toBe(3);
-    expect(display.types).toEqual(['CLAP']);
+    // Trocar o meu emoji move 1 do grupo antigo para o novo grupo.
+    expect(display.summary).toEqual([
+      { emoji: '❤️', count: 2 },
+      { emoji: '👏', count: 1 },
+    ]);
   });
 
   it('descarta item persistido com mais de 24h', async () => {
@@ -119,7 +123,7 @@ describe('reaction queue (#788)', () => {
     localStorage.setItem(
       QUEUE_KEY,
       JSON.stringify([
-        { target: POST_1, desired: 'LIKE', base: null, at: dayAgo },
+        { target: POST_1, desired: '❤️', base: null, at: dayAgo },
       ]),
     );
     vi.resetModules();
@@ -130,7 +134,7 @@ describe('reaction queue (#788)', () => {
 
   it('respeita o teto de 200 alvos na persistência', () => {
     for (let i = 0; i < 205; i += 1) {
-      setDesiredReaction({ kind: 'POST', id: `p-${i}` }, 'LIKE', null);
+      setDesiredReaction({ kind: 'POST', id: `p-${i}` }, '❤️', null);
     }
     expect(storedItems()).toHaveLength(200);
   });
@@ -138,7 +142,7 @@ describe('reaction queue (#788)', () => {
   it('envia ao completar o lote de 20 itens', async () => {
     post.mockResolvedValue(appliedResult('p-0'));
     for (let i = 0; i < 20; i += 1) {
-      setDesiredReaction({ kind: 'POST', id: `p-${i}` }, 'LIKE', null);
+      setDesiredReaction({ kind: 'POST', id: `p-${i}` }, '❤️', null);
     }
     await drainMicrotasks();
     expect(post).toHaveBeenCalledTimes(1);
@@ -147,7 +151,7 @@ describe('reaction queue (#788)', () => {
   });
 
   it('envia por tempo (10s) sem lote completo', async () => {
-    setDesiredReaction(POST_1, 'LIKE', null);
+    setDesiredReaction(POST_1, '❤️', null);
     expect(post).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(10_000);
     expect(post).toHaveBeenCalledTimes(1);
@@ -156,7 +160,7 @@ describe('reaction queue (#788)', () => {
 
   it('envia quando a aba esconde e quando a rede volta', async () => {
     initReactionQueue();
-    setDesiredReaction(POST_1, 'LIKE', null);
+    setDesiredReaction(POST_1, '❤️', null);
     Object.defineProperty(document, 'visibilityState', {
       value: 'hidden',
       configurable: true,
@@ -168,7 +172,7 @@ describe('reaction queue (#788)', () => {
     expect(post.mock.calls.length).toBeGreaterThanOrEqual(1);
 
     const before = post.mock.calls.length;
-    setDesiredReaction(COMMENT_1, 'CLAP', null);
+    setDesiredReaction(COMMENT_1, '👏', null);
     window.dispatchEvent(new Event('online'));
     await drainMicrotasks();
     expect(post.mock.calls.length).toBeGreaterThan(before);
@@ -176,7 +180,7 @@ describe('reaction queue (#788)', () => {
 
   it('pagehide usa keepalive e mantém o item na fila', () => {
     initReactionQueue();
-    setDesiredReaction(POST_1, 'LIKE', null);
+    setDesiredReaction(POST_1, '❤️', null);
     window.dispatchEvent(new Event('pagehide'));
     const calls = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls;
     // Módulos frescos de outros testes também ouvem pagehide: o que
@@ -195,13 +199,13 @@ describe('reaction queue (#788)', () => {
     const events: ReactionQueueEvent[] = [];
     subscribeReactionQueue((event) => events.push(event));
     post.mockResolvedValue(appliedResult('post-1'));
-    setDesiredReaction(POST_1, 'LIKE', null);
+    setDesiredReaction(POST_1, '❤️', null);
     await flushReactionQueue();
     expect(getPendingReaction(POST_1)).toBeUndefined();
     const applied = events.find((event) => event.type === 'applied');
     expect(applied).toMatchObject({
       type: 'applied',
-      summary: { mine: 'LIKE', count: 3, types: ['LIKE'] },
+      summary: { mine: '❤️', count: 3, summary: [{ emoji: '❤️', count: 3 }] },
       superseded: false,
     });
   });
@@ -216,15 +220,15 @@ describe('reaction queue (#788)', () => {
     );
     const events: ReactionQueueEvent[] = [];
     subscribeReactionQueue((event) => events.push(event));
-    setDesiredReaction(POST_1, 'LIKE', null);
+    setDesiredReaction(POST_1, '❤️', null);
     const flight = flushReactionQueue();
-    setDesiredReaction(POST_1, 'CLAP', null);
+    setDesiredReaction(POST_1, '👏', null);
     resolvePost(appliedResult('post-1'));
     await flight;
     const pendingItem = getPendingReaction(POST_1);
-    expect(pendingItem?.desired).toBe('CLAP');
+    expect(pendingItem?.desired).toBe('👏');
     // A resposta do voo antigo vira a nova base.
-    expect(pendingItem?.base).toBe('LIKE');
+    expect(pendingItem?.base).toBe('❤️');
     expect(events).toContainEqual(
       expect.objectContaining({ type: 'applied', superseded: true }),
     );
@@ -243,14 +247,14 @@ describe('reaction queue (#788)', () => {
             status: 'APPLIED',
             reactionCount: 1,
             reactedByMe: true,
-            type: 'CLAP',
-            reactionTypes: ['CLAP'],
+            type: '👏',
+            reactionSummary: [{ emoji: '👏', count: 1 }],
           },
         ],
       },
     } as never);
-    setDesiredReaction(POST_1, 'LIKE', null);
-    setDesiredReaction(COMMENT_1, 'CLAP', null);
+    setDesiredReaction(POST_1, '❤️', null);
+    setDesiredReaction(COMMENT_1, '👏', null);
     await flushReactionQueue();
     expect(getPendingReaction(POST_1)).toBeUndefined();
     expect(getPendingReaction(COMMENT_1)).toBeUndefined();
@@ -266,9 +270,9 @@ describe('reaction queue (#788)', () => {
     const events: ReactionQueueEvent[] = [];
     subscribeReactionQueue((event) => events.push(event));
     post.mockRejectedValue(axiosError(503));
-    setDesiredReaction(POST_1, 'LIKE', null);
+    setDesiredReaction(POST_1, '❤️', null);
     await flushReactionQueue();
-    expect(getPendingReaction(POST_1)?.desired).toBe('LIKE');
+    expect(getPendingReaction(POST_1)?.desired).toBe('❤️');
     expect(events.some((event) => event.type === 'reverted')).toBe(false);
   });
 
@@ -276,8 +280,8 @@ describe('reaction queue (#788)', () => {
     const events: ReactionQueueEvent[] = [];
     subscribeReactionQueue((event) => events.push(event));
     post.mockRejectedValue(axiosError(403, 'EMAIL_NOT_CONFIRMED'));
-    setDesiredReaction(POST_1, 'LIKE', null);
-    setDesiredReaction(COMMENT_1, 'CLAP', null);
+    setDesiredReaction(POST_1, '❤️', null);
+    setDesiredReaction(COMMENT_1, '👏', null);
     await flushReactionQueue();
     expect(getPendingReaction(POST_1)).toBeUndefined();
     expect(getPendingReaction(COMMENT_1)).toBeUndefined();
@@ -287,26 +291,47 @@ describe('reaction queue (#788)', () => {
 
   it('401 limpa a fila junto com a sessão', async () => {
     post.mockRejectedValue(axiosError(401));
-    setDesiredReaction(POST_1, 'LIKE', null);
+    setDesiredReaction(POST_1, '❤️', null);
     await flushReactionQueue();
     expect(getPendingReaction(POST_1)).toBeUndefined();
     expect(localStorage.getItem(QUEUE_KEY)).toBeNull();
   });
 
   it('logout limpa a fila (clearReactionQueue)', () => {
-    setDesiredReaction(POST_1, 'LIKE', null);
-    setDesiredReaction(COMMENT_1, 'CLAP', null);
+    setDesiredReaction(POST_1, '❤️', null);
+    setDesiredReaction(COMMENT_1, '👏', null);
     clearReactionQueue();
     expect(getPendingReaction(POST_1)).toBeUndefined();
     expect(getPendingReaction(COMMENT_1)).toBeUndefined();
     expect(localStorage.getItem(QUEUE_KEY)).toBeNull();
   });
 
+  it('emoji inválido nem entra na fila (#854)', () => {
+    setDesiredReaction(POST_1, 'não é emoji', null);
+    setDesiredReaction(POST_1, '❤️❤️', null);
+    setDesiredReaction(POST_1, 'a', null);
+    expect(getPendingReaction(POST_1)).toBeUndefined();
+    expect(storedItems()).toHaveLength(0);
+  });
+
+  it('item persistido com o nome do tipo antigo é descartado na leitura (#854)', async () => {
+    localStorage.setItem(
+      QUEUE_KEY,
+      JSON.stringify([
+        { target: POST_1, desired: 'LIKE', base: null, at: Date.now() },
+      ]),
+    );
+    vi.resetModules();
+    const fresh = await import('./queue');
+    fresh.initReactionQueue();
+    expect(fresh.getPendingReaction(POST_1)).toBeUndefined();
+  });
+
   it('overlay sem pendência devolve o estado do servidor', () => {
     const server = {
-      mine: 'LIKE' as const,
+      mine: '❤️',
       count: 2,
-      types: ['LIKE' as const],
+      summary: [{ emoji: '❤️', count: 2 }],
     };
     expect(overlaySummary(server, undefined)).toEqual(server);
   });

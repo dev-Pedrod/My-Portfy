@@ -65,8 +65,8 @@ function comment(partial: Partial<PostComment>): PostComment {
     replyCount: 0,
     reactionCount: 0,
     reactedByMe: false,
-    myReactionType: null,
-    reactionTypes: [],
+    myReaction: null,
+    reactionSummary: [],
     replyTo: null,
     ...partial,
   };
@@ -471,7 +471,7 @@ describe('PostComments thread e envio imediato', () => {
       content: '@bia minha resposta',
       replyTo: { username: 'bia', publicId: 'comment-10' },
       reactionCount: 3,
-      reactionTypes: ['LIKE'],
+      reactionSummary: [{ emoji: '❤️', count: 3 }],
     });
     vi.mocked(getComments).mockResolvedValue({
       items: [rootComment],
@@ -946,7 +946,11 @@ describe('PostComments thread e envio imediato', () => {
         comment({
           createdAt: new Date(Date.now() - 4.5 * 60_000).toISOString(),
           reactionCount: 3,
-          reactionTypes: ['LIKE', 'IDEA', 'LIGHTNING'],
+          reactionSummary: [
+            { emoji: '⚡', count: 1 },
+            { emoji: '❤️', count: 1 },
+            { emoji: '💡', count: 1 },
+          ],
         }),
       ],
       nextCursor: null,
@@ -954,7 +958,9 @@ describe('PostComments thread e envio imediato', () => {
     renderComments();
     expect(await screen.findByText(/Há 5 minutos/)).toBeInTheDocument();
     expect(
-      screen.getByRole('img', { name: 'Reações: Curtir, Impulsionar, Ideia' }),
+      screen.getByRole('img', {
+        name: 'Reações: Impulsionar 1, Curtir 1, Ideia 1',
+      }),
     ).toBeInTheDocument();
     expect(screen.getByText(/3/)).toBeInTheDocument();
   });
