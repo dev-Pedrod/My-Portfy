@@ -191,7 +191,7 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
                                 + System.currentTimeMillis() + "}]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.results[0].status").value("DISCARDED"))
-                .andExpect(jsonPath("$.results[0].code").value("INTERACTION_NOT_ALLOWED"));
+                .andExpect(jsonPath("$.results[0].code").doesNotExist());
 
         // Silenciado, ao contrário, vê o perfil inteiro direto.
         mockMvc.perform(delete("/users/perfilbruno/block").cookie(ana.cookie())).andExpect(status().isOk());

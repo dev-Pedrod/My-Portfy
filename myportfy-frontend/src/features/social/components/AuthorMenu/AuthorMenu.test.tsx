@@ -62,9 +62,7 @@ describe('AuthorMenu (bloquear/silenciar)', () => {
 
   it('silencia por 7 dias pelo diálogo de duração', async () => {
     vi.mocked(muteUser).mockResolvedValue({
-      username: 'joao',
       mutedByMe: true,
-      muteExpiresAt: '2026-12-28T12:00:00Z',
     });
     renderMenu();
 
@@ -90,7 +88,6 @@ describe('AuthorMenu (bloquear/silenciar)', () => {
 
   it('bloqueia só depois de confirmar as consequências', async () => {
     vi.mocked(blockUser).mockResolvedValue({
-      username: 'joao',
       blockedByMe: true,
     });
     renderMenu();
@@ -117,12 +114,9 @@ describe('AuthorMenu (bloquear/silenciar)', () => {
 
   it('dessilencia e desbloqueia direto pelo menu', async () => {
     vi.mocked(unmuteUser).mockResolvedValue({
-      username: 'joao',
       mutedByMe: false,
-      muteExpiresAt: null,
     });
     vi.mocked(unblockUser).mockResolvedValue({
-      username: 'joao',
       blockedByMe: false,
     });
     renderMenu(true, true);

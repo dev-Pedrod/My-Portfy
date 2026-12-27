@@ -76,7 +76,7 @@ public class BlockMuteService {
                 duration == null || duration.days() == null ? null : now.plus(duration.days(), ChronoUnit.DAYS);
         blockMutes.upsertMute(me, targetId, now, expiresAt);
         evictUnread(me);
-        return new MuteState(username, true, expiresAt);
+        return new MuteState(true);
     }
 
     /** Dessilenciar é idempotente e não avisa o outro lado. */
@@ -86,7 +86,7 @@ public class BlockMuteService {
         long targetId = targetId(username);
         blockMutes.deleteMute(me, targetId);
         evictUnread(me);
-        return new MuteState(username, false, null);
+        return new MuteState(false);
     }
 
     /** Bloquear é idempotente e remove os follows dos dois lados. */
@@ -101,7 +101,7 @@ public class BlockMuteService {
         activities.followsRemovedBothWays(me, targetId);
         evictUnread(me);
         evictUnread(targetId);
-        return new BlockState(username, true);
+        return new BlockState(true);
     }
 
     /** Desbloquear é idempotente e não restaura follow nem histórico. */
@@ -112,7 +112,7 @@ public class BlockMuteService {
         blockMutes.deleteBlock(me, targetId);
         evictUnread(me);
         evictUnread(targetId);
-        return new BlockState(username, false);
+        return new BlockState(false);
     }
 
     @Transactional(readOnly = true)

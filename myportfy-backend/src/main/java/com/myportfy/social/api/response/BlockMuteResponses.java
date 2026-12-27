@@ -11,11 +11,15 @@ import java.util.List;
 public final class BlockMuteResponses {
     private BlockMuteResponses() {}
 
-    /** Estado após silenciar/dessilenciar, para o front reconciliar. */
-    public record MuteState(String username, boolean mutedByMe, Instant muteExpiresAt) {}
+    /**
+     * Estado após silenciar/dessilenciar, para o front reconciliar:
+     * só o booleano — quem chamou já sabe o username, e a expiração
+     * do silêncio só é exibida na lista de silenciados (#926).
+     */
+    public record MuteState(boolean mutedByMe) {}
 
     /** Estado após bloquear/desbloquear, para o front reconciliar. */
-    public record BlockState(String username, boolean blockedByMe) {}
+    public record BlockState(boolean blockedByMe) {}
 
     /** Pessoa da lista de silenciados/bloqueados das configurações. */
     public record BlockMuteUserResponse(
@@ -25,7 +29,9 @@ public final class BlockMuteResponses {
             String fullName,
             String profilePictureURL,
             String gender,
-            Instant since,
+            // Fonte interna do cursor keyset, como o id acima: a
+            // tela não exibe a data e ela não sai da API (#926).
+            @com.fasterxml.jackson.annotation.JsonIgnore Instant since,
             Instant muteExpiresAt) {}
 
     /** Página keyset sem COUNT: nextCursor null = acabou. */

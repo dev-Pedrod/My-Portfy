@@ -40,6 +40,10 @@ class AuthorProjectionMinimizationIntegrationTest extends IntegrationTestSupport
     private static final Set<String> AUTOR_DO_FEED =
             Set.of("publicId", "username", "fullName", "profilePictureURL", "gender", "followedByMe");
 
+    /** Ator da notificação: nem o publicId sai (#926) — a navegação é pelo username. */
+    private static final Set<String> ATOR_DA_NOTIFICACAO =
+            Set.of("username", "fullName", "profilePictureURL", "gender");
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private Set<String> keys(JsonNode node) {
@@ -182,7 +186,7 @@ class AuthorProjectionMinimizationIntegrationTest extends IntegrationTestSupport
                 }
             }
             assertThat(actor).isNotNull();
-            assertThat(keys(actor)).isEqualTo(AUTOR_ENXUTO);
+            assertThat(keys(actor)).isEqualTo(ATOR_DA_NOTIFICACAO);
         } finally {
             TestTransaction.start();
         }
