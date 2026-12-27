@@ -34,6 +34,12 @@ public class PortfolioItemResponse {
     @Size(max = 500, message = "A URL do link deve ter no máximo 500 caracteres.")
     private String linkUrl;
 
+    /**
+     * Interno (pipeline de salvamento: ordem recalculada no
+     * servidor); nunca serializado (#926) — como o {@code postId}
+     * abaixo, a ordem não sai da API.
+     */
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private Integer sortOrder;
     /** Post destacado (seção POSTS); null nos demais itens. */
     /** Interno (documento salvo e validação); nunca serializado (#569). */
