@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import { FaArrowRight, FaHeart, FaStar, FaPlayCircle } from 'react-icons/fa';
 
 import bugImage from '../../assets/images/Bug.svg';
+import bugImageDark from '../../assets/images/Bug-dark.svg';
 import resume from '../../assets/images/resume.svg';
+import resumeDark from '../../assets/images/resume-dark.svg';
+import { useThemedArt } from '../../shared/ui/ThemedArt';
 import { useAuth } from '../../features/auth';
 import { Footer } from '../../shared/ui/Footer';
 import { Navbar } from '../layout/Navbar';
@@ -11,6 +14,8 @@ import { TemplatesSection } from '../../features/portfolio/components/TemplatesS
 import * as Styled from './styles';
 
 export const HomePage = () => {
+  const heroArt = useThemedArt(resume, resumeDark);
+  const bugArt = useThemedArt(bugImage, bugImageDark);
   const { user } = useAuth();
   const [dropdown, setDropdown] = useState(false);
   const [sidebar, setSidebar] = useState(false);
@@ -64,7 +69,7 @@ export const HomePage = () => {
             </div>
 
             <Styled.HeroArt>
-              <img src={resume} alt="Ilustração de um portfólio online" />
+              <img src={heroArt} alt="Ilustração de um portfólio online" />
               <Styled.FloatingCard $top="6%" $right="2%">
                 <FaHeart aria-hidden="true" /> Portfólio publicado
               </Styled.FloatingCard>
@@ -79,7 +84,7 @@ export const HomePage = () => {
 
         <Styled.AboutSection id="sobre">
           <Styled.AboutInner>
-            <img src={bugImage} alt="Ilustração de colaboração e melhorias" />
+            <img src={bugArt} alt="Ilustração de colaboração e melhorias" />
             <div>
               <Styled.Eyebrow>Nos ajude a melhorar</Styled.Eyebrow>
               <Styled.SectionTitle>

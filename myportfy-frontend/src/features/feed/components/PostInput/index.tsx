@@ -8,7 +8,7 @@ import { PostModal } from '../PostModal';
 // context
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../auth';
-import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
+import { useAvatarResolver } from '../../../../shared/ui/useAvatarResolver';
 
 type PostInputProps = {
   toggle: () => void;
@@ -18,6 +18,7 @@ type PostInputProps = {
 export const PostInputComponent = ({ toggle, showForm }: PostInputProps) => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const avatarUrl = useAvatarResolver();
   // Feed é público para leitura; publicar exige login.
   const openComposer = () => {
     if (!user) {
@@ -29,7 +30,7 @@ export const PostInputComponent = ({ toggle, showForm }: PostInputProps) => {
   return (
     <Styled.Container>
       <Styled.DivInput>
-        <Styled.AuthorImage src={resolveAvatarUrl(user)} alt="" />
+        <Styled.AuthorImage src={avatarUrl(user)} alt="" />
         <Styled.InputButton onClick={openComposer}>
           <TextComponent>Criar publicação</TextComponent>
         </Styled.InputButton>

@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, type ReactNode } from 'react';
 import { Toaster, toast } from 'sonner';
 
+import { useThemeMode } from './styles/theme-mode';
+
 type ToastContextValue = {
   showToast: (text: string, isSuccess?: boolean) => void;
   dismissToast: () => void;
@@ -24,6 +26,7 @@ export const useToast = () => useContext(ToastContext);
  * não conhecerem a lib.
  */
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
+  const { resolved } = useThemeMode();
   const dismissToast = useCallback(() => {
     toast.dismiss();
   }, []);
@@ -44,7 +47,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
       {children}
       <Toaster
         position="bottom-right"
-        theme="light"
+        theme={resolved}
         closeButton
         duration={5000}
         gap={10}

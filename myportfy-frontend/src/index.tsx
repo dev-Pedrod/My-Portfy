@@ -1,10 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ThemeProvider } from 'styled-components';
 
 import App from './App';
 import { GlobalStyles } from './shared/ui/styles/global-styles';
-import { theme } from './shared/ui/styles/theme';
+import { ThemeModeProvider } from './shared/ui/styles/theme-mode';
 
 const rootElement = document.getElementById('root');
 
@@ -14,9 +13,9 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <ThemeProvider theme={theme}>
+    <ThemeModeProvider>
       <GlobalStyles />
       <App />
-    </ThemeProvider>
+    </ThemeModeProvider>
   </StrictMode>,
 );

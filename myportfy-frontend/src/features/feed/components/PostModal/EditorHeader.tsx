@@ -2,7 +2,7 @@ import type { ChangeEvent } from 'react';
 import { FaTimes } from 'react-icons/fa';
 
 import type { User } from '../../../../shared/types/user';
-import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
+import { useAvatarResolver } from '../../../../shared/ui/useAvatarResolver';
 import { TextComponent } from '../../../../shared/ui/TextComponent';
 import * as Styled from './styles';
 
@@ -23,38 +23,45 @@ export const EditorHeader = ({
   title,
   onToggle,
   onChange,
-}: EditorHeaderProps) => (
-  <>
-    <Styled.Header>
-      <TextComponent>
-        {isUpdate ? 'Editar publicação' : 'Criar publicação'}
-      </TextComponent>
-      <Styled.CloseButton type="button" aria-label="Fechar" onClick={onToggle}>
-        <FaTimes aria-hidden="true" />
-      </Styled.CloseButton>
-    </Styled.Header>
+}: EditorHeaderProps) => {
+  const avatarUrl = useAvatarResolver();
+  return (
+    <>
+      <Styled.Header>
+        <TextComponent>
+          {isUpdate ? 'Editar publicação' : 'Criar publicação'}
+        </TextComponent>
+        <Styled.CloseButton
+          type="button"
+          aria-label="Fechar"
+          onClick={onToggle}
+        >
+          <FaTimes aria-hidden="true" />
+        </Styled.CloseButton>
+      </Styled.Header>
 
-    <Styled.TopDiv>
-      <Styled.UserDiv>
-        <Styled.AuthorImage src={resolveAvatarUrl(user)} alt="" />
-        <span>
-          <strong>{user?.fullName}</strong>
-          <small>@{user?.username}</small>
-        </span>
-      </Styled.UserDiv>
+      <Styled.TopDiv>
+        <Styled.UserDiv>
+          <Styled.AuthorImage src={avatarUrl(user)} alt="" />
+          <span>
+            <strong>{user?.fullName}</strong>
+            <small>@{user?.username}</small>
+          </span>
+        </Styled.UserDiv>
 
-      <Styled.PostTopDiv>
-        <Styled.Inputs
-          id="post-title"
-          type="text"
-          name="title"
-          value={title}
-          placeholder="Título"
-          aria-label="Título"
-          maxLength={50}
-          onChange={onChange}
-        />
-      </Styled.PostTopDiv>
-    </Styled.TopDiv>
-  </>
-);
+        <Styled.PostTopDiv>
+          <Styled.Inputs
+            id="post-title"
+            type="text"
+            name="title"
+            value={title}
+            placeholder="Título"
+            aria-label="Título"
+            maxLength={50}
+            onChange={onChange}
+          />
+        </Styled.PostTopDiv>
+      </Styled.TopDiv>
+    </>
+  );
+};

@@ -60,7 +60,7 @@ export const Handle = styled.span`
       height: 0.4rem;
       margin: 0.8rem auto 0.4rem;
       border-radius: ${theme.radii.pill};
-      background: ${theme.colors.Gray};
+      background: ${theme.colors.neutral};
     }
   `}
 `;
@@ -95,7 +95,7 @@ export const Header = styled.div`
     cursor: pointer;
 
     &:hover {
-      background: ${({ theme }) => theme.colors.mediumGray};
+      background: ${({ theme }) => theme.colors.surfaceMuted};
     }
   }
 `;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { FaTimes } from 'react-icons/fa';
 
-import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
+import { useAvatarResolver } from '../../../../shared/ui/useAvatarResolver';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { useDialogFocus } from '../../../../shared/ui/useDialogFocus';
 import { useFollowList } from '../../hooks/useFollow';
@@ -30,6 +30,7 @@ export const FollowListDialog = ({
   const sentinelRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
+  const avatarUrl = useAvatarResolver();
   const items = useMemo(() => {
     const seen = new Set<string>();
     return (list.data?.pages ?? []).flatMap((page) =>
@@ -100,7 +101,7 @@ export const FollowListDialog = ({
                     username={person.username}
                     ariaLabel={`Ver perfil de ${person.fullName || person.username}`}
                   >
-                    <img src={resolveAvatarUrl(person)} alt="" />
+                    <img src={avatarUrl(person)} alt="" />
                   </ProfileLink>
                   <span className="who">
                     <span className="name">
