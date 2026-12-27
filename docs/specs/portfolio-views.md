@@ -46,10 +46,21 @@ resposta de API nesta entrega.
 - Quem chega sem o cookie recebe um valor aleatório de 128 bits
   já no `Set-Cookie` da resposta do beacon, e a visita conta por
   ele na mesma requisição.
-- Atributos: httpOnly, Secure, SameSite=Lax,
-  `Path=/api/templates`, validade de ~12 meses (renovada a cada
-  emissão). Sem tabela de visitantes: o cookie é a identidade
-  anônima, e só o hash dele toca o banco.
+- Atributos: httpOnly, Secure, SameSite=Lax, `Path=/`,
+  validade de ~12 meses (renovada a cada emissão). Sem tabela
+  de visitantes: o cookie é a identidade anônima, e só o hash
+  dele toca o banco.
+- **Path na raiz (#906):** quem decide se o cookie volta é o
+  navegador, pelo caminho que ele vê — `/api/templates` atrás
+  do proxy da Netlify, `/templates` na origem direta de
+  desenvolvimento — e o servidor recebe `/templates` nos dois
+  casos, sem como distinguir a topologia. Com o Path antigo
+  (`/api/templates`), na origem direta o navegador nunca
+  devolvia o cookie e cada exibição gerava um visitante novo.
+  O custo aceito da raiz é o cookie acompanhar as demais
+  chamadas à API da mesma origem: ele é opaco (128 bits
+  aleatórios, sem dado pessoal), lido só pelo beacon e
+  guardado no servidor apenas como hash.
 
 ## Retenção
 
