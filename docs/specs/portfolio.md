@@ -95,8 +95,9 @@
   **nunca** o conteúdo do portfólio — página pública e prévia no
   editor renderizam idênticas nos dois temas, sempre com a paleta
   do dono (`portfolio/theme.ts`, variáveis `--pf-*`). Estilos de
-  conteúdo não consomem tokens de cor do tema do app (nem como
-  fallback de `var(--pf-*)`: o fallback é o hex claro equivalente)
+  conteúdo não consomem tokens de cor nem de sombra do tema do
+  app (nem como fallback de `var(--pf-*)`: o fallback é o valor
+  claro equivalente; sombras de conteúdo são as fixas do claro)
   e as ilustrações de fallback dentro do portfólio são sempre as
   claras, sem variante `-dark`. Tokens do app seguem valendo só
   no chrome do editor (campos, painéis, barras, seletores e os

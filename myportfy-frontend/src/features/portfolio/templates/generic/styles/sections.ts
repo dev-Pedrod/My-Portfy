@@ -48,7 +48,8 @@ export const ProjectCardLink = styled.a`
 
     &:hover {
       border-color: var(--pf-accent, #5cebae);
-      box-shadow: ${theme.shadows.cardHover};
+      /* sombra fixa do tema claro: conteúdo não segue o tema do app (#936) */
+      box-shadow: 0 0.6rem 2rem rgba(16, 21, 34, 0.14);
     }
 
     &:focus-visible {

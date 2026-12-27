@@ -82,4 +82,31 @@ describe('GenericTemplate (público) — isolamento do tema do app (#936)', () =
       expect(src).not.toContain('-dark');
     }
   });
+
+  it('a sombra da foto do hero é a mesma no claro e no escuro', async () => {
+    // O jsdom não resolve o filter computado; a prova é o CSS que
+    // o styled-components gerou (mesmo padrão do EmojiPicker). A
+    // sombra do hero é fixa (a do tema claro): o valor escuro do
+    // token do app não pode aparecer no CSS da página pública.
+    const generatedCss = () =>
+      Array.from(document.querySelectorAll('style'))
+        .map((style) => style.textContent ?? '')
+        .join('')
+        .replace(/\s+/g, '');
+    const fixedDrop = 'drop-shadow(01.6rem2.4remrgba(16,21,34,0.18))';
+    const darkDrop = 'drop-shadow(01.6rem2.4remrgba(0,0,0,0.45))';
+
+    const light = renderPublicWithStoredMode('light');
+    await screen.findByText('Maria Silva');
+    const lightCss = generatedCss();
+    light.unmount();
+
+    const dark = renderPublicWithStoredMode('dark');
+    await screen.findByText('Maria Silva');
+    const darkCss = generatedCss();
+
+    expect(lightCss).toContain(fixedDrop);
+    expect(darkCss).toContain(fixedDrop);
+    expect(darkCss).not.toContain(darkDrop);
+  });
 });

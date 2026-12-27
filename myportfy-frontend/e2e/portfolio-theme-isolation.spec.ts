@@ -114,6 +114,7 @@ type PortfolioColors = {
   ctaColor: string;
   contactBorder: string;
   heroArtSrc: string | null;
+  heroArtFilter: string;
 };
 
 async function readColors(page: Page): Promise<PortfolioColors> {
@@ -153,6 +154,8 @@ async function readColors(page: Page): Promise<PortfolioColors> {
       ctaColor: ctaStyle?.color ?? '',
       contactBorder: contactStyle?.borderTopColor ?? '',
       heroArtSrc: heroArt?.getAttribute('src') ?? null,
+      // A sombra da foto do hero também é do portfólio, não do app.
+      heroArtFilter: styleOf(heroArt)?.filter ?? '',
     };
   });
 }
@@ -174,6 +177,7 @@ test.describe('portfólio público — isolamento do tema do app', () => {
     expect(light.contactBorder).toBe('rgb(216, 226, 220)');
     expect(light.heroArtSrc).not.toBeNull();
     expect(light.heroArtSrc).not.toContain('-dark');
+    expect(light.heroArtFilter).toContain('drop-shadow');
 
     await page.evaluate(() =>
       window.localStorage.setItem('myportfy:theme-mode', 'dark'),

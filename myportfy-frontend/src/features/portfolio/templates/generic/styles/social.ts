@@ -7,19 +7,18 @@ import { Link } from 'react-router-dom';
 export const FeaturedPostCard = styled(Link)`
   ${projectCardCss}
 
-  ${({ theme }) => css`
-    cursor: pointer;
+  cursor: pointer;
 
-    &:hover {
-      border-color: var(--pf-accent, #5cebae);
-      box-shadow: ${theme.shadows.cardHover};
-    }
+  &:hover {
+    border-color: var(--pf-accent, #5cebae);
+    /* sombra fixa do tema claro: conteúdo não segue o tema do app (#936) */
+    box-shadow: 0 0.6rem 2rem rgba(16, 21, 34, 0.14);
+  }
 
-    &:focus-visible {
-      outline: 0.25rem solid var(--pf-accent, #0e7a4f);
-      outline-offset: 0.3rem;
-    }
-  `}
+  &:focus-visible {
+    outline: 0.25rem solid var(--pf-accent, #0e7a4f);
+    outline-offset: 0.3rem;
+  }
 `;
 
 export const PostCardMeta = styled.span`

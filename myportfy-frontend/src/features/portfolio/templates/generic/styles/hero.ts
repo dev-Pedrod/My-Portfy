@@ -221,53 +221,53 @@ export const GhostLink = styled.a`
 `;
 
 export const HeroArt = styled.div`
-  ${({ theme }) => css`
-    position: relative;
-    /* a própria bolha verde recorta a foto: forma orgânica com
-       overflow hidden, foto um pouco maior e descida, para a curva
-       inferior cortar a base do torso naturalmente */
-    aspect-ratio: 4 / 3;
-    border-radius: 46% 54% 52% 48% / 44% 46% 54% 56%;
-    overflow: hidden;
+  position: relative;
+  /* a própria bolha verde recorta a foto: forma orgânica com
+     overflow hidden, foto um pouco maior e descida, para a curva
+     inferior cortar a base do torso naturalmente */
+  aspect-ratio: 4 / 3;
+  border-radius: 46% 54% 52% 48% / 44% 46% 54% 56%;
+  overflow: hidden;
 
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: var(--pf-accent, #a0f3d0);
-      opacity: 0.45;
-    }
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--pf-accent, #a0f3d0);
+    opacity: 0.45;
+  }
 
-    &[data-shape='circle'] {
-      aspect-ratio: 1;
-      border-radius: 50%;
-    }
-    &[data-shape='rounded'] {
-      border-radius: 2.4rem;
-    }
-    &[data-shape='arch'] {
-      border-radius: 999px 999px 2.4rem 2.4rem;
-    }
-    &[data-shape='rectangle'] {
-      border-radius: 0.8rem;
-    }
-    &[data-shape='none'] {
-      border-radius: 0;
-      overflow: visible;
-    }
-    &[data-shape='none']::before {
-      display: none;
-    }
+  &[data-shape='circle'] {
+    aspect-ratio: 1;
+    border-radius: 50%;
+  }
+  &[data-shape='rounded'] {
+    border-radius: 2.4rem;
+  }
+  &[data-shape='arch'] {
+    border-radius: 999px 999px 2.4rem 2.4rem;
+  }
+  &[data-shape='rectangle'] {
+    border-radius: 0.8rem;
+  }
+  &[data-shape='none'] {
+    border-radius: 0;
+    overflow: visible;
+  }
+  &[data-shape='none']::before {
+    display: none;
+  }
 
-    img {
-      position: absolute;
-      left: 50%;
-      top: 13%;
-      width: 104%;
-      max-width: none;
-      transform: translateX(-50%);
-      /* foto recortada (fundo transparente) integrada à forma menta */
-      filter: ${theme.shadows.portfolioDrop};
-    }
-  `}
+  img {
+    position: absolute;
+    left: 50%;
+    top: 13%;
+    width: 104%;
+    max-width: none;
+    transform: translateX(-50%);
+    /* foto recortada (fundo transparente) integrada à forma menta;
+       a sombra é a fixa do tema claro: o conteúdo do portfólio
+       não segue o tema do app (#936) */
+    filter: drop-shadow(0 1.6rem 2.4rem rgba(16, 21, 34, 0.18));
+  }
 `;
