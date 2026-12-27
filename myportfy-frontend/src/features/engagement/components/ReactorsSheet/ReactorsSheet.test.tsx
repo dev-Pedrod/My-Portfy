@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -220,5 +220,64 @@ describe('ReactorsSheet (#894)', () => {
     });
     expect(await screen.findByText('Duda')).toBeInTheDocument();
     expect(screen.queryByText('Ana')).not.toBeInTheDocument();
+  });
+});
+
+describe('ReactorsSheet (#907)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('placeholder da troca de chip: lista sem clique e cada linha com o glifo do próprio emoji', async () => {
+    const groups = [
+      { emoji: HEART, count: 1 },
+      { emoji: FIRE, count: 1 },
+    ];
+    const firePending = deferred<ReactionListResponse>();
+    mockedGet.mockImplementation((_postId, _cursor, type) => {
+      if (type === FIRE) return firePending.promise;
+      if (type) {
+        return Promise.resolve(pageOf([person('Ana', HEART)], groups, 2));
+      }
+      return Promise.resolve(
+        pageOf(
+          [person('Ana', HEART), person('Bia', FIRE)],
+          groups,
+          2,
+          'proxima',
+        ),
+      );
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<ReactorsSheet postId="post-1" onClose={() => {}} />);
+    expect(await screen.findByText('Ana')).toBeInTheDocument();
+    const list = screen.getByText('Ana').closest('div')!
+      .parentElement as HTMLElement;
+    expect(getComputedStyle(list).pointerEvents).toBe('auto');
+
+    await user.click(chipButton(FIRE));
+
+    // Placeholder ativo: as linhas em tela são as do grupo anterior
+    // (a Ana, de coração, sob o chip de fogo). A lista esmaecida
+    // não aceita clique — tocar nela não pode abrir o perfil de
+    // quem não reagiu com o emoji selecionado.
+    expect(getComputedStyle(list).opacity).toBe('0.55');
+    expect(getComputedStyle(list).pointerEvents).toBe('none');
+    // E cada linha mostra o emoji daquela pessoa, não o do chip:
+    // a linha da Ana exibe o coração; a da Bia, o fogo.
+    const anaRow = screen.getByText('Ana').closest('div') as HTMLElement;
+    const biaRow = screen.getByText('Bia').closest('div') as HTMLElement;
+    expect(within(anaRow).getByRole('img')).toHaveTextContent(HEART);
+    expect(within(biaRow).getByRole('img')).toHaveTextContent(FIRE);
+
+    firePending.resolve(pageOf([person('Bia', FIRE)], groups, 2));
+    await waitFor(() => {
+      expect(screen.queryByText('Ana')).not.toBeInTheDocument();
+    });
+    // Com os dados reais do grupo, a lista volta a ser clicável e
+    // a linha segue com o glifo do próprio emoji.
+    expect(getComputedStyle(list).pointerEvents).toBe('auto');
+    const biaRowReal = screen.getByText('Bia').closest('div') as HTMLElement;
+    expect(within(biaRowReal).getByRole('img')).toHaveTextContent(FIRE);
   });
 });

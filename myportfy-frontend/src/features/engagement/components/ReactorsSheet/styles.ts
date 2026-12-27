@@ -122,6 +122,7 @@ export const List = styled.div<{ $dimmed?: boolean }>`
   padding-bottom: 0.8rem;
   overscroll-behavior: contain;
   opacity: ${({ $dimmed }) => ($dimmed ? 0.55 : 1)};
+  pointer-events: ${({ $dimmed }) => ($dimmed ? 'none' : 'auto')};
   transition: opacity 150ms ease;
 `;
 
