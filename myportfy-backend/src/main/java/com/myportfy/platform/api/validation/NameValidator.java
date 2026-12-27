@@ -22,7 +22,7 @@ public final class NameValidator {
 
     public static boolean validateUsername(String userName) {
         return userName != null
-                && userName.length() >= 2
+                && userName.length() >= 3
                 && userName.length() <= 16
                 && USERNAME.matcher(userName).matches();
     }
