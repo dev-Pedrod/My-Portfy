@@ -9,6 +9,7 @@ import fileDropStyles from '../FileDrop/styles.ts?raw';
 import wizardStyles from '../../../features/auth/components/SignupComponent/wizard-styles.ts?raw';
 import confettiSource from '../../../features/auth/components/SignupComponent/Confetti.tsx?raw';
 import updatePasswordSource from '../../../features/auth/components/UpdatePassword/index.tsx?raw';
+import footerStyles from '../Footer/styles.ts?raw';
 
 /**
  * Botão de fechar sobre mídia (#922): o disco é claro nos dois
@@ -212,5 +213,40 @@ describe('login error box (#908)', () => {
         contrastRatio(hexToRgb(activeTheme.colors.crimsonDark), background),
       ).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+/**
+ * Rodapé estilo GitHub (#915): a faixa baixa pinta com o fundo da
+ * própria página e uma borda superior fina, tudo em token — o
+ * blocão navy saiu junto do token `footerBackground`, que só ele
+ * usava. Links em `textMuted` com o sublinhado da casa no hover;
+ * nenhum literal de cor pode voltar pros estilos do rodapé.
+ */
+describe('site footer (#915)', () => {
+  it('band paints with the page background and a token top border', () => {
+    expect(footerStyles).toContain(
+      'background-color: ${theme.colors.background}',
+    );
+    expect(footerStyles).toContain(
+      'border-top: 0.1rem solid ${theme.colors.border}',
+    );
+  });
+
+  it('links are muted text with the house mint underline on hover/focus', () => {
+    expect(footerStyles).toContain('color: ${theme.colors.textMuted}');
+    expect(footerStyles).toContain(
+      'text-decoration-color: ${theme.colors.mintDark}',
+    );
+  });
+
+  it('footer styles carry no raw color literal', () => {
+    expect(footerStyles).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    expect(footerStyles).not.toMatch(/rgba?\(/);
+  });
+
+  it('the retired navy band token is gone from both themes', () => {
+    expect(theme.colors).not.toHaveProperty('footerBackground');
+    expect(darkTheme.colors).not.toHaveProperty('footerBackground');
   });
 });
