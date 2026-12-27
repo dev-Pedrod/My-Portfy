@@ -7,7 +7,7 @@ import { timeDifference } from '../../../../shared/lib/time-difference';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { MentionTextarea } from '../../../../shared/mentions';
 import { LinkifiedText } from '../../../../shared/mentions/LinkifiedText';
-import type { CommentThread, PostComment, ReactionType } from '../../types';
+import type { CommentThread, PostComment } from '../../types';
 import { ReactionButton } from '../ReactionButton';
 import { AttachmentButton, AttachmentPreviewBlock } from './AttachmentControl';
 import { DropOverlay } from '../../../../shared/ui/FileDrop';
@@ -41,7 +41,7 @@ export type CommentItemProps = {
   /** Clique na linha "Respondendo a @…" (#651): rola e destaca o respondido. */
   onJumpToComment: (targetPublicId: string) => void;
   onAttachReplyImage: (file: File | null) => void;
-  onToggleReaction: (comment: PostComment, type: ReactionType) => void;
+  onToggleReaction: (comment: PostComment, emoji: string) => void;
   onToggleReply: (comment: PostComment) => void;
   onReport: (comment: PostComment) => void;
   onStartEdit: (comment: PostComment) => void;
@@ -204,11 +204,11 @@ const CommentBody = (props: CommentBodyProps) => {
           <ReactionButton
             compact
             showCount
-            myReaction={comment.myReactionType}
+            myReaction={comment.myReaction}
             reactionCount={comment.reactionCount}
-            reactionTypes={comment.reactionTypes}
+            reactionSummary={comment.reactionSummary}
             ariaLabel="Reagir ao comentário"
-            onToggle={(type) => props.onToggleReaction(comment, type)}
+            onToggle={(emoji) => props.onToggleReaction(comment, emoji)}
           />
           {props.hasUser && (
             <Styled.ReplyButton

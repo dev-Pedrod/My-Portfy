@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useEffect,
   useRef,
   useState,
@@ -7,50 +9,71 @@ import {
   type PointerEvent,
 } from 'react';
 import { FaRegHeart } from 'react-icons/fa';
+import { FiPlus } from 'react-icons/fi';
 
-import { REACTION_OPTIONS, type ReactionType } from '../../types';
-import { ReactionIcon, ReactionTypeIcons } from '../ReactionIcon';
+import {
+  classicReactionLabel,
+  HEART_EMOJI,
+  type ReactionSummaryGroup,
+} from '../../types';
+import { ReactionGlyph, ReactionSummaryIcons } from '../ReactionIcon';
+import {
+  rememberRecentEmoji,
+  trayEmojis,
+  useRecentEmojis,
+} from '../../reactions/recents';
 import { useCloseOnOutside } from '../../../../shared/ui/useCloseOnOutside';
 import * as Styled from './styles';
 
 /** Reação do clique/toque direto: curtir (coração) é o padrão. */
-export const DEFAULT_REACTION: ReactionType = 'LIKE';
+export const DEFAULT_REACTION: string = HEART_EMOJI;
+
+// O picker carrega o catálogo de emojis (~408 entradas por
+// codepoint): chunk separado, só baixa na primeira abertura (#854).
+const EmojiPicker = lazy(() => import('../EmojiPicker'));
 
 const CLOSE_DELAY_MS = 350;
 const LONG_PRESS_MS = 450;
 
 type Props = {
-  myReaction: ReactionType | null;
+  /** Meu emoji atual (canonizado pelo servidor) ou null. */
+  myReaction: string | null;
   /** Ex.: "Reagir à publicação" ou "Reagir ao comentário". */
   ariaLabel: string;
   reactionCount?: number;
-  /** Tipos presentes, exibidos como ícones ao lado do contador. */
-  reactionTypes?: ReactionType[];
+  /** Resumo agrupado, exibido como pilha ao lado do contador. */
+  reactionSummary?: ReactionSummaryGroup[];
   /** Mostra o contador dentro do botão (comentários). No post o
    * contador é botão separado de "quem reagiu". */
   showCount?: boolean;
   compact?: boolean;
   disabled?: boolean;
-  onToggle: (type: ReactionType) => void;
+  onToggle: (emoji: string) => void;
 };
 
 /**
  * Botão de reagir estilo LinkedIn: clique/toque direto aplica a
  * reação padrão (coração) ou remove a atual; passar o mouse, focar
- * pelo teclado ou pressionar e segurar no toque abre a bandeja com
- * os tipos de reação. Sem setinha de expandir.
+ * pelo teclado ou pressionar e segurar no toque abre a bandeja.
+ * Desde a #854 a bandeja mostra os recentes do usuário (clássicos
+ * preenchem o que falta) e o "+" abre o picker com qualquer emoji;
+ * reagindo com outro emoji, o botão passa a exibi-lo. Sem setinha
+ * de expandir.
  */
 export const ReactionButton = ({
   myReaction,
   ariaLabel,
   reactionCount = 0,
-  reactionTypes,
+  reactionSummary,
   showCount = false,
   compact = false,
   disabled = false,
   onToggle,
 }: Props) => {
   const [open, setOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerAnchor, setPickerAnchor] = useState<DOMRect | null>(null);
+  const recents = useRecentEmojis();
   const wrapRef = useCloseOnOutside<HTMLSpanElement>(open, () =>
     setOpen(false),
   );
@@ -141,13 +164,26 @@ export const ReactionButton = ({
       return;
     }
     closeTray();
+    // Sem reação, o clique aplica o coração (que entra nos
+    // recentes); com reação, o clique a remove — recentes não mudam.
+    if (myReaction === null) rememberRecentEmoji(DEFAULT_REACTION);
     onToggle(myReaction ?? DEFAULT_REACTION);
   };
 
-  const handleOptionClick = (type: ReactionType) => {
+  const handlePick = (emoji: string) => {
     closeTray();
-    onToggle(type);
+    setPickerOpen(false);
+    rememberRecentEmoji(emoji);
+    onToggle(emoji);
   };
+
+  const handleMoreClick = () => {
+    setPickerAnchor(wrapRef.current?.getBoundingClientRect() ?? null);
+    closeTray();
+    setPickerOpen(true);
+  };
+
+  const tray = trayEmojis(recents);
 
   return (
     <Styled.Wrap
@@ -182,34 +218,55 @@ export const ReactionButton = ({
         }}
       >
         {myReaction ? (
-          <ReactionIcon type={myReaction} size={compact ? 15 : 19} />
+          <ReactionGlyph emoji={myReaction} size={compact ? 15 : 19} />
         ) : (
           <FaRegHeart aria-hidden="true" size={compact ? 15 : 19} />
         )}
         {showCount && reactionCount > 0 && (
           <>
             {' '}
-            <ReactionTypeIcons types={reactionTypes} size={13} />{' '}
+            <ReactionSummaryIcons groups={reactionSummary} size={13} />{' '}
             {reactionCount}
           </>
         )}
       </Styled.MainButton>
       {open && (
         <Styled.Tray role="menu" aria-label="Tipos de reação">
-          {REACTION_OPTIONS.map((option) => (
-            <Styled.Option
-              key={option.type}
-              type="button"
-              role="menuitem"
-              data-label={option.label}
-              aria-label={option.label}
-              aria-pressed={myReaction === option.type}
-              onClick={() => handleOptionClick(option.type)}
-            >
-              <ReactionIcon type={option.type} size={20} />
-            </Styled.Option>
-          ))}
+          {tray.map((emoji) => {
+            const label = classicReactionLabel(emoji);
+            return (
+              <Styled.Option
+                key={emoji}
+                type="button"
+                role="menuitem"
+                data-label={label ?? emoji}
+                aria-label={label ?? `Reagir com ${emoji}`}
+                aria-pressed={myReaction === emoji}
+                onClick={() => handlePick(emoji)}
+              >
+                <ReactionGlyph emoji={emoji} size={20} label={label} />
+              </Styled.Option>
+            );
+          })}
+          <Styled.Option
+            type="button"
+            role="menuitem"
+            data-label="Mais emojis"
+            aria-label="Mais emojis"
+            onClick={handleMoreClick}
+          >
+            <FiPlus aria-hidden="true" size={20} />
+          </Styled.Option>
         </Styled.Tray>
+      )}
+      {pickerOpen && (
+        <Suspense fallback={null}>
+          <EmojiPicker
+            anchorRect={pickerAnchor}
+            onPick={handlePick}
+            onClose={() => setPickerOpen(false)}
+          />
+        </Suspense>
       )}
     </Styled.Wrap>
   );

@@ -1,3 +1,4 @@
+import { isValidReactionEmoji } from './emoji';
 import type { PendingReaction } from './queue';
 
 /**
@@ -5,6 +6,9 @@ import type { PendingReaction } from './queue';
  * 200 alvos e validade de 24h — reação é estado, não evento, e
  * gesto velho demais não deve ser aplicado dias depois. Leitura
  * tolerante a lixo: qualquer formato inesperado vira fila vazia.
+ * Desde a #854 o item só volta se `desired`/`base` forem emoji
+ * válido ou null — item gravado com o nome do tipo antigo
+ * (LIKE, CLAP...) é descartado na leitura, sem migrar formato.
  */
 
 export const REACTION_QUEUE_KEY = 'myportfy:reaction-queue:v1';
@@ -22,7 +26,9 @@ export function readStoredQueue(now: number): PendingReaction[] {
         (item?.target?.kind === 'POST' || item?.target?.kind === 'COMMENT') &&
         typeof item.target.id === 'string' &&
         typeof item.at === 'number' &&
-        now - item.at <= QUEUE_TTL_MS,
+        now - item.at <= QUEUE_TTL_MS &&
+        (item.desired === null || isValidReactionEmoji(item.desired)) &&
+        (item.base === null || isValidReactionEmoji(item.base)),
     );
   } catch {
     return [];

@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 
-import type { ReactionType } from '../types';
+import type { ReactionSummaryGroup } from '../types';
 import {
   getPendingReaction,
   overlaySummary,
@@ -31,7 +31,7 @@ export function useQueuedReaction(
   const hasPending = pending !== undefined;
 
   const display = overlaySummary(serverState, pending);
-  const displayKey = `${display.mine ?? ''}|${display.count}|${display.types.join(',')}`;
+  const displayKey = summaryKey(display);
 
   // O pai recebeu dado novo do servidor (refetch, cache): ele vira a
   // referência — o overlay continua ancorado na base gravada na fila.
@@ -51,7 +51,7 @@ export function useQueuedReaction(
   // perseguiam em loop infinito de render (a barra piscando entre
   // reagido/não reagido e a página branca). Dado genuíno novo difere
   // do último display; eco, não.
-  const serverKey = `${server.mine ?? ''}|${server.count}|${server.types.join(',')}`;
+  const serverKey = summaryKey(server);
   const lastServerKey = useRef(serverKey);
   const lastDisplayKey = useRef(displayKey);
   useEffect(() => {
@@ -89,7 +89,7 @@ export function useQueuedReaction(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetKey]);
 
-  const toggle = (type: ReactionType) => {
+  const toggle = (emoji: string) => {
     if (!target) return;
     // A fila é a fonte do estado atual — cliques em rajada no mesmo
     // tick não dependem de um render intermediário para enxergar o
@@ -98,7 +98,7 @@ export function useQueuedReaction(
     const currentMine = pendingNow
       ? pendingNow.desired
       : serverRef.current.mine;
-    const desired = currentMine === type ? null : type;
+    const desired = currentMine === emoji ? null : emoji;
     setDesiredReaction(
       target,
       desired,
@@ -109,9 +109,21 @@ export function useQueuedReaction(
   return {
     myReaction: display.mine,
     reactionCount: display.count,
-    reactionTypes: display.types,
+    reactionSummary: display.summary,
     isLiked: display.mine !== null,
     hasPending: pending !== undefined,
     toggle,
   };
+}
+
+/** Chave serializada do resumo, para comparar servidor × exibição. */
+function summaryKey(summary: {
+  mine: string | null;
+  count: number;
+  summary: ReactionSummaryGroup[];
+}): string {
+  const groups = summary.summary
+    .map((group) => `${group.emoji}:${group.count}`)
+    .join(',');
+  return `${summary.mine ?? ''}|${summary.count}|${groups}`;
 }

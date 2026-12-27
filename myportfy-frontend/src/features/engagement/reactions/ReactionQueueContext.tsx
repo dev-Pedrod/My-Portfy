@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { nextReactionTypes, type PostComment } from '../types';
+import { nextReactionSummary, type PostComment } from '../types';
 import {
   getPendingReaction,
   initReactionQueue,
@@ -64,9 +64,9 @@ function patchCachedComment(
 function summaryPatch(summary: ReactionSummary): Partial<PostComment> {
   return {
     reactedByMe: summary.mine !== null,
-    myReactionType: summary.mine,
+    myReaction: summary.mine,
     reactionCount: summary.count,
-    reactionTypes: summary.types,
+    reactionSummary: summary.summary,
   };
 }
 
@@ -114,10 +114,10 @@ function reconcileCommentCaches(
       );
       return patchCachedComment(data, id, {
         reactedByMe: base !== null,
-        myReactionType: base,
+        myReaction: base,
         reactionCount: count,
-        reactionTypes: nextReactionTypes(
-          current.reactionTypes,
+        reactionSummary: nextReactionSummary(
+          current.reactionSummary,
           desired,
           base,
           count,

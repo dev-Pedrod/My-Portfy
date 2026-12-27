@@ -1,6 +1,6 @@
 import { User } from '../../../shared/types/user';
 import { Category } from './category';
-import type { PostComment, ReactionType } from '../../engagement';
+import type { PostComment, ReactionSummaryGroup } from '../../engagement';
 
 /** Quem pode ver o contador de visualizações (#622): a conta do autor ou o post. */
 export type ViewCountVisibility = 'PUBLIC' | 'ONLY_AUTHOR';
@@ -28,8 +28,10 @@ export type Post = {
   categoriesId?: Array<number>;
   reactionCount?: number;
   reactedByMe?: boolean;
-  myReactionType?: ReactionType | null;
-  reactionTypes?: ReactionType[];
+  /** Meu emoji de reação (#855), canonizado pelo servidor. */
+  myReaction?: string | null;
+  /** Resumo agrupado por emoji (#855): grupos por contagem desc. */
+  reactionSummary?: ReactionSummaryGroup[];
   commentCount?: number;
   /**
    * Pessoas únicas que visualizaram (#621/#622); só vem número

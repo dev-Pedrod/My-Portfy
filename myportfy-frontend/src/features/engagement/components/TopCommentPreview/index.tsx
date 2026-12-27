@@ -6,7 +6,7 @@ import { timeDifference } from '../../../../shared/lib/time-difference';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { LinkifiedText } from '../../../../shared/mentions/LinkifiedText';
 import { useQueuedReaction } from '../../reactions/useQueuedReaction';
-import type { PostComment, ReactionType } from '../../types';
+import type { PostComment } from '../../types';
 import { ReactionButton } from '../ReactionButton';
 
 /**
@@ -28,18 +28,18 @@ export const TopCommentPreview = ({
   const { myReaction, reactionCount, toggle } = useQueuedReaction(
     { kind: 'COMMENT', id: comment.publicId },
     {
-      mine: comment.myReactionType,
+      mine: comment.myReaction,
       count: comment.reactionCount,
-      types: comment.reactionTypes,
+      summary: comment.reactionSummary,
     },
   );
 
-  const handleToggle = (type: ReactionType) => {
+  const handleToggle = (emoji: string) => {
     if (!user) {
       onOpenThread();
       return;
     }
-    toggle(type);
+    toggle(emoji);
   };
 
   return (
