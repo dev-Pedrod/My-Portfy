@@ -55,3 +55,49 @@ describe('BrandLogo', () => {
     }
   });
 });
+
+describe('BrandLogoMark com tom forçado (#916)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  const expectMarkTone = (container: HTMLElement, dark: boolean) => {
+    const src = container.querySelector('img')?.getAttribute('src') ?? '';
+    // Mesmo padrão do describe acima: data URI confere pelas cores
+    // gravadas no SVG; caminho de arquivo, pelo nome da variante.
+    if (src.startsWith('data:image/svg+xml')) {
+      const decoded = decodeURIComponent(src);
+      if (dark) {
+        expect(decoded).toContain('#05070D');
+        expect(decoded).not.toContain('#222222');
+      } else {
+        expect(decoded).toContain('#222222');
+        expect(decoded).not.toContain('#05070D');
+      }
+    } else if (dark) {
+      expect(src).toContain('logo-m-dark.svg');
+    } else {
+      expect(src).toContain('logo-m.svg');
+      expect(src).not.toContain('logo-m-dark.svg');
+    }
+  };
+
+  it('tone="dark" usa a variante escura mesmo com o app no claro', () => {
+    const { container } = render(
+      <ThemeModeProvider>
+        <BrandLogoMark tone="dark" />
+      </ThemeModeProvider>,
+    );
+    expectMarkTone(container, true);
+  });
+
+  it('tone="light" usa a variante clara mesmo com o app no escuro', () => {
+    window.localStorage.setItem('myportfy:theme-mode', 'dark');
+    const { container } = render(
+      <ThemeModeProvider>
+        <BrandLogoMark tone="light" />
+      </ThemeModeProvider>,
+    );
+    expectMarkTone(container, false);
+  });
+});

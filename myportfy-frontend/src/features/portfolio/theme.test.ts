@@ -4,6 +4,7 @@ import type { Portfolio } from './types';
 import {
   PALETTE_PRESETS,
   PORTFOLIO_FONTS,
+  isDarkColor,
   loadPortfolioFonts,
   resolvePortfolioTheme,
 } from './theme';
@@ -73,5 +74,21 @@ describe('resolvePortfolioTheme', () => {
     );
     expect(links).toHaveLength(1);
     expect(links[0].getAttribute('href')).toContain('family=Poppins');
+  });
+});
+
+describe('isDarkColor', () => {
+  it('classifica os fundos dos templates por luminância', () => {
+    expect(isDarkColor('#101522')).toBe(true);
+    expect(isDarkColor('#0D1220')).toBe(true);
+    expect(isDarkColor('#FCFCFC')).toBe(false);
+    expect(isDarkColor('#FFFFFF')).toBe(false);
+    expect(isDarkColor('#FFF8F4')).toBe(false);
+  });
+
+  it('cor fora do formato conta como clara', () => {
+    expect(isDarkColor(null)).toBe(false);
+    expect(isDarkColor(undefined)).toBe(false);
+    expect(isDarkColor('navy')).toBe(false);
   });
 });

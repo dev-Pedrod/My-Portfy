@@ -14,6 +14,11 @@ import { API_URL, createConfirmedUser, type E2eUser } from './helpers';
  *
  * Usuário próprio descartável (padrão da suíte): a jornada grava
  * o portfólio dele via API e não usa a conta semente.
+ *
+ * O selo "Feito com MyPortfy" (#916) entra na mesma leitura: ele é
+ * conteúdo do portfólio, então as cores dele são as da paleta do
+ * produto para o tom do template (aqui, o claro) e não mudam com o
+ * tema do app.
  */
 
 type Section = {
@@ -115,6 +120,10 @@ type PortfolioColors = {
   contactBorder: string;
   heroArtSrc: string | null;
   heroArtFilter: string;
+  badgeBackground: string;
+  badgeBorder: string;
+  badgeColor: string;
+  badgeHref: string | null;
 };
 
 async function readColors(page: Page): Promise<PortfolioColors> {
@@ -147,6 +156,11 @@ async function readColors(page: Page): Promise<PortfolioColors> {
     const heroArt = document.querySelector<HTMLImageElement>(
       'img[alt="Ilustração do portfólio"]',
     );
+    const badgeLink = document.querySelector(
+      'a[aria-label^="Feito com MyPortfy"]',
+    );
+    const badgeBarStyle = styleOf(badgeLink?.parentElement ?? null);
+    const badgeLinkStyle = styleOf(badgeLink);
     return {
       cardBackground: cardStyle?.backgroundColor ?? '',
       cardBorder: cardStyle?.borderTopColor ?? '',
@@ -156,6 +170,12 @@ async function readColors(page: Page): Promise<PortfolioColors> {
       heroArtSrc: heroArt?.getAttribute('src') ?? null,
       // A sombra da foto do hero também é do portfólio, não do app.
       heroArtFilter: styleOf(heroArt)?.filter ?? '',
+      // O selo é conteúdo do portfólio: paleta do produto pelo tom
+      // do template, idêntica nos dois temas do app (#916).
+      badgeBackground: badgeBarStyle?.backgroundColor ?? '',
+      badgeBorder: badgeBarStyle?.borderTopColor ?? '',
+      badgeColor: badgeLinkStyle?.color ?? '',
+      badgeHref: badgeLink?.getAttribute('href') ?? null,
     };
   });
 }
@@ -168,6 +188,9 @@ test.describe('portfólio público — isolamento do tema do app', () => {
     await seedPortfolio(owner);
 
     await page.goto(`/${owner.username}`);
+    const badge = page.getByRole('link', { name: /feito com myportfy/i });
+    await expect(badge).toBeVisible();
+    await expect(badge).toHaveAttribute('href', '/');
     const light = await readColors(page);
     // Valores da paleta do dono (padrão), não os do tema do app.
     expect(light.cardBackground).toBe('rgb(252, 252, 252)');
@@ -178,6 +201,11 @@ test.describe('portfólio público — isolamento do tema do app', () => {
     expect(light.heroArtSrc).not.toBeNull();
     expect(light.heroArtSrc).not.toContain('-dark');
     expect(light.heroArtFilter).toContain('drop-shadow');
+    // Selo no tom claro do template, com a paleta clara do produto.
+    expect(light.badgeBackground).toBe('rgb(255, 255, 255)');
+    expect(light.badgeBorder).toBe('rgb(216, 226, 220)');
+    expect(light.badgeColor).toBe('rgb(71, 83, 107)');
+    expect(light.badgeHref).toBe('/');
 
     await page.evaluate(() =>
       window.localStorage.setItem('myportfy:theme-mode', 'dark'),
