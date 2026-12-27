@@ -330,7 +330,9 @@ describe('Signup em etapas (#586)', () => {
   });
 
   describe('desafio anti-robô (#880)', () => {
-    const renderWidget = vi.fn((_container: unknown, _options: unknown) => 'widget-1');
+    const renderWidget = vi.fn(
+      (_container: unknown, _options: unknown) => 'widget-1',
+    );
     const resetWidget = vi.fn();
 
     function installFakeTurnstile() {

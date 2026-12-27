@@ -12,7 +12,9 @@ vi.mock('../../api/auth', () => ({
 }));
 
 const forgotMock = vi.mocked(forgotPassword);
-const renderWidget = vi.fn((_container: unknown, _options: unknown) => 'widget-1');
+const renderWidget = vi.fn(
+  (_container: unknown, _options: unknown) => 'widget-1',
+);
 const resetWidget = vi.fn();
 
 function widgetOptions() {

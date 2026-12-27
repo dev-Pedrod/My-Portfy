@@ -220,7 +220,9 @@ describe('Login', () => {
   });
 
   describe('desafio anti-robô progressivo (#880)', () => {
-    const renderWidget = vi.fn((_container: unknown, _options: unknown) => 'widget-1');
+    const renderWidget = vi.fn(
+      (_container: unknown, _options: unknown) => 'widget-1',
+    );
     const resetWidget = vi.fn();
 
     function installFakeTurnstile() {
