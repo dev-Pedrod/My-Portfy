@@ -4,7 +4,11 @@ import { FiX } from 'react-icons/fi';
 
 import { useAvatarResolver } from '../../../../shared/ui/useAvatarResolver';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
-import { useReactors } from '../../hooks/useReactions';
+import { ReactorListSkeleton } from '../../../../shared/ui/Skeleton';
+import {
+  usePrefetchReactorGroups,
+  useReactors,
+} from '../../hooks/useReactions';
 import { ReactionGlyph } from '../ReactionIcon';
 import * as Styled from './styles';
 
@@ -13,9 +17,17 @@ import * as Styled from './styles';
  * chips por grupo (emoji + contagem cheia, contagem desc) ficam em
  * cabeçalho fixo com fundo sólido sobre a lista; a lista de pessoas
  * do grupo selecionado pagina por cursor com infinite scroll —
- * nunca a lista inteira de uma vez. Trocar de chip recomeça a
- * lista daquele grupo. No "Todos", cada linha mostra também o
- * emoji daquela pessoa. Tocar numa pessoa abre o perfil.
+ * nunca a lista inteira de uma vez. No "Todos", cada linha mostra
+ * também o emoji daquela pessoa. Tocar numa pessoa abre o perfil.
+ *
+ * Performance percebida (#894): a primeira abertura mostra o
+ * skeleton da lista; trocar de chip mantém a lista anterior
+ * visível (esmaecida) enquanto a página do grupo chega, sem voltar
+ * ao "Carregando..."; ao abrir, a primeira página dos 3 grupos
+ * mais reagidos é pré-buscada em segundo plano; e quando a lista
+ * "Todos" já carregou até o fim (sem próximo cursor), o chip
+ * filtra em memória, sem rede — com a lista incompleta, o filtro
+ * segue no servidor, que filtra antes de paginar.
  */
 export const ReactorsSheet = ({
   postId,
@@ -25,22 +37,39 @@ export const ReactorsSheet = ({
   onClose: () => void;
 }) => {
   const [selected, setSelected] = useState<string | null>(null);
-  const {
-    data,
-    isLoading,
-    isError,
-    hasNextPage,
-    isFetchingNextPage,
-    fetchNextPage,
-  } = useReactors(postId, true, selected ?? undefined);
+  const avatarUrl = useAvatarResolver();
   const listRef = useRef<HTMLDivElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
-  const avatarUrl = useAvatarResolver();
-  const firstPage = data?.pages[0];
+  // A lista "Todos" alimenta os chips e é a base do filtro local.
+  const all = useReactors(postId, true);
+  const firstPage = all.data?.pages[0];
   const groups = firstPage?.groups ?? [];
   const total = firstPage?.total ?? 0;
-  const people = data?.pages.flatMap((page) => page.items) ?? [];
+  const allPeople = all.data?.pages.flatMap((page) => page.items) ?? [];
+  // Completa de verdade: carregou e o servidor não tem próximo
+  // cursor — só nesse caso o filtro em memória está provado certo.
+  const allComplete = all.data !== undefined && !all.hasNextPage;
+
+  const filterLocally = selected !== null && allComplete;
+  const filtered = useReactors(
+    postId,
+    selected !== null && !filterLocally,
+    selected ?? undefined,
+  );
+
+  // Com a lista completa o filtro é local e a pré-busca nem dispara.
+  usePrefetchReactorGroups(postId, groups, !allComplete);
+
+  const showingFiltered = selected !== null && !filterLocally;
+  const active = showingFiltered ? filtered : all;
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = active;
+  const isPlaceholder = showingFiltered && filtered.isPlaceholderData;
+  const people = filterLocally
+    ? allPeople.filter((person) => person.emoji === selected)
+    : (active.data?.pages.flatMap((page) => page.items) ?? []);
+  const isLoading = all.isLoading || (showingFiltered && filtered.isLoading);
+  const isError = active.isError;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -60,14 +89,24 @@ export const ReactorsSheet = ({
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+          // Com placeholder em tela, a próxima página é a do grupo
+          // anterior: a paginação espera os dados reais chegarem.
+          if (hasNextPage && !isFetchingNextPage && !isPlaceholder) {
+            void fetchNextPage();
+          }
         }
       },
       { root, rootMargin: '80px' },
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage, people.length]);
+  }, [
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isPlaceholder,
+    people.length,
+  ]);
 
   return createPortal(
     <Styled.Overlay onClick={onClose}>
@@ -107,11 +146,11 @@ export const ReactorsSheet = ({
             ))}
           </Styled.Chips>
         )}
-        <Styled.List ref={listRef}>
+        <Styled.List ref={listRef} $dimmed={isPlaceholder}>
           {isError ? (
             <Styled.Empty>Não foi possível carregar as reações.</Styled.Empty>
           ) : isLoading ? (
-            <Styled.Empty>Carregando...</Styled.Empty>
+            <ReactorListSkeleton />
           ) : people.length === 0 ? (
             <Styled.Empty>Ninguém reagiu ainda.</Styled.Empty>
           ) : (

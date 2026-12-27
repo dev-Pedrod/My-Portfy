@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useQueryClient,
   type InfiniteData,
@@ -11,7 +12,11 @@ import type { Post } from '../../feed/types/post';
 import { getPostReactions } from '../api/interactions';
 import { subscribeReactionQueue } from '../reactions/queue';
 import { useQueuedReaction } from '../reactions/useQueuedReaction';
-import { HEART_EMOJI } from '../types';
+import {
+  HEART_EMOJI,
+  type ReactionListResponse,
+  type ReactionSummaryGroup,
+} from '../types';
 
 /**
  * Atualiza o post em todas as páginas do feed em cache. O feed é
@@ -110,10 +115,31 @@ export function useToggleReaction(post: Post) {
 }
 
 /**
+ * Opções da infinite query de "quem reagiu", compartilhadas entre a
+ * query da folha e a pré-busca dos grupos (#894): mesma chave, mesma
+ * função e mesmo staleTime — a pré-busca só aquece o cache que a
+ * folha lê ao trocar de chip.
+ */
+function reactorsQueryOptions(postId: string, type?: string) {
+  return {
+    queryKey: [...queryKeys.reactors(postId), type ?? null] as const,
+    queryFn: ({ pageParam }: { pageParam: string | undefined }) =>
+      getPostReactions(postId, pageParam, type),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage: ReactionListResponse) =>
+      lastPage.nextCursor ?? undefined,
+    staleTime: 30_000,
+  };
+}
+
+/**
  * Quem reagiu, buscado só quando a folha abre, paginado por cursor
  * com infinite scroll. `type` filtra por um grupo de emoji (#855);
  * sem filtro, a página traz todo mundo e cada linha mostra o emoji
  * da pessoa. Os grupos e o total vêm na resposta de qualquer página.
+ * Trocar de chip mantém os dados anteriores como placeholder
+ * (#894): a lista exibida não some enquanto a página do novo grupo
+ * não chega.
  */
 export function useReactors(
   postId: string | undefined,
@@ -121,12 +147,35 @@ export function useReactors(
   type?: string,
 ) {
   return useInfiniteQuery({
-    queryKey: [...queryKeys.reactors(postId ?? ''), type ?? null] as const,
-    queryFn: ({ pageParam }) =>
-      getPostReactions(postId as string, pageParam, type),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    ...reactorsQueryOptions(postId ?? '', type),
     enabled: enabled && postId !== undefined,
-    staleTime: 30_000,
+    placeholderData: keepPreviousData,
   });
+}
+
+/** Grupos pré-buscados ao abrir a folha (#894): só os mais reagidos. */
+const PREFETCHED_REACTION_GROUPS = 3;
+
+/**
+ * Pré-busca da primeira página dos grupos mais reagidos ao abrir a
+ * folha (#894): quem toca num desses chips encontra a página em
+ * cache, sem espera. O teto é o desenho — os grupos chegam
+ * ordenados por contagem desc e só os 3 primeiros entram; com 100
+ * emojis diferentes na folha, são 3 requisições extras, nunca uma
+ * por grupo. Os demais grupos seguem sob demanda, ao tocar no chip.
+ */
+export function usePrefetchReactorGroups(
+  postId: string | undefined,
+  groups: ReactionSummaryGroup[],
+  enabled: boolean,
+) {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!enabled || postId === undefined) return;
+    for (const group of groups.slice(0, PREFETCHED_REACTION_GROUPS)) {
+      void queryClient.prefetchInfiniteQuery(
+        reactorsQueryOptions(postId, group.emoji),
+      );
+    }
+  }, [enabled, groups, postId, queryClient]);
 }
