@@ -102,8 +102,9 @@ public class AuthController {
             String token = authSession.issueAccessToken(session.principal());
             authSession.addAuthCookie(response, token);
             authSession.addRefreshCookie(response, session.refreshToken());
-            response.addHeader("Authorization", "Bearer " + token);
-            response.addHeader("access-control-expose-headers", "Authorization");
+            // Sem o token também no cabeçalho Authorization (#926):
+            // o front é cookie-only e não lia o cabeçalho — token cru
+            // fora do cookie httpOnly só amplia a superfície de vazamento.
             return ResponseEntity.noContent().build();
         } catch (SessionExpiredException e) {
             authSession.clearSessionCookies(response);

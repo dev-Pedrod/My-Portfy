@@ -9,9 +9,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.myportfy.account.domain.User;
+import com.myportfy.authentication.infrastructure.security.JwtTokenService;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,19 +54,26 @@ class AuthFlowIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void loginGeraTokenNoHeaderECookieHttpOnly() throws Exception {
+    void loginGeraTokenSoNoCookieHttpOnlySemHeaderAuthorization() throws Exception {
         registerUser("maria", "maria@example.com");
         confirmAccount("maria");
 
-        LoginResult login = login("maria");
+        // #926: o token cru não sai mais no cabeçalho Authorization —
+        // o front é cookie-only e não lia o cabeçalho.
+        MvcResult result = mockMvc.perform(post("/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\": \"maria\", \"password\": \"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
 
-        assertThat(login.token()).isNotBlank();
-        assertThat(login.userId()).isNotBlank();
-        assertThat(login.cookie()).isNotNull();
-        assertThat(login.cookie().getValue()).isEqualTo(login.token());
-        assertThat(login.cookie().isHttpOnly()).isTrue();
-        assertThat(login.cookie().getPath()).isEqualTo("/");
-        assertThat(login.cookie().getMaxAge()).isPositive();
+        assertThat(result.getResponse().getHeader("Authorization")).isNull();
+        assertThat(result.getResponse().getHeader("user_public_id")).isNotBlank();
+        Cookie cookie = result.getResponse().getCookie(JwtTokenService.COOKIE_NAME);
+        assertThat(cookie).isNotNull();
+        assertThat(cookie.getValue()).isNotBlank();
+        assertThat(cookie.isHttpOnly()).isTrue();
+        assertThat(cookie.getPath()).isEqualTo("/");
+        assertThat(cookie.getMaxAge()).isPositive();
     }
 
     @Test

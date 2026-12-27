@@ -100,9 +100,12 @@ public abstract class IntegrationTestSupport {
                         post("/login").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andReturn();
+        // O token vem do cookie httpOnly (#926): o login não emite
+        // mais o cabeçalho Authorization com o token cru.
+        Cookie authCookie = result.getResponse().getCookie(JwtTokenService.COOKIE_NAME);
         return new LoginResult(
-                result.getResponse().getHeader("Authorization"),
-                result.getResponse().getCookie(JwtTokenService.COOKIE_NAME),
+                authCookie == null ? null : authCookie.getValue(),
+                authCookie,
                 result.getResponse().getHeader("user_public_id"),
                 result.getResponse().getCookie(JwtTokenService.REFRESH_COOKIE_NAME));
     }
