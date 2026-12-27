@@ -91,7 +91,12 @@ export const ForgotRow = styled.div`
   margin: -0.4rem 0 1.6rem;
 `;
 
-/** Erro de credencial numa caixinha suave (#594), não mais texto solto. */
+/**
+ * Erro de credencial numa caixinha suave (#594), não mais texto solto.
+ * A mistura do fundo é com a `surface` do tema vigente (#908): com o
+ * branco puro literal, o texto `crimsonDark` do escuro (rosa claro)
+ * caía sobre fundo quase branco e ficava ilegível.
+ */
 export const ErrorMessage = styled.p`
   ${({ theme }) => css`
     margin: 0 0 1.6rem;
@@ -99,7 +104,11 @@ export const ErrorMessage = styled.p`
     border: 0.1rem solid
       color-mix(in srgb, ${theme.colors.crimson} 35%, transparent);
     border-radius: 1.2rem;
-    background: color-mix(in srgb, ${theme.colors.crimson} 7%, white);
+    background: color-mix(
+      in srgb,
+      ${theme.colors.crimson} 7%,
+      ${theme.colors.surface}
+    );
     color: ${theme.colors.crimsonDark};
     font-size: 1.45rem;
     font-weight: ${theme.font.weight.semibold};
