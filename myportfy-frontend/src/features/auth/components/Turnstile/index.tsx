@@ -6,6 +6,7 @@ import {
   type Ref,
 } from 'react';
 
+import { useThemeMode } from '../../../../shared/ui/styles/theme-mode';
 import { useAuthConfig } from '../../hooks/useAuthConfig';
 import * as Styled from './styles';
 
@@ -16,7 +17,7 @@ export type TurnstileHandle = {
 
 type TurnstileRenderOptions = {
   sitekey: string;
-  theme: 'light';
+  theme: 'light' | 'dark';
   callback: (token: string) => void;
   'expired-callback': () => void;
   'error-callback': () => void;
@@ -130,13 +131,17 @@ type TurnstileProps = {
 
 /**
  * Widget do Cloudflare Turnstile (#880), único para os três
- * formulários de auth: modo gerenciado, tema claro, token de uso
- * único entregue pelo callback. Token expirado reseta o widget
+ * formulários de auth: modo gerenciado, tema acompanhando o modo
+ * de aparência do app (#909 — quem manda é o tema resolvido, nunca
+ * o 'auto' da Cloudflare), token de uso único entregue pelo
+ * callback. Trocar o tema remove o widget e renderiza de novo no
+ * tema novo, descartando o token anterior. Token expirado reseta o widget
  * sozinho (token novo sem o usuário fazer nada); falha ao carregar
  * o script vira erro inline aqui mesmo, sem travar o restante da
  * página. Sem site key no ambiente, não renderiza nada.
  */
 export const Turnstile = ({ onTokenChange, ref }: TurnstileProps) => {
+  const { resolved } = useThemeMode();
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const tokenChangeRef = useRef(onTokenChange);
@@ -165,7 +170,7 @@ export const Turnstile = ({ onTokenChange, ref }: TurnstileProps) => {
         }
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: siteKey,
-          theme: 'light',
+          theme: resolved,
           callback: (token: string) => tokenChangeRef.current(token),
           'expired-callback': () => {
             // Token venceu sem envio: pede outro ao widget.
@@ -185,11 +190,15 @@ export const Turnstile = ({ onTokenChange, ref }: TurnstileProps) => {
     return () => {
       cancelled = true;
       if (window.turnstile && widgetIdRef.current) {
+        // O token é do widget que sai (e do tema dele): descarta
+        // antes de remover, para o formulário não reaproveitar um
+        // token de um widget que não existe mais (#909).
+        tokenChangeRef.current(null);
         window.turnstile.remove(widgetIdRef.current);
         widgetIdRef.current = null;
       }
     };
-  }, []);
+  }, [resolved]);
 
   if (!turnstileEnabled()) {
     return null;

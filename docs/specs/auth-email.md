@@ -136,7 +136,10 @@
     consulta falhou), vale a site key — o comportamento anterior
     —, então o par consistente não muda em nenhum momento.
   - **Front**: componente único do widget (script carregado uma
-    vez, modo gerenciado, tema claro) nos três formulários.
+    vez, modo gerenciado, tema acompanhando o modo de aparência
+    resolvido do app — nunca o `auto` da Cloudflare; trocar o
+    tema remove o widget, descarta o token e renderiza de novo
+    no tema novo, #909) nos três formulários.
     Cadastro (na etapa final do assistente, a do envio) e
     recuperação mostram o widget desde a abertura e o botão de
     enviar só libera com o token; login nasce sem widget e o
