@@ -52,7 +52,7 @@ A entrega tenta os provedores nesta ordem: **Brevo → Resend → SMTP**. Sem ne
 | `BREVO_API_KEY` | Chave da API do Brevo (preferido: 300 e-mails/dia no plano gratuito) |
 | `BREVO_NOTIFICATION_TEMPLATE_ID` | Template transacional das notificações (opcional) |
 | `RESEND_API_KEY` | Chave do Resend (fallback) |
-| `EMAIL` / `GMAIL_TOKEN` | Remetente e senha de app do SMTP do Google (só onde a porta SMTP é aberta) |
+| `SPRING_MAIL_HOST` / `SPRING_MAIL_PORT` / `SPRING_MAIL_USERNAME` / `SPRING_MAIL_PASSWORD` | Servidor SMTP genérico, fallback final (só onde a porta SMTP é aberta; sem host configurado, nenhum servidor é assumido) |
 | `EMAIL_FROM` | Remetente exibido (`Nome <email>`) |
 
 ### Imagens

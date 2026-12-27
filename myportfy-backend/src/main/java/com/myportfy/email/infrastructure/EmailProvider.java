@@ -6,8 +6,9 @@ package com.myportfy.email.infrastructure;
  * <p>Contrato plug-and-play: para adicionar um provedor novo basta criar
  * uma classe {@code @Component} implementando esta interface — o Spring
  * a injeta na lista do {@code EmailService}, que ordena por
- * {@link #priority()} e entrega pelo primeiro
- * {@link #isConfigured() configurado}. Nenhum outro arquivo muda
+ * {@link #priority()} e o {@code EmailDelivery} percorre a escada dos
+ * {@link #isConfigured() configurados}, descendo ao próximo em recusa
+ * por cota/limite (#861). Nenhum outro arquivo muda
  * (Open/Closed). Ver {@code docs/architecture.md}.
  */
 public interface EmailProvider {

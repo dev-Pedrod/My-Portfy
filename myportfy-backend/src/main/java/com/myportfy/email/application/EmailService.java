@@ -4,6 +4,7 @@ import com.myportfy.account.application.ConfirmationTokenService;
 import com.myportfy.account.application.UserService;
 import com.myportfy.account.domain.User;
 import com.myportfy.email.infrastructure.BrevoProperties;
+import com.myportfy.email.infrastructure.EmailProperties;
 import com.myportfy.email.infrastructure.EmailProvider;
 import com.myportfy.platform.infrastructure.config.AppProperties;
 import com.myportfy.shared.domain.EmailException;
@@ -55,7 +56,7 @@ public class EmailService {
                 providers,
                 appProperties,
                 meters,
-                new EmailBudget(300, java.time.Clock.system(java.time.ZoneId.of("America/Sao_Paulo"))),
+                new EmailBudget(new EmailProperties("onboarding@resend.dev", 300, 100, 3000)),
                 tracer,
                 new BrevoProperties("", null, 0L));
     }

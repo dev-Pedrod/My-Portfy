@@ -57,8 +57,8 @@ services:
       # produção com sender verificado.
       SPRING_MAIL_HOST: mailpit
       SPRING_MAIL_PORT: "1025"
-      EMAIL: e2e@myportfy.local
-      GMAIL_TOKEN: e2e-stub
+      SPRING_MAIL_USERNAME: e2e@myportfy.local
+      SPRING_MAIL_PASSWORD: e2e-stub
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "false"
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "false"
       EMAIL_FROM: e2e@myportfy.local
