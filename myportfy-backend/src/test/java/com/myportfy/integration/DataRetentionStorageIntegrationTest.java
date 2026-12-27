@@ -84,9 +84,9 @@ class DataRetentionStorageIntegrationTest extends IntegrationTestSupport {
                     stayId,
                     sharedUrl);
             jdbcTemplate.update(
-                    "insert into post_comments (post_id, author_id, path, depth, content, image_url,"
+                    "insert into post_comments (post_id, author_id, depth, content, image_url,"
                             + " reaction_count, created_at, public_id)"
-                            + " values ((select max(id) from _post), ?, '1', 0, 'comentario com foto', ?, 0,"
+                            + " values ((select max(id) from _post), ?, 0, 'comentario com foto', ?, 0,"
                             + " current_timestamp, random_uuid())",
                     goneId,
                     commentUrl);

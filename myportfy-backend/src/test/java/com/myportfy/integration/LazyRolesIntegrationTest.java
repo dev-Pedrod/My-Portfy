@@ -103,7 +103,6 @@ class LazyRolesIntegrationTest extends IntegrationTestSupport {
             PostComment comment = new PostComment();
             comment.setPost(post);
             comment.setAuthor(others.get(i));
-            comment.setPath("root" + i);
             comment.setDepth(0);
             comment.setContent("Comentario " + i);
             comment.setCreatedAt(Instant.now());

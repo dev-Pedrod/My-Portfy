@@ -122,7 +122,6 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
             PostComment root = comment(
                     mainPost, authors.get(i), null, "Raiz " + i, Instant.now().plusSeconds(i * 60L));
             commentRepository.saveAndFlush(root);
-            root.setPath(String.format("%012d", root.getId()));
             root.setRootId(root.getId());
             commentRepository.saveAndFlush(root);
             if (i == 0) {
@@ -136,8 +135,6 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
                         "Resposta " + i + "-" + j,
                         Instant.now().plusSeconds(i * 60L + j + 1));
                 reply.setRootId(root.getId());
-                commentRepository.saveAndFlush(reply);
-                reply.setPath(root.getPath() + "." + String.format("%012d", reply.getId()));
                 commentRepository.saveAndFlush(reply);
             }
             commentReactionRepository.saveAndFlush(
@@ -184,7 +181,6 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
         comment.setParent(parent);
         comment.setDepth(parent == null ? 0 : 1);
         comment.setContent(content);
-        comment.setPath("pending");
         comment.setCreatedAt(createdAt);
         return comment;
     }

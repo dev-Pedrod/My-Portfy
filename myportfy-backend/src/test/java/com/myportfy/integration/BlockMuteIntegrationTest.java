@@ -75,10 +75,7 @@ class BlockMuteIntegrationTest extends IntegrationTestSupport {
         comment.setAuthor(userRepository.findByUsernameIgnoreCase(username));
         comment.setDepth(0);
         comment.setContent(content);
-        comment.setPath("pending");
         comment.setCreatedAt(Instant.now());
-        commentRepository.saveAndFlush(comment);
-        comment.setPath(String.format("%012d", comment.getId()));
         return commentRepository.saveAndFlush(comment);
     }
 
