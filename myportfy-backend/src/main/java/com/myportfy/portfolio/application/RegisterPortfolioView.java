@@ -75,13 +75,24 @@ public class RegisterPortfolioView {
         return newVisitorId;
     }
 
-    /** Cookie do visitante: primário, httpOnly, caminho do beacon. */
+    /**
+     * Cookie do visitante: primário, httpOnly. O Path é a raiz
+     * (#906): quem decide se o cookie volta é o navegador, pelo
+     * caminho que ELE vê — {@code /api/templates} atrás do proxy
+     * da Netlify, {@code /templates} na origem direta de
+     * desenvolvimento — e o servidor recebe {@code /templates}
+     * nos dois casos, sem como distinguir a topologia. Só a raiz
+     * casa com os dois. O custo é o cookie acompanhar as demais
+     * chamadas à API da mesma origem: ele é opaco (128 bits
+     * aleatórios, sem dado pessoal), lido só por este beacon e
+     * guardado no servidor apenas como hash.
+     */
     public static ResponseCookie visitorCookie(String value) {
         return ResponseCookie.from(VISITOR_COOKIE, value)
                 .httpOnly(true)
                 .secure(true)
                 .sameSite("Lax")
-                .path("/api/templates")
+                .path("/")
                 .maxAge(VISITOR_COOKIE_MAX_AGE)
                 .build();
     }
