@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.setConfig({ testTimeout: 20000 });
 import { type AuthState } from '../../store';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
+import { getAuthConfig } from '../../api/config';
 import { getExternalProviders } from '../../api/external';
 import { Login } from '.';
 
@@ -15,7 +16,12 @@ vi.mock('../../api/external', () => ({
     `http://localhost:8080/auth/oauth/${provider.toLowerCase()}/authorize`,
 }));
 
+vi.mock('../../api/config', () => ({
+  getAuthConfig: vi.fn(async () => ({ captchaRequired: true })),
+}));
+
 const providersMock = vi.mocked(getExternalProviders);
+const authConfigMock = vi.mocked(getAuthConfig);
 
 function renderLogin(login: AuthState['login'], path = '/signin') {
   const value: AuthState = {
@@ -302,6 +308,28 @@ describe('Login', () => {
         '/feed',
         'token-do-desafio',
       );
+    });
+
+    it('servidor exige sem site key: CAPTCHA_REQUIRED mostra o erro de configuração, sem widget (#905)', async () => {
+      authConfigMock.mockResolvedValue({ captchaRequired: true });
+      const login = vi.fn(async () => {
+        throw captchaError(
+          'CAPTCHA_REQUIRED',
+          'Confirme que você não é um robô para continuar.',
+        );
+      });
+      renderLogin(login);
+
+      await userEvent.type(screen.getByLabelText(/nome de usuário/i), 'joao');
+      await userEvent.type(screen.getByLabelText(/^senha$/i), 'Senha123');
+      await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+      expect(
+        await screen.findByText(/proteção anti-robô está ativa no servidor/i),
+      ).toBeInTheDocument();
+      expect(renderWidget).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Entrar' })).toBeDisabled();
+      expect(login).toHaveBeenCalledTimes(1);
     });
 
     it('CAPTCHA_INVALID mantém o widget, reseta para um token novo e mostra o erro', async () => {

@@ -24,7 +24,8 @@ import {
 import { AuthTabs } from '../AuthLayout';
 import {
   Turnstile,
-  turnstileEnabled,
+  TurnstileConfigError,
+  useCaptchaChallenge,
   type TurnstileHandle,
 } from '../Turnstile';
 import { Confetti } from './Confetti';
@@ -84,6 +85,10 @@ export const Signup = ({ onStepChange }: SignupProps) => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   // Desafio anti-robô obrigatório (#880): o widget mora na etapa
   // final (a do envio) e a conta só é criada com o token dele.
+  // Quem decide se ele é exigido é o servidor (#905): sem
+  // exigência, sem widget e sem trava; com exigência e sem site
+  // key, erro de configuração no lugar do widget.
+  const captchaChallenge = useCaptchaChallenge();
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [captchaError, setCaptchaError] = useState<string | null>(null);
   const turnstileRef = useRef<TurnstileHandle>(null);
@@ -347,7 +352,10 @@ export const Signup = ({ onStepChange }: SignupProps) => {
 
         {step === 3 && (
           <>
-            <Turnstile ref={turnstileRef} onTokenChange={setCaptchaToken} />
+            {captchaChallenge === 'enabled' && (
+              <Turnstile ref={turnstileRef} onTokenChange={setCaptchaToken} />
+            )}
+            {captchaChallenge === 'misconfigured' && <TurnstileConfigError />}
             {captchaError && (
               <Styled.ErrorMessage role="alert">
                 {captchaError}
@@ -373,7 +381,11 @@ export const Signup = ({ onStepChange }: SignupProps) => {
             <Wizard.PulseWrap $pulse={allValid}>
               <Styled.FormButton
                 type="submit"
-                disabled={submitting || (turnstileEnabled() && !captchaToken)}
+                disabled={
+                  submitting ||
+                  captchaChallenge === 'misconfigured' ||
+                  (captchaChallenge === 'enabled' && !captchaToken)
+                }
                 aria-busy={submitting || undefined}
               >
                 {submitting ? 'Criando...' : 'Criar minha conta'}

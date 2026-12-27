@@ -1,5 +1,6 @@
 package com.myportfy.authentication.api.controller;
 
+import com.myportfy.authentication.api.response.AuthConfigResponse;
 import com.myportfy.authentication.application.AuthSessionService;
 import com.myportfy.authentication.application.CaptchaGate;
 import com.myportfy.authentication.application.RefreshRequestGuard;
@@ -19,6 +20,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -60,6 +62,19 @@ public class AuthController {
         this.accountReactivation = accountReactivation;
         this.resendConfirmation = resendConfirmation;
         this.captchaGate = captchaGate;
+    }
+
+    /**
+     * Configuração pública das telas de entrada (#905): se o desafio
+     * anti-robô está exigido neste ambiente. Fonte única do estado —
+     * o front só renderiza o widget e só trava os envios quando o
+     * servidor exige; sem a site key dele, mostra erro de
+     * configuração em vez de um formulário que submete para um beco.
+     * Público e mínimo por desenho: um booleano, nenhum segredo.
+     */
+    @GetMapping("/config")
+    public AuthConfigResponse config() {
+        return AuthConfigResponse.from(captchaGate.isChallengeEnabled());
     }
 
     /**

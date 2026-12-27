@@ -5,7 +5,8 @@ import { useAuth } from '../../hooks/useAuth';
 import { SocialLoginButtons } from '../SocialLoginButtons';
 import {
   Turnstile,
-  turnstileEnabled,
+  TurnstileConfigError,
+  useCaptchaChallenge,
   type TurnstileHandle,
 } from '../Turnstile';
 import {
@@ -48,6 +49,9 @@ export const Login = () => {
   // Desafio anti-robô progressivo (#880): o formulário nasce sem
   // widget; ele aparece quando o servidor responde CAPTCHA_REQUIRED
   // e fica até o login passar, com o token acompanhando as tentativas.
+  // Se o servidor exige mas a página não tem a site key (#905), o
+  // lugar do widget mostra o erro de configuração.
+  const captchaChallenge = useCaptchaChallenge();
   const [captchaRequired, setCaptchaRequired] = useState(false);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const turnstileRef = useRef<TurnstileHandle>(null);
@@ -179,7 +183,10 @@ export const Login = () => {
           <Styled.Link to="/forgot">Esqueci a senha</Styled.Link>
         </Styled.ForgotRow>
 
-        {captchaRequired && (
+        {captchaRequired && captchaChallenge === 'misconfigured' && (
+          <TurnstileConfigError />
+        )}
+        {captchaRequired && captchaChallenge !== 'misconfigured' && (
           <>
             <Styled.CaptchaHint>
               Confirme que você não é um robô para continuar.
@@ -196,7 +203,10 @@ export const Login = () => {
             type="submit"
             disabled={
               submitting ||
-              (captchaRequired && turnstileEnabled() && !captchaToken)
+              (captchaRequired && captchaChallenge === 'misconfigured') ||
+              (captchaRequired &&
+                captchaChallenge === 'enabled' &&
+                !captchaToken)
             }
             aria-busy={submitting || undefined}
           >

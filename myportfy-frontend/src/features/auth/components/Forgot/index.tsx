@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useForgotPassword } from '../../hooks/useAuthMutations';
 import {
   Turnstile,
-  turnstileEnabled,
+  TurnstileConfigError,
+  useCaptchaChallenge,
   type TurnstileHandle,
 } from '../Turnstile';
 import {
@@ -26,7 +27,10 @@ export const Forgot = () => {
   const [btnPlaceHolder, setBtnPlaceHolder] = useState('Enviar');
   const [showTimer, setShowTimer] = useState(false);
   // Desafio anti-robô obrigatório (#880): a rota dispara e-mail,
-  // então o envio só sai com o token do widget.
+  // então o envio só sai com o token do widget. Quem decide se ele
+  // é exigido é o servidor (#905): sem exigência, sem widget e sem
+  // trava; com exigência e sem site key, erro de configuração.
+  const captchaChallenge = useCaptchaChallenge();
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const turnstileRef = useRef<TurnstileHandle>(null);
 
@@ -116,7 +120,10 @@ export const Forgot = () => {
               />
             </Styled.DivInput>
 
-            <Turnstile ref={turnstileRef} onTokenChange={setCaptchaToken} />
+            {captchaChallenge === 'enabled' && (
+              <Turnstile ref={turnstileRef} onTokenChange={setCaptchaToken} />
+            )}
+            {captchaChallenge === 'misconfigured' && <TurnstileConfigError />}
 
             <Styled.ErrorMessage role={error ? 'alert' : undefined}>
               {error}
@@ -124,7 +131,11 @@ export const Forgot = () => {
 
             <Styled.FormButton
               type="submit"
-              disabled={btnDisabled || (turnstileEnabled() && !captchaToken)}
+              disabled={
+                btnDisabled ||
+                captchaChallenge === 'misconfigured' ||
+                (captchaChallenge === 'enabled' && !captchaToken)
+              }
             >
               {btnPlaceHolder}
             </Styled.FormButton>

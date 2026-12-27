@@ -7,6 +7,7 @@ import {
 } from 'react';
 
 import { useThemeMode } from '../../../../shared/ui/styles/theme-mode';
+import { useAuthConfig } from '../../hooks/useAuthConfig';
 import * as Styled from './styles';
 
 /** Controle que o formulário tem sobre o widget: pedir um token novo. */
@@ -40,9 +41,11 @@ const SCRIPT_SRC =
 let scriptPromise: Promise<void> | null = null;
 
 /**
- * Site key do ambiente (env pública, par da secret do back). Sem
- * ela, o desafio está desligado aqui — o back sem a secret também
- * não exige — e os formulários seguem sem widget.
+ * Site key do ambiente (env pública, par da secret do back). Ela
+ * sozinha não liga nem desliga o desafio: quem decide é o
+ * servidor, e os formulários combinam os dois sinais em
+ * {@link useCaptchaChallenge} (#905). Sem site key, este
+ * componente, isolado, não renderiza nada.
  */
 export function turnstileSiteKey(): string | undefined {
   const key = import.meta.env.VITE_TURNSTILE_SITE_KEY;
@@ -52,6 +55,51 @@ export function turnstileSiteKey(): string | undefined {
 export function turnstileEnabled(): boolean {
   return turnstileSiteKey() !== undefined;
 }
+
+/**
+ * Estado do desafio para os formulários (#905), combinando a fonte
+ * única (o servidor, via `/auth/config`) com a site key local:
+ *
+ * - `enabled`: o servidor exige e há site key — widget e trava
+ *   pelo token, como sempre.
+ * - `disabled`: o servidor não exige — sem widget e sem trava,
+ *   mesmo que o ambiente tenha site key sobrando.
+ * - `misconfigured`: o servidor exige, mas não há site key — o
+ *   widget nunca existiria; o formulário mostra o erro de
+ *   configuração em vez de submeter para um beco.
+ *
+ * Enquanto a configuração não respondeu (ou a consulta falhou),
+ * vale a site key, que é o comportamento anterior: com o par
+ * consistente, nada muda em nenhum momento.
+ */
+export type CaptchaChallenge = 'enabled' | 'disabled' | 'misconfigured';
+
+export function useCaptchaChallenge(): CaptchaChallenge {
+  const { data } = useAuthConfig();
+  const hasSiteKey = turnstileSiteKey() !== undefined;
+  if (data === undefined) {
+    return hasSiteKey ? 'enabled' : 'disabled';
+  }
+  if (!data.captchaRequired) {
+    return 'disabled';
+  }
+  return hasSiteKey ? 'enabled' : 'misconfigured';
+}
+
+/**
+ * Erro de configuração do desafio (#905): o servidor exige a
+ * confirmação anti-robô, mas esta página não tem a site key para
+ * exibi-la. Ocupa o lugar do widget nos formulários, com o envio
+ * travado — nunca um formulário que submete para um beco.
+ */
+export const TurnstileConfigError = () => (
+  <Styled.Wrapper>
+    <Styled.LoadError role="alert">
+      A proteção anti-robô está ativa no servidor, mas não foi configurada nesta
+      página. Não dá para continuar por aqui agora — tente novamente mais tarde.
+    </Styled.LoadError>
+  </Styled.Wrapper>
+);
 
 /** Carrega o script da Cloudflare uma única vez por página. */
 function loadTurnstileScript(): Promise<void> {
