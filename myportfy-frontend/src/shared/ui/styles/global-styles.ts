@@ -97,6 +97,24 @@ export const GlobalStyles = createGlobalStyle`
       background: ${theme.colors.mintStrong};
     }
 
+    /* Controles nativos (radio/checkbox) no verde do produto, o mesmo
+       accent-color que os componentes já usam pontualmente. */
+    input[type='checkbox'],
+    input[type='radio'] {
+      accent-color: ${theme.colors.mintDark};
+    }
+
+    /* Autofill do navegador acompanha o tema: sem o fundo branco/
+       amarelo padrão sobre o campo. */
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus {
+      -webkit-text-fill-color: ${theme.colors.text};
+      -webkit-box-shadow: 0 0 0 100rem ${theme.colors.surface} inset;
+      caret-color: ${theme.colors.text};
+      transition: background-color 9999s ease-in-out 0s;
+    }
+
     /* Toasts (Sonner) na identidade menta/navy, canto inferior. */
     [data-sonner-toaster] {
       --width: min(38rem, calc(100vw - 3.2rem));
