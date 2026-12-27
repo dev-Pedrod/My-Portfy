@@ -122,10 +122,10 @@ services:
       - key: SPRING_DATASOURCE_PASSWORD
         sync: false
       # Email providers (HTTPS APIs; Render free blocks outbound SMTP
-      # ports, so Gmail SMTP does not work here), in priority order:
+      # ports), in priority order:
       # Brevo > Resend > SMTP. Brevo is preferred: its free plan
-      # (300 emails/day) lets you verify a single sender (e.g. a Gmail
-      # address) and email any recipient without owning a domain.
+      # (300 emails/day) lets you verify a single sender (e.g. a
+      # personal address) and email any recipient without owning a domain.
       # Create the free account at brevo.com, verify the sender under
       # Settings > Senders, then generate an API key under SMTP & API.
       # Do NOT enable authorized-IP blocking for the key — Render's
@@ -143,8 +143,6 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
-      # Optional: Gmail SMTP fallback (only used when both API keys are
-      # empty; blocked on Render free).
       # Image upload (post/profile): Cloudinary free is the preferred
       # provider — create a free account at cloudinary.com and copy
       # cloud name / API key / API secret from its dashboard.
@@ -157,10 +155,6 @@ services:
       # S3 is only a fallback when Cloudinary is not configured.
       # Without either provider posts still publish, but image upload
       # returns IMAGE_STORAGE_NOT_CONFIGURED.
-      - key: EMAIL
-        sync: false
-      - key: GMAIL_TOKEN
-        sync: false
       - key: AWS_KEY_ID
         sync: false
       - key: AWS_SECRET_KEY
