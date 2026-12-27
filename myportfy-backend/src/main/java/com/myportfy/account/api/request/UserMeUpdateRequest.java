@@ -48,10 +48,15 @@ public class UserMeUpdateRequest {
     /** Quem vê o contador de visualizações dos meus posts (#621); null = não altera. */
     private com.myportfy.account.domain.ViewCountVisibility viewCountVisibility;
 
-    /** Novo username; null = não altera. Unicidade validada no serviço. */
-    @Pattern(
-            regexp = "^[a-zA-Z0-9._-]{3,30}$",
-            message = "O nome de usuário deve ter 3 a 30 caracteres: letras, números, ponto, hífen ou underline.")
+    /**
+     * Novo username; null = não altera. Sem constraint de formato aqui
+     * de propósito (#959): quem valida é o caso de uso, e só quando o
+     * nome muda — o {@code ProfileUpdater} aplica o {@code NameValidator}
+     * (a régua do cadastro) ao username alterado. Uma anotação neste
+     * DTO barraria também o username INALTERADO que o front sempre
+     * envia, travando a edição de contas legadas fora da régua atual.
+     * Unicidade e reservados também são validados no serviço.
+     */
     private String username;
 
     /** Novo e-mail; null = não altera. Só vale com o e-mail atual não confirmado. */
