@@ -3,6 +3,7 @@ package com.myportfy.authentication.api.controller;
 import com.myportfy.authentication.api.response.AuthConfigResponse;
 import com.myportfy.authentication.application.AuthSessionService;
 import com.myportfy.authentication.application.CaptchaGate;
+import com.myportfy.authentication.application.RefreshRefusedException;
 import com.myportfy.authentication.application.RefreshRequestGuard;
 import com.myportfy.authentication.application.RefreshTokenService;
 import com.myportfy.authentication.application.RequestAccountReactivation;
@@ -83,8 +84,11 @@ public class AuthController {
      * novo. Publico porque o access pode ja ter expirado; a protecao e
      * o proprio refresh token + SameSite=Lax + header customizado
      * obrigatorio (CSRF: formulario cross-site nao define header) +
-     * rate limit por IP. Refresh invalido/expirado/reusado: 401
-     * SESSION_EXPIRED e cookies limpos.
+     * rate limit por IP. Refresh recusado: 401 SESSION_EXPIRED; os
+     * cookies so sao limpos quando a recusa e definitiva para a
+     * familia (#910) — na resgatavel, a limpeza apagaria tambem um
+     * cookie mais novo de outra superficie e a segunda tentativa do
+     * cliente (#859) nasceria sem credencial.
      */
     @PostMapping("/refresh-token")
     public ResponseEntity<Void> refreshToken(HttpServletRequest request, HttpServletResponse response) {
@@ -107,7 +111,15 @@ public class AuthController {
             // fora do cookie httpOnly só amplia a superfície de vazamento.
             return ResponseEntity.noContent().build();
         } catch (SessionExpiredException e) {
-            authSession.clearSessionCookies(response);
+            // #910: limpar os cookies e ordem para o navegador apagar
+            // o que ele guarda AGORA, que pode ser um cookie mais novo
+            // que o da requisicao recusada. So a recusa definitiva para
+            // a familia (reuso, teto da familia, conta desativada)
+            // limpa; a resgatavel devolve o 401 sem tocar nos cookies,
+            // e o retry do cliente (#859) rele o cookie vigente.
+            if (e instanceof RefreshRefusedException refused && refused.reason().isDefinitiveForFamily()) {
+                authSession.clearSessionCookies(response);
+            }
             throw e;
         }
     }
