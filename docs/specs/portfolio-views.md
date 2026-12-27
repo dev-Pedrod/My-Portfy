@@ -64,10 +64,21 @@ resposta de API nesta entrega.
 
 ## Retenção
 
-- O detalhe (`portfolio_view`) vive ~60 dias. O job diário de
-  retenção (módulo `privacy`) consolida o detalhe vencido em
-  `portfolio_view_monthly` — visitantes únicos por (portfólio,
-  mês), somando no que já houver do mês — e apaga o detalhe.
+- O detalhe (`portfolio_view`) vive ~60 dias. Cada linha do
+  detalhe é um visitante único do portfólio, com o `viewed_at`
+  da **primeira** exibição (a linha nunca é atualizada). O job
+  diário de retenção (módulo `privacy`) consolida o detalhe
+  vencido em `portfolio_view_monthly` agrupando as linhas pelo
+  mês desse `viewed_at` — somando no que já houver do mês — e
+  apaga o detalhe.
+- **A métrica do agregado é "únicos pelo mês da primeira vista
+  dentro da janela"**, e não "únicos de cada mês": quem viu em
+  janeiro e em fevereiro conta só em janeiro, porque a visita
+  de fevereiro não cria linha nova. E, depois que a retenção
+  apaga a linha, uma nova visita do mesmo visitante cria linha
+  nova e conta de novo — no mês dessa nova primeira vista.
+  Quem construir ranking/analytics sobre o agregado precisa
+  ler a métrica assim.
 - O agregado mensal é permanente e some com o portfólio
   (cascade).
 
