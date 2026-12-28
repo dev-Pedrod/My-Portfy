@@ -126,10 +126,14 @@ const OwnProfileRedirect = ({ tab }: { tab?: string }) => {
  * `/termos`...), texto fora do formato de username ou fora do
  * comprimento possível (`/ab`, 17+ caracteres) — nunca foi portfólio
  * de ninguém e cai na página 404 padrão, sem consultar a API.
+ * O segmento é aparado uma vez e a decisão e o redirect usam esse
+ * mesmo valor: URL artesanal com espaço codificado nas pontas
+ * (`/abc%20`) não escapa da régua nem leva o espaço para `/p/`
+ * (#985).
  */
 const LegacyPortfolioRedirect = () => {
   const { username } = useParams();
-  const segment = username ?? '';
+  const segment = (username ?? '').trim();
   if (isReservedUsername(segment) || validateUsername(segment) !== null) {
     return (
       <Suspense fallback={<Loading />}>

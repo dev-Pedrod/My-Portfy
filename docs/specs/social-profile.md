@@ -9,7 +9,10 @@
   3 a 16, via `validateUsername`) e não reservado. Fora disso
   (reservado, fora do formato ou fora do comprimento, ex.: `/ab`
   ou 17+ caracteres) cai na página 404 padrão, sem consultar a API
-  (#965).
+  (#965). O segmento é aparado uma vez e a decisão e o redirect
+  usam esse mesmo valor: URL artesanal com espaço codificado nas
+  pontas (`/abc%20`) redireciona para `/p/abc`, sem levar o espaço
+  adiante (#985).
 - Leitura do perfil social exige login desde a #598 (401 ao
   visitante); no front, `/u/:username` é rota privada desde a
   #601. Regra da #599: rota nova nasce autenticada; pública só
