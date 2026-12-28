@@ -110,6 +110,55 @@ describe('ProfilePage', () => {
     ).toBeInTheDocument();
   });
 
+  it('salva outra edição com nome legado fora da régua sem mexer nele (#983)', async () => {
+    // Conta do login social criada antes da #983: o nome gravado
+    // (reserva = username) está fora da régua atual; sem alterá-lo,
+    // o resto do perfil tem que salvar.
+    const legado: User = {
+      ...me,
+      username: 'cecilia.xavier',
+      fullName: 'cecilia.xavier',
+    };
+    getCurrentUserMock.mockResolvedValue(legado);
+    updateCurrentUserMock.mockResolvedValue({
+      ...legado,
+      biography: 'Nova bio',
+    });
+    renderProfile();
+
+    const bio = await screen.findByLabelText(/biografia/i);
+    await userEvent.type(bio, 'Nova bio');
+    await userEvent.click(
+      screen.getByRole('button', { name: /salvar alterações/i }),
+    );
+
+    expect(updateCurrentUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fullName: 'cecilia.xavier',
+        biography: 'Nova bio',
+      }),
+    );
+    expect(
+      await screen.findByText(/perfil atualizado com sucesso/i),
+    ).toBeInTheDocument();
+  });
+
+  it('nome alterado para fora da régua continua barrado no envio (#983)', async () => {
+    renderProfile();
+
+    const name = await screen.findByDisplayValue('João Pedro');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'João123');
+    await userEvent.click(
+      screen.getByRole('button', { name: /salvar alterações/i }),
+    );
+
+    expect(updateCurrentUserMock).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText(/use somente letras no nome/i),
+    ).toBeInTheDocument();
+  });
+
   it('reenvia o e-mail de confirmação', async () => {
     resendMock.mockResolvedValue({ status: 200 } as never);
     renderProfile();

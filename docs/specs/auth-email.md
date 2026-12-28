@@ -245,6 +245,15 @@
   mesmo da validação e da unicidade (#984): reenviar o próprio
   username com espaços nas pontas é inalterado e salva sem 409;
   o de outra conta, com ou sem espaços, continua 409.
+- Nome completo no perfil (#983): o mesmo vale para o nome — o
+  `PUT /users/me` valida pelo `NameValidator` só o nome
+  **alterado** (2 a 55, letras e espaços), com recusa 422
+  `NAME_INVALID`; o nome **inalterado** não é revalidado, no back
+  (sem constraint de formato no DTO) e no front (a validação local
+  só roda com o nome mexido). Conta legada com nome fora da régua
+  (gravado cru pelo login social antes da #983) edita bio e foto
+  sem ser obrigada a renomear; renomear é o caminho de corrigir o
+  nome, e a troca já cai na régua.
 - Cadastro em etapas no front (#586): 3 etapas nomeadas (Sobre
   você / Sua conta / Sua senha) com cartão de perfil ao vivo,
   validação por etapa reaproveitando `shared/lib/validation` e o

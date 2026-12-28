@@ -113,7 +113,15 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
     event.preventDefault();
 
     const validation: ProfileErrors = {};
-    const fullNameError = validateFullName(form.fullName);
+    // Nome INALTERADO não é revalidado (#983): conta legada do
+    // login social pode ter nome gravado fora da régua atual, e
+    // sem mexer nele o resto do perfil tem que salvar — o back
+    // aplica a mesma regra no PUT /users/me. Nome alterado segue
+    // a régua normalmente, como o username na #959.
+    const fullNameError =
+      form.fullName.trim() !== (account?.fullName ?? '')
+        ? validateFullName(form.fullName)
+        : null;
     if (fullNameError) validation.fullName = fullNameError;
     const birthDateError = validateBirthDate(form.birthDate);
     if (birthDateError) validation.birthDate = birthDateError;

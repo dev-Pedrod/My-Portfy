@@ -50,7 +50,19 @@ public class ProfileUpdater {
             log.warn("Stale profile edit for user {}", user.getId());
             throw new EditConflictException();
         }
-        user.setFullName(object.getFullName().trim());
+        // Nome ALTERADO segue a mesma régua do cadastro (#983): o
+        // NameValidator é a fonte única (2 a 55, letras e espaços),
+        // com a mesma recusa de formato do username abaixo. O
+        // INALTERADO não é revalidado — conta legada com nome fora
+        // da régua atual (gravado cru pelo login social antes da
+        // #983) edita bio/foto sem ser obrigada a renomear, como o
+        // username na #959.
+        String fullName = object.getFullName().trim();
+        if (!fullName.equals(user.getFullName()) && !NameValidator.validateName(fullName)) {
+            throw new ProfileUpdateException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "NAME_INVALID", "Use somente letras, entre 2 e 55 caracteres.");
+        }
+        user.setFullName(fullName);
         if (object.getBirthDate() != null) {
             user.setBirthDate(object.getBirthDate());
         }

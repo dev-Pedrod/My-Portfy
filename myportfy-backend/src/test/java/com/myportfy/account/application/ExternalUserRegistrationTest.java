@@ -16,7 +16,8 @@ import org.springframework.context.ApplicationEventPublisher;
 /**
  * Guarda da gravação do cadastro externo (#963): username fora da
  * régua do cadastro comum (inválido pelo {@code NameValidator} ou
- * reservado) é recusado e nunca chega ao repositório.
+ * reservado) é recusado e nunca chega ao repositório. A mesma
+ * guarda vale para o nome completo (#983).
  */
 class ExternalUserRegistrationTest {
 
@@ -45,6 +46,20 @@ class ExternalUserRegistrationTest {
         assertThatThrownBy(() -> registration.createExternalUser("feed", "Nome", "feed@provedor.com", true))
                 .isInstanceOf(ExternalRegistrationException.class);
         assertThatThrownBy(() -> registration.createExternalUser("admin", "Nome", "admin@provedor.com", true))
+                .isInstanceOf(ExternalRegistrationException.class);
+
+        verify(userRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void nomeForaDaReguaERecusadoSemGravar() {
+        assertThatThrownBy(() -> registration.createExternalUser(
+                        "cecilia.xavier", "cecilia.xavier", "cecilia@provedor.com", true))
+                .isInstanceOf(ExternalRegistrationException.class);
+        assertThatThrownBy(() -> registration.createExternalUser("user2", "User 2", "user@provedor.com", true))
+                .isInstanceOf(ExternalRegistrationException.class);
+        assertThatThrownBy(
+                        () -> registration.createExternalUser("maria.fake", "A".repeat(56), "maria@provedor.com", true))
                 .isInstanceOf(ExternalRegistrationException.class);
 
         verify(userRepository, never()).saveAndFlush(any());
