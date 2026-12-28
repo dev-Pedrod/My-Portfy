@@ -61,15 +61,37 @@ type Point = { x: number; y: number };
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
+/** Itera os toques alterados de um evento (a lista é indexada, sem iterador). */
+const forEachChangedTouch = (event: TouchEvent, fn: (touch: Touch) => void) => {
+  for (let i = 0; i < event.changedTouches.length; i += 1) {
+    fn(event.changedTouches[i]);
+  }
+};
+
+/** Canto do retângulo sob o alvo do gesto, quando o alvo é uma alça. */
+const cornerFromTarget = (
+  target: EventTarget | null,
+): DetailCropCorner | null => {
+  const corner = (target as HTMLElement | null)?.dataset?.corner;
+  return (corner as DetailCropCorner | undefined) ?? null;
+};
+
+/**
+ * Chave de um dedo/cursor na máquina de gestos: `p<pointerId>` do
+ * fluxo de ponteiro, `t<identifier>` do fluxo de toque — os dois
+ * alimentam a MESMA máquina, sem geometria duplicada.
+ */
+type GestureKey = string;
+
 type FeedGesture = {
-  pointers: Map<number, Point>;
+  pointers: Map<GestureKey, Point>;
   startPoint: Point;
   startFrame: FeedFrame;
   pinchDistance: number;
 };
 
 type CropGesture = {
-  pointers: Map<number, Point>;
+  pointers: Map<GestureKey, Point>;
   mode: 'move' | 'resize' | 'pinch';
   corner: DetailCropCorner | null;
   startPoint: Point;
@@ -113,7 +135,14 @@ export const FrameEditor = ({
   feedRef.current = feed;
   const cropRef = useRef(crop);
   cropRef.current = crop;
+  // Os listeners nativos de toque são registrados uma vez por aba
+  // e enxergam o estado por refs, como o restante dos gestos.
+  const aspectChoiceRef = useRef(aspectChoice);
+  aspectChoiceRef.current = aspectChoice;
+  const naturalRatioRef = useRef(naturalRatio);
+  naturalRatioRef.current = naturalRatio;
   const feedStageRef = useRef<HTMLDivElement>(null);
+  const cropStageRef = useRef<HTMLDivElement>(null);
   const feedGestureRef = useRef<FeedGesture | null>(null);
   const cropGestureRef = useRef<CropGesture | null>(null);
 
@@ -150,6 +179,13 @@ export const FrameEditor = ({
   const previewFit = feedAdjusted ? 'cover' : feedImageFit(naturalRatio);
 
   // ----- Gestos da aba "No feed": arrastar (foco) e pinça (zoom) -----
+  //
+  // O núcleo abaixo recebe pontos crus (chave do gesto + posição)
+  // e é alimentado por DOIS fluxos: os Pointer Events (mouse e
+  // caneta) e os listeners nativos de toque registrados mais
+  // abaixo (#1020). Toque NÃO entra pelo fluxo de ponteiro: no
+  // Safari do iOS o navegador assume o gesto e o cancela no meio
+  // (pointercancel), então o dedo tem caminho próprio.
 
   const capturePointer = (event: ReactPointerEvent<HTMLDivElement>) => {
     try {
@@ -159,20 +195,16 @@ export const FrameEditor = ({
     }
   };
 
-  const handleFeedPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    capturePointer(event);
+  const feedGestureDown = (key: GestureKey, point: Point) => {
     const gesture = feedGestureRef.current ?? {
-      pointers: new Map<number, Point>(),
-      startPoint: { x: event.clientX, y: event.clientY },
+      pointers: new Map<GestureKey, Point>(),
+      startPoint: point,
       startFrame: feedRef.current,
       pinchDistance: 0,
     };
-    gesture.pointers.set(event.pointerId, {
-      x: event.clientX,
-      y: event.clientY,
-    });
+    gesture.pointers.set(key, point);
     if (gesture.pointers.size === 1) {
-      gesture.startPoint = { x: event.clientX, y: event.clientY };
+      gesture.startPoint = point;
       gesture.startFrame = feedRef.current;
     }
     if (gesture.pointers.size === 2) {
@@ -183,13 +215,10 @@ export const FrameEditor = ({
     feedGestureRef.current = gesture;
   };
 
-  const handleFeedPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const feedGestureMove = (key: GestureKey, point: Point) => {
     const gesture = feedGestureRef.current;
-    if (!gesture || !gesture.pointers.has(event.pointerId)) return;
-    gesture.pointers.set(event.pointerId, {
-      x: event.clientX,
-      y: event.clientY,
-    });
+    if (!gesture || !gesture.pointers.has(key)) return;
+    gesture.pointers.set(key, point);
     if (gesture.pointers.size === 2) {
       const [first, second] = [...gesture.pointers.values()];
       const current = distance(first, second);
@@ -200,22 +229,23 @@ export const FrameEditor = ({
       }
       return;
     }
-    const rect = event.currentTarget.getBoundingClientRect();
+    const rect = feedStageRef.current?.getBoundingClientRect();
+    if (!rect) return;
     setFeed(
       panFeedFrame(
         gesture.startFrame,
-        event.clientX - gesture.startPoint.x,
-        event.clientY - gesture.startPoint.y,
+        point.x - gesture.startPoint.x,
+        point.y - gesture.startPoint.y,
         rect.width,
         rect.height,
       ),
     );
   };
 
-  const endFeedPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const feedGestureEnd = (key: GestureKey) => {
     const gesture = feedGestureRef.current;
     if (!gesture) return;
-    gesture.pointers.delete(event.pointerId);
+    gesture.pointers.delete(key);
     if (gesture.pointers.size === 0) {
       feedGestureRef.current = null;
       return;
@@ -230,38 +260,71 @@ export const FrameEditor = ({
     }
   };
 
-  // ----- Gestos da aba "Post aberto": mover, cantos e pinça -----
-
-  const fractionPoint = (event: ReactPointerEvent<HTMLDivElement>): Point => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    return {
-      x: rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0,
-      y: rect.height > 0 ? (event.clientY - rect.top) / rect.height : 0,
-    };
-  };
-
-  const handleCropPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const current = cropRef.current;
-    if (!current) return;
+  const handleFeedPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return;
     capturePointer(event);
-    const corner = (event.target as HTMLElement).dataset.corner as
-      DetailCropCorner | undefined;
-    const gesture = cropGestureRef.current ?? {
-      pointers: new Map<number, Point>(),
-      mode: 'move' as const,
-      corner: null,
-      startPoint: fractionPoint(event),
-      startCrop: current,
-      pinchDistance: 0,
-      aspectLock:
-        typeof aspectChoice === 'number' && naturalRatio
-          ? { aspect: aspectChoice, naturalRatio }
-          : null,
-    };
-    gesture.pointers.set(event.pointerId, {
+    feedGestureDown(`p${event.pointerId}`, {
       x: event.clientX,
       y: event.clientY,
     });
+  };
+
+  const handleFeedPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return;
+    feedGestureMove(`p${event.pointerId}`, {
+      x: event.clientX,
+      y: event.clientY,
+    });
+  };
+
+  const endFeedPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return;
+    feedGestureEnd(`p${event.pointerId}`);
+  };
+
+  // ----- Gestos da aba "Post aberto": mover, cantos e pinça -----
+  // Mesmo desenho da aba do feed: núcleo de pontos crus, alimentado
+  // pelo fluxo de ponteiro (mouse/caneta) e pelos listeners nativos
+  // de toque (#1020) — o dedo não depende do fluxo que o Safari
+  // cancela no meio do gesto.
+
+  const fractionPoint = (clientX: number, clientY: number): Point => {
+    const rect = cropStageRef.current?.getBoundingClientRect();
+    if (!rect) return { x: 0, y: 0 };
+    return {
+      x: rect.width > 0 ? (clientX - rect.left) / rect.width : 0,
+      y: rect.height > 0 ? (clientY - rect.top) / rect.height : 0,
+    };
+  };
+
+  const cropGestureDown = ({
+    key,
+    clientX,
+    clientY,
+    corner,
+  }: {
+    key: GestureKey;
+    clientX: number;
+    clientY: number;
+    corner: DetailCropCorner | null;
+  }) => {
+    const current = cropRef.current;
+    if (!current) return;
+    const choice = aspectChoiceRef.current;
+    const ratio = naturalRatioRef.current;
+    const gesture = cropGestureRef.current ?? {
+      pointers: new Map<GestureKey, Point>(),
+      mode: 'move' as const,
+      corner: null,
+      startPoint: fractionPoint(clientX, clientY),
+      startCrop: current,
+      pinchDistance: 0,
+      aspectLock:
+        typeof choice === 'number' && ratio
+          ? { aspect: choice, naturalRatio: ratio }
+          : null,
+    };
+    gesture.pointers.set(key, { x: clientX, y: clientY });
     if (gesture.pointers.size === 2) {
       const [first, second] = [...gesture.pointers.values()];
       gesture.mode = 'pinch';
@@ -270,10 +333,10 @@ export const FrameEditor = ({
     } else if (corner) {
       gesture.mode = 'resize';
       gesture.corner = corner;
-      gesture.startPoint = fractionPoint(event);
+      gesture.startPoint = fractionPoint(clientX, clientY);
       gesture.startCrop = current;
     } else {
-      const point = fractionPoint(event);
+      const point = fractionPoint(clientX, clientY);
       const inside =
         point.x >= current.x &&
         point.x <= current.x + current.width &&
@@ -288,13 +351,14 @@ export const FrameEditor = ({
     cropGestureRef.current = gesture;
   };
 
-  const handleCropPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const cropGestureMove = (
+    key: GestureKey,
+    clientX: number,
+    clientY: number,
+  ) => {
     const gesture = cropGestureRef.current;
-    if (!gesture || !gesture.pointers.has(event.pointerId)) return;
-    gesture.pointers.set(event.pointerId, {
-      x: event.clientX,
-      y: event.clientY,
-    });
+    if (!gesture || !gesture.pointers.has(key)) return;
+    gesture.pointers.set(key, { x: clientX, y: clientY });
     if (gesture.mode === 'pinch' && gesture.pointers.size === 2) {
       const [first, second] = [...gesture.pointers.values()];
       const current = distance(first, second);
@@ -305,7 +369,7 @@ export const FrameEditor = ({
       }
       return;
     }
-    const point = fractionPoint(event);
+    const point = fractionPoint(clientX, clientY);
     const deltaX = point.x - gesture.startPoint.x;
     const deltaY = point.y - gesture.startPoint.y;
     if (gesture.mode === 'resize' && gesture.corner) {
@@ -323,10 +387,10 @@ export const FrameEditor = ({
     }
   };
 
-  const endCropPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const cropGestureEnd = (key: GestureKey) => {
     const gesture = cropGestureRef.current;
     if (!gesture) return;
-    gesture.pointers.delete(event.pointerId);
+    gesture.pointers.delete(key);
     if (gesture.pointers.size === 0) {
       cropGestureRef.current = null;
       return;
@@ -335,16 +399,127 @@ export const FrameEditor = ({
     // e do retângulo atuais, sem saltar para o início da pinça.
     if (gesture.pointers.size === 1 && gesture.mode === 'pinch') {
       const [remaining] = [...gesture.pointers.values()];
-      const rect = event.currentTarget.getBoundingClientRect();
       gesture.mode = 'move';
       gesture.corner = null;
-      gesture.startPoint = {
-        x: rect.width > 0 ? (remaining.x - rect.left) / rect.width : 0,
-        y: rect.height > 0 ? (remaining.y - rect.top) / rect.height : 0,
-      };
+      gesture.startPoint = fractionPoint(remaining.x, remaining.y);
       gesture.startCrop = cropRef.current ?? gesture.startCrop;
     }
   };
+
+  const handleCropPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return;
+    if (!cropRef.current) return;
+    capturePointer(event);
+    cropGestureDown({
+      key: `p${event.pointerId}`,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      corner: cornerFromTarget(event.target),
+    });
+  };
+
+  const handleCropPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return;
+    cropGestureMove(`p${event.pointerId}`, event.clientX, event.clientY);
+  };
+
+  const endCropPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return;
+    cropGestureEnd(`p${event.pointerId}`);
+  };
+
+  // Gestos de TOQUE dos dois palcos (#1020, 2ª causa raiz): o
+  // editor só escutava Pointer Events, e no Safari do iOS o
+  // navegador assume o gesto de toque sobre o palco — dispara
+  // `pointercancel` logo depois do `pointerdown` e os movimentos
+  // de ponteiro nunca chegam (o `touch-action: none` do CSS não
+  // basta lá). O dedo então não movia NADA: foco e retângulo só
+  // mudavam por chips e slider, e o salvar nem chamava o PATCH
+  // (sem divergência, por desenho). Os listeners nativos abaixo,
+  // não-passivos com preventDefault no início e no movimento,
+  // são o caminho que o navegador não rouba: eles alimentam a
+  // MESMA máquina de gestos do ponteiro (mouse/caneta seguem no
+  // fluxo de ponteiro; toque de ponteiro é ignorado lá para o
+  // mesmo dedo não dirigir duas vezes).
+  useEffect(() => {
+    const element = feedStageRef.current;
+    if (!element || tab !== 'feed') return;
+    const onTouchStart = (event: TouchEvent) => {
+      event.preventDefault();
+      forEachChangedTouch(event, (touch) =>
+        feedGestureDown(`t${touch.identifier}`, {
+          x: touch.clientX,
+          y: touch.clientY,
+        }),
+      );
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      event.preventDefault();
+      forEachChangedTouch(event, (touch) =>
+        feedGestureMove(`t${touch.identifier}`, {
+          x: touch.clientX,
+          y: touch.clientY,
+        }),
+      );
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      forEachChangedTouch(event, (touch) =>
+        feedGestureEnd(`t${touch.identifier}`),
+      );
+    };
+    element.addEventListener('touchstart', onTouchStart, { passive: false });
+    element.addEventListener('touchmove', onTouchMove, { passive: false });
+    element.addEventListener('touchend', onTouchEnd);
+    element.addEventListener('touchcancel', onTouchEnd);
+    return () => {
+      element.removeEventListener('touchstart', onTouchStart);
+      element.removeEventListener('touchmove', onTouchMove);
+      element.removeEventListener('touchend', onTouchEnd);
+      element.removeEventListener('touchcancel', onTouchEnd);
+    };
+    // Os núcleos de gesto só leem refs e setState (estáveis): o
+    // registro vale para a aba inteira, como o da roda acima.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
+
+  useEffect(() => {
+    const element = cropStageRef.current;
+    if (!element || tab !== 'detail') return;
+    const onTouchStart = (event: TouchEvent) => {
+      event.preventDefault();
+      forEachChangedTouch(event, (touch) =>
+        cropGestureDown({
+          key: `t${touch.identifier}`,
+          clientX: touch.clientX,
+          clientY: touch.clientY,
+          corner: cornerFromTarget(touch.target),
+        }),
+      );
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      event.preventDefault();
+      forEachChangedTouch(event, (touch) =>
+        cropGestureMove(`t${touch.identifier}`, touch.clientX, touch.clientY),
+      );
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      forEachChangedTouch(event, (touch) =>
+        cropGestureEnd(`t${touch.identifier}`),
+      );
+    };
+    element.addEventListener('touchstart', onTouchStart, { passive: false });
+    element.addEventListener('touchmove', onTouchMove, { passive: false });
+    element.addEventListener('touchend', onTouchEnd);
+    element.addEventListener('touchcancel', onTouchEnd);
+    return () => {
+      element.removeEventListener('touchstart', onTouchStart);
+      element.removeEventListener('touchmove', onTouchMove);
+      element.removeEventListener('touchend', onTouchEnd);
+      element.removeEventListener('touchcancel', onTouchEnd);
+    };
+    // Idem ao palco do feed: os núcleos só leem refs e setState.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
 
   // ----- Chips de formato da aba "Post aberto" -----
 
@@ -480,6 +655,7 @@ export const FrameEditor = ({
         ) : (
           <>
             <Styled.CropStage
+              ref={cropStageRef}
               $naturalRatio={naturalRatio}
               onPointerDown={handleCropPointerDown}
               onPointerMove={handleCropPointerMove}
