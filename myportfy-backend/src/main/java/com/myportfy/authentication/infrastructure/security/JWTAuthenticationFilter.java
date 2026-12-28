@@ -169,7 +169,7 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         // Sessao longa: refresh token rotativo em cookie de caminho
         // restrito; o access acima e curto e renova sem novo login.
         User user = userService.findById(id);
-        jwtTokenService.addRefreshCookie(res, refreshTokens.issue(user, req.getHeader("User-Agent")));
+        jwtTokenService.addRefreshCookie(res, refreshTokens.issue(user));
         // Sem o token também no cabeçalho Authorization (#926):
         // o front é cookie-only e não lia o cabeçalho — token cru
         // fora do cookie httpOnly só amplia a superfície de vazamento.

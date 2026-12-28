@@ -106,8 +106,7 @@ public class ExternalAuthController {
                                 result.principal().getId(), result.principal().getTokenVersion());
                         String token = authSession.issueAccessToken(result.principal());
                         authSession.addAuthCookie(response, token);
-                        authSession.addRefreshCookie(
-                                response, refreshTokens.issue(result.user(), request.getHeader("User-Agent")));
+                        authSession.addRefreshCookie(response, refreshTokens.issue(result.user()));
                         yield redirects.home();
                     }
                     case LINKED -> redirects.linkedSettings(result.user().getUsername());

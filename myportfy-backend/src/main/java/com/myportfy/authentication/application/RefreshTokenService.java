@@ -62,16 +62,12 @@ public class RefreshTokenService {
 
     /** Novo login = nova familia (um dispositivo/sessao revogavel). */
     @Transactional
-    public String issue(User user, String userAgent) {
-        return create(
-                user,
-                UUID.randomUUID().toString(),
-                userAgent,
-                LocalDateTime.now().plus(refreshTtl.multipliedBy(3)));
+    public String issue(User user) {
+        return create(user, UUID.randomUUID().toString(), LocalDateTime.now().plus(refreshTtl.multipliedBy(3)));
     }
 
     @Transactional
-    public RotatedSession rotate(String rawToken, String userAgent) {
+    public RotatedSession rotate(String rawToken) {
         if (rawToken == null || rawToken.isBlank()) {
             throw refuse(RefreshRefusalReason.COOKIE_MISSING);
         }
@@ -96,7 +92,7 @@ public class RefreshTokenService {
                 return new RotatedSession(
                         current.getUser(),
                         principalOf(current.getUser()),
-                        create(current.getUser(), current.getFamilyId(), userAgent, current.getFamilyExpiresAt()));
+                        create(current.getUser(), current.getFamilyId(), current.getFamilyExpiresAt()));
             }
             // Reuso de token ja substituido: sinal classico de roubo.
             repository.revokeFamily(current.getFamilyId(), now);
@@ -123,7 +119,7 @@ public class RefreshTokenService {
         return new RotatedSession(
                 current.getUser(),
                 principalOf(current.getUser()),
-                create(current.getUser(), current.getFamilyId(), userAgent, current.getFamilyExpiresAt()));
+                create(current.getUser(), current.getFamilyId(), current.getFamilyExpiresAt()));
     }
 
     /**
@@ -175,7 +171,7 @@ public class RefreshTokenService {
         repository.revokeAllForUser(userId, LocalDateTime.now());
     }
 
-    private String create(User user, String familyId, String userAgent, LocalDateTime familyExpiresAt) {
+    private String create(User user, String familyId, LocalDateTime familyExpiresAt) {
         byte[] bytes = new byte[TOKEN_BYTES];
         random.nextBytes(bytes);
         String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
@@ -184,8 +180,7 @@ public class RefreshTokenService {
         if (expiresAt.isAfter(familyExpiresAt)) {
             expiresAt = familyExpiresAt;
         }
-        repository.save(
-                new RefreshToken(user, familyId, hash(raw), truncate(userAgent), now, expiresAt, familyExpiresAt));
+        repository.save(new RefreshToken(user, familyId, hash(raw), now, expiresAt, familyExpiresAt));
         return raw;
     }
 
@@ -196,12 +191,5 @@ public class RefreshTokenService {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 indisponivel nesta JVM.", e);
         }
-    }
-
-    private static String truncate(String userAgent) {
-        if (userAgent == null) {
-            return null;
-        }
-        return userAgent.length() <= 255 ? userAgent : userAgent.substring(0, 255);
     }
 }

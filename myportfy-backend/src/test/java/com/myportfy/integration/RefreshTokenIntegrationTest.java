@@ -167,7 +167,6 @@ class RefreshTokenIntegrationTest extends IntegrationTestSupport {
                 UUID.randomUUID().toString(),
                 RefreshTokenService.class.getSimpleName()
                         + UUID.randomUUID().toString().replace("-", ""),
-                "test",
                 createdAt,
                 expiresAt,
                 familyExpiresAt);

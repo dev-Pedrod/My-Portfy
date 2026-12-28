@@ -46,9 +46,6 @@ public class RefreshToken {
     @Column(name = "token_hash", nullable = false, unique = true, length = 64)
     private String tokenHash;
 
-    @Column(name = "user_agent", length = 255)
-    private String userAgent;
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -71,14 +68,12 @@ public class RefreshToken {
             User user,
             String familyId,
             String tokenHash,
-            String userAgent,
             LocalDateTime createdAt,
             LocalDateTime expiresAt,
             LocalDateTime familyExpiresAt) {
         this.user = user;
         this.familyId = familyId;
         this.tokenHash = tokenHash;
-        this.userAgent = userAgent;
         this.createdAt = createdAt;
         this.expiresAt = expiresAt;
         this.familyExpiresAt = familyExpiresAt;
