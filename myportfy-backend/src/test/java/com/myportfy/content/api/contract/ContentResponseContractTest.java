@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -81,8 +82,23 @@ class ContentResponseContractTest extends IntegrationTestSupport {
 
         when(imageStorageService.uploadFile(any(), anyString(), anyString()))
                 .thenReturn(URI.create("https://img.example/POST-c927"));
-        mockMvc.perform(multipart("/posts/" + postId + "/images").file(png()).cookie(autor.cookie()))
-                .andExpect(status().isCreated());
+        MvcResult uploaded = mockMvc.perform(
+                        multipart("/posts/" + postId + "/images").file(png()).cookie(autor.cookie()))
+                .andExpect(status().isCreated())
+                .andReturn();
+        // Ajuste da foto (#1014): a fixture preenche também os
+        // campos condicionais do corte, para o contrato enxergar a
+        // forma inteira da imagem.
+        String imageId = objectMapper
+                .readTree(uploaded.getResponse().getContentAsString())
+                .get("publicId")
+                .asText();
+        mockMvc.perform(patch("/posts/" + postId + "/images/" + imageId + "/frame")
+                        .cookie(autor.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"focusX\":0.4,\"focusY\":0.6,\"scale\":1.5,"
+                                + "\"detailCrop\":{\"x\":0.1,\"y\":0.1,\"width\":0.8,\"height\":0.6}}"))
+                .andExpect(status().isOk());
 
         followViaBatch(leitor, "c927autor", true);
         reactToPostViaBatch(leitor, postId, CORACAO).andExpect(status().isOk());
