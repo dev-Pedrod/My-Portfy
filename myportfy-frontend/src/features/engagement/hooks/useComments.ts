@@ -170,8 +170,53 @@ function mergeResolvedThread(
   return { ...data, items, threads };
 }
 
+/**
+ * Placeholder local de comentário removido, na mesma forma do
+ * payload da API (#634): sem autor, conteúdo, imagem e edição, com
+ * as reações zeradas — só o necessário ao placeholder e ao fio.
+ */
+function deletedPlaceholder(
+  comment: PostComment,
+  liveReplyCount: number,
+): PostComment {
+  return {
+    ...comment,
+    content: null,
+    imageUrl: null,
+    author: null,
+    editedAt: null,
+    deleted: true,
+    replyCount: liveReplyCount,
+    reactionCount: 0,
+    myReaction: null,
+    reactionSummary: [],
+    replyTo: null,
+  };
+}
+
 function removeComment(data: CommentsData, id: string): CommentsData {
-  if (data.items.some((item) => item.publicId === id)) {
+  const root = data.items.find((item) => item.publicId === id);
+  if (root) {
+    // A régua da API (#803) espelhada no cliente (#1011): raiz
+    // removida com resposta viva vira placeholder e o fio fica;
+    // sem resposta viva, some da lista. O replyCount do servidor já
+    // conta só respostas vivas; as carregadas no fio são a rede de
+    // segurança do estado local.
+    const thread = threadsOf(data)[id];
+    const loadedLive = thread
+      ? thread.items.filter((item) => !item.deleted).length
+      : 0;
+    const liveReplyCount = Math.max(root.replyCount, loadedLive);
+    if (liveReplyCount > 0) {
+      return {
+        ...data,
+        items: data.items.map((item) =>
+          item.publicId === id
+            ? deletedPlaceholder(item, liveReplyCount)
+            : item,
+        ),
+      };
+    }
     const threads = { ...threadsOf(data) };
     delete threads[id];
     return {
@@ -316,6 +361,14 @@ export function useComments(postId: string, sort: CommentSort) {
     mutationFn: (id: string) => deleteComment(postId, id),
     onSuccess: (_data, id) => {
       setData((data) => removeComment(data, id));
+      // A prévia do comentário em destaque e o contador do post
+      // moram nas queries do feed e do detalhe: sem invalidar, elas
+      // seguiriam exibindo o comentário apagado (#1011). Mesmo
+      // padrão das mutações de post (usePostMutations).
+      void queryClient.invalidateQueries({ queryKey: ['feed'] });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.post(postId),
+      });
     },
   });
 
