@@ -14,9 +14,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificationExecutor<Post> {
 
-    @Query("SELECT obj FROM _post obj WHERE obj.author.id = ?1")
-    List<Post> findByAuthor(Long authorId);
-
     /** Resolução do identificador público opaco (#474) para o id interno. */
     java.util.Optional<Post> findByPublicId(java.util.UUID publicId);
 
