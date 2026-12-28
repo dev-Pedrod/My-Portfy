@@ -240,7 +240,11 @@
   revalidado: o front sempre o envia no payload, e conta legada
   fora da régua atual (ex.: 2 caracteres, criada pelo login social)
   edita nome, bio e foto sem ser obrigada a renomear. Reservado ou
-  ocupado na troca continua 409 `USERNAME_TAKEN`.
+  ocupado na troca continua 409 `USERNAME_TAKEN`. A comparação
+  "alterado × inalterado" é feita sobre o valor **aparado** — o
+  mesmo da validação e da unicidade (#984): reenviar o próprio
+  username com espaços nas pontas é inalterado e salva sem 409;
+  o de outra conta, com ou sem espaços, continua 409.
 - Nome completo no perfil (#983): o mesmo vale para o nome — o
   `PUT /users/me` valida pelo `NameValidator` só o nome
   **alterado** (2 a 55, letras e espaços), com recusa 422
