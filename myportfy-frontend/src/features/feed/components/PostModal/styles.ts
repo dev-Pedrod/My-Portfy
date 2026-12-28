@@ -3,6 +3,13 @@ import styled, { css } from 'styled-components';
 // components
 import { Container as Text } from '../../../../shared/ui/TextComponent/styles';
 
+/**
+ * O composer também abre de dentro do modal de detalhe do post
+ * (overlay em z-index 100): precisa nascer acima dele — abaixo,
+ * fica escondido e inalcançável sob o overlay do detalhe. Segue
+ * abaixo da faixa 200/201 dos diálogos que abrem de dentro dele
+ * (FrameEditor, visibilidade do contador, confirmações).
+ */
 export const Overlay = styled.div`
   ${({ theme }) => css`
     display: flex;
@@ -17,7 +24,7 @@ export const Overlay = styled.div`
     left: 0;
     right: 0;
     top: 0;
-    z-index: 98;
+    z-index: 110;
     cursor: default;
   `}
 `;
@@ -33,7 +40,7 @@ export const ContainerModal = styled.div`
     width: min(55rem, calc(100vw - 3.2rem));
     max-height: calc(100dvh - 3.2rem);
     overflow-y: auto;
-    z-index: 99;
+    z-index: 111;
     box-shadow: ${theme.shadows.cardHover};
   `}
 `;
