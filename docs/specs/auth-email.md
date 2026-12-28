@@ -254,6 +254,19 @@
   (gravado cru pelo login social antes da #983) edita bio e foto
   sem ser obrigada a renomear; renomear é o caminho de corrigir o
   nome, e a troca já cai na régua.
+- Troca de e-mail no perfil (#997): o mesmo desenho do username
+  (#984) — a comparação "alterado × inalterado" é feita sobre o
+  valor **aparado**, o mesmo da validação e da unicidade: reenviar
+  o próprio e-mail com espaços nas pontas é inalterado (no-op) e
+  salva; o de outra conta, com ou sem espaços, continua 409
+  `EMAIL_TAKEN`. A régua de formato só se aplica ao e-mail
+  **alterado** e mora no caso de uso: o `EmailValidator` executa a
+  constraint `@Email` do cadastro (fonte única, sem regex nova),
+  com recusa 422 `EMAIL_INVALID` e a mensagem de sempre; sem
+  `@Email` no DTO de edição, que barraria o próprio e-mail
+  inalterado com espaços (400) antes da comparação. A
+  imutabilidade do e-mail confirmado (422
+  `EMAIL_CONFIRMED_IMMUTABLE`) é checada antes do formato.
 - Cadastro em etapas no front (#586): 3 etapas nomeadas (Sobre
   você / Sua conta / Sua senha) com cartão de perfil ao vivo,
   validação por etapa reaproveitando `shared/lib/validation` e o
