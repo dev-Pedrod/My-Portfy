@@ -91,18 +91,32 @@ export const SlideCropImage = styled.img`
  * laterais e o selo numérico. O botão é a área de toque; o span é
  * a bolinha visual.
  */
-export const Dots = styled.div`
-  position: absolute;
-  left: 50%;
-  bottom: 0.8rem;
-  transform: translateX(-50%);
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 0.2rem;
+export const Dots = styled.div<{ $below?: boolean }>`
+  ${({ $below }) =>
+    $below
+      ? css`
+          /* Post aberto (proposta de 2026-12-28): as bolinhas
+             ficam ABAIXO da foto, no fluxo da tela. */
+          position: static;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.2rem;
+          padding: 0.8rem 0 0.2rem;
+        `
+      : css`
+          position: absolute;
+          left: 50%;
+          bottom: 0.8rem;
+          transform: translateX(-50%);
+          z-index: 2;
+          display: flex;
+          align-items: center;
+          gap: 0.2rem;
+        `}
 `;
 
-export const Dot = styled.button<{ $active: boolean }>`
+export const Dot = styled.button<{ $active: boolean; $below?: boolean }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -116,12 +130,20 @@ export const Dot = styled.button<{ $active: boolean }>`
     height: 0.8rem;
     width: ${({ $active }) => ($active ? '2.4rem' : '0.8rem')};
     border-radius: 999px;
-    background: ${({ theme, $active }) =>
-      $active ? theme.colors.onMedia : theme.colors.onMediaDim};
+    background: ${({ theme, $active, $below }) =>
+      $below
+        ? $active
+          ? theme.colors.mintDark
+          : theme.colors.textMuted
+        : $active
+          ? theme.colors.onMedia
+          : theme.colors.onMediaDim};
     /* Sombra escura suave: sobre a faixa limpa da foto inteira
        (#857) a bolinha branca/translúcida sumia; a sombra devolve
-       o contraste sem mudar a linguagem das bolinhas. */
-    box-shadow: ${({ theme }) => theme.shadows.onMediaDot};
+       o contraste sem mudar a linguagem das bolinhas. Abaixo da
+       foto (post aberto) não há foto atrás: sem sombra. */
+    box-shadow: ${({ theme, $below }) =>
+      $below ? 'none' : theme.shadows.onMediaDot};
     transition:
       width 200ms ease,
       background-color 200ms ease;

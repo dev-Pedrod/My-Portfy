@@ -35,25 +35,127 @@ export const Dialog = styled.div`
   `}
 `;
 
-export const CloseButton = styled.button`
+/**
+ * Barra superior própria da tela de publicação (proposta de
+ * 2026-12-28, do formato que o João aprovou no protótipo do
+ * recorte único): seta de voltar à esquerda + "Publicação".
+ * Substitui o X flutuante solto no canto: a tela ganha o
+ * enquadre de uma tela de verdade, e a barra acompanha a
+ * rolagem (sticky) com os comentários.
+ */
+export const TopBar = styled.div`
   ${({ theme }) => css`
     position: sticky;
-    top: 1.2rem;
-    z-index: 2;
-    float: right;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    /* Medidas do protótipo de referência (decisão de João:
+       barra idêntica): padding 10px × 14px, altura total 61px
+       com a divisória. Fundo e divisória pelos tokens do
+       produto, para a barra acompanhar o tema escuro. */
+    padding: 1rem 1.4rem;
+    background: ${theme.colors.surface};
+    border-bottom: 0.1rem solid ${theme.colors.border};
+
+    /* No PC a barra não aparece (decisão de João, 2026-12-28):
+       lá quem fecha é o X no canto, igual ao do formulário de
+       publicação. A barra é o padrão do celular. */
+    @media (min-width: 821px) {
+      display: none;
+    }
+  `}
+`;
+
+/**
+ * X de fechar do PC (>=821px): simples, no canto superior
+ * direito do cartão, igual ao X do formulário de publicação.
+ * No celular fica escondido — lá vale a barra com a seta.
+ */
+export const CloseButton = styled.button`
+  ${({ theme }) => css`
+    display: none;
+
+    @media (min-width: 821px) {
+      display: inline-flex;
+      position: absolute;
+      top: 1.2rem;
+      right: 1.2rem;
+      z-index: 4;
+      align-items: center;
+      justify-content: center;
+      width: 4rem;
+      height: 4rem;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: ${theme.colors.navy};
+      cursor: pointer;
+
+      &:hover {
+        background: ${theme.colors.mintSoft};
+      }
+
+      &:focus-visible {
+        outline: 0.2rem solid ${theme.colors.focusRing};
+        outline-offset: 0.1rem;
+      }
+    }
+  `}
+`;
+
+/**
+ * Bloco lateral da barra (64px no protótipo): o da esquerda
+ * segura a seta; o da direita fica VAZIO e equilibra a barra
+ * para o título ficar no centro de verdade.
+ */
+export const BarSide = styled.div`
+  min-width: 6.4rem;
+  display: flex;
+  align-items: center;
+`;
+
+export const BackButton = styled.button`
+  ${({ theme }) => css`
     display: inline-flex;
-    width: 4.4rem;
-    height: 4.4rem;
-    margin: 1.2rem 1.2rem -5.6rem 0;
     align-items: center;
     justify-content: center;
+    width: 4rem;
+    height: 4rem;
+    flex-shrink: 0;
     border: 0;
     border-radius: 50%;
-    background: ${theme.colors.mediaCloseBackground};
-    color: ${theme.colors.mediaCloseForeground};
-    font-size: 2rem;
+    background: transparent;
+    color: ${theme.colors.navy};
     cursor: pointer;
-    box-shadow: ${theme.shadows.card};
+
+    &:hover {
+      background: ${theme.colors.mintSoft};
+    }
+
+    &:focus-visible {
+      outline: 0.2rem solid ${theme.colors.focusRing};
+      outline-offset: 0.1rem;
+    }
+  `}
+`;
+
+export const BarTitle = styled.span`
+  ${({ theme }) => css`
+    flex: 1;
+    text-align: center;
+    font-family: ${theme.font.family.heading};
+    /* 1,02rem na raiz de 16px do protótipo = 16,3px. */
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: ${theme.colors.navy};
+
+    /* No celular, sem negrito (decisão de João, 2026-12-28):
+       o "Publicação" da barra fica em peso normal. */
+    @media (max-width: 820px) {
+      font-weight: 400;
+    }
   `}
 `;
 
