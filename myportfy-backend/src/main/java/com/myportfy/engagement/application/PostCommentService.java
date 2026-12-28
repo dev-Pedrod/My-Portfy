@@ -121,12 +121,6 @@ public class PostCommentService {
         return comments.findByIdAndPostId(id, postId)
                 .orElseThrow(() -> InteractionException.notFound("COMMENT_NOT_FOUND", "Comentário não encontrado."));
     }
-    // Lock na linha do comentario durante reagir/desreagir (corrida do
-    // mesmo usuario vira sequencial, sem dobrar contador).
-    private PostComment commentForUpdate(Long postId, Long id) {
-        return comments.findByIdAndPostIdForUpdate(id, postId)
-                .orElseThrow(() -> InteractionException.notFound("COMMENT_NOT_FOUND", "Comentário não encontrado."));
-    }
     // Oculto pela moderação é inexistente para quem não é o autor
     // (404 genérico, mesmo padrão do bloqueio): terceiro não lê nem
     // interage por id; o autor continua no próprio conteúdo.
