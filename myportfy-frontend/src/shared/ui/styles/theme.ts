@@ -176,7 +176,6 @@ export const theme = {
     bottomBar: '0 0.4rem 1.2rem rgba(16, 21, 34, 0.25)',
     drawer: '-1.6rem 0 4rem rgba(16, 21, 34, 0.22)',
     menu: '0 16px 40px rgba(16, 21, 34, 0.18)',
-    barSoft: '0 0.8rem 2.4rem rgba(16, 21, 34, 0.22)',
     onMediaDot:
       '0 0 0 0.1rem rgba(16, 21, 34, 0.16), 0 0.1rem 0.4rem rgba(16, 21, 34, 0.4)',
     mintGlow: '0 1rem 2.4rem rgba(92, 235, 174, 0.45)',
@@ -296,7 +295,6 @@ export const darkTheme: AppTheme = {
     bottomBar: '0 0.4rem 1.2rem rgba(0, 0, 0, 0.5)',
     drawer: '-1.6rem 0 4rem rgba(0, 0, 0, 0.45)',
     menu: '0 16px 40px rgba(0, 0, 0, 0.4)',
-    barSoft: '0 0.8rem 2.4rem rgba(0, 0, 0, 0.45)',
     portfolioCard: '0 0.8rem 2.4rem rgba(0, 0, 0, 0.5)',
     portfolioPanel: '0 0.2rem 0.8rem rgba(0, 0, 0, 0.35)',
     portfolioDrop: 'drop-shadow(0 1.6rem 2.4rem rgba(0, 0, 0, 0.45))',
