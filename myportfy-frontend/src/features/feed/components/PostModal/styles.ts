@@ -163,15 +163,10 @@ export {
 } from '../../../../shared/ui/styles/modal-styles';
 
 export {
-  CategoryChip,
-  CategoryChips,
-  CategoryFieldset,
-  CategoryLegend,
   ErrorBox,
   ErrorMessage,
   Inputs,
   PostForm,
   ResendButton,
-  TextArea,
   ViewVisibilityRow,
 } from './form-styles';

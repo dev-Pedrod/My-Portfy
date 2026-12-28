@@ -3,7 +3,6 @@ import { IoMdKey } from 'react-icons/io';
 
 import {
   divInputStyles,
-  errorMessageStyles,
   formButtonStyles,
   formIconStyles,
   formInputStyles,
@@ -52,8 +51,4 @@ export const FormButton = styled.button`
   ${formButtonStyles}
   width: 100%;
   font-size: 1.6rem;
-`;
-
-export const ErrorMessage = styled.p`
-  ${errorMessageStyles}
 `;
