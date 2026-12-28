@@ -12,6 +12,12 @@ import java.util.Set;
  * <p>Fonte única: o cadastro, a troca de username no perfil e o
  * endpoint de disponibilidade consultam esta mesma lista, para a
  * resposta de um nunca divergir da do outro.
+ *
+ * <p>Toda rota de primeiro segmento do front pertence a esta lista:
+ * a varredura da #962 achou {@code forgot}, {@code test},
+ * {@code reativar-conta} e {@code reset-password} fora dela — rota
+ * nova fora da lista é dívida, porque o nome igual à rota é
+ * registrável e sombreia o link legado {@code /:username}.
  */
 public final class ReservedUsernames {
 
@@ -33,6 +39,7 @@ public final class ReservedUsernames {
             "favorites",
             "favoritos",
             "feed",
+            "forgot",
             "health",
             "help",
             "home",
@@ -52,6 +59,8 @@ public final class ReservedUsernames {
             "privacy",
             "privacidade",
             "profile",
+            "reativar-conta",
+            "reset-password",
             "salvos",
             "saved",
             "search",
@@ -65,6 +74,7 @@ public final class ReservedUsernames {
             "templates",
             "termos",
             "terms",
+            "test",
             "user",
             "users");
 

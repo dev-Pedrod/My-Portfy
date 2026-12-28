@@ -226,7 +226,13 @@
   equivalente para e-mail: e-mail é dado privado e o endpoint
   viraria descoberta de contas. No front, a consulta é com debounce
   e a falha de rede não trava o cadastro — a conferência que vale
-  é a do envio.
+  é a do envio. Toda rota de primeiro segmento do front pertence à
+  lista (e ao espelho `reserved-usernames.ts` do front, que só
+  acrescenta os prefixos `p` e `u` das rotas com nome): a varredura
+  da #962 achou `forgot`, `test`, `reativar-conta` e
+  `reset-password` fora dela e os incluiu — rota nova fora da
+  lista é dívida, porque o nome igual à rota é registrável e
+  sombreia o link legado `/:username`.
 - Troca de username no perfil (#959): o `PUT /users/me` valida pelo
   `NameValidator` só o username **alterado** — a mesma régua do
   cadastro e da disponibilidade (regex estrita, 3 a 16), com a
