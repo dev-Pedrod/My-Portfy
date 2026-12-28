@@ -3,6 +3,7 @@ package com.myportfy.content.api.controller;
 import com.myportfy.account.application.UserService;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.api.request.PostCreateRequest;
+import com.myportfy.content.api.request.PostImageFrameRequest;
 import com.myportfy.content.api.request.PostImageOrderRequest;
 import com.myportfy.content.api.request.PostImpressionsRequest;
 import com.myportfy.content.api.request.PostUpdateRequest;
@@ -179,6 +180,20 @@ public class PostController {
     public ResponseEntity<Void> removeImage(@PathVariable String postId, @PathVariable String imageId) {
         postImages.removeImage(postId, imageId);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Ajuste de exibição de uma foto (#1014): enquadramento do feed
+     * (foco/escala) e corte livre do post aberto, gravados numa
+     * chamada por foto ajustada, depois do upload/reordenação. Só o
+     * autor; {@code detailCrop} nulo no corpo limpa o corte.
+     */
+    @PatchMapping("/{postId}/images/{imageId}/frame")
+    public ResponseEntity<PostImageResponse> updateImageFrame(
+            @PathVariable String postId,
+            @PathVariable String imageId,
+            @Valid @RequestBody PostImageFrameRequest request) {
+        return ResponseEntity.ok(postImages.updateFrame(postId, imageId, request));
     }
 
     /** Reordena a galeria com o conjunto exato de imagens, na ordem dada. */
