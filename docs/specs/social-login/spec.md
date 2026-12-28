@@ -36,6 +36,17 @@ Regras inegociáveis:
   na colisão. A gravação (`ExternalUserRegistration`) confere a
   mesma régua e recusa candidato fora dela — nenhum caminho de
   criação de conta grava username inválido ou reservado.
+- Nome completo do cadastro social segue a mesma régua do
+  cadastro comum (#983): nome do provedor válido pelo
+  `NameValidator` (2–55, letras e espaços) é gravado como veio;
+  fora da régua (ponto, hífen, dígitos, mais de 55), é reescrito
+  de forma determinística com os trechos de letras que ele tem;
+  sem nome aproveitável, o nome sai do username sugerido; sem
+  nada, cai em reserva fixa válida. A gravação
+  (`ExternalUserRegistration`) confere a régua do nome também e
+  recusa nome fora dela — nenhum caminho de criação de conta
+  grava nome inválido, que era o que travava a edição de perfil
+  da conta (a edição valida o nome em toda salvagem).
 - Foto do provedor é baixada no backend, validada como qualquer
   upload e guardada como URL interna; falha na foto nunca bloqueia
   o cadastro, e login posterior não sobrescreve foto já trocada.

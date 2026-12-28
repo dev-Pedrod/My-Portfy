@@ -9,6 +9,8 @@ import com.myportfy.authentication.infrastructure.ExternalIdentityRepository;
 import com.myportfy.platform.api.validation.NameValidator;
 import java.text.Normalizer;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  */
 @Service
 public class ExternalAccountCreator {
+
+    /** Reserva do nome quando nem o provedor nem o username têm trecho de letras aproveitável (#983). */
+    private static final String FALLBACK_FULL_NAME = "Usuário";
 
     private final ExternalUserRegistration registration;
     private final ExternalIdentityRepository identities;
@@ -40,9 +45,7 @@ public class ExternalAccountCreator {
     @Transactional
     public User createAccount(ExternalProvider provider, ExternalProfile profile) {
         String username = suggestUsername(profile);
-        String fullName = profile.name() == null || profile.name().isBlank()
-                ? username
-                : profile.name().trim();
+        String fullName = fitFullName(profile.name(), username);
         User user = registration.createExternalUser(username, fullName, profile.email(), profile.emailVerified());
         identities.save(new ExternalIdentity(
                 user.getId(),
@@ -92,6 +95,56 @@ public class ExternalAccountCreator {
             candidate = base.substring(0, room) + tail;
         }
         return candidate;
+    }
+
+    /**
+     * Nome completo dentro da mesma régua do cadastro comum
+     * (#983): o nome do provedor válido pelo {@link NameValidator}
+     * é mantido como veio (aparado); fora da régua — ponto, hífen,
+     * dígitos, mais de 55 caracteres —, é reescrito de forma
+     * determinística com os trechos de letras que ele tem. Sem
+     * trecho aproveitável no nome, o nome sai do username sugerido;
+     * sem nada, cai na reserva fixa. Nenhum caminho grava nome que
+     * a edição de perfil recusaria, que era o que travava a conta.
+     */
+    String fitFullName(String providerName, String username) {
+        if (providerName != null && NameValidator.validateName(providerName.trim())) {
+            return providerName.trim();
+        }
+        String fromProvider = lettersOnlyName(providerName);
+        if (NameValidator.validateName(fromProvider)) {
+            return fromProvider;
+        }
+        String fromUsername = lettersOnlyName(username);
+        if (NameValidator.validateName(fromUsername)) {
+            return fromUsername;
+        }
+        return FALLBACK_FULL_NAME;
+    }
+
+    /**
+     * Trechos de letras do texto bruto, ligados por espaço simples:
+     * separador é qualquer sequência sem letra nem apóstrofo, e o
+     * apóstrofo interno sobrevive como separador de trecho
+     * ({@code D'Ávila}). O resultado é cortado no teto da régua,
+     * sem terminar em separador.
+     */
+    private static String lettersOnlyName(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        List<String> words = new ArrayList<>();
+        for (String token : raw.split("[^\\p{L}']+")) {
+            String word = token.replaceAll("'+", "'").replaceAll("^'+|'+$", "");
+            if (!word.isEmpty()) {
+                words.add(word);
+            }
+        }
+        String joined = String.join(" ", words);
+        if (joined.length() > 55) {
+            joined = joined.substring(0, 55).replaceAll("[ ']+$", "");
+        }
+        return joined;
     }
 
     private boolean isSuggestible(String candidate) {
