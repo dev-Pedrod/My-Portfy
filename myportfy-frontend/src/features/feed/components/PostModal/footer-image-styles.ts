@@ -82,26 +82,43 @@ export const ImagePreviewSlot = styled.div`
 /**
  * Moldura da prévia da galeria do composer (#522): mesma
  * apresentação da capa do feed (formato natural da foto desde a
- * #709, cantos arredondados).
+ * #709, cantos arredondados). Com enquadramento de feed aplicado
+ * ($framed, #1020), a moldura assume o quadrado 1:1 do feed — é
+ * dentro dela que o foco e o zoom do ajuste se aplicam, como no
+ * card publicado.
  */
-export const ImagePreviewFrame = styled.div`
-  ${({ theme }) => css`
+export const ImagePreviewFrame = styled.div<{ $framed?: boolean }>`
+  ${({ theme, $framed }) => css`
     position: relative;
     overflow: hidden;
     width: 100%;
     border-radius: 1.2rem;
     background: ${theme.colors.mintSoft};
+    ${
+      $framed &&
+      css`
+        aspect-ratio: 1 / 1;
+      `
+    }
   `}
 `;
 
-export const ImagePreviewImg = styled.img`
+export const ImagePreviewImg = styled.img<{ $framed?: boolean }>`
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 42rem;
-  object-fit: contain;
   user-select: none;
   -webkit-user-drag: none;
+  ${({ $framed }) =>
+    $framed
+      ? css`
+          height: 100%;
+          object-fit: cover;
+        `
+      : css`
+          height: auto;
+          max-height: 42rem;
+          object-fit: contain;
+        `}
 `;
 
 /**

@@ -712,6 +712,7 @@ export const PostModal = ({
             <Styled.ImagePreviewSlot>
               <ImagePreview
                 imagePreview={selectedImage.url}
+                frame={selectedImage.frame}
                 onRemove={() => handleRemoveAt(selectedIndex)}
                 onAdjust={
                   selectedImage.origin !== 'legacy'

@@ -160,6 +160,30 @@ describe('PostModal - ajuste da foto (#1014)', () => {
     );
   });
 
+  it('a prévia do composer reflete o ajuste ao voltar do editor (#1020)', async () => {
+    // O autor ajustava, voltava ao composer e via a foto crua —
+    // nenhuma confirmação de que o ajuste tinha pego. A prévia é
+    // a foto do feed no composer: com o zoom aplicado no editor,
+    // ela carrega o enquadramento da exibição (escala sobre o foco).
+    renderCreateModal();
+    await fillContent();
+    attach('foto.png');
+    await openFrameEditor();
+    fireEvent.change(screen.getByLabelText('Zoom'), {
+      target: { value: '2' },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Pronto' }));
+
+    const adjustButton = await screen.findByRole('button', {
+      name: 'Ajustar',
+    });
+    const previewImg =
+      adjustButton.parentElement!.querySelector<HTMLImageElement>('img');
+    expect(previewImg).not.toBeNull();
+    expect(previewImg!.style.transform).toBe('scale(2)');
+    expect(previewImg!.style.objectPosition).toBe('50% 50%');
+  });
+
   it('abrir o editor e fechar sem mexer NÃO chama o PATCH ao publicar', async () => {
     const toggle = vi.fn();
     renderCreateModal(toggle);
