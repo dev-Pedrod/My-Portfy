@@ -2,7 +2,6 @@ package com.myportfy.account.api.request;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.myportfy.account.domain.Gender;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PastOrPresent;
 import java.time.LocalDate;
@@ -65,8 +64,17 @@ public class UserMeUpdateRequest {
      */
     private String username;
 
-    /** Novo e-mail; null = não altera. Só vale com o e-mail atual não confirmado. */
-    @Email(message = "Informe um e-mail válido.")
+    /**
+     * Novo e-mail; null = não altera. Só vale com o e-mail atual
+     * não confirmado. Sem constraint de formato aqui de propósito
+     * (#997): quem valida é o caso de uso, e só quando o e-mail
+     * muda — o {@code ProfileUpdater} aplica o {@code EmailValidator}
+     * (a constraint {@code @Email}, régua do cadastro) ao e-mail
+     * alterado. Uma anotação neste DTO barraria também o e-mail
+     * INALTERADO com espaços nas pontas que o front pode enviar,
+     * travando a edição de quem não trocou nada (mesmo raciocínio
+     * do nome na #983 e do username na #959).
+     */
     private String email;
 
     /** Biografia do perfil social (não é a headline do portfólio); null = não altera. */
