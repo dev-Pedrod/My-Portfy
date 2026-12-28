@@ -8,6 +8,7 @@ import com.myportfy.account.domain.ReservedUsernames;
 import com.myportfy.account.domain.User;
 import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.authentication.application.CurrentUserProvider;
+import com.myportfy.platform.api.validation.EmailValidator;
 import com.myportfy.platform.api.validation.NameValidator;
 import com.myportfy.shared.domain.EditConflictException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
@@ -116,19 +117,37 @@ public class ProfileUpdater {
             }
             user.setUsername(newUsername);
         }
-        if (object.getEmail() != null && !object.getEmail().equalsIgnoreCase(user.getEmail())) {
+        // A comparação "mudou?" usa o valor APARADO, o mesmo da
+        // validação e da unicidade abaixo (#997): reenviar o
+        // próprio e-mail com espaços nas pontas é "inalterado" —
+        // com o valor cru, a comparação divergia das outras
+        // checagens e a unicidade encontrava a própria linha,
+        // devolvendo 409 EMAIL_TAKEN para quem não trocou nada
+        // (quando o @Email do DTO nem barrasse antes, com 400).
+        String newEmail = object.getEmail() != null ? object.getEmail().trim() : null;
+        if (newEmail != null && !newEmail.equalsIgnoreCase(user.getEmail())) {
             if (Boolean.TRUE.equals(user.getIsEmailEnabled())) {
                 throw new ProfileUpdateException(
                         HttpStatus.UNPROCESSABLE_ENTITY,
                         "EMAIL_CONFIRMED_IMMUTABLE",
                         "O e-mail confirmado não pode ser alterado.");
             }
+            // E-mail ALTERADO segue a mesma régua de formato do
+            // cadastro (#997): o EmailValidator executa a
+            // constraint @Email (fonte única), com a mesma recusa
+            // do DTO antigo. O INALTERADO nem chega aqui — sem
+            // @Email no DTO, o próprio e-mail com espaços salva
+            // sem troca, como o nome na #983.
+            if (!EmailValidator.validateEmail(newEmail)) {
+                throw new ProfileUpdateException(
+                        HttpStatus.UNPROCESSABLE_ENTITY, "EMAIL_INVALID", "Informe um e-mail válido.");
+            }
             // Idem ao username: o e-mail novo difere do próprio
             // ignorando a caixa, então existir = outra conta.
-            if (userRepository.existsByEmailIgnoreCase(object.getEmail().trim())) {
+            if (userRepository.existsByEmailIgnoreCase(newEmail)) {
                 throw new ProfileUpdateException(HttpStatus.CONFLICT, "EMAIL_TAKEN", "Este e-mail já está em uso.");
             }
-            user.setEmail(object.getEmail().trim());
+            user.setEmail(newEmail);
         }
         user.setUpdatedAt(now());
         log.info("Updating own profile, id: {}", user.getId());
