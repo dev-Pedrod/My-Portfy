@@ -378,7 +378,9 @@ export const CommentItem = (props: CommentItemProps) => {
             }
             onClick={() => props.onToggleThread(comment)}
           >
-            ({comment.replyCount})
+            {props.threadOpen
+              ? 'Ocultar respostas'
+              : `Respostas (${comment.replyCount})`}
           </Styled.ThreadToggle>
         )}
         {props.threadOpen && replies.length > 0 && (
