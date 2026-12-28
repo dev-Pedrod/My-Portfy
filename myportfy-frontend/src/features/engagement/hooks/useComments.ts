@@ -194,7 +194,52 @@ function deletedPlaceholder(
   };
 }
 
-function removeComment(data: CommentsData, id: string): CommentsData {
+/**
+ * Tira o prefixo de menção automática (`@username` no início, regra
+ * da #606) do conteúdo: é o que a API faz na resposta quando o
+ * comentário respondido foi removido (`withoutParentMention` do
+ * `CommentResponseMapper`) — só a exibição muda, o conteúdo gravado
+ * não é tocado.
+ */
+function withoutParentMention(
+  content: string | null,
+  username: string,
+): string | null {
+  if (content === null) return content;
+  const prefix = `@${username}`;
+  const matches =
+    content.length >= prefix.length &&
+    content.slice(0, prefix.length).toLowerCase() === prefix.toLowerCase() &&
+    (content.length === prefix.length || content[prefix.length] === ' ');
+  return matches ? content.slice(prefix.length).trim() : content;
+}
+
+/**
+ * Desanexa as respostas carregadas do comentário removido (#1018):
+ * quem o respondia (`parentPublicId`) perde o `replyTo` e o prefixo
+ * de menção ao autor dele, na mesma forma que um recarregamento
+ * traria da API (#634). Sem isso, o fio seguiria exibindo
+ * "Respondendo a @…" com o nome do autor removido até recarregar.
+ */
+function detachRepliesTo(data: CommentsData, removedId: string): CommentsData {
+  const detach = (item: PostComment): PostComment => {
+    if (item.parentPublicId !== removedId || !item.replyTo) return item;
+    return {
+      ...item,
+      content: withoutParentMention(item.content, item.replyTo.username),
+      replyTo: null,
+    };
+  };
+  const threads = Object.fromEntries(
+    Object.entries(threadsOf(data)).map(([rootId, thread]) => [
+      rootId,
+      { ...thread, items: thread.items.map(detach) },
+    ]),
+  );
+  return { ...data, items: data.items.map(detach), threads };
+}
+
+function removeCommentFromData(data: CommentsData, id: string): CommentsData {
   const root = data.items.find((item) => item.publicId === id);
   if (root) {
     // A régua da API (#803) espelhada no cliente (#1011): raiz
@@ -244,6 +289,16 @@ function removeComment(data: CommentsData, id: string): CommentsData {
     ),
     threads,
   };
+}
+
+/**
+ * Espelho local da exclusão: tira o comentário dos dados e desanexa
+ * dele as respostas já carregadas (#1018), para a tela ficar
+ * idêntica ao que um recarregamento mostraria.
+ */
+function removeComment(data: CommentsData, id: string): CommentsData {
+  const next = removeCommentFromData(data, id);
+  return next === data ? data : detachRepliesTo(next, id);
 }
 
 /**
