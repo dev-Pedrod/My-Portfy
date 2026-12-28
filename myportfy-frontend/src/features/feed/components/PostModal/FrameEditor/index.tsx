@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { FiX } from 'react-icons/fi';
 
 import { useDialogFocus } from '../../../../../shared/ui/useDialogFocus';
+import { feedImageFit } from '../../PostComponent/feed-image-fit';
 import {
   FEED_FRAME_DEFAULT,
   feedFrameStyle,
@@ -141,6 +142,12 @@ export const FrameEditor = ({
 
   const feedAdjusted = hasFeedFrame(feed);
   const detailAdjusted = crop !== null;
+  // Encaixe da prévia = o da exibição (#1019): com ajuste, o
+  // cover do frame; sem ajuste, a regra híbrida da #857 sobre a
+  // proporção medida da foto (inteira de 4:5 para cima) — a MESMA
+  // função que o card usa, para a prévia não prometer um recorte
+  // que o feed não faz.
+  const previewFit = feedAdjusted ? 'cover' : feedImageFit(naturalRatio);
 
   // ----- Gestos da aba "No feed": arrastar (foco) e pinça (zoom) -----
 
@@ -434,6 +441,7 @@ export const FrameEditor = ({
           <>
             <Styled.FeedStage
               ref={feedStageRef}
+              $fit={previewFit}
               onPointerDown={handleFeedPointerDown}
               onPointerMove={handleFeedPointerMove}
               onPointerUp={endFeedPointer}
@@ -472,6 +480,7 @@ export const FrameEditor = ({
         ) : (
           <>
             <Styled.CropStage
+              $naturalRatio={naturalRatio}
               onPointerDown={handleCropPointerDown}
               onPointerMove={handleCropPointerMove}
               onPointerUp={endCropPointer}
