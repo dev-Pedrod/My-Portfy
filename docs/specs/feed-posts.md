@@ -442,6 +442,16 @@
   resposta olha quem a respondeu (`parent_id`). Sem resposta viva,
   o removido some da lista. O `replyCount` da raiz conta só
   respostas vivas.
+  **A exclusão espelha a régua no cliente (#1011):** ao apagar uma
+  raiz, o cache local aplica a mesma regra sem esperar recarregar —
+  com resposta viva (o `replyCount` ou as respostas já carregadas
+  no fio), a raiz vira o placeholder na forma do payload da API
+  (#634) e o fio carregado fica; sem resposta viva, a raiz sai da
+  lista. O controle do fio do placeholder é rotulado ("Respostas
+  (N)" recolhido, "Ocultar respostas" aberto). Apagar comentário
+  também invalida as queries do feed e do detalhe do post: a
+  prévia do comentário em destaque e o contador da publicação
+  moram nelas e não podem seguir exibindo o comentário apagado.
   Comentários também têm reações (mesmos tipos; tabela
   `comment_reactions` espelhando `post_reactions`, um tipo por usuário).
   Ordenação `sort=recent|relevant`; relevância = reações decaindo com a
