@@ -1701,3 +1701,35 @@ test.describe('carrossel: arrasto parcial troca, arrasto curto volta (#845)', ()
     await expect(card.getByText('2/3')).toBeVisible();
   });
 });
+
+test.describe('feed no celular: abas encostam na navbar (#1016)', () => {
+  test('sem faixa do fundo entre a navbar e a barra de abas @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'a faixa era do corte mobile do feed',
+    );
+    const user = await createConfirmedUser('feedtopo');
+    await applySession(page, user);
+    await page.goto('/feed');
+
+    const navbar = page.getByRole('banner');
+    const scope = page.getByRole('group', { name: 'Escopo do feed' });
+    await expect(navbar).toBeVisible();
+    await expect(scope).toBeVisible();
+
+    const navbarBox = await navbar.boundingBox();
+    const scopeBox = await scope.boundingBox();
+    expect(navbarBox).not.toBeNull();
+    expect(scopeBox).not.toBeNull();
+
+    // Entre a base da navbar e o topo das abas só cabe a borda do
+    // topo da coluna (0.1rem): antes da correção, o padding-top do
+    // contêiner (fundo) e o da coluna (superfície) somavam 3.2rem
+    // de faixa vazia (#1016).
+    const gap = scopeBox!.y - (navbarBox!.y + navbarBox!.height);
+    expect(gap).toBeGreaterThanOrEqual(-1);
+    expect(gap).toBeLessThanOrEqual(3);
+  });
+});

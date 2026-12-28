@@ -13,8 +13,11 @@ export const Main = styled.main`
     }
 
     /* Feed mobile sem margens laterais (#673): a coluna ocupa a
-       tela toda; o respiro vira interno de cada bloco. */
+       tela toda; o respiro vira interno de cada bloco. Sem respiro
+       também no topo (#1016): a barra de abas encosta na navbar,
+       sem faixa do fundo entre elas. */
     @media (max-width: 820px) {
+      padding-top: 0;
       padding-left: 0;
       padding-right: 0;
     }
@@ -64,6 +67,10 @@ export const CenterColumn = styled.div`
     overflow: hidden;
 
     @media (max-width: 820px) {
+      /* Sem o respiro do topo (#1016): a FilterBar é o primeiro
+         bloco da coluna e encosta na navbar; o respiro interno
+         dos blocos seguintes não muda. */
+      padding-top: 0;
       border-radius: 0;
       border-left: none;
       border-right: none;

@@ -316,6 +316,11 @@
   nem monta nesse corte. Os destinos do cartão seguem a um toque
   no menu (drawer): Meu portfólio, Perfil, Salvos e
   Configurações. No desktop o cartão lateral não muda.
+- No celular (até 820px), a barra de abas **encosta na navbar**:
+  sem faixa do fundo da página entre as duas — nem o respiro do
+  topo do contêiner do feed nem o respiro interno do topo da
+  coluna valem nesse corte (#1016). No desktop o respiro do
+  cartão não muda.
 
 ## Edição com locking otimista e regime de contadores (#665)
 
