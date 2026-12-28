@@ -67,13 +67,20 @@ test.describe('rota do portfólio e 404 padrão', () => {
     await page.goto('/signin');
     await page.evaluate(() => localStorage.clear());
 
+    // O marcador da rota real é o botão do formulário, não o
+    // título de boas-vindas do AuthLayout: no celular a coluna de
+    // boas-vindas some por desenho (#586) e o título fica oculto.
     await page.goto('/forgot');
-    await expect(page.getByText('Esqueceu a senha?')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Enviar', exact: true }),
+    ).toBeVisible();
     await expect(page).toHaveURL(/\/forgot$/);
     await expect(page.getByText('Portfólio não encontrado')).toHaveCount(0);
 
     await page.goto('/reativar-conta');
-    await expect(page.getByText('Quer sua conta de volta?')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Enviar link de reativação' }),
+    ).toBeVisible();
     await expect(page).toHaveURL(/\/reativar-conta$/);
     await expect(page.getByText('Portfólio não encontrado')).toHaveCount(0);
 
