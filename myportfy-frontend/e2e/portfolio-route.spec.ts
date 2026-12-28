@@ -61,6 +61,12 @@ test.describe('rota do portfólio e 404 padrão', () => {
   test('rotas reais da #962 não viram portfólio pelo link legado @smoke', async ({
     page,
   }) => {
+    // Jornada de visitante, sem a sessão salva do setup: é ela
+    // que faz o /test cair no login em vez de abrir o editor.
+    await page.context().clearCookies();
+    await page.goto('/signin');
+    await page.evaluate(() => localStorage.clear());
+
     await page.goto('/forgot');
     await expect(page.getByText('Esqueceu a senha?')).toBeVisible();
     await expect(page).toHaveURL(/\/forgot$/);
