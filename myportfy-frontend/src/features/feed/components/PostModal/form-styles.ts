@@ -3,7 +3,6 @@ import styled, { css } from 'styled-components';
 // components
 import { Container as Text } from '../../../../shared/ui/TextComponent/styles';
 import {
-  chipButtonStyles,
   iconButtonStyles,
   primaryButtonStyles,
   secondaryButtonStyles,
@@ -51,32 +50,6 @@ export const Inputs = styled.input`
   `}
 `;
 
-export const TextArea = styled.textarea`
-  ${({ theme }) => css`
-    padding: 1rem;
-    border: 0.1rem solid ${theme.colors.neutral};
-    border-radius: 0.5rem;
-    color: ${theme.colors.textStrong};
-    font-size: ${theme.font.sizes.xsmall};
-    height: 18rem;
-    outline: 0;
-    resize: none;
-    width: 100%;
-    transition: 0.2s;
-
-    &:focus,
-    &:focus-visible {
-      outline: none;
-      border-color: ${theme.colors.mintDark};
-      box-shadow: ${theme.shadows.focus};
-    }
-
-    @media ${theme.media.lteMedium} {
-      max-height: 25rem;
-    }
-  `}
-`;
-
 export const ErrorMessage = styled.p`
   ${({ theme }) => css`
     font-size: ${theme.font.sizes.xxsmall};
@@ -100,32 +73,6 @@ export const ErrorBox = styled.div`
 
 export const ResendButton = styled.button`
   ${secondaryButtonStyles('medium')}
-`;
-
-export const CategoryFieldset = styled.fieldset`
-  border: 0;
-  margin: 0;
-  padding: 0;
-  margin-top: 1.2rem;
-`;
-
-export const CategoryLegend = styled.legend`
-  ${({ theme }) => css`
-    color: ${theme.colors.textMuted};
-    font-size: ${theme.font.sizes.small};
-    margin-bottom: 0.5rem;
-    padding: 0;
-  `}
-`;
-
-export const CategoryChips = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-`;
-
-export const CategoryChip = styled.button<{ $selected: boolean }>`
-  ${({ $selected }) => chipButtonStyles($selected)}
 `;
 
 /**
