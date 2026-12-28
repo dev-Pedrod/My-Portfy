@@ -398,7 +398,13 @@ temas. E o composer nunca reinicializa uma edição em curso:
 o detalhe fresco que chega depois que o usuário mexeu em
 qualquer campo só atualiza a versão do locking otimista —
 antes, a chegada tardia apagava o ajuste não salvo e o corte
-"não refletia" ao salvar.
+"não refletia" ao salvar. Se a versão do detalhe tardio
+**diverge** da versão de partida (a do cartão que abriu a
+edição), o post mudou em outro lugar durante a abertura: a
+versão nova vale para o próximo salvar, mas o autor recebe o
+mesmo aviso de conflito do caminho do 409 (#665) — promover a
+versão em silêncio faria o salvar sobrescrever a edição mais
+nova sem aviso (#1029).
 
 **Gestos de toque e prévia do composer (#1020, 2ª causa
 raiz)**: provado por vídeo no iPhone que o arrasto continuava

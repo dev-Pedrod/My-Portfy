@@ -151,6 +151,10 @@ export const PostModal = ({
   // salvar comparava "sem mudança" e o PATCH do frame nunca saía.
   const initializedForRef = useRef<string | null>(null);
   const userEditedRef = useRef(false);
+  // Versão de partida da edição (a do cartão atrás do modal): é
+  // contra ela que o detalhe tardio é comparado para saber se o
+  // post mudou em outro lugar durante a abertura (#1029).
+  const initialVersionRef = useRef<number | undefined>(undefined);
   // Progresso do envio entre tentativas (#790): quando a imagem
   // falha, o modal fica aberto e salvar de novo retoma de onde
   // parou — o post criado não é duplicado, a remoção confirmada
@@ -176,6 +180,7 @@ export const PostModal = ({
     setHasLegacyCover(initial.some((image) => image.origin === 'legacy'));
     setSelectedIndex(0);
     setEditVersion(postProps.version);
+    initialVersionRef.current = postProps.version;
     setEditConflict(false);
     appliedDetailFor.current = null;
   }, [postProps, isUpdate]);
@@ -183,15 +188,21 @@ export const PostModal = ({
   // Detalhe fresco ao abrir a edição: conteúdo, galeria e versão
   // atuais (o card do feed pode estar defasado). Aplica uma vez por
   // abertura; com edição em curso, o detalhe tardio só atualiza a
-  // versão do locking otimista, como no caminho do conflito —
-  // nunca o conteúdo que o usuário já mexeu (#1020). Refetch
-  // posterior (o do conflito) também só lê a versão.
+  // versão do locking otimista — nunca o conteúdo que o usuário já
+  // mexeu (#1020). Se a versão dele diverge da de partida, o post
+  // mudou em outro lugar durante a abertura: a versão nova vale
+  // para o próximo salvar, mas o autor é avisado do conflito,
+  // como no caminho do 409 (#665, #1029). Refetch posterior (o do
+  // conflito) também só lê a versão.
   useEffect(() => {
     const detail = postDetail.data;
     if (!isUpdate || !detail || !postProps?.publicId) return;
     if (appliedDetailFor.current === postProps.publicId) return;
     appliedDetailFor.current = postProps.publicId;
     if (userEditedRef.current) {
+      if (detail.version !== initialVersionRef.current) {
+        setEditConflict(true);
+      }
       setEditVersion(detail.version);
       return;
     }
