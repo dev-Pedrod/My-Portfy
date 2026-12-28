@@ -95,9 +95,4 @@ public class PostImage extends DomainEntity {
         this.detailCropWidth = width;
         this.detailCropHeight = height;
     }
-
-    /** Verdadeiro quando há corte do post aberto gravado. */
-    public boolean hasDetailCrop() {
-        return detailCropX != null;
-    }
 }
