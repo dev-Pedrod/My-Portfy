@@ -188,11 +188,46 @@ test.describe('ajuste da foto no post (#1014)', () => {
     await expect
       .poll(() => wholeImg.evaluate((el: HTMLImageElement) => el.naturalWidth))
       .toBe(PHOTO_WIDTH);
-    const box = await wholeImg.boundingBox();
-    if (!box) throw new Error('capa reaberta sem caixa');
-    // Foto inteira: a moldura abraça a proporção natural 900×1600.
+    // Foto inteira de volta (#709): sem a moldura do corte, a foto
+    // sai em `contain` na largura cheia da coluna, com o teto de
+    // 85vh — aparece toda, sem recorte nem deformação. Esta foto
+    // (900×1600) pediria ~1209px de altura na coluna do detalhe,
+    // então o teto é quem manda: a CAIXA do elemento encosta nos
+    // 85vh e quem guarda a proporção natural é o CONTEÚDO
+    // renderizado dentro dela (a caixa, não — exigir a proporção
+    // da foto da caixa do elemento era o erro da asserção
+    // anterior: com o teto ativo, a caixa é 680×765 por desenho,
+    // como o detalhe faz desde a #784).
+    const whole = await wholeImg.evaluate((el: HTMLImageElement) => {
+      const box = el.getBoundingClientRect();
+      const scale = Math.min(
+        box.width / el.naturalWidth,
+        box.height / el.naturalHeight,
+      );
+      return {
+        objectFit: getComputedStyle(el).objectFit,
+        parentAspect: el.parentElement?.style.aspectRatio ?? null,
+        boxHeight: box.height,
+        cap: window.innerHeight * 0.85,
+        contentWidth: el.naturalWidth * scale,
+        contentHeight: el.naturalHeight * scale,
+      };
+    });
+    // Sem moldura de corte em volta da foto (o pai volta a ser a
+    // capa, sem o aspect-ratio inline do retângulo).
+    expect(whole.parentAspect).toBe('');
+    // Inteira e sem deformar: contain — nunca cover nem fill.
+    expect(whole.objectFit).toBe('contain');
+    // O teto de 85vh é respeitado — e alcançado pelo conteúdo: a
+    // foto sai tão grande quanto as regras permitem, sem encolher
+    // à toa nem estourar o teto.
+    expect(whole.boxHeight).toBeLessThanOrEqual(whole.cap + 1);
+    expect(Math.abs(whole.contentHeight - whole.boxHeight)).toBeLessThan(2);
+    // O conteúdo renderizado guarda a proporção natural 900×1600.
     expect(
-      Math.abs(box.height / box.width - PHOTO_HEIGHT / PHOTO_WIDTH),
+      Math.abs(
+        whole.contentHeight / whole.contentWidth - PHOTO_HEIGHT / PHOTO_WIDTH,
+      ),
     ).toBeLessThan(0.05);
   });
 });
