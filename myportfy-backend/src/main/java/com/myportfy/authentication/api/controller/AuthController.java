@@ -101,8 +101,8 @@ public class AuthController {
                     .build();
         }
         try {
-            RefreshTokenService.RotatedSession session = refreshTokens.rotate(
-                    cookieValue(request, authSession.refreshCookieName()), request.getHeader("User-Agent"));
+            RefreshTokenService.RotatedSession session =
+                    refreshTokens.rotate(cookieValue(request, authSession.refreshCookieName()));
             String token = authSession.issueAccessToken(session.principal());
             authSession.addAuthCookie(response, token);
             authSession.addRefreshCookie(response, session.refreshToken());
