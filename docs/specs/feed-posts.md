@@ -546,7 +546,12 @@ feed.
   com resposta viva (o `replyCount` ou as respostas já carregadas
   no fio), a raiz vira o placeholder na forma do payload da API
   (#634) e o fio carregado fica; sem resposta viva, a raiz sai da
-  lista. O espelho é completo (#1018): as respostas já carregadas
+  lista. A mesma régua vale um nível abaixo (#1028): ao apagar uma
+  resposta com filha viva já carregada no fio, ela vira o
+  placeholder no cache (com o contador das filhas vivas carregadas)
+  em vez de sair do fio — é a lápide que a API manteria por
+  `parent_id`; sem filha viva carregada, a resposta sai do fio. O
+  espelho é completo (#1018): as respostas já carregadas
   que respondiam ao comentário apagado (raiz ou resposta) perdem o
   `replyTo` e o prefixo de menção ao autor dele no cache, na mesma
   forma da API (#634) — nenhuma superfície do fio segue nomeando o
