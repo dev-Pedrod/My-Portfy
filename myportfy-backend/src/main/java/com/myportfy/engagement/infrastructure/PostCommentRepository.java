@@ -66,8 +66,4 @@ public interface PostCommentRepository extends JpaRepository<PostComment, Long> 
     @Query(
             "update PostComment c set c.reactionCount=c.reactionCount+:delta where c.id=:id and c.reactionCount+:delta>=0")
     int addReactionCount(@Param("id") Long id, @Param("delta") int delta);
-    // Serializa reagir/desreagir no mesmo comentario (ver PostRepository).
-    @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
-    @Query("select c from PostComment c where c.id=:id and c.post.id=:postId")
-    Optional<PostComment> findByIdAndPostIdForUpdate(@Param("id") Long id, @Param("postId") Long postId);
 }
