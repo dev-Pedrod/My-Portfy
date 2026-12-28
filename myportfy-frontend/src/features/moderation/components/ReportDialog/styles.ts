@@ -68,9 +68,42 @@ export const ReasonOption = styled.label<{ $selected: boolean }>`
     cursor: pointer;
 
     input {
-      accent-color: ${theme.colors.mintDark};
+      /* Radio desenhado pelo produto (#1036): no esquema escuro da
+         página, o radio nativo sai quase preto, fora da paleta. */
+      appearance: none;
+      flex: none;
+      display: grid;
+      place-content: center;
       width: 1.8rem;
       height: 1.8rem;
+      margin: 0;
+      border-radius: 50%;
+      border: 0.2rem solid ${theme.colors.border};
+      background: ${theme.colors.surfaceSunken};
+      cursor: pointer;
+
+      &::before {
+        content: '';
+        width: 0.8rem;
+        height: 0.8rem;
+        border-radius: 50%;
+        background: ${theme.colors.surface};
+        transform: scale(0);
+      }
+
+      &:checked {
+        border-color: ${theme.colors.mintDark};
+        background: ${theme.colors.mintDark};
+      }
+
+      &:checked::before {
+        transform: scale(1);
+      }
+
+      &:focus-visible {
+        outline: 0.2rem solid ${theme.colors.focusRing};
+        outline-offset: 0.2rem;
+      }
     }
   `}
 `;
@@ -83,6 +116,9 @@ export const Details = styled.textarea`
     padding: 1.2rem;
     border-radius: 1.2rem;
     border: 0.15rem solid ${theme.colors.border};
+    /* Fundo de campo do produto (#1036): sem ele, no tema escuro o
+       navegador pinta o textarea com a paleta dele, quase preta. */
+    background: ${theme.colors.surfaceSunken};
     font-family: ${theme.font.family.body};
     font-size: 1.45rem;
     color: ${theme.colors.navy};
