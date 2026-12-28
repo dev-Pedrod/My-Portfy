@@ -1,6 +1,5 @@
 package com.myportfy.platform.infrastructure.observability;
 
-import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.sdk.common.CompletableResultCode;
 import io.opentelemetry.sdk.trace.ReadWriteSpan;
@@ -41,10 +40,6 @@ class TailSamplingSpanProcessor implements SpanProcessor {
     static final int DEFAULT_MAX_SPANS_PER_TRACE = 64;
     /** Trace sem raiz encerrada há mais que isso é decidido na varredura. */
     static final Duration STALE_AFTER = Duration.ofSeconds(60);
-
-    private static final AttributeKey<Long> HTTP_STATUS_CODE = AttributeKey.longKey("http.response.status_code");
-    private static final AttributeKey<String> HTTP_STATUS_CODE_TEXT =
-            AttributeKey.stringKey("http.response.status_code");
 
     private final SpanProcessor delegate;
     private final double baseRatio;
