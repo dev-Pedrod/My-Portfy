@@ -650,7 +650,11 @@ describe('PostComments thread e envio imediato', () => {
     await waitFor(() =>
       expect(document.querySelector('[data-comment-id]')).toBeNull(),
     );
-    expect(screen.getByLabelText('Novo comentário')).toHaveValue('vai falhar');
+    // O campo é um editável de texto puro (#968): o "valor" dele é
+    // o texto contido, não a propriedade value de um textarea.
+    expect(screen.getByLabelText('Novo comentário').textContent).toBe(
+      'vai falhar',
+    );
     // Sem toast (#790): nenhuma mensagem de erro aparece.
     expect(
       screen.queryByText(/não foi possível comentar/i),
@@ -673,7 +677,9 @@ describe('PostComments thread e envio imediato', () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Comentar' }));
     await waitFor(() =>
-      expect(screen.getByLabelText('Novo comentário')).toHaveValue('com anexo'),
+      expect(screen.getByLabelText('Novo comentário').textContent).toBe(
+        'com anexo',
+      ),
     );
     // O anexo não se perde na falha: a prévia continua no composer
     // para reenviar como está.
@@ -710,7 +716,7 @@ describe('PostComments thread e envio imediato', () => {
       screen.getAllByRole('button', { name: 'Responder' }).at(-1)!,
     );
     await waitFor(() =>
-      expect(screen.getByLabelText('Responder comentário')).toHaveValue(
+      expect(screen.getByLabelText('Responder comentário').textContent).toBe(
         'resposta com anexo',
       ),
     );
