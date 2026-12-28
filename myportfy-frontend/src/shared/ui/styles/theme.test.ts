@@ -5,6 +5,7 @@ import loginStyles from '../../../features/auth/components/Login/styles.ts?raw';
 import postDetailModalStyles from '../../../features/feed/components/PostDetailModal/styles.ts?raw';
 import postCardStyles from '../../../features/feed/components/PostComponent/styles.ts?raw';
 import topCommentPreviewSource from '../../../features/engagement/components/TopCommentPreview/index.tsx?raw';
+import postCommentsStyles from '../../../features/engagement/components/PostComments/styles.ts?raw';
 import fileDropStyles from '../FileDrop/styles.ts?raw';
 import wizardStyles from '../../../features/auth/components/SignupComponent/wizard-styles.ts?raw';
 import confettiSource from '../../../features/auth/components/SignupComponent/Confetti.tsx?raw';
@@ -72,6 +73,40 @@ describe('dark feed surfaces (#934)', () => {
     expect(postCardStyles).toContain('background: ${theme.colors.surface}');
     expect(postCardStyles).not.toContain(
       'background: ${theme.colors.background}',
+    );
+  });
+});
+
+/**
+ * Bolha do comentário no post aberto (#975): ela pintava com o
+ * fundo da página (`background`) — no claro #FCFCFC sobre a
+ * superfície #FFFFFF, discreto; no escuro #0D1220 sobre #161E30,
+ * quase preto e com destaque forte (print do João, 2026-12-27).
+ * Passa ao mesmo degrau da prévia do feed (#934): `surfaceSunken`
+ * — #121A2C no escuro e, no claro, o #FCFCFC de hoje
+ * (pixel-idêntico). Raiz e resposta compartilham a bolha
+ * (CommentBody usa o mesmo `Bubble`), então o bloco dela cobre
+ * as duas. A asserção é sobre o bloco do `Bubble` porque a faixa
+ * fixa do composer, no mesmo arquivo, usa o fundo da página de
+ * propósito: ela cola nas bordas da seção, não é bolha.
+ */
+describe('dark comment bubble in the open post (#975)', () => {
+  const bubbleBlock = postCommentsStyles.slice(
+    postCommentsStyles.indexOf('export const Bubble'),
+    postCommentsStyles.indexOf('export const Replies'),
+  );
+
+  it('bubble paints with surfaceSunken, not the page background', () => {
+    expect(bubbleBlock).toContain('background: ${theme.colors.surfaceSunken}');
+    expect(bubbleBlock).not.toContain('background: ${theme.colors.background}');
+  });
+
+  it('bubble tone stays the page background in light and sits one step below surface in dark', () => {
+    expect(theme.colors.surfaceSunken).toBe('#FCFCFC');
+    expect(theme.colors.surfaceSunken).toBe(theme.colors.background);
+    expect(darkTheme.colors.surfaceSunken).toBe('#121A2C');
+    expect(darkTheme.colors.surfaceSunken).not.toBe(
+      darkTheme.colors.background,
     );
   });
 });

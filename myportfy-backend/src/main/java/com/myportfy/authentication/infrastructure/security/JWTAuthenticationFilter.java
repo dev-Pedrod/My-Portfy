@@ -33,9 +33,9 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 /**
  * Login em POST /login (padrão do UsernamePasswordAuthenticationFilter).
  * O identificador pode ser o nome de usuário ou o e-mail (ver
- * UserService.loadUserByUsername). Em caso de sucesso emite o JWT no
- * cookie httpOnly {@code myportfy_token} e também no header Authorization,
- * por compatibilidade com o front atual.
+ * UserService.loadUserByUsername). Em caso de sucesso, a sessão é só
+ * por cookie httpOnly: o JWT sai no cookie {@code myportfy_token} e o
+ * token cru nunca é emitido no header Authorization (#926).
  *
  * <p>Credencial inválida (usuário inexistente, senha errada, corpo
  * malformado ou campos em branco) retorna sempre 401 com o corpo de erro

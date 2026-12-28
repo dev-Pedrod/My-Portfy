@@ -244,3 +244,110 @@ describe('RichTextEditor colar texto plano com URL', () => {
     expect(anchor?.getAttribute('style')).toBeNull();
   });
 });
+
+describe('RichTextEditor inserção com arquivo (#968)', () => {
+  /**
+   * Dispara o paste com o clipboard dado e devolve o que o editor
+   * mandou inserir via execCommand (jsdom não tem execCommand).
+   */
+  function pasteInto(
+    editor: HTMLElement,
+    clipboard: { files?: File[]; html?: string; text?: string },
+  ): string {
+    let inserted = '';
+    document.execCommand = ((
+      _command: string,
+      _showUI: boolean,
+      value?: string,
+    ) => {
+      inserted = value ?? '';
+      return true;
+    }) as typeof document.execCommand;
+    fireEvent.paste(editor, {
+      clipboardData: {
+        files: clipboard.files ?? [],
+        getData: (type: string) =>
+          type === 'text/html'
+            ? (clipboard.html ?? '')
+            : (clipboard.text ?? ''),
+      },
+    });
+    return inserted;
+  }
+
+  it('arquivo da inserção vai para o callback de anexo e não vira texto', () => {
+    const onPasteFiles = vi.fn();
+    const onChange = vi.fn();
+    renderWithTheme(
+      <RichTextEditor
+        value=""
+        onChange={onChange}
+        ariaLabel="Conteúdo"
+        onPasteFiles={onPasteFiles}
+      />,
+    );
+    const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+    const gif = new File(['GIF89a'], 'animado.gif', { type: 'image/gif' });
+    // A entrega do teclado traz o arquivo; o HTML que às vezes
+    // acompanha a imagem copiada não pode cair no corpo do post.
+    const inserted = pasteInto(editor, {
+      files: [gif],
+      html: '<p>legenda da página</p>',
+    });
+    expect(onPasteFiles).toHaveBeenCalledTimes(1);
+    expect(onPasteFiles).toHaveBeenCalledWith([gif]);
+    expect(inserted).toBe('');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('arquivo consumido no campo não sobe para o contêiner anexar de novo', () => {
+    const onPasteFiles = vi.fn();
+    const onContainerPaste = vi.fn();
+    renderWithTheme(
+      <div onPaste={onContainerPaste}>
+        <RichTextEditor
+          value=""
+          onChange={() => {}}
+          ariaLabel="Conteúdo"
+          onPasteFiles={onPasteFiles}
+        />
+      </div>,
+    );
+    const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+    const png = new File(['x'], 'foto.png', { type: 'image/png' });
+    pasteInto(editor, { files: [png] });
+    expect(onPasteFiles).toHaveBeenCalledWith([png]);
+    expect(onContainerPaste).not.toHaveBeenCalled();
+  });
+
+  it('texto com HTML segue sanitizado e sem anexo', () => {
+    const onPasteFiles = vi.fn();
+    renderWithTheme(
+      <RichTextEditor
+        value=""
+        onChange={() => {}}
+        ariaLabel="Conteúdo"
+        onPasteFiles={onPasteFiles}
+      />,
+    );
+    const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+    const inserted = pasteInto(editor, {
+      html: '<p onclick="alert(1)">oi</p><script>alert(2)</script>',
+    });
+    expect(onPasteFiles).not.toHaveBeenCalled();
+    expect(inserted).toContain('oi');
+    expect(inserted).not.toContain('script');
+    expect(inserted).not.toContain('onclick');
+    expect(inserted).not.toContain('alert');
+  });
+
+  it('sem o callback, o arquivo é ignorado e o texto cola como antes', () => {
+    renderWithTheme(
+      <RichTextEditor value="" onChange={() => {}} ariaLabel="Conteúdo" />,
+    );
+    const editor = screen.getByRole('textbox', { name: 'Conteúdo' });
+    const png = new File(['x'], 'foto.png', { type: 'image/png' });
+    const inserted = pasteInto(editor, { files: [png], text: 'ola' });
+    expect(inserted).toBe('ola');
+  });
+});

@@ -121,11 +121,14 @@ function CommentAvatar({
 /** Bolha, ações e composers de um comentário (raiz ou resposta). */
 const CommentBody = (props: CommentBodyProps) => {
   const { comment } = props;
-  // Arrastar/soltar e colar na resposta inline (#638).
-  const replyDrop = useFileDrop((files) => {
+  // Arrastar/soltar e colar na resposta inline (#638); o campo
+  // da resposta entrega o arquivo da própria inserção pelo mesmo
+  // caminho (#968).
+  const attachReplyFile = (files: File[]) => {
     const file = files[0] ?? null;
     if (file) props.onAttachReplyImage(file);
-  });
+  };
+  const replyDrop = useFileDrop(attachReplyFile);
   const mine =
     props.currentUserPublicId !== undefined &&
     props.currentUserPublicId === comment.author?.publicId;
@@ -322,6 +325,7 @@ const CommentBody = (props: CommentBodyProps) => {
               maxLength={2000}
               providers={{ categories: [] }}
               onValueChange={props.onReplyDraftChange}
+              onPasteFiles={attachReplyFile}
             />
             <Styled.SendButton
               type="submit"

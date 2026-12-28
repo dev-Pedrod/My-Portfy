@@ -45,6 +45,11 @@
   inline; fluxos que salvam o `User` fora da edição (confirmação
   de e-mail, login social, senha, foto) não enviam versão e não
   mudam de comportamento.
+- "Membro desde" (#964): `GET /users/me` devolve `createdAt` da
+  própria conta no `UserMeResponse` — a tela de Configurações exibe
+  a data de criação a partir dele. Só neste DTO da própria conta:
+  as projeções de autor e de perfil público seguem sem a data da
+  conta (#925).
 - Texto livre do gênero (#589): `_user.gender_description`
   (varchar 60, migration V46) guarda como a pessoa se identifica
   quando `gender = OTHER`. Cadastro e `PUT /users/me` aceitam

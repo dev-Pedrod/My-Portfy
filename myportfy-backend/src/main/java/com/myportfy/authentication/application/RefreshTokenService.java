@@ -102,15 +102,21 @@ public class RefreshTokenService {
             repository.revokeFamily(current.getFamilyId(), now);
             throw refuse(RefreshRefusalReason.TOKEN_REUSED);
         }
-        if (current.getExpiresAt().isBefore(now)) {
-            current.setRevokedAt(now);
-            repository.save(current);
-            throw refuse(RefreshRefusalReason.TOKEN_EXPIRED);
-        }
+        // O teto da familia vem antes da expiracao do token: o
+        // create() trunca todo expiresAt no familyExpiresAt, entao no
+        // fim natural da familia o token apresentado esta sempre
+        // expirado tambem — testar o token primeiro tornava o
+        // FAMILY_EXPIRED inalcancavel e o fim da familia saia sem a
+        // limpeza de cookies das recusas definitivas (#960).
         if (current.getFamilyExpiresAt().isBefore(now)) {
             current.setRevokedAt(now);
             repository.save(current);
             throw refuse(RefreshRefusalReason.FAMILY_EXPIRED);
+        }
+        if (current.getExpiresAt().isBefore(now)) {
+            current.setRevokedAt(now);
+            repository.save(current);
+            throw refuse(RefreshRefusalReason.TOKEN_EXPIRED);
         }
         current.setReplacedAt(now);
         repository.save(current);

@@ -213,7 +213,8 @@ export const PostModal = ({
   };
 
   // Arrastar/soltar e colar entram pela mesma porta do seletor
-  // de arquivos (#638).
+  // de arquivos (#638); o campo de texto entrega os arquivos da
+  // própria inserção pelo onPasteFiles (#968).
   useWindowFileDropGuard();
   const postDrop = useFileDrop((files) => {
     void handleAddFiles(files);
@@ -587,6 +588,7 @@ export const PostModal = ({
               maxLength={1500}
               rows={5}
               variant="plain"
+              onPasteFiles={(files) => void handleAddFiles(files)}
               onChange={(content) => {
                 setPost((current) => ({ ...current, content }));
                 if (!emailConfirmationPending) setErrors(null);

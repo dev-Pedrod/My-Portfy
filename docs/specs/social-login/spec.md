@@ -29,6 +29,13 @@ Regras inegociáveis:
 - E-mail só confirma a conta quando o provedor declara o e-mail
   verificado; sem verificação, o cadastro cai no fluxo normal de
   confirmação por e-mail.
+- Username sugerido do cadastro social segue a mesma régua do
+  cadastro comum (#963): candidato válido pelo `NameValidator`
+  (3–16, formato estrito) e fora de `ReservedUsernames`; base
+  curta demais ou reservada avança para o sufixo numérico, como
+  na colisão. A gravação (`ExternalUserRegistration`) confere a
+  mesma régua e recusa candidato fora dela — nenhum caminho de
+  criação de conta grava username inválido ou reservado.
 - Foto do provedor é baixada no backend, validada como qualquer
   upload e guardada como URL interna; falha na foto nunca bloqueia
   o cadastro, e login posterior não sobrescreve foto já trocada.

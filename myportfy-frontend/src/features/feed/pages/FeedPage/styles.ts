@@ -54,8 +54,8 @@ export const Layout = styled.div`
 
   @media (max-width: 820px) {
     grid-template-columns: minmax(0, 1fr);
-    /* Sem respiro entre a faixa do perfil e a coluna (#673): a
-       divisória é a borda superior da própria coluna. */
+    /* Coluna única sem respiro (#673): sem o cartão do perfil
+       no celular (#974), a coluna de posts é o primeiro bloco. */
     gap: 0;
   }
 `;
@@ -103,38 +103,15 @@ export const RightColumn = styled(SideCard)`
   }
 `;
 
+/* Cartão só do desktop: no celular (≤820px) ele nem monta (#974). */
 export const ProfileCard = styled(SideCard)`
   text-align: center;
-
-  /* No celular o cartão vira uma faixa plana no modelo do post
-     (#544): sem borda, sombra, raio ou fundo de caixa — foto
-     pequena à esquerda, nome e @ ao lado e os atalhos numa linha
-     de textos. */
-  @media (max-width: 820px) {
-    position: static;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 1.2rem;
-    /* Faixa borda a borda (#673): o respiro é interno (1.6rem). */
-    padding: 1.2rem 1.6rem;
-    border: none;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-    text-align: left;
-  }
 `;
 
 export const ProfileAvatar = styled.img`
   ${({ theme }) => css`
     width: 8.8rem;
     height: 8.8rem;
-
-    @media (max-width: 820px) {
-      width: 4.8rem;
-      height: 4.8rem;
-    }
     border-radius: 50%;
     object-fit: cover;
     background: ${theme.colors.mintSoft};
@@ -149,12 +126,6 @@ export const ProfileName = styled.p`
     font-weight: 800;
     color: ${theme.colors.navy};
     overflow-wrap: anywhere;
-
-    @media (max-width: 820px) {
-      flex: 1 1 12rem;
-      margin-top: 0;
-      font-size: 1.7rem;
-    }
   `}
 `;
 
@@ -163,14 +134,6 @@ export const ProfileUsername = styled.p`
     margin-top: 0.2rem;
     font-size: 1.4rem;
     color: ${theme.colors.textMuted};
-
-    /* Na faixa, o @ cai na linha de baixo alinhado ao nome:
-       foto (4.8rem) + respiro (1.2rem) de recuo. */
-    @media (max-width: 820px) {
-      flex-basis: calc(100% - 6rem);
-      margin-top: 0.1rem;
-      margin-left: 6rem;
-    }
   `}
 `;
 
@@ -180,29 +143,6 @@ export const ProfileLinks = styled.nav`
     gap: 0.8rem;
     margin-top: 2rem;
     text-align: left;
-
-    /* Na faixa, os atalhos viram uma linha de textos que quebra
-       naturalmente, sem caixas (#544). */
-    @media (max-width: 820px) {
-      display: flex;
-      flex-basis: 100%;
-      flex-wrap: wrap;
-      gap: 0.2rem 1.6rem;
-      margin-top: 1rem;
-
-      a {
-        min-height: 0;
-        padding: 0.4rem 0;
-        border-radius: 0;
-        font-size: 1.35rem;
-
-        &:hover {
-          background: transparent;
-          color: ${theme.colors.mintDark};
-          text-decoration: underline;
-        }
-      }
-    }
 
     a {
       display: flex;

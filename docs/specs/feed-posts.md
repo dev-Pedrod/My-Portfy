@@ -238,6 +238,18 @@
   back impõe o mesmo); o que passa do teto nem entra na lista. GIF
   vale em qualquer posição, com os limites dele (5MB e 1600px no
   maior lado, validados no front e no back, sem reencodar).
+- **Inserção com arquivo no campo de texto (#968)**: colar uma
+  imagem/GIF com o campo focado — ou o GIF entregue pelo teclado
+  do celular, que o navegador entrega ao campo como um colar com
+  o arquivo — anexa pelo **mesmo caminho do botão** (mesmos
+  limites de GIF, mesmo teto de 5, mesma prévia/remoção): o
+  editor entrega os arquivos da inserção à superfície pelo
+  callback `onPasteFiles` e consome o evento, sem deixar o
+  arquivo virar texto nem o HTML que às vezes acompanha a imagem
+  copiada entrar no corpo. Colar texto/HTML segue sanitizado
+  como sempre. O aceite é do campo, não do contêiner: vale onde
+  o editor estiver, sem depender de o evento borbulhar até um
+  ancestral com handler.
 - A **prévia grande é a da foto selecionada** e fica abaixo do
   texto, com a faixa logo em seguida (#851), na proporção
   natural dela (#709): sem ajuste de recorte — a foto aparece
@@ -297,12 +309,13 @@
   confirmação de sempre, com hover em vermelho suave), no mesmo
   padrão dos ícones de ação do comentário. Bloquear e Silenciar
   não moram no post: são ações sobre a pessoa, no perfil do autor.
-- No celular (até 820px), o cartão do perfil no topo do feed vira
-  uma faixa plana no modelo do post (#544): sem borda, sombra, raio
-  ou fundo de caixa; foto de 4.8rem à esquerda, nome e @usuario ao
-  lado, e os atalhos (Meu portfólio, Editar portfólio, Salvos,
-  Perfil, Configurações) numa linha de textos que quebra
-  naturalmente, sem caixas. No desktop o cartão lateral não muda.
+- No celular (até 820px), o feed abre direto nas abas (Geral/
+  Seguindo e ordenação) e no composer: o cartão do perfil **não
+  aparece** no feed (#974), nem na variante de quem está logado
+  nem no convite ao visitante (Entrar/Criar conta) — o componente
+  nem monta nesse corte. Os destinos do cartão seguem a um toque
+  no menu (drawer): Meu portfólio, Perfil, Salvos e
+  Configurações. No desktop o cartão lateral não muda.
 
 ## Edição com locking otimista e regime de contadores (#665)
 
@@ -436,7 +449,12 @@
   Comentário aceita imagem/GIF: upload em
   `POST /posts/{id}/comments/upload-image` (JPG/PNG/WebP/GIF até 5MB,
   magic bytes validados, GIF animado sem conversão) e `imageUrl` na
-  criação; texto pode ser vazio quando há imagem. O post precisa
+  criação; texto pode ser vazio quando há imagem. A inserção com
+  arquivo no campo do comentário e no da resposta (#968) — colar
+  ou a entrega do teclado do celular, que chega como um colar com
+  o arquivo — anexa pelo campo (`onPasteFiles` do campo de texto),
+  no mesmo fluxo do botão de anexar (1 anexo, prévia/remoção
+  iguais; os limites do GIF valem no upload, como no botão). O post precisa
   existir (404 antes de processar bytes/storage, sem upload órfão) e
   EXIF/XMP/texto embutido são removidos dos bytes antes do storage
   (segmentos APP1/COM no JPEG, chunks de metadado no PNG/WebP, sem

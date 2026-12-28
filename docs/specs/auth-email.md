@@ -18,7 +18,13 @@
   `COOKIE_MISSING` (sem o cookie), `TOKEN_UNKNOWN` (hash inexistente),
   `TOKEN_REVOKED`, `ACCOUNT_DISABLED`, `TOKEN_REUSED` (substituído
   fora da tolerância, com a família revogada), `TOKEN_EXPIRED` e
-  `FAMILY_EXPIRED`. O log nunca traz valor de token, hash nem dado do
+  `FAMILY_EXPIRED`. Precedência entre os dois prazos (#960): o teto
+  da família é testado **antes** da expiração do token — como a
+  emissão trunca todo `expiresAt` no `familyExpiresAt`, no fim
+  natural da família o token está sempre expirado junto, e o motivo
+  do fim da família é `FAMILY_EXPIRED` (com a limpeza de cookies das
+  recusas definitivas); `TOKEN_EXPIRED` é só o token vencido com a
+  família ainda viva. O log nunca traz valor de token, hash nem dado do
   usuário, e a resposta continua o 401 genérico `SESSION_EXPIRED` —
   o motivo é só do servidor. Token substituído **dentro** da
   tolerância não é recusa: emite o irmão na família, como sempre.
@@ -145,9 +151,18 @@
     visível** no lugar do widget e envio travado, nunca um
     formulário que submete para um beco (o `CAPTCHA_REQUIRED`
     eterno do cadastro/recuperação, o widget que nunca aparece
-    no login). Enquanto a configuração não respondeu (ou a
-    consulta falhou), vale a site key — o comportamento anterior
-    —, então o par consistente não muda em nenhum momento.
+    no login). Enquanto a configuração não respondeu, vale a
+    site key — o comportamento anterior —, então o par
+    consistente não muda em nenhum momento. E a **falha
+    persistente da própria consulta** (depois das tentativas do
+    react-query, sem resposta em cache) é um estado próprio
+    (#961): **erro de carregamento visível** no lugar do widget
+    — texto de falha de carregamento, não de dessincronia — e
+    envio travado nos três formulários, com botão de tentar de
+    novo que reconsulta a configuração; quando a consulta volta,
+    o estado normal retorna sem recarregar a página. Resposta já
+    em cache continua valendo: só a falha sem resposta nenhuma
+    trava o formulário.
   - **Front**: componente único do widget (script carregado uma
     vez, modo gerenciado, tema acompanhando o modo de aparência
     resolvido do app — nunca o `auto` da Cloudflare; trocar o

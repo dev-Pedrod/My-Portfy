@@ -185,6 +185,51 @@ describe('PostComments attachment', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('solta.jpg')).toBeInTheDocument();
   });
+
+  it('colar GIF no campo entra pelo mesmo fluxo do botão e sobe no envio (#968)', async () => {
+    const user = userEvent.setup();
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.mocked(uploadCommentImage).mockResolvedValue(
+      'https://cdn.example.com/animado.gif',
+    );
+    vi.mocked(createComment).mockResolvedValue(
+      comment({
+        publicId: 'comment-20',
+        content: '',
+        imageUrl: 'https://cdn.example.com/animado.gif',
+      }),
+    );
+    renderComments();
+    await waitFor(() =>
+      expect(screen.getByText(/Nenhum comentário ainda/)).toBeInTheDocument(),
+    );
+
+    // A entrega do teclado chega como um paste com o arquivo no
+    // próprio campo: anexa igual ao botão de anexar.
+    const campo = screen.getByLabelText('Novo comentário');
+    const gif = new File(['GIF89a'], 'animado.gif', { type: 'image/gif' });
+    fireEvent.paste(campo, { clipboardData: { files: [gif] } });
+
+    expect(
+      await screen.findByAltText('Pré-visualização do anexo'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('animado.gif')).toBeInTheDocument();
+
+    // No envio, o arquivo passa pelo upload do comentário — onde
+    // moram os limites do GIF, os mesmos do caminho do botão.
+    await user.click(screen.getByRole('button', { name: 'Comentar' }));
+    await waitFor(() =>
+      expect(uploadCommentImage).toHaveBeenCalledWith('post-3', gif),
+    );
+    await waitFor(() =>
+      expect(createComment).toHaveBeenCalledWith(
+        'post-3',
+        '',
+        null,
+        'https://cdn.example.com/animado.gif',
+      ),
+    );
+  });
 });
 
 describe('PostComments thread e envio imediato', () => {
@@ -723,6 +768,53 @@ describe('PostComments thread e envio imediato', () => {
     expect(
       await screen.findByAltText('Imagem do comentário'),
     ).toBeInTheDocument();
+  });
+
+  it('colar GIF no campo da resposta inline anexa pelo campo (#968)', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getComments).mockResolvedValue({
+      items: [comment({})],
+      nextCursor: null,
+    });
+    vi.mocked(uploadCommentImage).mockResolvedValue(
+      'https://cdn.example.com/resposta.gif',
+    );
+    vi.mocked(createComment).mockResolvedValue(
+      comment({
+        publicId: 'comment-12',
+        parentPublicId: 'comment-10',
+        depth: 1,
+        content: '',
+        imageUrl: 'https://cdn.example.com/resposta.gif',
+      }),
+    );
+    renderComments();
+    await screen.findByText('pai');
+    await user.click(screen.getByRole('button', { name: 'Responder' }));
+
+    const campo = screen.getByLabelText('Responder comentário');
+    const gif = new File(['GIF89a'], 'resposta.gif', { type: 'image/gif' });
+    fireEvent.paste(campo, { clipboardData: { files: [gif] } });
+
+    expect(
+      await screen.findByAltText('Pré-visualização do anexo'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('resposta.gif')).toBeInTheDocument();
+
+    await user.click(
+      screen.getAllByRole('button', { name: 'Responder' }).at(-1)!,
+    );
+    await waitFor(() =>
+      expect(uploadCommentImage).toHaveBeenCalledWith('post-3', gif),
+    );
+    await waitFor(() =>
+      expect(createComment).toHaveBeenCalledWith(
+        'post-3',
+        '',
+        'comment-10',
+        'https://cdn.example.com/resposta.gif',
+      ),
+    );
   });
 
   it('composer ancorado (publicação aberta) comenta pelo botão de enviar', async () => {

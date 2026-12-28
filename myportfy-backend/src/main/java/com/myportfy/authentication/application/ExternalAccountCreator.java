@@ -1,10 +1,12 @@
 package com.myportfy.authentication.application;
 
 import com.myportfy.account.application.ExternalUserRegistration;
+import com.myportfy.account.domain.ReservedUsernames;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.domain.ExternalIdentity;
 import com.myportfy.authentication.domain.ExternalProvider;
 import com.myportfy.authentication.infrastructure.ExternalIdentityRepository;
+import com.myportfy.platform.api.validation.NameValidator;
 import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.util.Locale;
@@ -66,8 +68,13 @@ public class ExternalAccountCreator {
     /**
      * Sugestão a partir do e-mail (parte local) ou do nome:
      * minúsculas sem acento, separadores válidos, teto de 14
-     * caracteres para caber o sufixo de colisão dentro dos 16 do
-     * username.
+     * caracteres para caber o sufixo dentro dos 16 do username.
+     *
+     * <p>O candidato segue a mesma régua do cadastro comum (#963):
+     * válido pelo {@link NameValidator} e fora de
+     * {@link ReservedUsernames}. Base curta demais ou reservada
+     * avança para o sufixo numérico, como já fazia a colisão —
+     * nenhum candidato fora da régua é sugerido.
      */
     String suggestUsername(ExternalProfile profile) {
         String base = normalize(baseFrom(profile));
@@ -79,12 +86,18 @@ public class ExternalAccountCreator {
         }
         String candidate = base;
         int suffix = 2;
-        while (registration.usernameInUse(candidate)) {
+        while (!isSuggestible(candidate)) {
             String tail = String.valueOf(suffix++);
             int room = Math.min(base.length(), 16 - tail.length());
             candidate = base.substring(0, room) + tail;
         }
         return candidate;
+    }
+
+    private boolean isSuggestible(String candidate) {
+        return NameValidator.validateUsername(candidate)
+                && !ReservedUsernames.isReserved(candidate)
+                && !registration.usernameInUse(candidate);
     }
 
     private static String baseFrom(ExternalProfile profile) {

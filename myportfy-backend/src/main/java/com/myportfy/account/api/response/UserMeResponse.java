@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.myportfy.account.domain.Gender;
 import com.myportfy.account.domain.User;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -52,6 +53,14 @@ public class UserMeResponse {
      */
     private Long version;
 
+    /**
+     * Criação da própria conta (#964): a tela de Configurações exibe
+     * "Membro desde" a partir deste campo. Só neste DTO — nas
+     * projeções de terceiros a data da conta foi removida como
+     * excesso (#925) e não volta.
+     */
+    private LocalDateTime createdAt;
+
     /** Projecao JPQL de GET /users/me: so as colunas da tela. */
     public UserMeResponse(
             java.util.UUID publicId,
@@ -65,7 +74,8 @@ public class UserMeResponse {
             Boolean showInteractions,
             String biography,
             Long version,
-            com.myportfy.account.domain.ViewCountVisibility viewCountVisibility) {
+            com.myportfy.account.domain.ViewCountVisibility viewCountVisibility,
+            LocalDateTime createdAt) {
         this.publicId = publicId;
         this.username = username;
         this.fullName = fullName;
@@ -80,6 +90,7 @@ public class UserMeResponse {
         this.viewCountVisibility = viewCountVisibility == null
                 ? com.myportfy.account.domain.ViewCountVisibility.ONLY_AUTHOR
                 : viewCountVisibility;
+        this.createdAt = createdAt;
     }
 
     public static UserMeResponse from(User user) {
@@ -99,6 +110,7 @@ public class UserMeResponse {
                         : user.getViewCountVisibility());
         dto.setBiography(user.getBiography());
         dto.setVersion(user.getVersion());
+        dto.setCreatedAt(user.getCreatedAt());
         return dto;
     }
 }
