@@ -159,7 +159,11 @@ export const Bubble = styled.div`
   ${({ theme }) => css`
     padding: 0.8rem 1.2rem;
     border-radius: 0 1.2rem 1.2rem 1.2rem;
-    background: ${theme.colors.background};
+    /* Um degrau só abaixo da superfície do post ('surfaceSunken'),
+       como a prévia do feed (#934): no escuro o fundo da página
+       (#0D1220) ficava quase preto sobre a div (#161E30) — #975.
+       Raiz e resposta usam esta mesma bolha (CommentBody). */
+    background: ${theme.colors.surfaceSunken};
     min-width: 0;
     overflow-wrap: anywhere;
     align-self: flex-start;
