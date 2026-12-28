@@ -181,7 +181,6 @@ export const theme = {
     mintGlow: '0 1rem 2.4rem rgba(92, 235, 174, 0.45)',
     portfolioCard: '0 0.8rem 2.4rem rgba(16, 21, 34, 0.28)',
     portfolioPanel: '0 0.2rem 0.8rem rgba(16, 21, 34, 0.12)',
-    portfolioDrop: 'drop-shadow(0 1.6rem 2.4rem rgba(16, 21, 34, 0.18))',
     portfolioDropSmall: 'drop-shadow(0 1.2rem 1.8rem rgba(16, 21, 34, 0.18))',
   },
   // Alturas padronizadas de botões/inputs (ver button-styles.ts)
@@ -297,7 +296,6 @@ export const darkTheme: AppTheme = {
     menu: '0 16px 40px rgba(0, 0, 0, 0.4)',
     portfolioCard: '0 0.8rem 2.4rem rgba(0, 0, 0, 0.5)',
     portfolioPanel: '0 0.2rem 0.8rem rgba(0, 0, 0, 0.35)',
-    portfolioDrop: 'drop-shadow(0 1.6rem 2.4rem rgba(0, 0, 0, 0.45))',
     portfolioDropSmall: 'drop-shadow(0 1.2rem 1.8rem rgba(0, 0, 0, 0.4))',
   },
 };
