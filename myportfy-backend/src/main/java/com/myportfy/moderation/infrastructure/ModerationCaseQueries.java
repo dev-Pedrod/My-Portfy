@@ -99,43 +99,6 @@ public class ModerationCaseQueries {
                 Boolean.TRUE.equals(row.get("target_hidden")));
     }
 
-    public Optional<ModerationCaseResponse> caseById(long caseId, Instant now) {
-        @SuppressWarnings("unchecked")
-        List<Tuple> rows = em.createNativeQuery(
-                        "select mc.id as case_id,"
-                                + " mc.target_type as target_type, mc.target_id as target_id,"
-                                + " au.username as author_username,"
-                                + " mc.risk_score as risk_score,"
-                                + " mc.score_components as score_components,"
-                                + " mc.distinct_reporters as distinct_reporters,"
-                                + " (select r.reason from content_report r"
-                                + " where r.case_id = mc.id"
-                                + " group by r.reason"
-                                + " order by count(*) desc, r.reason limit 1) as top_reason,"
-                                + " (select r.snapshot from content_report r"
-                                + " where r.case_id = mc.id"
-                                + " order by r.created_at, r.id limit 1) as snapshot,"
-                                + " mc.first_reported_at as first_reported_at,"
-                                + " mc.sla_due_at as sla_due_at,"
-                                + " mc.auto_hidden_at as auto_hidden_at,"
-                                + " mc.shadow_would_hide as shadow_would_hide,"
-                                + " case when mc.target_type = 'POST'"
-                                + " then exists (select 1 from _post p"
-                                + " where p.id = mc.target_id"
-                                + " and p.hidden_at is not null)"
-                                + " else exists (select 1 from post_comments c"
-                                + " where c.id = mc.target_id"
-                                + " and c.hidden_at is not null) end as target_hidden"
-                                + " from moderation_case mc"
-                                + " left join _user au"
-                                + " on au.id = mc.target_author_id"
-                                + " where mc.id = :caseId",
-                        Tuple.class)
-                .setParameter("caseId", caseId)
-                .getResultList();
-        return rows.isEmpty() ? Optional.empty() : Optional.of(toCaseResponse(rows.get(0), now));
-    }
-
     /** Leitura interna completa do caso, para os fluxos de decisão. */
     public Optional<ModerationCaseData> caseDataById(long caseId) {
         @SuppressWarnings("unchecked")
