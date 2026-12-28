@@ -275,9 +275,31 @@ function removeCommentFromData(data: CommentsData, id: string): CommentsData {
   const threads = { ...threadsOf(data) };
   const thread = threads[rootId];
   if (thread) {
+    // A mesma régua da raiz, um nível abaixo (#1028): resposta
+    // removida com filha viva carregada vira placeholder, porque a
+    // API a mantém como lápide no fio (#803 olha as filhas diretas,
+    // parent_id) ancorando a resposta seguinte; sem filha viva
+    // carregada, some do fio. O replyCount do servidor de uma
+    // resposta não conta as filhas dela, então as carregadas são a
+    // medida — com o max, como na raiz.
+    const target = thread.items.find((item) => item.publicId === id);
+    const loadedLiveChildren = thread.items.filter(
+      (item) => item.parentPublicId === id && !item.deleted,
+    ).length;
+    const liveReplyCount = Math.max(
+      target?.replyCount ?? 0,
+      loadedLiveChildren,
+    );
     threads[rootId] = {
       ...thread,
-      items: thread.items.filter((item) => item.publicId !== id),
+      items:
+        target && liveReplyCount > 0
+          ? thread.items.map((item) =>
+              item.publicId === id
+                ? deletedPlaceholder(item, liveReplyCount)
+                : item,
+            )
+          : thread.items.filter((item) => item.publicId !== id),
     };
   }
   return {
