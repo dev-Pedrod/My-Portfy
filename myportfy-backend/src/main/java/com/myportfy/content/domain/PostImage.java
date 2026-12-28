@@ -10,9 +10,12 @@ import lombok.Setter;
 
 /**
  * Uma imagem da galeria da publicação (#559): posição ordenada
- * (0 = capa) e ajuste de recorte próprio (foco/escala dos gestos).
- * A capa se reflete em {@code _post.imageurl} (denormalizada) para
- * os consumidores de imagem única.
+ * (0 = capa) e os ajustes de exibição próprios (#1014): o
+ * enquadramento do feed (foco/escala, colunas da V45) e o corte
+ * livre do post aberto (retângulo em frações da foto, V63 — as
+ * quatro colunas juntas ou as quatro nulas). A capa se reflete em
+ * {@code _post.imageurl} (denormalizada) para os consumidores de
+ * imagem única.
  */
 @Getter
 @Setter
@@ -55,9 +58,46 @@ public class PostImage extends DomainEntity {
     @Column(name = "image_scale", nullable = false, precision = 4, scale = 2)
     private BigDecimal imageScale = DEFAULT_SCALE;
 
+    @Column(name = "detail_crop_x", precision = 5, scale = 4)
+    private BigDecimal detailCropX;
+
+    @Column(name = "detail_crop_y", precision = 5, scale = 4)
+    private BigDecimal detailCropY;
+
+    @Column(name = "detail_crop_width", precision = 5, scale = 4)
+    private BigDecimal detailCropWidth;
+
+    @Column(name = "detail_crop_height", precision = 5, scale = 4)
+    private BigDecimal detailCropHeight;
+
     public PostImage(Post post, String imageUrl, int position) {
         this.post = post;
         this.imageUrl = imageUrl;
         this.position = position;
+    }
+
+    /** Aplica o enquadramento do feed escolhido pelo autor (#1014). */
+    public void applyFeedFrame(BigDecimal focusX, BigDecimal focusY, BigDecimal scale) {
+        this.imageFocusX = focusX;
+        this.imageFocusY = focusY;
+        this.imageScale = scale;
+    }
+
+    /**
+     * Aplica o corte do post aberto (#1014); os quatro valores
+     * {@code null} limpam o corte e o detalhe volta à foto inteira.
+     * Parcial nunca é gravado — a invariante é do chamador e do
+     * CHECK da V63.
+     */
+    public void applyDetailCrop(BigDecimal x, BigDecimal y, BigDecimal width, BigDecimal height) {
+        this.detailCropX = x;
+        this.detailCropY = y;
+        this.detailCropWidth = width;
+        this.detailCropHeight = height;
+    }
+
+    /** Verdadeiro quando há corte do post aberto gravado. */
+    public boolean hasDetailCrop() {
+        return detailCropX != null;
     }
 }
