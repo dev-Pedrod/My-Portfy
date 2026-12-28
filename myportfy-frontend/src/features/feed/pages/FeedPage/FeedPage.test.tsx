@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type AuthState } from '../../../auth/store';
 import { clearFollowQueue } from '../../../social/follows/queue';
@@ -27,6 +27,13 @@ vi.mock('../../../../routes/layout/Sidebar', () => ({
 
 vi.mock('../../components/PostInput', () => ({
   PostInputComponent: () => null,
+}));
+
+// Corte de viewport sob controle do teste (#974): falso = desktop
+// (o cartão do perfil monta), verdadeiro = celular (não monta).
+const mobileViewportMock = vi.hoisted(() => ({ value: false }));
+vi.mock('../../../../shared/ui/useMobileViewport', () => ({
+  useMobileViewport: () => mobileViewportMock.value,
 }));
 
 const authValue: AuthState = {
@@ -91,6 +98,7 @@ describe('FeedPage - filtros', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
+    mobileViewportMock.value = false;
     vi.mocked(getAllPosts).mockResolvedValue({
       content: posts,
     } as never);
@@ -396,6 +404,60 @@ describe('FeedPage - skeleton (#636)', () => {
     expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
     expect(
       screen.queryByText('Carregando publicações'),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe('FeedPage - celular sem o bloco do perfil (#974)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    mobileViewportMock.value = true;
+    vi.mocked(getAllPosts).mockResolvedValue({
+      content: posts,
+    } as never);
+  });
+
+  afterEach(() => {
+    mobileViewportMock.value = false;
+  });
+
+  it('logado: o feed abre nas abas, sem o cartão do perfil', async () => {
+    renderFeed();
+
+    expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Geral' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Seu perfil')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Meu portfólio' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Editar portfólio' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Salvos' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('visitante: o convite a entrar também não aparece no celular', async () => {
+    renderWithProviders(
+      <>
+        {seedAuth({ ...authValue, user: null, authenticated: false })}
+        <ToastProvider>
+          <FeedPage />
+        </ToastProvider>
+      </>,
+      '/feed',
+    );
+
+    expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Geral' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Visitante')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Entrar para interagir' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Criar conta grátis' }),
     ).not.toBeInTheDocument();
   });
 });

@@ -122,35 +122,66 @@ test.describe('topo do celular (#543)', () => {
   });
 });
 
-test.describe('faixa do perfil no feed do celular (#544)', () => {
-  test('cartão vira faixa plana com os atalhos em linha de textos @smoke', async ({
+test.describe('feed do celular sem o bloco do perfil (#974)', () => {
+  test('feed abre nas abas e no composer, sem o cartão do perfil @smoke', async ({
     page,
   }, testInfo) => {
     test.skip(
       testInfo.project.name !== 'mobile-chromium',
-      'a faixa do perfil é só do celular',
+      'o feed sem o bloco do perfil é o do celular',
     );
-    const user = await createConfirmedUser('faixaperfil');
+    const user = await createConfirmedUser('semperfil');
+    await applySession(page, user);
+    await page.goto('/feed');
+
+    // O bloco do perfil nem existe na página: nem o cartão de
+    // quem está logado, nem os atalhos que só ele tinha.
+    await expect(page.locator('aside[aria-label="Seu perfil"]')).toHaveCount(0);
+    await expect(
+      page.getByRole('link', { name: 'Editar portfólio' }),
+    ).toHaveCount(0);
+
+    // O topo do feed são as abas de escopo e o composer.
+    const scopeGroup = page.getByRole('group', { name: 'Escopo do feed' });
+    await expect(scopeGroup).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /criar publicação/i }).first(),
+    ).toBeVisible();
+  });
+
+  test('Salvos abre pelo menu hambúrguer @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'o caminho dos Salvos no celular é o menu',
+    );
+    const user = await createConfirmedUser('salvosmenu');
+    await applySession(page, user);
+    await page.goto('/feed');
+
+    await page.getByRole('button', { name: 'Abrir menu' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Menu' });
+    await expect(drawer).toBeVisible();
+    await drawer.getByRole('link', { name: 'Salvos' }).click();
+
+    await expect(page).toHaveURL(/\/salvos$/);
+    await expect(page.getByRole('heading', { name: 'Salvos' })).toBeVisible();
+  });
+
+  test('no desktop, o cartão do perfil segue no feed @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'desktop-chromium',
+      'o cartão lateral é só do desktop',
+    );
+    const user = await createConfirmedUser('perfildesk');
     await applySession(page, user);
     await page.goto('/feed');
 
     const card = page.locator('aside[aria-label="Seu perfil"]');
     await expect(card).toBeVisible();
-
-    // Faixa plana: sem sombra e sem borda, como um post.
-    const style = await card.evaluate((el) => {
-      const cs = getComputedStyle(el);
-      return { shadow: cs.boxShadow, borderTop: cs.borderTopWidth };
-    });
-    expect(style.shadow).toBe('none');
-    expect(style.borderTop).toBe('0px');
-
-    // Foto pequena ao lado do nome, e os cinco atalhos acessíveis.
-    const avatar = card.locator('img').first();
-    const avatarBox = await avatar.boundingBox();
-    expect(avatarBox).not.toBeNull();
-    expect(avatarBox!.height).toBeGreaterThanOrEqual(40);
-    expect(avatarBox!.height).toBeLessThanOrEqual(56);
     for (const label of [
       'Meu portfólio',
       'Editar portfólio',
