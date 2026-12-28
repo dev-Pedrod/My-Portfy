@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import styled, { css } from 'styled-components';
 
+import { imageFilesFrom } from '../ui/FileDrop/useFileDrop';
 import { SuggestionList } from './SuggestionList';
 import {
   useTagSuggestions,
@@ -59,6 +60,7 @@ export function MentionTextarea({
   onValueChange,
   providers,
   bare,
+  onPasteFiles,
   ...props
 }: {
   value: string;
@@ -66,6 +68,13 @@ export function MentionTextarea({
   providers: TagProviders;
   /** Sem caixa própria: para barras de composer, onde o campo cresce com o texto. */
   bare?: boolean;
+  /**
+   * Arquivos de imagem de uma inserção no campo (colar ou a
+   * entrega do teclado do celular, #968): quem tem fluxo de anexo
+   * recebe os arquivos por aqui e anexa. Sem o callback, o colar
+   * segue o comportamento de sempre.
+   */
+  onPasteFiles?: (files: File[]) => void;
 } & Omit<
   React.TextareaHTMLAttributes<HTMLTextAreaElement>,
   'value' | 'onChange'
@@ -115,6 +124,17 @@ export function MentionTextarea({
           if (suggestions.handleKey(event.key, pick)) {
             event.preventDefault();
           }
+        }}
+        onPaste={(event) => {
+          if (!onPasteFiles) return;
+          const files = imageFilesFrom(event.clipboardData);
+          if (files.length === 0) return;
+          // O campo consome o arquivo (#968): nada entra como
+          // texto e o evento não sobe para um contêiner anexar o
+          // mesmo arquivo de novo.
+          event.preventDefault();
+          event.stopPropagation();
+          onPasteFiles(files);
         }}
         onBlur={() => window.setTimeout(suggestions.close, 120)}
       />

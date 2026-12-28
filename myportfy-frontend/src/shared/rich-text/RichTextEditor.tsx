@@ -13,6 +13,7 @@ import {
   type TagProviders,
   type TagSuggestion,
 } from '../mentions';
+import { imageFilesFrom } from '../ui/FileDrop/useFileDrop';
 import { decorateTags, positionAt, textBeforeCaret } from './editor-dom';
 import { Editable, Toolbar, ToolButton, Wrap } from './editor-styles';
 import { EditorToolbar } from './EditorToolbar';
@@ -35,6 +36,13 @@ type Props = {
   allowHeadings?: boolean;
   /** Autocomplete de #categoria e @pessoa enquanto digita. */
   tags?: TagProviders;
+  /**
+   * Arquivos de imagem de uma inserção no campo (colar ou a
+   * entrega do teclado do celular, #968): quem tem fluxo de anexo
+   * recebe os arquivos por aqui e anexa. Sem o callback, o editor
+   * segue só com texto, como sempre.
+   */
+  onPasteFiles?: (files: File[]) => void;
   /** Sem caixa: texto direto e barrinha separada por divisão (modal). */
   variant?: 'boxed' | 'plain';
 };
@@ -54,6 +62,7 @@ export default function RichTextEditor({
   rows = 4,
   allowHeadings = true,
   tags,
+  onPasteFiles,
   variant = 'boxed',
 }: Props) {
   const suggestions = useTagSuggestions(tags);
@@ -268,8 +277,22 @@ export default function RichTextEditor({
         }}
         onBlur={() => window.setTimeout(suggestions.close, 120)}
         onPaste={(event) => {
-          // Colar entra sanitizado: nada de HTML/script de fora.
           event.preventDefault();
+          // Inserção com arquivo (imagem colada ou GIF entregue
+          // pelo teclado do celular, #968): o arquivo vai para o
+          // fluxo de anexo de quem usa o editor e nada dele vira
+          // texto no corpo — nem o HTML que às vezes acompanha a
+          // imagem copiada. O campo consome o evento: sem subir
+          // para um contêiner anexar o mesmo arquivo de novo.
+          if (onPasteFiles) {
+            const files = imageFilesFrom(event.clipboardData);
+            if (files.length > 0) {
+              event.stopPropagation();
+              onPasteFiles(files);
+              return;
+            }
+          }
+          // Colar entra sanitizado: nada de HTML/script de fora.
           const html = event.clipboardData.getData('text/html');
           const text = event.clipboardData.getData('text/plain');
           if (html) {
