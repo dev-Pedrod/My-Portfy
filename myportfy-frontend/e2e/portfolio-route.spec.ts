@@ -55,6 +55,49 @@ test.describe('rota do portfólio e 404 padrão', () => {
     ).toBeVisible();
   });
 
+  // #962: /forgot, /test e /reativar-conta são rotas reais do
+  // produto — abrem a própria página, nunca o redirect legado
+  // para /p/:username.
+  test('rotas reais da #962 não viram portfólio pelo link legado @smoke', async ({
+    page,
+  }) => {
+    await page.goto('/forgot');
+    await expect(page.getByText('Esqueceu a senha?')).toBeVisible();
+    await expect(page).toHaveURL(/\/forgot$/);
+    await expect(page.getByText('Portfólio não encontrado')).toHaveCount(0);
+
+    await page.goto('/reativar-conta');
+    await expect(page.getByText('Quer sua conta de volta?')).toBeVisible();
+    await expect(page).toHaveURL(/\/reativar-conta$/);
+    await expect(page.getByText('Portfólio não encontrado')).toHaveCount(0);
+
+    // /test é o editor (rota privada): sem sessão, a guarda manda
+    // para o login — prova de que a rota real respondeu, e não o
+    // redirect de portfólio.
+    await page.goto('/test');
+    await expect(page).toHaveURL(/\/signin$/);
+  });
+
+  // #962: segmento reservado sem página própria (o prefixo de
+  // /reset-password/:token e o de /u/:username) cai no 404 padrão,
+  // sem tentar /p/.
+  test('prefixos reservados da #962 caem no 404 padrão @smoke', async ({
+    page,
+  }) => {
+    await page.goto('/reset-password');
+    await expect(
+      page.getByRole('heading', { name: 'Página não encontrada' }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/reset-password$/);
+    await expect(page.getByText('Portfólio não encontrado')).toHaveCount(0);
+
+    await page.goto('/u');
+    await expect(
+      page.getByRole('heading', { name: 'Página não encontrada' }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/u$/);
+  });
+
   test('/p/:username inexistente mantém o 404 específico do portfólio', async ({
     page,
   }) => {

@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
@@ -86,6 +87,35 @@ class UsernameAvailabilityIntegrationTest extends IntegrationTestSupport {
                         .formatted(PASSWORD, PASSWORD);
         mockMvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isUnprocessableEntity());
+    }
+
+    /**
+     * Rotas reais que faltavam na lista de reservados (#962):
+     * {@code /forgot}, {@code /test}, {@code /reativar-conta} e o
+     * prefixo {@code /reset-password/:token} eram registráveis como
+     * username. Disponibilidade e cadastro recusam os quatro, pelo
+     * mesmo caminho dos reservados antigos.
+     */
+    @Test
+    void rotasDoProdutoSaoReservadas() throws Exception {
+        List<String> rotas = List.of("forgot", "test", "reativar-conta", "reset-password");
+        for (String rota : rotas) {
+            mockMvc.perform(get("/users/username-availability").param("username", rota))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.available").value(false));
+
+            String body =
+                    """
+                    {"fullName": "Nome Rota", "email": "%s@example.com",
+                     "username": "%s", "birthDate": "2000-01-01", "gender": "MALE",
+                     "password": {"password": "%s", "confirmPassword": "%s"}}
+                    """
+                            .formatted(rota, rota, PASSWORD, PASSWORD);
+            mockMvc.perform(post("/users")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isUnprocessableEntity());
+        }
     }
 
     @Test
