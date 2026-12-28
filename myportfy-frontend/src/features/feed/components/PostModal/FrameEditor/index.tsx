@@ -100,9 +100,7 @@ export const FrameEditor = ({
     focusY: initialFrame.focusY,
     scale: initialFrame.scale,
   });
-  const [crop, setCrop] = useState<DetailCrop | null>(
-    initialFrame.detailCrop,
-  );
+  const [crop, setCrop] = useState<DetailCrop | null>(initialFrame.detailCrop);
   const [aspectChoice, setAspectChoice] = useState<AspectChoice>(
     initialFrame.detailCrop ? 'free' : 'original',
   );
@@ -154,9 +152,7 @@ export const FrameEditor = ({
     }
   };
 
-  const handleFeedPointerDown = (
-    event: ReactPointerEvent<HTMLDivElement>,
-  ) => {
+  const handleFeedPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     capturePointer(event);
     const gesture = feedGestureRef.current ?? {
       pointers: new Map<number, Point>(),
@@ -180,9 +176,7 @@ export const FrameEditor = ({
     feedGestureRef.current = gesture;
   };
 
-  const handleFeedPointerMove = (
-    event: ReactPointerEvent<HTMLDivElement>,
-  ) => {
+  const handleFeedPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const gesture = feedGestureRef.current;
     if (!gesture || !gesture.pointers.has(event.pointerId)) return;
     gesture.pointers.set(event.pointerId, {
@@ -193,7 +187,9 @@ export const FrameEditor = ({
       const [first, second] = [...gesture.pointers.values()];
       const current = distance(first, second);
       if (gesture.pinchDistance > 0 && current > 0) {
-        setFeed(zoomFeedFrame(gesture.startFrame, current / gesture.pinchDistance));
+        setFeed(
+          zoomFeedFrame(gesture.startFrame, current / gesture.pinchDistance),
+        );
       }
       return;
     }
@@ -229,9 +225,7 @@ export const FrameEditor = ({
 
   // ----- Gestos da aba "Post aberto": mover, cantos e pinça -----
 
-  const fractionPoint = (
-    event: ReactPointerEvent<HTMLDivElement>,
-  ): Point => {
+  const fractionPoint = (event: ReactPointerEvent<HTMLDivElement>): Point => {
     const rect = event.currentTarget.getBoundingClientRect();
     return {
       x: rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0,
@@ -239,14 +233,12 @@ export const FrameEditor = ({
     };
   };
 
-  const handleCropPointerDown = (
-    event: ReactPointerEvent<HTMLDivElement>,
-  ) => {
+  const handleCropPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     const current = cropRef.current;
     if (!current) return;
     capturePointer(event);
-    const corner = (event.target as HTMLElement).dataset
-      .corner as DetailCropCorner | undefined;
+    const corner = (event.target as HTMLElement).dataset.corner as
+      DetailCropCorner | undefined;
     const gesture = cropGestureRef.current ?? {
       pointers: new Map<number, Point>(),
       mode: 'move' as const,
@@ -289,9 +281,7 @@ export const FrameEditor = ({
     cropGestureRef.current = gesture;
   };
 
-  const handleCropPointerMove = (
-    event: ReactPointerEvent<HTMLDivElement>,
-  ) => {
+  const handleCropPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const gesture = cropGestureRef.current;
     if (!gesture || !gesture.pointers.has(event.pointerId)) return;
     gesture.pointers.set(event.pointerId, {
@@ -502,15 +492,15 @@ export const FrameEditor = ({
                     height: `${crop.height * 100}%`,
                   }}
                 >
-                  {(
-                    ['nw', 'ne', 'sw', 'se'] as DetailCropCorner[]
-                  ).map((corner) => (
-                    <Styled.CropHandle
-                      key={corner}
-                      $corner={corner}
-                      data-corner={corner}
-                    />
-                  ))}
+                  {(['nw', 'ne', 'sw', 'se'] as DetailCropCorner[]).map(
+                    (corner) => (
+                      <Styled.CropHandle
+                        key={corner}
+                        $corner={corner}
+                        data-corner={corner}
+                      />
+                    ),
+                  )}
                 </Styled.CropRect>
               )}
             </Styled.CropStage>

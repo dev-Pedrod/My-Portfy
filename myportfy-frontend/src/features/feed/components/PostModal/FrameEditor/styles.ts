@@ -145,9 +145,9 @@ export const Tab = styled.button<{ $active: boolean }>`
     font-weight: ${$active ? 700 : 500};
     color: ${$active ? theme.colors.navy : theme.colors.textMuted};
     cursor: pointer;
-    box-shadow: ${$active
-      ? `inset 0 -0.3rem 0 ${theme.colors.mintStrong}`
-      : 'none'};
+    box-shadow: ${
+      $active ? `inset 0 -0.3rem 0 ${theme.colors.mintStrong}` : 'none'
+    };
   `}
 `;
 
