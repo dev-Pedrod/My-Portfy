@@ -142,6 +142,15 @@ export const PostModal = ({
   const [showViewPanel, setShowViewPanel] = useState(false);
   const postDetail = usePostDetail(isUpdate ? (postProps?.publicId ?? '') : '');
   const appliedDetailFor = useRef<string | null>(null);
+  // Inicialização da edição (#1020): o estado nasce do postProps e
+  // é refinado pelo detalhe fresco uma vez por abertura. Depois
+  // que o usuário mexe em qualquer campo, chegada tardia nenhuma
+  // (o detalhe resolvendo, uma nova identidade do post na tela)
+  // pode reinicializar por cima: no celular, onde o detalhe demora
+  // a voltar, era isso que apagava o ajuste de foto não salvo — o
+  // salvar comparava "sem mudança" e o PATCH do frame nunca saía.
+  const initializedForRef = useRef<string | null>(null);
+  const userEditedRef = useRef(false);
   // Progresso do envio entre tentativas (#790): quando a imagem
   // falha, o modal fica aberto e salvar de novo retoma de onde
   // parou — o post criado não é duplicado, a remoção confirmada
@@ -154,26 +163,38 @@ export const PostModal = ({
   // back usa a categoria base "Geral" (criação) ou mantém (edição).
 
   useEffect(() => {
-    if (isUpdate && postProps) {
-      setPost(postProps);
-      const initial = initialComposerImages(postProps);
-      setGallery(initial);
-      setHasLegacyCover(initial.some((image) => image.origin === 'legacy'));
-      setSelectedIndex(0);
-      setEditVersion(postProps.version);
-      setEditConflict(false);
-      appliedDetailFor.current = null;
-    }
+    if (!isUpdate || !postProps) return;
+    // Uma inicialização por post nesta abertura: a tela atrás pode
+    // entregar o mesmo post com outra identidade (refetch do feed
+    // ou do detalhe) sem que nada tenha mudado para a edição.
+    if (initializedForRef.current === (postProps.publicId ?? null)) return;
+    initializedForRef.current = postProps.publicId ?? null;
+    userEditedRef.current = false;
+    setPost(postProps);
+    const initial = initialComposerImages(postProps);
+    setGallery(initial);
+    setHasLegacyCover(initial.some((image) => image.origin === 'legacy'));
+    setSelectedIndex(0);
+    setEditVersion(postProps.version);
+    setEditConflict(false);
+    appliedDetailFor.current = null;
   }, [postProps, isUpdate]);
 
   // Detalhe fresco ao abrir a edição: conteúdo, galeria e versão
   // atuais (o card do feed pode estar defasado). Aplica uma vez por
-  // abertura; refetch posterior (o do conflito) só lê a versão.
+  // abertura; com edição em curso, o detalhe tardio só atualiza a
+  // versão do locking otimista, como no caminho do conflito —
+  // nunca o conteúdo que o usuário já mexeu (#1020). Refetch
+  // posterior (o do conflito) também só lê a versão.
   useEffect(() => {
     const detail = postDetail.data;
     if (!isUpdate || !detail || !postProps?.publicId) return;
     if (appliedDetailFor.current === postProps.publicId) return;
     appliedDetailFor.current = postProps.publicId;
+    if (userEditedRef.current) {
+      setEditVersion(detail.version);
+      return;
+    }
     setPost(detail);
     const initial = initialComposerImages(detail);
     setGallery(initial);
@@ -185,6 +206,7 @@ export const PostModal = ({
   function onChange(
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) {
+    userEditedRef.current = true;
     const { name, value } = event.target;
     setPost((current) => ({ ...current, [name]: value }));
     if (name === 'content' && !emailConfirmationPending) {
@@ -211,6 +233,7 @@ export const PostModal = ({
       }
     }
     if (accepted.length > 0) {
+      userEditedRef.current = true;
       const firstNewIndex = gallery.length;
       setGallery((current) => [...current, ...accepted]);
       setSelectedIndex(firstNewIndex);
@@ -232,6 +255,7 @@ export const PostModal = ({
   });
 
   const handleRemoveAt = (index: number) => {
+    userEditedRef.current = true;
     const next = gallery.filter((_, i) => i !== index);
     setGallery(next);
     setSelectedIndex((selected) =>
@@ -240,6 +264,7 @@ export const PostModal = ({
   };
 
   const handleReorder = (from: number, to: number) => {
+    userEditedRef.current = true;
     setGallery((current) => moveItem(current, from, to));
     setSelectedIndex((selected) => selectionAfterMove(selected, from, to));
   };
@@ -626,6 +651,7 @@ export const PostModal = ({
     : null;
 
   const handleFrameDone = (frame: ImageFrame) => {
+    userEditedRef.current = true;
     setGallery((current) =>
       current.map((image) =>
         image.key === frameEditorKey ? { ...image, frame } : image,
@@ -676,6 +702,7 @@ export const PostModal = ({
               variant="plain"
               onPasteFiles={(files) => void handleAddFiles(files)}
               onChange={(content) => {
+                userEditedRef.current = true;
                 setPost((current) => ({ ...current, content }));
                 if (!emailConfirmationPending) setErrors(null);
               }}
@@ -735,6 +762,7 @@ export const PostModal = ({
             value={viewOverride}
             accountDefault={accountViewDefault}
             onSelect={(next) => {
+              userEditedRef.current = true;
               setPost((current) => ({
                 ...current,
                 viewCountVisibilityOverride: next,
