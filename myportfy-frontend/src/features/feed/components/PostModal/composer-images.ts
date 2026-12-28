@@ -1,17 +1,25 @@
 import type { Post, PostImage } from '../../types/post';
+import {
+  IMAGE_FRAME_DEFAULT,
+  imageFrameOf,
+  type ImageFrame,
+} from '../PostComponent/feed-image-frame';
 
 /** Teto de fotos por publicação (#560): o back impõe o mesmo limite. */
 export const MAX_POST_IMAGES = 5;
 
 /**
- * Foto da galeria enquanto o composer está aberto (#560). Desde a
- * #709 não há ajuste de recorte no fluxo de post: a foto aparece
- * como é, no feed e na prévia.
+ * Foto da galeria enquanto o composer está aberto (#560).
  *
  * - `saved`: já está na galeria do back, endereçada pelo publicId.
  * - `new`: arquivo local; sobe na ordem da faixa ao publicar/salvar.
  * - `legacy`: post antigo carregado sem a galeria (só a capa em
  *   `imageURL`); segue o fluxo legado de imagem única da #522.
+ *
+ * O ajuste de exibição (#1014) mora em `frame` (o que o editor
+ * mostra) e `savedFrame` (o que o back tem): publicar/salvar só
+ * chama o PATCH do frame das fotos em que os dois diferem — abrir
+ * o editor e fechar sem mexer não marca a foto como ajustada.
  */
 export type ComposerImage = {
   key: string;
@@ -19,6 +27,8 @@ export type ComposerImage = {
   publicId?: string;
   url: string;
   file?: File;
+  frame: ImageFrame;
+  savedFrame: ImageFrame;
 };
 
 let keySequence = 0;
@@ -26,11 +36,14 @@ let keySequence = 0;
 const nextKey = () => `composer-image-${(keySequence += 1)}`;
 
 export function composerImageFromSaved(image: PostImage): ComposerImage {
+  const frame = imageFrameOf(image);
   return {
     key: nextKey(),
     origin: 'saved',
     publicId: image.publicId,
     url: image.url,
+    frame,
+    savedFrame: frame,
   };
 }
 
@@ -43,6 +56,8 @@ export function composerImageFromFile(
     origin: 'new',
     url: previewUrl,
     file,
+    frame: IMAGE_FRAME_DEFAULT,
+    savedFrame: IMAGE_FRAME_DEFAULT,
   };
 }
 
@@ -51,6 +66,8 @@ export function composerImageFromLegacyCover(url: string): ComposerImage {
     key: nextKey(),
     origin: 'legacy',
     url,
+    frame: IMAGE_FRAME_DEFAULT,
+    savedFrame: IMAGE_FRAME_DEFAULT,
   };
 }
 
