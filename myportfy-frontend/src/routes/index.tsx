@@ -12,7 +12,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 
 import { Loading } from '../shared/ui/Loading';
 import { isReservedUsername } from '../shared/lib/reserved-usernames';
-import { USERNAME_PATTERN } from '../shared/lib/validation';
+import { validateUsername } from '../shared/lib/validation';
 import { useScrollToTopOnPageChange } from './layout/useScrollToTopOnPageChange';
 import { AuthProvider } from '../features/auth/components/AuthProvider';
 import { ReactionQueueProvider } from '../features/engagement/reactions/ReactionQueueContext';
@@ -120,15 +120,17 @@ const OwnProfileRedirect = ({ tab }: { tab?: string }) => {
  * Link legado do portfólio: antes de `/p/:username`, o portfólio
  * público morava na raiz (`/:username`) e links compartilhados por aí
  * usam esse formato. Um segmento que pode ser nome de usuário
- * (formato válido e não reservado) redireciona para a rota nova; o
- * resto — termo reservado do produto (`/privacy`, `/termos`...) ou
- * texto fora do formato de username — nunca foi portfólio de
- * ninguém e cai na página 404 padrão.
+ * (formato e comprimento válidos — a régua do cadastro em
+ * `validateUsername`, 3 a 16 — e não reservado) redireciona para a
+ * rota nova; o resto — termo reservado do produto (`/privacy`,
+ * `/termos`...), texto fora do formato de username ou fora do
+ * comprimento possível (`/ab`, 17+ caracteres) — nunca foi portfólio
+ * de ninguém e cai na página 404 padrão, sem consultar a API.
  */
 const LegacyPortfolioRedirect = () => {
   const { username } = useParams();
   const segment = username ?? '';
-  if (isReservedUsername(segment) || !USERNAME_PATTERN.test(segment)) {
+  if (isReservedUsername(segment) || validateUsername(segment) !== null) {
     return (
       <Suspense fallback={<Loading />}>
         <NotFoundPage />

@@ -45,6 +45,28 @@ test.describe('rota do portfólio e 404 padrão', () => {
     await expect(page).toHaveURL(/\/privacy$/);
   });
 
+  // #965: segmento fora do comprimento de username (3 a 16) nunca
+  // foi portfólio de ninguém: 404 padrão, sem redirect para /p/.
+  test('segmento fora do comprimento de username cai no 404 padrão @smoke', async ({
+    page,
+  }) => {
+    await page.goto('/ab');
+
+    await expect(
+      page.getByRole('heading', { name: 'Página não encontrada' }),
+    ).toBeVisible();
+    await expect(page.getByText('Portfólio não encontrado')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/ab$/);
+
+    await page.goto('/abcdefghijklmnopq');
+
+    await expect(
+      page.getByRole('heading', { name: 'Página não encontrada' }),
+    ).toBeVisible();
+    await expect(page.getByText('Portfólio não encontrado')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/abcdefghijklmnopq$/);
+  });
+
   test('endereço de vários segmentos desconhecidos cai no 404 padrão', async ({
     page,
   }) => {

@@ -4,7 +4,12 @@
   resultado de busca de usuário leva ao perfil, não direto ao
   portfólio. O portfólio continua em `/p/:username`, acessível pelo
   botão "Ver portfólio" do perfil; o endereço legado `/:username`
-  redireciona para ele.
+  redireciona para ele só quando o segmento pode ser username de
+  verdade — formato e comprimento válidos (a régua do cadastro,
+  3 a 16, via `validateUsername`) e não reservado. Fora disso
+  (reservado, fora do formato ou fora do comprimento, ex.: `/ab`
+  ou 17+ caracteres) cai na página 404 padrão, sem consultar a API
+  (#965).
 - Leitura do perfil social exige login desde a #598 (401 ao
   visitante); no front, `/u/:username` é rota privada desde a
   #601. Regra da #599: rota nova nasce autenticada; pública só
