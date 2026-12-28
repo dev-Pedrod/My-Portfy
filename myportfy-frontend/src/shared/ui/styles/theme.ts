@@ -9,18 +9,6 @@
  */
 export const theme = {
   colors: {
-    // Identidade (nomes legados mantidos para os estilos existentes)
-    primaryColor: '#A0F3D0',
-    primaryColor_II: '#5CEBAE',
-    secondaryColor: '#DC143C',
-    darkBlue: '#101522',
-    black: '#1B1B1B',
-    white: '#FFFFFF',
-    darkGray: '#595959',
-    Gray: '#DDDDDD',
-    mediumGray: '#EFEFEF',
-    ligthGray: '#FCFCFC',
-
     // Tokens semânticos
     background: '#FCFCFC',
     surface: '#FFFFFF',
@@ -67,8 +55,6 @@ export const theme = {
     // Texto sobre preenchimento escuro/saturado e sobre mídia (foto)
     onMint: '#101522',
     onDark: '#FFFFFF',
-    onDarkSoft: '#FCFCFC',
-    onDarkDivider: 'rgba(255, 255, 255, 0.08)',
     onMedia: '#FFFFFF',
     onMediaDim: 'rgba(255, 255, 255, 0.45)',
     onMediaBadge: 'rgba(16, 21, 34, 0.72)',
@@ -123,8 +109,6 @@ export const theme = {
   font: {
     family: {
       // Títulos em Montserrat, texto corrido em Open Sans.
-      default: "'Montserrat', sans-serif",
-      secondary: "'Open Sans', sans-serif",
       heading: "'Montserrat', sans-serif",
       body: "'Open Sans', sans-serif",
     },
@@ -134,10 +118,6 @@ export const theme = {
       small: '1.8rem',
       medium: '2.6rem',
       large: '3.2rem',
-      xlarge: '4.0rem',
-      xxlarge: '4.8rem',
-      huge: '5.6rem',
-      xhuge: '6.4rem',
     },
     weight: {
       normal: '400',
@@ -151,14 +131,9 @@ export const theme = {
   },
   spacings: {
     xxsmall: '1.2rem',
-    xsmall: '1.4rem',
-    small: '1.8rem',
     medium: '2.4rem',
     large: '3.2rem',
-    xlarge: '4.0rem',
     xxlarge: '4.8rem',
-    huge: '5.6rem',
-    xhuge: '6.4rem',
   },
   radii: {
     small: '0.8rem',
@@ -237,8 +212,6 @@ export const darkTheme: AppTheme = {
     placeholder: '#71809A',
     slate: '#C9D2DE',
     navy: '#EEF3F1',
-    primaryColor: '#5A9E85',
-    primaryColor_II: '#8FC3AB',
     mint: '#5A9E85',
     mintStrong: '#8FC3AB',
     mintSoft: '#143327',
