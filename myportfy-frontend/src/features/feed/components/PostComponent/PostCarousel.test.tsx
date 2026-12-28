@@ -85,6 +85,24 @@ describe('PostCarousel (#560)', () => {
     );
   });
 
+  it('bolinhas: no feed ficam dentro da moldura (sobre a foto); no detalhe, fora e depois dela (#1037)', () => {
+    const feed = renderCover();
+    const feedCover = feed.container.querySelector('div')!;
+    expect(
+      feedCover.contains(screen.getByRole('button', { name: 'Foto 1' })),
+    ).toBe(true);
+    feed.unmount();
+
+    const detail = renderCover(true);
+    const detailCover = detail.container.querySelector('div')!;
+    const dot = screen.getByRole('button', { name: 'Foto 1' });
+    expect(detailCover.contains(dot)).toBe(false);
+    expect(
+      detailCover.compareDocumentPosition(dot) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('não aplica o recorte salvo de nenhuma foto (#709)', async () => {
     const { container } = renderCover();
     const images = container.querySelectorAll('img');
