@@ -24,6 +24,7 @@ import { FollowButton } from '../../../social';
 import { useQuery } from '@tanstack/react-query';
 import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
+import { useMobileViewport } from '../../../../shared/ui/useMobileViewport';
 import * as Styled from './styles';
 import { EmptyFollowing } from './EmptyFollowing';
 import { useSuggestedAuthors } from './useSuggestedAuthors';
@@ -33,6 +34,10 @@ import { RightColumn } from './RightColumn';
 
 export const FeedPage = () => {
   const { user } = useAuth();
+  // Corte de layout do feed (820px, o mesmo das media queries de
+  // styles.ts): no celular o cartão do perfil nem monta (#974) —
+  // os destinos dele vivem no menu (drawer da Sidebar).
+  const isMobile = useMobileViewport('(max-width: 820px)');
   const [showForm, setShowForm] = useState(false);
   const [dropdown, setDropdown] = useState(false);
   const [sidebar, setSidebar] = useState(false);
@@ -200,7 +205,7 @@ export const FeedPage = () => {
 
       <Styled.Main>
         <Styled.Layout>
-          <ProfileCard user={user} />
+          {!isMobile && <ProfileCard user={user} />}
 
           <Styled.CenterColumn>
             <FilterBar
