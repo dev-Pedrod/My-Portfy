@@ -67,6 +67,36 @@ test.describe('rota do portfólio e 404 padrão', () => {
     await expect(page).toHaveURL(/\/abcdefghijklmnopq$/);
   });
 
+  // #985: URL artesanal com espaço codificado nas pontas — a
+  // decisão e o redirect usam o segmento aparado: username válido
+  // redireciona para /p/ sem o espaço; fora da régua depois de
+  // aparado cai no 404 padrão.
+  test('link legado com espaço codificado redireciona com o segmento aparado @smoke', async ({
+    page,
+  }) => {
+    const owner = await createConfirmedUser('rotaespaco');
+    await applySession(page, owner);
+
+    await page.goto(`/${owner.username}%20`);
+
+    await expect(page).toHaveURL(new RegExp(`/p/${owner.username}$`));
+    await expect(
+      page.getByRole('link', { name: /editar portfólio/i }),
+    ).toBeVisible();
+  });
+
+  test('segmento fora da régua com espaço codificado cai no 404 padrão @smoke', async ({
+    page,
+  }) => {
+    await page.goto('/ab%20');
+
+    await expect(
+      page.getByRole('heading', { name: 'Página não encontrada' }),
+    ).toBeVisible();
+    await expect(page.getByText('Portfólio não encontrado')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/ab%20$/);
+  });
+
   test('endereço de vários segmentos desconhecidos cai no 404 padrão', async ({
     page,
   }) => {

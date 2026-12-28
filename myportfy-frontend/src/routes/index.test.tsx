@@ -375,6 +375,38 @@ describe('portfólio em /p/:username, legado e 404 padrão', () => {
     );
   });
 
+  it('/bia%20 (espaço codificado no fim) redireciona para /p/bia, com o segmento aparado (#985)', async () => {
+    renderAt('/bia%20');
+    expect(await screen.findByText('Maria Silva')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/p/bia');
+    expect(vi.mocked(getPortfolioByUsername)).toHaveBeenCalledWith('bia');
+  });
+
+  it('/%20lara (espaço codificado no início) redireciona para /p/lara, com o segmento aparado (#985)', async () => {
+    renderAt('/%20lara');
+    expect(await screen.findByText('Maria Silva')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/p/lara');
+    expect(vi.mocked(getPortfolioByUsername)).toHaveBeenCalledWith('lara');
+  });
+
+  it('/ab%20 (fora da régua com espaço codificado) cai no 404 padrão, sem redirect nem consulta (#985)', async () => {
+    renderAt('/ab%20');
+    expect(
+      await screen.findByText('Página não encontrada'),
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/ab%20');
+    expect(vi.mocked(getPortfolioByUsername)).not.toHaveBeenCalled();
+  });
+
+  it('segmento de 17 caracteres com espaço codificado cai no 404 padrão, sem redirect nem consulta (#985)', async () => {
+    renderAt('/abcdefghijklmnopq%20');
+    expect(
+      await screen.findByText('Página não encontrada'),
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/abcdefghijklmnopq%20');
+    expect(vi.mocked(getPortfolioByUsername)).not.toHaveBeenCalled();
+  });
+
   it('/privacy cai na página 404 padrão, sem consultar portfólio', async () => {
     renderAt('/privacy');
     expect(
