@@ -213,9 +213,11 @@ export const ReplyButton = styled.button<{ $active?: boolean }>`
 `;
 
 /**
- * Segmento "(N)" ao lado de Responder (#639): é o controle do fio —
- * expandir/recolher mora no aria (aria-expanded/aria-label); o texto
- * visível nunca muda. Cinza neutro como o Responder.
+ * Controle do fio do comentário removido (#639, #1011): sem a linha
+ * de ações, o placeholder sustenta as respostas por este botão —
+ * "Respostas (N)" recolhido, "Ocultar respostas" aberto, com o
+ * estado no aria (aria-expanded/aria-label). Cinza neutro e discreto
+ * como o Responder, para não destacar o placeholder.
  */
 export const ThreadToggle = styled.button`
   ${({ theme }) => css`

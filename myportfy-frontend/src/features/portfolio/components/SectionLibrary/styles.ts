@@ -209,4 +209,4 @@ export const GroupTitle = styled.h3`
 
 /** Miniatura real do preset: conteúdo dele em escala, só no cliente. */
 
-export { Preview, Thumb } from './preview-styles';
+export { Thumb } from './preview-styles';

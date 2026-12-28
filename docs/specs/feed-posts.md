@@ -442,6 +442,16 @@
   resposta olha quem a respondeu (`parent_id`). Sem resposta viva,
   o removido some da lista. O `replyCount` da raiz conta só
   respostas vivas.
+  **A exclusão espelha a régua no cliente (#1011):** ao apagar uma
+  raiz, o cache local aplica a mesma regra sem esperar recarregar —
+  com resposta viva (o `replyCount` ou as respostas já carregadas
+  no fio), a raiz vira o placeholder na forma do payload da API
+  (#634) e o fio carregado fica; sem resposta viva, a raiz sai da
+  lista. O controle do fio do placeholder é rotulado ("Respostas
+  (N)" recolhido, "Ocultar respostas" aberto). Apagar comentário
+  também invalida as queries do feed e do detalhe do post: a
+  prévia do comentário em destaque e o contador da publicação
+  moram nelas e não podem seguir exibindo o comentário apagado.
   Comentários também têm reações (mesmos tipos; tabela
   `comment_reactions` espelhando `post_reactions`, um tipo por usuário).
   Ordenação `sort=recent|relevant`; relevância = reações decaindo com a
@@ -454,7 +464,20 @@
   ou a entrega do teclado do celular, que chega como um colar com
   o arquivo — anexa pelo campo (`onPasteFiles` do campo de texto),
   no mesmo fluxo do botão de anexar (1 anexo, prévia/remoção
-  iguais; os limites do GIF valem no upload, como no botão). O post precisa
+  iguais; os limites do GIF valem no upload, como no botão).
+  O campo de comentário/resposta (`MentionTextarea`) é um
+  **contenteditable de texto puro**, não um `<textarea>`: no Chrome
+  do Android o navegador só anuncia ao teclado (Gboard) que o campo
+  aceita imagem/GIF quando o campo focado é contenteditable — num
+  `<textarea>` o teclado recusa na origem ("Não é possível inserir
+  este conteúdo aqui") e a entrega nem acontece. A entrega do
+  teclado chega ao contenteditable como `beforeinput` nativo com
+  `DataTransfer` (o `onBeforeInput` do React é sintetizado e não
+  carrega o `DataTransfer`, por isso o listener é nativo) e segue
+  para o mesmo `onPasteFiles` do colar; o campo mantém o
+  comportamento do textarea — valor é texto puro com `\n`, colar
+  rico entra como texto puro, teto de caracteres e placeholder
+  equivalentes. O post precisa
   existir (404 antes de processar bytes/storage, sem upload órfão) e
   EXIF/XMP/texto embutido são removidos dos bytes antes do storage
   (segmentos APP1/COM no JPEG, chunks de metadado no PNG/WebP, sem

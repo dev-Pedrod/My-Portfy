@@ -14,15 +14,34 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Consultas da busca global. Ranking simples e previsível:
  * correspondência exata, depois prefixo, depois parcial;
  * postagens desempatam por recência. Somente colunas públicas
  * são projetadas (nunca e-mail/senha). LIKE escapado.
+ *
+ * <p>Transação readOnly por método (#1002): a conexão do pool só
+ * fica presa durante as consultas da própria seção, nunca durante
+ * a busca inteira — antes o {@code @Transactional} morava no
+ * serviço e uma chamada {@code type=all} segurava a mesma conexão
+ * pelas três seções. Toda consulta nasce com o teto de
+ * {@link #QUERY_TIMEOUT_MS}.
  */
 @Repository
+@Transactional(readOnly = true)
 public class SearchRepository {
+
+    /**
+     * Teto de cada consulta da busca, em ms (#1002): consulta
+     * travada estoura em ~8s e vira o erro por seção que o front
+     * já trata (#837), em vez de segurar a conexão do pool até o
+     * statement_timeout de 30s do servidor (V28) — no incidente de
+     * 2026-12-28 a busca reteve conexões por 30s+, o health check
+     * entrou em timeout e a instância reiniciou.
+     */
+    static final int QUERY_TIMEOUT_MS = 8000;
     /** UUID nativo: o H2 devolve byte[16] e o Postgres, UUID/String. */
     private static java.util.UUID toUuid(Object value) {
         if (value == null) {
@@ -64,6 +83,8 @@ public class SearchRepository {
     /** Busca size+1: a linha extra so diz se ha proxima pagina, sem COUNT. */
     private Query bind(Query q, Map<String, Object> params, int page, int size) {
         bindPresent(q, params);
+        // Toda consulta paginada da busca nasce com o teto de tempo (#1002).
+        q.setHint("jakarta.persistence.query.timeout", QUERY_TIMEOUT_MS);
         return q.setFirstResult(page * size).setMaxResults(size + 1);
     }
 
@@ -200,6 +221,7 @@ public class SearchRepository {
                                 + " from _post post join post.categories c"
                                 + " where post.id in :ids order by c.name",
                         Tuple.class)
+                .setHint("jakarta.persistence.query.timeout", QUERY_TIMEOUT_MS)
                 .setParameter("ids", postIds)
                 .getResultList();
         rows.forEach(r -> map.computeIfAbsent((Long) r.get("post_id"), k -> new ArrayList<>())

@@ -6,7 +6,10 @@ import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
  * Jornada da #638: colar (Ctrl+V) e soltar imagem anexam pelo mesmo
  * caminho do seletor de arquivos, no composer de publicação e no de
  * comentário. Os eventos são despachados com DataTransfer real no
- * contexto da página.
+ * contexto da página. A entrega do GIF pelo teclado do celular
+ * (#968) chega ao campo de comentário como beforeinput com
+ * DataTransfer — o campo é contenteditable justamente para o Chrome
+ * do Android anunciar essa inserção ao teclado.
  */
 test.describe('arrastar e colar imagem (#638)', () => {
   test('colar foto no composer de publicação anexa a foto @smoke', async ({
@@ -66,5 +69,45 @@ test.describe('arrastar e colar imagem (#638)', () => {
     await expect(page.getByAltText('Pré-visualização do anexo')).toBeVisible({
       timeout: 10_000,
     });
+  });
+
+  // Regressão da #968: num <textarea> o Gboard recusava o GIF na
+  // origem ("Não é possível inserir este conteúdo aqui"); com o
+  // campo contenteditable a entrega chega como beforeinput com o
+  // arquivo e anexa pelo mesmo caminho do botão.
+  test('GIF do teclado (beforeinput) no comentário mostra a prévia @smoke', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('teclado');
+    const title = `Post do GIF de teclado ${author.username}`;
+    const postId = await createPostViaApi(author, {
+      title,
+      content: 'Post para receber comentário com GIF do teclado.',
+    });
+    await applySession(page, author);
+    await page.goto(`/post/${postId}`);
+    const campo = page.getByLabel('Novo comentário');
+    await expect(campo).toBeVisible({ timeout: 15_000 });
+    await campo.click();
+    await page.evaluate(() => {
+      const file = new File(['GIF89a'], 'teclado.gif', {
+        type: 'image/gif',
+      });
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      document.querySelector('[aria-label="Novo comentário"]')?.dispatchEvent(
+        new InputEvent('beforeinput', {
+          bubbles: true,
+          cancelable: true,
+          inputType: 'insertFromPaste',
+          dataTransfer: transfer,
+        }),
+      );
+    });
+    await expect(page.getByAltText('Pré-visualização do anexo')).toBeVisible({
+      timeout: 10_000,
+    });
+    // O arquivo anexou; nada dele virou texto no campo.
+    await expect(campo).toHaveText('');
   });
 });

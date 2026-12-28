@@ -588,6 +588,98 @@ test.describe('feed e publicações', () => {
     await expect(dialog.getByText(commentText)).toHaveCount(0);
   });
 
+  // Regressão da #1011: apagar a raiz não pode sumir com o fio —
+  // a raiz vira o placeholder da API (#803) e as respostas ficam
+  // a um clique, na hora e depois de recarregar.
+  test('excluir comentário com respostas mantém o placeholder e o fio acessível', async ({
+    page,
+  }, testInfo) => {
+    const author = await createConfirmedUser('fio');
+    const id = await createPostViaApi(author, {
+      title: `Fio ${author.username}`,
+      content: 'Publicação para excluir comentário com respostas.',
+    });
+    await applySession(page, author);
+    const dialog = await openPost(page, id);
+
+    // No celular a resposta é escrita no composer principal (#693);
+    // no desktop, no campo que abre dentro do comentário.
+    const replyField = () =>
+      testInfo.project.name === 'mobile-chromium'
+        ? dialog.getByLabel('Nova resposta')
+        : dialog.getByLabel(/responder comentário/i);
+
+    const rootText = `Raiz de ${author.username} para apagar`;
+    await dialog.getByLabel(/novo comentário/i).fill(rootText);
+    const rootPosted = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.endsWith(`/posts/${id}/comments`) &&
+        response.request().method() === 'POST',
+      { timeout: 20_000 },
+    );
+    await dialog.getByRole('button', { name: /^comentar$/i }).click();
+    const rootResponse = await rootPosted;
+    expect(rootResponse.status()).toBe(201);
+    const rootId = ((await rootResponse.json()) as { publicId: string })
+      .publicId;
+    await expect(dialog.getByText(rootText)).toBeVisible({
+      timeout: 20_000,
+    });
+
+    // A resposta do próprio autor é quem sustenta o placeholder.
+    await dialog
+      .getByRole('button', { name: /^responder$/i })
+      .first()
+      .click();
+    await replyField().fill('Resposta que sustenta o fio');
+    const replyPosted = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.endsWith(`/posts/${id}/comments`) &&
+        response.request().method() === 'POST',
+      { timeout: 20_000 },
+    );
+    await dialog
+      .getByRole('button', { name: /^responder$/i })
+      .last()
+      .click();
+    expect((await replyPosted).status()).toBe(201);
+    await expect(dialog.getByText('Resposta que sustenta o fio')).toBeVisible({
+      timeout: 20_000,
+    });
+
+    // Apagar a raiz pelo diálogo do produto (#637).
+    const rootBlock = dialog.locator(`[data-comment-id="${rootId}"]`);
+    const commentDeleted = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.includes(`/posts/${id}/comments/`) &&
+        response.request().method() === 'DELETE',
+      { timeout: 20_000 },
+    );
+    await rootBlock.getByRole('button', { name: /apagar comentário/i }).click();
+    await page.getByRole('button', { name: /^confirmar$/i }).click();
+    expect((await commentDeleted).status()).toBe(204);
+
+    // Sem recarregar: o texto da raiz some, o placeholder rotulado
+    // fica e o fio abre pelo toggle "Respostas (1)".
+    await expect(dialog.getByText(rootText)).toHaveCount(0);
+    await expect(dialog.getByText('Comentário removido')).toBeVisible();
+    const toggle = dialog.getByRole('button', { name: 'Ver respostas' });
+    await expect(toggle).toContainText('Respostas (1)');
+    await toggle.click();
+    await expect(dialog.getByText('Resposta que sustenta o fio')).toBeVisible();
+
+    // Recarregar traz o mesmo estado do servidor: placeholder + fio.
+    await page.reload();
+    const reopened = page.getByRole('dialog', { name: /publicação/i });
+    await expect(reopened.getByText('Comentário removido')).toBeVisible({
+      timeout: 20_000,
+    });
+    await reopened.getByRole('button', { name: 'Ver respostas' }).click();
+    await expect(reopened.getByText('Resposta que sustenta o fio')).toBeVisible(
+      { timeout: 20_000 },
+    );
+  });
+
   // @smoke: registrar reacao ja quebrou em producao sem a rede de
   // regressao pegar (jornada fora do smoke de PR); nao rebaixar.
   // Regressão da #280 — coberto por este teste (auditoria #734).

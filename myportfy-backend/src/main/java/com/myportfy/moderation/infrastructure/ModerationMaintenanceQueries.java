@@ -62,9 +62,7 @@ public class ModerationMaintenanceQueries {
                 .getResultList();
         List<Long> ids = rows.stream().map(row -> ((Number) row).longValue()).toList();
         for (Long id : ids) {
-            em.createNativeQuery(
-                            "update moderation_case set status = 'DISMISSED'," + " resolved_at = :now where id = :id")
-                    .setParameter("now", now)
+            em.createNativeQuery("update moderation_case set status = 'DISMISSED' where id = :id")
                     .setParameter("id", id)
                     .executeUpdate();
             em.createNativeQuery("update content_report set status = 'DISMISSED',"
@@ -113,10 +111,9 @@ public class ModerationMaintenanceQueries {
     }
 
     public void closeCaseWithdrawn(long caseId, Instant now) {
-        em.createNativeQuery("update moderation_case set status = 'DISMISSED',"
-                        + " resolved_at = :now where id = :caseId"
+        em.createNativeQuery("update moderation_case set status = 'DISMISSED'"
+                        + " where id = :caseId"
                         + " and status in ('OPEN', 'UNDER_REVIEW')")
-                .setParameter("now", now)
                 .setParameter("caseId", caseId)
                 .executeUpdate();
         scoreQueries.log(caseId, null, "AUTO_CLOSE_WITHDRAWN", null, null, now);

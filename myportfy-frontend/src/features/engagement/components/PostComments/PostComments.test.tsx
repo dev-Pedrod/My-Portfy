@@ -650,7 +650,11 @@ describe('PostComments thread e envio imediato', () => {
     await waitFor(() =>
       expect(document.querySelector('[data-comment-id]')).toBeNull(),
     );
-    expect(screen.getByLabelText('Novo comentário')).toHaveValue('vai falhar');
+    // O campo é um editável de texto puro (#968): o "valor" dele é
+    // o texto contido, não a propriedade value de um textarea.
+    expect(screen.getByLabelText('Novo comentário').textContent).toBe(
+      'vai falhar',
+    );
     // Sem toast (#790): nenhuma mensagem de erro aparece.
     expect(
       screen.queryByText(/não foi possível comentar/i),
@@ -673,7 +677,9 @@ describe('PostComments thread e envio imediato', () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Comentar' }));
     await waitFor(() =>
-      expect(screen.getByLabelText('Novo comentário')).toHaveValue('com anexo'),
+      expect(screen.getByLabelText('Novo comentário').textContent).toBe(
+        'com anexo',
+      ),
     );
     // O anexo não se perde na falha: a prévia continua no composer
     // para reenviar como está.
@@ -710,7 +716,7 @@ describe('PostComments thread e envio imediato', () => {
       screen.getAllByRole('button', { name: 'Responder' }).at(-1)!,
     );
     await waitFor(() =>
-      expect(screen.getByLabelText('Responder comentário')).toHaveValue(
+      expect(screen.getByLabelText('Responder comentário').textContent).toBe(
         'resposta com anexo',
       ),
     );
@@ -927,6 +933,54 @@ describe('PostComments thread e envio imediato', () => {
       const el = container.querySelector('[data-comment-id="comment-31"]');
       expect(el?.textContent).toContain('Comentário removido');
     });
+  });
+
+  it('comentário removido com respostas: o toggle é rotulado e abre o fio (#1011)', async () => {
+    const user = userEvent.setup();
+    const removedRoot = comment({
+      publicId: 'comment-40',
+      content: null,
+      deleted: true,
+      author: null,
+      replyCount: 1,
+    });
+    const replyFromBia = comment({
+      publicId: 'comment-41',
+      parentPublicId: 'comment-40',
+      depth: 1,
+      // Resposta a removido sai da API sem replyTo e sem o prefixo
+      // de menção no conteúdo exibido (#634).
+      content: 'resposta que fica',
+      replyTo: null,
+      author: bia,
+    });
+    vi.mocked(getComments).mockResolvedValue({
+      items: [removedRoot],
+      nextCursor: null,
+    });
+    vi.mocked(getReplies).mockResolvedValue({
+      items: [removedRoot, replyFromBia],
+      nextCursor: null,
+    });
+    const { container } = renderComments();
+
+    const toggle = await screen.findByRole('button', {
+      name: 'Ver respostas',
+    });
+    // O rótulo visível diz o que o botão faz e quantas respostas
+    // sustenta — não é mais um "(1)" órfão ao lado do placeholder.
+    expect(toggle).toHaveTextContent('Respostas (1)');
+
+    await user.click(toggle);
+    const replyBlock = await waitFor(() => {
+      const el = container.querySelector('[data-comment-id="comment-41"]');
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    expect(replyBlock.textContent).toContain('resposta que fica');
+    expect(
+      screen.getByRole('button', { name: 'Ocultar respostas' }),
+    ).toHaveTextContent('Ocultar respostas');
   });
 
   it('apagar comentário abre o diálogo do produto sem chamar o DELETE', async () => {

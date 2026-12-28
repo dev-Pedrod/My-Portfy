@@ -1,21 +1,7 @@
 import styled, { css } from 'styled-components';
 import { AiOutlineLoading3Quarters } from 'react-icons/ai';
-import { IoCloseCircle } from 'react-icons/io5';
-
-import { iconButtonStyles } from './button-styles';
 
 /** Primitivos compartilhados de modal/editor. */
-export const HeaderBtn = styled.button`
-  ${iconButtonStyles('medium')}
-`;
-
-export const CloseIcon = styled(IoCloseCircle)`
-  ${({ theme }) => css`
-    height: 2.6rem;
-    width: 2.6rem;
-  `}
-`;
-
 export const LoadingDiv = styled.div`
   ${({ theme }) => css`
     display: flex;

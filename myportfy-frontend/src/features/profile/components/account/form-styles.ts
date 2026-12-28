@@ -41,14 +41,6 @@ export const TogglePassword = styled.button`
   font-size: 1.9rem;
 `;
 
-export const FieldHint = styled.p`
-  ${({ theme }) => css`
-    margin: 0 0 1.6rem;
-    font-size: ${theme.font.sizes.xxsmall};
-    color: ${theme.colors.textMuted};
-  `}
-`;
-
 export const ErrorMessage = styled.p`
   ${errorMessageStyles}
   margin: 0 0 0.8rem;

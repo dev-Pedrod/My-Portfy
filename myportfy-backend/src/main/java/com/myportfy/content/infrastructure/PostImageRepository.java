@@ -22,6 +22,4 @@ public interface PostImageRepository extends JpaRepository<PostImage, Long> {
 
     /** Lote das galerias de uma página de posts, agrupável em memória. */
     List<PostImage> findByPostIdInOrderByPostIdAscPositionAsc(Collection<Long> postIds);
-
-    void deleteByPostId(Long postId);
 }

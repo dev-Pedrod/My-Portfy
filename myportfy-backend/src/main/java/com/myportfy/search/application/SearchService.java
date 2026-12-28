@@ -5,7 +5,6 @@ import com.myportfy.search.api.response.SearchPage;
 import com.myportfy.search.api.response.SearchResponse;
 import com.myportfy.search.infrastructure.SearchRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Busca global no servidor: usuários, postagens e portfólios.
@@ -13,6 +12,12 @@ import org.springframework.transaction.annotation.Transactional;
  * com 2 caracteres o índice trigram tem seletividade péssima e a
  * busca curta é justamente a que mais varre (#839). Tamanho de
  * página limitado. Somente dados públicos são projetados.
+ *
+ * <p>Sem {@code @Transactional} aqui (#1002): a transação readOnly
+ * é por método do {@link SearchRepository}, para a conexão do pool
+ * ficar presa só durante as consultas de cada seção — os métodos
+ * do repositório devolvem páginas de DTO já materializadas, nada
+ * lazy escapa da transação.
  */
 @Service
 public class SearchService {
@@ -35,7 +40,6 @@ public class SearchService {
         this.currentUser = currentUser;
     }
 
-    @Transactional(readOnly = true)
     public SearchResponse search(String rawQuery, Type type, int page, int size) {
         String query = rawQuery == null ? "" : rawQuery.trim();
         int safePage = Math.max(page, 0);

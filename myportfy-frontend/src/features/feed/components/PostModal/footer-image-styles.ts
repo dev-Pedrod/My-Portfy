@@ -107,12 +107,7 @@ export const ImagePreviewImg = styled.img`
 export {
   PostForm,
   Inputs,
-  TextArea,
   ErrorMessage,
   ErrorBox,
   ResendButton,
-  CategoryFieldset,
-  CategoryLegend,
-  CategoryChips,
-  CategoryChip,
 } from './form-styles';
