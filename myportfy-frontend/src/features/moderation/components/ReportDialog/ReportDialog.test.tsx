@@ -69,6 +69,34 @@ describe('ReportDialog (denúncia)', () => {
     expect(await screen.findByText(/denúncia enviada/i)).toBeInTheDocument();
   });
 
+  it('guarda de estilo (#1036): detalhes e radios usam os tokens do tema', () => {
+    renderWithProviders(
+      <>
+        {seedAuth(authValue)}
+        <ToastProvider>
+          <ReportDialog
+            targetType="POST"
+            targetPublicId="post-42"
+            onClose={vi.fn()}
+          />
+        </ToastProvider>
+      </>,
+      '/feed',
+    );
+    // Tema claro: surfaceSunken = #FCFCFC; mintDark = #0E7A4F.
+    const details = screen.getByLabelText('Detalhes da denúncia (opcional)');
+    expect(getComputedStyle(details).backgroundColor).toBe(
+      'rgb(252, 252, 252)',
+    );
+    const selected = screen.getByLabelText('Spam');
+    const unselected = screen.getByLabelText('Assédio');
+    expect(getComputedStyle(selected).appearance).toBe('none');
+    expect(getComputedStyle(selected).backgroundColor).toBe('rgb(14, 122, 79)');
+    expect(getComputedStyle(unselected).backgroundColor).toBe(
+      'rgb(252, 252, 252)',
+    );
+  });
+
   it('erro do servidor aparece sem fechar o diálogo', async () => {
     reportMock.mockRejectedValue({
       isAxiosError: true,
