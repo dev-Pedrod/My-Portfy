@@ -17,6 +17,21 @@
 - Ranking: correspondência exata, prefixo, parcial; postagens
   desempatam por recência. Somente dados públicos são projetados.
 - Índices trigram (pg_trgm) nas colunas consultadas: migration V8.
+- Limites de tempo (#1002): cada consulta da busca tem teto de
+  **8s** (hint `jakarta.persistence.query.timeout` aplicado a
+  todas as consultas do `SearchRepository`) — consulta travada
+  estoura rápido e vira o erro por seção que o front já trata,
+  sem segurar conexão do pool. A transação readOnly é **por
+  seção** (uma por método do repositório): a conexão só fica
+  presa durante as consultas da própria seção, nunca durante a
+  busca inteira. No cliente JDBC, `connectTimeout` de **5s** e
+  `socketTimeout` de **20s** (propriedades do pgjdbc via
+  `data-source-properties` do Hikari, em `application.properties`):
+  leitura travada na rede falha em segundos em vez de vazar a
+  conexão. O `statement_timeout` de 30s do servidor (V28) segue
+  como trava final do lado do Postgres. Origem: incidente de
+  2026-12-28 — a busca reteve conexões do pool (10) por 30s+,
+  o health check entrou em timeout e a instância reiniciou.
 - Front: tela `/busca?q=&type=` (termo e tipo na URL) com abas Tudo,
   Usuários, Postagens e Portfólios. Na aba Tudo o front dispara
   **três chamadas por tipo em paralelo** (`type=users|posts|portfolios`,
