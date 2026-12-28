@@ -88,6 +88,37 @@ export async function reorderPostImages(postId: string, imageIds: string[]) {
   return api.put<PostImage[]>(`/posts/${postId}/images/order`, { imageIds });
 }
 
+/** Corpo do ajuste de exibição de uma foto (#1014). */
+export type PostImageFramePayload = {
+  focusX: number;
+  focusY: number;
+  scale: number;
+  /** Retângulo do corte do post aberto; `null` limpa o corte. */
+  detailCrop: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null;
+};
+
+/**
+ * Grava o ajuste de exibição de uma foto (#1014): enquadramento do
+ * feed (foco/escala) e corte do post aberto, numa chamada por foto
+ * ajustada, depois do upload/reordenação da galeria. Devolve a
+ * imagem já com o ajuste aplicado.
+ */
+export async function updatePostImageFrame(
+  postId: string,
+  imageId: string,
+  frame: PostImageFramePayload,
+) {
+  return api.patch<PostImage>(
+    `/posts/${postId}/images/${imageId}/frame`,
+    frame,
+  );
+}
+
 export async function createPost(data: Post) {
   // Contrato: 201 com o publicId criado no corpo e na Location.
   return api.post<string>('/posts', data);
