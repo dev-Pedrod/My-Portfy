@@ -286,3 +286,190 @@ async function openPost(page: Page, id: string) {
   await expect(dialog).toBeVisible({ timeout: 15_000 });
   return dialog;
 }
+
+/**
+ * Arrasta o dedo de um ponto a outro com eventos de toque de
+ * verdade (protocolo do navegador, via CDP): `page.touchscreen`
+ * só sabe tocar, não arrastar. É a sequência que o aparelho
+ * entrega — touchstart, touchmove em passos, touchend — sem
+ * passar pelo fluxo de ponteiro que o Safari cancela (#1020).
+ */
+async function touchDrag(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+) {
+  const session = await page.context().newCDPSession(page);
+  const steps = 6;
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: from.x, y: from.y, id: 1 }],
+  });
+  for (let step = 1; step <= steps; step += 1) {
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [
+        {
+          x: from.x + ((to.x - from.x) * step) / steps,
+          y: from.y + ((to.y - from.y) * step) / steps,
+          id: 1,
+        },
+      ],
+    });
+  }
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  });
+  await session.detach();
+}
+
+test.describe('ajuste da foto com o dedo (#1020)', () => {
+  test('editar post existente, arrastar a alça com o dedo, salvar e ver o corte novo no post aberto @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'o gesto de toque é do celular (projeto Pixel 7, hasTouch)',
+    );
+    test.setTimeout(180_000);
+    const author = await createConfirmedUser('dedo');
+    const png = tallPng();
+    const title = `Foto do dedo ${author.username}`;
+
+    await applySession(page, author);
+    await page.goto('/feed');
+
+    // --- Criar e publicar o post com a foto alta. ---
+    await page
+      .getByRole('button', { name: /criar publicação/i })
+      .first()
+      .click();
+    const composer = page.getByRole('dialog', { name: /criar publicação/i });
+    await composer.getByRole('textbox', { name: /^título$/i }).fill(title);
+    await composer
+      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .fill('Publicação da jornada do dedo no editor (#1020).');
+    await composer.locator('input[type="file"]').setInputFiles({
+      name: 'alta.png',
+      mimeType: 'image/png',
+      buffer: png,
+    });
+    await expect(composer.getByText('1 foto')).toBeVisible({
+      timeout: 10_000,
+    });
+    const createdResponse = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.endsWith('/posts') &&
+        response.request().method() === 'POST',
+      { timeout: 30_000 },
+    );
+    await composer.getByRole('button', { name: /^publicar$/i }).click();
+    const created = await createdResponse;
+    const postId = (await created.text()).replace(/"/g, '').trim();
+    expect(postId).not.toBe('');
+    await expect(composer).toBeHidden({ timeout: 15_000 });
+
+    const detail = await postDetail(author.cookieHeader, postId);
+    const imageURL = detail.imageURL;
+    if (!imageURL) throw new Error('post publicado ficou sem imageURL');
+    await page.route(
+      (url) => url.href === imageURL,
+      (route) => route.fulfill({ contentType: 'image/png', body: png }),
+    );
+
+    // --- Primeiro corte, pelos chips: o retângulo passa a existir
+    // salvo (0.1, 0.1, 0.8, 0.8) para a edição seguinte arrastar. ---
+    const firstOpen = await openPost(page, postId);
+    await firstOpen.getByRole('button', { name: /editar publicação/i }).click();
+    const firstEdit = page.getByRole('dialog', { name: /editar publicação/i });
+    await firstEdit.getByRole('button', { name: 'Ajustar' }).click();
+    const firstEditor = page.getByRole('dialog', { name: 'Ajustar foto' });
+    await firstEditor.getByRole('tab', { name: /post aberto/i }).click();
+    await firstEditor.getByRole('button', { name: 'Livre' }).click();
+    await firstEditor.getByRole('button', { name: 'Pronto' }).click();
+    const firstFrame = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PATCH' &&
+        new URL(response.url()).pathname.endsWith('/frame'),
+      { timeout: 30_000 },
+    );
+    await firstEdit.getByRole('button', { name: /^salvar$/i }).click();
+    expect((await firstFrame).status()).toBe(200);
+
+    // --- Editar de novo e ARRASTAR A ALÇA SE COM O DEDO: nenhum
+    // chip, nenhum slider — só o gesto de toque sobre a alça. É o
+    // fluxo exato do relato: antes da correção o navegador roubava
+    // o gesto (pointercancel) e o retângulo não se movia. ---
+    const secondOpen = await openPost(page, postId);
+    await secondOpen
+      .getByRole('button', { name: /editar publicação/i })
+      .click();
+    const secondEdit = page.getByRole('dialog', {
+      name: /editar publicação/i,
+    });
+    await secondEdit.getByRole('button', { name: 'Ajustar' }).click();
+    const editor = page.getByRole('dialog', { name: 'Ajustar foto' });
+    await editor.getByRole('tab', { name: /post aberto/i }).click();
+    // A alça é um span sem nome acessível: o data-corner é a âncora
+    // que o próprio editor marca nela.
+    const handle = editor.locator('[data-corner="se"]');
+    await expect(handle).toBeVisible();
+    const handleBox = await handle.boundingBox();
+    const stageBox = await editor.locator('img').boundingBox();
+    if (!handleBox || !stageBox)
+      throw new Error('editor sem geometria para o arrasto');
+    const corner = {
+      x: handleBox.x + handleBox.width / 2,
+      y: handleBox.y + handleBox.height / 2,
+    };
+    // Arrasta a alça 20% da largura do palco para a esquerda: a
+    // largura do corte vai de 0.8 para 0.6; a altura não muda.
+    await touchDrag(page, corner, {
+      x: corner.x - stageBox.width * 0.2,
+      y: corner.y,
+    });
+    await editor.getByRole('button', { name: 'Pronto' }).click();
+
+    const dragFrame = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PATCH' &&
+        new URL(response.url()).pathname.endsWith('/frame'),
+      { timeout: 30_000 },
+    );
+    await secondEdit.getByRole('button', { name: /^salvar$/i }).click();
+    const dragResponse = await dragFrame;
+    expect(dragResponse.status()).toBe(200);
+    const payload = dragResponse.request().postDataJSON() as {
+      detailCrop?: { x: number; y: number; width: number; height: number };
+    };
+    if (!payload.detailCrop)
+      throw new Error('PATCH do frame sem o corte arrastado');
+    expect(payload.detailCrop.x).toBeCloseTo(0.1, 1);
+    expect(payload.detailCrop.y).toBeCloseTo(0.1, 1);
+    expect(payload.detailCrop.width).toBeCloseTo(0.6, 1);
+    expect(payload.detailCrop.height).toBeCloseTo(0.8, 1);
+
+    // --- Round-trip: o post aberto mostra o corte arrastado. ---
+    const reopened = await openPost(page, postId);
+    const croppedImg = reopened.locator(`img[src="${imageURL}"]`);
+    await expect
+      .poll(() =>
+        croppedImg.evaluate((el: HTMLImageElement) => el.naturalWidth),
+      )
+      .toBe(PHOTO_WIDTH);
+    const metrics = await croppedImg.evaluate((el: HTMLImageElement) => {
+      const frame = el.parentElement as HTMLElement | null;
+      if (!frame) return null;
+      return {
+        ratio: frame.offsetWidth / frame.offsetHeight,
+        imageScale: el.offsetWidth / frame.offsetWidth,
+      };
+    });
+    if (!metrics) throw new Error('capa do post aberto sem moldura');
+    // Corte 0.6×0.8 sobre foto 900×1600: formato (0.6·900)/(0.8·1600).
+    expect(Math.abs(metrics.ratio - 0.421875)).toBeLessThan(0.03);
+    // A imagem rende a 1/0.6 da moldura: só o retângulo aparece.
+    expect(Math.abs(metrics.imageScale - 1 / 0.6)).toBeLessThan(0.03);
+  });
+});

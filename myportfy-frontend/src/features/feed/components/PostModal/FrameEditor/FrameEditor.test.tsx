@@ -40,6 +40,16 @@ function loadWithSize(img: HTMLImageElement, width: number, height: number) {
   fireEvent.load(img);
 }
 
+/** Toque sintético no formato que os listeners nativos de toque leem. */
+function touchPoint(
+  identifier: number,
+  clientX: number,
+  clientY: number,
+  target: HTMLElement,
+) {
+  return { identifier, clientX, clientY, target };
+}
+
 /** Finge a caixa do palco para os gestos terem geometria no jsdom. */
 function stubRect(element: HTMLElement, width: number, height: number) {
   vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
@@ -218,6 +228,130 @@ describe('FrameEditor (#1014)', () => {
       screen.getByRole('tab', { name: 'Post aberto (com ajuste)' }),
     ).toBeVisible();
     expect(screen.getByLabelText('Zoom')).toHaveValue('1');
+  });
+
+  it('arrastar com o DEDO move o foco do feed, mesmo com pointercancel no meio (#1020)', async () => {
+    // A sequência do aparelho: o Safari entrega o pointerdown,
+    // assume o gesto (pointercancel) e os pointermove de ponteiro
+    // nunca chegam — quem tem que mover o foco é o caminho de
+    // toque. Sem ele, o arrasto não muda NADA (zoom só pelo
+    // slider, formato só pelos chips) e o "Pronto" devolve o
+    // ajuste inicial: o salvar nem chama o PATCH.
+    const { onDone } = renderEditor();
+    const stage = document.querySelector('img')!.parentElement!;
+    stubRect(stage, 200, 200);
+    fireEvent.pointerDown(stage, {
+      pointerId: 1,
+      pointerType: 'touch',
+      clientX: 100,
+      clientY: 100,
+    });
+    fireEvent.touchStart(stage, {
+      changedTouches: [touchPoint(1, 100, 100, stage)],
+    });
+    fireEvent.touchMove(stage, {
+      changedTouches: [touchPoint(1, 150, 100, stage)],
+    });
+    fireEvent.pointerCancel(stage, { pointerId: 1, pointerType: 'touch' });
+    fireEvent.touchEnd(stage, {
+      changedTouches: [touchPoint(1, 150, 100, stage)],
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Pronto' }));
+    expect(onDone).toHaveBeenCalledWith(
+      expect.objectContaining({ focusX: 0.25, focusY: 0.5, scale: 1 }),
+    );
+  });
+
+  it('pinça com dois DEDOS no feed aplica o zoom pelo caminho de toque (#1020)', async () => {
+    const { onDone } = renderEditor();
+    const stage = document.querySelector('img')!.parentElement!;
+    stubRect(stage, 200, 200);
+    fireEvent.touchStart(stage, {
+      changedTouches: [touchPoint(1, 90, 100, stage)],
+    });
+    fireEvent.touchStart(stage, {
+      changedTouches: [touchPoint(2, 110, 100, stage)],
+    });
+    // O segundo dedo afasta: a distância vai de 20 para 60px.
+    fireEvent.touchMove(stage, {
+      changedTouches: [touchPoint(2, 150, 100, stage)],
+    });
+    fireEvent.touchEnd(stage, {
+      changedTouches: [
+        touchPoint(1, 90, 100, stage),
+        touchPoint(2, 150, 100, stage),
+      ],
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Pronto' }));
+    expect(onDone).toHaveBeenCalledWith(
+      expect.objectContaining({ focusX: 0.5, focusY: 0.5, scale: 3 }),
+    );
+  });
+
+  it('arrastar com o DEDO por dentro do retângulo move o corte, mesmo com pointercancel (#1020)', async () => {
+    const initial: ImageFrame = {
+      ...IMAGE_FRAME_DEFAULT,
+      detailCrop: { x: 0.2, y: 0.2, width: 0.5, height: 0.5 },
+    };
+    const { onDone } = renderEditor(initial);
+    await userEvent.click(screen.getByRole('tab', { name: /post aberto/i }));
+    const stage = document.querySelector('img')!.parentElement!;
+    stubRect(stage, 400, 400);
+    fireEvent.pointerDown(stage, {
+      pointerId: 1,
+      pointerType: 'touch',
+      clientX: 160,
+      clientY: 160,
+    });
+    fireEvent.touchStart(stage, {
+      changedTouches: [touchPoint(1, 160, 160, stage)],
+    });
+    fireEvent.touchMove(stage, {
+      changedTouches: [touchPoint(1, 200, 200, stage)],
+    });
+    fireEvent.pointerCancel(stage, { pointerId: 1, pointerType: 'touch' });
+    fireEvent.touchEnd(stage, {
+      changedTouches: [touchPoint(1, 200, 200, stage)],
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Pronto' }));
+    const frame = onDone.mock.calls[0][0] as ImageFrame;
+    expect(frame.detailCrop?.x).toBeCloseTo(0.3);
+    expect(frame.detailCrop?.y).toBeCloseTo(0.3);
+    expect(frame.detailCrop?.width).toBeCloseTo(0.5);
+  });
+
+  it('arrastar a ALÇA com o DEDO redimensiona o corte pelo caminho de toque (#1020)', async () => {
+    const initial: ImageFrame = {
+      ...IMAGE_FRAME_DEFAULT,
+      detailCrop: { x: 0.2, y: 0.2, width: 0.5, height: 0.5 },
+    };
+    const { onDone } = renderEditor(initial);
+    await userEvent.click(screen.getByRole('tab', { name: /post aberto/i }));
+    const stage = document.querySelector('img')!.parentElement!;
+    stubRect(stage, 400, 400);
+    const handle = stage.querySelector<HTMLElement>('[data-corner="se"]');
+    expect(handle).not.toBeNull();
+    // A alça SE mora no canto (0.7, 0.7) do palco = (280, 280)px;
+    // o dedo a leva a (320, 320)px = fração (0.8, 0.8).
+    fireEvent.touchStart(handle!, {
+      changedTouches: [touchPoint(1, 280, 280, handle!)],
+    });
+    fireEvent.touchMove(handle!, {
+      changedTouches: [touchPoint(1, 320, 320, handle!)],
+    });
+    fireEvent.touchEnd(handle!, {
+      changedTouches: [touchPoint(1, 320, 320, handle!)],
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Pronto' }));
+    const frame = onDone.mock.calls[0][0] as ImageFrame;
+    expect(frame.detailCrop?.x).toBeCloseTo(0.2);
+    expect(frame.detailCrop?.y).toBeCloseTo(0.2);
+    expect(frame.detailCrop?.width).toBeCloseTo(0.6);
+    expect(frame.detailCrop?.height).toBeCloseTo(0.6);
   });
 
   it('Restaurar na aba do post aberto volta ao original (sem corte)', async () => {

@@ -400,6 +400,31 @@ qualquer campo só atualiza a versão do locking otimista —
 antes, a chegada tardia apagava o ajuste não salvo e o corte
 "não refletia" ao salvar.
 
+**Gestos de toque e prévia do composer (#1020, 2ª causa
+raiz)**: provado por vídeo no iPhone que o arrasto continuava
+sem efeito — a cadeia de salvamento estava íntegra; a quebra
+era o primeiro elo. Os palcos do editor escutavam **só Pointer
+Events**, cuja única defesa contra o navegador roubar o gesto
+era o CSS `touch-action: none` — no Safari do iOS o navegador
+assume o gesto mesmo assim: dispara `pointercancel` após o
+`pointerdown` e os movimentos nunca chegam, então foco e
+retângulo só mudavam por chips e slider (e, sem divergência
+entre o ajuste em edição e o salvo, o salvar pulava o PATCH
+por desenho). A regra agora: **o dedo tem caminho próprio** —
+listeners nativos de toque não-passivos nos dois palcos
+(`touchstart`/`touchmove` com `preventDefault`, `touchend`/
+`touchcancel`), alimentando a **mesma** máquina de gestos do
+ponteiro; o fluxo de ponteiro atende mouse e caneta e **ignora
+`pointerType: 'touch'`**, para o mesmo dedo não dirigir duas
+vezes. A geometria é uma só (núcleo de pontos crus em
+`feed-image-frame` + máquina do editor). E a **prévia do
+composer reflete o ajuste**: com enquadramento de feed, ela
+assume a moldura do feed (quadrado, `cover`) e o mesmo estilo
+da exibição (`feedFrameStyle` sobre `resolveFeedFrame`) — o
+autor volta do editor e vê o ajuste aplicado; sem ajuste, a
+prévia segue a foto inteira na proporção natural, e o corte
+do post aberto não entra nela (é da outra exibição).
+
 **Exibição**: editor e exibição usam a **mesma matemática**
 (`feed-image-frame.ts`: foco/escala → estilo, gesto → foco,
 retângulo ↔ formato, mover/redimensionar/escalar o corte,
