@@ -1,8 +1,8 @@
 import { iconButtonStyles } from '../../../../shared/ui/styles/button-styles';
 import styled, { css } from 'styled-components';
 import { Link as LinkR } from 'react-router-dom';
-import { IoPersonCircle, IoMailOutline } from 'react-icons/io5';
-import { IoMdKey, IoMdPerson, IoMdCalendar } from 'react-icons/io';
+import { IoMailOutline } from 'react-icons/io5';
+import { IoMdPerson, IoMdCalendar } from 'react-icons/io';
 import { GiPerson } from 'react-icons/gi';
 import { FaLock, FaLockOpen } from 'react-icons/fa';
 
@@ -56,11 +56,6 @@ export const FormInput = styled.input`
   ${formInputStyles}
 `;
 
-export const FormSelect = styled.select`
-  ${formInputStyles}
-  cursor: pointer;
-`;
-
 export const FormButton = styled.button`
   ${formButtonStyles}
   width: 100%;
@@ -87,14 +82,6 @@ export const Link = styled(LinkR)`
       text-decoration: underline;
     }
   `}
-`;
-
-export const UsernameIcon = styled(IoPersonCircle)`
-  ${formIconStyles}
-`;
-
-export const PasswordIcon = styled(IoMdKey)`
-  ${formIconStyles}
 `;
 
 /** Cadeado da senha animada (#586): aberto enquanto incompleta. */

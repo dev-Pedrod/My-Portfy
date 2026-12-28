@@ -213,29 +213,6 @@ export const PortfolioLink = styled(Link)`
   `}
 `;
 
-export const BackButton = styled.button`
-  ${({ theme }) => css`
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin-bottom: 1.6rem;
-    padding: 0.6rem 1.2rem;
-    border: 0.1rem solid ${theme.colors.border};
-    border-radius: 999px;
-    background: ${theme.colors.surface};
-    color: ${theme.colors.navy};
-    font-family: ${theme.font.family.body};
-    font-size: 1.4rem;
-    font-weight: 700;
-    cursor: pointer;
-
-    &:hover,
-    &:focus-visible {
-      background: ${theme.colors.mintSoft};
-    }
-  `}
-`;
-
 export const SectionTitle = styled.h2`
   ${({ theme }) => css`
     font-family: ${theme.font.family.heading};
