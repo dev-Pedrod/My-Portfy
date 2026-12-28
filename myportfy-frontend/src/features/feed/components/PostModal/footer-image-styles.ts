@@ -104,6 +104,36 @@ export const ImagePreviewImg = styled.img`
   -webkit-user-drag: none;
 `;
 
+/**
+ * Botão "Ajustar" da prévia (#1014): canto inferior esquerdo da
+ * foto selecionada, sobre a imagem, no padrão discreto dos
+ * controles da prévia.
+ */
+export const AdjustImageButton = styled.button`
+  ${({ theme }) => css`
+    position: absolute;
+    left: 1.2rem;
+    bottom: 1.2rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.7rem 1.2rem;
+    border: none;
+    border-radius: 999px;
+    background: ${theme.colors.navy};
+    color: #fff;
+    font: inherit;
+    font-size: 1.3rem;
+    font-weight: 600;
+    cursor: pointer;
+    opacity: 0.92;
+
+    &:hover {
+      opacity: 1;
+    }
+  `}
+`;
+
 export {
   PostForm,
   Inputs,

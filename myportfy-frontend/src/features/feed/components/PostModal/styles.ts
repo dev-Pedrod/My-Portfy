@@ -154,6 +154,7 @@ export {
   ImagePreviewSlot,
   ImagePreviewFrame,
   ImagePreviewImg,
+  AdjustImageButton,
 } from './footer-image-styles';
 
 export {
