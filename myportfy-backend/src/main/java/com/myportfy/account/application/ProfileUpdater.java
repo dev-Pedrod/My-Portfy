@@ -74,7 +74,14 @@ public class ProfileUpdater {
         if (object.getBiography() != null) {
             user.setBiography(object.getBiography().trim());
         }
-        if (object.getUsername() != null && !object.getUsername().equalsIgnoreCase(user.getUsername())) {
+        // A comparação "mudou?" usa o valor APARADO, o mesmo da
+        // validação e da unicidade abaixo (#984): reenviar o próprio
+        // username com espaços nas pontas é "inalterado" — com o
+        // valor cru, a comparação divergia das outras checagens e a
+        // unicidade encontrava a própria linha, devolvendo 409
+        // USERNAME_TAKEN para quem não trocou nada.
+        String newUsername = object.getUsername() != null ? object.getUsername().trim() : null;
+        if (newUsername != null && !newUsername.equalsIgnoreCase(user.getUsername())) {
             // Username ALTERADO segue a mesma régua do cadastro e da
             // disponibilidade (#959): o NameValidator é a fonte única
             // (regex estrita, 3 a 16). O INALTERADO nem chega aqui —
@@ -82,7 +89,7 @@ public class ProfileUpdater {
             // caracteres, vindo do login social) edita nome/bio/foto
             // sem ser obrigada a renomear. A recusa espelha a do
             // cadastro: 422 com a mesma mensagem de formato.
-            if (!NameValidator.validateUsername(object.getUsername().trim())) {
+            if (!NameValidator.validateUsername(newUsername)) {
                 throw new ProfileUpdateException(
                         HttpStatus.UNPROCESSABLE_ENTITY,
                         "USERNAME_INVALID",
@@ -91,13 +98,11 @@ public class ProfileUpdater {
             // O username novo difere do próprio ignorando a caixa, então
             // qualquer correspondência é necessariamente outra conta.
             // Nome reservado do produto entra na mesma recusa (#588).
-            if (ReservedUsernames.isReserved(object.getUsername())
-                    || userRepository.existsByUsernameIgnoreCase(
-                            object.getUsername().trim())) {
+            if (ReservedUsernames.isReserved(newUsername) || userRepository.existsByUsernameIgnoreCase(newUsername)) {
                 throw new ProfileUpdateException(
                         HttpStatus.CONFLICT, "USERNAME_TAKEN", "Este nome de usuário já está em uso.");
             }
-            user.setUsername(object.getUsername().trim());
+            user.setUsername(newUsername);
         }
         if (object.getEmail() != null && !object.getEmail().equalsIgnoreCase(user.getEmail())) {
             if (Boolean.TRUE.equals(user.getIsEmailEnabled())) {
