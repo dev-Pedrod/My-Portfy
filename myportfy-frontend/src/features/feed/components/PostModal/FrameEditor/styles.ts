@@ -159,17 +159,33 @@ export const TabDot = styled.span`
   background: ${({ theme }) => theme.colors.mintDark};
 `;
 
-/** Palco do enquadramento do feed: o quadrado 1:1 da moldura do card. */
-export const FeedStage = styled.div`
-  position: relative;
-  width: min(100%, 38rem);
-  aspect-ratio: 1 / 1;
-  margin: 1.6rem auto 0;
-  border-radius: 1.2rem;
-  overflow: hidden;
-  background: ${({ theme }) => theme.colors.surfaceSunken};
-  touch-action: none;
-  cursor: grab;
+/**
+ * Palco do enquadramento do feed: o quadrado 1:1 da moldura do
+ * card. No encaixe `contain` (foto inteira, #1019), o fundo do
+ * palco é o da moldura da exibição (#857): a superfície do post.
+ */
+export const FeedStage = styled.div<{ $fit?: 'cover' | 'contain' }>`
+  ${({ theme, $fit }) => css`
+    position: relative;
+    width: min(100%, 38rem);
+    aspect-ratio: 1 / 1;
+    margin: 1.6rem auto 0;
+    border-radius: 1.2rem;
+    overflow: hidden;
+    background: ${
+      $fit === 'contain' ? theme.colors.surface : theme.colors.surfaceSunken
+    };
+    touch-action: none;
+    cursor: grab;
+
+    /* Celular (#1020): o editor inteiro cabe na folha sem rolar —
+       o quadrado encolhe pelo que sobra da viewport depois da
+       casca da folha (paddings, alça, cabeçalho, abas, linha do
+       Zoom e rodapé ≈ 28rem). */
+    @media ${theme.media.lteMedium} {
+      width: min(100%, 38rem, max(20rem, calc(92dvh - 28rem)));
+    }
+  `}
 `;
 
 export const FeedStageImage = styled.img`
@@ -182,15 +198,42 @@ export const FeedStageImage = styled.img`
   pointer-events: none;
 `;
 
-/** Palco do corte: a foto inteira, na proporção natural dela. */
-export const CropStage = styled.div`
-  position: relative;
-  width: min(100%, 44rem);
-  margin: 1.6rem auto 0;
-  border-radius: 1.2rem;
-  overflow: hidden;
-  background: ${({ theme }) => theme.colors.surfaceSunken};
-  touch-action: none;
+/**
+ * Palco do corte: a foto inteira, na proporção natural dela.
+ * `$naturalRatio` é a proporção (largura/altura) medida da foto:
+ * no celular ela limita a largura do palco pela altura que sobra
+ * na folha (#1020) — dividir a altura disponível pelo inverso da
+ * proporção é multiplicar por ela, sem sair do calc clássico.
+ */
+export const CropStage = styled.div<{ $naturalRatio?: number | null }>`
+  ${({ theme, $naturalRatio }) => css`
+    position: relative;
+    width: min(100%, 44rem);
+    margin: 1.6rem auto 0;
+    border-radius: 1.2rem;
+    overflow: hidden;
+    background: ${theme.colors.surfaceSunken};
+    touch-action: none;
+
+    /* Celular (#1020): foto alta não pode empurrar os chips e o
+       rodapé para fora da folha. A altura do palco (largura ÷
+       proporção) fica limitada ao que sobra da viewport depois
+       da casca (paddings, alça, cabeçalho, abas, chips em até
+       duas linhas e rodapé ≈ 33rem). */
+    @media ${theme.media.lteMedium} {
+      ${
+        $naturalRatio
+          ? css`
+              width: min(
+                100%,
+                44rem,
+                calc((92dvh - 33rem) / ${(1 / $naturalRatio).toFixed(4)})
+              );
+            `
+          : ''
+      }
+    }
+  `}
 `;
 
 export const CropStageImage = styled.img`

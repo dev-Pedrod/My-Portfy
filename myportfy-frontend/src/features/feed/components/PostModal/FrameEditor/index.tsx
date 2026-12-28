@@ -443,7 +443,7 @@ export const FrameEditor = ({
                 src={imageUrl}
                 alt=""
                 draggable={false}
-                style={feedFrameStyle(feed)}
+                style={{ objectFit: previewFit, ...feedFrameStyle(feed) }}
                 onLoad={handleImageLoad}
               />
             </Styled.FeedStage>
