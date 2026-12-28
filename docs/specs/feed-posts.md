@@ -546,8 +546,13 @@ feed.
   com resposta viva (o `replyCount` ou as respostas já carregadas
   no fio), a raiz vira o placeholder na forma do payload da API
   (#634) e o fio carregado fica; sem resposta viva, a raiz sai da
-  lista. O controle do fio do placeholder é rotulado ("Respostas
-  (N)" recolhido, "Ocultar respostas" aberto). Apagar comentário
+  lista. O espelho é completo (#1018): as respostas já carregadas
+  que respondiam ao comentário apagado (raiz ou resposta) perdem o
+  `replyTo` e o prefixo de menção ao autor dele no cache, na mesma
+  forma da API (#634) — nenhuma superfície do fio segue nomeando o
+  autor removido até o recarregamento. O controle do fio do
+  placeholder é rotulado ("Respostas (N)" recolhido, "Ocultar
+  respostas" aberto). Apagar comentário
   também invalida as queries do feed e do detalhe do post: a
   prévia do comentário em destaque e o contador da publicação
   moram nelas e não podem seguir exibindo o comentário apagado.
