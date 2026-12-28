@@ -364,12 +364,17 @@ export const PostComments = ({
   const activePreview = replyMode ? replyImagePreview : imagePreview;
 
   useWindowFileDropGuard();
-  const commentDrop = useFileDrop((files) => {
+  // Um anexo por vez: o primeiro arquivo da inserção, no destino
+  // do modo atual (resposta ancorada ou comentário novo). Vale
+  // para o arrastar/soltar/colar do contêiner (#638) e para o
+  // arquivo entregue no próprio campo de texto (#968).
+  const attachFirstFile = (files: File[]) => {
     const file = files[0] ?? null;
     if (!file) return;
     if (replyMode) attachReplyImage(file);
     else attachImage(file);
-  });
+  };
+  const commentDrop = useFileDrop(attachFirstFile);
 
   const composer = user ? (
     <Styled.ComposerBar
@@ -430,6 +435,7 @@ export const PostComments = ({
           maxLength={2000}
           providers={{ categories: [] }}
           onValueChange={replyMode ? setReplyDraft : setDraft}
+          onPasteFiles={attachFirstFile}
         />
         <Styled.SendButton
           type="submit"
