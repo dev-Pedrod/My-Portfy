@@ -150,9 +150,8 @@ public class ModerationScoreQueries {
     /** Fecha o caso e as denúncias abertas dele com a resolução. */
     public void resolveCase(
             long caseId, String caseStatus, String reportStatus, String resolution, long reviewerId, Instant now) {
-        em.createNativeQuery("update moderation_case set status = :status," + " resolved_at = :now where id = :caseId")
+        em.createNativeQuery("update moderation_case set status = :status where id = :caseId")
                 .setParameter("status", caseStatus)
-                .setParameter("now", now)
                 .setParameter("caseId", caseId)
                 .executeUpdate();
         em.createNativeQuery("update content_report set status = :status,"
