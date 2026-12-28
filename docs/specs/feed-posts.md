@@ -382,6 +382,24 @@ falta). A capa legada (post antigo sem galeria) não tem ajuste.
   e travam a proporção ao redimensionar pelos cantos. O corte
   **não** é limitado ao quadrado do feed.
 
+**Rework do editor no celular (#1020, e #1019)**: no celular o
+editor inteiro cabe na folha sem rolar — os palcos têm teto
+derivado da viewport (`dvh`): o quadrado do feed encolhe pelo
+que sobra depois da casca, e o palco do corte limita a largura
+pela altura disponível e pela proporção da foto, de modo que
+foto alta aparece inteira, com alças, chips e **Restaurar**/
+**Pronto** sempre visíveis; os gestos sobre a foto servem só ao
+ajuste. A prévia da aba "No feed" usa o encaixe da exibição de
+verdade (#1019): sem ajuste, a regra híbrida da #857 pela mesma
+função (`feed-image-fit`), não um `cover` fixo. O botão
+**Ajustar** sobre a prévia é controle sobre foto: tokens de
+mídia da casa (`onMediaBadge`/`onMedia`), iguais nos dois
+temas. E o composer nunca reinicializa uma edição em curso:
+o detalhe fresco que chega depois que o usuário mexeu em
+qualquer campo só atualiza a versão do locking otimista —
+antes, a chegada tardia apagava o ajuste não salvo e o corte
+"não refletia" ao salvar.
+
 **Exibição**: editor e exibição usam a **mesma matemática**
 (`feed-image-frame.ts`: foco/escala → estilo, gesto → foco,
 retângulo ↔ formato, mover/redimensionar/escalar o corte,
