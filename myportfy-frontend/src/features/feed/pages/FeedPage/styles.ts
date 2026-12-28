@@ -21,13 +21,6 @@ export const Main = styled.main`
   `}
 `;
 
-export const Grid = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  align-items: stretch;
-`;
-
 export const FeedMessage = styled.p`
   ${({ theme }) => css`
     margin-top: 2.4rem;
