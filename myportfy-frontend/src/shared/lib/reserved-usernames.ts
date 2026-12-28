@@ -8,11 +8,17 @@
  * reservado nunca foi um link de portfólio válido, então em vez de
  * redirecionar para `/p/:username` ele cai na página 404 padrão.
  *
- * Diferença deliberada: o espelho inclui "p", o prefixo da rota nova
- * do portfólio (`/p/:username`) — `/p` sozinho é a rota nova sem nome,
- * não o link antigo de um usuário. No back o "p" não precisa entrar
- * na lista: o nome de usuário exige no mínimo 3 caracteres (#944),
- * então um `@p` nunca pode ser registrado.
+ * Diferença deliberada: o espelho inclui "p" e "u", os prefixos das
+ * rotas com nome (`/p/:username` e `/u/:username`) — `/p` e `/u`
+ * sozinhos são a rota sem nome, não o link antigo de um usuário. No
+ * back os dois não precisam entrar na lista: o nome de usuário exige
+ * no mínimo 3 caracteres (#944), então `@p` e `@u` nunca podem ser
+ * registrados.
+ *
+ * Toda rota de primeiro segmento do front pertence à lista: a
+ * varredura da #962 achou `forgot`, `test`, `reativar-conta` e
+ * `reset-password` fora dela — rota nova fora da lista é dívida,
+ * porque o nome igual à rota é registrável e sombreia o link legado.
  */
 const RESERVED_USERNAMES = new Set([
   'about',
@@ -32,6 +38,7 @@ const RESERVED_USERNAMES = new Set([
   'favorites',
   'favoritos',
   'feed',
+  'forgot',
   'health',
   'help',
   'home',
@@ -52,6 +59,8 @@ const RESERVED_USERNAMES = new Set([
   'privacy',
   'privacidade',
   'profile',
+  'reativar-conta',
+  'reset-password',
   'salvos',
   'saved',
   'search',
@@ -65,6 +74,8 @@ const RESERVED_USERNAMES = new Set([
   'templates',
   'termos',
   'terms',
+  'test',
+  'u',
   'user',
   'users',
 ]);
