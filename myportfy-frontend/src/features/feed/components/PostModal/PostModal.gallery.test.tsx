@@ -116,6 +116,53 @@ describe('PostModal - galeria de fotos (#560)', () => {
     expect(thumbButtons()).toHaveLength(2);
   });
 
+  it('colar GIF no campo de texto anexa pelo campo, sem despejar o HTML junto (#968)', async () => {
+    renderModal();
+    await fillContent();
+    // jsdom não tem execCommand: o espião registra se o editor
+    // tentou inserir o HTML que acompanhava a imagem copiada.
+    const execCommand = vi.fn(() => true);
+    document.execCommand = execCommand as typeof document.execCommand;
+
+    const editor = screen.getByLabelText(/conteúdo da publicação/i);
+    const gif = new File(['GIF89a'], 'animado.gif', { type: 'image/gif' });
+    fireEvent.paste(editor, {
+      clipboardData: {
+        files: [gif],
+        getData: (type: string) =>
+          type === 'text/html' ? '<p>legenda copiada</p>' : '',
+      },
+    });
+
+    expect(await screen.findByText('1 foto')).toBeInTheDocument();
+    expect(thumbButtons()).toHaveLength(1);
+    expect(execCommand).not.toHaveBeenCalledWith(
+      'insertHTML',
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(editor.textContent).not.toContain('legenda copiada');
+  });
+
+  it('colar GIF acima do limite no campo mostra o erro do botão de anexar (#968)', async () => {
+    renderModal();
+    await fillContent();
+    const editor = screen.getByLabelText(/conteúdo da publicação/i);
+    const pesado = new File([new Uint8Array(6 * 1024 * 1024)], 'pesado.gif', {
+      type: 'image/gif',
+    });
+    fireEvent.paste(editor, {
+      clipboardData: { files: [pesado], getData: () => '' },
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'O GIF deve ter no máximo 5MB.',
+    );
+    expect(
+      screen.queryAllByRole('button', { name: /foto \d+ de \d+/i }),
+    ).toHaveLength(0);
+  });
+
   it('anexar várias fotos de uma vez mostra a faixa com contador e selo de capa', async () => {
     renderModal();
     await fillContent();
