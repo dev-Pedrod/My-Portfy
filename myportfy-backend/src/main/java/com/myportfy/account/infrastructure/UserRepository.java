@@ -96,16 +96,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     java.util.Optional<Long> findTokenVersionById(@Param("id") Long id);
 
     /**
-     * Reativacao so dispara para conta desativada existente. Nativo
-     * porque o @SQLRestriction da entidade esconde desativados das
-     * queries JPQL/derivadas.
-     */
-    @Query(
-            value = "select count(*) > 0 from _user " + "where lower(email) = lower(?1) and disabled_at is not null",
-            nativeQuery = true)
-    boolean existsDisabledByEmailIgnoreCase(String email);
-
-    /**
      * Username da conta desativada ainda dentro da janela de retorno
      * (#763: 30 dias do disabled_at). Nativo pelo mesmo motivo acima;
      * vazio quando nao ha conta, ela esta ativa ou a janela fechou.
