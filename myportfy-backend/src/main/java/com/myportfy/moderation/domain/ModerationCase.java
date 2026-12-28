@@ -63,7 +63,4 @@ public class ModerationCase {
 
     @Column(name = "shadow_would_hide", nullable = false)
     private boolean shadowWouldHide;
-
-    @Column(name = "resolved_at")
-    private Instant resolvedAt;
 }
