@@ -229,6 +229,54 @@ test.describe('ajuste da foto no post (#1014)', () => {
         whole.contentHeight / whole.contentWidth - PHOTO_HEIGHT / PHOTO_WIDTH,
       ),
     ).toBeLessThan(0.05);
+
+    // --- Editar de novo e APLICAR um corte: o post aberto reflete
+    // o corte novo (#1020). A jornada só exercitava limpar o corte
+    // na edição; aplicar um corte num post existente — o fluxo que
+    // o autor relatou não refletir — fica coberto aqui. ---
+    await reopened.getByRole('button', { name: /editar publicação/i }).click();
+    const editDialog2 = page.getByRole('dialog', {
+      name: /editar publicação/i,
+    });
+    await editDialog2.getByRole('button', { name: 'Ajustar' }).click();
+    const editEditor2 = page.getByRole('dialog', { name: 'Ajustar foto' });
+    await editEditor2.getByRole('tab', { name: /post aberto/i }).click();
+    await editEditor2.getByRole('button', { name: 'Livre' }).click();
+    await editEditor2.getByRole('button', { name: 'Pronto' }).click();
+    const applyResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PATCH' &&
+        new URL(response.url()).pathname.endsWith('/frame'),
+      { timeout: 30_000 },
+    );
+    await editDialog2.getByRole('button', { name: /^salvar$/i }).click();
+    expect((await applyResponse).status()).toBe(200);
+
+    const reapplied = await postDetail(author.cookieHeader, postId);
+    const reappliedImage = reapplied.images?.[0] ?? {};
+    expect(reappliedImage.detailCropWidth).toBe(0.8);
+    expect(reappliedImage.detailCropHeight).toBe(0.8);
+
+    const reopened2 = await openPost(page, postId);
+    const croppedImg = reopened2.locator(`img[src="${imageURL}"]`);
+    await expect
+      .poll(() =>
+        croppedImg.evaluate((el: HTMLImageElement) => el.naturalWidth),
+      )
+      .toBe(PHOTO_WIDTH);
+    const reappliedMetrics = await croppedImg.evaluate(
+      (el: HTMLImageElement) => {
+        const frame = el.parentElement as HTMLElement | null;
+        if (!frame) return null;
+        return {
+          ratio: frame.offsetWidth / frame.offsetHeight,
+          imageScale: el.offsetWidth / frame.offsetWidth,
+        };
+      },
+    );
+    if (!reappliedMetrics) throw new Error('capa do post aberto sem moldura');
+    expect(Math.abs(reappliedMetrics.ratio - 0.5625)).toBeLessThan(0.03);
+    expect(Math.abs(reappliedMetrics.imageScale - 1.25)).toBeLessThan(0.03);
   });
 });
 
