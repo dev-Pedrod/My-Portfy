@@ -501,3 +501,113 @@ describe('useComments resolveThread do deep link (#650)', () => {
     expect(data()?.items.map((item) => item.publicId)).toEqual(['comment-10']);
   });
 });
+
+describe('useComments apagar comentário (#1011)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    resetReactionQueue();
+  });
+
+  const root = (partial: Partial<PostComment>) =>
+    comment({ publicId: 'comment-10', ...partial });
+  const reply = (partial: Partial<PostComment>) =>
+    comment({
+      publicId: 'comment-11',
+      parentPublicId: 'comment-10',
+      depth: 1,
+      content: 'resposta viva',
+      replyTo: { username: 'joao' },
+      author: {
+        publicId: 'user-2',
+        username: 'bia',
+        fullName: 'Bia',
+        email: '',
+      },
+      ...partial,
+    });
+
+  it('apagar raiz com respostas vivas vira placeholder e mantém o fio', async () => {
+    const reacted = root({
+      replyCount: 1,
+      reactionCount: 3,
+      myReaction: '❤️',
+      reactionSummary: [{ emoji: '❤️', count: 3 }],
+    });
+    vi.mocked(deleteComment).mockResolvedValue(undefined);
+    vi.mocked(getReplies).mockResolvedValue({
+      items: [reacted, reply({})],
+      nextCursor: null,
+    });
+    const { result, data } = setupPage([reacted]);
+    await act(async () => {
+      await result.current.loadReplies.mutateAsync(reacted);
+    });
+
+    await act(async () => {
+      await result.current.remove.mutateAsync('comment-10');
+    });
+
+    // A raiz continua na lista, como placeholder na forma do
+    // payload da API (#634): sem autor/conteúdo/imagem/edição e
+    // com as reações zeradas.
+    expect(data()?.items).toHaveLength(1);
+    const placeholder = data()?.items[0];
+    expect(placeholder?.deleted).toBe(true);
+    expect(placeholder?.author).toBeNull();
+    expect(placeholder?.content).toBeNull();
+    expect(placeholder?.imageUrl).toBeNull();
+    expect(placeholder?.editedAt).toBeNull();
+    expect(placeholder?.reactionCount).toBe(0);
+    expect(placeholder?.myReaction).toBeNull();
+    expect(placeholder?.reactionSummary).toEqual([]);
+    expect(placeholder?.replyCount).toBe(1);
+    // E o fio segue carregado e acessível sob o placeholder.
+    expect(
+      data()?.threads?.['comment-10']?.items.map((item) => item.publicId),
+    ).toEqual(['comment-11']);
+  });
+
+  it('apagar raiz com replyCount sem o fio carregado mantém o placeholder com o contador', async () => {
+    vi.mocked(deleteComment).mockResolvedValue(undefined);
+    const { result, data } = setupPage([root({ replyCount: 2 })]);
+
+    await act(async () => {
+      await result.current.remove.mutateAsync('comment-10');
+    });
+
+    expect(data()?.items).toHaveLength(1);
+    expect(data()?.items[0].deleted).toBe(true);
+    expect(data()?.items[0].replyCount).toBe(2);
+    expect(data()?.threads?.['comment-10']).toBeUndefined();
+  });
+
+  it('apagar raiz sem respostas vivas some da lista', async () => {
+    vi.mocked(deleteComment).mockResolvedValue(undefined);
+    const { result, data } = setupPage([root({ replyCount: 0 })]);
+
+    await act(async () => {
+      await result.current.remove.mutateAsync('comment-10');
+    });
+
+    expect(data()?.items).toHaveLength(0);
+  });
+
+  it('apagar comentário invalida o feed e o detalhe do post', async () => {
+    vi.mocked(deleteComment).mockResolvedValue(undefined);
+    const { result, client } = setupPage([root({ replyCount: 0 })]);
+    client.setQueryData(queryKeys.post('post-3'), { publicId: 'post-3' });
+    client.setQueryData(['feed', ''], { pages: [] });
+
+    await act(async () => {
+      await result.current.remove.mutateAsync('comment-10');
+    });
+
+    // A prévia e o contador do post moram nessas queries: é a
+    // invalidação que tira o comentário apagado delas (#1011).
+    expect(client.getQueryState(queryKeys.post('post-3'))?.isInvalidated).toBe(
+      true,
+    );
+    expect(client.getQueryState(['feed', ''])?.isInvalidated).toBe(true);
+  });
+});
