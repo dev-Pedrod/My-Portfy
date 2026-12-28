@@ -3,6 +3,7 @@ import {
   useState,
   type KeyboardEvent,
   type ReactNode,
+  type SyntheticEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
@@ -14,6 +15,14 @@ import type { Post as PostType, PostImage } from '../../types/post';
 import * as Styled from './styles';
 import * as Carousel from './carousel-styles';
 import { feedDesktopFrameRatio, feedImageFit } from './feed-image-fit';
+import {
+  detailCropAspect,
+  detailCropImageStyle,
+  detailCropOf,
+  feedFrameStyle,
+  hasFeedFrame,
+  resolveFeedFrame,
+} from './feed-image-frame';
 
 /** Movimento mínimo (px) para o toque/clique virar arrasto. */
 const DRAG_SLOP_PX = 6;
@@ -88,15 +97,17 @@ type PostCarouselProps = {
  * da #857 — inteira (contain) sobre o fundo limpo da moldura de
  * 4:5 para cima, cover (recorte no centro) no retrato extremo,
  * com a proporção medida no carregamento de cada foto; no
- * DETALHE segue a #709 — a moldura assume o formato da
- * **primeira foto** da galeria e as demais
- * aparecem inteiras dentro dela (contain), sem corte e sem salto
- * de altura ao passar. No DESKTOP, a moldura do feed abraça a
+ * DETALHE: desde a #1014 a moldura acompanha a foto EXIBIDA — a
+ * proporção natural dela, ou a do corte dela quando há corte
+ * salvo (a foto entra ampliada no retângulo, como na foto única);
+ * sem corte, a foto sai inteira (contain) como na #709. No
+ * DESKTOP, a moldura do feed abraça a
  * proporção da PRIMEIRA foto quando ela sai inteira (#924, o
  * mesmo desdobramento da foto única) — a moldura é uma só por
  * post, então navegar não muda a altura; no celular a galeria
- * segue no quadrado. O recorte salvo (foco/escala) não se aplica
- * à exibição de posts. As setas laterais saíram em 2026-12-24
+ * segue no quadrado. O enquadramento do feed salvo pelo autor
+ * (foco/escala, #1014) se aplica a cada foto ajustada; foto sem
+ * ajuste segue a regra híbrida da #857. As setas laterais saíram em 2026-12-24
  * (efeito neon rejeitado): navegação é por arrasto e pelas
  * bolinhas, no padrão dos apps de foto. Ao soltar, o arrasto
  * troca de foto com ~25% da largura ou com um flick rápido
@@ -113,16 +124,12 @@ export const PostCarousel = ({
   const [index, setIndex] = useState(0);
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  // Formato da moldura no DETALHE = formato da primeira foto
-  // (#709), medido quando ela carrega; antes disso a moldura usa
-  // 4/3 provisório. No FEED a moldura é sempre o quadrado 1:1 e
-  // esta medida não se aplica (lá quem usa proporção é o
-  // encaixe híbrido, no estado `ratios` abaixo).
-  const [frameRatio, setFrameRatio] = useState<number | null>(null);
-  // Proporção de cada foto do FEED, medida no carregamento dela
-  // (#857): é ela que decide o encaixe híbrido de cada slide. Como
-  // na foto única, o feed pede a variante normal (c_limit) — a
-  // derivada quadrada chegaria cortada e mediria sempre 1:1.
+  // Proporção de cada foto, medida no carregamento dela (#857):
+  // no FEED ela decide o encaixe híbrido de cada slide; no
+  // DETALHE, a moldura acompanha a foto exibida (#1014) — a
+  // proporção natural dela ou a do corte dela. Como na foto
+  // única, o feed pede a variante normal (c_limit) — a derivada
+  // quadrada chegaria cortada e mediria sempre 1:1.
   const [ratios, setRatios] = useState<Record<string, number>>({});
   const viewportRef = useRef<HTMLDivElement>(null);
   const gestureRef = useRef<{
@@ -137,14 +144,29 @@ export const PostCarousel = ({
   const current = Math.min(index, count - 1);
   const canOpen = !isDetail && post.publicId !== undefined;
   // Moldura do feed no desktop (#924): abraça a proporção da
-  // PRIMEIRA foto quando ela sai inteira — como o detalhe segue a
-  // primeira foto (#709). É uma moldura só por post: trocar de
-  // foto não muda a altura. Sem a medida da primeira foto (ou com
-  // ela no ramo cover/quadrada), null e a moldura fica no
-  // quadrado; o estilo aplica o abraço só acima de 821px.
-  const feedFrameRatio = isDetail
+  // PRIMEIRA foto quando ela sai inteira. É uma moldura só por
+  // post: trocar de foto não muda a altura. Sem a medida da
+  // primeira foto (ou com ela no ramo cover/quadrada), null e a
+  // moldura fica no quadrado; o estilo aplica o abraço só acima
+  // de 821px. Com ajuste de feed na primeira foto (#1014), sem
+  // abraço: a moldura é o quadrado onde o autor enquadrou.
+  const firstFrame = resolveFeedFrame(images[0]);
+  const feedFrameRatio =
+    isDetail || hasFeedFrame(firstFrame)
+      ? null
+      : feedDesktopFrameRatio(ratios[images[0].publicId]);
+  // Moldura do DETALHE (#1014): acompanha a foto exibida — a
+  // proporção do corte dela quando há corte, senão a natural.
+  // Sem a medida da foto atual, vale a da primeira (ou o 4/3
+  // provisório de antes da primeira medida).
+  const currentImage = images[current];
+  const currentCrop = isDetail ? detailCropOf(currentImage) : null;
+  const currentRatio = ratios[currentImage.publicId];
+  const detailFrameRatio = !isDetail
     ? null
-    : feedDesktopFrameRatio(ratios[images[0].publicId]);
+    : currentCrop && currentRatio
+      ? detailCropAspect(currentCrop, currentRatio)
+      : (currentRatio ?? ratios[images[0].publicId] ?? 4 / 3);
 
   const goTo = (next: number) => {
     setIndex(Math.min(count - 1, Math.max(0, next)));
@@ -255,7 +277,7 @@ export const PostCarousel = ({
       $detail={isDetail}
       $gallery
       $frameRatio={feedFrameRatio ?? undefined}
-      style={isDetail ? { aspectRatio: frameRatio ?? 4 / 3 } : undefined}
+      style={isDetail ? { aspectRatio: detailFrameRatio ?? 4 / 3 } : undefined}
     >
       <Carousel.Viewport
         ref={viewportRef}
@@ -288,42 +310,67 @@ export const PostCarousel = ({
               ? cloudinaryVariant(image.url, 2048, quality)
               : cloudinaryVariant(image.url, 1080, quality);
             const srcSet = imageSrcSet(image.url, widths, quality);
+            const sizes = isDetail
+              ? '(max-width: 820px) 100vw, 900px'
+              : '(max-width: 820px) 100vw, 640px';
+            // Ajustes da foto (#1014): no feed, o enquadramento
+            // salvo (cover no foco, com zoom) vence a regra
+            // híbrida; no detalhe, o corte salvo mostra só o
+            // retângulo. Sem ajuste, o slide é exatamente o de hoje.
+            const slideFrame = resolveFeedFrame(image);
+            const slideAdjusted = !isDetail && hasFeedFrame(slideFrame);
+            const slideCrop = isDetail ? detailCropOf(image) : null;
+            const handleLoad = (event: SyntheticEvent<HTMLImageElement>) => {
+              const img = event.currentTarget;
+              if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+                return;
+              }
+              const ratio = img.naturalWidth / img.naturalHeight;
+              setRatios((previous) =>
+                previous[image.publicId] === ratio
+                  ? previous
+                  : { ...previous, [image.publicId]: ratio },
+              );
+            };
             return (
               <Carousel.Slide key={image.publicId}>
-                <Carousel.SlideImageCover
-                  $detail={isDetail}
-                  $fit={
-                    isDetail ? undefined : feedImageFit(ratios[image.publicId])
-                  }
-                  src={src}
-                  srcSet={srcSet}
-                  sizes={
-                    isDetail
-                      ? '(max-width: 820px) 100vw, 900px'
-                      : '(max-width: 820px) 100vw, 640px'
-                  }
-                  loading={isDetail ? 'eager' : 'lazy'}
-                  decoding="async"
-                  alt=""
-                  draggable={false}
-                  onLoad={(event) => {
-                    const img = event.currentTarget;
-                    if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
-                      return;
+                {slideCrop ? (
+                  <Carousel.SlideCropFrame>
+                    <Carousel.SlideCropImage
+                      style={detailCropImageStyle(slideCrop)}
+                      src={src}
+                      srcSet={srcSet}
+                      sizes={sizes}
+                      loading={isDetail ? 'eager' : 'lazy'}
+                      decoding="async"
+                      alt=""
+                      draggable={false}
+                      onLoad={handleLoad}
+                    />
+                  </Carousel.SlideCropFrame>
+                ) : (
+                  <Carousel.SlideImageCover
+                    $detail={isDetail}
+                    $fit={
+                      isDetail
+                        ? undefined
+                        : slideAdjusted
+                          ? 'cover'
+                          : feedImageFit(ratios[image.publicId])
                     }
-                    const ratio = img.naturalWidth / img.naturalHeight;
-                    if (isDetail) {
-                      // A moldura do detalhe segue a primeira foto (#709).
-                      if (image === images[0]) setFrameRatio(ratio);
-                    } else {
-                      setRatios((previous) =>
-                        previous[image.publicId] === ratio
-                          ? previous
-                          : { ...previous, [image.publicId]: ratio },
-                      );
+                    style={
+                      slideAdjusted ? feedFrameStyle(slideFrame) : undefined
                     }
-                  }}
-                />
+                    src={src}
+                    srcSet={srcSet}
+                    sizes={sizes}
+                    loading={isDetail ? 'eager' : 'lazy'}
+                    decoding="async"
+                    alt=""
+                    draggable={false}
+                    onLoad={handleLoad}
+                  />
+                )}
               </Carousel.Slide>
             );
           })}

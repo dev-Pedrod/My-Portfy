@@ -277,6 +277,105 @@ describe('PostCarousel (#560)', () => {
     });
   });
 
+  // Ajuste da foto (#1014): enquadramento por foto no feed e
+  // corte por foto no detalhe, com a moldura acompanhando a foto
+  // exibida.
+  describe('ajuste da foto (#1014)', () => {
+    function loadWithSize(
+      img: HTMLImageElement,
+      width: number,
+      height: number,
+    ) {
+      Object.defineProperty(img, 'naturalWidth', {
+        value: width,
+        configurable: true,
+      });
+      Object.defineProperty(img, 'naturalHeight', {
+        value: height,
+        configurable: true,
+      });
+      fireEvent.load(img);
+    }
+
+    const postAjustado: Post = {
+      ...postComTresFotos,
+      images: [
+        {
+          publicId: 'img-1',
+          url: 'https://exemplo.com/um.png',
+          position: 0,
+          focusX: 0.25,
+          focusY: 0.75,
+          scale: 2,
+        },
+        {
+          publicId: 'img-2',
+          url: 'https://exemplo.com/dois.png',
+          position: 1,
+        },
+        {
+          publicId: 'img-3',
+          url: 'https://exemplo.com/tres.png',
+          position: 2,
+          detailCropX: 0.25,
+          detailCropY: 0.1,
+          detailCropWidth: 0.5,
+          detailCropHeight: 0.4,
+        },
+      ],
+    };
+
+    it('no feed aplica o enquadramento só à foto ajustada', () => {
+      const { container } = renderWithProviders(
+        <PostCover post={postAjustado} isDetail={false} onOpen={vi.fn()} />,
+      );
+      const [first, second] = container.querySelectorAll('img');
+      expect(first?.style.objectPosition).toBe('25% 75%');
+      expect(first?.style.transform).toBe('scale(2)');
+      expect(second?.style.objectPosition).toBe('');
+      expect(second?.style.transform).toBe('');
+    });
+
+    it('no detalhe a moldura acompanha a foto exibida, não a primeira', async () => {
+      const { container } = renderWithProviders(
+        <PostCover post={postComTresFotos} isDetail onOpen={vi.fn()} />,
+      );
+      const cover = container.querySelector<HTMLElement>('div');
+      const [first, second] = container.querySelectorAll('img');
+      loadWithSize(first!, 1600, 900);
+      loadWithSize(second!, 900, 1600);
+      expect(parseFloat(cover?.style.aspectRatio ?? '')).toBeCloseTo(
+        1600 / 900,
+        4,
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'Foto 2' }));
+      expect(parseFloat(cover?.style.aspectRatio ?? '')).toBeCloseTo(
+        900 / 1600,
+        4,
+      );
+    });
+
+    it('no detalhe a foto com corte entra ampliada no retângulo dela', async () => {
+      const { container } = renderWithProviders(
+        <PostCover post={postAjustado} isDetail onOpen={vi.fn()} />,
+      );
+      const cover = container.querySelector<HTMLElement>('div');
+      const images = container.querySelectorAll('img');
+      loadWithSize(images[2]!, 1600, 900);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Foto 3' }));
+      const cropped = container.querySelectorAll('img')[2];
+      expect(cropped?.style.width).toBe('200%');
+      expect(cropped?.style.left).toBe('-50%');
+      // A moldura assume a proporção do corte da foto exibida.
+      expect(parseFloat(cover?.style.aspectRatio ?? '')).toBeCloseTo(
+        (0.5 * (16 / 9)) / 0.4,
+        4,
+      );
+    });
+  });
+
   // Regressão da #845 — coberto por este teste.
   it('gesto assumido pelo navegador (pointercancel) não troca a foto', () => {
     renderCover();

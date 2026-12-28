@@ -146,6 +146,23 @@ export const PostImage = styled.img<{
         `}
 `;
 
+/**
+ * Moldura do post aberto com corte (#1014): o tamanho vem do
+ * estilo inline (proporção do retângulo + teto de 85vh); aqui só o
+ * recorte do que a foto ampliada vaza.
+ */
+export const DetailCropFrame = styled.div`
+  position: relative;
+  overflow: hidden;
+`;
+
+/** Foto dentro da moldura cortada: posição/tamanho vêm do estilo inline. */
+export const DetailCropImage = styled.img`
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+`;
+
 export const PostContent = styled.div`
   ${({ theme }) => css`
     padding: 1.2rem 2rem 0;

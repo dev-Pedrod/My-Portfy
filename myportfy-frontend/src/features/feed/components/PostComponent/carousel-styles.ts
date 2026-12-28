@@ -67,6 +67,24 @@ export const SlideImageCover = styled.img<{
 `;
 
 /**
+ * Slide do detalhe com corte salvo (#1014): a moldura do post já
+ * assumiu a proporção do retângulo; aqui a foto entra ampliada e
+ * deslocada pelo estilo inline, e o que vaza é cortado.
+ */
+export const SlideCropFrame = styled.div`
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+`;
+
+export const SlideCropImage = styled.img`
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+`;
+
+/**
  * Bolinhas de posição da galeria: a foto atual é a pílula branca
  * alongada; as demais, círculos translúcidos — o padrão dos apps
  * de foto que o João apontou (2026-12-24). Substituem as setas

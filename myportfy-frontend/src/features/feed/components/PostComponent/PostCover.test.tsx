@@ -1,8 +1,22 @@
+import { fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders } from '../../../../test/render';
 import type { Post } from '../../types/post';
 import { PostCover } from './PostCover';
+
+/** Simula o carregamento da imagem com as dimensões dadas. */
+function loadWithSize(img: HTMLImageElement, width: number, height: number) {
+  Object.defineProperty(img, 'naturalWidth', {
+    value: width,
+    configurable: true,
+  });
+  Object.defineProperty(img, 'naturalHeight', {
+    value: height,
+    configurable: true,
+  });
+  fireEvent.load(img);
+}
 
 const postComRecorte: Post = {
   publicId: 'post-7',
@@ -57,6 +71,70 @@ describe('PostCover', () => {
     const image = container.querySelector('img');
     expect(image?.style.objectPosition).toBe('');
     expect(image?.style.transform).toBe('');
+  });
+
+  // Ajuste da foto (#1014): com ajuste salvo, a exibição aplica —
+  // foco/escala no feed e o corte no post aberto.
+  it('no feed aplica o enquadramento salvo (foco e escala) à foto', () => {
+    const post: Post = {
+      ...postComRecorte,
+      images: [
+        {
+          publicId: 'img-1',
+          url: 'https://exemplo.com/foto.png',
+          position: 0,
+          focusX: 0.25,
+          focusY: 0.75,
+          scale: 2,
+        },
+      ],
+    };
+    const { container } = renderWithProviders(
+      <PostCover post={post} isDetail={false} onOpen={vi.fn()} />,
+    );
+
+    const image = container.querySelector('img');
+    expect(image?.style.objectPosition).toBe('25% 75%');
+    expect(image?.style.transform).toBe('scale(2)');
+  });
+
+  it('no detalhe com corte salvo, a moldura assume o corte e a foto entra ampliada', () => {
+    const post: Post = {
+      ...postComRecorte,
+      images: [
+        {
+          publicId: 'img-1',
+          url: 'https://exemplo.com/foto.png',
+          position: 0,
+          detailCropX: 0.25,
+          detailCropY: 0.1,
+          detailCropWidth: 0.5,
+          detailCropHeight: 0.4,
+        },
+      ],
+    };
+    const { container } = renderWithProviders(
+      <PostCover post={post} isDetail onOpen={vi.fn()} />,
+    );
+
+    // Sem a medida da foto, ainda é a foto inteira de hoje.
+    const plain = container.querySelector('img');
+    expect(plain?.style.width).toBe('');
+    loadWithSize(plain!, 1600, 900);
+
+    // Medida a foto (16:9): o corte de 0.5 x 0.4 tem proporção
+    // (0.5 * 16/9) / 0.4 ≈ 2.22 e a foto entra em 200% x 250%,
+    // deslocada de -50%/-25% — só o retângulo aparece.
+    const cropped = container.querySelector('img');
+    expect(cropped?.style.width).toBe('200%');
+    expect(cropped?.style.height).toBe('250%');
+    expect(cropped?.style.left).toBe('-50%');
+    expect(cropped?.style.top).toBe('-25%');
+    const frame = cropped?.parentElement;
+    expect(parseFloat(frame?.style.aspectRatio ?? '')).toBeCloseTo(
+      (0.5 * (16 / 9)) / 0.4,
+      4,
+    );
   });
 
   it('post sem imagem não renderiza capa', () => {
