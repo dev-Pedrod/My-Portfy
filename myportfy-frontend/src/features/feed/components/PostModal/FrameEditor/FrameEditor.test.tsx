@@ -177,6 +177,33 @@ describe('FrameEditor (#1014)', () => {
     expect(frame.detailCrop?.width).toBeCloseTo(0.5);
   });
 
+  it('prévia do feed: foto larga sem ajuste sai INTEIRA (contain), como a exibição (#1019)', () => {
+    renderEditor();
+    const img = document.querySelector('img')! as HTMLImageElement;
+    loadWithSize(img, 1600, 900);
+    // A exibição (#857) mostra a foto inteira de 4:5 para cima; a
+    // prévia em cover fixo prometia um recorte que o feed não faz.
+    expect(img.style.objectFit).toBe('contain');
+  });
+
+  it('prévia do feed: foto alta sem ajuste segue em cover, como a exibição (#1019)', () => {
+    renderEditor();
+    const img = document.querySelector('img')! as HTMLImageElement;
+    loadWithSize(img, 900, 1600);
+    expect(img.style.objectFit).toBe('cover');
+  });
+
+  it('prévia do feed: com ajuste (zoom), o encaixe volta ao cover do frame (#1019)', () => {
+    renderEditor();
+    const img = document.querySelector('img')! as HTMLImageElement;
+    loadWithSize(img, 1600, 900);
+    expect(img.style.objectFit).toBe('contain');
+    fireEvent.change(screen.getByLabelText('Zoom'), {
+      target: { value: '2' },
+    });
+    expect(img.style.objectFit).toBe('cover');
+  });
+
   it('abre com o ajuste salvo: pontinhos nas duas abas quando há os dois ajustes', () => {
     renderEditor({
       focusX: 0.3,
