@@ -126,6 +126,31 @@ class ExternalLoginIntegrationTest extends IntegrationTestSupport {
                 .isEqualTo(created.getId());
     }
 
+    // #963: a sugestão de username do login social segue a régua do
+    // cadastro comum — base de 2 caracteres é completada com sufixo.
+    @Test
+    void cadastroSocialComBaseCurtaGeraUsernameDentroDaRegua() throws Exception {
+        FlowResult result = driveFlow(
+                Map.of("email", "ab@example.com", "name", "Ab", "sub", "fake-sub-ab", "verified", "true"), null);
+
+        assertThat(result.location()).endsWith("/feed");
+        User created = userRepository.findByEmailIgnoreCase("ab@example.com");
+        assertThat(created).isNotNull();
+        assertThat(created.getUsername()).isEqualTo("ab2");
+    }
+
+    // #963: e-mail cuja parte local é nome reservado não vira @feed.
+    @Test
+    void cadastroSocialComEmailReservadoNaoGeraUsernameReservado() throws Exception {
+        FlowResult result = driveFlow(
+                Map.of("email", "feed@example.com", "name", "Feed", "sub", "fake-sub-feed", "verified", "true"), null);
+
+        assertThat(result.location()).endsWith("/feed");
+        User created = userRepository.findByEmailIgnoreCase("feed@example.com");
+        assertThat(created).isNotNull();
+        assertThat(created.getUsername()).isEqualTo("feed2");
+    }
+
     @Test
     void loginRepeteSemDuplicarContaNemIdentidade() throws Exception {
         driveFlow(Map.of("email", "maria.fake@example.com", "verified", "true"), null);

@@ -2,9 +2,11 @@ package com.myportfy.account.application;
 
 import static java.time.LocalDateTime.now;
 
+import com.myportfy.account.domain.ReservedUsernames;
 import com.myportfy.account.domain.User;
 import com.myportfy.account.domain.UserRegisteredEvent;
 import com.myportfy.account.infrastructure.UserRepository;
+import com.myportfy.platform.api.validation.NameValidator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -46,8 +48,17 @@ public class ExternalUserRegistration {
      * o {@code UserService.create}: o saveAndFlush commita antes do
      * e-mail, então falha do provedor de e-mail nunca desfaz o
      * cadastro.
+     *
+     * <p>A gravação confere a mesma régua do cadastro comum
+     * (#963): username válido pelo {@link NameValidator} e fora de
+     * {@link ReservedUsernames}. A sugestão já nasce dentro da
+     * régua; candidato fora dela é defeito de quem chamou e a
+     * gravação recusa em vez de persistir username inválido.
      */
     public User createExternalUser(String username, String fullName, String email, boolean emailVerified) {
+        if (!NameValidator.validateUsername(username) || ReservedUsernames.isReserved(username)) {
+            throw new ExternalRegistrationException("Username sugerido fora da régua do cadastro.");
+        }
         User user = new User();
         user.setUsername(username);
         user.setFullName(fullName);
