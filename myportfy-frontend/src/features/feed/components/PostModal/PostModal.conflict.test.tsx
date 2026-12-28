@@ -1,4 +1,4 @@
-import { configure, screen, waitFor } from '@testing-library/react';
+import { act, configure, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -108,6 +108,76 @@ describe('PostModal - conflito de edição (#665)', () => {
     );
     expect(updatePost).toHaveBeenNthCalledWith(
       2,
+      'post-7',
+      expect.objectContaining({ version: 4 }),
+    );
+    await waitFor(() => expect(toggle).toHaveBeenCalled());
+  });
+
+  it('detalhe tardio com versão maior que a do cartão avisa o conflito sem apagar a digitação (#1029)', async () => {
+    const toggle = vi.fn();
+    // O detalhe fresco fica pendente: o autor digita antes de ele
+    // resolver (o cenário do celular lento da #1020).
+    let resolveDetail: ((value: unknown) => void) | undefined;
+    vi.mocked(getPostById).mockReset();
+    vi.mocked(getPostById).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveDetail = resolve;
+        }) as never,
+    );
+    vi.mocked(updatePost).mockReset();
+    vi.mocked(updatePost).mockResolvedValue({
+      status: 200,
+      data: { ...basePost, version: 5 },
+    } as never);
+    renderWithProviders(
+      <>
+        {seedAuth(authValue)}
+        <ToastProvider>
+          <PostModal
+            toggle={toggle}
+            isUpdate
+            postProps={{ ...basePost, version: 3 } as never}
+          />
+        </ToastProvider>
+      </>,
+      '/feed',
+    );
+
+    const content = await screen.findByLabelText(/conteúdo da publicação/i);
+    await userEvent.clear(content);
+    await userEvent.type(content, 'Texto digitado por mim');
+    expect(content).toHaveTextContent('Texto digitado por mim');
+
+    // O detalhe chega no meio da edição com versão maior e conteúdo
+    // diferente: o post mudou em outro lugar durante a abertura.
+    // Antes da correção, a guarda da #1020 promovia a versão em
+    // silêncio e o salvar sobrescrevia a edição mais nova sem o
+    // aviso da #665.
+    await act(async () => {
+      resolveDetail?.({
+        ...basePost,
+        content: 'Conteúdo mais novo de outra sessão',
+        version: 4,
+      });
+    });
+
+    // O mesmo aviso do caminho do 409: inline, modal aberto e o
+    // texto digitado mantido (o conteúdo do detalhe NÃO entra).
+    expect(
+      await screen.findByText(/foi alterada em outro lugar/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(toggle).not.toHaveBeenCalled();
+    expect(content).toHaveTextContent('Texto digitado por mim');
+    expect(content).not.toHaveTextContent('outra sessão');
+
+    // A versão promovida continua utilizável: salvar grava por
+    // cima da versão atual (4), como o aviso promete.
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(updatePost).toHaveBeenCalledWith(
       'post-7',
       expect.objectContaining({ version: 4 }),
     );
