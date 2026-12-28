@@ -118,6 +118,13 @@ test.describe('feed em carga fria (#920)', () => {
     // article ali); (b) o índice desse post e o maior índice
     // montado mostram a janela na profundidade da rolagem, não
     // presa no topo.
+    //
+    // As condições fortes são cobradas por poll, com os MESMOS
+    // limiares: com o defeito real da #920 elas nunca se satisfazem
+    // (centro vazio = -1, índices presos no topo em ≤ ~4), então a
+    // guarda não enfraquece. O poll só remove a corrida da leitura
+    // única, que reprovava PRs sem relação quando o virtualizador
+    // assentava a janela um instante depois da leitura (#1010).
     const centerIndex = async () =>
       page.evaluate(() => {
         const element = document.elementFromPoint(
@@ -129,15 +136,17 @@ test.describe('feed em carga fria (#920)', () => {
       });
     await expect
       .poll(centerIndex, { timeout: 10_000 })
-      .toBeGreaterThanOrEqual(0);
-    expect(await centerIndex()).toBeGreaterThanOrEqual(4);
+      .toBeGreaterThanOrEqual(4);
 
-    const mountedIndexes = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('[data-index]')).map((element) =>
-        Number(element.getAttribute('data-index')),
-      ),
-    );
-    expect(mountedIndexes.length).toBeGreaterThan(0);
-    expect(Math.max(...mountedIndexes)).toBeGreaterThanOrEqual(8);
+    const maxMountedIndex = async () =>
+      page.evaluate(() => {
+        const indexes = Array.from(
+          document.querySelectorAll('[data-index]'),
+        ).map((element) => Number(element.getAttribute('data-index')));
+        return indexes.length > 0 ? Math.max(...indexes) : -1;
+      });
+    await expect
+      .poll(maxMountedIndex, { timeout: 10_000 })
+      .toBeGreaterThanOrEqual(8);
   }
 });
