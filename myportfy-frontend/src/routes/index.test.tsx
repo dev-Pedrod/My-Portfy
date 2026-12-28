@@ -341,6 +341,40 @@ describe('portfólio em /p/:username, legado e 404 padrão', () => {
     expect(window.location.pathname).toBe('/p/maria');
   });
 
+  it('/ab (2 caracteres) cai no 404 padrão, sem redirect nem consulta (#965)', async () => {
+    renderAt('/ab');
+    expect(
+      await screen.findByText('Página não encontrada'),
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/ab');
+    expect(vi.mocked(getPortfolioByUsername)).not.toHaveBeenCalled();
+  });
+
+  it('segmento de 17 caracteres cai no 404 padrão, sem redirect nem consulta (#965)', async () => {
+    renderAt('/abcdefghijklmnopq');
+    expect(
+      await screen.findByText('Página não encontrada'),
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/abcdefghijklmnopq');
+    expect(vi.mocked(getPortfolioByUsername)).not.toHaveBeenCalled();
+  });
+
+  it('/abc (3 caracteres) mantém o redirect legado para /p/:username (#965)', async () => {
+    renderAt('/abc');
+    expect(await screen.findByText('Maria Silva')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/p/abc');
+    expect(vi.mocked(getPortfolioByUsername)).toHaveBeenCalledWith('abc');
+  });
+
+  it('segmento de 16 caracteres mantém o redirect legado para /p/:username (#965)', async () => {
+    renderAt('/abcdefghijklmnop');
+    expect(await screen.findByText('Maria Silva')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/p/abcdefghijklmnop');
+    expect(vi.mocked(getPortfolioByUsername)).toHaveBeenCalledWith(
+      'abcdefghijklmnop',
+    );
+  });
+
   it('/privacy cai na página 404 padrão, sem consultar portfólio', async () => {
     renderAt('/privacy');
     expect(
