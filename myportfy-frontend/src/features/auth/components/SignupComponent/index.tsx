@@ -25,6 +25,7 @@ import { AuthTabs } from '../AuthLayout';
 import {
   Turnstile,
   TurnstileConfigError,
+  TurnstileConfigLoadError,
   useCaptchaChallenge,
   type TurnstileHandle,
 } from '../Turnstile';
@@ -87,8 +88,12 @@ export const Signup = ({ onStepChange }: SignupProps) => {
   // final (a do envio) e a conta só é criada com o token dele.
   // Quem decide se ele é exigido é o servidor (#905): sem
   // exigência, sem widget e sem trava; com exigência e sem site
-  // key, erro de configuração no lugar do widget.
+  // key, erro de configuração no lugar do widget; com a consulta
+  // ao servidor falhando, erro de carregamento e envio travado
+  // (#961).
   const captchaChallenge = useCaptchaChallenge();
+  const captchaBlocked =
+    captchaChallenge === 'misconfigured' || captchaChallenge === 'unavailable';
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [captchaError, setCaptchaError] = useState<string | null>(null);
   const turnstileRef = useRef<TurnstileHandle>(null);
@@ -356,6 +361,7 @@ export const Signup = ({ onStepChange }: SignupProps) => {
               <Turnstile ref={turnstileRef} onTokenChange={setCaptchaToken} />
             )}
             {captchaChallenge === 'misconfigured' && <TurnstileConfigError />}
+            {captchaChallenge === 'unavailable' && <TurnstileConfigLoadError />}
             {captchaError && (
               <Styled.ErrorMessage role="alert">
                 {captchaError}
@@ -383,7 +389,7 @@ export const Signup = ({ onStepChange }: SignupProps) => {
                 type="submit"
                 disabled={
                   submitting ||
-                  captchaChallenge === 'misconfigured' ||
+                  captchaBlocked ||
                   (captchaChallenge === 'enabled' && !captchaToken)
                 }
                 aria-busy={submitting || undefined}

@@ -137,3 +137,70 @@ describe('Forgot com a fonte única do desafio (#905)', () => {
     expect(forgotMock).not.toHaveBeenCalled();
   });
 });
+
+describe('Forgot com a consulta da configuração falhando (#961)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.turnstile = {
+      render: renderWidget,
+      reset: resetWidget,
+      remove: vi.fn(),
+    };
+  });
+
+  afterEach(() => {
+    delete window.turnstile;
+    vi.unstubAllEnvs();
+  });
+
+  it('erro persistente: erro de carregamento visível, envio travado e nada é enviado', async () => {
+    authConfigMock.mockRejectedValue(new Error('Network Error'));
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
+    forgotMock.mockResolvedValue({} as never);
+    renderWithProviders(<Forgot />, '/forgot');
+
+    await userEvent.type(screen.getByLabelText('E-mail'), 'maria@example.com');
+
+    expect(
+      await screen.findByText(/não foi possível carregar a configuração/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/está ativa no servidor/i),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
+    expect(forgotMock).not.toHaveBeenCalled();
+  });
+
+  it('quando a consulta volta, tentar de novo recupera o widget e o envio', async () => {
+    authConfigMock.mockRejectedValue(new Error('Network Error'));
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
+    forgotMock.mockResolvedValue({} as never);
+    renderWithProviders(<Forgot />, '/forgot');
+
+    await userEvent.type(screen.getByLabelText('E-mail'), 'maria@example.com');
+    expect(
+      await screen.findByText(/não foi possível carregar a configuração/i),
+    ).toBeInTheDocument();
+
+    authConfigMock.mockResolvedValue({ captchaRequired: true });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Tentar novamente' }),
+    );
+
+    await waitFor(() => expect(renderWidget).toHaveBeenCalled());
+    expect(
+      screen.queryByText(/não foi possível carregar a configuração/i),
+    ).not.toBeInTheDocument();
+
+    const submit = screen.getByRole('button', { name: 'Enviar' });
+    expect(submit).toBeDisabled();
+    act(() => widgetOptions().callback('token-da-recuperacao'));
+    expect(submit).toBeEnabled();
+
+    await userEvent.click(submit);
+    expect(forgotMock).toHaveBeenCalledWith(
+      'maria@example.com',
+      'token-da-recuperacao',
+    );
+  });
+});

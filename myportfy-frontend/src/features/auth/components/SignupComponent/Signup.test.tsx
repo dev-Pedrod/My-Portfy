@@ -464,6 +464,28 @@ describe('Signup em etapas (#586)', () => {
       expect(createUserMock).not.toHaveBeenCalled();
     });
 
+    it('consulta da configuração em erro persistente: etapa final mostra o erro de carregamento e trava a criação (#961)', async () => {
+      authConfigMock.mockRejectedValue(new Error('Network Error'));
+      createUserMock.mockResolvedValue({
+        status: 201,
+        data: { emailConfirmationSent: true },
+      } as never);
+      renderSignup();
+      await walkToStep3();
+      await fillStep3();
+
+      expect(
+        await screen.findByText(/não foi possível carregar a configuração/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/está ativa no servidor/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Criar minha conta' }),
+      ).toBeDisabled();
+      expect(createUserMock).not.toHaveBeenCalled();
+    });
+
     it('CAPTCHA_INVALID mostra o erro inline na etapa final e reseta o widget', async () => {
       vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-de-teste');
       installFakeTurnstile();

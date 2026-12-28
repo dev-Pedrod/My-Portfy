@@ -145,9 +145,18 @@
     visível** no lugar do widget e envio travado, nunca um
     formulário que submete para um beco (o `CAPTCHA_REQUIRED`
     eterno do cadastro/recuperação, o widget que nunca aparece
-    no login). Enquanto a configuração não respondeu (ou a
-    consulta falhou), vale a site key — o comportamento anterior
-    —, então o par consistente não muda em nenhum momento.
+    no login). Enquanto a configuração não respondeu, vale a
+    site key — o comportamento anterior —, então o par
+    consistente não muda em nenhum momento. E a **falha
+    persistente da própria consulta** (depois das tentativas do
+    react-query, sem resposta em cache) é um estado próprio
+    (#961): **erro de carregamento visível** no lugar do widget
+    — texto de falha de carregamento, não de dessincronia — e
+    envio travado nos três formulários, com botão de tentar de
+    novo que reconsulta a configuração; quando a consulta volta,
+    o estado normal retorna sem recarregar a página. Resposta já
+    em cache continua valendo: só a falha sem resposta nenhuma
+    trava o formulário.
   - **Front**: componente único do widget (script carregado uma
     vez, modo gerenciado, tema acompanhando o modo de aparência
     resolvido do app — nunca o `auto` da Cloudflare; trocar o

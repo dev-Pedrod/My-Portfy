@@ -5,7 +5,9 @@ import {
   useState,
   type Ref,
 } from 'react';
+import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 
+import { queryKeys } from '../../../../shared/api/query-keys';
 import { useThemeMode } from '../../../../shared/ui/styles/theme-mode';
 import { useAuthConfig } from '../../hooks/useAuthConfig';
 import * as Styled from './styles';
@@ -67,23 +69,35 @@ export function turnstileEnabled(): boolean {
  * - `misconfigured`: o servidor exige, mas não há site key — o
  *   widget nunca existiria; o formulário mostra o erro de
  *   configuração em vez de submeter para um beco.
+ * - `unavailable`: a consulta à fonte única falhou de forma
+ *   persistente (depois das tentativas do react-query) e não há
+ *   resposta em cache — ninguém sabe se o servidor exige o
+ *   desafio, então o formulário mostra o erro de carregamento e
+ *   trava o envio, em vez de submeter às cegas para o 403 (#961).
  *
- * Enquanto a configuração não respondeu (ou a consulta falhou),
- * vale a site key, que é o comportamento anterior: com o par
- * consistente, nada muda em nenhum momento.
+ * Enquanto a configuração não respondeu, vale a site key, que é o
+ * comportamento anterior: com o par consistente, nada muda em
+ * nenhum momento. Resposta já em cache continua valendo mesmo se
+ * uma reconsulta falhar — só a falha sem resposta nenhuma vira
+ * `unavailable`, e uma reconsulta que volta recupera o estado
+ * normal sem recarregar a página.
  */
-export type CaptchaChallenge = 'enabled' | 'disabled' | 'misconfigured';
+export type CaptchaChallenge =
+  'enabled' | 'disabled' | 'misconfigured' | 'unavailable';
 
 export function useCaptchaChallenge(): CaptchaChallenge {
-  const { data } = useAuthConfig();
+  const { data, isError } = useAuthConfig();
   const hasSiteKey = turnstileSiteKey() !== undefined;
-  if (data === undefined) {
-    return hasSiteKey ? 'enabled' : 'disabled';
+  if (data !== undefined) {
+    if (!data.captchaRequired) {
+      return 'disabled';
+    }
+    return hasSiteKey ? 'enabled' : 'misconfigured';
   }
-  if (!data.captchaRequired) {
-    return 'disabled';
+  if (isError) {
+    return 'unavailable';
   }
-  return hasSiteKey ? 'enabled' : 'misconfigured';
+  return hasSiteKey ? 'enabled' : 'disabled';
 }
 
 /**
@@ -100,6 +114,42 @@ export const TurnstileConfigError = () => (
     </Styled.LoadError>
   </Styled.Wrapper>
 );
+
+/**
+ * Erro de carregamento da configuração do desafio (#961): a
+ * consulta ao `/auth/config` falhou de forma persistente, então o
+ * formulário não sabe se o desafio é exigido — mostra o erro no
+ * lugar do widget, com o envio travado, e oferece a reconsulta:
+ * se a consulta volta, o estado normal retorna sem recarregar a
+ * página. Não é o erro de configuração acima: aqui nada está
+ * dessincronizado, a configuração só não chegou.
+ *
+ * A reconsulta sai pelo QueryClient, sem assinar a consulta aqui:
+ * este componente monta condicionalmente (só no estado de erro), e
+ * um observador novo da consulta em erro dispararia a reconsulta
+ * da montagem em laço com o próprio estado que o exibe.
+ */
+export const TurnstileConfigLoadError = () => {
+  const queryClient = useQueryClient();
+  const isRetrying = useIsFetching({ queryKey: queryKeys.authConfig }) > 0;
+  return (
+    <Styled.Wrapper>
+      <Styled.LoadError role="alert">
+        Não foi possível carregar a configuração da proteção anti-robô.
+        Verifique sua conexão e tente novamente.
+      </Styled.LoadError>
+      <Styled.RetryButton
+        type="button"
+        onClick={() =>
+          void queryClient.refetchQueries({ queryKey: queryKeys.authConfig })
+        }
+        disabled={isRetrying}
+      >
+        Tentar novamente
+      </Styled.RetryButton>
+    </Styled.Wrapper>
+  );
+};
 
 /** Carrega o script da Cloudflare uma única vez por página. */
 function loadTurnstileScript(): Promise<void> {

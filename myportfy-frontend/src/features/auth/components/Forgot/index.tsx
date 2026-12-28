@@ -4,6 +4,7 @@ import { useForgotPassword } from '../../hooks/useAuthMutations';
 import {
   Turnstile,
   TurnstileConfigError,
+  TurnstileConfigLoadError,
   useCaptchaChallenge,
   type TurnstileHandle,
 } from '../Turnstile';
@@ -29,8 +30,12 @@ export const Forgot = () => {
   // Desafio anti-robô obrigatório (#880): a rota dispara e-mail,
   // então o envio só sai com o token do widget. Quem decide se ele
   // é exigido é o servidor (#905): sem exigência, sem widget e sem
-  // trava; com exigência e sem site key, erro de configuração.
+  // trava; com exigência e sem site key, erro de configuração; com
+  // a consulta ao servidor falhando, erro de carregamento e envio
+  // travado (#961).
   const captchaChallenge = useCaptchaChallenge();
+  const captchaBlocked =
+    captchaChallenge === 'misconfigured' || captchaChallenge === 'unavailable';
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const turnstileRef = useRef<TurnstileHandle>(null);
 
@@ -124,6 +129,7 @@ export const Forgot = () => {
               <Turnstile ref={turnstileRef} onTokenChange={setCaptchaToken} />
             )}
             {captchaChallenge === 'misconfigured' && <TurnstileConfigError />}
+            {captchaChallenge === 'unavailable' && <TurnstileConfigLoadError />}
 
             <Styled.ErrorMessage role={error ? 'alert' : undefined}>
               {error}
@@ -133,7 +139,7 @@ export const Forgot = () => {
               type="submit"
               disabled={
                 btnDisabled ||
-                captchaChallenge === 'misconfigured' ||
+                captchaBlocked ||
                 (captchaChallenge === 'enabled' && !captchaToken)
               }
             >
