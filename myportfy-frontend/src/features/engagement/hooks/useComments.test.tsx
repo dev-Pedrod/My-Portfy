@@ -611,3 +611,135 @@ describe('useComments apagar comentário (#1011)', () => {
     expect(client.getQueryState(['feed', ''])?.isInvalidated).toBe(true);
   });
 });
+
+describe('useComments apagar não expõe o autor removido nas respostas (#1018)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    resetReactionQueue();
+  });
+
+  const bia = {
+    publicId: 'user-2',
+    username: 'bia',
+    fullName: 'Bia',
+    email: '',
+  };
+  const carol = {
+    publicId: 'user-3',
+    username: 'carol',
+    fullName: 'Carol',
+    email: '',
+  };
+  const root = (partial: Partial<PostComment>) =>
+    comment({ publicId: 'comment-10', replyCount: 3, ...partial });
+  const replyToRoot = (partial: Partial<PostComment>) =>
+    comment({
+      publicId: 'comment-11',
+      parentPublicId: 'comment-10',
+      depth: 1,
+      content: '@joao resposta da bia',
+      replyTo: { username: 'joao' },
+      author: bia,
+      ...partial,
+    });
+  const mentionOnlyReply = (partial: Partial<PostComment>) =>
+    comment({
+      publicId: 'comment-13',
+      parentPublicId: 'comment-10',
+      depth: 1,
+      content: '@joao',
+      replyTo: { username: 'joao' },
+      author: carol,
+      ...partial,
+    });
+  const replyToReply = (partial: Partial<PostComment>) =>
+    comment({
+      publicId: 'comment-12',
+      parentPublicId: 'comment-11',
+      depth: 1,
+      content: '@bia resposta da carol',
+      replyTo: { username: 'bia' },
+      author: carol,
+      ...partial,
+    });
+
+  it('apagar a raiz tira o replyTo e o prefixo de menção das respostas carregadas', async () => {
+    vi.mocked(deleteComment).mockResolvedValue(undefined);
+    const rootComment = root({});
+    vi.mocked(getReplies).mockResolvedValue({
+      items: [
+        rootComment,
+        replyToRoot({}),
+        mentionOnlyReply({}),
+        replyToReply({}),
+      ],
+      nextCursor: null,
+    });
+    const { result, data } = setupPage([rootComment]);
+    await act(async () => {
+      await result.current.loadReplies.mutateAsync(rootComment);
+    });
+
+    await act(async () => {
+      await result.current.remove.mutateAsync('comment-10');
+    });
+
+    expect(data()?.items[0].deleted).toBe(true);
+    const thread = data()?.threads?.['comment-10'];
+    // A forma que a API devolve para resposta a removido (#634):
+    // sem replyTo e sem o prefixo de menção no conteúdo exibido.
+    const detached = thread?.items.find(
+      (item) => item.publicId === 'comment-11',
+    );
+    expect(detached?.replyTo).toBeNull();
+    expect(detached?.content).toBe('resposta da bia');
+    // Conteúdo que era só a menção vira vazio, como na API.
+    const mentionOnly = thread?.items.find(
+      (item) => item.publicId === 'comment-13',
+    );
+    expect(mentionOnly?.replyTo).toBeNull();
+    expect(mentionOnly?.content).toBe('');
+    // Quem respondia a outro comentário (não ao removido) não muda.
+    const untouched = thread?.items.find(
+      (item) => item.publicId === 'comment-12',
+    );
+    expect(untouched?.replyTo).toEqual({ username: 'bia' });
+    expect(untouched?.content).toBe('@bia resposta da carol');
+    // Nenhum item carregado segue nomeando o autor removido.
+    const loaded = [
+      ...(data()?.items ?? []),
+      ...Object.values(data()?.threads ?? {}).flatMap((t) => t.items),
+    ];
+    expect(loaded.every((item) => item.replyTo?.username !== 'joao')).toBe(
+      true,
+    );
+    expect(
+      loaded.every((item) => !(item.content ?? '').includes('@joao')),
+    ).toBe(true);
+  });
+
+  it('apagar uma resposta tira o replyTo e o prefixo de quem respondia a ela', async () => {
+    vi.mocked(deleteComment).mockResolvedValue(undefined);
+    const rootComment = root({ replyCount: 2 });
+    vi.mocked(getReplies).mockResolvedValue({
+      items: [rootComment, replyToRoot({}), replyToReply({})],
+      nextCursor: null,
+    });
+    const { result, data } = setupPage([rootComment]);
+    await act(async () => {
+      await result.current.loadReplies.mutateAsync(rootComment);
+    });
+
+    await act(async () => {
+      await result.current.remove.mutateAsync('comment-11');
+    });
+
+    const thread = data()?.threads?.['comment-10'];
+    expect(thread?.items.map((item) => item.publicId)).toEqual(['comment-12']);
+    const detached = thread?.items[0];
+    expect(detached?.replyTo).toBeNull();
+    expect(detached?.content).toBe('resposta da carol');
+    expect(data()?.items[0].replyCount).toBe(1);
+  });
+});

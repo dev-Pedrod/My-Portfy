@@ -983,6 +983,70 @@ describe('PostComments thread e envio imediato', () => {
     ).toHaveTextContent('Ocultar respostas');
   });
 
+  it('apagar a raiz some com o "Respondendo a" das respostas já carregadas (#1018)', async () => {
+    const user = userEvent.setup();
+    const rootComment = comment({ replyCount: 1 });
+    const replyFromBia = comment({
+      publicId: 'comment-11',
+      parentPublicId: 'comment-10',
+      depth: 1,
+      content: '@joao resposta da bia',
+      replyTo: { username: 'joao' },
+      author: bia,
+    });
+    vi.mocked(getComments).mockResolvedValue({
+      items: [rootComment],
+      nextCursor: null,
+    });
+    vi.mocked(getReplies).mockResolvedValue({
+      items: [rootComment, replyFromBia],
+      nextCursor: null,
+    });
+    vi.mocked(deleteComment).mockResolvedValue(undefined);
+    const { container } = renderComments();
+    await screen.findByText('pai');
+
+    // Com o fio aberto, a resposta nomeia o autor da raiz na linha
+    // de contexto — é essa exposição que a exclusão tem de encerrar.
+    await user.click(screen.getByRole('button', { name: 'Responder (1)' }));
+    const replyBlock = await waitFor(() => {
+      const el = container.querySelector('[data-comment-id="comment-11"]');
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    expect(
+      within(replyBlock).getByRole('button', {
+        name: 'Ir para o comentário de @joao',
+      }),
+    ).toBeInTheDocument();
+    expect(replyBlock.textContent).toContain('resposta da bia');
+
+    const rootBlock = container.querySelector(
+      '[data-comment-id="comment-10"]',
+    ) as HTMLElement;
+    await user.click(
+      within(rootBlock).getByRole('button', { name: 'Apagar comentário' }),
+    );
+    await screen.findByText('Você está prestes a deletar esse comentário');
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }));
+
+    // A raiz vira o placeholder neutro e o fio segue aberto, mas a
+    // resposta não nomeia mais o autor removido: sem a linha
+    // "Respondendo a @…" e sem o prefixo de menção no texto — a
+    // mesma tela que um recarregamento mostraria (#634).
+    await waitFor(() => {
+      const el = container.querySelector('[data-comment-id="comment-10"]');
+      expect(el?.textContent).toContain('Comentário removido');
+    });
+    const updatedReply = container.querySelector(
+      '[data-comment-id="comment-11"]',
+    ) as HTMLElement;
+    expect(updatedReply).not.toBeNull();
+    expect(updatedReply.textContent).toContain('resposta da bia');
+    expect(updatedReply.textContent).not.toContain('Respondendo a');
+    expect(updatedReply.textContent).not.toContain('@joao');
+  });
+
   it('apagar comentário abre o diálogo do produto sem chamar o DELETE', async () => {
     const user = userEvent.setup();
     vi.mocked(getComments).mockResolvedValue({
