@@ -106,8 +106,13 @@ export const ImagePreviewImg = styled.img`
 
 /**
  * Botão "Ajustar" da prévia (#1014): canto inferior esquerdo da
- * foto selecionada, sobre a imagem, no padrão discreto dos
- * controles da prévia.
+ * foto selecionada, sobre a imagem. Controle SOBRE foto usa os
+ * tokens de mídia da casa (fundo navy translúcido, texto branco,
+ * iguais nos dois temas), como o botão de remover anexo e os
+ * selos sobre foto: contraste garantido sobre qualquer imagem.
+ * O fundo era `navy` — que no tema escuro é a tinta clara dos
+ * títulos — e o botão virava uma pílula branca de texto branco,
+ * ilegível justamente no escuro (#1020).
  */
 export const AdjustImageButton = styled.button`
   ${({ theme }) => css`
@@ -120,16 +125,15 @@ export const AdjustImageButton = styled.button`
     padding: 0.7rem 1.2rem;
     border: none;
     border-radius: 999px;
-    background: ${theme.colors.navy};
-    color: #fff;
+    background: ${theme.colors.onMediaBadge};
+    color: ${theme.colors.onMedia};
     font: inherit;
     font-size: 1.3rem;
     font-weight: 600;
     cursor: pointer;
-    opacity: 0.92;
 
     &:hover {
-      opacity: 1;
+      background: ${theme.colors.onMediaBadgeStrong};
     }
   `}
 `;
