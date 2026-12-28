@@ -53,11 +53,16 @@ public class ExternalUserRegistration {
      * (#963): username válido pelo {@link NameValidator} e fora de
      * {@link ReservedUsernames}. A sugestão já nasce dentro da
      * régua; candidato fora dela é defeito de quem chamou e a
-     * gravação recusa em vez de persistir username inválido.
+     * gravação recusa em vez de persistir username inválido. O nome
+     * completo segue a mesma guarda (#983): válido pelo
+     * {@link NameValidator} ou a gravação recusa.
      */
     public User createExternalUser(String username, String fullName, String email, boolean emailVerified) {
         if (!NameValidator.validateUsername(username) || ReservedUsernames.isReserved(username)) {
             throw new ExternalRegistrationException("Username sugerido fora da régua do cadastro.");
+        }
+        if (!NameValidator.validateName(fullName)) {
+            throw new ExternalRegistrationException("Nome fora da régua do cadastro.");
         }
         User user = new User();
         user.setUsername(username);

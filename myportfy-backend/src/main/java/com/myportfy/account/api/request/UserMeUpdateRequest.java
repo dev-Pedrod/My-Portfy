@@ -5,7 +5,6 @@ import com.myportfy.account.domain.Gender;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PastOrPresent;
-import jakarta.validation.constraints.Pattern;
 import java.time.LocalDate;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -23,9 +22,16 @@ import org.hibernate.validator.constraints.Length;
 @NoArgsConstructor
 public class UserMeUpdateRequest {
 
+    /**
+     * Nome completo; obrigatório, mas sem constraint de formato
+     * aqui de propósito (#983): quem valida é o caso de uso, e só
+     * quando o nome muda — o {@code ProfileUpdater} aplica o
+     * {@code NameValidator} (a régua do cadastro) ao nome alterado.
+     * Uma anotação neste DTO barraria também o nome INALTERADO que
+     * o front sempre envia, travando a edição de contas legadas
+     * fora da régua atual (mesmo raciocínio do username na #959).
+     */
     @NotBlank(message = "O nome não pode ser em branco.")
-    @Length(min = 2, max = 55, message = "O tamanho deve ser entre 2 e 55 caracteres.")
-    @Pattern(regexp = "^[a-zA-ZÀ-ú]+([ ']?[a-zA-ZÀ-ú])*$", message = "Use somente letras.")
     private String fullName;
 
     @PastOrPresent(message = "A data de nascimento não pode ser no futuro.")
