@@ -723,7 +723,15 @@ describe('useComments apagar não expõe o autor removido nas respostas (#1018)'
     vi.mocked(deleteComment).mockResolvedValue(undefined);
     const rootComment = root({ replyCount: 2 });
     vi.mocked(getReplies).mockResolvedValue({
-      items: [rootComment, replyToRoot({}), replyToReply({})],
+      items: [
+        rootComment,
+        replyToRoot({
+          reactionCount: 2,
+          myReaction: '❤️',
+          reactionSummary: [{ emoji: '❤️', count: 2 }],
+        }),
+        replyToReply({}),
+      ],
       nextCursor: null,
     });
     const { result, data } = setupPage([rootComment]);
@@ -736,8 +744,26 @@ describe('useComments apagar não expõe o autor removido nas respostas (#1018)'
     });
 
     const thread = data()?.threads?.['comment-10'];
-    expect(thread?.items.map((item) => item.publicId)).toEqual(['comment-12']);
-    const detached = thread?.items[0];
+    // A resposta apagada tem filha viva carregada: a API a mantém
+    // como lápide no fio (#803, filhas diretas por parent_id) e o
+    // espelho local faz o mesmo (#1028) — placeholder na forma do
+    // payload (#634), ancorando a filha desanexada.
+    expect(thread?.items.map((item) => item.publicId)).toEqual([
+      'comment-11',
+      'comment-12',
+    ]);
+    const placeholder = thread?.items[0];
+    expect(placeholder?.deleted).toBe(true);
+    expect(placeholder?.author).toBeNull();
+    expect(placeholder?.content).toBeNull();
+    expect(placeholder?.imageUrl).toBeNull();
+    expect(placeholder?.editedAt).toBeNull();
+    expect(placeholder?.reactionCount).toBe(0);
+    expect(placeholder?.myReaction).toBeNull();
+    expect(placeholder?.reactionSummary).toEqual([]);
+    expect(placeholder?.replyTo).toBeNull();
+    expect(placeholder?.replyCount).toBe(1);
+    const detached = thread?.items[1];
     expect(detached?.replyTo).toBeNull();
     expect(detached?.content).toBe('resposta da carol');
     expect(data()?.items[0].replyCount).toBe(1);
