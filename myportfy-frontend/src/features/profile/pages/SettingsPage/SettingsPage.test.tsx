@@ -260,4 +260,23 @@ describe('SettingsPage', () => {
     expect(deleteAccountMock).toHaveBeenCalledWith('user-1');
     expect(logoutMock).toHaveBeenCalled();
   });
+
+  it('membro desde: com createdAt na conta, exibe a data de criação formatada (#964)', async () => {
+    getCurrentUserMock.mockResolvedValue({
+      ...me,
+      createdAt: '2021-12-13T10:15:00',
+    });
+    renderSettings();
+    expect(await screen.findByText('Membro desde')).toBeInTheDocument();
+    expect(screen.getByText('13/12/2021')).toBeInTheDocument();
+  });
+
+  it('membro desde: sem createdAt na conta, a linha não aparece (#964)', async () => {
+    renderSettings();
+    expect(
+      await screen.findByRole('heading', { name: 'Configurações' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('joao@example.com')).toBeInTheDocument();
+    expect(screen.queryByText('Membro desde')).not.toBeInTheDocument();
+  });
 });

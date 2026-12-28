@@ -3,6 +3,7 @@
 $
 $.biography
 $.birthDate
+$.createdAt
 $.email
 $.emailConfirmed
 $.fullName
