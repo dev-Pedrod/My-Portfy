@@ -1,4 +1,9 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react';
 
 import {
   cloudinaryVariant,
@@ -8,6 +13,14 @@ import type { Post as PostType } from '../../types/post';
 import * as Styled from './styles';
 import { PostCarousel } from './PostCarousel';
 import { feedDesktopFrameRatio, feedImageFit } from './feed-image-fit';
+import {
+  detailCropFrameStyle,
+  detailCropImageStyle,
+  detailCropOf,
+  feedFrameStyle,
+  hasFeedFrame,
+  resolveFeedFrame,
+} from './feed-image-frame';
 
 type PostCoverProps = {
   post: PostType;
@@ -52,14 +65,47 @@ export const PostCover = ({
   }
   if (!post.imageURL) return null;
   const imageURL = post.imageURL;
-  const fit =
-    measured?.url === imageURL ? feedImageFit(measured.ratio) : 'cover';
+  const image = gallery[0];
+  // Ajustes da foto (#1014): o enquadramento do feed e o corte do
+  // post aberto vêm da linha da galeria. Sem ajuste salvo, NADA
+  // muda — valem a regra híbrida da #857 e a foto inteira da #709.
+  const feedFrame = resolveFeedFrame(image);
+  const feedAdjusted = !isDetail && hasFeedFrame(feedFrame);
+  const detailCrop = isDetail ? detailCropOf(image) : null;
+  const measuredRatio = measured?.url === imageURL ? measured.ratio : null;
+  const fit = feedAdjusted
+    ? 'cover'
+    : measuredRatio !== null
+      ? feedImageFit(measuredRatio)
+      : 'cover';
   // Desktop (#924): medida a foto inteira, a moldura abraça a
   // proporção dela (o estilo aplica só acima de 821px; no celular
   // a moldura segue o quadrado). Sem medida ou no ramo cover,
-  // null — a moldura fica no quadrado de hoje.
+  // null — a moldura fica no quadrado de hoje. Com ajuste de feed
+  // o abraço não se aplica: a moldura é o quadrado onde o autor
+  // enquadrou a foto.
   const frameRatio =
-    measured?.url === imageURL ? feedDesktopFrameRatio(measured.ratio) : null;
+    !feedAdjusted && measuredRatio !== null
+      ? feedDesktopFrameRatio(measuredRatio)
+      : null;
+  const handleLoad = (event: SyntheticEvent<HTMLImageElement>) => {
+    const img = event.currentTarget;
+    if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+      setMeasured({
+        url: imageURL,
+        ratio: img.naturalWidth / img.naturalHeight,
+      });
+    }
+  };
+  const src = isDetail
+    ? cloudinaryVariant(imageURL, 2048, 'best')
+    : cloudinaryVariant(imageURL, 1080, 'good');
+  const srcSet = isDetail
+    ? imageSrcSet(imageURL, [800, 1200, 1600, 2048, 3200], 'best')
+    : imageSrcSet(imageURL, [480, 800, 1080], 'good');
+  const sizes = isDetail
+    ? '(max-width: 820px) 100vw, 900px'
+    : '(max-width: 820px) 100vw, 640px';
   return (
     <Styled.Cover
       $detail={isDetail}
@@ -78,42 +124,41 @@ export const PostCover = ({
           }
         : {})}
     >
-      <Styled.PostImage
-        $detail={isDetail}
-        $fit={isDetail ? undefined : fit}
-        $frameRatio={frameRatio ?? undefined}
-        src={
-          isDetail
-            ? cloudinaryVariant(imageURL, 2048, 'best')
-            : cloudinaryVariant(imageURL, 1080, 'good')
-        }
-        srcSet={
-          isDetail
-            ? imageSrcSet(imageURL, [800, 1200, 1600, 2048, 3200], 'best')
-            : imageSrcSet(imageURL, [480, 800, 1080], 'good')
-        }
-        sizes={
-          isDetail
-            ? '(max-width: 820px) 100vw, 900px'
-            : '(max-width: 820px) 100vw, 640px'
-        }
-        loading={isDetail ? 'eager' : 'lazy'}
-        decoding="async"
-        alt=""
-        onLoad={
-          isDetail
-            ? undefined
-            : (event) => {
-                const img = event.currentTarget;
-                if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-                  setMeasured({
-                    url: imageURL,
-                    ratio: img.naturalWidth / img.naturalHeight,
-                  });
-                }
-              }
-        }
-      />
+      {detailCrop && measuredRatio !== null ? (
+        // Post aberto com corte (#1014): a moldura assume a
+        // proporção do retângulo e a foto entra ampliada e
+        // deslocada — só o corte aparece. A proporção natural é a
+        // medida do carregamento (a API não expõe dimensões); sem
+        // ela, cai na foto inteira de hoje até medir.
+        <Styled.DetailCropFrame
+          style={detailCropFrameStyle(detailCrop, measuredRatio)}
+        >
+          <Styled.DetailCropImage
+            style={detailCropImageStyle(detailCrop)}
+            src={src}
+            srcSet={srcSet}
+            sizes={sizes}
+            loading="eager"
+            decoding="async"
+            alt=""
+            onLoad={handleLoad}
+          />
+        </Styled.DetailCropFrame>
+      ) : (
+        <Styled.PostImage
+          $detail={isDetail}
+          $fit={isDetail ? undefined : fit}
+          $frameRatio={frameRatio ?? undefined}
+          style={feedAdjusted ? feedFrameStyle(feedFrame) : undefined}
+          src={src}
+          srcSet={srcSet}
+          sizes={sizes}
+          loading={isDetail ? 'eager' : 'lazy'}
+          decoding="async"
+          alt=""
+          onLoad={handleLoad}
+        />
+      )}
       {badge}
     </Styled.Cover>
   );

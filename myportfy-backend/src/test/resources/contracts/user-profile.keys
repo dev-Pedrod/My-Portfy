@@ -35,8 +35,15 @@ $.recentPosts[].hidden
 $.recentPosts[].imageURL
 $.recentPosts[].images
 $.recentPosts[].images[]
+$.recentPosts[].images[].detailCropHeight
+$.recentPosts[].images[].detailCropWidth
+$.recentPosts[].images[].detailCropX
+$.recentPosts[].images[].detailCropY
+$.recentPosts[].images[].focusX
+$.recentPosts[].images[].focusY
 $.recentPosts[].images[].position
 $.recentPosts[].images[].publicId
+$.recentPosts[].images[].scale
 $.recentPosts[].images[].url
 $.recentPosts[].myReaction
 $.recentPosts[].publicId

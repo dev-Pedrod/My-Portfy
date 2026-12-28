@@ -5,6 +5,7 @@ import static com.myportfy.account.domain.Role.ADMIN;
 import com.myportfy.account.application.ConfirmedUser;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
+import com.myportfy.content.api.request.PostImageFrameRequest;
 import com.myportfy.content.api.response.PostImageResponse;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.domain.PostImage;
@@ -18,6 +19,7 @@ import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.InteractionException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import java.io.ByteArrayInputStream;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.util.HashSet;
 import java.util.List;
@@ -169,6 +171,38 @@ public class ManagePostImages {
         return imagePublicIds.stream()
                 .map(id -> PostImageResponse.from(byPublicId.get(id)))
                 .toList();
+    }
+
+    /**
+     * Grava o ajuste de exibição de uma foto (#1014): o
+     * enquadramento do feed (foco/escala) e o corte do post aberto.
+     * Só o autor ajusta a própria foto. As faixas unitárias vêm do
+     * Bean Validation do corpo; o que é relação entre campos — o
+     * retângulo caber inteiro na foto — é conferido aqui, com o
+     * CHECK da V63 como última linha no banco. {@code detailCrop}
+     * nulo limpa o corte.
+     */
+    @Transactional
+    public PostImageResponse updateFrame(String postRef, String imageRef, PostImageFrameRequest request) {
+        User user = confirmedUser.require();
+        Post post = findPost(postRef);
+        requireEditableByAuthor(post, user.getId());
+        PostImage image = findImage(post.getId(), imageRef);
+        PostImageFrameRequest.DetailCrop crop = request.getDetailCrop();
+        if (crop != null
+                && (crop.getX().add(crop.getWidth()).compareTo(BigDecimal.ONE) > 0
+                        || crop.getY().add(crop.getHeight()).compareTo(BigDecimal.ONE) > 0)) {
+            throw InteractionException.unprocessable(
+                    "POST_IMAGE_FRAME_INVALID", "O corte precisa caber inteiro dentro da foto.");
+        }
+        image.applyFeedFrame(request.getFocusX(), request.getFocusY(), request.getScale());
+        if (crop == null) {
+            image.applyDetailCrop(null, null, null, null);
+        } else {
+            image.applyDetailCrop(crop.getX(), crop.getY(), crop.getWidth(), crop.getHeight());
+        }
+        log.info("Image frame updated: post {} image {}", post.getId(), image.getId());
+        return PostImageResponse.from(image);
     }
 
     private Post lockPost(String postRef) {

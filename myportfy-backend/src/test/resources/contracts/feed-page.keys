@@ -21,8 +21,15 @@ $.content[].hidden
 $.content[].imageURL
 $.content[].images
 $.content[].images[]
+$.content[].images[].detailCropHeight
+$.content[].images[].detailCropWidth
+$.content[].images[].detailCropX
+$.content[].images[].detailCropY
+$.content[].images[].focusX
+$.content[].images[].focusY
 $.content[].images[].position
 $.content[].images[].publicId
+$.content[].images[].scale
 $.content[].images[].url
 $.content[].myReaction
 $.content[].publicId

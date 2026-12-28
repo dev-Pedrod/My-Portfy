@@ -12,6 +12,10 @@ export const MESSAGES = {
     'A publicação foi criada, mas não foi possível enviar a imagem. Salve de novo para enviar só a imagem que falta.',
   imageFailedAfterUpdate:
     'As alterações foram salvas, mas não foi possível enviar a imagem. Salve de novo para enviar só o que falta.',
+  frameFailedAfterCreate:
+    'A publicação foi criada, mas o ajuste de uma foto não foi salvo. Salve de novo para aplicar só o ajuste que falta.',
+  frameFailedAfterUpdate:
+    'As alterações foram salvas, mas o ajuste de uma foto não foi aplicado. Salve de novo para aplicar só o ajuste que falta.',
   editConflict:
     'Esta publicação foi alterada em outro lugar. Seu texto está mantido aqui: salvar de novo grava o seu texto por cima da versão atual.',
 } as const;

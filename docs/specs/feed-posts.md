@@ -252,8 +252,10 @@
   ancestral com handler.
 - A **prévia grande é a da foto selecionada** e fica abaixo do
   texto, com a faixa logo em seguida (#851), na proporção
-  natural dela (#709): sem ajuste de recorte — a foto aparece
-  como é na prévia; no feed ela entra no quadrado 1:1 da #829.
+  natural dela (#709): a foto aparece como é na prévia; no feed
+  ela entra no quadrado 1:1 da #829. O ajuste de exibição da
+  foto (enquadramento do feed e corte do post aberto) abre pelo
+  botão **Ajustar** da prévia — ver a seção da #1014.
 - **Faixa de miniaturas** sob a prévia, com todas as fotos: a
   primeira tem o selo **"Capa"**; o × remove a foto; o tile "+"
   adiciona até o teto; clicar seleciona a foto da prévia; o contador
@@ -288,7 +290,7 @@
   não troca a foto; arrastar **não** abre o
   post — tocar sem arrastar abre, como hoje. **Selo discreto** no
   canto com a posição e o total (ex.: 2/5). A publicação aberta usa
-  o mesmo formato, em tamanho maior (moldura de altura fixa).
+  o mesmo formato, em tamanho maior.
 - No card (feed, salvos, perfil) cada foto entra no quadrado
   1:1 da capa com o encaixe híbrido da #857 (inteira de 4:5 para
   cima sobre o fundo limpo da moldura; `cover`, recortada no
@@ -297,7 +299,8 @@
   foto** quando ela sai inteira, com teto de 85vh, sem mudar de
   altura ao navegar (#924); no detalhe
   cada foto aparece **inteira, na proporção natural dela**
-  (#709). Post de **1 foto**:
+  (#709) — salvo o corte salvo da #1014, cuja moldura acompanha
+  a foto exibida (ver a seção dela). Post de **1 foto**:
   exatamente como hoje, sem setas nem selo.
 - Ações da publicação (#546): não há botão de três pontinhos nem
   menu de opções, no feed nem na publicação aberta (o topo do
@@ -321,6 +324,79 @@
   topo do contêiner do feed nem o respiro interno do topo da
   coluna valem nesse corte (#1016). No desktop o respiro do
   cartão não muda.
+
+## Ajuste da foto: enquadramento do feed e corte do post aberto (#1014)
+
+Cada foto da galeria tem **dois ajustes independentes**, definidos
+pelo autor no composer e aplicados só na exibição dela:
+
+- **Enquadramento do feed** (sem migration nova): reaproveita as
+  colunas da V45 em `post_image` — `image_focus_x`/`image_focus_y`
+  (fração 0..1, padrão 0.5) e `image_scale` (1..4, padrão 1). É o
+  ponto da foto que fica no centro da moldura do card e o zoom
+  sobre ele.
+- **Corte do post aberto** (migration **V63**): quatro colunas
+  anuláveis `detail_crop_x/y/width/height` (frações da foto) — as
+  quatro juntas ou as quatro nulas (check no banco); x,y em 0..1,
+  width,height em 0.1..1, e o retângulo não estoura a foto
+  (x+width ≤ 1, y+height ≤ 1). Sem corte, o post aberto mostra a
+  foto inteira como sempre.
+
+**API**: `PATCH /posts/{postPublicId}/images/{imagePublicId}/frame`
+com `{focusX, focusY, scale, detailCrop: {x, y, width, height} | null}`
+— só o autor do post (403 aos demais), fora das faixas é **422**
+(Bean Validation no corpo; o retângulo que estoura a foto é 422
+com o código `POST_IMAGE_FRAME_INVALID`), post ou foto
+desconhecidos são 404, e `detailCrop: null` **limpa** o corte. As
+respostas que já trazem imagens do post (feed, detalhe, perfil,
+salvos) passam a incluir `focusX`, `focusY` e `scale` em cada
+imagem e, **só quando há corte**, `detailCropX/Y/Width/Height`
+(`NON_NULL`) — consumidor: a renderização do feed e do post
+aberto; os contratos da guarda (#927) ganham as chaves no mesmo
+movimento. Nenhuma query nova: as colunas entram na projeção que
+já lê a galeria, dentro dos orçamentos vigentes.
+
+**Editor** (botão **Ajustar** na prévia de cada foto do composer,
+criar e editar; folha no celular, diálogo no desktop): duas abas
+independentes, **"No feed"** e **"Post aberto"**; a aba da outra
+exibição mostra um **pontinho** quando ela tem ajuste próprio.
+**Restaurar** volta só a exibição ativa ao padrão; **Pronto**
+confirma; fechar sem mexer **não marca** a foto como ajustada
+(o composer compara o ajuste em edição com o salvo e só chama o
+PATCH das fotos que mudaram, **depois** do upload/reordenação da
+galeria, no criar e no editar — falha do PATCH segue o padrão da
+#790: erro inline, modal aberto, salvar de novo retoma só o que
+falta). A capa legada (post antigo sem galeria) não tem ajuste.
+
+- **Aba "No feed"**: prévia na moldura vigente do feed (quadrado
+  1:1 com o encaixe híbrido da #857); arrastar escolhe o trecho
+  (o foco anda ao contrário do gesto), pinça aproxima/afasta
+  (no desktop, a roda do mouse sobre a prévia também) e o
+  controle **Zoom** (1×–4×) é a alternativa aos gestos.
+- **Aba "Post aberto"**: a foto inteira com o retângulo de corte
+  sobre o exterior escurecido; arrastar por dentro move, os
+  **cantos** redimensionam para qualquer formato, a pinça escala
+  o retângulo em volta do centro dele. Chips: **Original** (sem
+  corte), **Livre**, **1:1**, **4:5**, **3:2**, **16:9** — os
+  formatos aplicam o maior retângulo daquele formato, centrado,
+  e travam a proporção ao redimensionar pelos cantos. O corte
+  **não** é limitado ao quadrado do feed.
+
+**Exibição**: editor e exibição usam a **mesma matemática**
+(`feed-image-frame.ts`: foco/escala → estilo, gesto → foco,
+retângulo ↔ formato, mover/redimensionar/escalar o corte,
+estilo do post aberto cortado). Sem ajuste salvo, feed e post
+aberto renderizam **exatamente como antes** da feature. Com
+enquadramento salvo, a foto do card entra em `cover` com o foco
+como `object-position`/origem e o zoom como escala (no desktop,
+a foto com enquadramento não usa o abraço de proporção da #924:
+a moldura é o quadrado). No post aberto, foto única com corte
+mostra **só o retângulo**, numa moldura com o formato do corte
+e o teto de 85vh de sempre; no carrossel do post aberto o corte
+é **por foto** e a moldura acompanha a foto **exibida** (a
+proporção dela, natural ou do corte) — neste ponto a regra da
+#560 ("a moldura segue a primeira foto") vale só para o card do
+feed.
 
 ## Edição com locking otimista e regime de contadores (#665)
 

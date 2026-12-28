@@ -5,12 +5,30 @@ import type { PostComment, ReactionSummaryGroup } from '../../engagement';
 /** Quem pode ver o contador de visualizações (#622): a conta do autor ou o post. */
 export type ViewCountVisibility = 'PUBLIC' | 'ONLY_AUTHOR';
 
-/** Imagem da galeria da publicação (#559), com o ajuste de recorte dela. */
+/** Imagem da galeria da publicação (#559), com os ajustes de exibição dela (#1014). */
 export type PostImage = {
   /** Identificador público opaco da imagem: único id dela no front. */
   publicId: string;
   url: string;
   position: number;
+  /**
+   * Enquadramento do feed: foco (fração 0–1) e escala (1–4). O
+   * padrão 0.5/0.5/1 é "sem ajuste" — o feed renderiza como sempre.
+   * Opcionais no tipo porque payloads antigos em cache podem não
+   * trazê-los; a leitura passa por `resolveFeedFrame`.
+   */
+  focusX?: number;
+  focusY?: number;
+  scale?: number;
+  /**
+   * Corte livre do post aberto, em frações da foto: os quatro
+   * campos juntos, ou nenhum quando não há corte (a foto aberta
+   * sai inteira).
+   */
+  detailCropX?: number | null;
+  detailCropY?: number | null;
+  detailCropWidth?: number | null;
+  detailCropHeight?: number | null;
 };
 
 export type Post = {

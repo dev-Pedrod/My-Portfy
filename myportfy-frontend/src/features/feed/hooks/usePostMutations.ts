@@ -8,6 +8,8 @@ import {
   removePostImage,
   reorderPostImages,
   updatePost,
+  updatePostImageFrame,
+  type PostImageFramePayload,
 } from '../api/posts';
 import { queryKeys } from '../../../shared/api/query-keys';
 import type { Post } from '../types/post';
@@ -84,6 +86,22 @@ export function useReorderPostImages() {
       postId: string;
       imageIds: string[];
     }) => reorderPostImages(postId, imageIds),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdatePostImageFrame() {
+  const invalidate = useInvalidatePostOnSuccess();
+  return useMutation({
+    mutationFn: ({
+      postId,
+      imageId,
+      frame,
+    }: {
+      postId: string;
+      imageId: string;
+      frame: PostImageFramePayload;
+    }) => updatePostImageFrame(postId, imageId, frame),
     onSuccess: invalidate,
   });
 }

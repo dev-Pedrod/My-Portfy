@@ -21,6 +21,7 @@ import {
   useRemovePostImage,
   useReorderPostImages,
   useUpdatePost,
+  useUpdatePostImageFrame,
 } from '../../hooks/usePostMutations';
 import type { Post } from '../../types/post';
 import {
@@ -44,7 +45,12 @@ import {
   type ComposerImage,
 } from './composer-images';
 import { EditorHeader } from './EditorHeader';
+import { FrameEditor } from './FrameEditor';
 import { ImagePreview } from './ImagePreview';
+import {
+  imageFramesEqual,
+  type ImageFrame,
+} from '../PostComponent/feed-image-frame';
 import { GalleryStrip } from './GalleryStrip';
 import { EditorFooter } from './EditorFooter';
 import { ErrorNotice } from './ErrorNotice';
@@ -99,6 +105,7 @@ export const PostModal = ({
   const removePostImageMutation = useRemovePostImage();
   const reorderPostImagesMutation = useReorderPostImages();
   const deletePostImageMutation = useDeletePostImage();
+  const updateImageFrameMutation = useUpdatePostImageFrame();
   const resendConfirmationMutation = useResendConfirmationEmail();
   const dialogRef = useDialogFocus<HTMLDivElement>(toggle);
   const [errors, setErrors] = useState<string | null>(null);
@@ -109,10 +116,14 @@ export const PostModal = ({
   );
   const [isLoading, setLoading] = useState(false);
   const [loadingText, setLoadingText] = useState('processando');
-  // Galeria em edição (#560): até 5 fotos, sem ajuste de recorte
-  // (#709); a selecionada é a que aparece na prévia grande.
+  // Galeria em edição (#560): até 5 fotos; a selecionada é a que
+  // aparece na prévia grande. O ajuste de exibição de cada foto
+  // (#1014) mora nela (frame x savedFrame, em composer-images).
   const [gallery, setGallery] = useState<ComposerImage[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
+  // Foto com o editor de ajuste aberto (#1014), ancorada pela
+  // chave estável dela na galeria.
+  const [frameEditorKey, setFrameEditorKey] = useState<string | null>(null);
   // Post antigo carregado sem a galeria (só a capa em imageURL):
   // segue o fluxo legado de imagem única da #522.
   const [hasLegacyCover, setHasLegacyCover] = useState(false);
@@ -333,6 +344,52 @@ export const PostModal = ({
     return { createdIds, failures };
   }
 
+  /**
+   * Aplica os ajustes de exibição pendentes (#1014): uma chamada
+   * ao PATCH do frame por foto cujo `frame` difere do `savedFrame`
+   * — depois do upload e da reordenação, quando toda foto ajustada
+   * já tem publicId. Ajuste confirmado vira o novo `savedFrame`:
+   * salvar de novo (retomada da #790) não repete a chamada. A capa
+   * legada não tem linha na galeria para endereçar e é pulada.
+   * Devolve quantos ajustes falharam.
+   */
+  async function applyAdjustedFrames(
+    postId: string,
+    items: ComposerImage[],
+  ): Promise<number> {
+    let failures = 0;
+    for (const item of items) {
+      if (item.origin === 'legacy') continue;
+      if (imageFramesEqual(item.frame, item.savedFrame)) continue;
+      const imageId = item.publicId ?? uploadedByKeyRef.current.get(item.key);
+      if (!imageId) continue;
+      try {
+        const response = await updateImageFrameMutation.mutateAsync({
+          postId,
+          imageId,
+          frame: {
+            focusX: item.frame.focusX,
+            focusY: item.frame.focusY,
+            scale: item.frame.scale,
+            detailCrop: item.frame.detailCrop,
+          },
+        });
+        if (response.status !== 200) {
+          throw new Error('Ajuste de imagem não confirmado.');
+        }
+        const applied = item.frame;
+        setGallery((current) =>
+          current.map((image) =>
+            image.key === item.key ? { ...image, savedFrame: applied } : image,
+          ),
+        );
+      } catch {
+        failures += 1;
+      }
+    }
+    return failures;
+  }
+
   async function submitCreate() {
     window.scrollTo(0, 0);
     // Numa nova tentativa após falha de imagem (#790), o post já
@@ -358,25 +415,32 @@ export const PostModal = ({
       createdPostIdRef.current = postId;
     }
     const newItems = gallery.filter((image) => image.origin === 'new');
-    if (newItems.length === 0) {
-      toggle();
-      // Na retomada, fotos já subiram numa tentativa anterior:
-      // atualiza o feed atrás, como no caminho com imagens.
-      if (resumedPostId !== null) toggleUpdated?.();
-      return;
+    if (newItems.length > 0) {
+      const { failures } = await uploadNewImages(postId, newItems);
+      // O post já está no feed, com as fotos que subiram: atualiza
+      // atrás do modal, feche ele ou não.
+      toggleUpdated?.();
+      if (failures > 0) {
+        // Erro inline no modal aberto (#790): o post só é dado como
+        // pronto quando a imagem confirma; salvar de novo envia só
+        // as pendentes.
+        setErrors(MESSAGES.imageFailedAfterCreate);
+        return;
+      }
     }
-    const { failures } = await uploadNewImages(postId, newItems);
-    // O post já está no feed, com as fotos que subiram: atualiza
-    // atrás do modal, feche ele ou não.
-    toggleUpdated?.();
-    if (failures > 0) {
-      // Erro inline no modal aberto (#790): o post só é dado como
-      // pronto quando a imagem confirma; salvar de novo envia só
-      // as pendentes.
-      setErrors(MESSAGES.imageFailedAfterCreate);
+    // Ajustes de exibição (#1014) entram depois dos uploads, com
+    // a foto já endereçável pelo publicId dela.
+    const frameFailures = await applyAdjustedFrames(postId, gallery);
+    if (frameFailures > 0) {
+      setErrors(MESSAGES.frameFailedAfterCreate);
+      toggleUpdated?.();
       return;
     }
     toggle();
+    // Na retomada sem foto nova, fotos/ajustes já subiram numa
+    // tentativa anterior: atualiza o feed atrás, como no caminho
+    // com imagens.
+    if (resumedPostId !== null && newItems.length === 0) toggleUpdated?.();
   }
 
   /**
@@ -512,6 +576,13 @@ export const PostModal = ({
       setErrors(MESSAGES.imageFailedAfterUpdate);
       return;
     }
+    // Ajustes de exibição (#1014) entram depois da sincronização
+    // (remoções, uploads e reordenação), com a galeria final no ar.
+    const frameFailures = await applyAdjustedFrames(id, gallery);
+    if (frameFailures > 0) {
+      setErrors(MESSAGES.frameFailedAfterUpdate);
+      return;
+    }
     toggle();
     toggleUpdated?.();
   }
@@ -547,6 +618,21 @@ export const PostModal = ({
   const effectiveViewVisibility = viewOverride ?? accountViewDefault;
 
   const selectedImage = gallery[selectedIndex];
+
+  // Foto com o editor de ajuste aberto (#1014); o "Pronto" grava
+  // o ajuste nela (frame), e o salvar compara com o savedFrame.
+  const frameEditorImage = frameEditorKey
+    ? (gallery.find((image) => image.key === frameEditorKey) ?? null)
+    : null;
+
+  const handleFrameDone = (frame: ImageFrame) => {
+    setGallery((current) =>
+      current.map((image) =>
+        image.key === frameEditorKey ? { ...image, frame } : image,
+      ),
+    );
+    setFrameEditorKey(null);
+  };
 
   // Portal no body: o modal é fixed e não pode ficar preso/clipado
   // dentro do card do post (overflow hidden + transform no hover
@@ -600,6 +686,11 @@ export const PostModal = ({
               <ImagePreview
                 imagePreview={selectedImage.url}
                 onRemove={() => handleRemoveAt(selectedIndex)}
+                onAdjust={
+                  selectedImage.origin !== 'legacy'
+                    ? () => setFrameEditorKey(selectedImage.key)
+                    : undefined
+                }
               />
               <GalleryStrip
                 images={gallery}
@@ -661,6 +752,14 @@ export const PostModal = ({
           />
         </Styled.PostForm>
       </Styled.ContainerModal>
+      {frameEditorImage && (
+        <FrameEditor
+          imageUrl={frameEditorImage.url}
+          initialFrame={frameEditorImage.frame}
+          onDone={handleFrameDone}
+          onClose={() => setFrameEditorKey(null)}
+        />
+      )}
     </>,
     document.body,
   );

@@ -261,7 +261,9 @@ public class FeedQueryRepository {
         }
         @SuppressWarnings("unchecked")
         List<Tuple> rows = em.createNativeQuery(
-                        "select post_id, public_id, image_url, position"
+                        "select post_id, public_id, image_url, position,"
+                                + " image_focus_x, image_focus_y, image_scale,"
+                                + " detail_crop_x, detail_crop_y, detail_crop_width, detail_crop_height"
                                 + " from post_image where post_id in :ids"
                                 + " order by post_id asc, position asc",
                         Tuple.class)
@@ -274,11 +276,32 @@ public class FeedQueryRepository {
                     .add(new PostImageResponse(
                             PostProjection.toUuid(row.get("public_id")),
                             (String) row.get("image_url"),
-                            ((Number) row.get("position")).intValue()));
+                            ((Number) row.get("position")).intValue(),
+                            toDecimal(row.get("image_focus_x")),
+                            toDecimal(row.get("image_focus_y")),
+                            toDecimal(row.get("image_scale")),
+                            toDecimal(row.get("detail_crop_x")),
+                            toDecimal(row.get("detail_crop_y")),
+                            toDecimal(row.get("detail_crop_width")),
+                            toDecimal(row.get("detail_crop_height"))));
         }
         for (PostResponse post : posts) {
             post.setImages(byPost.getOrDefault(post.getId(), List.of()));
         }
+    }
+
+    /** Decimal da projeção nativa: Postgres/H2 devolvem BigDecimal; Number cobre o resto. */
+    private static java.math.BigDecimal toDecimal(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof java.math.BigDecimal decimal) {
+            return decimal;
+        }
+        if (value instanceof Number number) {
+            return new java.math.BigDecimal(number.toString());
+        }
+        return new java.math.BigDecimal(value.toString());
     }
 
     public static PostResponse toResponse(Tuple row) {

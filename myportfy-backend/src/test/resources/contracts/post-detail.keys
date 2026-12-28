@@ -18,8 +18,15 @@ $.hidden
 $.imageURL
 $.images
 $.images[]
+$.images[].detailCropHeight
+$.images[].detailCropWidth
+$.images[].detailCropX
+$.images[].detailCropY
+$.images[].focusX
+$.images[].focusY
 $.images[].position
 $.images[].publicId
+$.images[].scale
 $.images[].url
 $.publicId
 $.reactedByMe

@@ -1,0 +1,240 @@
+import { test, expect, type Page } from '@playwright/test';
+import { PNG } from 'pngjs';
+
+import { API_URL, applySession, createConfirmedUser } from './helpers';
+
+/**
+ * Jornada da #1014: o autor ajusta a foto no composer — o
+ * enquadramento da aba "No feed" (foco + zoom) e o corte livre da
+ * aba "Post aberto" — publica e confere as duas exibições; depois
+ * edita, limpa o corte (chip "Original") e o post aberto volta a
+ * mostrar a foto inteira.
+ *
+ * A stack E2E não serve os bytes das imagens (o stub devolve a URL
+ * sem conteúdo), então, como na jornada da #924, o pedido da foto
+ * publicada é interceptado e recebe um PNG de verdade (900×1600):
+ * é a medida natural que decide moldura e corte no navegador.
+ */
+
+const PHOTO_WIDTH = 900;
+const PHOTO_HEIGHT = 1600;
+
+function tallPng(): Buffer {
+  const png = new PNG({ width: PHOTO_WIDTH, height: PHOTO_HEIGHT });
+  for (let i = 0; i < png.data.length; i += 4) {
+    png.data[i] = 40;
+    png.data[i + 1] = 80;
+    png.data[i + 2] = 220;
+    png.data[i + 3] = 255;
+  }
+  return PNG.sync.write(png);
+}
+
+type PostImageDetail = {
+  images?: Array<Record<string, unknown>>;
+  imageURL?: string;
+};
+
+async function postDetail(
+  cookieHeader: string,
+  postId: string,
+): Promise<PostImageDetail> {
+  const response = await fetch(`${API_URL}/posts/${postId}`, {
+    headers: { Cookie: cookieHeader },
+  });
+  if (!response.ok) {
+    throw new Error(`detalhe do post falhou: ${response.status}`);
+  }
+  return (await response.json()) as PostImageDetail;
+}
+
+test.describe('ajuste da foto no post (#1014)', () => {
+  test('enquadra no feed, corta no post aberto, publica, e limpar o corte devolve a foto inteira @smoke', async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const author = await createConfirmedUser('ajuste');
+    const png = tallPng();
+    const title = `Foto ajustada ${author.username}`;
+
+    await applySession(page, author);
+    await page.goto('/feed');
+
+    // --- Criar pelo composer, com a foto alta anexada. ---
+    await page
+      .getByRole('button', { name: /criar publicação/i })
+      .first()
+      .click();
+    const composer = page.getByRole('dialog', { name: /criar publicação/i });
+    await composer.getByRole('textbox', { name: /^título$/i }).fill(title);
+    await composer
+      .getByRole('textbox', { name: /conteúdo da publicação/i })
+      .fill('Publicação da jornada do ajuste da foto (#1014).');
+    await composer.locator('input[type="file"]').setInputFiles({
+      name: 'alta.png',
+      mimeType: 'image/png',
+      buffer: png,
+    });
+    await expect(composer.getByText('1 foto')).toBeVisible({
+      timeout: 10_000,
+    });
+
+    // --- Ajustar: zoom 2× no feed; corte livre no post aberto. ---
+    await composer.getByRole('button', { name: 'Ajustar' }).click();
+    const editor = page.getByRole('dialog', { name: 'Ajustar foto' });
+    await editor.getByLabel('Zoom').fill('2');
+    await editor.getByRole('tab', { name: /post aberto/i }).click();
+    await editor.getByRole('button', { name: 'Livre' }).click();
+    await editor.getByRole('button', { name: 'Pronto' }).click();
+    await expect(editor).toBeHidden();
+
+    // --- Publicar: o PATCH do frame sai depois do upload. ---
+    const createdResponse = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.endsWith('/posts') &&
+        response.request().method() === 'POST',
+      { timeout: 30_000 },
+    );
+    const frameResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PATCH' &&
+        new URL(response.url()).pathname.endsWith('/frame'),
+      { timeout: 30_000 },
+    );
+    await composer.getByRole('button', { name: /^publicar$/i }).click();
+    const created = await createdResponse;
+    const postId = (await created.text()).replace(/"/g, '').trim();
+    expect(postId).not.toBe('');
+    expect((await frameResponse).status()).toBe(200);
+    await expect(composer).toBeHidden({ timeout: 15_000 });
+
+    // O ajuste persistiu no back, nas faixas combinadas.
+    const detail = await postDetail(author.cookieHeader, postId);
+    const image = detail.images?.[0] ?? {};
+    expect(image.scale).toBe(2);
+    expect(image.detailCropWidth).toBe(0.8);
+    expect(image.detailCropHeight).toBe(0.8);
+    const imageURL = detail.imageURL;
+    if (!imageURL) throw new Error('post publicado ficou sem imageURL');
+
+    // A foto publicada passa a servir os bytes reais.
+    await page.route(
+      (url) => url.href === imageURL,
+      (route) => route.fulfill({ contentType: 'image/png', body: png }),
+    );
+
+    // --- Feed: o zoom salvo aparece no estilo da capa. ---
+    await page.goto('/feed');
+    const feedImg = page.locator(`img[src="${imageURL}"]`);
+    await feedImg.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => feedImg.evaluate((el: HTMLImageElement) => el.naturalWidth))
+      .toBe(PHOTO_WIDTH);
+    const feedTransform = await feedImg.evaluate(
+      (el) => getComputedStyle(el).transform,
+    );
+    expect(feedTransform).toBe('matrix(2, 0, 0, 2, 0, 0)');
+
+    // --- Post aberto: a moldura assume o formato do corte. ---
+    const openDialog = await openPost(page, postId);
+    const detailImg = openDialog.locator(`img[src="${imageURL}"]`);
+    await expect
+      .poll(() => detailImg.evaluate((el: HTMLImageElement) => el.naturalWidth))
+      .toBe(PHOTO_WIDTH);
+    const cropMetrics = await detailImg.evaluate((el: HTMLImageElement) => {
+      const frame = el.parentElement as HTMLElement | null;
+      if (!frame) return null;
+      return {
+        ratio: frame.offsetWidth / frame.offsetHeight,
+        imageScale: el.offsetWidth / frame.offsetWidth,
+      };
+    });
+    if (!cropMetrics) throw new Error('capa do post aberto sem moldura');
+    // Corte 0.8×0.8 sobre foto 900×1600: formato (0.8·900)/(0.8·1600).
+    expect(Math.abs(cropMetrics.ratio - 0.5625)).toBeLessThan(0.03);
+    // A imagem rende a 125% da moldura (1/0.8): só o retângulo aparece.
+    expect(Math.abs(cropMetrics.imageScale - 1.25)).toBeLessThan(0.03);
+
+    // --- Editar e limpar o corte: o post aberto volta à foto inteira. ---
+    await openDialog
+      .getByRole('button', { name: /editar publicação/i })
+      .click();
+    const editDialog = page.getByRole('dialog', {
+      name: /editar publicação/i,
+    });
+    await editDialog.getByRole('button', { name: 'Ajustar' }).click();
+    const editEditor = page.getByRole('dialog', { name: 'Ajustar foto' });
+    await editEditor.getByRole('tab', { name: /post aberto/i }).click();
+    await editEditor.getByRole('button', { name: 'Original' }).click();
+    await editEditor.getByRole('button', { name: 'Pronto' }).click();
+    const clearResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PATCH' &&
+        new URL(response.url()).pathname.endsWith('/frame'),
+      { timeout: 30_000 },
+    );
+    await editDialog.getByRole('button', { name: /^salvar$/i }).click();
+    expect((await clearResponse).status()).toBe(200);
+
+    const cleared = await postDetail(author.cookieHeader, postId);
+    const clearedImage = cleared.images?.[0] ?? {};
+    expect(clearedImage.detailCropWidth).toBeUndefined();
+    // O enquadramento do feed não foi tocado pela limpeza do corte.
+    expect(clearedImage.scale).toBe(2);
+
+    const reopened = await openPost(page, postId);
+    const wholeImg = reopened.locator(`img[src="${imageURL}"]`);
+    await expect
+      .poll(() => wholeImg.evaluate((el: HTMLImageElement) => el.naturalWidth))
+      .toBe(PHOTO_WIDTH);
+    // Foto inteira de volta (#709): sem a moldura do corte, a foto
+    // sai em `contain` na largura cheia da coluna, com o teto de
+    // 85vh — aparece toda, sem recorte nem deformação. Esta foto
+    // (900×1600) pediria ~1209px de altura na coluna do detalhe,
+    // então o teto é quem manda: a CAIXA do elemento encosta nos
+    // 85vh e quem guarda a proporção natural é o CONTEÚDO
+    // renderizado dentro dela (a caixa, não — exigir a proporção
+    // da foto da caixa do elemento era o erro da asserção
+    // anterior: com o teto ativo, a caixa é 680×765 por desenho,
+    // como o detalhe faz desde a #784).
+    const whole = await wholeImg.evaluate((el: HTMLImageElement) => {
+      const box = el.getBoundingClientRect();
+      const scale = Math.min(
+        box.width / el.naturalWidth,
+        box.height / el.naturalHeight,
+      );
+      return {
+        objectFit: getComputedStyle(el).objectFit,
+        parentAspect: el.parentElement?.style.aspectRatio ?? null,
+        boxHeight: box.height,
+        cap: window.innerHeight * 0.85,
+        contentWidth: el.naturalWidth * scale,
+        contentHeight: el.naturalHeight * scale,
+      };
+    });
+    // Sem moldura de corte em volta da foto (o pai volta a ser a
+    // capa, sem o aspect-ratio inline do retângulo).
+    expect(whole.parentAspect).toBe('');
+    // Inteira e sem deformar: contain — nunca cover nem fill.
+    expect(whole.objectFit).toBe('contain');
+    // O teto de 85vh é respeitado — e alcançado pelo conteúdo: a
+    // foto sai tão grande quanto as regras permitem, sem encolher
+    // à toa nem estourar o teto.
+    expect(whole.boxHeight).toBeLessThanOrEqual(whole.cap + 1);
+    expect(Math.abs(whole.contentHeight - whole.boxHeight)).toBeLessThan(2);
+    // O conteúdo renderizado guarda a proporção natural 900×1600.
+    expect(
+      Math.abs(
+        whole.contentHeight / whole.contentWidth - PHOTO_HEIGHT / PHOTO_WIDTH,
+      ),
+    ).toBeLessThan(0.05);
+  });
+});
+
+async function openPost(page: Page, id: string) {
+  await page.goto(`/post/${id}`);
+  const dialog = page.getByRole('dialog', { name: /publicação/i });
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
+  return dialog;
+}
