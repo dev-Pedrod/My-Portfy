@@ -155,7 +155,7 @@ describe('Signup em etapas (#586)', () => {
     await userEvent.type(screen.getByLabelText('Mês'), '03');
     await userEvent.type(screen.getByLabelText('Ano'), '1998');
     expect(
-      await screen.findByText(/14 de março de 1998 — anotado!/i),
+      await screen.findByText(/14 de março de 1998, anotado!/i),
     ).toBeInTheDocument();
     await advance();
     expect(screen.getByText('Etapa 2 de 3')).toBeInTheDocument();
