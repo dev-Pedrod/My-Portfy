@@ -1,5 +1,9 @@
 # Contrato de forma da resposta (#927). Um caminho de chave por linha, ordenado.
 # Mudanca deliberada: identificar o consumidor no front e atualizar este arquivo no mesmo PR (AGENTS.md).
+# Semantica (#1062): um item por post; items[].type e items[].createdAt sao os da
+# primeira acao do dono naquele post; items[].comment e o comentario mais recente
+# do dono no mesmo post, presente sempre que ele comentou (mesmo em item de reacao).
+# Seguir continua um item por pessoa. A paginacao (items/nextCursor) conta posts.
 $
 $.items
 $.items[]

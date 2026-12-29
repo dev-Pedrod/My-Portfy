@@ -113,7 +113,8 @@ class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0));
 
-        // Comentar e reagir no post ALHEIO: os dois itens aparecem.
+        // Comentar e reagir no post ALHEIO: um item só (#1062),
+        // o da primeira ação (o comentário), com ele exibido.
         mockMvc.perform(post("/posts/" + otherPostId + "/comments")
                         .cookie(author.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -122,6 +123,8 @@ class ProfileActivityPrivacyIntegrationTest extends IntegrationTestSupport {
         reactToPostViaBatch(author, otherPostId, "\u2764\uFE0F").andExpect(status().isOk());
         mockMvc.perform(get("/users/autoautor/activity").cookie(author.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items.length()").value(2));
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].type").value("COMMENT"))
+                .andExpect(jsonPath("$.items[0].comment.content").value("Comentário no post alheio"));
     }
 }
