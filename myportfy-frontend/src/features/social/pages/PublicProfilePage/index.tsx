@@ -80,6 +80,9 @@ export const PublicProfilePage = () => {
 
   useEffect(() => {
     setShowAllPosts(false);
+    setListKind(null);
+    setDropdown(false);
+    setSidebar(false);
   }, [username]);
 
   useEffect(() => {
