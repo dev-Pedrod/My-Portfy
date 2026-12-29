@@ -167,6 +167,7 @@ export {
   DivInput,
   FormInput,
   FormSelect,
+  FormTextarea,
   TogglePassword,
   ErrorMessage,
   FormError,

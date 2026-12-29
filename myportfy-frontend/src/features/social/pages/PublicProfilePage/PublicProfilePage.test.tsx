@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { Route, Routes } from 'react-router-dom';
@@ -164,6 +164,61 @@ describe('PublicProfilePage', () => {
     expect(
       screen.getAllByRole('button', { name: /seguir ana souza/i }).length,
     ).toBeGreaterThan(0);
+  });
+
+  it('próprio perfil: cabeçalho sem a linha de ações duplicada (#1045)', async () => {
+    vi.mocked(getUserProfile).mockResolvedValue(ownProfile);
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      publicId: 'user-1',
+      username: 'visitante',
+      emailConfirmed: true,
+    } as User);
+    renderOwnPage('/u/visitante');
+
+    const header = await screen.findByRole('region', {
+      name: 'Perfil de Visitante',
+    });
+    // Os contadores seguem no cabeçalho, ao lado da foto.
+    expect(
+      within(header).getByRole('button', { name: /ver seguidores/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(header).getByRole('button', { name: /ver publicações/i }),
+    ).toBeInTheDocument();
+    // Nada de Editar perfil/Configurações/Editar portfólio no
+    // cabeçalho: são as abas logo abaixo (e o cartão do feed).
+    expect(
+      within(header).queryByRole('link', { name: 'Editar perfil' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(header).queryByRole('link', { name: 'Configurações' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(header).queryByRole('link', { name: 'Editar portfólio' }),
+    ).not.toBeInTheDocument();
+    // As abas continuam existindo fora do cabeçalho.
+    expect(
+      screen.getByRole('tab', { name: 'Editar perfil' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('tab', { name: 'Configurações' }),
+    ).toBeInTheDocument();
+  });
+
+  it('bio com quebras é exibida com as quebras no cabeçalho (#1045)', async () => {
+    const bio = 'Desenvolvedora front-end\nApaixonada por acessibilidade';
+    vi.mocked(getUserProfile).mockResolvedValue({
+      ...profile,
+      headline: bio,
+    });
+    renderPage();
+
+    expect(
+      await screen.findByText(
+        (_content, element) =>
+          element?.tagName === 'P' && element?.textContent === bio,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('lista aberta não vaza para o perfil aberto a partir dela (#1046)', async () => {
