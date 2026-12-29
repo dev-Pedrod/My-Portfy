@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useReducer } from 'react';
+import { useQuery } from '@tanstack/react-query';
 
 import {
   getPendingFollow,
   overlayFollow,
   subscribeFollowQueue,
 } from '../../../social/follows/queue';
+import { getDiscoverCreators } from '../../api/discover';
 import type { Post } from '../../types/post';
 import type { SuggestedAuthor } from './SuggestionList';
 
@@ -67,5 +69,35 @@ export function useSuggestedAuthors(
     // followVersion é a invalidação vinda da fila de seguir
     // (estado externo ao React, lido na derivação).
     [posts, ownUsername, followVersion],
+  );
+}
+
+/**
+ * Reserva da derivação (#1061): quando a lista derivada do feed
+ * fica vazia e o feed já carregou, o cartão busca criadores fora
+ * do feed no `GET /users/discover`. Quem chama controla o
+ * `enabled` (derivação vazia + fonte carregada + logado) — nunca
+ * em paralelo com o feed e nunca para completar lista parcial.
+ * A lista da reserva passa pelo mesmo overlay da fila de seguir
+ * da derivação: seguir alguém por ela tira a pessoa do cartão na
+ * hora, sem esperar nova busca.
+ */
+export function useDiscoverFallback(enabled: boolean): SuggestedAuthor[] {
+  const [followVersion, bumpFollowVersion] = useReducer(
+    (value: number) => value + 1,
+    0,
+  );
+  useEffect(() => subscribeFollowQueue(() => bumpFollowVersion()), []);
+  const query = useQuery({
+    queryKey: ['users', 'discover'],
+    queryFn: getDiscoverCreators,
+    enabled,
+    staleTime: 60_000,
+  });
+  return useMemo(
+    () => (query.data ?? []).filter((author) => !isFollowedByMe(author)),
+    // followVersion é a invalidação vinda da fila de seguir
+    // (estado externo ao React, lido no filtro).
+    [query.data, followVersion],
   );
 }

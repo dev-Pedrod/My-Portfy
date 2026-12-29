@@ -32,6 +32,19 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
 
     long countByAuthorIdAndCreatedAtAfter(Long authorId, java.time.LocalDateTime since);
 
+    /**
+     * Posts totalmente vazios (sem título, sem texto e sem foto,
+     * nem na capa nem na galeria) criados antes do corte: os
+     * acidentes de upload abandonado da limpeza diária (#1042).
+     * Só os ids — a exclusão é uma a uma, como na manual.
+     */
+    @Query("SELECT p.id FROM _post p WHERE p.content IS NULL"
+            + " AND (p.title IS NULL OR p.title = '')"
+            + " AND p.ImageURL IS NULL"
+            + " AND p.createdAt < :cutoff"
+            + " AND NOT EXISTS (SELECT 1 FROM PostImage i WHERE i.post.id = p.id)")
+    List<Long> findEmptyPostIdsCreatedBefore(@Param("cutoff") java.time.LocalDateTime cutoff);
+
     // Inicializa as categorias da página em 1 query. LEFT: post sem
     // categoria também volta e a coleção fica inicializada (com JOIN
     // interno ela seguia lazy e o mapper fazia 1 select por post).

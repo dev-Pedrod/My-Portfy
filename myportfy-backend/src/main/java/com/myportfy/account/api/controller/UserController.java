@@ -5,6 +5,7 @@ import com.myportfy.account.api.request.EmailChangeRequest;
 import com.myportfy.account.api.request.PasswordRequest;
 import com.myportfy.account.api.request.UserCreateRequest;
 import com.myportfy.account.api.request.UserMeUpdateRequest;
+import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.account.api.response.EmailChangeResponse;
 import com.myportfy.account.api.response.UserMapper;
 import com.myportfy.account.api.response.UserMeResponse;
@@ -153,6 +154,17 @@ public class UserController {
     @GetMapping("/suggestions")
     public ResponseEntity<List<UserSuggestionResponse>> suggestions(@RequestParam(defaultValue = "") String q) {
         return ResponseEntity.ok(searchUsers.suggestions(q));
+    }
+
+    /**
+     * Criadores para conhecer (#1061): reserva do cartão de
+     * sugestões quando a derivação do feed fica vazia — contas
+     * ativas com post, que o logado ainda não segue, no formato
+     * do autor do post. Autenticado (fora dos matchers públicos).
+     */
+    @GetMapping("/discover")
+    public ResponseEntity<List<AuthorResponse>> discover() {
+        return ResponseEntity.ok(searchUsers.discover());
     }
 
     @GetMapping("/{id}")

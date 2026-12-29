@@ -72,6 +72,25 @@ test.describe('login social com provedor falso (#458)', () => {
     await expect(page).toHaveURL(new RegExp(`/u/${username}`));
   });
 
+  test('no cadastro, o botão social é só ícone e entra pelo nome acessível (#1051) @smoke', async ({
+    page,
+  }) => {
+    const identity = fakeIdentity('cadastroicone');
+
+    await page.goto('/signup');
+    const providerLink = page.getByRole('link', {
+      name: /continuar com provedor de testes/i,
+    });
+    await expect(providerLink).toBeVisible();
+    // Só o ícone: nenhum texto visível dentro do botão; o nome
+    // acessível é o "Continuar com …" da aria-label (#1051).
+    expect(await providerLink.textContent()).toBe('');
+    await expect(providerLink.locator('svg')).toBeVisible();
+    await providerLink.click();
+    await completeFakeProvider(page, identity, true);
+    await expect(page).toHaveURL(/\/feed/);
+  });
+
   test('primeiro acesso, sem storage salvo, termina no feed @smoke', async ({
     browser,
   }) => {

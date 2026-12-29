@@ -23,7 +23,7 @@ export const Confetti = () => {
       {Array.from({ length: 28 }, (_, index) => (
         <Wizard.ConfettiPiece
           key={index}
-          $left={(index * 37) % 100}
+          $left={4 + ((index * 37) % 92)}
           $delay={(index % 7) * 0.18}
           $color={colors[index % colors.length]}
           $round={index % 3 === 0}

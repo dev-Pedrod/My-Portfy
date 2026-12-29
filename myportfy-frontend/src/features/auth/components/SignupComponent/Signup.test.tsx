@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.setConfig({ testTimeout: 20000 });
 import { type AuthState } from '../../store';
+import emailArt from '../../../../assets/images/email.svg';
 import { ToastProvider } from '../../../../shared/ui/toast';
 import { checkUsernameAvailability, createUser } from '../../api/auth';
 import { getAuthConfig } from '../../api/config';
@@ -297,6 +298,41 @@ describe('Signup em etapas (#586)', () => {
     expect(login).toHaveBeenCalledWith('joao.pedro', 'Senha@123', '/feed');
   });
 
+  it('sucesso sem abas, com ilustração e o texto de boas-vindas definido (#1054)', async () => {
+    createUserMock.mockResolvedValue({
+      status: 201,
+      data: { emailConfirmationSent: true },
+    } as never);
+    const { container } = renderSignup();
+    // Nas etapas do formulário as abas Entrar/Cadastrar estão lá.
+    expect(
+      container.querySelector('[aria-label="Entrar ou cadastrar"]'),
+    ).not.toBeNull();
+    await walkToStep3();
+    await fillStep3();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Criar minha conta' }),
+    );
+
+    expect(await screen.findByText('Conta criada!')).toBeInTheDocument();
+    // Texto final definido: primeiro nome, sem marca e sem logo.
+    expect(
+      screen.getByText('Bem-vindo, João. Sua conta já está pronta para usar.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Bem-vindo ao My-Portfy/),
+    ).not.toBeInTheDocument();
+    // Na etapa de sucesso as abas somem.
+    expect(
+      container.querySelector('[aria-label="Entrar ou cadastrar"]'),
+    ).toBeNull();
+    // Ilustração do envelope acima do título (a mesma das telas
+    // de recuperação, via useThemedArt).
+    const illustration = container.querySelector('img');
+    expect(illustration).not.toBeNull();
+    expect(illustration?.getAttribute('src')).toBe(emailArt);
+  });
+
   it('sem e-mail enviado, o sucesso leva ao perfil', async () => {
     createUserMock.mockResolvedValue({
       status: 201,
@@ -349,6 +385,79 @@ describe('Signup em etapas (#586)', () => {
       await screen.findByRole('link', { name: /continuar com github/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(/ou preencha abaixo/i)).toBeInTheDocument();
+  });
+
+  it('botões sociais só com ícone, lado a lado, com nome acessível (#1051)', async () => {
+    providersMock.mockResolvedValue([
+      { provider: 'GOOGLE' },
+      { provider: 'GITHUB' },
+      { provider: 'LINKEDIN' },
+    ] as never);
+    renderSignup();
+
+    const links = await screen.findAllByRole('link', {
+      name: /continuar com/i,
+    });
+    expect(links).toHaveLength(3);
+    // Lado a lado: os três moram no mesmo contêiner.
+    const container = links[0].parentElement;
+    expect(links[1].parentElement).toBe(container);
+    expect(links[2].parentElement).toBe(container);
+    const expected = [
+      { name: 'Continuar com Google', provider: 'google' },
+      { name: 'Continuar com GitHub', provider: 'github' },
+      { name: 'Continuar com LinkedIn', provider: 'linkedin' },
+    ];
+    links.forEach((link, index) => {
+      // Só ícone: sem texto visível; o nome acessível e o title
+      // carregam o "Continuar com X".
+      expect(link.textContent).toBe('');
+      expect(link.querySelector('svg')).not.toBeNull();
+      expect(link).toHaveAttribute('title', link.getAttribute('aria-label'));
+      expect(link).toHaveAccessibleName(expected[index].name);
+      expect(link).toHaveAttribute(
+        'href',
+        `http://localhost:8080/auth/oauth/${expected[index].provider}/authorize`,
+      );
+    });
+  });
+
+  it('chips de gênero com ícone e seleção refletida no estado e no envio (#1051)', async () => {
+    createUserMock.mockResolvedValue({
+      status: 201,
+      data: { emailConfirmationSent: true },
+    } as never);
+    renderSignup();
+
+    for (const label of ['Masculino', 'Feminino', 'Outro']) {
+      const chip = screen.getByRole('radio', { name: label });
+      expect(chip.querySelector('svg')).not.toBeNull();
+      expect(chip).toHaveAttribute('aria-checked', 'false');
+    }
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Feminino' }));
+    expect(screen.getByRole('radio', { name: 'Feminino' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(screen.getByRole('radio', { name: 'Masculino' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+
+    await fillStep1();
+    await advance();
+    await fillStep2();
+    await advance();
+    await fillStep3();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Criar minha conta' }),
+    );
+    expect(await screen.findByText('Conta criada!')).toBeInTheDocument();
+    expect(createUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({ gender: 'FEMALE' }),
+      undefined,
+    );
   });
 
   it('sem provedor habilitado, a etapa 1 não mostra botões sociais', async () => {

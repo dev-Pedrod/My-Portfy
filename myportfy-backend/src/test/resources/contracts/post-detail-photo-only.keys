@@ -1,0 +1,42 @@
+# Contrato de forma da resposta (#927). Um caminho de chave por linha, ordenado.
+# Variante da #1042: post só com foto — o conteúdo nulo some da resposta (NON_NULL); todo o resto é a forma do post-detail.
+# Mudanca deliberada: identificar o consumidor no front e atualizar este arquivo no mesmo PR (AGENTS.md).
+$
+$.author
+$.author.fullName
+$.author.gender
+$.author.profilePictureURL
+$.author.publicId
+$.author.username
+$.categories
+$.categories[]
+$.categories[].name
+$.commentCount
+$.createdAt
+$.favoritedByMe
+$.hidden
+$.imageURL
+$.images
+$.images[]
+$.images[].detailCropHeight
+$.images[].detailCropWidth
+$.images[].detailCropX
+$.images[].detailCropY
+$.images[].focusX
+$.images[].focusY
+$.images[].position
+$.images[].publicId
+$.images[].scale
+$.images[].url
+$.publicId
+$.reactedByMe
+$.reactionCount
+$.reactionSummary
+$.reactionSummary[]
+$.reactionSummary[].count
+$.reactionSummary[].emoji
+$.title
+$.updatedAt
+$.version
+$.viewCount
+$.viewCountVisibilityOverride
