@@ -39,7 +39,7 @@ const me: User = {
   emailConfirmed: true,
 };
 
-function renderSettings() {
+function renderSettings(embedded = false) {
   const value: AuthState = {
     user: me,
     authenticated: true,
@@ -53,10 +53,10 @@ function renderSettings() {
     <ToastProvider>
       <>
         {seedAuth(value)}
-        <SettingsPage />
+        <SettingsPage embedded={embedded} />
       </>
     </ToastProvider>,
-    '/settings',
+    embedded ? '/u/joao' : '/settings',
   );
 }
 
@@ -278,5 +278,32 @@ describe('SettingsPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('joao@example.com')).toBeInTheDocument();
     expect(screen.queryByText('Membro desde')).not.toBeInTheDocument();
+  });
+
+  // Regressão da #1069: como aba do perfil (embutida), montar a
+  // página rolava ao topo e a troca de aba perdia a posição de
+  // quem estava no perfil. Solta, o abrir no topo da #841 fica.
+  it('embutida como aba do perfil, montar não rola ao topo (#1069)', async () => {
+    const scrollSpy = vi
+      .spyOn(window, 'scrollTo')
+      .mockImplementation(() => undefined);
+    renderSettings(true);
+
+    expect(await screen.findByText('joao@example.com')).toBeInTheDocument();
+    expect(scrollSpy).not.toHaveBeenCalledWith(0, 0);
+    scrollSpy.mockRestore();
+  });
+
+  it('solta, montar continua rolando ao topo (#1069)', async () => {
+    const scrollSpy = vi
+      .spyOn(window, 'scrollTo')
+      .mockImplementation(() => undefined);
+    renderSettings();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Configurações' }),
+    ).toBeInTheDocument();
+    expect(scrollSpy).toHaveBeenCalledWith(0, 0);
+    scrollSpy.mockRestore();
   });
 });

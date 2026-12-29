@@ -162,8 +162,13 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
 
   useEffect(() => {
     document.title = 'Configurações | MyPortfy';
-    window.scrollTo(0, 0);
-  }, []);
+    // Embutida, esta página é uma aba do perfil: montar a aba não é
+    // troca de página e a rolagem de quem trocou se preserva (#1069).
+    // Solta (página própria), abrir no topo é o comportamento da #841.
+    if (!embedded) {
+      window.scrollTo(0, 0);
+    }
+  }, [embedded]);
 
   useEffect(() => {
     if (currentUser) {

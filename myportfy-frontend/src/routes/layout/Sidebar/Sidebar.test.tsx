@@ -66,6 +66,26 @@ describe('Sidebar (drawer mobile)', () => {
     expect(toggle).toHaveBeenCalledTimes(3);
   });
 
+  // Regressão da #1069: Perfil e Configurações vão direto para a
+  // aba do próprio perfil, sem passar por /profile e /settings —
+  // o desvio pelo redirecionamento desmontava a página atual e a
+  // rolagem se perdia no caminho.
+  it('Perfil e Configurações apontam direto para a aba do perfil', () => {
+    seedAuth(authState);
+    const { container } = renderWithProviders(
+      <Sidebar isOpen toggle={vi.fn()} />,
+    );
+    const dialog = container.querySelector('[role="dialog"]');
+    const hrefByLabel = new Map(
+      [...dialog!.querySelectorAll('a')].map((a) => [
+        a.textContent?.trim(),
+        a.getAttribute('href'),
+      ]),
+    );
+    expect(hrefByLabel.get('Perfil')).toBe('/u/maria?aba=editar');
+    expect(hrefByLabel.get('Configurações')).toBe('/u/maria?aba=configuracoes');
+  });
+
   it('fechado não renderiza o drawer', () => {
     seedAuth(authState);
     const { container } = renderWithProviders(

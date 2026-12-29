@@ -1,0 +1,191 @@
+import { test, expect, type Locator, type Page } from '@playwright/test';
+
+import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
+
+// Regressão da #1069: trocar de aba no próprio perfil (Publicações,
+// Editar perfil, Configurações) voltava a rolagem ao topo, como se
+// fosse troca de página — montar a aba rolava ao topo e os atalhos
+// passavam pelas rotas de redirecionamento /profile e /settings.
+// A troca de aba é na mesma página: a rolagem de quem trocou se
+// preserva. (A troca de página de verdade abrindo no topo é a
+// #841, coberta em navigation-scroll.spec.ts.)
+test.describe('rolagem ao trocar de aba no perfil (#1069)', () => {
+  // Posts bastantes para a aba Publicações passar de uma viewport:
+  // sem altura rolável, não há posição para preservar nem prova.
+  async function ownProfileWithPosts(label: string) {
+    const author = await createConfirmedUser(label);
+    for (let index = 1; index <= 10; index += 1) {
+      await createPostViaApi(author, {
+        title: `Post da troca de aba ${index} de ${author.username}`,
+        content:
+          'Conteúdo para dar altura à aba de publicações na jornada de rolagem do perfil.',
+      });
+    }
+    return author;
+  }
+
+  // Espera a rolagem assentar (o CSS global rola suave) e devolve
+  // a posição estável: duas leituras iguais seguidas.
+  async function settledScrollY(page: Page): Promise<number> {
+    let last = -1;
+    await expect
+      .poll(
+        async () => {
+          const y = await page.evaluate(() => window.scrollY);
+          const stable = y === last;
+          last = y;
+          return stable;
+        },
+        { timeout: 10_000 },
+      )
+      .toBe(true);
+    return last;
+  }
+
+  // A posição preservada pode diferir por poucos pixels (alinhar a
+  // aba na tela, alturas arredondadas); o defeito levava a ZERO,
+  // que é o que a tolerância separa da posição de verdade.
+  async function expectScrollPreserved(page: Page, expected: number) {
+    await expect
+      .poll(
+        async () => {
+          const y = await page.evaluate(() => window.scrollY);
+          return Math.abs(y - expected);
+        },
+        { timeout: 10_000 },
+      )
+      .toBeLessThanOrEqual(24);
+  }
+
+  // Espera o alvo ser o elemento atingível no centro dele antes de
+  // tocar (mesma lição de navigation-scroll.spec.ts: com a página
+  // montando sob as barras fixas, o clique comum pode morrer
+  // coberto por outro elemento, sem dizer onde travou).
+  async function waitForHitTarget(target: Locator) {
+    await expect
+      .poll(
+        async () => {
+          const box = await target.boundingBox();
+          if (!box) return false;
+          return target.evaluate(
+            (element, point) => {
+              const hit = document.elementFromPoint(point.x, point.y);
+              return !!hit && element.contains(hit);
+            },
+            { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+          );
+        },
+        { timeout: 20_000 },
+      )
+      .toBe(true);
+  }
+
+  // Toca no centro do alvo sem o scrollIntoView do click() comum:
+  // rolar antes de tocar recolheria a barra superior do celular
+  // (#758) e o toque cairia em outro elemento (idem
+  // navigation-scroll.spec.ts).
+  async function tapLocator(page: Page, target: Locator) {
+    const box = await target.boundingBox();
+    if (!box) {
+      throw new Error('tapLocator: o alvo não tem caixa visível para tocar');
+    }
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  }
+
+  test('trocar de aba no próprio perfil preserva a rolagem @smoke', async ({
+    page,
+  }) => {
+    const author = await ownProfileWithPosts('abapreserva');
+    await applySession(page, author);
+    await page.goto(`/u/${author.username}`);
+    await expect(
+      page.getByRole('heading', { name: author.fullName }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('article').first()).toBeVisible({
+      timeout: 20_000,
+    });
+
+    // Desce bem além das abas e volta até elas aparecerem: é
+    // dessa posição (longe do topo) que a troca de aba acontece
+    // no uso real, e é ela que tem que sobreviver à troca.
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+    const editTab = page.getByRole('tab', { name: 'Editar perfil' });
+    await editTab.scrollIntoViewIfNeeded();
+    const before = await settledScrollY(page);
+    expect(before).toBeGreaterThan(100);
+
+    await editTab.click();
+    await expect(page).toHaveURL(/\?aba=editar/);
+    await expect(page.getByLabel(/biografia/i)).toBeVisible({
+      timeout: 20_000,
+    });
+    await expectScrollPreserved(page, before);
+
+    await page.getByRole('tab', { name: 'Configurações' }).click();
+    await expect(page).toHaveURL(/\?aba=configuracoes/);
+    await expect(page.getByLabel('Senha atual', { exact: true })).toBeVisible({
+      timeout: 20_000,
+    });
+    await expectScrollPreserved(page, before);
+
+    await page.getByRole('tab', { name: 'Publicações' }).click();
+    await expect(page).toHaveURL(new RegExp(`/u/${author.username}$`));
+    await expect(page.locator('article').first()).toBeVisible({
+      timeout: 20_000,
+    });
+    await expectScrollPreserved(page, before);
+  });
+
+  test('no celular, o atalho do menu para Configurações preserva a rolagem @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'o menu em drawer é só do celular',
+    );
+    const author = await ownProfileWithPosts('menupreserva');
+    await applySession(page, author);
+    await page.goto(`/u/${author.username}`);
+    await expect(
+      page.getByRole('heading', { name: author.fullName }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('article').first()).toBeVisible({
+      timeout: 20_000,
+    });
+
+    // Rola até o fim e sobe um pouco: a subida traz a barra
+    // superior de volta (#758), ainda longe do topo. Ir ao fim
+    // (e não a uma altura fixa) porque a altura útil da página
+    // varia enquanto o conteúdo assenta.
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(300);
+    const deep = await settledScrollY(page);
+    await page.evaluate(
+      (y) => window.scrollTo(0, y),
+      Math.max(150, deep - 250),
+    );
+    const before = await settledScrollY(page);
+    expect(before).toBeGreaterThan(100);
+
+    const menuButton = page.getByRole('button', { name: /abrir menu/i });
+    await waitForHitTarget(menuButton);
+    await tapLocator(page, menuButton);
+    const drawer = page.getByRole('dialog', { name: 'Menu' });
+    await expect(drawer).toBeVisible();
+
+    // O atalho vai direto para a aba (sem o desvio por /settings
+    // que desmontava a página): a rolagem fica onde estava.
+    await drawer.getByRole('link', { name: 'Configurações' }).click();
+    await expect(page).toHaveURL(/\?aba=configuracoes/);
+    await expect(page.getByLabel('Senha atual', { exact: true })).toBeVisible({
+      timeout: 20_000,
+    });
+    await expectScrollPreserved(page, before);
+  });
+});
