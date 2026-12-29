@@ -17,21 +17,45 @@ final class PostPreparation {
     private PostPreparation() {}
 
     static void normalizeContent(Post object) {
-        String cleanTitle = "";
-        // Texto rico: sanitiza no servidor e o limite de 1500 é de
-        // texto puro, sem contar a marcação de formatação.
-        String sanitized = RichTextSanitizer.sanitize(object.getContent().trim());
-        if (RichTextSanitizer.plainLength(sanitized) > 1500 || RichTextSanitizer.plainLength(sanitized) == 0) {
+        object.setContent(normalizedText(object.getContent()));
+        object.setTitle(
+                object.getTitle() == null
+                        ? ""
+                        : object.getTitle().replaceAll("\\s+", " ").trim());
+    }
+
+    /**
+     * Texto do post (#1042): ausente, vazio, só espaços ou só
+     * marcação sem texto puro normaliza para {@code null} — um
+     * estado só no banco, nunca string vazia — e pula a
+     * sanitização. Com texto, sanitiza no servidor e o limite de
+     * 1500 é de texto puro, sem contar a marcação de formatação.
+     */
+    private static String normalizedText(String rawContent) {
+        if (rawContent == null || RichTextSanitizer.plainText(rawContent).isBlank()) {
+            return null;
+        }
+        String sanitized = RichTextSanitizer.sanitize(rawContent.trim());
+        if (RichTextSanitizer.plainLength(sanitized) > 1500) {
             throw InteractionException.unprocessable(
-                    "POST_CONTENT_LENGTH", "O conteúdo deve ter entre 1 e 1500 caracteres.");
+                    "POST_CONTENT_LENGTH", "O conteúdo deve ter no máximo 1500 caracteres.");
         }
-        object.setContent(sanitized);
+        return sanitized;
+    }
 
-        if (object.getTitle() != null) {
-            cleanTitle = object.getTitle().replaceAll("\\s+", " ").trim();
+    /**
+     * Invariante do post (#1042): título, texto ou foto — nunca os
+     * três vazios ao mesmo tempo. Vale na edição (a criação aceita
+     * o post vazio porque as fotos sobem depois, em chamadas
+     * separadas; o resíduo é recolhido pela limpeza diária).
+     */
+    static void requireNotEmpty(String title, String content, boolean hasImage) {
+        boolean hasTitle = title != null && !title.isBlank();
+        boolean hasText =
+                content != null && !RichTextSanitizer.plainText(content).isBlank();
+        if (!hasTitle && !hasText && !hasImage) {
+            throw InteractionException.unprocessable("POST_EMPTY", "A publicação está vazia.");
         }
-
-        object.setTitle(cleanTitle);
     }
 
     static void addCategories(

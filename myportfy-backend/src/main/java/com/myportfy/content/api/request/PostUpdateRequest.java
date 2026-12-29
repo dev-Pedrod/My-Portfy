@@ -1,7 +1,6 @@
 package com.myportfy.content.api.request;
 
 import com.myportfy.shared.api.response.ResponseBase;
-import jakarta.validation.constraints.NotBlank;
 import java.util.HashSet;
 import java.util.Set;
 import lombok.Getter;
@@ -17,8 +16,13 @@ public class PostUpdateRequest extends ResponseBase {
     @Length(max = 50, message = "O tamanho máximo é de 50 caracteres.")
     private String title;
 
-    @NotBlank(message = "O conteúdo não pode estar em branco.")
-    @Length(max = 12000, min = 1, message = "O tamanho deve ser entre 1 e 1500 caracteres.")
+    /**
+     * Conteúdo opcional (#1042): a edição é full-state, então
+     * conteúdo ausente/vazio é texto esvaziado — válido quando o
+     * post tem foto ou título; o invariante é do
+     * {@code PostPreparation} (422 quando o post ficaria vazio).
+     */
+    @Length(max = 12000, message = "O tamanho máximo é de 1500 caracteres.")
     private String content;
 
     private Set<Long> categoriesId = new HashSet<>();
