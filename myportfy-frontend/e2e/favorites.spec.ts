@@ -46,4 +46,53 @@ test.describe('favoritar e salvos', () => {
       timeout: 20_000,
     });
   });
+
+  // #1063: o carregamento dos Salvos mostrava só o texto
+  // "Carregando salvos...", diferente do feed. A jornada segura
+  // a primeira resposta dos favoritos numa comporta para
+  // conferir o estado de carregamento de verdade: o skeleton
+  // de posts (status "Carregando publicações") na tela e o
+  // texto antigo fora dela; ao soltar, o conteúdo entra e o
+  // skeleton sai.
+  test('carregamento dos salvos mostra o skeleton de posts @smoke', async ({
+    page,
+  }) => {
+    const visitor = await createConfirmedUser('visitante');
+    await applySession(page, visitor);
+
+    let releaseFavorites!: () => void;
+    const favoritesGate = new Promise<void>((resolve) => {
+      releaseFavorites = resolve;
+    });
+    let favoritesHeld = false;
+    await page.route(/\/api\/posts\/favorites(\?|$)/, async (route) => {
+      if (route.request().method() !== 'GET' || favoritesHeld) {
+        return route.continue();
+      }
+      favoritesHeld = true;
+      await favoritesGate;
+      return route.continue();
+    });
+
+    await page.goto('/salvos');
+    await expect(page.getByRole('heading', { name: 'Salvos' })).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(
+      page
+        .getByRole('status')
+        .filter({ hasText: 'Carregando publicações' })
+        .first(),
+    ).toBeAttached();
+    await expect(page.getByText('Carregando salvos...')).toHaveCount(0);
+
+    releaseFavorites();
+
+    await expect(page.getByText(/nenhum post salvo ainda/i)).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Carregando publicações' }),
+    ).toHaveCount(0);
+  });
 });
