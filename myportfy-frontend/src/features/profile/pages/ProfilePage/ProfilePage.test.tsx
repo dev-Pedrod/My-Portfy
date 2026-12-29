@@ -1,4 +1,4 @@
-import { configure, screen } from '@testing-library/react';
+import { configure, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -157,6 +157,54 @@ describe('ProfilePage', () => {
     expect(
       await screen.findByText(/use somente letras no nome/i),
     ).toBeInTheDocument();
+  });
+
+  it('biografia é textarea de 255 e salva com quebras e linha em branco (#1045)', async () => {
+    updateCurrentUserMock.mockResolvedValue({
+      ...me,
+      biography: 'Linha um\n\nLinha dois\nLinha três',
+    });
+    renderProfile();
+
+    const bio = await screen.findByLabelText(/biografia/i);
+    expect(bio.tagName).toBe('TEXTAREA');
+    expect(bio).toHaveAttribute('maxlength', '255');
+
+    fireEvent.change(bio, {
+      target: { value: 'Linha um\n\nLinha dois\nLinha três' },
+    });
+    await userEvent.click(
+      screen.getByRole('button', { name: /salvar alterações/i }),
+    );
+
+    expect(updateCurrentUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        biography: 'Linha um\n\nLinha dois\nLinha três',
+      }),
+    );
+  });
+
+  it('biografia segura o último valor válido ao passar dos tetos (#1045)', async () => {
+    renderProfile();
+
+    const bio = (await screen.findByLabelText(
+      /biografia/i,
+    )) as HTMLTextAreaElement;
+    const valida = 'um\n\ndois\ntrês';
+    fireEvent.change(bio, { target: { value: valida } });
+    expect(bio.value).toBe(valida);
+
+    // Quarta quebra de linha: não entra.
+    fireEvent.change(bio, { target: { value: `${valida}\nquatro` } });
+    expect(bio.value).toBe(valida);
+
+    // Segunda linha em branco seguida: não entra.
+    fireEvent.change(bio, { target: { value: 'um\n\n\ndois' } });
+    expect(bio.value).toBe(valida);
+
+    // Acima de 255 caracteres: não entra.
+    fireEvent.change(bio, { target: { value: 'a'.repeat(256) } });
+    expect(bio.value).toBe(valida);
   });
 
   it('reenvia o e-mail de confirmação', async () => {
