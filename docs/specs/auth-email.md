@@ -324,6 +324,21 @@
   usa o componente compartilhado `shared/ui/ErrorState`
   (ilustração unDraw "Server down" nos dois temas, mensagem e
   "Tentar novamente" ligado no `refetch` da query).
+- Páginas de retorno de link de e-mail (#1101): o `TokenLanding`
+  (confirmar conta, liberar troca e confirmar novo e-mail) mostra
+  a ilustração do e-mail também dentro do cartão no celular
+  (≤820px; no computador ela fica na coluna de boas-vindas, que
+  acompanha o estado: "Quase lá" / "Tudo certo!" / "Não deu
+  certo"). A ação principal é o botão primário (menta, largura
+  cheia, texto `onMint` com especificidade acima da regra de
+  links do `ReactivateContainer`); no erro, o destino principal
+  vira o botão e "Voltar para entrar" é link de texto na cor do
+  texto da página. Textos de uma linha: sucesso "Sua conta está
+  pronta para usar." / "Enviamos a confirmação para o e-mail
+  novo." / "Seu login já usa o e-mail novo."; erro das três "O
+  link expirou ou já foi usado." O `Split` do `AuthLayout` tem
+  respiro de 2,4rem acima do cartão também no celular (todas as
+  telas de auth).
 - E-mail sai pelo provedor plug-and-play (ver providers.md);
   remetente de teste (onboarding@resend.dev) só entrega ao dono da
   conta — produção usa Brevo com sender verificado.
