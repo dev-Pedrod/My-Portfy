@@ -37,6 +37,12 @@ test.describe('arrastar e colar imagem (#638)', () => {
         }),
       );
     });
+    // Colar abre o editor ao anexar (#1041): só o "Avançar"
+    // joga a foto na galeria do composer.
+    const editor = page.getByRole('dialog', { name: 'Editar fotos' });
+    await expect(editor).toBeVisible({ timeout: 10_000 });
+    await editor.getByRole('button', { name: 'Avançar' }).click();
+    await expect(editor).toBeHidden();
     await expect(dialog.getByText('1 foto')).toBeVisible({
       timeout: 10_000,
     });
@@ -66,6 +72,12 @@ test.describe('arrastar e colar imagem (#638)', () => {
         new DragEvent('drop', { dataTransfer: transfer, bubbles: true }),
       );
     });
+    // Soltar abre o editor ao anexar (#1041): só o "Avançar"
+    // confirma o anexo e mostra a prévia.
+    const editor = page.getByRole('dialog', { name: 'Editar fotos' });
+    await expect(editor).toBeVisible({ timeout: 10_000 });
+    await editor.getByRole('button', { name: 'Avançar' }).click();
+    await expect(editor).toBeHidden();
     await expect(page.getByAltText('Pré-visualização do anexo')).toBeVisible({
       timeout: 10_000,
     });
@@ -104,6 +116,12 @@ test.describe('arrastar e colar imagem (#638)', () => {
         }),
       );
     });
+    // O GIF também passa pelo editor ao anexar (#1041, sem
+    // edição): só o "Avançar" confirma o anexo e mostra a prévia.
+    const editor = page.getByRole('dialog', { name: 'Editar fotos' });
+    await expect(editor).toBeVisible({ timeout: 10_000 });
+    await editor.getByRole('button', { name: 'Avançar' }).click();
+    await expect(editor).toBeHidden();
     await expect(page.getByAltText('Pré-visualização do anexo')).toBeVisible({
       timeout: 10_000,
     });
