@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -94,6 +94,29 @@ describe('PostDetailModal', () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Fechar publicação' }));
+    expect(await screen.findByText('Feed de fundo')).toBeInTheDocument();
+  });
+
+  it('a barra do post aberto traz o título e o Voltar fecha (#1037)', async () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/feed" element={<p>Feed de fundo</p>} />
+        <Route path="/post/:id" element={<PostDetailModal />} />
+      </Routes>,
+      '/post/3fa85f64-5717-4562-b3fc-2c963f66afa6',
+    );
+
+    expect(await screen.findByText('Meu projeto')).toBeInTheDocument();
+    expect(screen.getByText('Publicação')).toBeInTheDocument();
+
+    // A barra é o chrome do celular (≤820px) e some no desktop por
+    // media query; o jsdom roda a 1024px, então aqui ela está
+    // display:none — a busca ignora a visibilidade e o clique vai
+    // por fireEvent. Quem prova a visibilidade por breakpoint é a
+    // jornada E2E do detalhe (navegador real, viewport de celular).
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Voltar', hidden: true }),
+    );
     expect(await screen.findByText('Feed de fundo')).toBeInTheDocument();
   });
 

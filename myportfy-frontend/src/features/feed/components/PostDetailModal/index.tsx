@@ -6,7 +6,7 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router-dom';
-import { FaTimes } from 'react-icons/fa';
+import { FiChevronLeft, FiX } from 'react-icons/fi';
 
 import { getApiStatus } from '../../../../shared/api/api-error';
 import { PostSkeleton } from '../../../../shared/ui/Skeleton';
@@ -90,12 +90,25 @@ export const PostDetailModal = () => {
         aria-modal="true"
         aria-label="Publicação"
       >
+        <Styled.TopBar>
+          <Styled.BarSide>
+            <Styled.BackButton
+              type="button"
+              aria-label="Voltar"
+              onClick={close}
+            >
+              <FiChevronLeft aria-hidden="true" size={20} strokeWidth={2.2} />
+            </Styled.BackButton>
+          </Styled.BarSide>
+          <Styled.BarTitle>Publicação</Styled.BarTitle>
+          <Styled.BarSide aria-hidden="true" />
+        </Styled.TopBar>
         <Styled.CloseButton
           type="button"
           aria-label="Fechar publicação"
           onClick={close}
         >
-          <FaTimes aria-hidden="true" />
+          <FiX aria-hidden="true" size={22} />
         </Styled.CloseButton>
         {showError ? (
           <Styled.Message role="alert">

@@ -272,72 +272,122 @@ export const PostCarousel = ({
     }
   };
 
-  return (
-    <Styled.Cover
-      $detail={isDetail}
-      $gallery
-      $frameRatio={feedFrameRatio ?? undefined}
-      style={isDetail ? { aspectRatio: detailFrameRatio ?? 4 / 3 } : undefined}
-    >
-      <Carousel.Viewport
-        ref={viewportRef}
-        $clickable={canOpen}
-        role={canOpen ? 'button' : undefined}
-        tabIndex={canOpen ? 0 : undefined}
-        aria-label={
-          canOpen ? `Abrir publicação ${post.title ?? ''}`.trim() : undefined
-        }
-        onClick={handleClick}
-        onClickCapture={handleClickCapture}
-        onKeyDown={handleKeyDown}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={endGesture}
-        onPointerCancel={cancelGesture}
-      >
-        <Carousel.Track
-          $dragging={isDragging}
-          style={{
-            transform: `translateX(calc(${-current * 100}% + ${dragOffset}px))`,
-          }}
+  // Bolinhas do carrossel (proposta de 2026-12-28): no post
+  // aberto elas saem de cima da foto e ficam ABAIXO dela, no
+  // fluxo da tela, como o João aprovou no protótipo do recorte
+  // único. No feed, seguem sobre a imagem, como hoje. A renderização
+  // é a mesma; o que muda é o lugar (dentro/fora da moldura).
+  const dots = count > 1 && (
+    <Carousel.Dots $below={isDetail}>
+      {images.map((image, i) => (
+        <Carousel.Dot
+          key={image.publicId ?? i}
+          type="button"
+          aria-label={`Foto ${i + 1}`}
+          aria-current={i === current ? 'true' : undefined}
+          $active={i === current}
+          $below={isDetail}
+          onClick={() => goTo(i)}
+          onPointerDown={(event) => event.stopPropagation()}
         >
-          {images.map((image) => {
-            const quality = isDetail ? 'best' : 'good';
-            const widths = isDetail
-              ? [800, 1200, 1600, 2048, 3200]
-              : [480, 800, 1080];
-            const src = isDetail
-              ? cloudinaryVariant(image.url, 2048, quality)
-              : cloudinaryVariant(image.url, 1080, quality);
-            const srcSet = imageSrcSet(image.url, widths, quality);
-            const sizes = isDetail
-              ? '(max-width: 820px) 100vw, 900px'
-              : '(max-width: 820px) 100vw, 640px';
-            // Ajustes da foto (#1014): no feed, o enquadramento
-            // salvo (cover no foco, com zoom) vence a regra
-            // híbrida; no detalhe, o corte salvo mostra só o
-            // retângulo. Sem ajuste, o slide é exatamente o de hoje.
-            const slideFrame = resolveFeedFrame(image);
-            const slideAdjusted = !isDetail && hasFeedFrame(slideFrame);
-            const slideCrop = isDetail ? detailCropOf(image) : null;
-            const handleLoad = (event: SyntheticEvent<HTMLImageElement>) => {
-              const img = event.currentTarget;
-              if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
-                return;
-              }
-              const ratio = img.naturalWidth / img.naturalHeight;
-              setRatios((previous) =>
-                previous[image.publicId] === ratio
-                  ? previous
-                  : { ...previous, [image.publicId]: ratio },
-              );
-            };
-            return (
-              <Carousel.Slide key={image.publicId}>
-                {slideCrop ? (
-                  <Carousel.SlideCropFrame>
-                    <Carousel.SlideCropImage
-                      style={detailCropImageStyle(slideCrop)}
+          <span aria-hidden="true" />
+        </Carousel.Dot>
+      ))}
+    </Carousel.Dots>
+  );
+
+  return (
+    <>
+      <Styled.Cover
+        $detail={isDetail}
+        $gallery
+        $frameRatio={feedFrameRatio ?? undefined}
+        style={
+          isDetail ? { aspectRatio: detailFrameRatio ?? 4 / 3 } : undefined
+        }
+      >
+        <Carousel.Viewport
+          ref={viewportRef}
+          $clickable={canOpen}
+          role={canOpen ? 'button' : undefined}
+          tabIndex={canOpen ? 0 : undefined}
+          aria-label={
+            canOpen ? `Abrir publicação ${post.title ?? ''}`.trim() : undefined
+          }
+          onClick={handleClick}
+          onClickCapture={handleClickCapture}
+          onKeyDown={handleKeyDown}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={endGesture}
+          onPointerCancel={cancelGesture}
+        >
+          <Carousel.Track
+            $dragging={isDragging}
+            style={{
+              transform: `translateX(calc(${-current * 100}% + ${dragOffset}px))`,
+            }}
+          >
+            {images.map((image) => {
+              const quality = isDetail ? 'best' : 'good';
+              const widths = isDetail
+                ? [800, 1200, 1600, 2048, 3200]
+                : [480, 800, 1080];
+              const src = isDetail
+                ? cloudinaryVariant(image.url, 2048, quality)
+                : cloudinaryVariant(image.url, 1080, quality);
+              const srcSet = imageSrcSet(image.url, widths, quality);
+              const sizes = isDetail
+                ? '(max-width: 820px) 100vw, 900px'
+                : '(max-width: 820px) 100vw, 640px';
+              // Ajustes da foto (#1014): no feed, o enquadramento
+              // salvo (cover no foco, com zoom) vence a regra
+              // híbrida; no detalhe, o corte salvo mostra só o
+              // retângulo. Sem ajuste, o slide é exatamente o de hoje.
+              const slideFrame = resolveFeedFrame(image);
+              const slideAdjusted = !isDetail && hasFeedFrame(slideFrame);
+              const slideCrop = isDetail ? detailCropOf(image) : null;
+              const handleLoad = (event: SyntheticEvent<HTMLImageElement>) => {
+                const img = event.currentTarget;
+                if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+                  return;
+                }
+                const ratio = img.naturalWidth / img.naturalHeight;
+                setRatios((previous) =>
+                  previous[image.publicId] === ratio
+                    ? previous
+                    : { ...previous, [image.publicId]: ratio },
+                );
+              };
+              return (
+                <Carousel.Slide key={image.publicId}>
+                  {slideCrop ? (
+                    <Carousel.SlideCropFrame>
+                      <Carousel.SlideCropImage
+                        style={detailCropImageStyle(slideCrop)}
+                        src={src}
+                        srcSet={srcSet}
+                        sizes={sizes}
+                        loading={isDetail ? 'eager' : 'lazy'}
+                        decoding="async"
+                        alt=""
+                        draggable={false}
+                        onLoad={handleLoad}
+                      />
+                    </Carousel.SlideCropFrame>
+                  ) : (
+                    <Carousel.SlideImageCover
+                      $detail={isDetail}
+                      $fit={
+                        isDetail
+                          ? undefined
+                          : slideAdjusted
+                            ? 'cover'
+                            : feedImageFit(ratios[image.publicId])
+                      }
+                      style={
+                        slideAdjusted ? feedFrameStyle(slideFrame) : undefined
+                      }
                       src={src}
                       srcSet={srcSet}
                       sizes={sizes}
@@ -347,58 +397,21 @@ export const PostCarousel = ({
                       draggable={false}
                       onLoad={handleLoad}
                     />
-                  </Carousel.SlideCropFrame>
-                ) : (
-                  <Carousel.SlideImageCover
-                    $detail={isDetail}
-                    $fit={
-                      isDetail
-                        ? undefined
-                        : slideAdjusted
-                          ? 'cover'
-                          : feedImageFit(ratios[image.publicId])
-                    }
-                    style={
-                      slideAdjusted ? feedFrameStyle(slideFrame) : undefined
-                    }
-                    src={src}
-                    srcSet={srcSet}
-                    sizes={sizes}
-                    loading={isDetail ? 'eager' : 'lazy'}
-                    decoding="async"
-                    alt=""
-                    draggable={false}
-                    onLoad={handleLoad}
-                  />
-                )}
-              </Carousel.Slide>
-            );
-          })}
-        </Carousel.Track>
-      </Carousel.Viewport>
-      {count > 1 && (
-        <Carousel.Dots>
-          {images.map((image, i) => (
-            <Carousel.Dot
-              key={image.publicId ?? i}
-              type="button"
-              aria-label={`Foto ${i + 1}`}
-              aria-current={i === current ? 'true' : undefined}
-              $active={i === current}
-              onClick={() => goTo(i)}
-              onPointerDown={(event) => event.stopPropagation()}
-            >
-              <span aria-hidden="true" />
-            </Carousel.Dot>
-          ))}
-        </Carousel.Dots>
-      )}
-      {count > 1 && (
-        <Carousel.PositionBadge aria-hidden="true">
-          {current + 1}/{count}
-        </Carousel.PositionBadge>
-      )}
-      {badge}
-    </Styled.Cover>
+                  )}
+                </Carousel.Slide>
+              );
+            })}
+          </Carousel.Track>
+        </Carousel.Viewport>
+        {!isDetail && dots}
+        {count > 1 && (
+          <Carousel.PositionBadge aria-hidden="true">
+            {current + 1}/{count}
+          </Carousel.PositionBadge>
+        )}
+        {badge}
+      </Styled.Cover>
+      {isDetail && dots}
+    </>
   );
 };

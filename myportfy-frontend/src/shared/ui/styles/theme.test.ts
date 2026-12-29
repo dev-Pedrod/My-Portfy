@@ -13,34 +13,25 @@ import updatePasswordSource from '../../../features/auth/components/UpdatePasswo
 import footerStyles from '../Footer/styles.ts?raw';
 
 /**
- * Botão de fechar sobre mídia (#922): o disco é claro nos dois
- * temas (fundo sobre foto não inverte), então o glifo precisa ser
- * escuro fixo nos dois. Usar `navy` no glifo quebrava no escuro:
- * lá `navy` é a cor de texto (#EEF3F1) — branco sobre branco e o
- * X sumia no modal de detalhe do post.
+ * Fechar do post aberto (#1037, substituindo a guarda da #922):
+ * o disco claro flutuante sobre a foto saiu — no celular quem
+ * fecha é a seta da top bar e no desktop é um X simples sobre a
+ * superfície do cartão. Sem disco, o glifo usa a cor de texto do
+ * tema (`navy`, que inverte certo nos dois temas sobre a
+ * superfície) e os tokens `mediaClose*` saíram com o único
+ * consumidor que tinham.
  */
-describe('media close button colors (#922)', () => {
-  it('foreground is the fixed identity navy in both themes', () => {
-    expect(theme.colors.mediaCloseForeground).toBe('#101522');
-    expect(darkTheme.colors.mediaCloseForeground).toBe('#101522');
+describe('post detail close button (#1037)', () => {
+  it('paints the glyph with the theme text color and no media disc', () => {
+    expect(postDetailModalStyles).toContain('color: ${theme.colors.navy}');
+    expect(postDetailModalStyles).not.toContain('mediaClose');
   });
 
-  it('background/foreground pair is identical in both themes', () => {
-    expect(darkTheme.colors.mediaCloseBackground).toBe(
-      theme.colors.mediaCloseBackground,
-    );
-    expect(darkTheme.colors.mediaCloseForeground).toBe(
-      theme.colors.mediaCloseForeground,
-    );
-  });
-
-  it('post detail close button paints the glyph with the media close foreground', () => {
-    expect(postDetailModalStyles).toContain(
-      'background: ${theme.colors.mediaCloseBackground}',
-    );
-    expect(postDetailModalStyles).toContain(
-      'color: ${theme.colors.mediaCloseForeground}',
-    );
+  it('the media close tokens are gone from both themes', () => {
+    expect(theme.colors).not.toHaveProperty('mediaCloseBackground');
+    expect(theme.colors).not.toHaveProperty('mediaCloseForeground');
+    expect(darkTheme.colors).not.toHaveProperty('mediaCloseBackground');
+    expect(darkTheme.colors).not.toHaveProperty('mediaCloseForeground');
   });
 });
 

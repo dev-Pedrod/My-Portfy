@@ -1,0 +1,153 @@
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import {
+  API_URL,
+  applySession,
+  createConfirmedUser,
+  createPostViaApi,
+  solidPng,
+  type E2eUser,
+} from './helpers';
+
+/**
+ * Jornada da #1037: o post aberto ganha enquadre próprio — no
+ * celular, top bar com seta de voltar e "Publicação"; no desktop,
+ * X simples no canto do cartão; as bolinhas do carrossel descem
+ * para abaixo da foto no detalhe (no feed, seguem sobre a foto).
+ */
+
+async function addPhoto(user: E2eUser, postId: string, name: string) {
+  const form = new FormData();
+  form.append(
+    'file',
+    new Blob([new Uint8Array(solidPng())], { type: 'image/png' }),
+    name,
+  );
+  const response = await fetch(`${API_URL}/posts/${postId}/images`, {
+    method: 'POST',
+    headers: { Cookie: user.cookieHeader },
+    body: form,
+  });
+  if (!response.ok) {
+    throw new Error(
+      `upload de ${name} falhou: ${response.status} ${await response.text()}`,
+    );
+  }
+}
+
+async function openPost(page: Page, id: string) {
+  await page.goto(`/post/${id}`);
+  const dialog = page.getByRole('dialog', { name: /publicação/i });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+/** A foto do carrossel é a maior imagem do contêiner (o avatar é pequeno). */
+async function largestImageBox(scope: Locator) {
+  const images = scope.locator('img');
+  const count = await images.count();
+  let best: { y: number; height: number } | null = null;
+  let bestArea = 0;
+  for (let i = 0; i < count; i++) {
+    const box = await images.nth(i).boundingBox();
+    if (box && box.width * box.height > bestArea) {
+      bestArea = box.width * box.height;
+      best = { y: box.y, height: box.height };
+    }
+  }
+  return best;
+}
+
+test.describe('post aberto — top bar e bolinhas (#1037)', () => {
+  test('celular: a barra aparece com seta e título, e o Voltar fecha @smoke', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const author = await createConfirmedUser('autor');
+    const postId = await createPostViaApi(author, {
+      title: `Detalhe celular ${author.username}`,
+      content: 'Post da jornada da top bar no celular.',
+    });
+    await applySession(page, author);
+    const dialog = await openPost(page, postId);
+
+    await expect(dialog.getByRole('button', { name: 'Voltar' })).toBeVisible();
+    await expect(dialog.getByText('Publicação', { exact: true })).toBeVisible();
+    // O X do desktop não aparece no celular.
+    await expect(
+      dialog.getByRole('button', { name: 'Fechar publicação' }),
+    ).toBeHidden();
+
+    await dialog.getByRole('button', { name: 'Voltar' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/feed/);
+  });
+
+  test('desktop: sem barra, o X simples no canto fecha @smoke', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const author = await createConfirmedUser('autor');
+    const postId = await createPostViaApi(author, {
+      title: `Detalhe desktop ${author.username}`,
+      content: 'Post da jornada da top bar no desktop.',
+    });
+    await applySession(page, author);
+    const dialog = await openPost(page, postId);
+
+    await expect(
+      dialog.getByRole('button', { name: 'Fechar publicação' }),
+    ).toBeVisible();
+    // A barra é só do celular: a seta não aparece no desktop.
+    await expect(dialog.getByRole('button', { name: 'Voltar' })).toBeHidden();
+
+    await dialog.getByRole('button', { name: 'Fechar publicação' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/feed/);
+  });
+
+  test('bolinhas abaixo da foto no post aberto; no feed, sobre a foto @smoke', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('autor');
+    const title = `Galeria detalhe ${author.username}`;
+    const postId = await createPostViaApi(author, {
+      title,
+      content: 'Duas fotos para as bolinhas do carrossel.',
+    });
+    await addPhoto(author, postId, 'um.png');
+    await addPhoto(author, postId, 'dois.png');
+    await applySession(page, author);
+
+    // Detalhe (desktop): a bolinha começa onde a foto termina.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const dialog = await openPost(page, postId);
+    const detailDot = dialog.getByRole('button', { name: 'Foto 1' });
+    await expect(detailDot).toBeVisible();
+    const detailImgBox = await largestImageBox(dialog);
+    const detailDotBox = await detailDot.boundingBox();
+    if (!detailImgBox || !detailDotBox) {
+      throw new Error('foto ou bolinha do detalhe sem caixa');
+    }
+    expect(detailDotBox.y).toBeGreaterThanOrEqual(
+      detailImgBox.y + detailImgBox.height - 2,
+    );
+    await dialog.getByRole('button', { name: 'Fechar publicação' }).click();
+    await expect(dialog).toBeHidden();
+
+    // Feed: a bolinha segue sobre a foto, dentro da moldura.
+    await page.goto('/feed');
+    const card = page.locator('article').filter({ hasText: title }).first();
+    await expect(card).toBeVisible({ timeout: 20_000 });
+    const feedDot = card.getByRole('button', { name: 'Foto 1' });
+    await expect(feedDot).toBeVisible();
+    const feedImgBox = await largestImageBox(card);
+    const feedDotBox = await feedDot.boundingBox();
+    if (!feedImgBox || !feedDotBox) {
+      throw new Error('foto ou bolinha do feed sem caixa');
+    }
+    expect(feedDotBox.y).toBeGreaterThanOrEqual(feedImgBox.y);
+    expect(feedDotBox.y + feedDotBox.height).toBeLessThanOrEqual(
+      feedImgBox.y + feedImgBox.height + 2,
+    );
+  });
+});

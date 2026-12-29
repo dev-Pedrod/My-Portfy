@@ -306,7 +306,14 @@ test.describe('rolagem na troca de página (#841)', () => {
     const during = await page.evaluate(() => window.scrollY);
     expect(during).toBeGreaterThan(400);
 
-    await dialog.getByRole('button', { name: /fechar publicação/i }).click();
+    // Fecha pelo controle visível no tamanho atual: no celular a
+    // top bar do detalhe (#1037) fecha pela seta "Voltar"; no
+    // desktop, pelo X "Fechar publicação".
+    await dialog
+      .getByRole('button', { name: /fechar publicação|voltar/i })
+      .locator('visible=true')
+      .first()
+      .click();
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(/\/feed/);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(during);
