@@ -54,6 +54,34 @@ public interface UserRepository extends JpaRepository<User, Long> {
             @Param("now") java.time.Instant now,
             org.springframework.data.domain.Pageable pageable);
 
+    /**
+     * Criadores para conhecer (#1061): projeção de autor em 1 query —
+     * contas ativas com pelo menos um post visível (o join já exige o
+     * post; oculto por moderação não conta como publicado, como no
+     * feed), fora o próprio usuário, quem ele já segue e
+     * bloqueados/silenciados nos dois sentidos (mesmas exclusões das
+     * sugestões de menção). Ordem pelo post mais recente de cada
+     * autor; o teto (5) vem no {@code Pageable} de quem chama. O
+     * índice {@code idx_post_user_created_at_id} cobre o acesso.
+     */
+    @Query("select new com.myportfy.account.api.response.AuthorResponse(u.publicId, "
+            + "u.username, u.fullName, u.profilePictureURL, u.gender) "
+            + "from _post p join p.author u "
+            + "where u.disabledAt is null and u.id <> :viewer and p.hiddenAt is null "
+            + "and not exists (select 1 from UserFollow uf where uf.followerId = :viewer "
+            + "and uf.followingId = u.id) "
+            + "and not exists (select 1 from UserMute um where um.muterId = :viewer "
+            + "and um.mutedId = u.id and (um.expiresAt is null or um.expiresAt > :now)) "
+            + "and not exists (select 1 from UserBlock ub where "
+            + "(ub.blockerId = :viewer and ub.blockedId = u.id) "
+            + "or (ub.blockerId = u.id and ub.blockedId = :viewer)) "
+            + "group by u.id, u.publicId, u.username, u.fullName, u.profilePictureURL, u.gender "
+            + "order by max(p.createdAt) desc, u.id")
+    List<AuthorResponse> findDiscoverableCreators(
+            @Param("viewer") long viewerId,
+            @Param("now") java.time.Instant now,
+            org.springframework.data.domain.Pageable pageable);
+
     /** Ids dos @usernames mencionados, 1 query para todos. */
     @Query("select u.id from _user u where u.disabledAt is null " + "and lower(u.username) in :usernames")
     List<Long> findIdsByUsernames(@Param("usernames") java.util.Collection<String> usernames);

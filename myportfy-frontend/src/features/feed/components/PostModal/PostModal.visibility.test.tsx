@@ -31,7 +31,7 @@ vi.mock('../../api/posts', () => ({
 const visibilityRow = () =>
   screen.getByRole('button', { name: /Contador de visualizações/ });
 
-describe('PostModal - visibilidade do contador (#853)', () => {
+describe('PostModal - visibilidade do contador (#853, chip da #1042)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getCategories).mockResolvedValue([
@@ -46,17 +46,18 @@ describe('PostModal - visibilidade do contador (#853)', () => {
 
   it('criação: nasce no padrão da conta e a escolha do painel salva junto do post', async () => {
     renderModal();
-    expect(visibilityRow()).toHaveTextContent(
-      'Contador de visualizações · Padrão da conta',
+    // Chip compacto na linha do autor (#1042): o nome acessível
+    // carrega o rótulo completo; visível, só o estado.
+    expect(visibilityRow()).toHaveAccessibleName(
+      'Contador de visualizações: Padrão da conta',
     );
+    expect(visibilityRow()).toHaveTextContent('Padrão da conta');
 
     await userEvent.click(visibilityRow());
     await userEvent.click(
       await screen.findByRole('radio', { name: /Mostrar neste post/ }),
     );
-    expect(visibilityRow()).toHaveTextContent(
-      'Contador de visualizações · Mostrar neste post',
-    );
+    expect(visibilityRow()).toHaveTextContent('Mostrar neste post');
 
     await userEvent.type(
       await screen.findByLabelText(/conteúdo da publicação/i),
@@ -106,17 +107,13 @@ describe('PostModal - visibilidade do contador (#853)', () => {
     );
 
     expect(await screen.findByText(/Ocultar neste post/)).toBeInTheDocument();
-    expect(visibilityRow()).toHaveTextContent(
-      'Contador de visualizações · Ocultar neste post',
-    );
+    expect(visibilityRow()).toHaveTextContent('Ocultar neste post');
 
     await userEvent.click(visibilityRow());
     await userEvent.click(
       await screen.findByRole('radio', { name: /Seguir o padrão da conta/ }),
     );
-    expect(visibilityRow()).toHaveTextContent(
-      'Contador de visualizações · Padrão da conta',
-    );
+    expect(visibilityRow()).toHaveTextContent('Padrão da conta');
 
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 

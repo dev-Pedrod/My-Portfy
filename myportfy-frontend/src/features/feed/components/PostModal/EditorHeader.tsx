@@ -1,5 +1,6 @@
 import type { ChangeEvent } from 'react';
 import { FaTimes } from 'react-icons/fa';
+import { FiChevronDown, FiEye, FiEyeOff } from 'react-icons/fi';
 
 import type { User } from '../../../../shared/types/user';
 import { useAvatarResolver } from '../../../../shared/ui/useAvatarResolver';
@@ -10,6 +11,11 @@ type EditorHeaderProps = {
   isUpdate: boolean;
   user: User | null;
   title: string;
+  /** Estado do contador de visualizações neste post (#1042). */
+  viewLabel: string;
+  /** Visibilidade efetiva do contador (ícone do chip). */
+  viewPublic: boolean;
+  onOpenViewPanel: () => void;
   onToggle: () => void;
   onChange: (
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -21,6 +27,9 @@ export const EditorHeader = ({
   isUpdate,
   user,
   title,
+  viewLabel,
+  viewPublic,
+  onOpenViewPanel,
   onToggle,
   onChange,
 }: EditorHeaderProps) => {
@@ -41,13 +50,30 @@ export const EditorHeader = ({
       </Styled.Header>
 
       <Styled.TopDiv>
-        <Styled.UserDiv>
-          <Styled.AuthorImage src={avatarUrl(user)} alt="" />
-          <span>
-            <strong>{user?.fullName}</strong>
-            <small>@{user?.username}</small>
-          </span>
-        </Styled.UserDiv>
+        <Styled.AuthorRow>
+          <Styled.UserDiv>
+            <Styled.AuthorImage src={avatarUrl(user)} alt="" />
+            <span>
+              <strong>{user?.fullName}</strong>
+              <small>@{user?.username}</small>
+            </span>
+          </Styled.UserDiv>
+
+          <Styled.ViewChip
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`Contador de visualizações: ${viewLabel}`}
+            onClick={onOpenViewPanel}
+          >
+            {viewPublic ? (
+              <FiEye aria-hidden="true" size={18} />
+            ) : (
+              <FiEyeOff aria-hidden="true" size={18} />
+            )}
+            <span>{viewLabel}</span>
+            <FiChevronDown aria-hidden="true" size={16} />
+          </Styled.ViewChip>
+        </Styled.AuthorRow>
 
         <Styled.PostTopDiv>
           <Styled.Inputs
@@ -60,6 +86,9 @@ export const EditorHeader = ({
             maxLength={50}
             onChange={onChange}
           />
+          <Styled.TitleCounter aria-hidden="true">
+            {title.length}/50
+          </Styled.TitleCounter>
         </Styled.PostTopDiv>
       </Styled.TopDiv>
     </>

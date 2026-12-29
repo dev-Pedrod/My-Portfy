@@ -18,24 +18,25 @@ export const Divider = styled.p`
   `}
 `;
 
+/* Só os ícones, numa linha (#1051). */
 export const ProviderList = styled.div`
-  display: grid;
+  display: flex;
   gap: 0.8rem;
 `;
 
 export const ProviderButton = styled.a`
   ${({ theme }) => css`
+    flex: 1 1 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 1rem;
+    min-height: 4.8rem;
     padding: 1.1rem 1.6rem;
     border: 0.1rem solid ${theme.colors.border};
     border-radius: 1.2rem;
     background: ${theme.colors.surface};
     color: ${theme.colors.navy};
-    font-size: 1.5rem;
-    font-weight: ${theme.font.weight.semibold};
+    font-size: 2.2rem;
     text-decoration: none;
 
     &:hover {

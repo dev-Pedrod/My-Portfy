@@ -4,10 +4,12 @@ import { PROVIDER_LABELS, ProviderIcon } from '../ProviderIcon';
 import * as Styled from './styles';
 
 /**
- * Botões "Continuar com {provedor}" das telas de entrar e de
- * criar conta (#580): o bloco é o mesmo nas duas — provedor sem
- * credencial configurada não aparece em nenhuma. O fluxo do back
- * é único (cadastro e login no mesmo callback).
+ * Botões de login social das telas de entrar e de criar conta
+ * (#580): o bloco é o mesmo nas duas — provedor sem credencial
+ * configurada não aparece em nenhuma. O fluxo do back é único
+ * (cadastro e login no mesmo callback). Desde a #1051 os botões
+ * são só o ícone, lado a lado; "Continuar com {provedor}" segue
+ * como nome acessível (`aria-label`/`title`).
  */
 export const SocialLoginButtons = ({
   dividerText = 'ou continue com',
@@ -32,9 +34,10 @@ export const SocialLoginButtons = ({
           <Styled.ProviderButton
             key={provider}
             href={externalAuthorizeUrl(provider)}
+            aria-label={`Continuar com ${PROVIDER_LABELS[provider]}`}
+            title={`Continuar com ${PROVIDER_LABELS[provider]}`}
           >
             <ProviderIcon provider={provider} />
-            Continuar com {PROVIDER_LABELS[provider]}
           </Styled.ProviderButton>
         ))}
       </Styled.ProviderList>

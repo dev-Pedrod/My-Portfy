@@ -180,6 +180,45 @@
   "Título", via `aria-label`).
 - Só o autor (ou ADMIN) edita/deleta o próprio post/imagem.
 
+## Pacote do composer: conteúdo opcional e o invariante do post (#1042)
+
+- **Conteúdo é opcional**: post só com foto, só com título ou só
+  com texto é válido. `content` ausente, vazio, só espaços ou só
+  marcação sem texto puro **normaliza para `null`** na criação e
+  na edição (`PostPreparation`) — nunca string vazia no banco, e
+  a resposta omite a chave (`NON_NULL`); os contratos de forma
+  "só foto" (`post-detail-photo-only`, `feed-page-photo-only`,
+  #927) travam essa forma. Sem migration: a coluna já aceitava
+  nulo. O teto de 1500 caracteres de texto puro segue valendo
+  para conteúdo presente.
+- **Invariante**: um post nunca fica totalmente vazio — título,
+  texto ou foto, ao menos um. A **criação aceita** o post vazio
+  (as fotos sobem depois, em chamadas separadas); a **edição
+  barra** o esvaziamento total com **422 `POST_EMPTY`** ("A
+  publicação está vazia."), e **remover a última foto** de um
+  post sem título nem texto (galeria ou fluxo legado de imagem
+  única) barra com o mesmo 422. A edição é full-state: conteúdo
+  ausente/vazio no corpo é texto esvaziado, gravado como `null`
+  quando o post tem foto ou título.
+- **Limpeza diária**: post totalmente vazio com mais de 24h é
+  acidente de upload abandonado e sai na varredura
+  (`EmptyPostCleanupJob`, 03:45; `PurgeEmptyPosts`), pelo mesmo
+  caminho da exclusão manual (some o post e as atividades dele).
+- **Composer (front)**: no celular (≤820px) o cabeçalho do modal
+  é fixo (sticky) e a barra de rolagem do modal some; a barra de
+  formatação vai **em cima** do texto, colada na linha do título
+  e sem traço de divisão — e o rodapé (Foto/Publicar) também
+  perde o traço. O controle de visibilidade do contador (#853)
+  vira um **chip compacto na linha do autor** (olhinho do estado
+  efetivo + estado do post + setinha), abrindo o mesmo painel de
+  três estados. **Contadores de caracteres** no canto dos campos:
+  `n/50` no canto inferior direito do título, sobre a divisória,
+  e `n/1500` sobreposto no canto inferior direito do texto, sem
+  margem extra. Publicar **totalmente vazio é barrado no front**
+  com o aviso amarelo "A publicação está vazia." (pílula
+  `warningSurface`, texto navy), sem chamada à API; o aviso some
+  a qualquer alteração.
+
 ## Galeria de imagens da publicação (#559)
 
 - Tabela `post_image` (migration V45): `post_id` FK com cascade,
@@ -944,4 +983,17 @@ reserva de cada superfície). O "já segue" é o estado efetivo: o
 por cima (#792) — o mesmo estado que o botão Seguir/Seguindo
 pinta; seguir pela própria lista tira a pessoa das sugestões na
 hora, sem esperar refetch do feed.
+
+Quando a derivação fica **vazia** e a fonte do escopo já
+carregou, o cartão busca criadores fora do feed (#1061):
+`GET /users/discover` (autenticado, 1 query em projeção, teto
+de 5) devolve contas ativas com pelo menos um post visível —
+fora o próprio usuário, quem ele já segue e bloqueados/
+silenciados nos dois sentidos — na ordem do post mais recente,
+no mesmo formato do autor do post. A chamada nunca corre em
+paralelo com a fonte nem completa lista parcial (com 1 a 4
+nomes derivados, ninguém é buscado); vale para os dois escopos.
+Os criadores da reserva entram na mesma lista, com o mesmo
+overlay da fila de seguir; sem ninguém nem na reserva, vale a
+mensagem de reserva de cada superfície.
 =======

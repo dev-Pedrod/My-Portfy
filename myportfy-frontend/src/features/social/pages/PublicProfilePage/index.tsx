@@ -11,6 +11,7 @@ import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { timeDifference } from '../../../../shared/lib/time-difference';
 import { queryKeys } from '../../../../shared/api/query-keys';
 import { getApiStatus } from '../../../../shared/api/api-error';
+import { ErrorState } from '../../../../shared/ui/ErrorState';
 import { EmailConfirmationNotice } from '../../../auth/components/EmailConfirmationNotice';
 import { Post as PostComponent } from '../../../feed/components/PostComponent';
 import { TopCommentPreview } from '../../../engagement/components/TopCommentPreview';
@@ -139,12 +140,10 @@ export const PublicProfilePage = () => {
       );
     }
     return shell(
-      <Styled.Message role="alert">
-        Não foi possível carregar o perfil agora.{' '}
-        <button type="button" onClick={() => void profile.refetch()}>
-          Tentar novamente
-        </button>
-      </Styled.Message>,
+      <ErrorState
+        message="Não foi possível carregar o perfil agora."
+        onRetry={() => void profile.refetch()}
+      />,
     );
   }
 

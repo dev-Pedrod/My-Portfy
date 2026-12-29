@@ -180,15 +180,20 @@ export const GenderChip = styled.button<{ $selected: boolean }>`
     flex: 1 1 0;
     min-width: 0;
     min-height: 4.4rem;
-    padding: 0 0.6rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.8rem 0.6rem;
     border-radius: 1.2rem;
     border: 0.2rem solid
       ${$selected ? theme.colors.mintStrong : theme.colors.border};
     background: ${$selected ? theme.colors.mintSoft : theme.colors.surface};
     color: ${theme.colors.navy};
-    font-family: ${theme.font.family.heading};
-    font-size: 1.4rem;
-    font-weight: ${theme.font.weight.bold};
+    font-family: ${theme.font.family.body};
+    font-size: 1.3rem;
+    font-weight: ${theme.font.weight.normal};
     white-space: nowrap;
     cursor: pointer;
     transition: ${theme.transitions.fast};
@@ -414,6 +419,16 @@ export const PulseWrap = styled.div<{ $pulse: boolean }>`
     `}
 `;
 
+/* Ilustração da tela de sucesso (#1054): a tela estava pelada,
+   só com o texto; entra o envelope das telas de conta, via
+   useThemedArt no componente. */
+export const SuccessIllustration = styled.img`
+  display: block;
+  width: min(22rem, 72%);
+  height: auto;
+  margin: 0 auto 1.6rem;
+`;
+
 export const SuccessBox = styled.div`
   position: relative;
   overflow: hidden;
@@ -440,7 +455,10 @@ export const ConfettiPiece = styled.span<{
 }>`
   ${({ $left, $delay, $color, $round }) => css`
     position: absolute;
-    top: -1.2rem;
+    /* Nasce DENTRO da caixa: com top negativo e o overflow
+       escondido da SuccessBox, as peças apareciam cortadas
+       no topo (#1054). */
+    top: 0.2rem;
     left: ${$left}%;
     width: 0.9rem;
     height: ${$round ? '0.9rem' : '1.4rem'};
