@@ -155,17 +155,20 @@ test.describe('rolagem ao trocar de aba no perfil (#1069)', () => {
       timeout: 20_000,
     });
 
-    // Rola até o fim e sobe um pouco: a subida traz a barra
-    // superior de volta (#758), ainda longe do topo. Ir ao fim
-    // (e não a uma altura fixa) porque a altura útil da página
-    // varia enquanto o conteúdo assenta.
+    // Rola até o fim real da página e sobe um pouco: a subida
+    // traz a barra superior de volta (#758), ainda longe do
+    // topo. Ir ao fim (e não a uma altura fixa) porque a altura
+    // útil da página varia enquanto o conteúdo assenta — e
+    // variou de verdade com o cabeçalho compacto da #1045
+    // (contadores ao lado da foto e sem a linha de ações no
+    // próprio perfil): a rolagem máxima nesse estado caiu para
+    // ~270, então o piso é 200 — fundo de verdade, longe do
+    // topo, sem casar com a altura de um cabeçalho específico.
     await page.evaluate(() =>
       window.scrollTo(0, document.documentElement.scrollHeight),
     );
-    await expect
-      .poll(() => page.evaluate(() => window.scrollY))
-      .toBeGreaterThan(300);
     const deep = await settledScrollY(page);
+    expect(deep).toBeGreaterThan(200);
     await page.evaluate(
       (y) => window.scrollTo(0, y),
       Math.max(150, deep - 250),
