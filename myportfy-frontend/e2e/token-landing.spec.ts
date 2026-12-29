@@ -78,3 +78,101 @@ test.describe('destino de link de e-mail com a sessão morta (#1082)', () => {
     await expect(page.getByText(/sua sessão expirou/i)).toHaveCount(0);
   });
 });
+
+// Jornadas da #1101: as páginas de retorno ganharam o desenho
+// aprovado — textos de uma linha e a ação principal como botão.
+// O sucesso confere a frase curta de cada página; o link inválido
+// confere o erro curto, o destino principal como botão e o
+// "Voltar para entrar" como link de texto.
+test.describe('páginas de retorno com textos curtos e botão (#1101)', () => {
+  test('sucesso da confirmação de conta mostra o texto de uma linha @smoke', async ({
+    page,
+  }) => {
+    const user = await createUnconfirmedUser('curto');
+    const link = await confirmationLinkFromMailpit(user.email);
+
+    await page.goto(link);
+
+    await expect(
+      page.getByText('Sua conta está pronta para usar.'),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(
+      page.getByRole('link', { name: 'Ir para o feed' }),
+    ).toBeVisible();
+  });
+
+  test('sucesso da liberação da troca mostra o texto de uma linha @smoke', async ({
+    page,
+  }) => {
+    const user = await createConfirmedUser('curtolib');
+    const newEmail = `${user.username}.novo@example.com`;
+    await applySession(page, user);
+
+    await page.goto('/settings');
+    await page.getByRole('button', { name: /trocar e-mail/i }).click();
+    await page.getByLabel(/novo e-mail/i).fill(newEmail);
+    const form = page.locator('form', {
+      has: page.getByLabel(/novo e-mail/i),
+    });
+    await form.getByLabel('Senha atual', { exact: true }).fill(PASSWORD);
+    await form.getByRole('button', { name: /enviar link da troca/i }).click();
+    await expect(page.getByText(/link de liberação para/i)).toBeVisible({
+      timeout: 20_000,
+    });
+
+    const releaseLink = await emailChangeReleaseLinkFromMailpit(user.email);
+    await page.goto(releaseLink);
+
+    await expect(
+      page.getByText('Enviamos a confirmação para o e-mail novo.'),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(
+      page.getByRole('link', { name: 'Ir para o feed' }),
+    ).toBeVisible();
+
+    // A confirmação no e-mail novo mostra a frase curta dela.
+    const confirmLink = await emailChangeConfirmationLinkFromMailpit(newEmail);
+    await page.goto(confirmLink);
+    await expect(page.getByText('Seu login já usa o e-mail novo.')).toBeVisible(
+      { timeout: 20_000 },
+    );
+  });
+
+  test('link inválido mostra o erro curto, o destino como botão e o voltar como texto @smoke', async ({
+    page,
+  }) => {
+    await page.goto('/confirmar-email/token-que-nao-existe');
+
+    await expect(
+      page.getByRole('heading', { name: 'Este link não vale mais' }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(
+      page.getByText('O link expirou ou já foi usado.'),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Ir para o feed' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Voltar para entrar' }),
+    ).toBeVisible();
+  });
+
+  test('link inválido da troca mostra o erro curto e o destino para as Configurações @smoke', async ({
+    page,
+  }) => {
+    await page.goto('/confirmar-novo-email/token-que-nao-existe');
+
+    await expect(
+      page.getByRole('heading', { name: 'Este link não vale mais' }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(
+      page.getByText('O link expirou ou já foi usado.'),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Ir para as Configurações' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Voltar para entrar' }),
+    ).toBeVisible();
+  });
+});
