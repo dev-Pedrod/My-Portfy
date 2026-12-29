@@ -189,18 +189,36 @@ test.describe('foto do post embutido nas Interações (#1065)', () => {
     await applySession(page, reactor);
     await serveRealPhotos(page);
     await page.goto(`/u/${reactor.username}`);
-    await expect(page.getByRole('heading', { name: 'Interações' })).toBeVisible(
-      { timeout: 20_000 },
-    );
+    // Nome exato: sem `exact`, o título da seção casa por trecho
+    // com os títulos dos posts ("Foto ... das interações ..."),
+    // que também são headings, e o localizador resolve para
+    // vários elementos (strict mode violation).
+    await expect(
+      page.getByRole('heading', { name: 'Interações', exact: true }),
+    ).toBeVisible({ timeout: 20_000 });
+    // O botão só entra no DOM depois que a consulta de
+    // interações resolve (ele depende do total > 2), e a prévia
+    // é um corte de 2 itens no cliente: conferir `count()` uma
+    // única vez, sem esperar, pulava o clique quando a consulta
+    // ainda não tinha voltado e a lista ficava em 2 para
+    // sempre. A espera é pela condição observável (botão
+    // visível), no padrão da skill: sem sleep fixo.
     const showAll = page.getByRole('button', {
       name: 'Ver todas as interações',
     });
-    if ((await showAll.count()) > 0) {
-      await showAll.click();
-    }
+    await expect(showAll).toBeVisible({ timeout: 20_000 });
+    await showAll.click();
     const list = page.getByRole('list', {
       name: new RegExp(`Interações de ${reactor.fullName}`),
     });
+    // Padrão da jornada de favoritos corrigida na #1086: rola a
+    // página até todos os cartões montarem antes de afirmar e
+    // medir.
+    await expect(async () => {
+      if ((await list.locator('article').count()) === cases.length) return;
+      await page.evaluate(() => window.scrollBy(0, window.innerHeight));
+      expect(await list.locator('article').count()).toBe(cases.length);
+    }).toPass({ timeout: 30_000, intervals: [300, 500, 1_000] });
     await expect(list.locator('article')).toHaveCount(cases.length, {
       timeout: 20_000,
     });
