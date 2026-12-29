@@ -13,6 +13,7 @@ import com.myportfy.content.domain.Post;
 import com.myportfy.content.domain.PostCreatedEvent;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.media.application.ImageCleanupService;
+import com.myportfy.media.application.ImageDelivery;
 import com.myportfy.platform.infrastructure.config.ContentQuotaProperties;
 import com.myportfy.shared.domain.AuthorizationException;
 import com.myportfy.shared.domain.ContentQuotaExceededException;
@@ -210,8 +211,18 @@ public class PublishPost {
         String pattern = term.isEmpty()
                 ? ""
                 : "%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-        return postRepository.findMine(
-                currentUser.id(), pattern, org.springframework.data.domain.PageRequest.of(0, 50));
+        // Capa derivada para a superfície de lista (#1093), como no feed.
+        return postRepository
+                .findMine(currentUser.id(), pattern, org.springframework.data.domain.PageRequest.of(0, 50))
+                .stream()
+                .map(post -> new MinePostResponse(
+                        post.publicId(),
+                        post.title(),
+                        post.content(),
+                        ImageDelivery.derive(post.imageURL(), ImageDelivery.Surface.FEED),
+                        post.reactionCount(),
+                        post.commentCount()))
+                .toList();
     }
 
     private Post findById(Long id) {

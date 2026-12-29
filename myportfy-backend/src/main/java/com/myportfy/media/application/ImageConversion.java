@@ -58,4 +58,29 @@ public final class ImageConversion {
     public static BufferedImage resize(BufferedImage sourceImg, int size) {
         return Scalr.resize(sourceImg, Scalr.Method.ULTRA_QUALITY, size);
     }
+
+    /**
+     * Reduz os bytes à largura máxima, preservando formato e proporção
+     * (#1093 — capa do portfólio reduzida na origem, como o avatar).
+     * Imagem que já cabe, ou que não decodifica, volta com os bytes
+     * originais: o teto nunca quebra um upload que hoje funciona.
+     */
+    public static byte[] limitWidth(byte[] bytes, String format, int maxWidth) {
+        final BufferedImage image;
+        try {
+            image = ImageIO.read(new ByteArrayInputStream(bytes));
+        } catch (IOException e) {
+            return bytes;
+        }
+        if (image == null || image.getWidth() <= maxWidth) {
+            return bytes;
+        }
+        BufferedImage resized = Scalr.resize(image, Scalr.Method.ULTRA_QUALITY, Scalr.Mode.FIT_TO_WIDTH, maxWidth);
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            return ImageIO.write(resized, format, out) ? out.toByteArray() : bytes;
+        } catch (IOException e) {
+            return bytes;
+        }
+    }
 }
