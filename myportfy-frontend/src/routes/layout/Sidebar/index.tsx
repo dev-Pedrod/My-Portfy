@@ -61,7 +61,12 @@ export const Sidebar = ({ isOpen, toggle }: SidebarProps) => {
             icon: <FaThLarge aria-hidden="true" />,
           },
           {
-            to: '/profile',
+            // Direto para a aba, sem passar pela rota de
+            // redirecionamento (/profile): o desvio desmontava a
+            // página atual e a rolagem se perdia no caminho (#1069).
+            // É o mesmo destino dos atalhos do menu do perfil e do
+            // cabeçalho do perfil.
+            to: `/u/${user.username}?aba=editar`,
             label: 'Perfil',
             icon: <FaUser aria-hidden="true" />,
           },
@@ -71,7 +76,7 @@ export const Sidebar = ({ isOpen, toggle }: SidebarProps) => {
             icon: <FaBookmark aria-hidden="true" />,
           },
           {
-            to: '/settings',
+            to: `/u/${user.username}?aba=configuracoes`,
             label: 'Configurações',
             icon: <FaCog aria-hidden="true" />,
           },
