@@ -734,6 +734,15 @@ feed.
   comentários — raízes, respostas, prévia do feed e resposta da
   escrita. O original fica preservado no provedor; comentário antigo
   é coberto sem migração. URL fora do Cloudinary não é transformada.
+- Imagem de post é entregue na medida da superfície (#1093,
+  `media.application.ImageDelivery`, mesmo mecanismo da #640): no
+  feed e nas listas (salvos, posts do perfil, meus posts e resposta
+  da escrita) a derivada tem teto de 1200px de largura
+  (`c_limit,w_1200`); no post aberto, 2048px (`c_limit,w_2048`) —
+  galeria e capa denormalizada (`imageURL`) sempre na mesma medida
+  da superfície. GIF fica fora de qualquer derivada (animação) e
+  URL fora do Cloudinary volta intacta (com o S3 ativo, entrega o
+  original). O original fica preservado no provedor.
 
 ## Favoritar e salvos
 

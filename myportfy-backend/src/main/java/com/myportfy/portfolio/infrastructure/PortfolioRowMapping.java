@@ -1,5 +1,6 @@
 package com.myportfy.portfolio.infrastructure;
 
+import com.myportfy.media.application.ImageDelivery;
 import com.myportfy.portfolio.api.response.PortfolioItemResponse;
 import com.myportfy.portfolio.api.response.PortfolioResponse;
 import com.myportfy.portfolio.domain.SectionType;
@@ -78,7 +79,8 @@ final class PortfolioRowMapping {
                     str(r.get("post_title")),
                     null,
                     str(r.get("post_content")),
-                    str(r.get("post_imageurl")),
+                    // Post destacado é miniatura de grade (#1093).
+                    ImageDelivery.derive(str(r.get("post_imageurl")), ImageDelivery.Surface.PORTFOLIO_THUMBNAIL),
                     null,
                     integer(r.get("item_sort_order")));
             dto.setPostId(num(r.get("item_post_id")));
@@ -87,15 +89,22 @@ final class PortfolioRowMapping {
             dto.setCommentCount(integer(r.get("post_comment_count")));
             return dto;
         }
+        String kind = str(r.get("item_kind"));
         PortfolioItemResponse dto = new PortfolioItemResponse(
                 str(r.get("item_title")),
                 str(r.get("item_subtitle")),
                 str(r.get("item_description")),
-                str(r.get("item_image_url")),
+                // Derivada por tipo de bloco (#1093): imagem principal
+                // no bloco IMAGE, miniatura de grade nos demais.
+                ImageDelivery.derive(
+                        str(r.get("item_image_url")),
+                        "IMAGE".equals(kind)
+                                ? ImageDelivery.Surface.PORTFOLIO_MAIN
+                                : ImageDelivery.Surface.PORTFOLIO_THUMBNAIL),
                 str(r.get("item_link_url")),
                 integer(r.get("item_sort_order")));
         dto.setIcon(str(r.get("item_icon")));
-        dto.setKind(str(r.get("item_kind")));
+        dto.setKind(kind);
         dto.setImageFocusX(decimal(r.get("item_image_focus_x")));
         dto.setImageFocusY(decimal(r.get("item_image_focus_y")));
         dto.setImageScale(decimal(r.get("item_image_scale")));

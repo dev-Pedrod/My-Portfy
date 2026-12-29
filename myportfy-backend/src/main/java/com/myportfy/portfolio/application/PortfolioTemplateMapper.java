@@ -1,5 +1,6 @@
 package com.myportfy.portfolio.application;
 
+import com.myportfy.media.application.ImageDelivery;
 import com.myportfy.portfolio.api.response.PortfolioItemResponse;
 import com.myportfy.portfolio.api.response.PortfolioResponse;
 import com.myportfy.portfolio.api.response.PortfolioSectionResponse;
@@ -30,8 +31,14 @@ class PortfolioTemplateMapper {
             PortfolioQueryRepository.FeaturedPost post = featured.get(item.getPostId());
             if (post == null) return null;
             // Trecho e o content do post (sem campo description).
+            // Post destacado é miniatura de grade (#1093).
             PortfolioItemResponse dto = new PortfolioItemResponse(
-                    post.title(), null, post.content(), post.imageUrl(), null, item.getSortOrder());
+                    post.title(),
+                    null,
+                    post.content(),
+                    ImageDelivery.derive(post.imageUrl(), ImageDelivery.Surface.PORTFOLIO_THUMBNAIL),
+                    null,
+                    item.getSortOrder());
             dto.setPostId(post.id());
             dto.setPostPublicId(post.publicId());
             dto.setReactionCount(post.reactionCount());
@@ -42,7 +49,13 @@ class PortfolioTemplateMapper {
                 item.getTitle(),
                 item.getSubtitle(),
                 item.getDescription(),
-                item.getImageUrl(),
+                // Derivada por tipo de bloco (#1093): imagem principal
+                // no bloco IMAGE, miniatura de grade nos demais.
+                ImageDelivery.derive(
+                        item.getImageUrl(),
+                        "IMAGE".equals(item.getKind())
+                                ? ImageDelivery.Surface.PORTFOLIO_MAIN
+                                : ImageDelivery.Surface.PORTFOLIO_THUMBNAIL),
                 item.getLinkUrl(),
                 item.getSortOrder());
         dto.setIcon(item.getIcon());
