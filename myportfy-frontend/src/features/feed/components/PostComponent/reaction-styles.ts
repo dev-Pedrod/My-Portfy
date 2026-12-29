@@ -6,8 +6,21 @@ export const MetaRow = styled.div`
     align-items: center;
     gap: 0.6rem;
     color: ${theme.colors.textMuted};
-    flex-shrink: 0;
+    /* Ocupa a largura toda da barra: é o que permite o grupo
+       da direita (RightActions) colar no canto com margin-left
+       auto. */
+    flex: 1;
   `}
+`;
+
+/* Grupo da direita da barra de ações: salvar, denunciar e as
+   ações do autor ficam colados no canto direito da publicação
+   (#1066); reações e comentários ficam à esquerda. */
+export const RightActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: auto;
 `;
 
 export const Count = styled.span`
