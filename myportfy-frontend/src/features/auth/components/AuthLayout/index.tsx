@@ -1,7 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { Navbar } from '../../../../routes/layout/Navbar';
-import { Sidebar } from '../../../../routes/layout/Sidebar';
 import * as Styled from './styles';
 
 type AuthLayoutProps = {
@@ -27,30 +26,26 @@ export const AuthLayout = ({
   welcomeText,
   activeDot = 0,
   children,
-}: AuthLayoutProps) => {
-  const [sidebar, setSidebar] = useState(false);
-  return (
-    <Styled.Page>
-      <Navbar showSidebar={() => setSidebar((value) => !value)} />
-      <Sidebar isOpen={sidebar} toggle={() => setSidebar((value) => !value)} />
-      <Styled.Split>
-        <Styled.Welcome>
-          <Styled.WelcomeArt>
-            <img src={illustration} alt={illustrationAlt} />
-          </Styled.WelcomeArt>
-          <h2>{welcomeTitle}</h2>
-          <p>{welcomeText}</p>
-          <Styled.Dots aria-hidden="true">
-            {[0, 1, 2].map((dot) => (
-              <span key={dot} className={dot === activeDot ? 'active' : ''} />
-            ))}
-          </Styled.Dots>
-        </Styled.Welcome>
-        <Styled.Card>{children}</Styled.Card>
-      </Styled.Split>
-    </Styled.Page>
-  );
-};
+}: AuthLayoutProps) => (
+  <Styled.Page>
+    <Navbar />
+    <Styled.Split>
+      <Styled.Welcome>
+        <Styled.WelcomeArt>
+          <img src={illustration} alt={illustrationAlt} />
+        </Styled.WelcomeArt>
+        <h2>{welcomeTitle}</h2>
+        <p>{welcomeText}</p>
+        <Styled.Dots aria-hidden="true">
+          {[0, 1, 2].map((dot) => (
+            <span key={dot} className={dot === activeDot ? 'active' : ''} />
+          ))}
+        </Styled.Dots>
+      </Styled.Welcome>
+      <Styled.Card>{children}</Styled.Card>
+    </Styled.Split>
+  </Styled.Page>
+);
 
 type AuthTabsProps = {
   active: 'signin' | 'signup';
