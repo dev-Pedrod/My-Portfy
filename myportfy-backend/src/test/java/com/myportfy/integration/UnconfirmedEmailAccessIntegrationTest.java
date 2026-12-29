@@ -15,6 +15,7 @@ import com.myportfy.content.infrastructure.PostRepository;
 import jakarta.servlet.http.Cookie;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -52,8 +53,11 @@ class UnconfirmedEmailAccessIntegrationTest extends IntegrationTestSupport {
         registerUser("leitorcru", "leitorcru@example.com");
         LoginResult unconfirmed = login("leitorcru");
 
-        // Leituras: tudo 200 sem confirmação.
-        mockMvc.perform(get("/posts").cookie(unconfirmed.cookie())).andExpect(status().isOk());
+        // Leituras: tudo 200 sem confirmação, e o feed traz o
+        // conteúdo de verdade (não uma lista vazia).
+        mockMvc.perform(get("/posts").cookie(unconfirmed.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].title").value(Matchers.hasItem("Post do autor")));
         mockMvc.perform(get("/posts/" + postId).cookie(unconfirmed.cookie())).andExpect(status().isOk());
         mockMvc.perform(get("/posts/" + postId + "/comments").cookie(unconfirmed.cookie()))
                 .andExpect(status().isOk());
