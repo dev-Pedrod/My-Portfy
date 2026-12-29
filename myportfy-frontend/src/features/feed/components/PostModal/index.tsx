@@ -45,6 +45,8 @@ import {
   type ComposerImage,
 } from './composer-images';
 import { EditorHeader } from './EditorHeader';
+import { AttachEditor } from '../../../../shared/ui/AttachEditor';
+import type { BurnResult } from '../../../../shared/ui/AttachEditor/burn';
 import { FrameEditor } from './FrameEditor';
 import { ImagePreview } from './ImagePreview';
 import {
@@ -77,6 +79,17 @@ type PostModalProps = {
   postProps?: Post;
   toggleUpdated?: () => void;
 };
+
+/** GIF não entra no editor de anexar (viraria foto parada):
+    publica animado, como está. */
+const isGifImage = (image: ComposerImage) =>
+  image.file?.type === 'image/gif' ||
+  image.url.startsWith('data:image/gif') ||
+  /\.gif($|\?)/i.test(image.url);
+
+/** PNG mantém PNG na queima do editor de anexar. */
+const isPngImage = (image: ComposerImage) =>
+  image.file?.type === 'image/png' || image.url.startsWith('data:image/png');
 
 const readFileAsDataUrl = (file: File) =>
   new Promise<string>((resolve, reject) => {
@@ -124,6 +137,17 @@ export const PostModal = ({
   // Foto com o editor de ajuste aberto (#1014), ancorada pela
   // chave estável dela na galeria.
   const [frameEditorKey, setFrameEditorKey] = useState<string | null>(null);
+  // Sessão do editor de anexar (fluxo do LinkedIn, proposta de
+  // 2026-12-28): abre ao anexar (mode 'attach', com as fotos
+  // recém-chegadas; o "Avançar" as joga na galeria já queimadas
+  // e o fechar descarta) e pelo botão Editar da prévia (mode
+  // 'edit', com a galeria inteira, começando na foto visível; o
+  // "Avançar" troca os arquivos editados).
+  const [attachSession, setAttachSession] = useState<{
+    items: ComposerImage[];
+    mode: 'attach' | 'edit';
+    startIndex: number;
+  } | null>(null);
   // Post antigo carregado sem a galeria (só a capa em imageURL):
   // segue o fluxo legado de imagem única da #522.
   const [hasLegacyCover, setHasLegacyCover] = useState(false);
@@ -244,11 +268,53 @@ export const PostModal = ({
       }
     }
     if (accepted.length > 0) {
-      userEditedRef.current = true;
-      const firstNewIndex = gallery.length;
-      setGallery((current) => [...current, ...accepted]);
-      setSelectedIndex(firstNewIndex);
+      // Fluxo do LinkedIn (proposta de 2026-12-28): anexar abre
+      // o editor na hora, com as fotos recém-chegadas; elas só
+      // entram na galeria no "Avançar", já queimadas. Fechar o
+      // editor descarta o anexo.
+      setAttachSession({ items: accepted, mode: 'attach', startIndex: 0 });
     }
+  };
+
+  // Editor de anexar: o "Avançar" devolve os arquivos já
+  // queimados (mapa por chave); foto fora do mapa segue como
+  // está (sem edição, ou GIF). No anexo, as fotos entram na
+  // galeria só aqui; na reedição pelo botão Editar, os arquivos
+  // da galeria são trocados pelos novos.
+  const applyBurned = (
+    items: ComposerImage[],
+    burned: Map<string, BurnResult>,
+  ): ComposerImage[] =>
+    items.map((image) => {
+      const result = burned.get(image.key);
+      return result
+        ? { ...image, file: result.file, url: result.dataUrl }
+        : image;
+    });
+
+  const handleAttachDone = (burned: Map<string, BurnResult>) => {
+    if (!attachSession) return;
+    userEditedRef.current = true;
+    if (attachSession.mode === 'attach') {
+      const firstNewIndex = gallery.length;
+      setGallery((current) => [
+        ...current,
+        ...applyBurned(attachSession.items, burned),
+      ]);
+      setSelectedIndex(firstNewIndex);
+    } else {
+      setGallery((current) => applyBurned(current, burned));
+    }
+    setAttachSession(null);
+  };
+
+  const openAttachEditor = () => {
+    if (gallery.length === 0) return;
+    setAttachSession({
+      items: gallery,
+      mode: 'edit',
+      startIndex: selectedIndex,
+    });
   };
 
   const imageHandler = (event: ChangeEvent<HTMLInputElement>) => {
@@ -730,6 +796,11 @@ export const PostModal = ({
                     ? () => setFrameEditorKey(selectedImage.key)
                     : undefined
                 }
+                onEdit={
+                  selectedImage.origin !== 'legacy'
+                    ? openAttachEditor
+                    : undefined
+                }
               />
               <GalleryStrip
                 images={gallery}
@@ -798,6 +869,19 @@ export const PostModal = ({
           initialFrame={frameEditorImage.frame}
           onDone={handleFrameDone}
           onClose={() => setFrameEditorKey(null)}
+        />
+      )}
+      {attachSession && (
+        <AttachEditor
+          photos={attachSession.items.map((image) => ({
+            key: image.key,
+            url: image.url,
+            isGif: isGifImage(image),
+            isPng: isPngImage(image),
+          }))}
+          initialIndex={attachSession.startIndex}
+          onDone={handleAttachDone}
+          onClose={() => setAttachSession(null)}
         />
       )}
     </>,

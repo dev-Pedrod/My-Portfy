@@ -13,6 +13,7 @@ import {
 import { getApiErrorMessage } from '../../../../shared/api/api-error';
 import { LEGACY_DEFAULT_AVATAR_URL } from '../../../../shared/lib/avatar';
 import type { User } from '../../../../shared/types/user';
+import type { BurnResult } from '../../../../shared/ui/AttachEditor/burn';
 
 type UseProfilePhotoOptions = {
   account: User | null;
@@ -39,6 +40,14 @@ export const useProfilePhoto = ({
     file: File;
     previewUrl: string;
   } | null>(null);
+  // Editor ao anexar (#1041, fluxo do LinkedIn): a foto escolhida
+  // abre o editor antes de virar pendente; o "Avançar" entrega a
+  // foto queimada (ou a original, sem edição) e o preview de
+  // confirmação segue o fluxo de hoje. Fechar descarta a troca.
+  const [photoEditor, setPhotoEditor] = useState<{
+    file: File;
+    url: string;
+  } | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const photoBusy =
     uploadPhotoMutation.isPending || deletePhotoMutation.isPending;
@@ -63,15 +72,32 @@ export const useProfilePhoto = ({
       showToast('A imagem deve ter no máximo 15MB.', false);
       return;
     }
-    // Preview circular antes de salvar; o recorte quadrado
-    // centralizado é feito no back (cropSquare).
+    // A foto vai primeiro ao editor (#1041); o preview circular
+    // de confirmação vem depois do "Avançar". O recorte quadrado
+    // centralizado segue no back (cropSquare) para o que o
+    // editor entregar.
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        setPendingPhoto({ file, previewUrl: reader.result });
+        setPhotoEditor({ file, url: reader.result });
       }
     };
     reader.readAsDataURL(file);
+  }
+
+  function donePhotoEditor(burned: Map<string, BurnResult>) {
+    if (!photoEditor) return;
+    const result = burned.get('foto');
+    if (result) {
+      setPendingPhoto({ file: result.file, previewUrl: result.dataUrl });
+    } else {
+      setPendingPhoto({ file: photoEditor.file, previewUrl: photoEditor.url });
+    }
+    setPhotoEditor(null);
+  }
+
+  function closePhotoEditor() {
+    setPhotoEditor(null);
   }
 
   function applyPhotoUrl(profilePictureURL: string | undefined) {
@@ -124,6 +150,9 @@ export const useProfilePhoto = ({
 
   return {
     pendingPhoto,
+    photoEditor,
+    donePhotoEditor,
+    closePhotoEditor,
     photoInputRef,
     photoBusy,
     hasRealPhoto,

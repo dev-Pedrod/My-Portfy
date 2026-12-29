@@ -40,11 +40,25 @@ vi.mock('../../api/posts', () => ({
 const file = (name: string) =>
   new File([`conteudo-${name}`], name, { type: 'image/png' });
 
-function attach(name: string) {
+async function attach(name: string) {
   const input =
     document.body.querySelector<HTMLInputElement>('input[type="file"]');
   expect(input).not.toBeNull();
   fireEvent.change(input!, { target: { files: [file(name)] } });
+  await confirmAttachEditor();
+}
+/** Anexar abre o editor (fluxo do LinkedIn, #1041): confirma no
+ * "Avançar" para a foto entrar na galeria. Quando nada é aceito
+ * (ex.: teto de fotos), o editor nem abre e não há o que confirmar. */
+async function confirmAttachEditor() {
+  const advance = await screen
+    .findByRole('button', { name: 'Avançar' }, { timeout: 3000 })
+    .catch(() => null);
+  if (!advance) return;
+  await userEvent.click(advance);
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: 'Editar fotos' })).toBeNull(),
+  );
 }
 
 async function fillContent() {
@@ -134,7 +148,7 @@ describe('PostModal - ajuste da foto (#1014)', () => {
     const toggle = vi.fn();
     renderCreateModal(toggle);
     await fillContent();
-    attach('foto.png');
+    await attach('foto.png');
     await openFrameEditor();
     fireEvent.change(screen.getByLabelText('Zoom'), {
       target: { value: '2' },
@@ -167,7 +181,7 @@ describe('PostModal - ajuste da foto (#1014)', () => {
     // ela carrega o enquadramento da exibição (escala sobre o foco).
     renderCreateModal();
     await fillContent();
-    attach('foto.png');
+    await attach('foto.png');
     await openFrameEditor();
     fireEvent.change(screen.getByLabelText('Zoom'), {
       target: { value: '2' },
@@ -177,8 +191,12 @@ describe('PostModal - ajuste da foto (#1014)', () => {
     const adjustButton = await screen.findByRole('button', {
       name: 'Ajustar',
     });
+    // A foto mora no quadro da prévia; os botões (Ajustar/Editar,
+    // #1041) ficam na faixa de ações dentro do mesmo quadro.
     const previewImg =
-      adjustButton.parentElement!.querySelector<HTMLImageElement>('img');
+      adjustButton.parentElement!.parentElement!.querySelector<HTMLImageElement>(
+        'img',
+      );
     expect(previewImg).not.toBeNull();
     expect(previewImg!.style.transform).toBe('scale(2)');
     expect(previewImg!.style.objectPosition).toBe('50% 50%');
@@ -188,7 +206,7 @@ describe('PostModal - ajuste da foto (#1014)', () => {
     const toggle = vi.fn();
     renderCreateModal(toggle);
     await fillContent();
-    attach('foto.png');
+    await attach('foto.png');
     await openFrameEditor();
     await userEvent.click(
       screen.getByRole('button', { name: 'Fechar ajuste' }),

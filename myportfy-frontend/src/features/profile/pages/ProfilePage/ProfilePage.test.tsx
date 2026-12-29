@@ -186,6 +186,12 @@ describe('ProfilePage', () => {
     const file = new File(['fake'], 'foto.png', { type: 'image/png' });
     await userEvent.upload(input, file);
 
+    // A foto escolhida abre o editor antes do preview (#1041):
+    // sem edição, o "Avançar" entrega o arquivo original.
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Avançar' }),
+    );
+
     expect(
       await screen.findByAltText(/pré-visualização da nova foto/i),
     ).toBeInTheDocument();

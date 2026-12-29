@@ -76,6 +76,11 @@ test.describe('ajuste da foto no post (#1014)', () => {
       mimeType: 'image/png',
       buffer: png,
     });
+    // Anexar abre o editor (#1041): o "Avançar" joga a(s)
+    // foto(s) na galeria do composer.
+    const attachEditor = page.getByRole('dialog', { name: 'Editar fotos' });
+    await attachEditor.getByRole('button', { name: 'Avançar' }).click();
+    await expect(attachEditor).toBeHidden();
     await expect(composer.getByText('1 foto')).toBeVisible({
       timeout: 10_000,
     });
@@ -355,6 +360,11 @@ test.describe('ajuste da foto com o dedo (#1020)', () => {
       mimeType: 'image/png',
       buffer: png,
     });
+    // Anexar abre o editor (#1041): o "Avançar" joga a(s)
+    // foto(s) na galeria do composer.
+    const attachEditor = page.getByRole('dialog', { name: 'Editar fotos' });
+    await attachEditor.getByRole('button', { name: 'Avançar' }).click();
+    await expect(attachEditor).toBeHidden();
     await expect(composer.getByText('1 foto')).toBeVisible({
       timeout: 10_000,
     });

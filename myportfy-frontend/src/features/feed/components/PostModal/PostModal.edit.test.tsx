@@ -48,6 +48,20 @@ const postComCapa = {
   categories: [{ id: 2, name: 'Tecnologia' }],
 };
 
+/** Anexar abre o editor (fluxo do LinkedIn, #1041): confirma no
+ * "Avançar" para a foto entrar na galeria. Quando nada é aceito
+ * (ex.: teto de fotos), o editor nem abre e não há o que confirmar. */
+async function confirmAttachEditor() {
+  const advance = await screen
+    .findByRole('button', { name: 'Avançar' }, { timeout: 3000 })
+    .catch(() => null);
+  if (!advance) return;
+  await userEvent.click(advance);
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: 'Editar fotos' })).toBeNull(),
+  );
+}
+
 function renderEditModal(postProps: unknown, toggle = vi.fn()) {
   return renderWithProviders(
     <>
@@ -172,6 +186,7 @@ describe('PostModal - edição (portal)', () => {
       input!,
       new File(['png'], 'nova.png', { type: 'image/png' }),
     );
+    await confirmAttachEditor();
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(addPostImage).toHaveBeenCalledWith('post-7', expect.any(File));
@@ -193,6 +208,7 @@ describe('PostModal - edição (portal)', () => {
       input!,
       new File(['png'], 'nova.png', { type: 'image/png' }),
     );
+    await confirmAttachEditor();
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(

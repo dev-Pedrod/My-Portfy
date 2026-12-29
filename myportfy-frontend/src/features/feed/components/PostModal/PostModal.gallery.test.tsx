@@ -36,6 +36,19 @@ vi.mock('../../api/posts', () => ({
 
 const file = (name: string) =>
   new File([`conteudo-${name}`], name, { type: 'image/png' });
+/** Anexar abre o editor (fluxo do LinkedIn, #1041): confirma no
+ * "Avançar" para a foto entrar na galeria. Quando nada é aceito
+ * (ex.: teto de fotos), o editor nem abre e não há o que confirmar. */
+async function confirmAttachEditor() {
+  const advance = await screen
+    .findByRole('button', { name: 'Avançar' }, { timeout: 3000 })
+    .catch(() => null);
+  if (!advance) return;
+  await userEvent.click(advance);
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: 'Editar fotos' })).toBeNull(),
+  );
+}
 
 function fileInput() {
   const input =
@@ -107,11 +120,13 @@ describe('PostModal - galeria de fotos (#560)', () => {
         dropEffect: 'copy',
       },
     });
+    await confirmAttachEditor();
     expect(await screen.findByText('1 foto')).toBeInTheDocument();
 
     fireEvent.paste(dialog, {
       clipboardData: { files: [file('colada.png')] },
     });
+    await confirmAttachEditor();
     expect(await screen.findByText('2 fotos')).toBeInTheDocument();
     expect(thumbButtons()).toHaveLength(2);
   });
@@ -133,6 +148,7 @@ describe('PostModal - galeria de fotos (#560)', () => {
           type === 'text/html' ? '<p>legenda copiada</p>' : '',
       },
     });
+    await confirmAttachEditor();
 
     expect(await screen.findByText('1 foto')).toBeInTheDocument();
     expect(thumbButtons()).toHaveLength(1);
@@ -171,6 +187,7 @@ describe('PostModal - galeria de fotos (#560)', () => {
       file('b.png'),
       file('c.png'),
     ]);
+    await confirmAttachEditor();
 
     expect(await screen.findByText('3 fotos')).toBeInTheDocument();
     expect(screen.getByText('Capa')).toBeInTheDocument();
@@ -183,6 +200,7 @@ describe('PostModal - galeria de fotos (#560)', () => {
     renderModal();
     await fillContent();
     await userEvent.upload(fileInput(), [file('a.png'), file('b.png')]);
+    await confirmAttachEditor();
     await screen.findByText('2 fotos');
 
     // A prévia grande é a imagem da moldura com o botão de remover
@@ -211,12 +229,14 @@ describe('PostModal - galeria de fotos (#560)', () => {
       file('c.png'),
       file('d.png'),
     ]);
+    await confirmAttachEditor();
     await screen.findByText('4 fotos');
     await userEvent.upload(fileInput(), [
       file('e.png'),
       file('f.png'),
       file('g.png'),
     ]);
+    await confirmAttachEditor();
 
     expect(await screen.findByText('5 fotos')).toBeInTheDocument();
     expect(thumbButtons()).toHaveLength(5);
@@ -235,6 +255,7 @@ describe('PostModal - galeria de fotos (#560)', () => {
       file('b.png'),
       file('c.png'),
     ]);
+    await confirmAttachEditor();
     await screen.findByText('3 fotos');
     const before = thumbSrcs();
 
@@ -256,6 +277,7 @@ describe('PostModal - galeria de fotos (#560)', () => {
     renderModal();
     await fillContent();
     await userEvent.upload(fileInput(), [file('a.png'), file('b.png')]);
+    await confirmAttachEditor();
     await screen.findByText('2 fotos');
 
     await userEvent.click(
@@ -297,6 +319,7 @@ describe('PostModal - galeria de fotos (#560)', () => {
       file('b.png'),
       file('c.png'),
     ]);
+    await confirmAttachEditor();
     await screen.findByText('3 fotos');
     await userEvent.click(screen.getByRole('button', { name: 'Publicar' }));
 
@@ -441,6 +464,7 @@ describe('PostModal - sincronização da galeria na edição (#560)', () => {
     await screen.findByText('3 fotos');
 
     await userEvent.upload(fileInput(), file('nova.png'));
+    await confirmAttachEditor();
     expect(await screen.findByText('4 fotos')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
