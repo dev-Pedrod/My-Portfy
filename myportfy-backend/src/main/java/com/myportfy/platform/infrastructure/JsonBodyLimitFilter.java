@@ -22,10 +22,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Teto do corpo JSON: payload acima de 2 MB é recusado com 413
+ * Teto do corpo JSON: payload acima de 1 MB é recusado com 413
  * antes de desserializar, para corpo gigante não consumir memória
- * do servidor (512 MB no plano atual). Uploads multipart têm teto
- * próprio por endpoint e não passam por aqui.
+ * do servidor (512 MB no plano atual). A #1094 apertou o teto
+ * para 1 MB, colado na necessidade real do produto — o maior
+ * corpo legítimo está muito abaixo disso (conteúdo de post tem
+ * teto de 12.000 caracteres no fio e os lotes, de 50 itens) —,
+ * fechando o último vetor de exaustão que faltava. Uploads
+ * multipart têm teto próprio por endpoint e não passam por aqui.
  *
  * <p>Com {@code Content-Length} declarado, a recusa é pelo header.
  * Sem ele (corpo chunked, em que {@code getContentLengthLong()}
@@ -38,7 +42,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class JsonBodyLimitFilter extends OncePerRequestFilter {
 
-    static final long MAX_JSON_BYTES = 2L * 1024 * 1024;
+    static final long MAX_JSON_BYTES = 1L * 1024 * 1024;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
