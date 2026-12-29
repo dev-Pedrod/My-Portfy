@@ -4,7 +4,7 @@ import { Toaster, toast } from 'sonner';
 import { useThemeMode } from './styles/theme-mode';
 
 type ToastContextValue = {
-  showToast: (text: string, isSuccess?: boolean) => void;
+  showToast: (text: string, isSuccess?: boolean, durationMs?: number) => void;
   dismissToast: () => void;
 };
 
@@ -23,7 +23,8 @@ export const useToast = () => useContext(ToastContext);
  * GlobalStyles ([data-sonner-toast]).
  *
  * A API interna continua showToast(texto, sucesso) para os chamadores
- * não conhecerem a lib.
+ * não conhecerem a lib; o terceiro parâmetro opcional sobrescreve a
+ * duração só daquele aviso (#1054), sem mudar os demais chamadores.
  */
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const { resolved } = useThemeMode();
@@ -31,16 +32,21 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
     toast.dismiss();
   }, []);
 
-  const showToast = useCallback((text: string, isSuccess = true) => {
-    if (!text) {
-      return;
-    }
-    if (isSuccess) {
-      toast.success(text);
-    } else {
-      toast.error(text);
-    }
-  }, []);
+  const showToast = useCallback(
+    (text: string, isSuccess = true, durationMs?: number) => {
+      if (!text) {
+        return;
+      }
+      const options =
+        durationMs !== undefined ? { duration: durationMs } : undefined;
+      if (isSuccess) {
+        toast.success(text, options);
+      } else {
+        toast.error(text, options);
+      }
+    },
+    [],
+  );
 
   return (
     <ToastContext.Provider value={{ showToast, dismissToast }}>
