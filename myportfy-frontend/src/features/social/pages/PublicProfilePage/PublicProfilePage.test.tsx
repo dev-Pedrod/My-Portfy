@@ -105,6 +105,19 @@ const ownProfile: UserProfile = {
   ],
 };
 
+/** Regras de CSS geradas (styled-components) das classes do elemento. */
+function regrasDaMoldura(element: Element): string {
+  const estilos = [...document.querySelectorAll('style')]
+    .map((style) => style.textContent ?? '')
+    .join('\n');
+  return [...element.classList]
+    .flatMap(
+      (classe) =>
+        estilos.match(new RegExp(`\\.${classe}[^{]*\\{[^}]*\\}`, 'g')) ?? [],
+    )
+    .join('\n');
+}
+
 function renderOwnPage(route: string) {
   return renderWithProviders(
     <>
@@ -279,6 +292,83 @@ describe('PublicProfilePage', () => {
     // #369: a prévia de interações é só em publicações; seguir fica fora.
     expect(screen.queryByText(/começou a seguir/i)).not.toBeInTheDocument();
     expect(await screen.findByText(/reagiu a/i)).toBeInTheDocument();
+  });
+
+  // #1065: a foto do post embutido nas Interações usa a variante
+  // embedded (no celular, a moldura alinha com a coluna do texto);
+  // o post da seção Posts, na mesma página, segue como no feed.
+  // A variante aparece no CSS gerado da moldura (margem de 1.6rem
+  // dos dois lados no celular).
+  it('foto do post nas Interações é embutida; a dos Posts, não (#1065)', async () => {
+    const fotoPost = {
+      imageURL: 'https://exemplo.com/foto.png',
+      images: [
+        {
+          publicId: 'img-1',
+          url: 'https://exemplo.com/foto.png',
+          position: 0,
+        },
+      ],
+    };
+    const autorPost = {
+      publicId: 'user-2',
+      username: 'ana',
+      fullName: 'Ana Souza',
+      email: '',
+    };
+    vi.mocked(getUserProfile).mockResolvedValue({
+      ...profile,
+      recentPosts: [
+        {
+          publicId: 'post-10',
+          title: 'Post da Ana',
+          content: 'Conteúdo',
+          author: autorPost,
+          reactionCount: 0,
+          commentCount: 0,
+          categories: [],
+          ...fotoPost,
+        },
+      ],
+    });
+    vi.mocked(getProfileActivity).mockResolvedValue({
+      items: [
+        {
+          type: 'REACTION',
+          createdAt: new Date().toISOString(),
+          postPublicId: 'post-20',
+          postTitle: 'Post interagido',
+          post: {
+            publicId: 'post-20',
+            title: 'Post interagido',
+            content: 'Conteúdo',
+            author: autorPost,
+            reactionCount: 1,
+            commentCount: 0,
+            categories: [],
+            ...fotoPost,
+          },
+        },
+      ],
+      nextCursor: null,
+    });
+    renderPage();
+
+    const lista = await screen.findByRole('list', {
+      name: 'Interações de Ana Souza',
+    });
+    const capaInteracao = lista.querySelector(
+      'img[src="https://exemplo.com/foto.png"]',
+    )?.parentElement;
+    expect(capaInteracao).not.toBeNull();
+    expect(regrasDaMoldura(capaInteracao!)).toContain('margin:1.6rem 1.6rem 0');
+
+    const artigoPosts = screen.getByText('Post da Ana').closest('article');
+    const capaPosts = artigoPosts?.querySelector(
+      'img[src="https://exemplo.com/foto.png"]',
+    )?.parentElement;
+    expect(capaPosts).not.toBeNull();
+    expect(regrasDaMoldura(capaPosts!)).not.toContain('margin:1.6rem 1.6rem');
   });
 
   it('interações desligadas escondem a seção de terceiros', async () => {
