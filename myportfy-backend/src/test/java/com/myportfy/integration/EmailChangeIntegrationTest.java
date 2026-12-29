@@ -142,9 +142,13 @@ class EmailChangeIntegrationTest extends IntegrationTestSupport {
         registerUser("trocatres", "trocatres@example.com");
         LoginResult login = login("trocatres");
 
+        // #1072: senha atual errada é erro do formulário (422), nunca
+        // 401 — 401 fora do login é lido pelo front como sessão
+        // expirada e derrubava a sessão de quem só errou a senha.
         requestChange(login, "novo3@example.com", "senha-errada-123")
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("INVALID_CURRENT_PASSWORD"));
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("INVALID_CURRENT_PASSWORD"))
+                .andExpect(jsonPath("$.message").value("A senha atual está incorreta."));
         verify(emailService, never()).sendEmailChangeConfirmation(any(User.class));
 
         mockMvc.perform(get("/users/me").cookie(login.cookie()))
