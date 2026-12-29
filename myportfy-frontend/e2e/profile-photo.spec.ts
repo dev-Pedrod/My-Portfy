@@ -42,6 +42,13 @@ test.describe('foto de perfil', () => {
       await page
         .getByLabel(/escolher nova foto de perfil/i)
         .setInputFiles({ ...upload, mimeType: 'image/png' });
+      // A foto escolhida abre o editor antes do preview (#1041):
+      // sem edição, o "Avançar" entrega o arquivo original.
+      const attachEditor = page.getByRole('dialog', {
+        name: 'Editar fotos',
+      });
+      await attachEditor.getByRole('button', { name: 'Avançar' }).click();
+      await expect(attachEditor).toBeHidden();
       await expect(
         page.getByAltText(/pré-visualização da nova foto/i),
       ).toBeVisible();

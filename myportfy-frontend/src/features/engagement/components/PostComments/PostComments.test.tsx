@@ -99,6 +99,16 @@ function renderStickyComments() {
   );
 }
 
+/** Anexar abre o editor (fluxo do LinkedIn, #1041): confirma no
+ * "Avançar" para a foto entrar no comentário. */
+async function confirmAttachEditor() {
+  const advance = await screen.findByRole('button', { name: 'Avançar' });
+  await userEvent.click(advance);
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: 'Editar fotos' })).toBeNull(),
+  );
+}
+
 describe('PostComments attachment', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -127,6 +137,7 @@ describe('PostComments attachment', () => {
     });
     await user.upload(input, file);
 
+    await confirmAttachEditor();
     expect(
       screen.getByAltText('Pré-visualização do anexo'),
     ).toBeInTheDocument();
@@ -161,6 +172,8 @@ describe('PostComments attachment', () => {
       type: 'image/png',
     });
     fireEvent.paste(campo, { clipboardData: { files: [colada] } });
+
+    await confirmAttachEditor();
     expect(
       await screen.findByAltText('Pré-visualização do anexo'),
     ).toBeInTheDocument();
@@ -180,6 +193,8 @@ describe('PostComments attachment', () => {
     fireEvent.drop(form as HTMLElement, {
       dataTransfer: { types: ['Files'], files: [solta], dropEffect: 'copy' },
     });
+
+    await confirmAttachEditor();
     expect(
       await screen.findByAltText('Pré-visualização do anexo'),
     ).toBeInTheDocument();
@@ -210,6 +225,7 @@ describe('PostComments attachment', () => {
     const gif = new File(['GIF89a'], 'animado.gif', { type: 'image/gif' });
     fireEvent.paste(campo, { clipboardData: { files: [gif] } });
 
+    await confirmAttachEditor();
     expect(
       await screen.findByAltText('Pré-visualização do anexo'),
     ).toBeInTheDocument();
@@ -672,6 +688,8 @@ describe('PostComments thread e envio imediato', () => {
       screen.getByLabelText('Anexar imagem ou GIF ao comentário'),
       new File(['png'], 'foto.png', { type: 'image/png' }),
     );
+
+    await confirmAttachEditor();
     expect(
       screen.getByAltText('Pré-visualização do anexo'),
     ).toBeInTheDocument();
@@ -709,6 +727,8 @@ describe('PostComments thread e envio imediato', () => {
       screen.getByLabelText('Anexar imagem ou GIF à resposta'),
       new File(['png'], 'resp.png', { type: 'image/png' }),
     );
+
+    await confirmAttachEditor();
     expect(
       screen.getByAltText('Pré-visualização do anexo'),
     ).toBeInTheDocument();
@@ -753,6 +773,8 @@ describe('PostComments thread e envio imediato', () => {
       input,
       new File([new Uint8Array(10)], 'resposta.jpg', { type: 'image/jpeg' }),
     );
+
+    await confirmAttachEditor();
     expect(
       screen.getByAltText('Pré-visualização do anexo'),
     ).toBeInTheDocument();
@@ -802,6 +824,7 @@ describe('PostComments thread e envio imediato', () => {
     const gif = new File(['GIF89a'], 'resposta.gif', { type: 'image/gif' });
     fireEvent.paste(campo, { clipboardData: { files: [gif] } });
 
+    await confirmAttachEditor();
     expect(
       await screen.findByAltText('Pré-visualização do anexo'),
     ).toBeInTheDocument();

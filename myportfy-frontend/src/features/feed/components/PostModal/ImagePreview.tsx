@@ -1,4 +1,4 @@
-import { FiCrop } from 'react-icons/fi';
+import { FiCrop, FiEdit2 } from 'react-icons/fi';
 
 import { RemoveAttachmentButton } from '../../../../shared/ui/RemoveAttachmentButton';
 import {
@@ -18,6 +18,12 @@ type ImagePreviewProps = {
    * não aparece.
    */
   onAdjust?: () => void;
+  /**
+   * Reabre o editor de anexar nesta foto (fluxo do LinkedIn,
+   * proposta de 2026-12-28): o botão "Editar" mora ao lado do
+   * "Ajustar". Sem a prop (capa legada), o botão não aparece.
+   */
+  onEdit?: () => void;
   /**
    * Ajuste atual da foto no composer (#1014). Com enquadramento
    * de feed, a prévia aplica o MESMO estilo da exibição — ela é a
@@ -41,6 +47,7 @@ export const ImagePreview = ({
   imagePreview,
   onRemove,
   onAdjust,
+  onEdit,
   frame,
 }: ImagePreviewProps) => {
   if (!imagePreview) return null;
@@ -60,11 +67,21 @@ export const ImagePreview = ({
         }
       />
       <RemoveAttachmentButton onClick={onRemove} />
-      {onAdjust && (
-        <Styled.AdjustImageButton type="button" onClick={onAdjust}>
-          <FiCrop aria-hidden="true" size={15} />
-          Ajustar
-        </Styled.AdjustImageButton>
+      {(onAdjust || onEdit) && (
+        <Styled.PreviewActions>
+          {onAdjust && (
+            <Styled.AdjustImageButton type="button" onClick={onAdjust}>
+              <FiCrop aria-hidden="true" size={15} />
+              Ajustar
+            </Styled.AdjustImageButton>
+          )}
+          {onEdit && (
+            <Styled.EditImageButton type="button" onClick={onEdit}>
+              <FiEdit2 aria-hidden="true" size={15} />
+              Editar
+            </Styled.EditImageButton>
+          )}
+        </Styled.PreviewActions>
       )}
     </Styled.ImagePreviewFrame>
   );

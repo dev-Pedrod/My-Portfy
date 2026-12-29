@@ -162,6 +162,8 @@ export {
   ImagePreviewFrame,
   ImagePreviewImg,
   AdjustImageButton,
+  PreviewActions,
+  EditImageButton,
 } from './footer-image-styles';
 
 export {

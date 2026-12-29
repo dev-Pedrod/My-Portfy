@@ -133,9 +133,6 @@ export const ImagePreviewImg = styled.img<{ $framed?: boolean }>`
  */
 export const AdjustImageButton = styled.button`
   ${({ theme }) => css`
-    position: absolute;
-    left: 1.2rem;
-    bottom: 1.2rem;
     display: inline-flex;
     align-items: center;
     gap: 0.6rem;
@@ -154,6 +151,24 @@ export const AdjustImageButton = styled.button`
     }
   `}
 `;
+
+/**
+ * Linha de ações sobre a prévia, no canto inferior esquerdo:
+ * "Ajustar" (enquadramento do feed, #1014) e "Editar" (reabre
+ * o editor de anexar na foto, fluxo do LinkedIn — proposta de
+ * 2026-12-28). Os botões moram aqui dentro; quem posiciona
+ * sobre a foto é este contêiner.
+ */
+export const PreviewActions = styled.div`
+  position: absolute;
+  left: 1.2rem;
+  bottom: 1.2rem;
+  display: flex;
+  gap: 0.8rem;
+`;
+
+/** Botão "Editar" da prévia: mesma pílula sobre foto do Ajustar. */
+export const EditImageButton = styled(AdjustImageButton)``;
 
 export {
   PostForm,

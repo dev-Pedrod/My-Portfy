@@ -47,6 +47,7 @@ import {
 import { EmailConfirmationCard } from './EmailConfirmationCard';
 import { ProfileFormFields } from './ProfileFormFields';
 import { ProfilePhotoSection } from './ProfilePhotoSection';
+import { AttachEditor } from '../../../../shared/ui/AttachEditor';
 import { useProfilePhoto } from './useProfilePhoto';
 
 export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
@@ -211,6 +212,9 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
 
   const {
     pendingPhoto,
+    photoEditor,
+    donePhotoEditor,
+    closePhotoEditor,
     photoInputRef,
     photoBusy,
     hasRealPhoto,
@@ -265,6 +269,21 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
               onCancelPhoto={clearPendingPhoto}
               onRemovePhoto={() => void handleRemovePhoto()}
             />
+            {photoEditor && (
+              <AttachEditor
+                photos={[
+                  {
+                    key: 'foto',
+                    url: photoEditor.url,
+                    isGif: false,
+                    isPng: photoEditor.file.type === 'image/png',
+                  },
+                ]}
+                initialIndex={0}
+                onDone={donePhotoEditor}
+                onClose={closePhotoEditor}
+              />
+            )}
 
             {editConflict && (
               <Styled.FormError role="alert">

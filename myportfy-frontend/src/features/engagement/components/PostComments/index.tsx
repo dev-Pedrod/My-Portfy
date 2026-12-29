@@ -18,6 +18,8 @@ import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
 import { CommentSkeleton } from '../../../../shared/ui/Skeleton';
 import * as Styled from './styles';
 import { AttachmentButton, AttachmentPreviewBlock } from './AttachmentControl';
+import { AttachEditor } from '../../../../shared/ui/AttachEditor';
+import type { BurnResult } from '../../../../shared/ui/AttachEditor/burn';
 import { CommentItem } from './CommentItem';
 import { DropOverlay } from '../../../../shared/ui/FileDrop';
 import {
@@ -99,13 +101,59 @@ export const PostComments = ({
     [replyImagePreview],
   );
 
+  // Editor ao anexar (#1041, fluxo do LinkedIn): anexar foto no
+  // comentário ou na resposta abre o editor com a foto única —
+  // o "Avançar" anexa (queimada, se editada; o arquivo original,
+  // se não) e o fechar descarta o anexo. Limpar (file null)
+  // segue direto, sem editor.
+  const [attachEditor, setAttachEditor] = useState<{
+    target: 'main' | 'reply';
+    file: File;
+    url: string;
+  } | null>(null);
   const attachImage = (file: File | null) => {
-    setImageFile(file);
-    setImagePreview(file ? URL.createObjectURL(file) : null);
+    if (!file) {
+      setImageFile(null);
+      setImagePreview(null);
+      return;
+    }
+    setAttachEditor({
+      target: 'main',
+      file,
+      url: URL.createObjectURL(file),
+    });
   };
   const attachReplyImage = (file: File | null) => {
-    setReplyImageFile(file);
-    setReplyImagePreview(file ? URL.createObjectURL(file) : null);
+    if (!file) {
+      setReplyImageFile(null);
+      setReplyImagePreview(null);
+      return;
+    }
+    setAttachEditor({
+      target: 'reply',
+      file,
+      url: URL.createObjectURL(file),
+    });
+  };
+  const closeAttachEditor = () => {
+    if (attachEditor) URL.revokeObjectURL(attachEditor.url);
+    setAttachEditor(null);
+  };
+  const doneAttachEditor = (burned: Map<string, BurnResult>) => {
+    if (!attachEditor) return;
+    const result = burned.get('anexo');
+    const setFile =
+      attachEditor.target === 'reply' ? setReplyImageFile : setImageFile;
+    const setPreview =
+      attachEditor.target === 'reply' ? setReplyImagePreview : setImagePreview;
+    if (result) {
+      setFile(result.file);
+      setPreview(result.dataUrl);
+    } else {
+      setFile(attachEditor.file);
+      setPreview(URL.createObjectURL(attachEditor.file));
+    }
+    closeAttachEditor();
   };
 
   // Arrastar/soltar e colar no composer principal (#638): 1 anexo,
@@ -568,6 +616,21 @@ export const PostComments = ({
       )}
       {stickyComposer && composer && (
         <Styled.StickyComposer>{composer}</Styled.StickyComposer>
+      )}
+      {attachEditor && (
+        <AttachEditor
+          photos={[
+            {
+              key: 'anexo',
+              url: attachEditor.url,
+              isGif: attachEditor.file.type === 'image/gif',
+              isPng: attachEditor.file.type === 'image/png',
+            },
+          ]}
+          initialIndex={0}
+          onDone={doneAttachEditor}
+          onClose={closeAttachEditor}
+        />
       )}
     </Styled.Section>
   );

@@ -94,6 +94,11 @@ test.describe('feed e publicações', () => {
       mimeType: 'image/png',
       buffer: largeNoisyPng(),
     });
+    // Anexar abre o editor (#1041): o "Avançar" joga a(s)
+    // foto(s) na galeria do composer.
+    const attachEditor = page.getByRole('dialog', { name: 'Editar fotos' });
+    await attachEditor.getByRole('button', { name: 'Avançar' }).click();
+    await expect(attachEditor).toBeHidden();
     await dialog.getByRole('button', { name: /^publicar$/i }).click();
     // O composer só fecha depois que o upload da foto grande termina.
     await expect(dialog).toBeHidden({ timeout: 30_000 });
@@ -143,6 +148,11 @@ test.describe('feed e publicações', () => {
       mimeType: 'image/png',
       buffer: solidPng(),
     });
+    // Anexar abre o editor (#1041): o "Avançar" joga a(s)
+    // foto(s) na galeria do composer.
+    const attachEditor = page.getByRole('dialog', { name: 'Editar fotos' });
+    await attachEditor.getByRole('button', { name: 'Avançar' }).click();
+    await expect(attachEditor).toBeHidden();
 
     // A prévia nasce abaixo do campo de texto (#851), na ordem de
     // leitura do post publicado (texto → fotos), e o título não tem
@@ -253,6 +263,11 @@ test.describe('feed e publicações', () => {
         buffer: solidPng(40, 80, 220),
       },
     ]);
+    // Anexar abre o editor (#1041): o "Avançar" joga a(s)
+    // foto(s) na galeria do composer.
+    const attachEditor = page.getByRole('dialog', { name: 'Editar fotos' });
+    await attachEditor.getByRole('button', { name: 'Avançar' }).click();
+    await expect(attachEditor).toBeHidden();
 
     // A faixa mostra as três fotos, com a primeira como capa.
     await expect(dialog.getByText('3 fotos')).toBeVisible();
@@ -475,6 +490,11 @@ test.describe('feed e publicações', () => {
       { name: 'f4.png', mimeType: 'image/png', buffer: solidPng(200, 180, 40) },
       { name: 'f5.png', mimeType: 'image/png', buffer: solidPng(120, 40, 200) },
     ]);
+    // Anexar abre o editor (#1041): o "Avançar" joga a(s)
+    // foto(s) na galeria do composer.
+    const attachEditor = page.getByRole('dialog', { name: 'Editar fotos' });
+    await attachEditor.getByRole('button', { name: 'Avançar' }).click();
+    await expect(attachEditor).toBeHidden();
     await expect(dialog.getByText('5 fotos')).toBeVisible();
 
     // A página e o modal não ganham largura rolável; quem rola é a
@@ -777,6 +797,11 @@ test.describe('feed e publicações', () => {
       mimeType: 'image/png',
       buffer: solidPng(),
     });
+    // Anexar abre o editor (#1041): o "Avançar" joga a(s)
+    // foto(s) na galeria do composer.
+    const attachEditor = page.getByRole('dialog', { name: 'Editar fotos' });
+    await attachEditor.getByRole('button', { name: 'Avançar' }).click();
+    await expect(attachEditor).toBeHidden();
     await expect(
       dialog.getByAltText(/pré-visualização do anexo/i),
     ).toBeVisible();
@@ -1579,6 +1604,11 @@ test.describe('carrossel: arrasto parcial troca, arrasto curto volta (#845)', ()
         buffer: solidPng(40, 80, 220),
       },
     ]);
+    // Anexar abre o editor (#1041): o "Avançar" joga a(s)
+    // foto(s) na galeria do composer.
+    const attachEditor = page.getByRole('dialog', { name: 'Editar fotos' });
+    await attachEditor.getByRole('button', { name: 'Avançar' }).click();
+    await expect(attachEditor).toBeHidden();
     await dialog.getByRole('button', { name: /^publicar$/i }).click();
     await expect(dialog).toBeHidden({ timeout: 30_000 });
     await expect(page.getByText(title)).toBeVisible();
