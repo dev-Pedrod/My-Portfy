@@ -1,18 +1,32 @@
 import { useState } from 'react';
 
+import { Link } from 'react-router-dom';
+
+import emailIllustration from '../../../../assets/images/email.svg';
+import emailIllustrationDark from '../../../../assets/images/email-dark.svg';
+import { useThemedArt } from '../../../../shared/ui/ThemedArt';
+import { useCurrentUser } from '../../../profile/hooks/useProfile';
 import { useResendConfirmationEmail } from '../../hooks/useAuthMutations';
 import * as Styled from './styles';
 
 /**
- * Estado das leituras barradas pelo gate de e-mail confirmado
- * (#598/#600): o servidor devolve 403 EMAIL_NOT_CONFIRMED e a tela
- * mostra o motivo com o reenvio, em vez do erro genérico de
- * carregamento — cujo "tentar novamente" nunca resolve (#1052).
+ * Aviso amigável de e-mail não confirmado (#1057): a leitura é
+ * livre sem confirmação — o aviso fica POR CIMA do conteúdo, sem
+ * bloquear nada, dizendo para onde o link foi e oferecendo
+ * reenviar ou trocar o e-mail (nas Configurações). Some sozinho
+ * quando a conta confirma (o "me" recarrega) e para quem já
+ * confirmou nem aparece. Substitui o cartão bloqueante da #1052.
  */
 export const EmailConfirmationNotice = () => {
+  const { data: currentUser } = useCurrentUser();
+  const illustration = useThemedArt(emailIllustration, emailIllustrationDark);
   const resendMutation = useResendConfirmationEmail();
   const [resent, setResent] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  if (!currentUser || currentUser.emailConfirmed !== false) {
+    return null;
+  }
 
   const handleResend = async () => {
     setFailed(false);
@@ -25,31 +39,43 @@ export const EmailConfirmationNotice = () => {
   };
 
   return (
-    <Styled.Notice role="alert">
+    <Styled.Notice>
+      <Styled.Illustration
+        src={illustration}
+        alt=""
+        aria-hidden="true"
+        width={72}
+        height={72}
+      />
       <Styled.Text>
-        Você precisa confirmar seu e-mail para continuar. Confira sua caixa de
-        entrada ou reenvie o e-mail de confirmação.
+        Enviamos o link para <strong>{currentUser.email}</strong>. Confere
+        também a caixa de spam. Sem confirmar, você navega e lê tudo por aqui,
+        mas ainda não consegue publicar, comentar nem interagir.
       </Styled.Text>
       {resent && (
         <Styled.Success role="status">
-          Enviamos um novo e-mail de confirmação. Confira sua caixa de entrada.
+          Pronto, enviamos um novo link para {currentUser.email}. Confira sua
+          caixa de entrada e a caixa de spam.
         </Styled.Success>
       )}
       {failed && (
-        <Styled.Error>
+        <Styled.Error role="alert">
           Não foi possível reenviar o e-mail de confirmação. Tente novamente.
         </Styled.Error>
       )}
-      <Styled.ResendButton
-        type="button"
-        onClick={() => void handleResend()}
-        disabled={resendMutation.isPending}
-        aria-busy={resendMutation.isPending || undefined}
-      >
-        {resendMutation.isPending
-          ? 'Reenviando...'
-          : 'Reenviar e-mail de confirmação'}
-      </Styled.ResendButton>
+      <Styled.Actions>
+        <Styled.ResendButton
+          type="button"
+          onClick={() => void handleResend()}
+          disabled={resendMutation.isPending}
+          aria-busy={resendMutation.isPending || undefined}
+        >
+          {resendMutation.isPending ? 'Reenviando...' : 'Reenviar e-mail'}
+        </Styled.ResendButton>
+        <Styled.ChangeEmailLink to="/settings">
+          Trocar e-mail
+        </Styled.ChangeEmailLink>
+      </Styled.Actions>
     </Styled.Notice>
   );
 };

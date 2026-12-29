@@ -37,7 +37,9 @@ test.describe('autenticação', () => {
     const link = await confirmationLinkFromMailpit(user.email);
     const confirmPage = await page.context().newPage();
     await confirmPage.goto(link);
-    await expect(confirmPage.getByText('Confirmed!')).toBeVisible();
+    // O link cai na página amigável do front (#1057), não mais na
+    // resposta crua da API ("Confirmed!").
+    await expect(confirmPage.getByText(/e-mail confirmado/i)).toBeVisible();
     await confirmPage.close();
 
     // E-mail confirmado libera publicar (sem confirmar seria 403).

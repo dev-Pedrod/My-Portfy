@@ -8,7 +8,6 @@ import com.myportfy.account.domain.ReservedUsernames;
 import com.myportfy.account.domain.User;
 import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.authentication.application.CurrentUserProvider;
-import com.myportfy.platform.api.validation.EmailValidator;
 import com.myportfy.platform.api.validation.NameValidator;
 import com.myportfy.shared.domain.EditConflictException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
@@ -20,8 +19,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Atualização do próprio perfil (PUT /users/me): unicidade de
- * username/e-mail e a regra do e-mail confirmado imutável moram aqui;
- * o {@code UserService} só delega.
+ * username e as réguas de nome/username moram aqui; o
+ * {@code UserService} só delega. Editar o perfil é escrita e
+ * exige e-mail confirmado (#1057); o e-mail não muda mais por
+ * aqui — a troca é o fluxo próprio da {@code EmailChange}.
  */
 @Service
 @Slf4j
@@ -43,6 +44,14 @@ public class ProfileUpdater {
     @Transactional(propagation = REQUIRED)
     public User updateCurrentUserProfile(UserMeUpdateRequest object) {
         User user = loadCurrentUser();
+        // Edição de perfil é escrita (#1057): sem e-mail confirmado
+        // ela barra como as demais escritas — a exceção é a troca
+        // de e-mail, que tem endpoint próprio justamente para a
+        // conta não confirmada sair do beco.
+        if (!Boolean.TRUE.equals(user.getIsEmailEnabled())) {
+            throw new com.myportfy.shared.domain.EmailNotConfirmedException(
+                    "Você precisa confirmar seu e-mail para editar o perfil.");
+        }
         // Locking otimista (#665): a tela mandou a versão que
         // carregou; se a conta mudou desde então, 409 antes de
         // mutar qualquer campo. Sem versão no request (cliente
@@ -117,38 +126,10 @@ public class ProfileUpdater {
             }
             user.setUsername(newUsername);
         }
-        // A comparação "mudou?" usa o valor APARADO, o mesmo da
-        // validação e da unicidade abaixo (#997): reenviar o
-        // próprio e-mail com espaços nas pontas é "inalterado" —
-        // com o valor cru, a comparação divergia das outras
-        // checagens e a unicidade encontrava a própria linha,
-        // devolvendo 409 EMAIL_TAKEN para quem não trocou nada
-        // (quando o @Email do DTO nem barrasse antes, com 400).
-        String newEmail = object.getEmail() != null ? object.getEmail().trim() : null;
-        if (newEmail != null && !newEmail.equalsIgnoreCase(user.getEmail())) {
-            if (Boolean.TRUE.equals(user.getIsEmailEnabled())) {
-                throw new ProfileUpdateException(
-                        HttpStatus.UNPROCESSABLE_ENTITY,
-                        "EMAIL_CONFIRMED_IMMUTABLE",
-                        "O e-mail confirmado não pode ser alterado.");
-            }
-            // E-mail ALTERADO segue a mesma régua de formato do
-            // cadastro (#997): o EmailValidator executa a
-            // constraint @Email (fonte única), com a mesma recusa
-            // do DTO antigo. O INALTERADO nem chega aqui — sem
-            // @Email no DTO, o próprio e-mail com espaços salva
-            // sem troca, como o nome na #983.
-            if (!EmailValidator.validateEmail(newEmail)) {
-                throw new ProfileUpdateException(
-                        HttpStatus.UNPROCESSABLE_ENTITY, "EMAIL_INVALID", "Informe um e-mail válido.");
-            }
-            // Idem ao username: o e-mail novo difere do próprio
-            // ignorando a caixa, então existir = outra conta.
-            if (userRepository.existsByEmailIgnoreCase(newEmail)) {
-                throw new ProfileUpdateException(HttpStatus.CONFLICT, "EMAIL_TAKEN", "Este e-mail já está em uso.");
-            }
-            user.setEmail(newEmail);
-        }
+        // O e-mail NÃO muda mais por aqui (#1057): nem confirmado
+        // (a imutabilidade da #997) nem pendente — a troca é o
+        // fluxo próprio com senha atual e link(s) de posse
+        // (EmailChange), e o campo saiu do DTO de edição.
         user.setUpdatedAt(now());
         log.info("Updating own profile, id: {}", user.getId());
         User saved = userRepository.saveAndFlush(user);

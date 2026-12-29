@@ -38,6 +38,17 @@ public class UserMeResponse {
     private Gender gender;
 
     private Boolean emailConfirmed;
+
+    /**
+     * Troca de e-mail pendente (#1057): o e-mail novo aguardando o
+     * fluxo concluir e a etapa atual — só existem com troca
+     * pendente (NON_NULL) e são o que a seção de e-mail das
+     * Configurações exibe, com o cancelar.
+     */
+    private String pendingEmail;
+
+    private com.myportfy.account.domain.EmailChangeStep emailChangeStep;
+
     /** Interações do perfil público visíveis (preferência do dono). */
     private Boolean showInteractions;
 
@@ -75,7 +86,8 @@ public class UserMeResponse {
             String biography,
             Long version,
             com.myportfy.account.domain.ViewCountVisibility viewCountVisibility,
-            LocalDateTime createdAt) {
+            LocalDateTime createdAt,
+            String pendingEmail) {
         this.publicId = publicId;
         this.username = username;
         this.fullName = fullName;
@@ -91,6 +103,7 @@ public class UserMeResponse {
                 ? com.myportfy.account.domain.ViewCountVisibility.ONLY_AUTHOR
                 : viewCountVisibility;
         this.createdAt = createdAt;
+        this.pendingEmail = pendingEmail;
     }
 
     public static UserMeResponse from(User user) {
@@ -111,6 +124,9 @@ public class UserMeResponse {
         dto.setBiography(user.getBiography());
         dto.setVersion(user.getVersion());
         dto.setCreatedAt(user.getCreatedAt());
+        // A etapa da troca (#1057) é derivada no GET (UserService.me),
+        // que enxerga os tokens; aqui só o pendente, sem etapa.
+        dto.setPendingEmail(user.getPendingEmail());
         return dto;
     }
 }

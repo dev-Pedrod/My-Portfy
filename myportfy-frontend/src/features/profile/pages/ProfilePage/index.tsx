@@ -139,7 +139,8 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
         ...(form.gender ? { gender: form.gender } : {}),
         username: form.username.trim(),
         biography: form.biography.trim(),
-        ...(confirmed === false ? { email: form.email.trim() } : {}),
+        // O e-mail não vai mais no PUT (#1057): a troca é o fluxo
+        // próprio das Configurações, com senha atual e links.
         ...(account?.version !== undefined ? { version: account.version } : {}),
       });
       const merged: User = {
@@ -296,7 +297,6 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
             <ProfileFormFields
               form={form}
               errors={errors}
-              emailConfirmed={confirmed === true}
               saving={saving}
               onChange={onChange}
               onSubmit={handleSubmit}

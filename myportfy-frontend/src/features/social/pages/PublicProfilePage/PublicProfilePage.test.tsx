@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import type { AuthState } from '../../../auth/store';
+import { getCurrentUser } from '../../../profile/api/user';
+import type { User } from '../../../../shared/types/user';
 import { getFollowList } from '../../api/follow';
 import {
   getProfileActivity,
@@ -24,6 +26,14 @@ vi.mock('../../api/profile', () => ({
 vi.mock('../../api/follow', () => ({
   getFollowList: vi.fn(),
 }));
+
+// O aviso de e-mail não confirmado (#1057) lê o "me" de quem
+// visita: dublê controlável.
+vi.mock('../../../profile/api/user', async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import('../../../profile/api/user')>();
+  return { ...original, getCurrentUser: vi.fn() };
+});
 
 const authValue: AuthState = {
   user: { publicId: 'user-1', username: 'visitante' } as AuthState['user'],
@@ -336,8 +346,46 @@ describe('PublicProfilePage', () => {
   });
 });
 
-describe('PublicProfilePage - gate de e-mail confirmado (#1052)', () => {
-  it('403 EMAIL_NOT_CONFIRMED mostra o estado de confirmação, não o erro genérico', async () => {
+describe('PublicProfilePage - e-mail não confirmado (#1057)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getProfileActivity).mockResolvedValue({
+      items: [],
+      nextCursor: null,
+    });
+    vi.mocked(getProfilePosts).mockResolvedValue({
+      items: [],
+      nextCursor: null,
+    });
+    vi.mocked(getFollowList).mockResolvedValue({
+      items: [],
+      nextCursor: null,
+    });
+  });
+
+  it('visitante sem confirmação lê o perfil e vê o aviso por cima', async () => {
+    vi.mocked(getUserProfile).mockResolvedValue(profile);
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      username: 'visitante',
+      fullName: 'Visitante',
+      email: 'visitante@example.com',
+      emailConfirmed: false,
+    } as User);
+    renderPage();
+    // O perfil carrega normalmente (a leitura é livre)...
+    expect(
+      await screen.findByRole('heading', { name: 'Ana Souza' }),
+    ).toBeInTheDocument();
+    // ...e o aviso amigável aparece por cima do conteúdo.
+    expect(
+      await screen.findByText(/enviamos o link para/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /reenviar e-mail/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('erro de carregamento segue com a mensagem genérica e o tentar novamente', async () => {
     vi.mocked(getUserProfile).mockRejectedValueOnce(
       new AxiosError('Forbidden', 'ERR_BAD_REQUEST', undefined, undefined, {
         status: 403,
@@ -352,13 +400,8 @@ describe('PublicProfilePage - gate de e-mail confirmado (#1052)', () => {
     );
     renderPage();
     expect(
-      await screen.findByText(/você precisa confirmar seu e-mail/i),
+      await screen.findByText(/não foi possível carregar o perfil/i),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /reenviar e-mail de confirmação/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/não foi possível carregar o perfil/i),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/enviamos o link para/i)).not.toBeInTheDocument();
   });
 });

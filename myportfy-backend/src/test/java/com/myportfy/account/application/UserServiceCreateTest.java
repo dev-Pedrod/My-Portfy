@@ -49,7 +49,8 @@ class UserServiceCreateTest {
                 mock(com.myportfy.authentication.application.RefreshTokenService.class),
                 mock(com.myportfy.authentication.application.TokenVersionRegistry.class),
                 mock(ProfileUpdater.class),
-                mock(com.myportfy.content.application.PostViewTracker.class));
+                mock(com.myportfy.content.application.PostViewTracker.class),
+                mock(com.myportfy.account.infrastructure.ConfirmationTokenRepository.class));
     }
 
     private User femaleUser() {

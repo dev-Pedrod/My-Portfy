@@ -29,8 +29,8 @@ export const EmailConfirmationCard = ({
       <>
         <Styled.CardText>
           {confirmed === false
-            ? `Seu e-mail ${email ?? ''} ainda não foi confirmado. Confirme para publicar na comunidade e usar todos os recursos.`
-            : 'Se você ainda não confirmou seu e-mail, reenvie a confirmação para publicar na comunidade e usar todos os recursos.'}
+            ? `Seu e-mail ${email ?? ''} ainda não foi confirmado. Você já navega e lê tudo por aqui; confirme para publicar, comentar e interagir.`
+            : 'Se você ainda não confirmou seu e-mail, reenvie a confirmação para publicar, comentar e interagir.'}
         </Styled.CardText>
         {confirmed === false && (
           <p>

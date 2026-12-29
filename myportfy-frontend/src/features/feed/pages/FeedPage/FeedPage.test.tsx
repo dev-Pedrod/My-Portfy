@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AuthState } from '../../../auth/store';
 import { clearFollowQueue } from '../../../social/follows/queue';
 import { ToastProvider } from '../../../../shared/ui/toast';
+import { getCurrentUser } from '../../../profile/api/user';
+import type { User } from '../../../../shared/types/user';
 import { getAllPosts } from '../../api/posts';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import type { Post } from '../../types/post';
@@ -16,6 +18,14 @@ vi.mock('../../api/posts', () => ({
   getAllPosts: vi.fn(),
   deletePost: vi.fn(),
 }));
+
+// O aviso de e-mail não confirmado (#1057) lê o "me": dublê
+// controlável para os cenários confirmado/não confirmado.
+vi.mock('../../../profile/api/user', async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import('../../../profile/api/user')>();
+  return { ...original, getCurrentUser: vi.fn() };
+});
 
 // Navbar/Sidebar/PostInput fora do escopo: dublês mínimos.
 vi.mock('../../../../routes/layout/Navbar', () => ({
@@ -463,36 +473,51 @@ describe('FeedPage - celular sem o bloco do perfil (#974)', () => {
   });
 });
 
-describe('FeedPage - gate de e-mail confirmado (#1052)', () => {
+describe('FeedPage - e-mail não confirmado (#1057)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
     mobileViewportMock.value = false;
+    vi.mocked(getAllPosts).mockResolvedValue({
+      content: posts,
+    } as never);
   });
 
-  it('403 EMAIL_NOT_CONFIRMED mostra o estado de confirmação, não o erro genérico', async () => {
-    vi.mocked(getAllPosts).mockRejectedValue(
-      new AxiosError('Forbidden', 'ERR_BAD_REQUEST', undefined, undefined, {
-        status: 403,
-        statusText: 'Forbidden',
-        headers: {},
-        config: { headers: new AxiosHeaders() },
-        data: {
-          code: 'EMAIL_NOT_CONFIRMED',
-          message: 'Você precisa confirmar seu e-mail para continuar.',
-        },
-      }),
-    );
+  it('sem confirmação, o feed carrega e o aviso amigável fica por cima', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      username: 'maria',
+      fullName: 'Maria',
+      email: 'maria@example.com',
+      emailConfirmed: false,
+    } as User);
     renderFeed();
+    // O conteúdo carrega normalmente (a leitura é livre)...
+    expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
+    // ...e o aviso aparece por cima, sem bloquear nada.
     expect(
-      await screen.findByText(/você precisa confirmar seu e-mail/i),
+      await screen.findByText(/enviamos o link para/i),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /reenviar e-mail de confirmação/i }),
+      screen.getByRole('button', { name: /reenviar e-mail/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /trocar e-mail/i }),
     ).toBeInTheDocument();
     expect(
       screen.queryByText(/não foi possível carregar o feed/i),
     ).not.toBeInTheDocument();
+  });
+
+  it('com a conta confirmada, nenhum aviso aparece', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      username: 'maria',
+      fullName: 'Maria',
+      email: 'maria@example.com',
+      emailConfirmed: true,
+    } as User);
+    renderFeed();
+    expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
+    expect(screen.queryByText(/enviamos o link para/i)).not.toBeInTheDocument();
   });
 
   it('erro 500 continua com a mensagem genérica de carregamento', async () => {
@@ -509,8 +534,6 @@ describe('FeedPage - gate de e-mail confirmado (#1052)', () => {
     expect(
       await screen.findByText(/não foi possível carregar o feed/i),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/você precisa confirmar seu e-mail/i),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/enviamos o link para/i)).not.toBeInTheDocument();
   });
 });

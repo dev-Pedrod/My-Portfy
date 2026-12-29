@@ -215,7 +215,7 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void putMeEditaPerfilComValidacaoTrocaUsernameERejeitaEmailConfirmado() throws Exception {
+    void putMeEditaPerfilComValidacaoTrocaUsernameEIgnoraEmailNoPayload() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
 
         mockMvc.perform(
@@ -235,7 +235,9 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.username").value("outra"))
                 .andExpect(jsonPath("$.email").value("maria@example.com"));
 
-        // E-mail já confirmado não pode ser trocado por este endpoint: 422.
+        // E-mail não muda mais por este endpoint (#1057): o campo
+        // saiu do DTO, é ignorado e o gravado segue o atual — a
+        // troca é o fluxo próprio com senha atual e links.
         mockMvc.perform(
                         put("/users/me")
                                 .cookie(login.cookie())
@@ -244,7 +246,8 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
                                         """
                                 {"fullName": "Maria Desenvolvedora", "email": "outra@example.com"}
                                 """))
-                .andExpect(status().isUnprocessableEntity());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("maria@example.com"));
 
         // Nome em branco e data futura -> 422 padronizado.
         mockMvc.perform(put("/users/me")

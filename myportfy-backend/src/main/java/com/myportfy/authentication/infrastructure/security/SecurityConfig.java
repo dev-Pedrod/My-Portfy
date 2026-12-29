@@ -74,6 +74,12 @@ public class SecurityConfig {
         // Retorno do link de reativacao (#763): publico como a
         // confirmacao — quem autentica e o token de uso unico.
         "/users/reactivate-user",
+        // Retorno dos links da troca de e-mail (#1057): liberação
+        // pelo e-mail atual e confirmação pelo novo — públicos
+        // como a confirmação, quem autentica é o token de uso
+        // único de cada finalidade.
+        "/users/email-change/release",
+        "/users/email-change/confirm",
         // Disponibilidade de username do cadastro (#588): pública
         // por desenho (o cadastro é pré-login), só devolve booleano
         // e tem rate limit próprio apertado por IP no filtro.
@@ -181,10 +187,10 @@ public class SecurityConfig {
                 .addFilterAfter(
                         new RateLimitFilter(rateLimiter, clientIp, rateLimitProperties, meters),
                         JWTAuthorizationFilter.class)
-                // Leitura de conteúdo exige e-mail confirmado (#600):
-                // depois da autenticação, a claim ec do token barra a
-                // conta não confirmada nas leituras compartilhadas.
-                .addFilterAfter(new EmailConfirmationGateFilter(), RateLimitFilter.class)
+                // Leitura NÃO exige mais e-mail confirmado (#1057,
+                // que revoga o gate de leitura da #600): a exigência
+                // ficou só nas escritas, aplicada pelos casos de uso
+                // via ConfirmedUser — sem filtro de leitura.
                 .addFilter(new JWTAuthenticationFilter(
                         authenticationManager,
                         jwtTokenService,

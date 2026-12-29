@@ -25,6 +25,26 @@ public interface ConfirmationTokenRepository extends JpaRepository<ConfirmationT
             @Param("userId") Long userId, @Param("exceptId") Long exceptId, @Param("now") LocalDateTime now);
 
     /**
+     * Invalida os pendentes de uma finalidade do usuário (#1057):
+     * reiniciar ou concluir a troca de e-mail mata os links já
+     * enviados daquela finalidade, e concluir a troca mata
+     * também os de confirmação de conta ainda pendentes.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update _ConfirmationToken t set t.confirmedAt = :now "
+            + "where t.user.id = :userId and t.confirmedAt is null and t.id <> :exceptId "
+            + "and t.purpose = :purpose")
+    int invalidatePendingByPurpose(
+            @Param("userId") Long userId,
+            @Param("purpose") com.myportfy.account.domain.TokenPurpose purpose,
+            @Param("exceptId") Long exceptId,
+            @Param("now") LocalDateTime now);
+
+    /** Existe token pendente e vigente da finalidade para o usuário? (#1057) */
+    boolean existsByUserIdAndPurposeAndConfirmedAtIsNullAndExpiresAtAfter(
+            Long userId, com.myportfy.account.domain.TokenPurpose purpose, LocalDateTime now);
+
+    /**
      * Tokens de reativacao nao tem usuario (a conta esta desativada):
      * a invalidacao dos pendentes casa pelo e-mail do token (#763).
      */

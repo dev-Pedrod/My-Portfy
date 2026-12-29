@@ -7,7 +7,6 @@ import type { ProfileErrors, ProfileForm } from './profile-form';
 type ProfileFormFieldsProps = {
   form: ProfileForm;
   errors: ProfileErrors;
-  emailConfirmed: boolean;
   saving: boolean;
   onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -17,7 +16,6 @@ type ProfileFormFieldsProps = {
 export const ProfileFormFields = ({
   form,
   errors,
-  emailConfirmed,
   saving,
   onChange,
   onSubmit,
@@ -36,7 +34,7 @@ export const ProfileFormFields = ({
     </Styled.DivInput>
     <Styled.ErrorMessage>{errors.username}</Styled.ErrorMessage>
 
-    <Styled.FormLabel htmlFor="email">E-mail*</Styled.FormLabel>
+    <Styled.FormLabel htmlFor="email">E-mail</Styled.FormLabel>
     <Styled.DivInput>
       <Styled.FormInput
         id="email"
@@ -44,11 +42,13 @@ export const ProfileFormFields = ({
         type="email"
         autoComplete="email"
         value={form.email}
-        disabled={emailConfirmed}
-        onChange={onChange}
+        disabled
+        aria-describedby="email-change-hint"
       />
     </Styled.DivInput>
-    <Styled.ErrorMessage>{errors.email}</Styled.ErrorMessage>
+    <Styled.ErrorMessage id="email-change-hint">
+      Para trocar o e-mail, use a seção de e-mail nas Configurações.
+    </Styled.ErrorMessage>
 
     <Styled.FormLabel htmlFor="biography">Biografia</Styled.FormLabel>
     <Styled.DivInput>
