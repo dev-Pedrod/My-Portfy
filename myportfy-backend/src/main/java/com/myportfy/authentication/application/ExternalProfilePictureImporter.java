@@ -60,8 +60,7 @@ public class ExternalProfilePictureImporter {
             if (image == null) {
                 return;
             }
-            BufferedImage normalized = ImageConversion.resize(ImageConversion.cropSquare(image), 612);
-            profilePicture.upload(normalized, "USER-" + user.getId(), user);
+            profilePicture.upload(image, "USER-" + user.getId(), user);
         } catch (Exception e) {
             // Foto é sugestão: falha de rede/formato nunca bloqueia o cadastro.
             log.warn("External profile picture import skipped for user {}", user.getId());
@@ -130,7 +129,11 @@ public class ExternalProfilePictureImporter {
         return null;
     }
 
-    /** Confere as dimensões do cabeçalho antes de decodificar (teto de pixels do upload). */
+    /**
+     * Confere as dimensões do cabeçalho antes de decodificar (teto de
+     * pixels do upload) e decodifica já no quadrado final da foto de
+     * perfil, sem raster integral intermediário (#1106).
+     */
     private static BufferedImage decodeWithinPixelLimit(byte[] bytes) throws IOException {
         try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
             if (input == null) {
@@ -147,14 +150,10 @@ public class ExternalProfilePictureImporter {
                 if (pixels > ImageUploadValidation.MAX_IMAGE_PIXELS) {
                     return null;
                 }
-                BufferedImage image = reader.read(0);
-                if (image != null && image.getType() != BufferedImage.TYPE_INT_RGB) {
-                    image = ImageConversion.pngToJpg(image);
-                }
-                return image;
             } finally {
                 reader.dispose();
             }
         }
+        return ImageConversion.decodeSquareImage(bytes, 612);
     }
 }

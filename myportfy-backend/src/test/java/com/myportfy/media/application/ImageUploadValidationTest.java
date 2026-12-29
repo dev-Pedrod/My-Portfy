@@ -23,7 +23,7 @@ class ImageUploadValidationTest {
                 .isInstanceOf(FileException.class)
                 .extracting("status", "code")
                 .containsExactly(HttpStatus.UNPROCESSABLE_ENTITY, "IMAGE_TOO_MANY_PIXELS");
-        assertThatThrownBy(() -> ImageConversion.getJpgImageFromFile(bomb)).isInstanceOf(FileException.class);
+        assertThatThrownBy(() -> ImageConversion.decodeSquareImage(bomb, 612)).isInstanceOf(FileException.class);
     }
 
     @Test
@@ -39,6 +39,30 @@ class ImageUploadValidationTest {
     }
 
     @Test
+    void fotoDeCameraAcimaDe25MpPassaNaValidacao() throws Exception {
+        // #1106: foto de câmera real (26 MP) não é mais recusada pela
+        // validação; quem reduz ao teto de 12 MP é a conversão.
+        BufferedImage image = new BufferedImage(5200, 5000, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", out);
+        MockMultipartFile file = new MockMultipartFile("file", "camera.png", "image/png", out.toByteArray());
+
+        assertThat(ImageUploadValidation.validateImageUpload(file)).isNotEmpty();
+    }
+
+    @Test
+    void dimensaoAbsurdaAcimaDe50MpSegueRejeitada() {
+        // 54 MP num cabeçalho: fora da faixa de câmera, tratado como
+        // bomba de descompressão (#1106).
+        MockMultipartFile jpeg = new MockMultipartFile("file", "bomb.jpg", "image/jpeg", jpegHeader(9_000, 6_000));
+
+        assertThatThrownBy(() -> ImageUploadValidation.validateImageUpload(jpeg))
+                .isInstanceOf(FileException.class)
+                .extracting("status", "code")
+                .containsExactly(HttpStatus.UNPROCESSABLE_ENTITY, "IMAGE_TOO_MANY_PIXELS");
+    }
+
+    @Test
     void imagemNormalPassaNaValidacao() throws Exception {
         BufferedImage image = new BufferedImage(4, 3, BufferedImage.TYPE_INT_RGB);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -46,7 +70,7 @@ class ImageUploadValidationTest {
         MockMultipartFile file = new MockMultipartFile("file", "foto.png", "image/png", out.toByteArray());
 
         assertThat(ImageUploadValidation.validateImageUpload(file)).isEqualTo(out.toByteArray());
-        assertThat(ImageConversion.getJpgImageFromFile(file).getWidth()).isEqualTo(4);
+        assertThat(ImageConversion.decodeSquareImage(file, 612).getWidth()).isEqualTo(612);
     }
 
     @Test
@@ -74,7 +98,7 @@ class ImageUploadValidationTest {
 
         assertThat(validated).doesNotContain("Exif").doesNotContain("GPSLatitude");
         assertThat(logo).doesNotContain("Exif").doesNotContain("GPSLatitude");
-        assertThat(ImageConversion.getJpgImageFromFile(file).getWidth()).isEqualTo(4);
+        assertThat(ImageConversion.decodeSquareImage(file, 612).getWidth()).isEqualTo(612);
     }
 
     private static byte[] pngHeader(int width, int height) {

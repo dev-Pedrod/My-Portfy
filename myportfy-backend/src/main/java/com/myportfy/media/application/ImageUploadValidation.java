@@ -17,12 +17,16 @@ public final class ImageUploadValidation {
     public static final long MAX_IMAGE_SIZE_BYTES = 15L * 1024 * 1024;
 
     /**
-     * Teto de pixels decodificados (25 MP). Arquivo pequeno pode
-     * declarar dimensões enormes e virar gigabytes de raster no
-     * ImageIO.read; as dimensões são lidas do cabeçalho e rejeitadas
-     * antes de qualquer decodificação.
+     * Teto de pixels do cabeçalho (50 MP): só barra dimensão absurda
+     * e bomba de descompressão (arquivo pequeno alegando dimensão
+     * gigante, que viraria gigabytes de raster ou minutos de CPU na
+     * decodificação). Foto de câmera real, até ~50 MP, passa: quem
+     * limita o que é processado e guardado é a conversão, que reduz
+     * ao teto de 12 MP da {@link ImageConversion} (#1106). As
+     * dimensões são lidas do cabeçalho, antes de qualquer
+     * decodificação.
      */
-    public static final long MAX_IMAGE_PIXELS = 25_000_000L;
+    public static final long MAX_IMAGE_PIXELS = 50_000_000L;
 
     private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of("image/png", "image/jpeg", "image/webp");
 
@@ -224,7 +228,7 @@ public final class ImageUploadValidation {
             default -> false;
         };
     }
-    /** Rejeita imagem acima do teto de pixels sem decodificar o raster. */
+    /** Rejeita só dimensão absurda/bomba, pelo cabeçalho, sem decodificar o raster. */
     private static void assertPixelLimit(byte[] bytes, String contentType) {
         long[] dimensions =
                 switch (contentType) {
@@ -238,7 +242,7 @@ public final class ImageUploadValidation {
         }
         if (dimensions[0] > MAX_IMAGE_PIXELS / dimensions[1]) {
             throw new FileException(
-                    "A imagem excede o limite de 25 megapixels.",
+                    "A imagem excede o limite de 50 megapixels.",
                     "IMAGE_TOO_MANY_PIXELS",
                     HttpStatus.UNPROCESSABLE_ENTITY);
         }
