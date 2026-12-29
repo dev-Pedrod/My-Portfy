@@ -59,7 +59,7 @@ export function validatePortfolioFields(
   const photoUrl = portfolio.photoUrl?.trim() ?? '';
   if (photoUrl && !isHttpUrl(photoUrl)) {
     errors.photoUrl =
-      'Informe uma URL de foto válida, começando com http:// ou https:// — ou deixe o campo vazio.';
+      'Informe uma URL de foto válida, começando com http:// ou https://, ou deixe o campo vazio.';
   } else if (photoUrl.length > PORTFOLIO_LIMITS.photoUrl) {
     errors.photoUrl = `A URL da foto deve ter no máximo ${PORTFOLIO_LIMITS.photoUrl} caracteres.`;
   }

@@ -36,7 +36,7 @@ export const StepAbout = ({
   <Wizard.StepSlide>
     <SocialLoginButtons dividerText="ou preencha abaixo" />
     <Styled.FormSubtitle>
-      Crie sua conta em três etapinhas — ou entre direto com uma conta que você
+      Crie sua conta em três etapinhas, ou entre direto com uma conta que você
       já tem.
     </Styled.FormSubtitle>
 

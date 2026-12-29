@@ -1348,7 +1348,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           />
           {invalid && (
             <Styled.FieldError role="alert">
-              Informe um link válido para {network.label} — ou remova o item.
+              Informe um link válido para {network.label}, ou remova o item.
             </Styled.FieldError>
           )}
           <Styled.SmallButton
@@ -1375,7 +1375,7 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
           <input
             aria-label={`Período do item ${openItem + 1}`}
             value={item.subtitle ?? ''}
-            placeholder="Período (ex.: 2023 — hoje)"
+            placeholder="Período (ex.: 2023 a hoje)"
             onChange={(event) =>
               patchItem(sectionIndex, openItem, {
                 subtitle: event.target.value,
@@ -1418,8 +1418,8 @@ export const GenericTemplate = ({ editable = false }: GenericTemplateProps) => {
             />
             {item.linkUrl?.trim() && !isHttpUrl(item.linkUrl) && (
               <Styled.FieldError role="alert">
-                Use um link válido começando com http:// ou https:// — ou deixe
-                o campo vazio.
+                Use um link válido começando com http:// ou https://, ou deixe o
+                campo vazio.
               </Styled.FieldError>
             )}
             {(section.type === 'PROJECTS' ||

@@ -20,7 +20,7 @@ export const MadeWithBadge = ({ dark = false }: { dark?: boolean }) => (
     <Styled.MadeWithLink
       $dark={dark}
       to="/"
-      aria-label="Feito com MyPortfy — ir para a página inicial"
+      aria-label="Feito com MyPortfy: ir para a página inicial"
     >
       <Styled.MadeWithMark aria-hidden="true">
         <BrandLogoMark tone={dark ? 'dark' : 'light'} />
