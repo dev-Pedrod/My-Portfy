@@ -57,8 +57,9 @@ tocados — o vínculo é com a conta, não com o e-mail.
 
 - **Pedido**: `POST /users/me/email-change`
   `{newEmail, currentPassword}` — autenticado, **sem** exigir
-  confirmação (é a exceção). Senha atual errada: 401
-  `INVALID_CURRENT_PASSWORD`. Formato inválido: 422
+  confirmação (é a exceção). Senha atual errada: 422
+  `INVALID_CURRENT_PASSWORD` (nunca 401: fora do login, o front
+  lê 401 como sessão expirada — #1072). Formato inválido: 422
   `EMAIL_INVALID`. Igual ao atual: 422 `EMAIL_SAME_AS_CURRENT`.
   E-mail de outra conta: 409 `EMAIL_TAKEN` ("Este e-mail já
   está em uso."). Pedido novo com troca já pendente **reinicia**
@@ -142,7 +143,7 @@ link, para `/confirmar-email/<token>`.
   sem confirmação concluindo pelo link do novo; troca
   confirmada exigindo a liberação do antigo antes da
   confirmação do novo; cancelar invalida os tokens; e-mail em
-  uso recusado (409); senha errada (401).
+  uso recusado (409); senha errada (422).
 - Front (Vitest): aviso exibido com o e-mail e os dois botões,
   some com a conta confirmada; seção de e-mail das
   Configurações (pedir, estado pendente por etapa, cancelar);
