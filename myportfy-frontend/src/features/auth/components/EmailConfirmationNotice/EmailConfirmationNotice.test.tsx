@@ -44,9 +44,11 @@ describe('EmailConfirmationNotice (#1057)', () => {
     expect(
       screen.getByRole('button', { name: /reenviar e-mail/i }),
     ).toBeInTheDocument();
+    // O link carrega a intenção de abrir a troca (#1071): as
+    // Configurações abrem com o formulário aberto e rolado até ele.
     expect(
       screen.getByRole('link', { name: /trocar e-mail/i }),
-    ).toHaveAttribute('href', '/settings');
+    ).toHaveAttribute('href', '/settings?abrir=troca-email');
   });
 
   it('com a conta confirmada, não renderiza nada', async () => {

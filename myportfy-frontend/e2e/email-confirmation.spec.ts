@@ -86,6 +86,33 @@ test.describe('e-mail não confirmado e troca de e-mail (#1057)', () => {
     });
   });
 
+  test('trocar e-mail pelo aviso abre as configurações com o formulário aberto e visível (#1071) @smoke', async ({
+    page,
+  }) => {
+    const user = await createUnconfirmedUser('atalho');
+    await applySession(page, user);
+
+    await page.goto('/feed');
+    await page.getByRole('link', { name: /trocar e-mail/i }).click();
+
+    // Cai no próprio perfil, na aba de configurações, com o
+    // marcador da intenção já consumido (fora da URL final).
+    await expect(page).toHaveURL(
+      new RegExp(`/u/${user.username}\\?aba=configuracoes$`),
+      { timeout: 20_000 },
+    );
+
+    // O formulário já vem aberto (o botão que abre a seção nem é
+    // renderizado nesse estado) e rolado para dentro da tela,
+    // sem a pessoa precisar rolar nem tocar de novo.
+    const newEmailField = page.getByLabel(/novo e-mail/i);
+    await expect(newEmailField).toBeVisible({ timeout: 20_000 });
+    await expect(newEmailField).toBeInViewport();
+    await expect(
+      page.getByRole('button', { name: /^trocar e-mail$/i }),
+    ).toHaveCount(0);
+  });
+
   test('página de confirmação de conta a partir do link do e-mail', async ({
     page,
   }) => {
