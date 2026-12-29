@@ -3,37 +3,86 @@ package com.myportfy.email.infrastructure;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Resumo de notificações na casca nova (#1058): só a mais recente,
+ * as demais agrupadas e o sino com o total de não lidas.
+ */
 class NotificationDigestHtmlTest {
 
-    @Test
-    void notificationDigestHasIdentityDeepLinksAndCta() {
-        String html = NotificationDigestHtml.buildNotificationDigest(
-                "João Pedro",
-                List.of(
-                        new NotificationDigestHtml.DigestItem(
-                                "Cecilia comentou na sua publicação.",
-                                "https://dev-myportfy.netlify.app/post/12?comment=34"),
-                        new NotificationDigestHtml.DigestItem("Bruno reagiu à sua publicação.", null)),
-                "https://dev-myportfy.netlify.app/feed?notifications=1");
+    private static final String BASE = "https://dev-myportfy.netlify.app";
+    private static final String NOTIFICATIONS_URL = BASE + "/feed?notifications=1";
 
-        assertTrue(html.contains("#101522"), "navy da identidade");
-        assertTrue(html.contains("#A0F3D0"), "menta da identidade");
-        assertTrue(html.contains("Olá João Pedro,"));
+    @Test
+    void digestShowsOnlyLatestGroupsTheRestAndHasBellWithTotalUnread() {
+        String html = NotificationDigestHtml.buildNotificationDigest(
+                BASE,
+                "João Pedro",
+                new NotificationDigestHtml.DigestItem(
+                        "Cecilia comentou na sua publicação.", BASE + "/post/12?comment=34"),
+                5,
+                6,
+                NOTIFICATIONS_URL);
+
+        assertTrue(html.contains(BASE + "/email/logo.png"), "logo da casca");
+        assertTrue(html.contains(BASE + "/email/bell.png"), "sino em PNG no cabeçalho");
+        assertTrue(html.contains(">6</span>"), "badge com o total de não lidas");
+        assertTrue(html.contains("background:#DC143C"), "badge crimson igual ao da navbar");
+        assertTrue(html.contains("Notificações"), "rótulo do sino");
+        assertTrue(html.contains("Suas notificações"));
+        assertTrue(html.contains("Olá, João Pedro!"));
         assertTrue(html.contains("Cecilia comentou na sua publicação."));
-        assertTrue(html.contains("href=\"https://dev-myportfy.netlify.app/post/12?comment=34\""));
-        assertTrue(html.contains("href=\"https://dev-myportfy.netlify.app/feed?notifications=1\""));
+        assertTrue(html.contains("href=\"" + BASE + "/post/12?comment=34\""));
+        assertTrue(html.contains("E mais <strong>5 notificações</strong>"), "demais agrupadas no cartão tracejado");
+        assertTrue(html.contains("border:1px dashed"), "cartão tracejado das agrupadas");
+        assertTrue(html.contains("Ver todas"));
         assertTrue(html.contains("Ver minhas notificações"));
+        assertTrue(html.contains("href=\"" + NOTIFICATIONS_URL + "\""), "links abrem o painel de notificações");
+        assertTrue(
+                html.contains("Você recebeu este e-mail porque tem notificações não vistas no My-Portfy."),
+                "linha miúda fora do cartão");
     }
 
     @Test
-    void notificationDigestEscapesUserText() {
+    void digestWithOneOtherUsesSingular() {
         String html = NotificationDigestHtml.buildNotificationDigest(
+                BASE,
+                "João Pedro",
+                new NotificationDigestHtml.DigestItem("Bruno reagiu à sua publicação.", null),
+                1,
+                2,
+                NOTIFICATIONS_URL);
+
+        assertTrue(html.contains("E mais <strong>1 notificação</strong>"));
+        assertTrue(html.contains(">2</span>"), "badge soma a exibida e a agrupada");
+    }
+
+    @Test
+    void digestWithNoOthersHasNoGroupedCard() {
+        String html = NotificationDigestHtml.buildNotificationDigest(
+                BASE,
+                "João Pedro",
+                new NotificationDigestHtml.DigestItem("Bruno reagiu à sua publicação.", null),
+                0,
+                1,
+                NOTIFICATIONS_URL);
+
+        assertTrue(html.contains("Bruno reagiu à sua publicação."));
+        assertFalse(html.contains("E mais"), "sem agrupadas, sem cartão");
+        assertFalse(html.contains("Ver todas"), "sem agrupadas, sem Ver todas");
+        assertTrue(html.contains(">1</span>"), "badge com a única não lida");
+    }
+
+    @Test
+    void digestEscapesUserText() {
+        String html = NotificationDigestHtml.buildNotificationDigest(
+                BASE,
                 "<script>",
-                List.of(new NotificationDigestHtml.DigestItem("<b>Ana</b> & \"aspas\"", null)),
-                "https://example.com/feed?notifications=1");
+                new NotificationDigestHtml.DigestItem("<b>Ana</b> & \"aspas\"", null),
+                0,
+                1,
+                NOTIFICATIONS_URL);
 
         assertFalse(html.contains("<script>"));
         assertFalse(html.contains("<b>Ana</b>"));
