@@ -46,3 +46,33 @@ describe('ConfirmEmailPage (#1057)', () => {
     ).toHaveAttribute('href', '/signin');
   });
 });
+
+describe('ConfirmEmailPage — desenho das páginas de retorno (#1101)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('sucesso usa o texto de uma linha e a boas-vindas de sucesso', async () => {
+    vi.mocked(confirmAccount).mockResolvedValue(undefined as never);
+    renderPage();
+    expect(
+      await screen.findByText('Sua conta está pronta para usar.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Tudo certo!')).toBeInTheDocument();
+  });
+
+  it('erro usa o texto de uma linha, o destino principal e a boas-vindas de erro', async () => {
+    vi.mocked(confirmAccount).mockRejectedValue(new Error('400'));
+    renderPage();
+    expect(
+      await screen.findByText('O link expirou ou já foi usado.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Não deu certo')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /ir para o feed/i }),
+    ).toHaveAttribute('href', '/feed');
+    expect(
+      screen.getByRole('link', { name: /voltar para entrar/i }),
+    ).toHaveAttribute('href', '/signin');
+  });
+});
