@@ -9,6 +9,7 @@ import * as Styled from './styles';
 
 /** Salvos: posts favoritados, privados, paginados por scroll. */
 export const SavedPage = () => {
+  const [dropdown, setDropdown] = useState(false);
   const [sidebar, setSidebar] = useState(false);
   const query = useInfiniteQuery({
     queryKey: ['favorites'],
@@ -46,7 +47,11 @@ export const SavedPage = () => {
 
   return (
     <>
-      <Navbar showSidebar={() => setSidebar((value) => !value)} />
+      <Navbar
+        toggle={() => setDropdown((value) => !value)}
+        isOpen={dropdown}
+        showSidebar={() => setSidebar((value) => !value)}
+      />
       <Sidebar isOpen={sidebar} toggle={() => setSidebar((value) => !value)} />
       <Styled.Page>
         <h1>Salvos</h1>

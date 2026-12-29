@@ -68,6 +68,7 @@ export const ModerationPage = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const [openLog, setOpenLog] = useState<number | null>(null);
+  const [dropdown, setDropdown] = useState(false);
   const [sidebar, setSidebar] = useState(false);
 
   useEffect(() => {
@@ -200,7 +201,11 @@ export const ModerationPage = () => {
 
   return (
     <>
-      <Navbar showSidebar={() => setSidebar((value) => !value)} />
+      <Navbar
+        toggle={() => setDropdown((value) => !value)}
+        isOpen={dropdown}
+        showSidebar={() => setSidebar((value) => !value)}
+      />
       <Sidebar isOpen={sidebar} toggle={() => setSidebar((value) => !value)} />
       <Styled.Page>
         <h1>Moderação</h1>
