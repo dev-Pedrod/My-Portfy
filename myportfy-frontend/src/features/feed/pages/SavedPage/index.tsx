@@ -3,6 +3,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 
 import { getFavorites } from '../../api/favorites';
 import { Post as PostComponent } from '../../components/PostComponent';
+import { PostSkeleton } from '../../../../shared/ui/Skeleton';
 import { Navbar } from '../../../../routes/layout/Navbar';
 import { Sidebar } from '../../../../routes/layout/Sidebar';
 import * as Styled from './styles';
@@ -59,7 +60,7 @@ export const SavedPage = () => {
           Posts que você salvou para ler depois. Só você vê esta lista.
         </Styled.Subtitle>
         {query.isLoading ? (
-          <Styled.Message>Carregando salvos...</Styled.Message>
+          <PostSkeleton count={3} />
         ) : query.isError ? (
           <Styled.Message>
             Não foi possível carregar seus salvos.
