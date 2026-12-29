@@ -14,7 +14,12 @@ import { isEmailLinkPath } from '../email-link';
 import { clearReactionQueue } from '../../engagement/reactions/queue';
 import { clearFollowQueue } from '../../social/follows/queue';
 import { getCurrentUser } from '../../profile/api/user';
-import { clearSessionStorage, useAuthStore } from '../store';
+import {
+  clearSessionStorage,
+  clearVoluntaryLogout,
+  markVoluntaryLogout,
+  useAuthStore,
+} from '../store';
 import { usePortfolioDraftStore } from '../../portfolio/store';
 
 /**
@@ -62,6 +67,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Mesmo se a chamada falhar (ex.: sessão já expirada ou 403 sem
       // cookie), o estado local é limpo e o usuário sai da área logada.
     } finally {
+      // A transição é marcada antes de a sessão cair: a guarda de
+      // rota ainda renderiza nesta rota protegida e não pode gravar
+      // o destino de retorno dela (#1067).
+      markVoluntaryLogout();
       useAuthStore.getState().setUser(null);
       usePortfolioDraftStore.getState().clearDraft();
       // Reação pendente não vaza para outra conta (#788).
@@ -85,6 +94,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     useAuthStore.setState({ login, logout });
   }, [login, logout]);
+
+  // Chegar às telas de visitante encerra a transição do logout
+  // voluntário (#1067): daqui em diante, tentar abrir página
+  // protegida sem sessão volta a gravar o retorno pós-login.
+  useEffect(() => {
+    if (location.pathname === '/signin' || location.pathname === '/signup') {
+      clearVoluntaryLogout();
+    }
+  }, [location.pathname]);
 
   // Sessão expirada de verdade (refresh falhou): limpa o estado,
   // avisa e volta ao login preservando a rota para retornar após

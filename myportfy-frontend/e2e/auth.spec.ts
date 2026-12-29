@@ -134,6 +134,44 @@ test.describe('autenticação', () => {
     await expect(page).toHaveURL(/\/signin/);
   });
 
+  // Regressão da #1067: logout voluntário não grava destino de
+  // retorno. O login seguinte cai no feed, não na última página, e
+  // a tela de login não mostra o convite da guarda.
+  test('logout voluntário: login seguinte cai no feed, sem retorno à última página @smoke', async ({
+    page,
+  }) => {
+    const user = await createConfirmedUser('retorno');
+    await loginViaUi(page, user);
+    await page.goto('/salvos');
+    await expect(page).toHaveURL(/\/salvos/);
+
+    await logoutViaUi(page, user.username);
+    await expect(page.getByText('Faça login para continuar.')).toHaveCount(0);
+
+    // Entrar de novo pelo formulário já aberto, sem goto: um goto
+    // trocaria o state da rota e esconderia o retorno gravado.
+    await page.getByLabel(/nome de usuário ou e-mail/i).fill(user.username);
+    await page.getByLabel(/^senha$/i).fill(user.password);
+    await page.getByRole('button', { name: /^entrar$/i }).click();
+    await expect(page).toHaveURL(/\/feed/);
+  });
+
+  // Regressão da #1067: o retorno só vale para quem tentou abrir
+  // página protegida sem estar logado.
+  test('acesso sem login a página protegida: login volta para a página pedida', async ({
+    page,
+  }) => {
+    const user = await createConfirmedUser('guardado');
+    await page.goto('/salvos');
+    await expect(page).toHaveURL(/\/signin/);
+    await expect(page.getByText('Faça login para continuar.')).toBeVisible();
+
+    await page.getByLabel(/nome de usuário ou e-mail/i).fill(user.username);
+    await page.getByLabel(/^senha$/i).fill(user.password);
+    await page.getByRole('button', { name: /^entrar$/i }).click();
+    await expect(page).toHaveURL(/\/salvos/);
+  });
+
   // Regressão da #172 — coberto por este teste (auditoria #734).
   test('sessão renova pelo refresh quando o access expira', async ({
     page,

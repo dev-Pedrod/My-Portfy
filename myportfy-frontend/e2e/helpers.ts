@@ -341,15 +341,21 @@ export async function loginViaUi(page: Page, user: E2eUser): Promise<void> {
 
 /** Logout pela interface (menu do perfil no desktop, drawer no mobile). */
 export async function logoutViaUi(page: Page, username: string): Promise<void> {
-  const profileButton = page.getByRole('button', {
-    name: new RegExp(username),
-  });
-  if (await profileButton.isVisible().catch(() => false)) {
-    await profileButton.click();
+  // O caminho é o da largura da tela (a casca troca em 768px, o
+  // lteMedium do tema) — sondar visibilidade no instante corria
+  // com a carga da sessão e mandava o desktop para o caminho do
+  // celular, onde o botão nem existe (#1074).
+  const viewport = page.viewportSize();
+  const isDesktop = viewport !== null && viewport.width > 768;
+  if (isDesktop) {
+    await page.getByRole('button', { name: new RegExp(username) }).click();
+    // No menu do perfil, o Sair é menuitem, não button.
+    await page.getByRole('menuitem', { name: /^sair$/i }).click();
   } else {
     await page.getByRole('button', { name: /abrir menu/i }).click();
+    const drawer = page.getByRole('dialog', { name: 'Menu' });
+    await drawer.getByRole('button', { name: /^sair$/i }).click();
   }
-  await page.getByRole('button', { name: /^sair$/i }).click();
   await expect(page).toHaveURL(/\/signin/);
 }
 

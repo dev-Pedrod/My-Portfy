@@ -511,8 +511,29 @@ feed.
   projeção/coluna de sempre. É o mesmo regime dos contadores da
   #621 (`view_count`/`engagement_score`).
 
+## Prévia do texto do post no card (#1064)
+
+- No card (feed, salvos, perfil), o texto do post aparece cortado
+  numa prévia de **3 linhas**; no detalhe, sempre inteiro.
+- O botão **Ver mais** só aparece quando o corte esconde texto de
+  verdade: o texto é candidato com **60+ caracteres** de texto
+  puro, mas quem decide é a medida do bloco cortado
+  (`scrollHeight > clientHeight`). Texto que cabe nas 3 linhas —
+  comum no computador, de coluna larga — aparece inteiro, sem
+  botão, mesmo passando de 99 caracteres (a regra antiga era só
+  a contagem, com corte de 4 linhas). Expandido, o botão vira
+  **Ocultar** e recolhe de volta à prévia.
+
 ## Interação: reações e comentários
 
+- Barra de ações do post (#1066): reações e comentários ficam à
+  esquerda; Salvar, Denunciar e, no post do próprio autor, as ações
+  dele (visibilidade do contador, editar e excluir) ficam no grupo
+  da direita (`RightActions`, `margin-left: auto` sobre a linha com
+  `flex: 1`), colados no canto direito do cartão. Todo botão da
+  barra tem tooltip (`title`): Reagir/Remover reação, Ver quem
+  reagiu, Comentários, Salvar/Remover dos salvos, Denunciar
+  publicação e as ações do autor.
 - Reações: desde a #855 a reação é **qualquer emoji** — o banco
   guarda o próprio grafema canonizado (validação e canonização no
   `ReactionEmoji`, migration V58; o desenho completo está em
@@ -992,4 +1013,17 @@ reserva de cada superfície). O "já segue" é o estado efetivo: o
 por cima (#792) — o mesmo estado que o botão Seguir/Seguindo
 pinta; seguir pela própria lista tira a pessoa das sugestões na
 hora, sem esperar refetch do feed.
+
+Quando a derivação fica **vazia** e a fonte do escopo já
+carregou, o cartão busca criadores fora do feed (#1061):
+`GET /users/discover` (autenticado, 1 query em projeção, teto
+de 5) devolve contas ativas com pelo menos um post visível —
+fora o próprio usuário, quem ele já segue e bloqueados/
+silenciados nos dois sentidos — na ordem do post mais recente,
+no mesmo formato do autor do post. A chamada nunca corre em
+paralelo com a fonte nem completa lista parcial (com 1 a 4
+nomes derivados, ninguém é buscado); vale para os dois escopos.
+Os criadores da reserva entram na mesma lista, com o mesmo
+overlay da fila de seguir; sem ninguém nem na reserva, vale a
+mensagem de reserva de cada superfície.
 =======

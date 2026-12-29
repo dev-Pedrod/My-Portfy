@@ -12,10 +12,10 @@ export const EmailChangeReleasePage = () => (
     call={releaseEmailChange}
     loadingTitle="Liberando a troca…"
     successTitle="Troca liberada!"
-    successText="Enviamos o link de confirmação para o seu e-mail novo. É esse clique que faz a troca valer."
+    successText="Enviamos a confirmação para o e-mail novo."
     successLink={{ to: '/feed', label: 'Ir para o feed' }}
     failureTitle="Este link não vale mais"
-    failureText="Ele pode ter expirado (vale 1 hora), já ter sido usado ou a troca ter sido cancelada. Se ainda quiser trocar, comece de novo nas Configurações."
+    failureText="O link expirou ou já foi usado."
     failureLinks={[{ to: '/settings', label: 'Ir para as Configurações' }]}
   />
 );

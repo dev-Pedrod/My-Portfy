@@ -23,10 +23,10 @@ export const ConfirmNewEmailPage = () => {
       }}
       loadingTitle="Confirmando seu novo e-mail…"
       successTitle="Novo e-mail confirmado!"
-      successText="A troca valeu: a partir de agora, seu login e seus avisos usam o e-mail novo."
+      successText="Seu login já usa o e-mail novo."
       successLink={{ to: '/feed', label: 'Ir para o feed' }}
       failureTitle="Este link não vale mais"
-      failureText="Ele pode ter expirado (vale 1 hora), já ter sido usado ou a troca ter sido cancelada. Confira o estado da troca nas Configurações."
+      failureText="O link expirou ou já foi usado."
       failureLinks={[{ to: '/settings', label: 'Ir para as Configurações' }]}
     />
   );

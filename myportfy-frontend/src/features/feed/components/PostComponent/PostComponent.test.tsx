@@ -6,7 +6,7 @@ import {
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type AuthState } from '../../../auth/store';
 import { ToastProvider } from '../../../../shared/ui/toast';
@@ -408,6 +408,74 @@ describe('Post (ações na linha de ações, #546)', () => {
   });
 });
 
+describe('Post (barra de ações: grupo da direita e tooltips, #1066)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    resetReactionQueue();
+  });
+
+  it('salvar e denunciar ficam no grupo da direita, depois de reações e comentários', () => {
+    renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user'], {
+      reactionCount: 1,
+    });
+    const commentButton = screen.getByLabelText(/Comentários/);
+    const saveButton = screen.getByRole('button', { name: 'Salvar post' });
+    const reportButton = screen.getByRole('button', {
+      name: 'Denunciar publicação',
+    });
+    // Salvar e denunciar moram no mesmo grupo; comentários, não.
+    expect(saveButton.parentElement).toBe(reportButton.parentElement);
+    expect(saveButton.parentElement?.contains(commentButton)).toBe(false);
+    // E o grupo vem depois dos comentários no documento: é o
+    // margin-left: auto dele que o cola no canto direito.
+    expect(
+      commentButton.compareDocumentPosition(saveButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('post próprio: as ações do autor acompanham o grupo da direita', () => {
+    renderPost({ publicId: 'user-2', username: 'joao' } as AuthState['user']);
+    const saveButton = screen.getByRole('button', { name: 'Salvar post' });
+    const editButton = screen.getByRole('button', {
+      name: 'Editar publicação',
+    });
+    const deleteButton = screen.getByRole('button', {
+      name: 'Excluir publicação',
+    });
+    expect(editButton.parentElement).toBe(saveButton.parentElement);
+    expect(deleteButton.parentElement).toBe(saveButton.parentElement);
+  });
+
+  it('tooltips novos da barra: Reagir, Ver quem reagiu e Comentários', () => {
+    renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user'], {
+      reactionCount: 1,
+    });
+    expect(screen.getByLabelText(/Reagir à publicação/)).toHaveAttribute(
+      'title',
+      'Reagir à publicação',
+    );
+    expect(screen.getByLabelText(/Ver quem reagiu/)).toHaveAttribute(
+      'title',
+      'Ver quem reagiu',
+    );
+    expect(screen.getByLabelText(/Comentários/)).toHaveAttribute(
+      'title',
+      'Comentários',
+    );
+  });
+
+  it('com a reação posta, o tooltip do botão vira "Remover reação"', async () => {
+    renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user']);
+    const reactionButton = screen.getByLabelText(/Reagir à publicação/);
+    await userEvent.click(reactionButton);
+    await waitFor(() =>
+      expect(reactionButton).toHaveAttribute('title', 'Remover reação'),
+    );
+  });
+});
+
 describe('Post view counter placement (#737)', () => {
   it('com foto, o contador é selo dentro da moldura, fora da barrinha', () => {
     const { container } = renderPost(
@@ -770,5 +838,89 @@ describe('Post cover: moldura que abraça a foto (#924/#1040)', () => {
     const img = coverImage(container);
     loadWithSize(img, 1600, 900);
     expect(hugRuleOf(coverOf(container))).toBeNull();
+  });
+});
+
+describe('Post "Ver mais" do texto (#1064)', () => {
+  // O jsdom não faz layout (scrollHeight/clientHeight são 0): os
+  // testes da regra medida simulam as métricas do bloco cortado
+  // no protótipo do Element e restauram os descritores ao fim.
+  const scrollDescriptor = Object.getOwnPropertyDescriptor(
+    Element.prototype,
+    'scrollHeight',
+  );
+  const clientDescriptor = Object.getOwnPropertyDescriptor(
+    Element.prototype,
+    'clientHeight',
+  );
+
+  function stubBlockMetrics(scrollHeight: number, clientHeight: number) {
+    Object.defineProperty(Element.prototype, 'scrollHeight', {
+      configurable: true,
+      get: () => scrollHeight,
+    });
+    Object.defineProperty(Element.prototype, 'clientHeight', {
+      configurable: true,
+      get: () => clientHeight,
+    });
+  }
+
+  afterEach(() => {
+    const restore: Array<[string, PropertyDescriptor | undefined]> = [
+      ['scrollHeight', scrollDescriptor],
+      ['clientHeight', clientDescriptor],
+    ];
+    for (const [name, descriptor] of restore) {
+      if (descriptor) {
+        Object.defineProperty(Element.prototype, name, descriptor);
+      } else {
+        Reflect.deleteProperty(Element.prototype, name);
+      }
+    }
+  });
+
+  // 108 caracteres: pela regra antiga (mais de 99) ganhava o botão
+  // mesmo cabendo inteiro na prévia — o relato da #1064.
+  const fitsText =
+    'Publicação de texto corrido que, na largura do computador, cabe inteira nas três linhas da prévia do cartão.';
+  // 68 caracteres: faixa nova de candidato (60+).
+  const midText =
+    'Texto de tamanho médio, candidato da regra nova, que cabe na prévia.';
+
+  it('texto curto (menos de 60 caracteres) não mostra o botão', () => {
+    renderPost(null, { content: 'Texto curto.' });
+    expect(
+      screen.queryByRole('button', { name: 'Ver mais' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('texto candidato que cabe nas 3 linhas não mostra o botão', () => {
+    stubBlockMetrics(72, 72);
+    renderPost(null, { content: midText });
+    expect(screen.getByText(midText)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ver mais' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('regressão: texto de 100+ caracteres que cabe inteiro não mostra o botão', () => {
+    stubBlockMetrics(72, 72);
+    renderPost(null, { content: fitsText });
+    expect(screen.getByText(fitsText)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ver mais' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('texto cortado de verdade mostra o botão, expande e recolhe', async () => {
+    stubBlockMetrics(240, 72);
+    renderPost(null, { content: `${fitsText} ${fitsText} ${fitsText}` });
+    const showMore = screen.getByRole('button', { name: 'Ver mais' });
+    await userEvent.click(showMore);
+    expect(screen.getByRole('button', { name: 'Ocultar' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar' }));
+    expect(
+      screen.getByRole('button', { name: 'Ver mais' }),
+    ).toBeInTheDocument();
   });
 });

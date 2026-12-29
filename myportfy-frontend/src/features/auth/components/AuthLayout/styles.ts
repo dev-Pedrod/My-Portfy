@@ -32,7 +32,10 @@ export const Split = styled.div`
     @media ${theme.media.lteMedium} {
       grid-template-columns: minmax(0, 1fr);
       gap: 2.4rem;
-      padding: 0 2rem 4.8rem;
+      /* Respiro acima do cartão no celular: com 0 o cartão
+         nascia colado na navbar (apontado pelo João em
+         2026-12-29, na página do novo e-mail confirmado). */
+      padding: 2.4rem 2rem 4.8rem;
     }
   `}
 `;
