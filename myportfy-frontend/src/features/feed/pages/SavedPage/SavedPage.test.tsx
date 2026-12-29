@@ -6,11 +6,23 @@ import { getFavorites } from '../../api/favorites';
 import { SavedPage } from '.';
 
 vi.mock('../../../../routes/layout/Navbar', () => ({
-  Navbar: ({ showSidebar }: { showSidebar?: () => void }) => (
+  Navbar: ({
+    toggle,
+    isOpen,
+    showSidebar,
+  }: {
+    toggle?: () => void;
+    isOpen?: boolean;
+    showSidebar?: () => void;
+  }) => (
     <nav aria-label="Navegação principal">
       <button type="button" onClick={showSidebar}>
         Abrir menu
       </button>
+      <button type="button" onClick={toggle}>
+        Perfil
+      </button>
+      <span data-testid="dropdown" data-open={String(Boolean(isOpen))} />
     </nav>
   ),
 }));
@@ -63,5 +75,23 @@ describe('SavedPage', () => {
     expect(sidebar.getAttribute('data-open')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Fechar menu' }));
     expect(sidebar.getAttribute('data-open')).toBe('false');
+  });
+
+  // Regressão da #1077: a página também não ligava o menu do
+  // perfil (toggle/isOpen); sem eles, clicar no avatar não abria
+  // o menu em Salvos (nem no desktop), descoberto ao vivo.
+  it('clicar no perfil abre e fecha o menu do perfil', async () => {
+    vi.mocked(getFavorites).mockResolvedValue({
+      items: [],
+      nextCursor: null,
+    } as never);
+    renderWithProviders(<SavedPage />);
+    expect(await screen.findByRole('heading', { name: 'Salvos' })).toBeTruthy();
+    const dropdown = screen.getByTestId('dropdown');
+    expect(dropdown.getAttribute('data-open')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Perfil' }));
+    expect(dropdown.getAttribute('data-open')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Perfil' }));
+    expect(dropdown.getAttribute('data-open')).toBe('false');
   });
 });
