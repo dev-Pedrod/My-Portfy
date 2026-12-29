@@ -29,6 +29,9 @@ import {
   useCaptchaChallenge,
   type TurnstileHandle,
 } from '../Turnstile';
+import emailArt from '../../../../assets/images/email.svg';
+import emailArtDark from '../../../../assets/images/email-dark.svg';
+import { useThemedArt } from '../../../../shared/ui/ThemedArt';
 import { Confetti } from './Confetti';
 import { ProfilePreviewCard } from './ProfilePreviewCard';
 import { StepAbout } from './StepAbout';
@@ -64,6 +67,7 @@ const FIRST_FIELD_BY_STEP: Record<SignupStep, string> = {
  * foi digitado e a mesma chamada de cadastro de sempre no fim.
  */
 export const Signup = ({ onStepChange }: SignupProps) => {
+  const successIllustration = useThemedArt(emailArt, emailArtDark);
   const { login } = useAuth();
   const signup = useSignup();
   const { showToast } = useToast();
@@ -164,9 +168,12 @@ export const Signup = ({ onStepChange }: SignupProps) => {
       // prometer e leva direto ao perfil, onde fica o botão
       // "Reenviar e-mail de confirmação".
       if (emailConfirmationSent) {
+        // Essa mensagem some rápido demais no padrão; fica 8s na
+        // tela, o dobro do padrão do toast (#1054).
         showToast(
           `Olá ${data.username.trim()}! Enviamos um e-mail de confirmação para você`,
           true,
+          8000,
         );
       } else {
         showToast(
@@ -283,13 +290,17 @@ export const Signup = ({ onStepChange }: SignupProps) => {
   if (success) {
     return (
       <Styled.SignupContainer>
-        <AuthTabs active="signup" />
         <Wizard.SuccessBox>
           <Confetti />
+          <Wizard.SuccessIllustration
+            src={successIllustration}
+            alt=""
+            aria-hidden="true"
+          />
           <h2>Conta criada!</h2>
           <p>
-            Bem-vindo ao My-Portfy, {data.fullName.trim().split(' ')[0]}. Sua
-            conta já está pronta para usar.
+            Bem-vindo, {data.fullName.trim().split(' ')[0]}. Sua conta já está
+            pronta para usar.
           </p>
           <Styled.FormButton
             type="button"

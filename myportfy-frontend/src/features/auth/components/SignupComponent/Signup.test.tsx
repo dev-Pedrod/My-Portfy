@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.setConfig({ testTimeout: 20000 });
 import { type AuthState } from '../../store';
+import emailArt from '../../../../assets/images/email.svg';
 import { ToastProvider } from '../../../../shared/ui/toast';
 import { checkUsernameAvailability, createUser } from '../../api/auth';
 import { getAuthConfig } from '../../api/config';
@@ -295,6 +296,41 @@ describe('Signup em etapas (#586)', () => {
       screen.getByRole('button', { name: 'Começar agora' }),
     );
     expect(login).toHaveBeenCalledWith('joao.pedro', 'Senha@123', '/feed');
+  });
+
+  it('sucesso sem abas, com ilustração e o texto de boas-vindas definido (#1054)', async () => {
+    createUserMock.mockResolvedValue({
+      status: 201,
+      data: { emailConfirmationSent: true },
+    } as never);
+    const { container } = renderSignup();
+    // Nas etapas do formulário as abas Entrar/Cadastrar estão lá.
+    expect(
+      container.querySelector('[aria-label="Entrar ou cadastrar"]'),
+    ).not.toBeNull();
+    await walkToStep3();
+    await fillStep3();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Criar minha conta' }),
+    );
+
+    expect(await screen.findByText('Conta criada!')).toBeInTheDocument();
+    // Texto final definido: primeiro nome, sem marca e sem logo.
+    expect(
+      screen.getByText('Bem-vindo, João. Sua conta já está pronta para usar.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Bem-vindo ao My-Portfy/),
+    ).not.toBeInTheDocument();
+    // Na etapa de sucesso as abas somem.
+    expect(
+      container.querySelector('[aria-label="Entrar ou cadastrar"]'),
+    ).toBeNull();
+    // Ilustração do envelope acima do título (a mesma das telas
+    // de recuperação, via useThemedArt).
+    const illustration = container.querySelector('img');
+    expect(illustration).not.toBeNull();
+    expect(illustration?.getAttribute('src')).toBe(emailArt);
   });
 
   it('sem e-mail enviado, o sucesso leva ao perfil', async () => {
