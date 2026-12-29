@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { FaRegComment } from 'react-icons/fa';
 import { FiEdit2, FiEye, FiEyeOff, FiFlag, FiTrash2 } from 'react-icons/fi';
@@ -91,9 +97,34 @@ export const Post = ({
   const [error, setError] = useState<string | null>(null);
   const [showDelete, setShowDelete] = useState(false);
   const [showUpdate, setShowUpdate] = useState(false);
-  const [showMore, setShowMore] = useState(
-    isDetail || richTextPlainText(props.content).length < 100,
-  );
+  const contentLength = richTextPlainText(props.content).length;
+  const [showMore, setShowMore] = useState(isDetail || contentLength < 60);
+  // "Ver mais" só existe quando o corte ESCONDE texto de verdade
+  // (#1064): o candidato é o tamanho (60+ caracteres), mas quem
+  // decide é a medida do bloco cortado — texto que cabe nas 3
+  // linhas da prévia (comum no computador, de coluna larga) aparece
+  // inteiro, sem botão. O bloco fica sempre cortado enquanto
+  // recolhido para a medida continuar válida ao redimensionar.
+  const textRef = useRef<HTMLDivElement>(null);
+  const [textOverflows, setTextOverflows] = useState(false);
+  const canCollapse = !isDetail && contentLength >= 60;
+  useLayoutEffect(() => {
+    if (showMore || !canCollapse) return;
+    const el = textRef.current;
+    if (!el) return;
+    const measure = () => {
+      // Sem layout de verdade (testes unitários), vale a regra dos
+      // caracteres: o botão aparece como no comportamento anterior.
+      if (el.scrollHeight === 0) {
+        setTextOverflows(true);
+        return;
+      }
+      setTextOverflows(el.scrollHeight > el.clientHeight + 1);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [showMore, canCollapse, props.content]);
   const [commentCount, setCommentCount] = useState(props.commentCount ?? 0);
   const [showComments, setShowComments] = useState(isDetail);
   const [isDeleted, setDeleted] = useState(false);
@@ -301,12 +332,13 @@ export const Post = ({
 
           <Styled.Texts as="div">
             <div
+              ref={textRef}
               style={
                 showMore
                   ? undefined
                   : {
                       display: '-webkit-box',
-                      WebkitLineClamp: 4,
+                      WebkitLineClamp: 3,
                       WebkitBoxOrient: 'vertical',
                       overflow: 'hidden',
                     }
@@ -317,7 +349,7 @@ export const Post = ({
                 categories={props.categories?.map((c) => c.name)}
               />
             </div>
-            {richTextPlainText(props.content).length > 99 && (
+            {canCollapse && (showMore || textOverflows) && (
               <Styled.ShowMore
                 type="button"
                 onClick={() => setShowMore((value) => !value)}
