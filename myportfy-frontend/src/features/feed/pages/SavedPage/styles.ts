@@ -13,6 +13,9 @@ export const Page = styled.main`
       font-size: 2.8rem;
       color: ${theme.colors.navy};
       margin: 0 0 0.8rem;
+      /* Título centralizado (#1063, pedido do João ao aprovar o
+         print do skeleton de Salvos). */
+      text-align: center;
     }
 
     /* Mobile full-bleed (#673): a página perde o padding lateral
@@ -33,6 +36,8 @@ export const Subtitle = styled.p`
     color: ${theme.colors.textMuted};
     font-size: 1.5rem;
     margin: 0 0 2.4rem;
+    /* Acompanha o título centralizado (#1063). */
+    text-align: center;
 
     @media (max-width: 820px) {
       padding: 0 1.6rem;

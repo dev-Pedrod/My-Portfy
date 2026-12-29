@@ -10,6 +10,10 @@ import { ToastProvider } from '../../../../shared/ui/toast';
 import { getCurrentUser } from '../../../profile/api/user';
 import type { User } from '../../../../shared/types/user';
 import { getAllPosts } from '../../api/posts';
+import {
+  getDiscoverCreators,
+  type DiscoverableCreator,
+} from '../../api/discover';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import type { Post } from '../../types/post';
 import { FeedPage } from '.';
@@ -18,6 +22,12 @@ vi.mock('../../api/posts', () => ({
   getPostById: vi.fn(),
   getAllPosts: vi.fn(),
   deletePost: vi.fn(),
+}));
+
+// Descoberta fora do feed (#1061): padrão vazio; cada cenário da
+// reserva sobrescreve a resposta.
+vi.mock('../../api/discover', () => ({
+  getDiscoverCreators: vi.fn(async () => []),
 }));
 
 // O aviso de e-mail não confirmado (#1057) lê o "me": dublê
@@ -395,6 +405,129 @@ describe('FeedPage - sugestões de criadores (#935)', () => {
     expect(
       card.getByRole('button', { name: 'Seguir Ana', hidden: true }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('FeedPage - descoberta de criadores (#1061)', () => {
+  const ownPost: Post = {
+    publicId: 'post-6',
+    title: 'Projeto da Maria',
+    content: 'Post da própria usuária logada.',
+    author: {
+      publicId: 'user-1',
+      username: 'maria',
+      fullName: 'Maria',
+    } as Post['author'],
+    categories: [],
+  };
+  const followedPost: Post = {
+    publicId: 'post-7',
+    title: 'Projeto do Carlos',
+    content: 'Um projeto de quem a Maria já segue.',
+    author: {
+      publicId: 'user-5',
+      username: 'carlos',
+      fullName: 'Carlos',
+      followedByMe: true,
+    } as Post['author'],
+    categories: [],
+  };
+  const discovered: DiscoverableCreator[] = [
+    {
+      publicId: 'user-9',
+      username: 'luiza',
+      fullName: 'Luiza',
+      followedByMe: false,
+    } as DiscoverableCreator,
+    {
+      publicId: 'user-10',
+      username: 'pedro',
+      fullName: 'Pedro',
+      followedByMe: false,
+    } as DiscoverableCreator,
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    clearFollowQueue();
+    mobileViewportMock.value = false;
+    vi.mocked(getDiscoverCreators).mockResolvedValue([]);
+  });
+
+  it('derivação vazia busca fora do feed e pinta os criadores no cartão', async () => {
+    vi.mocked(getAllPosts).mockResolvedValue({
+      content: [ownPost, followedPost],
+    } as never);
+    vi.mocked(getDiscoverCreators).mockResolvedValue(discovered);
+    renderFeed();
+
+    expect(await screen.findByText('Projeto do Carlos')).toBeInTheDocument();
+    const card = within(screen.getByLabelText('Sugestões da comunidade'));
+    expect(await card.findByText('@luiza')).toBeInTheDocument();
+    expect(
+      card.getByRole('button', { name: 'Seguir Luiza', hidden: true }),
+    ).toBeInTheDocument();
+    expect(card.getByText('@pedro')).toBeInTheDocument();
+    expect(getDiscoverCreators).toHaveBeenCalledTimes(1);
+  });
+
+  it('derivação com nomes não chama a descoberta', async () => {
+    vi.mocked(getAllPosts).mockResolvedValue({
+      content: posts,
+    } as never);
+    renderFeed();
+
+    expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
+    const card = within(screen.getByLabelText('Sugestões da comunidade'));
+    expect(await card.findByText('@joao')).toBeInTheDocument();
+    expect(getDiscoverCreators).not.toHaveBeenCalled();
+  });
+
+  it('lista parcial derivada (1 nome) também não chama a descoberta', async () => {
+    vi.mocked(getAllPosts).mockResolvedValue({
+      content: [posts[0]],
+    } as never);
+    renderFeed();
+
+    expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
+    const card = within(screen.getByLabelText('Sugestões da comunidade'));
+    expect(await card.findByText('@joao')).toBeInTheDocument();
+    expect(getDiscoverCreators).not.toHaveBeenCalled();
+  });
+
+  it('seguir pela reserva tira o criador do cartão na hora (otimista)', async () => {
+    vi.mocked(getAllPosts).mockResolvedValue({
+      content: [ownPost, followedPost],
+    } as never);
+    vi.mocked(getDiscoverCreators).mockResolvedValue(discovered);
+    renderFeed();
+
+    const card = within(screen.getByLabelText('Sugestões da comunidade'));
+    expect(await card.findByText('@luiza')).toBeInTheDocument();
+    fireEvent.click(
+      card.getByRole('button', { name: 'Seguir Luiza', hidden: true }),
+    );
+
+    expect(card.queryByText('@luiza')).not.toBeInTheDocument();
+    expect(card.getByText('@pedro')).toBeInTheDocument();
+  });
+
+  it('sem ninguém na reserva, vale a mensagem de reserva do cartão', async () => {
+    vi.mocked(getAllPosts).mockResolvedValue({
+      content: [ownPost, followedPost],
+    } as never);
+    vi.mocked(getDiscoverCreators).mockResolvedValue([]);
+    renderFeed();
+
+    expect(await screen.findByText('Projeto do Carlos')).toBeInTheDocument();
+    const card = within(screen.getByLabelText('Sugestões da comunidade'));
+    expect(
+      await card.findByText(
+        'Publique e interaja para conhecer outros criadores.',
+      ),
+    ).toBeInTheDocument();
+    expect(getDiscoverCreators).toHaveBeenCalledTimes(1);
   });
 });
 
