@@ -120,7 +120,19 @@ jobs:
                   body = resp.read()
                   return json.loads(body) if body else None
 
-          deploys = call("GET", f"{api}/sites/{site_id}/deploys?per_page=100") or []
+          # Paginate through every deploy: the site has thousands, and an
+          # old preview can sit far beyond the first page (#1043).
+          deploys = []
+          page = 1
+          while page <= 50:
+              batch = call(
+                  "GET",
+                  f"{api}/sites/{site_id}/deploys?per_page=100&page={page}",
+              ) or []
+              deploys.extend(batch)
+              if len(batch) < 100:
+                  break
+              page += 1
           removed, failed = [], []
           for deploy in deploys:
               branch = deploy.get("branch") or ""
