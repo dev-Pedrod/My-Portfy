@@ -2,14 +2,30 @@ import { test, expect } from '@playwright/test';
 
 import {
   PASSWORD,
-  SEED_POST_TITLE,
   applySession,
   confirmationLinkFromMailpit,
   createConfirmedUser,
+  createPostViaApi,
   createUnconfirmedUser,
   emailChangeConfirmationLinkFromMailpit,
   emailChangeReleaseLinkFromMailpit,
 } from './helpers';
+
+// Post recém-publicado por um autor confirmado: é o mais novo
+// do feed e aparece na primeira página mesmo com a suíte
+// inteira criando posts em paralelo. O post semente é o mais
+// antigo da base e sai da primeira página (20 itens) conforme
+// o volume da suíte cresce, então ele não serve de prova de
+// leitura nestas jornadas.
+async function freshPostTitle(label: string): Promise<string> {
+  const author = await createConfirmedUser(label);
+  const title = `Publicação de leitura ${label} ${Date.now()}`;
+  await createPostViaApi(author, {
+    title,
+    content: 'Conteúdo publicado para a jornada de leitura.',
+  });
+  return title;
+}
 
 // Jornadas da #1057: a leitura é livre sem confirmação (o aviso
 // amigável fica por cima do conteúdo), a escrita segue barrada e
@@ -21,12 +37,13 @@ test.describe('e-mail não confirmado e troca de e-mail (#1057)', () => {
   test('sem confirmar, navega no feed e no próprio perfil com o aviso por cima; postar mostra o aviso @smoke', async ({
     page,
   }) => {
+    const postTitle = await freshPostTitle('leitura1');
     const user = await createUnconfirmedUser('nav');
     await applySession(page, user);
 
     await page.goto('/feed');
     // O conteúdo carrega: a leitura não é mais barrada.
-    await expect(page.getByText(SEED_POST_TITLE)).toBeVisible({
+    await expect(page.getByText(postTitle)).toBeVisible({
       timeout: 20_000,
     });
     await expect(
@@ -72,6 +89,7 @@ test.describe('e-mail não confirmado e troca de e-mail (#1057)', () => {
   test('página de confirmação de conta a partir do link do e-mail', async ({
     page,
   }) => {
+    const postTitle = await freshPostTitle('leitura2');
     const user = await createUnconfirmedUser('conf');
     await applySession(page, user);
 
@@ -83,7 +101,7 @@ test.describe('e-mail não confirmado e troca de e-mail (#1057)', () => {
 
     // Confirmada, o aviso some do feed sem novo login.
     await page.goto('/feed');
-    await expect(page.getByText(SEED_POST_TITLE)).toBeVisible({
+    await expect(page.getByText(postTitle)).toBeVisible({
       timeout: 20_000,
     });
     await expect(page.getByText(/enviamos o link para/i)).toHaveCount(0);
