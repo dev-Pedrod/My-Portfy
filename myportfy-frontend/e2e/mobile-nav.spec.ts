@@ -373,4 +373,48 @@ test.describe('barras que deslizam com a rolagem (#758)', () => {
       })
       .toBeLessThanOrEqual(viewport!.height + 1);
   });
+
+  // Regressão da #1049: a caixa da barra some, mas o botão de criar é
+  // elevado (-1,6rem) e o badge do sino vaza acima da borda — com a
+  // translação de 100% puro, os dois continuavam visíveis no pé da
+  // tela. A medida honesta é a caixa do botão, não a da barra.
+  test('a bola de nova publicação sai da tela junto com a barra (#1049) @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'o recolhimento das barras é só do celular',
+    );
+    const author = await createConfirmedUser('bola');
+    for (let index = 1; index <= 6; index += 1) {
+      await createPostViaApi(author, {
+        title: `Post da bola ${index} de ${author.username}`,
+        content:
+          'Conteúdo para encher o feed da jornada da bola que vazava da barra inferior.',
+      });
+    }
+    await applySession(page, author);
+    await page.goto('/feed');
+    await expect(page.locator('article').first()).toBeVisible({
+      timeout: 20_000,
+    });
+
+    const viewport = page.viewportSize();
+    expect(viewport).not.toBeNull();
+    const createButton = page.getByRole('button', {
+      name: 'Nova publicação',
+    });
+    await expect(createButton).toBeVisible();
+    const docked = await createButton.boundingBox();
+    expect(docked).not.toBeNull();
+    expect(docked!.y).toBeLessThan(viewport!.height);
+
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await expect
+      .poll(async () => {
+        const box = await createButton.boundingBox();
+        return box ? box.y : Number.NaN;
+      })
+      .toBeGreaterThanOrEqual(viewport!.height - 1);
+  });
 });

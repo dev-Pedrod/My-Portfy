@@ -16,8 +16,11 @@ export const Bar = styled.nav<{ $chrome?: number }>`
       background: ${theme.colors.surface};
       padding-bottom: env(safe-area-inset-bottom);
       /* Recolhimento com a rolagem (#758): progresso compartilhado
-         com a navbar superior. */
-      transform: translateY(${$chrome * 100}%);
+         com a navbar superior. Os 1,6rem a mais cobrem o que vaza
+         para cima da borda da barra — o botão de criar elevado
+         (margin-top: -1,6rem) e o badge do sino —, que com 100%
+         puro continuavam visíveis no pé da tela (#1049). */
+      transform: translateY(calc(${$chrome * 100}% + ${$chrome * 1.6}rem));
     }
   `}
 `;
