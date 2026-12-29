@@ -760,7 +760,9 @@ feed.
   cascade; autor bloqueado some da lista.
 - Front: marcador no card e no modal, otimista com rollback;
   anônimo vai ao login. Tela `/salvos` paginada por scroll com
-  estado vazio.
+  estado vazio: ilustração unDraw "Wishlist" conforme o tema
+  (par claro/dark), o texto "Nenhum post salvo ainda..." e o
+  link sublinhado "Explorar o feed" para `/feed` (#1084).
 
 ## Feedback das interações: sem toast (#790)
 
