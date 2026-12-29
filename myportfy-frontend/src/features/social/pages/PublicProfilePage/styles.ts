@@ -45,6 +45,7 @@ export const Header = styled.section`
  */
 export const TopRow = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2rem;
   width: 100%;
