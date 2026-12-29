@@ -8,6 +8,7 @@ import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.infrastructure.PostImageRepository;
 import com.myportfy.content.infrastructure.PostRepository;
+import com.myportfy.media.application.ImageDelivery;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -47,7 +48,11 @@ class PostResponses {
         return responses;
     }
 
-    /** Galerias da lista em 1 query em lote (#559), agrupadas por post. */
+    /**
+     * Galerias da lista em 1 query em lote (#559), agrupadas por post.
+     * As URLs saem derivadas para a superfície de lista (#1093), como
+     * no feed: galeria e capa denormalizada na mesma medida.
+     */
     private void attachImages(List<Post> posts, List<PostResponse> responses) {
         Map<Long, List<PostImageResponse>> byPost =
                 postImageRepository
@@ -56,10 +61,26 @@ class PostResponses {
                         .stream()
                         .collect(Collectors.groupingBy(
                                 image -> image.getPost().getId(),
-                                Collectors.mapping(PostImageResponse::from, Collectors.toList())));
+                                Collectors.mapping(
+                                        image -> derive(PostImageResponse.from(image)), Collectors.toList())));
         for (PostResponse response : responses) {
             response.setImages(byPost.getOrDefault(response.getId(), List.of()));
+            response.setImageURL(ImageDelivery.derive(response.getImageURL(), ImageDelivery.Surface.FEED));
         }
+    }
+
+    private static PostImageResponse derive(PostImageResponse image) {
+        return new PostImageResponse(
+                image.publicId(),
+                ImageDelivery.derive(image.url(), ImageDelivery.Surface.FEED),
+                image.position(),
+                image.focusX(),
+                image.focusY(),
+                image.scale(),
+                image.detailCropX(),
+                image.detailCropY(),
+                image.detailCropWidth(),
+                image.detailCropHeight());
     }
 
     private static Long authorId(Post post) {

@@ -3,6 +3,7 @@ package com.myportfy.content.infrastructure;
 import com.myportfy.content.api.response.PostImageResponse;
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.engagement.api.response.ReactionSummary;
+import com.myportfy.media.application.ImageDelivery;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -83,7 +84,7 @@ public class FeedQueryRepository {
                 .setParameter("me", me);
         bindFilters(query, searchPattern, categoryId, categoryName);
         List<PostResponse> posts = PostProjection.collect(query);
-        attachImages(em, posts);
+        attachImages(em, posts, ImageDelivery.Surface.FEED);
         return posts;
     }
 
@@ -170,7 +171,7 @@ public class FeedQueryRepository {
             PostProjection.addCategory(scored.post(), row);
         }
         List<ScoredPost> scored = new ArrayList<>(byId.values());
-        attachImages(em, scored.stream().map(ScoredPost::post).toList());
+        attachImages(em, scored.stream().map(ScoredPost::post).toList(), ImageDelivery.Surface.FEED);
         return scored;
     }
 
@@ -240,7 +241,7 @@ public class FeedQueryRepository {
         for (Tuple row : rows) {
             PostProjection.addCategory(dto, row);
         }
-        attachImages(em, List.of(dto));
+        attachImages(em, List.of(dto), ImageDelivery.Surface.DETAIL);
         return Optional.of(dto);
     }
 
@@ -248,9 +249,11 @@ public class FeedQueryRepository {
      * Galerias da página em UMA query em lote (#559): nada de uma
      * query por post nem join que multiplique as linhas da projeção.
      * Agrupa em memória por post e preenche {@code images} já
-     * ordenadas por posição. Página vazia não paga a query.
+     * ordenadas por posição. Página vazia não paga a query. As URLs
+     * saem derivadas para a superfície da leitura (#1093): a galeria
+     * e a capa denormalizada ({@code imageURL}) na mesma medida.
      */
-    public static void attachImages(EntityManager em, List<PostResponse> posts) {
+    public static void attachImages(EntityManager em, List<PostResponse> posts, ImageDelivery.Surface surface) {
         if (posts == null || posts.isEmpty()) {
             return;
         }
@@ -275,7 +278,7 @@ public class FeedQueryRepository {
             byPost.computeIfAbsent(postId, id -> new ArrayList<>())
                     .add(new PostImageResponse(
                             PostProjection.toUuid(row.get("public_id")),
-                            (String) row.get("image_url"),
+                            ImageDelivery.derive((String) row.get("image_url"), surface),
                             ((Number) row.get("position")).intValue(),
                             toDecimal(row.get("image_focus_x")),
                             toDecimal(row.get("image_focus_y")),
@@ -287,6 +290,7 @@ public class FeedQueryRepository {
         }
         for (PostResponse post : posts) {
             post.setImages(byPost.getOrDefault(post.getId(), List.of()));
+            post.setImageURL(ImageDelivery.derive(post.getImageURL(), surface));
         }
     }
 
