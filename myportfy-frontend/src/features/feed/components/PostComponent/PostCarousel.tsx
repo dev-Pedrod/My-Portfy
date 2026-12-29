@@ -14,7 +14,11 @@ import {
 import type { Post as PostType, PostImage } from '../../types/post';
 import * as Styled from './styles';
 import * as Carousel from './carousel-styles';
-import { feedDesktopFrameRatio, feedImageFit } from './feed-image-fit';
+import {
+  feedCarouselFrameRatio,
+  feedDesktopFrameRatio,
+  feedImageFit,
+} from './feed-image-fit';
 import {
   detailCropAspect,
   detailCropImageStyle,
@@ -107,7 +111,10 @@ type PostCarouselProps = {
  * post, então navegar não muda a altura; no celular a galeria
  * segue no quadrado. O enquadramento do feed salvo pelo autor
  * (foco/escala, #1014) se aplica a cada foto ajustada; foto sem
- * ajuste segue a regra híbrida da #857. As setas laterais saíram em 2026-12-24
+ * ajuste segue a regra híbrida da #857. Generalização (#1040):
+ * quando TODAS as fotos cabem inteiras no quadrado e nenhuma
+ * tem ajuste de feed, a moldura abraça a altura da que mais
+ * precisa em TODAS as telas. As setas laterais saíram em 2026-12-24
  * (efeito neon rejeitado): navegação é por arrasto e pelas
  * bolinhas, no padrão dos apps de foto. Ao soltar, o arrasto
  * troca de foto com ~25% da largura ou com um flick rápido
@@ -143,18 +150,28 @@ export const PostCarousel = ({
   const count = images.length;
   const current = Math.min(index, count - 1);
   const canOpen = !isDetail && post.publicId !== undefined;
-  // Moldura do feed no desktop (#924): abraça a proporção da
-  // PRIMEIRA foto quando ela sai inteira. É uma moldura só por
-  // post: trocar de foto não muda a altura. Sem a medida da
-  // primeira foto (ou com ela no ramo cover/quadrada), null e a
-  // moldura fica no quadrado; o estilo aplica o abraço só acima
-  // de 821px. Com ajuste de feed na primeira foto (#1014), sem
-  // abraço: a moldura é o quadrado onde o autor enquadrou.
+  // Abraço do carrossel (#1040): quando TODAS as fotos cabem
+  // inteiras no quadrado, a moldura abraça a altura da que mais
+  // precisa, em TODAS as telas — é uma moldura só por post,
+  // então trocar de foto não muda a altura. Com ajuste de feed
+  // em alguma foto (#1014), sem abraço coletivo: a moldura é o
+  // quadrado onde o autor enquadrou.
+  const hugFrameRatio =
+    isDetail || images.some((image) => hasFeedFrame(resolveFeedFrame(image)))
+      ? null
+      : feedCarouselFrameRatio(images.map((image) => ratios[image.publicId]));
+  // Fora do abraço coletivo, o do desktop (#924): abraça a
+  // proporção da PRIMEIRA foto quando ela sai inteira. Sem a
+  // medida dela (ou com ela no ramo cover/quadrada), null e a
+  // moldura fica no quadrado; o estilo aplica esse abraço só
+  // acima de 821px. Com ajuste de feed na primeira foto
+  // (#1014), sem abraço.
   const firstFrame = resolveFeedFrame(images[0]);
   const feedFrameRatio =
-    isDetail || hasFeedFrame(firstFrame)
+    hugFrameRatio ??
+    (isDetail || hasFeedFrame(firstFrame)
       ? null
-      : feedDesktopFrameRatio(ratios[images[0].publicId]);
+      : feedDesktopFrameRatio(ratios[images[0].publicId]));
   // Moldura do DETALHE (#1014): acompanha a foto exibida — a
   // proporção do corte dela quando há corte, senão a natural.
   // Sem a medida da foto atual, vale a da primeira (ou o 4/3
@@ -302,6 +319,7 @@ export const PostCarousel = ({
         $detail={isDetail}
         $gallery
         $frameRatio={feedFrameRatio ?? undefined}
+        $frameAll={hugFrameRatio != null}
         style={
           isDetail ? { aspectRatio: detailFrameRatio ?? 4 / 3 } : undefined
         }

@@ -670,16 +670,16 @@ describe('Post cover fit híbrido (#857)', () => {
 });
 
 /**
- * Regressão da #924: no desktop a foto larga inteira ficava na
- * moldura 1:1 com faixas enormes. A moldura passa a abraçar a
- * proporção da foto — mas só no desktop: a regra mora numa media
- * (min-width: 821px) do CSS gerado, que é o que estes testes leem
- * (a janela do jsdom tem 1024px, largura de desktop, então a
- * media também aparece no estilo computado). Sem a regra na
- * media — foto quadrada, retrato em cover, detalhe — a moldura
- * segue o quadrado em qualquer largura, o celular incluído.
+ * Regressão da #924, generalizada pela #1040: a foto que cabe
+ * inteira no quadrado define a moldura. Na #924 o abraço era só
+ * do desktop (regra numa media de 821px sobre a imagem); na
+ * #1040 ele vale em TODAS as telas e a regra mora na moldura
+ * (Cover), sem media — a imagem só preenche a moldura. Sem
+ * abraço — foto quadrada, retrato em cover, detalhe — a
+ * moldura segue o quadrado de hoje. Os testes leem o CSS
+ * gerado e o estilo computado da moldura.
  */
-describe('Post cover: moldura desktop da foto larga (#924)', () => {
+describe('Post cover: moldura que abraça a foto (#924/#1040)', () => {
   const cloudinaryURL =
     'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto:best/v1/foto.jpg';
 
@@ -703,62 +703,61 @@ describe('Post cover: moldura desktop da foto larga (#924)', () => {
     return img!;
   }
 
-  /** Declarações da regra de desktop (min-width: 821px) do elemento. */
-  function desktopRuleOf(element: HTMLElement): string | null {
+  function coverOf(container: HTMLElement): HTMLElement {
+    return coverImage(container).parentElement!;
+  }
+
+  /** Regra de abraço (sem media, com o teto de 85vh) do elemento. */
+  function hugRuleOf(element: HTMLElement): string | null {
     const css = Array.from(document.querySelectorAll('style'))
       .map((tag) => tag.textContent ?? '')
       .join('\n');
     for (const cls of Array.from(element.classList)) {
-      const match = new RegExp(
-        `@media \\(min-width: ?821px\\)\\{\\.${cls}\\{([^}]*)\\}`,
-      ).exec(css);
-      if (match) return match[1];
+      const match = new RegExp(`\\.${cls}\\{([^}]*)\\}`).exec(css);
+      if (match && match[1].includes('max-height:85vh')) return match[1];
     }
     return null;
   }
 
-  it('foto larga (16:9): a media de desktop manda a moldura abraçar a proporção, com teto de 85vh', () => {
+  it('foto larga (16:9): a moldura abraça a proporção, com teto de 85vh', () => {
     const { container } = renderPost(null, { imageURL: cloudinaryURL });
     const img = coverImage(container);
-    // Antes da medida não há regra de desktop: moldura quadrada.
-    expect(desktopRuleOf(img)).toBeNull();
+    // Antes da medida não há abraço: moldura quadrada.
+    expect(hugRuleOf(coverOf(container))).toBeNull();
     loadWithSize(img, 1600, 900);
-    const rule = desktopRuleOf(img);
+    const rule = hugRuleOf(coverOf(container));
     expect(rule).not.toBeNull();
-    expect(rule).toContain(`aspect-ratio:${1600 / 900}`);
+    expect(rule).toContain(`aspect-ratio:${1600 / 900}/1`);
     expect(rule).toContain('max-height:85vh');
-    // A janela do jsdom tem 1024px — largura de desktop: a media
-    // vence e o estilo computado é a proporção da foto, não mais
-    // o quadrado. (Abaixo de 821px a regra nem existe; a base é o
-    // quadrado, como o teste da quadrada abaixo confere.)
-    const [computedRatio] = getComputedStyle(img)
+    const [computedRatio] = getComputedStyle(coverOf(container))
       .aspectRatio.split('/')
       .map((part) => Number(part.trim()));
     expect(computedRatio).toBeCloseTo(1600 / 900, 3);
   });
 
-  it('foto 4:5: a moldura abraça a proporção dela no desktop', () => {
+  it('foto 4:5: a moldura abraça pela altura do quadrado, mais estreita e centrada', () => {
     const { container } = renderPost(null, { imageURL: cloudinaryURL });
     const img = coverImage(container);
     loadWithSize(img, 800, 1000);
-    const rule = desktopRuleOf(img);
+    const rule = hugRuleOf(coverOf(container));
     expect(rule).not.toBeNull();
-    expect(rule).toContain(`aspect-ratio:${800 / 1000}`);
+    expect(rule).toContain(`aspect-ratio:${800 / 1000}/1`);
+    expect(rule).toContain('width:80%');
   });
 
-  it('foto quadrada (1:1): sem regra de desktop — a moldura é o quadrado em qualquer largura', () => {
+  it('foto quadrada (1:1): sem abraço — a moldura é o quadrado em qualquer largura', () => {
     const { container } = renderPost(null, { imageURL: cloudinaryURL });
     const img = coverImage(container);
     loadWithSize(img, 1000, 1000);
-    expect(desktopRuleOf(img)).toBeNull();
+    expect(hugRuleOf(coverOf(container))).toBeNull();
     expect(getComputedStyle(img).aspectRatio).toBe('1 / 1');
   });
 
-  it('retrato extremo (9:16): sem regra de desktop — cover no quadrado, como hoje', () => {
+  it('retrato extremo (9:16): sem abraço — cover no quadrado, como hoje', () => {
     const { container } = renderPost(null, { imageURL: cloudinaryURL });
     const img = coverImage(container);
     loadWithSize(img, 900, 1600);
-    expect(desktopRuleOf(img)).toBeNull();
+    expect(hugRuleOf(coverOf(container))).toBeNull();
     expect(getComputedStyle(img).objectFit).toBe('cover');
   });
 
@@ -769,6 +768,7 @@ describe('Post cover: moldura desktop da foto larga (#924)', () => {
       'detail',
     );
     const img = coverImage(container);
-    expect(desktopRuleOf(img)).toBeNull();
+    loadWithSize(img, 1600, 900);
+    expect(hugRuleOf(coverOf(container))).toBeNull();
   });
 });

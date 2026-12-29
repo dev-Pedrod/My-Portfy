@@ -47,3 +47,48 @@ export const feedDesktopFrameRatio = (
   ratio != null && ratio !== 1 && feedImageFit(ratio) === 'contain'
     ? ratio
     : null;
+
+/**
+ * Generalização da #924 para TODAS as telas (proposta de
+ * 2026-12-28, do João, com prints do próprio feed no celular):
+ * o quadrado 1:1 é só o tamanho MÁXIMO que a foto pode ocupar —
+ * se a foto cabe inteira nele (o ramo contain da #857), a
+ * moldura abraça o tamanho exato dela, sem faixa nenhuma, no
+ * celular também. Paisagem: a moldura assume a proporção da foto
+ * na largura da coluna. Retrato que cabe (4:5 a 1:1): a moldura
+ * assume a proporção na ALTURA do quadrado e fica mais estreita
+ * que a coluna, centrada. Retrato extremo (cover) e foto
+ * quadrada seguem como hoje: null.
+ */
+export const feedFrameRatio = (
+  ratio: number | null | undefined,
+): number | null =>
+  ratio != null && ratio !== 1 && feedImageFit(ratio) === 'contain'
+    ? ratio
+    : null;
+
+/**
+ * Abraço do CARROSSEL (proposta de 2026-12-28): a moldura é uma
+ * só por post, então ela só abraça quando TODAS as fotos cabem
+ * inteiras no quadrado (todas no ramo contain da #857, já
+ * medidas). A altura da moldura é a da foto que precisa de mais
+ * altura cabendo na largura da coluna — retrato que cabe pede a
+ * altura inteira do quadrado — e cada foto sai inteira dentro
+ * dela: fotos com a mesma proporção ficam sem faixa nenhuma;
+ * proporções diferentes no mesmo carrossel deixam a faixa mínima
+ * da diferença, centrada. Se alguma foto é retrato extremo
+ * (cover) ou ainda não foi medida, null: vale o comportamento de
+ * hoje (quadrado; no desktop, o abraço da primeira foto da #924).
+ */
+export const feedCarouselFrameRatio = (
+  ratios: Array<number | null | undefined>,
+): number | null => {
+  if (ratios.length === 0) return null;
+  if (ratios.some((ratio) => ratio == null)) return null;
+  if (ratios.some((ratio) => feedImageFit(ratio) !== 'contain')) return null;
+  const tallest = Math.max(
+    ...ratios.map((ratio) => Math.min(1, 1 / (ratio as number))),
+  );
+  const frame = 1 / tallest;
+  return frame === 1 ? null : frame;
+};

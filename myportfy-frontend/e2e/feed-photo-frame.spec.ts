@@ -12,10 +12,18 @@ import {
  * Regressão da #924: no DESKTOP, a foto larga exibida inteira
  * (ramo contain da #857) ficava na moldura quadrada 1:1 — com a
  * coluna de ~622px, uma 16:9 de ~350px deixava ~136px de faixa
- * em cima e embaixo. A moldura agora abraça a proporção da foto
- * acima de 821px (altura = largura × altura/largura, teto de
- * 85vh); quadrada e retrato em cover seguem no quadrado, e no
- * CELULAR nada muda (ordem do João: "APENAS NO PC").
+ * em cima e embaixo. A moldura passou a abraçar a proporção da
+ * foto acima de 821px (altura = largura × altura/largura, teto
+ * de 85vh); quadrada e retrato em cover seguem no quadrado.
+ *
+ * Generalização da #1040: o abraço vale em TODAS as telas — o
+ * quadrado é só o tamanho máximo da moldura. No celular a foto
+ * larga também sai do quadrado (a jornada do celular abaixo é
+ * a regressão da #1040; antes ela afirmava o quadrado, pela
+ * ordem da época da #924). O retrato que cabe (4:5) abraça
+ * pela altura do quadrado: moldura mais estreita, centrada.
+ * Carrossel em que todas cabem: moldura única na altura da
+ * foto que mais precisa.
  *
  * A stack E2E não serve os bytes das imagens (o stub devolve a
  * URL sem conteúdo), então a jornada intercepta o pedido de cada
@@ -80,7 +88,7 @@ const PHOTOS: Array<Omit<PhotoCase, 'imageURL' | 'png'>> = [
   },
 ];
 
-test.describe('moldura da foto do feed no desktop (#924)', () => {
+test.describe('moldura da foto do feed (#924/#1040)', () => {
   let author: E2eUser;
   const cases: PhotoCase[] = [];
 
@@ -203,7 +211,7 @@ test.describe('moldura da foto do feed no desktop (#924)', () => {
     expect(Math.abs(retrato.height - 0.85 * 500)).toBeLessThanOrEqual(2);
   });
 
-  test('celular: a foto larga segue no quadrado 1:1, como hoje @smoke', async ({
+  test('celular: a foto larga sai do quadrado e a moldura abraça a proporção (#1040) @smoke', async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -214,6 +222,85 @@ test.describe('moldura da foto do feed no desktop (#924)', () => {
 
     const larga = await measure(page, byKey('larga'));
     expect(larga.fit).toBe('contain');
-    expect(Math.abs(larga.height - larga.width)).toBeLessThanOrEqual(2);
+    // Regressão da #1040: sem o abraço no celular, a altura
+    // seria a largura (quadrado 1:1, com as faixas do relato).
+    expect(
+      Math.abs(larga.height - (larga.width * 900) / 1600),
+    ).toBeLessThanOrEqual(3);
+
+    const quadrada = await measure(page, byKey('quadrada'));
+    expect(quadrada.fit).toBe('contain');
+    expect(Math.abs(quadrada.height - quadrada.width)).toBeLessThanOrEqual(2);
+
+    const alta = await measure(page, byKey('alta'));
+    expect(alta.fit).toBe('cover');
+    expect(Math.abs(alta.height - alta.width)).toBeLessThanOrEqual(2);
+  });
+
+  test('celular: carrossel em que todas cabem abraça a foto que mais precisa (#1040) @smoke', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    // Post com duas fotos que cabem inteiras no quadrado:
+    // 16:9 e 3:2 — a moldura única assume a altura da 3:2.
+    const wide = sizedPng(1600, 900, [200, 120, 40]);
+    const taller = sizedPng(1500, 1000, [40, 120, 200]);
+    const publicId = await createPostViaApi(author, {
+      title: `Carrossel do abraço ${author.username}`,
+      content: 'Publicação da jornada do carrossel da moldura (#1040).',
+    });
+    const urls: string[] = [];
+    for (const png of [wide, taller]) {
+      const form = new FormData();
+      form.append(
+        'file',
+        new Blob([new Uint8Array(png)], { type: 'image/png' }),
+        'foto.png',
+      );
+      const upload = await fetch(`${API_URL}/posts/${publicId}/images`, {
+        method: 'POST',
+        headers: { Cookie: author.cookieHeader },
+        body: form,
+      });
+      if (!upload.ok) {
+        throw new Error(`upload do carrossel falhou: ${upload.status}`);
+      }
+    }
+    const detail = await fetch(`${API_URL}/posts/${publicId}`, {
+      headers: { Cookie: author.cookieHeader },
+    });
+    const created = (await detail.json()) as {
+      images?: Array<{ url: string }>;
+    };
+    for (const image of created.images ?? []) urls.push(image.url);
+    if (urls.length !== 2) {
+      throw new Error(`carrossel ficou com ${urls.length} fotos`);
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await applySession(page, author);
+    for (const [index, png] of [wide, taller].entries()) {
+      await page.route(
+        (url) => url.href === urls[index],
+        (route) => route.fulfill({ contentType: 'image/png', body: png }),
+      );
+    }
+    await page.goto('/feed');
+
+    const first = page.locator(`img[src="${urls[0]}"]`);
+    await first.scrollIntoViewIfNeeded();
+    // O abraço coletivo espera TODAS as fotos medidas.
+    for (const url of urls) {
+      const img = page.locator(`img[src="${url}"]`);
+      await expect
+        .poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth))
+        .toBeGreaterThan(0);
+    }
+    const box = await first.boundingBox();
+    if (!box) throw new Error('carrossel sem caixa');
+    // A moldura é a da foto que mais precisa (3:2): altura =
+    // largura × 2/3 — nem o quadrado (largura × 1) nem a 16:9
+    // (largura × 9/16).
+    expect(Math.abs(box.height - (box.width * 2) / 3)).toBeLessThanOrEqual(3);
   });
 });

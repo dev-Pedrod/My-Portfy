@@ -80,24 +80,43 @@ describe('post cover image (feed quadrado 2026-12-25; detalhe #709)', () => {
  * (~622px) e a foto 16:9 inteira deixava ~136px de faixa em cima
  * e embaixo no quadrado 1:1. Acima de 821px — o corte que separa
  * o desktop do full-bleed do celular nestes estilos — a moldura
- * da foto inteira (foto única e galeria) abraça a proporção dela,
- * com teto de 85vh; fora da media de desktop a regra não existe:
- * o celular fica pixel-idêntico ao quadrado da #857.
+ * da foto inteira abraça a proporção dela, com teto de 85vh.
+ * Da #924 resta neste arquivo só o caminho legado do carrossel
+ * (abraço pela primeira foto); o abraço geral virou a regra da
+ * proposta de 2026-12-28, no describe seguinte.
  */
 describe('post cover frame on desktop (#924)', () => {
   // A declaração do abraço, inteira: media + proporção + teto.
   const hugPattern =
     /@media \(min-width: 821px\) \{\s*aspect-ratio: \$\{\$frameRatio\} \/ 1;\s*max-height: 85vh;/g;
 
-  it('foto única e galeria abraçam a proporção no desktop, com teto de 85vh', () => {
-    // Um bloco na foto única (PostImage) e um na galeria (Cover).
-    expect(postCardStyles.match(hugPattern)).toHaveLength(2);
+  it('só o carrossel legado abraça dentro da media de desktop', () => {
+    expect(postCardStyles.match(hugPattern)).toHaveLength(1);
+  });
+});
+
+/**
+ * Moldura que abraça em todas as telas (proposta de 2026-12-28):
+ * o quadrado é só o tamanho máximo — foto única que cabe inteira
+ * e carrossel em que todas cabem têm a moldura no tamanho exato
+ * da foto, no celular também (o João mostrou o feed do celular
+ * com faixas enormes numa foto 16:9). A declaração do abraço
+ * geral NÃO fica dentro da media de desktop.
+ */
+describe('post cover frame hug on all screens (proposta 2026-12-28)', () => {
+  // A declaração do abraço geral, inteira: proporção + teto, sem media.
+  const hugAllPattern =
+    /aspect-ratio: \$\{\$frameRatio\} \/ 1;\s*max-height: 85vh;/g;
+
+  it('foto única e carrossel-que-cabe abraçam fora da media de desktop', () => {
+    // Um bloco na foto única (Cover) e um no carrossel (Cover,
+    // ramo $frameAll); o terceiro match é o legado da #924,
+    // dentro da media — por isso o total é 3 e o de desktop é 1.
+    expect(postCardStyles.match(hugAllPattern)).toHaveLength(3);
   });
 
-  it('o abraço só existe dentro da media de desktop: a base segue o quadrado 1:1', () => {
-    const withoutDesktop = postCardStyles.replace(hugPattern, '');
-    expect(withoutDesktop).not.toContain('aspect-ratio: ${$frameRatio}');
-    expect(withoutDesktop).toContain('aspect-ratio: 1 / 1');
+  it('a base sem medida segue o quadrado 1:1', () => {
+    expect(postCardStyles).toContain('aspect-ratio: 1 / 1');
   });
 });
 

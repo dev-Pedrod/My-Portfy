@@ -12,7 +12,7 @@ import {
 import type { Post as PostType } from '../../types/post';
 import * as Styled from './styles';
 import { PostCarousel } from './PostCarousel';
-import { feedDesktopFrameRatio, feedImageFit } from './feed-image-fit';
+import { feedFrameRatio, feedImageFit } from './feed-image-fit';
 import {
   detailCropFrameStyle,
   detailCropImageStyle,
@@ -78,15 +78,16 @@ export const PostCover = ({
     : measuredRatio !== null
       ? feedImageFit(measuredRatio)
       : 'cover';
-  // Desktop (#924): medida a foto inteira, a moldura abraça a
-  // proporção dela (o estilo aplica só acima de 821px; no celular
-  // a moldura segue o quadrado). Sem medida ou no ramo cover,
-  // null — a moldura fica no quadrado de hoje. Com ajuste de feed
-  // o abraço não se aplica: a moldura é o quadrado onde o autor
-  // enquadrou a foto.
+  // Medida a foto inteira, a moldura abraça o tamanho exato dela
+  // em TODAS as telas (#1040, generalizando a #924, que era só
+  // desktop): o quadrado é só o máximo. Sem medida ou no ramo
+  // cover, null — a moldura fica no quadrado de hoje. Com ajuste
+  // de feed (#1014) o abraço não se aplica: a moldura é o
+  // quadrado onde o autor enquadrou a foto. No detalhe nada
+  // muda: frameRatio nem é calculado.
   const frameRatio =
-    !feedAdjusted && measuredRatio !== null
-      ? feedDesktopFrameRatio(measuredRatio)
+    !isDetail && !feedAdjusted && measuredRatio !== null
+      ? feedFrameRatio(measuredRatio)
       : null;
   const handleLoad = (event: SyntheticEvent<HTMLImageElement>) => {
     const img = event.currentTarget;
@@ -109,6 +110,7 @@ export const PostCover = ({
   return (
     <Styled.Cover
       $detail={isDetail}
+      $frameRatio={frameRatio ?? undefined}
       {...(!isDetail && post.publicId !== undefined
         ? {
             role: 'button',
