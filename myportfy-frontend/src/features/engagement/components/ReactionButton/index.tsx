@@ -199,6 +199,7 @@ export const ReactionButton = ({
         type="button"
         $compact={compact}
         disabled={disabled}
+        title={myReaction ? 'Remover reação' : ariaLabel}
         aria-pressed={myReaction !== null}
         aria-haspopup="true"
         aria-expanded={open}

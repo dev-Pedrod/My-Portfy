@@ -526,6 +526,14 @@ feed.
 
 ## Interação: reações e comentários
 
+- Barra de ações do post (#1066): reações e comentários ficam à
+  esquerda; Salvar, Denunciar e, no post do próprio autor, as ações
+  dele (visibilidade do contador, editar e excluir) ficam no grupo
+  da direita (`RightActions`, `margin-left: auto` sobre a linha com
+  `flex: 1`), colados no canto direito do cartão. Todo botão da
+  barra tem tooltip (`title`): Reagir/Remover reação, Ver quem
+  reagiu, Comentários, Salvar/Remover dos salvos, Denunciar
+  publicação e as ações do autor.
 - Reações: desde a #855 a reação é **qualquer emoji** — o banco
   guarda o próprio grafema canonizado (validação e canonização no
   `ReactionEmoji`, migration V58; o desenho completo está em

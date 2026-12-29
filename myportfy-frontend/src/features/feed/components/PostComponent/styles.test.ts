@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import postCardStyles from './styles.ts?raw';
+import reactionStyles from './reaction-styles.ts?raw';
 import carouselStyles from './carousel-styles.ts?raw';
 import authorStyles from './author-styles.ts?raw';
 import templateCardStyles from '../../../portfolio/components/TemplatesSection/styles.ts?raw';
@@ -117,6 +118,16 @@ describe('post cover frame hug on all screens (proposta 2026-12-28)', () => {
 
   it('a base sem medida segue o quadrado 1:1', () => {
     expect(postCardStyles).toContain('aspect-ratio: 1 / 1');
+  });
+});
+
+describe('post action bar right group (#1066)', () => {
+  it('a linha ocupa a largura toda e o grupo da direita cola no canto', () => {
+    // Sem o flex: 1 na linha, o margin-left: auto do grupo da
+    // direita (salvar, denunciar e ações do autor) não tem de onde
+    // empurrar: os dois lados da regra moram neste arquivo.
+    expect(reactionStyles).toContain('flex: 1');
+    expect(reactionStyles).toContain('margin-left: auto');
   });
 });
 
