@@ -26,6 +26,7 @@ import {
   validatePasswordConfirmation,
 } from '../../../../shared/lib/validation';
 import { BlockMuteSettings } from '../../../social';
+import { EmailChangeSection } from '../../components/EmailChange';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
 import { useThemeMode } from '../../../../shared/ui/styles/theme-mode';
 import { MyReportsSection } from '../../components/MyReports';
@@ -296,15 +297,15 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
         <Styled.ReadOnlyGrid>
           <Styled.ReadOnlyItem>
             <dt>Nome completo</dt>
-            <dd>{account?.fullName ?? '—'}</dd>
+            <dd>{account?.fullName ?? 'Não informado'}</dd>
           </Styled.ReadOnlyItem>
           <Styled.ReadOnlyItem>
             <dt>Nome de usuário</dt>
-            <dd>{account?.username ?? '—'}</dd>
+            <dd>{account?.username ?? 'Não informado'}</dd>
           </Styled.ReadOnlyItem>
           <Styled.ReadOnlyItem>
             <dt>E-mail</dt>
-            <dd>{account?.email ?? '—'}</dd>
+            <dd>{account?.email ?? 'Não informado'}</dd>
           </Styled.ReadOnlyItem>
           {memberSince && (
             <Styled.ReadOnlyItem>
@@ -314,6 +315,8 @@ export const SettingsPage = ({ embedded = false }: { embedded?: boolean }) => {
           )}
         </Styled.ReadOnlyGrid>
       </Styled.Card>
+
+      <EmailChangeSection account={account} />
 
       <Styled.Card>
         <Styled.CardTitle>Perfil público</Styled.CardTitle>

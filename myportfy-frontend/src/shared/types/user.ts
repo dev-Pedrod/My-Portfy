@@ -18,6 +18,13 @@ export type User = {
   blockedByMe?: boolean;
   /** Confirmação de e-mail, conforme exposto por GET /users/me. */
   emailConfirmed?: boolean;
+  /**
+   * Troca de e-mail pendente (#1057): o e-mail novo aguardando o
+   * fluxo concluir e a etapa atual — só vêm no GET /users/me com
+   * troca pendente; as Configurações exibem os dois.
+   */
+  pendingEmail?: string;
+  emailChangeStep?: 'AWAITING_RELEASE' | 'AWAITING_CONFIRMATION';
   /** Nome legado do mesmo status no domínio do back-end. */
   isEmailEnabled?: boolean;
   emailVerified?: boolean;
