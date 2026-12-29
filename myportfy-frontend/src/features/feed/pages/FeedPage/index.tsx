@@ -29,7 +29,10 @@ import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { useMobileViewport } from '../../../../shared/ui/useMobileViewport';
 import * as Styled from './styles';
 import { EmptyFollowing } from './EmptyFollowing';
-import { useSuggestedAuthors } from './useSuggestedAuthors';
+import {
+  useDiscoverFallback,
+  useSuggestedAuthors,
+} from './useSuggestedAuthors';
 import { FilterBar } from './FilterBar';
 import { ProfileCard } from './ProfileCard';
 import { RightColumn } from './RightColumn';
@@ -184,6 +187,23 @@ export const FeedPage = () => {
     user?.username,
   );
 
+  // Reserva da derivação (#1061): com a derivação vazia e a fonte
+  // do escopo já carregada, o cartão busca criadores fora do feed.
+  // No Geral a fonte é o próprio feed; no Seguindo vazio, a busca
+  // dos recentes do Geral que alimenta a derivação. A chamada
+  // nunca corre em paralelo com a fonte nem completa lista
+  // parcial — e sem ninguém nem na reserva, vale a mensagem de
+  // reserva de cada superfície.
+  const suggestionSourceLoaded =
+    scope === 'following' && followingEmpty
+      ? suggestionsQuery.data !== undefined
+      : data !== undefined;
+  const discoveredAuthors = useDiscoverFallback(
+    Boolean(user) && suggestedAuthors.length === 0 && suggestionSourceLoaded,
+  );
+  const cardAuthors =
+    suggestedAuthors.length > 0 ? suggestedAuthors : discoveredAuthors;
+
   const topCategories = useMemo(() => {
     const counts = new Map<string, number>();
     for (const post of page?.content ?? []) {
@@ -250,7 +270,7 @@ export const FeedPage = () => {
               !loading &&
               page?.content.length === 0 &&
               scope === 'following' && (
-                <EmptyFollowing suggestedAuthors={suggestedAuthors} />
+                <EmptyFollowing suggestedAuthors={cardAuthors} />
               )}
             {!isError &&
               page !== undefined &&
@@ -281,7 +301,7 @@ export const FeedPage = () => {
 
           <RightColumn
             topCategories={topCategories}
-            suggestedAuthors={suggestedAuthors}
+            suggestedAuthors={cardAuthors}
             onSelectCategory={(name) =>
               navigate(`/busca?q=${encodeURIComponent(name)}&type=posts`)
             }

@@ -6,7 +6,7 @@ import {
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type AuthState } from '../../../auth/store';
 import { ToastProvider } from '../../../../shared/ui/toast';
@@ -770,5 +770,89 @@ describe('Post cover: moldura que abraça a foto (#924/#1040)', () => {
     const img = coverImage(container);
     loadWithSize(img, 1600, 900);
     expect(hugRuleOf(coverOf(container))).toBeNull();
+  });
+});
+
+describe('Post "Ver mais" do texto (#1064)', () => {
+  // O jsdom não faz layout (scrollHeight/clientHeight são 0): os
+  // testes da regra medida simulam as métricas do bloco cortado
+  // no protótipo do Element e restauram os descritores ao fim.
+  const scrollDescriptor = Object.getOwnPropertyDescriptor(
+    Element.prototype,
+    'scrollHeight',
+  );
+  const clientDescriptor = Object.getOwnPropertyDescriptor(
+    Element.prototype,
+    'clientHeight',
+  );
+
+  function stubBlockMetrics(scrollHeight: number, clientHeight: number) {
+    Object.defineProperty(Element.prototype, 'scrollHeight', {
+      configurable: true,
+      get: () => scrollHeight,
+    });
+    Object.defineProperty(Element.prototype, 'clientHeight', {
+      configurable: true,
+      get: () => clientHeight,
+    });
+  }
+
+  afterEach(() => {
+    const restore: Array<[string, PropertyDescriptor | undefined]> = [
+      ['scrollHeight', scrollDescriptor],
+      ['clientHeight', clientDescriptor],
+    ];
+    for (const [name, descriptor] of restore) {
+      if (descriptor) {
+        Object.defineProperty(Element.prototype, name, descriptor);
+      } else {
+        Reflect.deleteProperty(Element.prototype, name);
+      }
+    }
+  });
+
+  // 108 caracteres: pela regra antiga (mais de 99) ganhava o botão
+  // mesmo cabendo inteiro na prévia — o relato da #1064.
+  const fitsText =
+    'Publicação de texto corrido que, na largura do computador, cabe inteira nas três linhas da prévia do cartão.';
+  // 68 caracteres: faixa nova de candidato (60+).
+  const midText =
+    'Texto de tamanho médio, candidato da regra nova, que cabe na prévia.';
+
+  it('texto curto (menos de 60 caracteres) não mostra o botão', () => {
+    renderPost(null, { content: 'Texto curto.' });
+    expect(
+      screen.queryByRole('button', { name: 'Ver mais' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('texto candidato que cabe nas 3 linhas não mostra o botão', () => {
+    stubBlockMetrics(72, 72);
+    renderPost(null, { content: midText });
+    expect(screen.getByText(midText)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ver mais' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('regressão: texto de 100+ caracteres que cabe inteiro não mostra o botão', () => {
+    stubBlockMetrics(72, 72);
+    renderPost(null, { content: fitsText });
+    expect(screen.getByText(fitsText)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ver mais' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('texto cortado de verdade mostra o botão, expande e recolhe', async () => {
+    stubBlockMetrics(240, 72);
+    renderPost(null, { content: `${fitsText} ${fitsText} ${fitsText}` });
+    const showMore = screen.getByRole('button', { name: 'Ver mais' });
+    await userEvent.click(showMore);
+    expect(screen.getByRole('button', { name: 'Ocultar' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar' }));
+    expect(
+      screen.getByRole('button', { name: 'Ver mais' }),
+    ).toBeInTheDocument();
   });
 });

@@ -31,41 +31,43 @@ public class NotificationDigestSender {
     public record NotificationDigestItem(String text, java.util.UUID postPublicId, java.util.UUID commentPublicId) {}
 
     /**
-     * Digest de notificações não vistas: e-mail menta/navy com deep
-     * link por item (post/comentário) e botão para as notificações.
-     * Com {@code BREVO_NOTIFICATION_TEMPLATE_ID} configurado, o Brevo
-     * usa o template editável no painel (variáveis abaixo) e o HTML
-     * do código vira fallback se o template for rejeitado; sem a env,
-     * o HTML do código é o envio.
+     * Digest de notificações não vistas (#1058): o e-mail mostra só a
+     * notificação mais recente e agrupa as demais em contagem, então
+     * o template recebe apenas a mais recente, a contagem das demais
+     * e o total de não lidas (minimização: nada além do exibido). Os
+     * itens chegam da consulta em ordem crescente de criação, logo a
+     * mais recente é a última da lista. Com
+     * {@code BREVO_NOTIFICATION_TEMPLATE_ID} configurado, o Brevo usa
+     * o template editável no painel (variáveis abaixo) e o HTML do
+     * código vira fallback se o template for rejeitado; sem a env, o
+     * HTML do código é o envio.
      *
-     * Variáveis do template: {@code recipientName},
-     * {@code notificationCount}, {@code notifications} (lista de
-     * {@code text}/{@code url}), {@code notificationsUrl} e
-     * {@code deepLink} (primeiro item, ou as notificações).
+     * Variáveis do template: {@code recipientName}, {@code unreadCount}
+     * (total de não lidas), {@code otherCount} (as agrupadas),
+     * {@code latestNotification} ({@code text}/{@code url} da mais
+     * recente), {@code notificationsUrl} e {@code deepLink} (a mais
+     * recente, ou as notificações).
      */
     public boolean sendNotificationDigestItems(DigestRecipient user, java.util.List<NotificationDigestItem> items) {
+        if (items.isEmpty()) {
+            return false;
+        }
         String notificationsUrl = frontBaseUrl + "/feed?notifications=1";
-        java.util.List<NotificationDigestHtml.DigestItem> digestItems = items.stream()
-                .map(item -> new NotificationDigestHtml.DigestItem(item.text(), deepLink(item)))
-                .toList();
-        String html = NotificationDigestHtml.buildNotificationDigest(user.fullName(), digestItems, notificationsUrl);
+        NotificationDigestItem latestItem = items.get(items.size() - 1);
+        NotificationDigestHtml.DigestItem latest =
+                new NotificationDigestHtml.DigestItem(latestItem.text(), deepLink(latestItem));
+        int totalUnread = items.size();
+        int otherCount = totalUnread - 1;
+        String html = NotificationDigestHtml.buildNotificationDigest(
+                frontBaseUrl, user.fullName(), latest, otherCount, totalUnread, notificationsUrl);
+        String latestUrl = latest.url() == null ? notificationsUrl : latest.url();
         java.util.Map<String, Object> params = new java.util.LinkedHashMap<>();
         params.put("recipientName", user.fullName() == null ? "" : user.fullName());
-        params.put("notificationCount", digestItems.size());
-        params.put(
-                "notifications",
-                digestItems.stream()
-                        .map(item -> java.util.Map.of(
-                                "text", item.text(), "url", item.url() == null ? notificationsUrl : item.url()))
-                        .toList());
+        params.put("unreadCount", totalUnread);
+        params.put("otherCount", otherCount);
+        params.put("latestNotification", java.util.Map.of("text", latest.text(), "url", latestUrl));
         params.put("notificationsUrl", notificationsUrl);
-        params.put(
-                "deepLink",
-                digestItems.stream()
-                        .map(NotificationDigestHtml.DigestItem::url)
-                        .filter(java.util.Objects::nonNull)
-                        .findFirst()
-                        .orElse(notificationsUrl));
+        params.put("deepLink", latestUrl);
         try {
             if (!delivery.deliver(
                     null,
@@ -83,10 +85,6 @@ public class NotificationDigestSender {
             log.error("Failed to send notification digest to user {}", user.username(), e);
             throw new EmailException(EMAIL_EXCEPTION_MESSAGE);
         }
-    }
-
-    private static String stripTrailingSlash(String url) {
-        return url != null && url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 
     private String deepLink(NotificationDigestItem item) {
