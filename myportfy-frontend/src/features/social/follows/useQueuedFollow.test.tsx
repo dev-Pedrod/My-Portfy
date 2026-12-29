@@ -4,11 +4,22 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../../../shared/api/client';
-import { flushFollowQueue, resetFollowQueue } from './queue';
+import { queryKeys } from '../../../shared/api/query-keys';
+import type { User } from '../../../shared/types/user';
+import {
+  flushFollowQueue,
+  getPendingFollow,
+  resetFollowQueue,
+  subscribeFollowQueue,
+  type FollowQueueEvent,
+} from './queue';
 import { useQueuedFollow } from './useQueuedFollow';
 
 vi.mock('../../../shared/api/client', () => ({
-  api: { post: vi.fn() },
+  api: {
+    post: vi.fn(),
+    get: vi.fn().mockRejectedValue(new Error('sem rede no teste')),
+  },
 }));
 
 const post = vi.mocked(api.post);
@@ -114,6 +125,40 @@ describe('useQueuedFollow (#792)', () => {
     expect(result.current.followed).toBe(false);
     expect(result.current.followerCount).toBe(3);
     expect(result.current.hasPending).toBe(false);
+  });
+
+  it('sem e-mail confirmado, o clique avisa na hora e não enfileira (#1068)', () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    client.setQueryData(queryKeys.currentUser, {
+      publicId: 'user-0',
+      username: 'eu',
+      fullName: 'Eu Mesmo',
+      email: 'eu@example.com',
+      emailConfirmed: false,
+    } as User);
+    const events: FollowQueueEvent[] = [];
+    subscribeFollowQueue((event) => events.push(event));
+    const seededWrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(
+      () => useQueuedFollow('user-1', 'ana', SERVER),
+      { wrapper: seededWrapper },
+    );
+
+    let returned: boolean | undefined;
+    act(() => {
+      returned = result.current.toggle();
+    });
+
+    expect(returned).toBe(false);
+    expect(result.current.followed).toBe(false);
+    expect(result.current.followerCount).toBe(3);
+    expect(getPendingFollow('user-1')).toBeUndefined();
+    expect(events.map((event) => event.type)).toContain('email-not-confirmed');
+    expect(post).not.toHaveBeenCalled();
   });
 
   it('sem publicId do alvo, o clique não enfileira', () => {

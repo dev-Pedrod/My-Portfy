@@ -14,7 +14,7 @@ import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.platform.api.validation.EmailValidator;
 import com.myportfy.shared.domain.ConfirmationTokenException;
-import com.myportfy.shared.domain.InvalidCredentialsException;
+import com.myportfy.shared.domain.InvalidCurrentPasswordException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import com.myportfy.shared.domain.ProfileUpdateException;
 import lombok.extern.slf4j.Slf4j;
@@ -72,7 +72,7 @@ public class EmailChange {
         User user = loadCurrentUser();
         if (!passwordEncoder.matches(object.getCurrentPassword(), user.getPassword())) {
             log.warn("Wrong current password on email change for user {}", user.getUsername());
-            throw new InvalidCredentialsException("INVALID_CURRENT_PASSWORD", "A senha atual está incorreta.");
+            throw new InvalidCurrentPasswordException();
         }
         String newEmail = object.getNewEmail().trim();
         if (!EmailValidator.validateEmail(newEmail)) {

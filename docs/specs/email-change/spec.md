@@ -42,7 +42,10 @@ e-mail como fluxo próprio. Decisão do João em 2026-12-29.
   e-mail), o texto "Enviamos o link para **{email}** — confere
   também a caixa de spam", botão **Reenviar e-mail** (reenvio
   existente, com estado de enviado/erro) e botão **Trocar
-  e-mail** (leva às Configurações, onde a troca mora).
+  e-mail** (leva às Configurações, onde a troca mora, com o
+  formulário da troca já aberto e rolado até ele: o link carrega
+  a intenção em `?abrir=troca-email`, a seção consome o marcador
+  uma única vez e o limpa da URL — #1071).
 - Some sozinho quando a conta é confirmada: o componente lê o
   estado de `/users/me` pela query compartilhada, que revalida
   ao montar e ao focar a janela.
@@ -57,8 +60,9 @@ tocados — o vínculo é com a conta, não com o e-mail.
 
 - **Pedido**: `POST /users/me/email-change`
   `{newEmail, currentPassword}` — autenticado, **sem** exigir
-  confirmação (é a exceção). Senha atual errada: 401
-  `INVALID_CURRENT_PASSWORD`. Formato inválido: 422
+  confirmação (é a exceção). Senha atual errada: 422
+  `INVALID_CURRENT_PASSWORD` (nunca 401: fora do login, o front
+  lê 401 como sessão expirada — #1072). Formato inválido: 422
   `EMAIL_INVALID`. Igual ao atual: 422 `EMAIL_SAME_AS_CURRENT`.
   E-mail de outra conta: 409 `EMAIL_TAKEN` ("Este e-mail já
   está em uso."). Pedido novo com troca já pendente **reinicia**
@@ -142,7 +146,7 @@ link, para `/confirmar-email/<token>`.
   sem confirmação concluindo pelo link do novo; troca
   confirmada exigindo a liberação do antigo antes da
   confirmação do novo; cancelar invalida os tokens; e-mail em
-  uso recusado (409); senha errada (401).
+  uso recusado (409); senha errada (422).
 - Front (Vitest): aviso exibido com o e-mail e os dois botões,
   some com a conta confirmada; seção de e-mail das
   Configurações (pedir, estado pendente por etapa, cancelar);
@@ -151,4 +155,6 @@ link, para `/confirmar-email/<token>`.
   próprio perfil com o aviso por cima; tentar postar mostra o
   aviso; troca sem confirmação conclui pelo link do Mailpit;
   troca com confirmação exige a liberação do antigo; link de
-  confirmação de conta abre a página amigável.
+  confirmação de conta abre a página amigável; trocar e-mail
+  pelo aviso abre as Configurações com o formulário aberto e
+  visível na tela (#1071).

@@ -122,18 +122,26 @@ class UserProfileIntegrationTest extends IntegrationTestSupport {
         String commentId =
                 com.jayway.jsonpath.JsonPath.read(comment.getResponse().getContentAsString(), "$.publicId");
 
+        // Um item por post (#1062): reagir e comentar no mesmo post
+        // viram um item só, o da primeira ação (a reação), com o
+        // comentário exibido junto; seguir continua um item próprio.
         mockMvc.perform(get("/users/perfilbruno/activity").cookie(ana.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items.length()").value(3))
-                .andExpect(jsonPath("$.items[0].type").value("COMMENT"))
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].type").value("REACTION"))
                 .andExpect(jsonPath("$.items[0].postTitle").value("Post da Ana perfil"))
-                .andExpect(jsonPath("$.items[1].type").value("REACTION"))
-                .andExpect(jsonPath("$.items[2].type").value("FOLLOW"))
-                .andExpect(jsonPath("$.items[2].targetUsername").value("perfilana"));
+                .andExpect(jsonPath("$.items[0].comment.content").value("Oi Ana"))
+                .andExpect(jsonPath("$.items[1].type").value("FOLLOW"))
+                .andExpect(jsonPath("$.items[1].targetUsername").value("perfilana"));
 
-        // Desfazer remove a atividade correspondente.
+        // Desfazer o comentário mantém o item da reação, sem o
+        // comentário; desfazer tudo some com os itens.
         mockMvc.perform(delete("/posts/" + anaPostId + "/comments/" + commentId).cookie(bruno.cookie()))
                 .andExpect(status().isNoContent());
+        mockMvc.perform(get("/users/perfilbruno/activity").cookie(ana.cookie()))
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].type").value("REACTION"))
+                .andExpect(jsonPath("$.items[0].comment").value(org.hamcrest.Matchers.nullValue()));
         reactToPostViaBatch(bruno, anaPostId, null).andExpect(status().isOk());
         followViaBatch(bruno, "perfilana", false);
         mockMvc.perform(get("/users/perfilbruno/activity").cookie(ana.cookie()))

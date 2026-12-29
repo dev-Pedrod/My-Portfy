@@ -92,7 +92,9 @@
   anti-enumeração e `GET /users/reactivate-user` consome o token
   de propósito `ACCOUNT_REACTIVATION` — ver
   `docs/specs/account-reactivation.md`.
-- Troca de senha confere a atual (401 se errada, 422 se inválida).
+- Troca de senha confere a atual (422 `INVALID_CURRENT_PASSWORD`
+  se errada — nunca 401, que o front lê como sessão expirada,
+  #1072; 422 se inválida).
 - Endpoints públicos que disparam e-mail (`POST
   /auth/forgot-password`) têm
   teto por e-mail+IP (3/h) e por IP (10/h), com resposta uniforme

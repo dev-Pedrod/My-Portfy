@@ -11,6 +11,7 @@ import {
 } from './ReactionQueueContext';
 import {
   flushReactionQueue,
+  notifyEmailNotConfirmed,
   resetReactionQueue,
   setDesiredReaction,
 } from './queue';
@@ -77,5 +78,17 @@ describe('ReactionQueueProvider (#788)', () => {
       screen.getByRole('button', { name: 'fechar' }).click();
     });
     expect(screen.getByText('sem-aviso')).toBeInTheDocument();
+  });
+
+  it('clique barrado (#1068) liga o aviso na hora, sem enviar lote', () => {
+    renderProvider(<Probe />);
+    expect(screen.getByText('sem-aviso')).toBeInTheDocument();
+
+    act(() => {
+      notifyEmailNotConfirmed();
+    });
+
+    expect(screen.getByText('aviso')).toBeInTheDocument();
+    expect(batchPost).not.toHaveBeenCalled();
   });
 });

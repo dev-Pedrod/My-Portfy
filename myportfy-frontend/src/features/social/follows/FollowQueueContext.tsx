@@ -20,9 +20,10 @@ import {
  * Provider da fila de seguir (#792): acorda a fila na montagem,
  * reconcilia os caches quando o lote volta (o feed Seguindo e o
  * perfil/portfólio do alvo, como a mutation unitária fazia) e
- * guarda o aviso inline de e-mail não confirmado que o 403 do
- * lote dispara — exibido pelo `FollowEmailNotice` em posição fixa,
- * porque o botão de seguir mora em superfícies variadas.
+ * guarda o aviso inline de e-mail não confirmado — disparado no
+ * clique barrado (#1068) ou pelo 403 do lote — exibido pelo
+ * `FollowEmailNotice` em posição fixa, porque o botão de seguir
+ * mora em superfícies variadas.
  */
 
 function reconcileCaches(
@@ -46,7 +47,7 @@ function reconcileCaches(
 }
 
 type FollowQueueContextValue = {
-  /** 403 EMAIL_NOT_CONFIRMED do lote: a superfície mostra o aviso. */
+  /** E-mail não confirmado (clique barrado ou 403 do lote): a superfície mostra o aviso. */
   emailConfirmationNotice: boolean;
   dismissEmailConfirmationNotice: () => void;
 };
