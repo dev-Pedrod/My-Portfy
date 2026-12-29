@@ -93,6 +93,94 @@ describe('EmailChangeSection (#1057)', () => {
     ).toBeInTheDocument();
   });
 
+  it('senha atual errada (422) mostra o erro no formulário e a sessão fica (#1072)', async () => {
+    vi.mocked(requestEmailChange).mockRejectedValue(
+      new AxiosError(
+        'Unprocessable Entity',
+        'ERR_BAD_REQUEST',
+        undefined,
+        undefined,
+        {
+          status: 422,
+          statusText: 'Unprocessable Entity',
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: {
+            code: 'INVALID_CURRENT_PASSWORD',
+            message: 'A senha atual está incorreta.',
+          },
+        },
+      ),
+    );
+    renderWithProviders(<EmailChangeSection account={confirmedUser} />);
+    await userEvent.click(
+      screen.getByRole('button', { name: /trocar e-mail/i }),
+    );
+    await userEvent.type(
+      screen.getByLabelText(/novo e-mail/i),
+      'nova@example.com',
+    );
+    await userEvent.type(screen.getByLabelText('Senha atual'), 'Errada@123');
+    await userEvent.click(
+      screen.getByRole('button', { name: /enviar link da troca/i }),
+    );
+    expect(
+      await screen.findByText(/a senha atual está incorreta/i),
+    ).toBeInTheDocument();
+    // Sem ida ao login nem repetição do envio: o formulário segue
+    // aberto, na mesma tela, com os campos preenchidos.
+    expect(vi.mocked(requestEmailChange)).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText(/novo e-mail/i)).toHaveValue(
+      'nova@example.com',
+    );
+    expect(
+      screen.getByRole('button', { name: /enviar link da troca/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('e-mail inválido não chama a API e mostra o erro no formulário (#1072)', async () => {
+    renderWithProviders(<EmailChangeSection account={confirmedUser} />);
+    await userEvent.click(
+      screen.getByRole('button', { name: /trocar e-mail/i }),
+    );
+    await userEvent.type(
+      screen.getByLabelText(/novo e-mail/i),
+      'sem-arroba.example.com',
+    );
+    await userEvent.type(screen.getByLabelText('Senha atual'), 'Senha@123');
+    await userEvent.click(
+      screen.getByRole('button', { name: /enviar link da troca/i }),
+    );
+    expect(
+      await screen.findByText('Informe um e-mail válido.'),
+    ).toBeInTheDocument();
+    expect(vi.mocked(requestEmailChange)).not.toHaveBeenCalled();
+  });
+
+  it('campos vazios não chamam a API (#1072)', async () => {
+    renderWithProviders(<EmailChangeSection account={confirmedUser} />);
+    await userEvent.click(
+      screen.getByRole('button', { name: /trocar e-mail/i }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: /enviar link da troca/i }),
+    );
+    expect(await screen.findByText('Informe seu e-mail.')).toBeInTheDocument();
+    expect(vi.mocked(requestEmailChange)).not.toHaveBeenCalled();
+
+    await userEvent.type(
+      screen.getByLabelText(/novo e-mail/i),
+      'nova@example.com',
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: /enviar link da troca/i }),
+    );
+    expect(
+      await screen.findByText('Informe sua senha atual.'),
+    ).toBeInTheDocument();
+    expect(vi.mocked(requestEmailChange)).not.toHaveBeenCalled();
+  });
+
   it('troca pendente mostra o estado e permite cancelar', async () => {
     vi.mocked(cancelEmailChange).mockResolvedValue(undefined);
     renderWithProviders(

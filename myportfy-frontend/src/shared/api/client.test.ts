@@ -62,6 +62,20 @@ describe('cliente HTTP', () => {
     expect(urls).toEqual(['/forbidden']);
   });
 
+  it('422 não renova nem avisa o handler (#1072)', async () => {
+    const handler = vi.fn();
+    setUnauthorizedHandler(handler);
+    const urls: string[] = [];
+    api.defaults.adapter = async (config) => {
+      urls.push(config.url ?? '');
+      throw httpError(config, 422);
+    };
+
+    await expect(api.post('/users/me/email-change', {})).rejects.toThrow();
+    expect(handler).not.toHaveBeenCalled();
+    expect(urls).toEqual(['/users/me/email-change']);
+  });
+
   it('401 renova a sessão e repete a requisição original uma vez', async () => {
     const handler = vi.fn();
     setUnauthorizedHandler(handler);
