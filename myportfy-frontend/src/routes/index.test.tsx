@@ -137,6 +137,17 @@ describe('rotas da conta e guarda da comunidade', () => {
     });
   });
 
+  it('/settings com intenção de abrir a troca preserva o marcador até a aba (#1071)', async () => {
+    storeUser();
+    renderAt('/settings?abrir=troca-email');
+    await vi.waitFor(() => {
+      expect(window.location.pathname).toBe('/u/joao');
+      expect(window.location.search).toBe(
+        '?aba=configuracoes&abrir=troca-email',
+      );
+    });
+  });
+
   it('/profile deslogado vai ao login com aviso', async () => {
     getCurrentUserMock.mockRejectedValue(new Error('401'));
     renderAt('/profile');

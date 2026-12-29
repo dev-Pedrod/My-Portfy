@@ -42,7 +42,10 @@ e-mail como fluxo próprio. Decisão do João em 2026-12-29.
   e-mail), o texto "Enviamos o link para **{email}** — confere
   também a caixa de spam", botão **Reenviar e-mail** (reenvio
   existente, com estado de enviado/erro) e botão **Trocar
-  e-mail** (leva às Configurações, onde a troca mora).
+  e-mail** (leva às Configurações, onde a troca mora, com o
+  formulário da troca já aberto e rolado até ele: o link carrega
+  a intenção em `?abrir=troca-email`, a seção consome o marcador
+  uma única vez e o limpa da URL — #1071).
 - Some sozinho quando a conta é confirmada: o componente lê o
   estado de `/users/me` pela query compartilhada, que revalida
   ao montar e ao focar a janela.
@@ -152,4 +155,6 @@ link, para `/confirmar-email/<token>`.
   próprio perfil com o aviso por cima; tentar postar mostra o
   aviso; troca sem confirmação conclui pelo link do Mailpit;
   troca com confirmação exige a liberação do antigo; link de
-  confirmação de conta abre a página amigável.
+  confirmação de conta abre a página amigável; trocar e-mail
+  pelo aviso abre as Configurações com o formulário aberto e
+  visível na tela (#1071).
