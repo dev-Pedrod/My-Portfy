@@ -136,6 +136,11 @@ public class PublishPost {
         }
 
         PostPreparation.normalizeContent(object);
+        // Invariante (#1042): a edição não pode deixar o post
+        // totalmente vazio — sem título, sem texto e sem foto é
+        // 422. A foto conferida é a que já está no post (as
+        // chamadas de imagem são separadas e têm a guarda delas).
+        PostPreparation.requireNotEmpty(object.getTitle(), object.getContent(), updateObject.getImageURL() != null);
         PostPreparation.addCategories(categoryService, object, categoriesId, false);
 
         if (object.getCategories().isEmpty()) {
@@ -153,6 +158,12 @@ public class PublishPost {
         // seguir a conta), não ausência.
         FillNullProperty.copyNonNullProperties(
                 object, updateObject, "version", "reactionCount", "commentCount", "viewCountVisibilityOverride");
+
+        // Conteúdo fora da cópia (#1042): a edição é full-state e
+        // esvaziar o texto é um valor (post só com foto), não
+        // ausência — a cópia por não-nulos nunca gravaria o null
+        // normalizado, e o texto antigo sobreviveria à edição.
+        updateObject.setContent(object.getContent());
 
         // Override presente no corpo aplica como veio — inclusive
         // null explícito, que limpa a exceção; ausente, mantém.

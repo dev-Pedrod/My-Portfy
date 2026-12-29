@@ -117,6 +117,11 @@ public class ManagePostImages {
         }
         PostImage target = findImage(post.getId(), imageRef);
         List<PostImage> gallery = imageRepository.findByPostIdOrderByPositionAsc(post.getId());
+        // Invariante (#1042): remover a última foto de um post sem
+        // título nem texto o deixaria totalmente vazio — 422.
+        if (gallery.size() == 1) {
+            PostPreparation.requireNotEmpty(post.getTitle(), post.getContent(), false);
+        }
         imageRepository.delete(target);
         imageRepository.flush();
         // Recompacta em ordem crescente: cada posição de destino foi

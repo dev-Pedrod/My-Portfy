@@ -18,10 +18,26 @@ export const Toolbar = styled.div<{ $plain?: boolean }>`
   padding: 6px;
   ${(props) =>
     props.$plain
-      ? `border-top: 1px solid ${props.theme.colors.borderSoft}; padding: 6px 0 0;`
+      ? // No composer a barra vai EM CIMA do texto, colada na linha
+        // do título e sem traço de divisão (#1042).
+        `padding: 6px 0;`
       : `border-bottom: 1px solid ${props.theme.colors.borderSoft};
   border-radius: 12px 12px 0 0;
   background: ${props.theme.colors.background};`}
+`;
+
+/**
+ * Contador de caracteres do composer (#1042): canto inferior
+ * direito da área de texto, sobreposto, sem margem extra.
+ */
+export const CharCounter = styled.span`
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-size: 1.2rem;
+  line-height: 1.4;
+  color: ${({ theme }) => theme.colors.textMuted};
+  pointer-events: none;
 `;
 
 export const ToolButton = styled.button`

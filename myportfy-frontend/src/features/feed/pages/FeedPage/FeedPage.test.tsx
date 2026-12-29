@@ -4,6 +4,7 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type AuthState } from '../../../auth/store';
+import serverDownArt from '../../../../assets/images/server-down.svg';
 import { clearFollowQueue } from '../../../social/follows/queue';
 import { ToastProvider } from '../../../../shared/ui/toast';
 import { getCurrentUser } from '../../../profile/api/user';
@@ -535,5 +536,39 @@ describe('FeedPage - e-mail não confirmado (#1057)', () => {
       await screen.findByText(/não foi possível carregar o feed/i),
     ).toBeInTheDocument();
     expect(screen.queryByText(/enviamos o link para/i)).not.toBeInTheDocument();
+  });
+
+  it('erro de carregamento mostra ilustração e o botão tenta de novo de verdade (#1054)', async () => {
+    vi.mocked(getAllPosts).mockRejectedValue(
+      new AxiosError('Server Error', 'ERR_BAD_RESPONSE', undefined, undefined, {
+        status: 500,
+        statusText: 'Internal Server Error',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: {},
+      }),
+    );
+    const { container } = renderFeed();
+    expect(
+      await screen.findByText('Não foi possível carregar o feed.'),
+    ).toBeInTheDocument();
+    // Ilustração "Server down" do ErrorState.
+    const illustrations = Array.from(container.querySelectorAll('img')).map(
+      (img) => img.getAttribute('src'),
+    );
+    expect(illustrations).toContain(serverDownArt);
+    expect(screen.queryByText('Meu projeto em React')).not.toBeInTheDocument();
+
+    // O botão refaz a busca: com a API de volta, o feed carrega.
+    vi.mocked(getAllPosts).mockResolvedValue({
+      content: posts,
+    } as never);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Tentar novamente' }),
+    );
+    expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Não foi possível carregar o feed.'),
+    ).not.toBeInTheDocument();
   });
 });

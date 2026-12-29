@@ -58,6 +58,15 @@ class ContentResponseContractTest extends IntegrationTestSupport {
 
     /** Autor com foto e contador público; post com categoria, imagem, reação e comentário do leitor. */
     private Cena cenaRica() throws Exception {
+        return cena(false);
+    }
+
+    /** A mesma cena com o post só com foto (#1042): sem título e sem texto. */
+    private Cena cenaSoFoto() throws Exception {
+        return cena(true);
+    }
+
+    private Cena cena(boolean soFoto) throws Exception {
         LoginResult autor = registerConfirmAndLogin("c927autor", "c927autor@example.com");
         LoginResult leitor = registerConfirmAndLogin("c927leitor", "c927leitor@example.com");
         darFoto("c927autor");
@@ -71,11 +80,13 @@ class ContentResponseContractTest extends IntegrationTestSupport {
                         .content("{\"fullName\":\"Maria Silva\",\"viewCountVisibility\":\"PUBLIC\"}"))
                 .andExpect(status().isOk());
 
+        String postBody = soFoto
+                ? "{}"
+                : "{\"title\":\"Post do contrato\",\"content\":\"Conteudo\",\"categoriesId\":[" + categoryId + "]}";
         MvcResult created = mockMvc.perform(post("/posts")
                         .cookie(autor.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"Post do contrato\",\"content\":\"Conteudo\",\"categoriesId\":["
-                                + categoryId + "]}"))
+                        .content(postBody))
                 .andExpect(status().isCreated())
                 .andReturn();
         String postId = created.getResponse().getContentAsString();
@@ -144,6 +155,36 @@ class ContentResponseContractTest extends IntegrationTestSupport {
                 .andReturn();
 
         ResponseContract.assertShape("post-detail", result);
+    }
+
+    @Test
+    void detalheDePostSoComFoto() throws Exception {
+        Cena cena = cenaSoFoto();
+        // O override entra por um PUT sem título nem conteúdo: a
+        // edição full-state mantém o post só com foto (#1042).
+        mockMvc.perform(put("/posts/" + cena.postId())
+                        .cookie(cena.autor().cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"viewCountVisibilityOverride\":\"PUBLIC\"}"))
+                .andExpect(status().isOk());
+
+        MvcResult result = mockMvc.perform(
+                        get("/posts/" + cena.postId()).cookie(cena.autor().cookie()))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        ResponseContract.assertShape("post-detail-photo-only", result);
+    }
+
+    @Test
+    void feedComPostSoComFoto() throws Exception {
+        Cena cena = cenaSoFoto();
+
+        MvcResult result = mockMvc.perform(get("/posts").cookie(cena.leitor().cookie()))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        ResponseContract.assertShape("feed-page-photo-only", result);
     }
 
     @Test
