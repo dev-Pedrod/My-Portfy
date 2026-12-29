@@ -39,7 +39,7 @@ public final class AccountEmailHtml {
                         + name
                         + ",</p><p style=\"Margin:0 0 20px 0;font-size:19px;line-height:25px;color:#0b0c0c\"> Sentimos sua falta! Clique no link abaixo para reativar sua conta: </p><blockquote style=\"Margin:0 0 20px 0;border-left:10px solid #b1b4b6;padding:15px 0 0.1px 15px;font-size:19px;line-height:25px\"><p style=\"Margin:0 0 20px 0;font-size:19px;line-height:25px;color:#0b0c0c\"> <a href=\""
                         + link
-                        + "\">Reativar minha conta</a> </p></blockquote>\n O link expira em 1 hora. Se ele expirar, peca outro na tela de reativacao — voce tem 30 dias a partir da exclusao para voltar. <p>Ate ja");
+                        + "\">Reativar minha conta</a> </p></blockquote>\n O link expira em 1 hora. Se ele expirar, peca outro na tela de reativacao. Voce tem 30 dias a partir da exclusao para voltar. <p>Ate ja");
     }
 
     public static String buildEmailChangeRelease(String name, String link) {
