@@ -61,7 +61,13 @@
 - Sem sessão válida: **401 `SESSION_EXPIRED`** (logado sem permissão
   continua 403 `FORBIDDEN`). Se o refresh também falhar, o front
   limpa o estado, mostra "Sua sessão expirou" e volta ao login
-  preservando a rota de retorno.
+  preservando a rota de retorno. Exceção (#1082): nos destinos de
+  link de e-mail (`/confirmar-email/:token`,
+  `/confirmar-troca-email/:token`, `/confirmar-novo-email/:token` e
+  `/reativar-conta/confirmar`), a limpeza é silenciosa e a página
+  fica — o token é a credencial, a chamada pública o consome em
+  paralelo e a ida ao login escondia o desfecho (no retorno, o link
+  reaberto já não valia mais).
 - Logout idempotente: `POST /auth/logout` sempre 204, limpa os
   cookies e revoga a família do refresh. Troca/reset de senha revoga
   todas as sessões do usuário e incrementa `token_version`: access

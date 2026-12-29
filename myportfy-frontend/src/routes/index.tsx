@@ -13,7 +13,10 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Loading } from '../shared/ui/Loading';
 import { isReservedUsername } from '../shared/lib/reserved-usernames';
 import { validateUsername } from '../shared/lib/validation';
-import { useScrollToTopOnPageChange } from './layout/useScrollToTopOnPageChange';
+import {
+  pageScrollKey,
+  useScrollToTopOnPageChange,
+} from './layout/useScrollToTopOnPageChange';
 import { AuthProvider } from '../features/auth/components/AuthProvider';
 import { ReactionQueueProvider } from '../features/engagement/reactions/ReactionQueueContext';
 import { FollowQueueProvider } from '../features/social/follows/FollowQueueContext';
@@ -213,7 +216,7 @@ const GuestOnly = ({ children }: { children: ReactNode }) => {
 
 const AppRoutes = () => {
   const location = useLocation();
-  const { authenticated } = useAuth();
+  const { authenticated, user } = useAuth();
   // Modal de publicação: /post/:id abre sobre a tela de fundo, que
   // continua montada (rolagem preservada). Sem fundo (URL direta), o
   // fundo é o feed.
@@ -227,8 +230,12 @@ const AppRoutes = () => {
     (isPostDetail ? { ...location, pathname: '/feed' } : location);
   // Trocar de página abre a página nova no topo (#841). A chave é
   // a página de fundo: abrir/fechar o modal do post não muda o
-  // fundo, então a rolagem dele se preserva.
-  useScrollToTopOnPageChange(backgroundLocation.pathname);
+  // fundo, então a rolagem dele se preserva. O grupo do perfil
+  // (as abas e os atalhos /profile e /settings) é uma página só
+  // para a rolagem (#1069).
+  useScrollToTopOnPageChange(
+    pageScrollKey(backgroundLocation.pathname, user?.username),
+  );
   return (
     <>
       <Routes location={backgroundLocation}>
