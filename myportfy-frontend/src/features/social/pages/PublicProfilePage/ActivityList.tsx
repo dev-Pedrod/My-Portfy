@@ -98,6 +98,7 @@ export const ActivityList = ({
                 <PostComponent
                   props={activity.post}
                   toggleUpdated={onRefresh}
+                  variant="embedded"
                 />
               </Styled.ActivityPost>
             )}

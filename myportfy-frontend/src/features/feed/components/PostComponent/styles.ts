@@ -45,11 +45,12 @@ export const Container = styled.article`
  */
 export const Cover = styled.div<{
   $detail?: boolean;
+  $embedded?: boolean;
   $gallery?: boolean;
   $frameRatio?: number;
   $frameAll?: boolean;
 }>`
-  ${({ theme, $detail, $gallery, $frameRatio, $frameAll }) => css`
+  ${({ theme, $detail, $embedded, $gallery, $frameRatio, $frameAll }) => css`
     position: relative;
     overflow: hidden;
     margin: 1.6rem 2rem 0;
@@ -99,10 +100,42 @@ export const Cover = styled.div<{
       `
     }
     /* No celular a imagem é full-bleed (#673): borda a borda, sem
-       margem lateral nem raio — no feed e no detalhe. */
+       margem lateral nem raio — no feed e no detalhe. EMBUTIDA
+       num cartão com respiro (interações do perfil, #1065), a
+       foto NÃO vaza: ela alinha com a coluna do texto (a mesma
+       margem de 1.6rem do PostContent no celular) e mantém o
+       raio — sem isso a foto nascia deslocada do texto, porque o
+       full-bleed presume o post colado nas bordas da tela. */
     @media (max-width: 820px) {
-      margin: 1.6rem 0 0;
-      border-radius: 0;
+      ${
+        $embedded
+          ? css`
+              margin: 1.6rem 1.6rem 0;
+              border-radius: 1.2rem;
+              /* Embutida, a moldura ocupa a coluna do texto
+               inteira e assume o formato da foto (a foto a
+               preenche de ponta a ponta, sem faixa e sem
+               encolher): é o alinhamento que o feed só tem no
+               detalhe. Retrato extremo (fora do abraço) segue
+               no quadrado com recorte, como no feed. No PC
+               nada muda. */
+              width: auto;
+              ${
+                $frameRatio != null && (!$gallery || $frameAll)
+                  ? css`
+                      aspect-ratio: ${$frameRatio} / 1;
+                      max-height: 85vh;
+                    `
+                  : css`
+                      aspect-ratio: 1 / 1;
+                    `
+              }
+            `
+          : css`
+              margin: 1.6rem 0 0;
+              border-radius: 0;
+            `
+      }
     }
     ${
       !$detail &&
@@ -147,10 +180,11 @@ export const Cover = styled.div<{
 
 export const PostImage = styled.img<{
   $detail?: boolean;
+  $embedded?: boolean;
   $fit?: 'cover' | 'contain';
   $frameRatio?: number;
 }>`
-  ${({ $detail, $fit, $frameRatio }) =>
+  ${({ $detail, $embedded, $fit, $frameRatio }) =>
     $detail
       ? css`
           /* Detalhe: largura cheia na proporção natural, teto de
@@ -186,6 +220,29 @@ export const PostImage = styled.img<{
           }
           object-fit: ${$fit ?? 'cover'};
           object-position: center;
+          ${
+            $embedded &&
+            css`
+              /* Embutida no celular (#1065), a imagem preenche a
+               moldura da coluna: com abraço, ela ocupa a
+               moldura inteira (que tem o formato dela); sem
+               abraço (retrato extremo), volta ao quadrado com
+               o encaixe híbrido. */
+              @media (max-width: 820px) {
+                ${
+                  $frameRatio != null
+                    ? css`
+                        aspect-ratio: auto;
+                        height: 100%;
+                      `
+                    : css`
+                        aspect-ratio: 1 / 1;
+                        height: auto;
+                      `
+                }
+              }
+            `
+          }
         `}
 `;
 

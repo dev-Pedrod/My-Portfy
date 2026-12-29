@@ -87,6 +87,7 @@ type PostCarouselProps = {
   post: PostType;
   images: PostImage[];
   isDetail: boolean;
+  isEmbedded?: boolean;
   onOpen: () => void;
   /** Selo renderizado dentro da moldura (#737), no canto da foto. */
   badge?: ReactNode;
@@ -125,6 +126,7 @@ export const PostCarousel = ({
   post,
   images,
   isDetail,
+  isEmbedded,
   onOpen,
   badge,
 }: PostCarouselProps) => {
@@ -317,6 +319,7 @@ export const PostCarousel = ({
     <>
       <Styled.Cover
         $detail={isDetail}
+        $embedded={isEmbedded}
         $gallery
         $frameRatio={feedFrameRatio ?? undefined}
         $frameAll={hugFrameRatio != null}
