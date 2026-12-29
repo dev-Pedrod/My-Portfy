@@ -180,15 +180,20 @@ export const GenderChip = styled.button<{ $selected: boolean }>`
     flex: 1 1 0;
     min-width: 0;
     min-height: 4.4rem;
-    padding: 0 0.6rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.8rem 0.6rem;
     border-radius: 1.2rem;
     border: 0.2rem solid
       ${$selected ? theme.colors.mintStrong : theme.colors.border};
     background: ${$selected ? theme.colors.mintSoft : theme.colors.surface};
     color: ${theme.colors.navy};
-    font-family: ${theme.font.family.heading};
-    font-size: 1.4rem;
-    font-weight: ${theme.font.weight.bold};
+    font-family: ${theme.font.family.body};
+    font-size: 1.3rem;
+    font-weight: ${theme.font.weight.normal};
     white-space: nowrap;
     cursor: pointer;
     transition: ${theme.transitions.fast};

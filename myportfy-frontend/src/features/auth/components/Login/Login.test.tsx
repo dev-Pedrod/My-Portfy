@@ -194,6 +194,35 @@ describe('Login', () => {
     ).toBeInTheDocument();
   });
 
+  it('botão do provedor é só ícone, com nome acessível (#1051)', async () => {
+    providersMock.mockResolvedValue([
+      { provider: 'GOOGLE' },
+      { provider: 'GITHUB' },
+      { provider: 'LINKEDIN' },
+    ]);
+    renderLogin(vi.fn(async () => undefined));
+
+    const links = await screen.findAllByRole('link', {
+      name: /continuar com/i,
+    });
+    expect(links).toHaveLength(3);
+    // Lado a lado: os três moram no mesmo contêiner.
+    const container = links[0].parentElement;
+    expect(links[1].parentElement).toBe(container);
+    expect(links[2].parentElement).toBe(container);
+    const expectedNames = [
+      'Continuar com Google',
+      'Continuar com GitHub',
+      'Continuar com LinkedIn',
+    ];
+    links.forEach((link, index) => {
+      expect(link.textContent).toBe('');
+      expect(link.querySelector('svg')).not.toBeNull();
+      expect(link).toHaveAttribute('title', link.getAttribute('aria-label'));
+      expect(link).toHaveAccessibleName(expectedNames[index]);
+    });
+  });
+
   it('sem provedor habilitado, não mostra botões sociais', async () => {
     providersMock.mockResolvedValue([]);
     renderLogin(vi.fn(async () => undefined));
