@@ -41,7 +41,10 @@ type PostProps = {
   props: PostType;
   toggleUpdated: () => void;
   /** "detail" = dentro do modal: texto completo e comentários abertos. */
-  variant?: 'card' | 'detail';
+  variant?: 'card' | 'detail' | 'embedded';
+  /** "embedded" = dentro de um cartão com respiro (ex.: interações
+   * do perfil): a foto NÃO vai de borda a borda no celular — ela
+   * alinha com a coluna do texto. */
   highlightCommentId?: string;
   /** Comentário mais relevante pré-carregado (feed). */
   topComment?: PostComment | null;
@@ -57,6 +60,7 @@ export const Post = ({
   const location = useLocation();
   const navigate = useNavigate();
   const isDetail = variant === 'detail';
+  const isEmbedded = variant === 'embedded';
   // Abre o modal sobre a tela atual: a URL vira /post/:id
   // (compartilhável) e o fundo continua montado, preservando a rolagem.
   // O post já carregado vai junto no estado: o modal abre com ele na
@@ -327,6 +331,7 @@ export const Post = ({
         <PostCover
           post={props}
           isDetail={isDetail}
+          isEmbedded={isEmbedded}
           onOpen={openDetail}
           badge={viewBadge}
         />
