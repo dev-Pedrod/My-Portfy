@@ -14,13 +14,21 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 /**
- * Regressão da #749: o teto de 2 MB do corpo JSON valia só com
+ * Regressão da #749: o teto do corpo JSON valia só com
  * Content-Length declarado; corpo chunked (sem o header, length −1)
- * passava direto para a desserialização.
+ * passava direto para a desserialização. A #1094 baixou o teto
+ * para 1 MB, muito acima do maior corpo legítimo do produto.
  */
 class JsonBodyLimitFilterTest {
 
     private final JsonBodyLimitFilter filter = new JsonBodyLimitFilter();
+
+    @Test
+    void tetoDoCorpoJsonEhUmMegabyte() {
+        // #1094: o valor do teto é decisão registrada — subir o
+        // teto é ato deliberado, não ajuste silencioso.
+        assertThat(JsonBodyLimitFilter.MAX_JSON_BYTES).isEqualTo(1024L * 1024);
+    }
 
     private static MockHttpServletRequest jsonRequest(byte[] body) {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/users");
