@@ -1,6 +1,8 @@
 package com.myportfy.email.application;
 
 import static com.myportfy.email.infrastructure.AccountEmailHtml.buildEmailAccountDeleted;
+import static com.myportfy.email.infrastructure.AccountEmailHtml.buildEmailChangeConfirmation;
+import static com.myportfy.email.infrastructure.AccountEmailHtml.buildEmailChangeRelease;
 import static com.myportfy.email.infrastructure.AccountEmailHtml.buildEmailConfirmAccount;
 import static com.myportfy.email.infrastructure.AccountEmailHtml.buildEmailReactivateAccount;
 import static com.myportfy.email.infrastructure.AccountEmailHtml.buildEmailResetPassword;
@@ -31,6 +33,8 @@ public class AccountEmailSender {
     private final String urlResetPassword;
     private final String urlReactivate;
     private final String urlReactivatePage;
+    private final String urlEmailChangeRelease;
+    private final String urlEmailChangeConfirm;
 
     public AccountEmailSender(
             ConfirmationTokenService tokenService,
@@ -39,7 +43,9 @@ public class AccountEmailSender {
             String urlConfirmAccount,
             String urlResetPassword,
             String urlReactivate,
-            String urlReactivatePage) {
+            String urlReactivatePage,
+            String urlEmailChangeRelease,
+            String urlEmailChangeConfirm) {
         this.tokenService = tokenService;
         this.userService = userService;
         this.delivery = delivery;
@@ -47,6 +53,8 @@ public class AccountEmailSender {
         this.urlResetPassword = urlResetPassword;
         this.urlReactivate = urlReactivate;
         this.urlReactivatePage = urlReactivatePage;
+        this.urlEmailChangeRelease = urlEmailChangeRelease;
+        this.urlEmailChangeConfirm = urlEmailChangeConfirm;
     }
 
     /**
@@ -89,6 +97,39 @@ public class AccountEmailSender {
         tokenService.create(new ConfirmationToken(token, now().plusHours(1), email, TokenPurpose.ACCOUNT_REACTIVATION));
         log.info("Sending reactivation email to user: {}", username);
         deliverEssential(email, "Reativar sua conta", buildEmailReactivateAccount(username, urlReactivate + token));
+    }
+
+    /**
+     * Liberação da troca de e-mail (#1057, Modelo B): token de 1h
+     * ao e-mail ATUAL — é a posse dele que autoriza a troca numa
+     * conta já confirmada.
+     */
+    public void sendEmailChangeRelease(User user) {
+        String token = UUID.randomUUID().toString();
+        tokenService.create(new ConfirmationToken(token, now().plusHours(1), user, TokenPurpose.EMAIL_CHANGE_RELEASE));
+        log.info("Sending email change release to user: {}", user.getUsername());
+        sendSystemEmail(
+                user.getEmail(),
+                "Libere a troca de e-mail",
+                buildEmailChangeRelease(user.getUsername(), urlEmailChangeRelease + token));
+    }
+
+    /**
+     * Confirmação da troca de e-mail (#1057): token de 1h ao
+     * e-mail NOVO (o pendente) — clicar nele é o que faz a troca
+     * valer. O destinatário ainda não é o e-mail da conta, então
+     * o envio não passa pela conferência de existência do
+     * {@code sendSystemEmail}.
+     */
+    public void sendEmailChangeConfirmation(User user) {
+        String token = UUID.randomUUID().toString();
+        tokenService.create(
+                new ConfirmationToken(token, now().plusHours(1), user, TokenPurpose.EMAIL_CHANGE_CONFIRMATION));
+        log.info("Sending email change confirmation to user: {}", user.getUsername());
+        deliverEssential(
+                user.getPendingEmail(),
+                "Confirme seu novo e-mail",
+                buildEmailChangeConfirmation(user.getUsername(), urlEmailChangeConfirm + token));
     }
 
     /** Aviso da exclusao (#763): explica a janela de 30 dias para voltar. */

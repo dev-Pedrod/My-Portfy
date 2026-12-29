@@ -37,6 +37,21 @@ const ReactivateConfirmPage = lazy(() =>
     default: module.ReactivateConfirmPage,
   })),
 );
+const ConfirmEmailPage = lazy(() =>
+  import('../features/auth/pages/ConfirmEmailPage').then((module) => ({
+    default: module.ConfirmEmailPage,
+  })),
+);
+const EmailChangeReleasePage = lazy(() =>
+  import('../features/auth/pages/EmailChangeReleasePage').then((module) => ({
+    default: module.EmailChangeReleasePage,
+  })),
+);
+const ConfirmNewEmailPage = lazy(() =>
+  import('../features/auth/pages/ConfirmNewEmailPage').then((module) => ({
+    default: module.ConfirmNewEmailPage,
+  })),
+);
 const LoginPage = lazy(() =>
   import('../features/auth/pages/LoginPage').then((module) => ({
     default: module.LoginPage,
@@ -255,6 +270,30 @@ const AppRoutes = () => {
           element={
             <Suspense fallback={<Loading />}>
               <ReactivateConfirmPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/confirmar-email/:token"
+          element={
+            <Suspense fallback={<Loading />}>
+              <ConfirmEmailPage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/confirmar-troca-email/:token"
+          element={
+            <Suspense fallback={<Loading />}>
+              <EmailChangeReleasePage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/confirmar-novo-email/:token"
+          element={
+            <Suspense fallback={<Loading />}>
+              <ConfirmNewEmailPage />
             </Suspense>
           }
         />

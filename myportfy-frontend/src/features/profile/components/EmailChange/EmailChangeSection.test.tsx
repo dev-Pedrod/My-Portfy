@@ -1,0 +1,130 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { AxiosError, AxiosHeaders } from 'axios';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { renderWithProviders } from '../../../../test/render';
+import type { User } from '../../../../shared/types/user';
+import { cancelEmailChange, requestEmailChange } from '../../api/user';
+import { EmailChangeSection } from '.';
+
+vi.mock('../../api/user', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../api/user')>();
+  return {
+    ...original,
+    requestEmailChange: vi.fn(),
+    cancelEmailChange: vi.fn(),
+  };
+});
+
+const confirmedUser = {
+  username: 'maria',
+  fullName: 'Maria Silva',
+  email: 'maria@example.com',
+  emailConfirmed: true,
+} as User;
+
+describe('EmailChangeSection (#1057)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('mostra o estado do e-mail atual e abre o formulário de troca', async () => {
+    renderWithProviders(<EmailChangeSection account={confirmedUser} />);
+    expect(screen.getByText(/seu e-mail está confirmado/i)).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: /trocar e-mail/i }),
+    );
+    expect(screen.getByLabelText(/novo e-mail/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('Senha atual')).toBeInTheDocument();
+  });
+
+  it('enviar a troca mostra para onde o link de liberação foi', async () => {
+    vi.mocked(requestEmailChange).mockResolvedValue({
+      pendingEmail: 'nova@example.com',
+      step: 'AWAITING_RELEASE',
+      destinationEmail: 'ma***@example.com',
+    });
+    renderWithProviders(<EmailChangeSection account={confirmedUser} />);
+    await userEvent.click(
+      screen.getByRole('button', { name: /trocar e-mail/i }),
+    );
+    await userEvent.type(
+      screen.getByLabelText(/novo e-mail/i),
+      'nova@example.com',
+    );
+    await userEvent.type(screen.getByLabelText('Senha atual'), 'Senha@123');
+    await userEvent.click(
+      screen.getByRole('button', { name: /enviar link da troca/i }),
+    );
+    expect(vi.mocked(requestEmailChange)).toHaveBeenCalledWith({
+      newEmail: 'nova@example.com',
+      currentPassword: 'Senha@123',
+    });
+    expect(
+      await screen.findByText(/link de liberação para ma\*\*\*@example\.com/i),
+    ).toBeInTheDocument();
+  });
+
+  it('erro ao abrir a troca aparece no formulário', async () => {
+    vi.mocked(requestEmailChange).mockRejectedValue(
+      new AxiosError('Conflict', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 409,
+        statusText: 'Conflict',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: { code: 'EMAIL_TAKEN', message: 'Este e-mail já está em uso.' },
+      }),
+    );
+    renderWithProviders(<EmailChangeSection account={confirmedUser} />);
+    await userEvent.click(
+      screen.getByRole('button', { name: /trocar e-mail/i }),
+    );
+    await userEvent.type(
+      screen.getByLabelText(/novo e-mail/i),
+      'ocupado@example.com',
+    );
+    await userEvent.type(screen.getByLabelText('Senha atual'), 'Senha@123');
+    await userEvent.click(
+      screen.getByRole('button', { name: /enviar link da troca/i }),
+    );
+    expect(
+      await screen.findByText(/este e-mail já está em uso/i),
+    ).toBeInTheDocument();
+  });
+
+  it('troca pendente mostra o estado e permite cancelar', async () => {
+    vi.mocked(cancelEmailChange).mockResolvedValue(undefined);
+    renderWithProviders(
+      <EmailChangeSection
+        account={{
+          ...confirmedUser,
+          pendingEmail: 'nova@example.com',
+          emailChangeStep: 'AWAITING_RELEASE',
+        }}
+      />,
+    );
+    expect(screen.getByText('nova@example.com')).toBeInTheDocument();
+    expect(screen.getByText(/link de liberação/i)).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: /cancelar troca de e-mail/i }),
+    );
+    expect(vi.mocked(cancelEmailChange)).toHaveBeenCalled();
+  });
+
+  it('sem confirmação, a etapa é a confirmação no e-mail novo', () => {
+    renderWithProviders(
+      <EmailChangeSection
+        account={{
+          ...confirmedUser,
+          emailConfirmed: false,
+          pendingEmail: 'nova@example.com',
+          emailChangeStep: 'AWAITING_CONFIRMATION',
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(/link de confirmação ao e-mail novo/i),
+    ).toBeInTheDocument();
+  });
+});

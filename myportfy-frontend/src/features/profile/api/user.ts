@@ -24,11 +24,38 @@ export type UpdateCurrentUserData = {
   /** Quem vê o contador de visualizações dos posts (#621/#622). */
   viewCountVisibility?: 'PUBLIC' | 'ONLY_AUTHOR';
   username?: string;
-  email?: string;
   biography?: string;
   /** Versão carregada no GET /users/me (#665); defasada = 409. */
   version?: number;
 };
+
+/** Estado mínimo da troca de e-mail pendente (POST /users/me/email-change, #1057). */
+export type EmailChangeResponse = {
+  pendingEmail: string;
+  step: 'AWAITING_RELEASE' | 'AWAITING_CONFIRMATION';
+  /** Destino mascarado do link da etapa atual (ex.: "ab***@gmail.com"). */
+  destinationEmail: string;
+};
+
+/**
+ * Abre a troca de e-mail pendente (#1057): senha atual + e-mail
+ * novo. Nada muda até o fluxo concluir pelos links.
+ */
+export async function requestEmailChange(data: {
+  newEmail: string;
+  currentPassword: string;
+}) {
+  const response = await api.post<EmailChangeResponse>(
+    '/users/me/email-change',
+    data,
+  );
+  return response.data;
+}
+
+/** Cancela a troca de e-mail pendente (#1057); idempotente no back. */
+export async function cancelEmailChange(): Promise<void> {
+  await api.post('/users/me/email-change/cancel');
+}
 
 /** Atualiza os dados básicos do usuário logado (PUT /api/users/me). */
 export async function updateCurrentUser(data: UpdateCurrentUserData) {

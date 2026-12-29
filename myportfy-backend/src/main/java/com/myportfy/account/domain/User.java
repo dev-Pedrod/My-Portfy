@@ -75,6 +75,14 @@ public class User extends DomainEntity {
     @Column(unique = true)
     private String email;
 
+    /**
+     * E-mail novo da troca pendente (#1057, V65): nada muda até o
+     * fluxo concluir — login, avisos e recuperação seguem no
+     * e-mail atual. Null = nenhuma troca pendente.
+     */
+    @Column(name = "pending_email")
+    private String pendingEmail;
+
     @JsonIgnore
     private String password;
 

@@ -90,11 +90,14 @@ export async function registerViaApi(user: E2eUser): Promise<void> {
 }
 
 /**
- * Lê o e-mail de confirmação no Mailpit (stub SMTP local, nenhuma
- * cota real) e devolve o link exatamente como o usuário receberia.
+ * Espera no Mailpit (stub SMTP local, nenhuma cota real) um e-mail
+ * para o endereço com um link no formato dado e devolve o link
+ * exatamente como o usuário receberia.
  */
-export async function confirmationLinkFromMailpit(
+async function mailpitLink(
   email: string,
+  pattern: RegExp,
+  description: string,
 ): Promise<string> {
   const deadline = Date.now() + 30_000;
   let lastError = '';
@@ -106,19 +109,18 @@ export async function confirmationLinkFromMailpit(
       const data = (await search.json()) as {
         messages?: Array<{ ID: string }>;
       };
-      const id = data.messages?.[0]?.ID;
-      if (id) {
-        const message = await fetch(`${MAILPIT_URL}/api/v1/message/${id}`);
+      for (const summary of data.messages ?? []) {
+        const message = await fetch(
+          `${MAILPIT_URL}/api/v1/message/${summary.ID}`,
+        );
         const body = (await message.json()) as { HTML?: string; Text?: string };
         const content = `${body.HTML ?? ''}\n${body.Text ?? ''}`.replaceAll(
           '&amp;',
           '&',
         );
-        const match = content.match(
-          /https?:\/\/[^\s"'<>]*confirm-account\?token=[^\s"'<>]+/,
-        );
+        const match = content.match(pattern);
         if (match) return match[0];
-        lastError = 'e-mail encontrado sem link de confirmação';
+        lastError = `e-mails encontrados sem link de ${description}`;
       }
     } catch (error) {
       lastError = String(error);
@@ -126,14 +128,50 @@ export async function confirmationLinkFromMailpit(
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
   throw new Error(
-    `e-mail de confirmação para ${email} não chegou ao Mailpit: ${lastError}`,
+    `e-mail de ${description} para ${email} não chegou ao Mailpit: ${lastError}`,
   );
 }
 
-/** Confirma a conta pelo token do e-mail (mesmo endpoint do link). */
+/**
+ * Link da página de confirmação de conta (#1057): o e-mail aponta
+ * para /confirmar-email/<token> no front, que chama a API por baixo.
+ */
+export async function confirmationLinkFromMailpit(
+  email: string,
+): Promise<string> {
+  return mailpitLink(
+    email,
+    /https?:\/\/[^\s"'<>]*confirmar-email\/[^\s"'<>]+/,
+    'confirmação',
+  );
+}
+
+/** Link de liberação da troca de e-mail (#1057): vai ao e-mail atual. */
+export async function emailChangeReleaseLinkFromMailpit(
+  email: string,
+): Promise<string> {
+  return mailpitLink(
+    email,
+    /https?:\/\/[^\s"'<>]*confirmar-troca-email\/[^\s"'<>]+/,
+    'liberação da troca de e-mail',
+  );
+}
+
+/** Link de confirmação da troca de e-mail (#1057): vai ao e-mail novo. */
+export async function emailChangeConfirmationLinkFromMailpit(
+  email: string,
+): Promise<string> {
+  return mailpitLink(
+    email,
+    /https?:\/\/[^\s"'<>]*confirmar-novo-email\/[^\s"'<>]+/,
+    'confirmação da troca de e-mail',
+  );
+}
+
+/** Confirma a conta pelo token do e-mail (mesmo endpoint da página). */
 export async function confirmEmail(user: E2eUser): Promise<void> {
   const link = await confirmationLinkFromMailpit(user.email);
-  const token = new URL(link).searchParams.get('token');
+  const token = new URL(link).pathname.split('/').pop();
   if (!token) throw new Error(`link de confirmação sem token: ${link}`);
   const response = await api(
     `/users/confirm-account?token=${encodeURIComponent(token)}`,

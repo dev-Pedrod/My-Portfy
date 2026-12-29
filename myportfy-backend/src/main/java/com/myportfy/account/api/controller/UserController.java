@@ -1,9 +1,11 @@
 package com.myportfy.account.api.controller;
 
 import com.myportfy.account.api.request.ChangePasswordRequest;
+import com.myportfy.account.api.request.EmailChangeRequest;
 import com.myportfy.account.api.request.PasswordRequest;
 import com.myportfy.account.api.request.UserCreateRequest;
 import com.myportfy.account.api.request.UserMeUpdateRequest;
+import com.myportfy.account.api.response.EmailChangeResponse;
 import com.myportfy.account.api.response.UserMapper;
 import com.myportfy.account.api.response.UserMeResponse;
 import com.myportfy.account.api.response.UserSuggestionResponse;
@@ -11,6 +13,8 @@ import com.myportfy.account.api.response.UsernameAvailabilityResponse;
 import com.myportfy.account.application.ChangePassword;
 import com.myportfy.account.application.CheckUsernameAvailability;
 import com.myportfy.account.application.ConfirmationTokenService;
+import com.myportfy.account.application.ConfirmedUser;
+import com.myportfy.account.application.EmailChange;
 import com.myportfy.account.application.ManageProfilePicture;
 import com.myportfy.account.application.SearchUsers;
 import com.myportfy.account.application.UserService;
@@ -46,6 +50,8 @@ public class UserController {
     private final AuthSessionService authSessions;
     private final CheckUsernameAvailability usernameAvailability;
     private final CaptchaGate captchaGate;
+    private final EmailChange emailChange;
+    private final ConfirmedUser confirmedUser;
 
     public UserController(
             UserService userService,
@@ -56,7 +62,9 @@ public class UserController {
             ChangePassword changePassword,
             AuthSessionService authSessions,
             CheckUsernameAvailability usernameAvailability,
-            CaptchaGate captchaGate) {
+            CaptchaGate captchaGate,
+            EmailChange emailChange,
+            ConfirmedUser confirmedUser) {
         this.currentUser = currentUser;
         this.userService = userService;
         this.tokenService = tokenService;
@@ -66,6 +74,8 @@ public class UserController {
         this.authSessions = authSessions;
         this.usernameAvailability = usernameAvailability;
         this.captchaGate = captchaGate;
+        this.emailChange = emailChange;
+        this.confirmedUser = confirmedUser;
     }
 
     /**
@@ -95,6 +105,48 @@ public class UserController {
     public ResponseEntity<Void> changeMyPassword(@Valid @RequestBody ChangePasswordRequest object) {
         changePassword.changeCurrent(object);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Abre a troca de e-mail pendente (#1057): senha atual +
+     * e-mail novo; a resposta é o estado mínimo da troca (etapa
+     * atual e destino mascarado do link da etapa). Não exige
+     * e-mail confirmado — é a saída da conta não confirmada.
+     */
+    @PostMapping("/me/email-change")
+    public ResponseEntity<EmailChangeResponse> requestEmailChange(@Valid @RequestBody EmailChangeRequest object) {
+        return ResponseEntity.ok(emailChange.request(object));
+    }
+
+    /** Cancela a troca de e-mail pendente (#1057); idempotente. */
+    @PostMapping("/me/email-change/cancel")
+    public ResponseEntity<Void> cancelEmailChange() {
+        emailChange.cancel();
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Retorno do link de liberação da troca (#1057, Modelo B):
+     * público como a confirmação — quem autentica é o token de
+     * uso único da finalidade. Liberar dispara o link de
+     * confirmação ao e-mail novo.
+     */
+    @GetMapping("/email-change/release")
+    public ResponseEntity<Void> releaseEmailChange(@RequestParam("token") String token) {
+        emailChange.release(token);
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Retorno do link de confirmação da troca (#1057): é este
+     * clique que faz a troca valer. Com a própria sessão aberta,
+     * renova o access token como o confirm-account faz.
+     */
+    @GetMapping("/email-change/confirm")
+    public ResponseEntity<Void> confirmEmailChange(@RequestParam("token") String token, HttpServletResponse response) {
+        User changed = emailChange.confirm(token);
+        refreshSessionIfSameUser(changed, response);
+        return ResponseEntity.ok().build();
     }
 
     /** Sugestões de @menção: prefixo de username ou trecho do nome. */
@@ -187,11 +239,15 @@ public class UserController {
         return ResponseEntity.ok().build();
     }
 
-    /** Troca a foto de perfil; devolve a URL nova para o front atualizar sem relogar. */
+    /**
+     * Troca a foto de perfil; devolve a URL nova para o front
+     * atualizar sem relogar. Foto de perfil é escrita (#1057):
+     * exige e-mail confirmado, como publicar e comentar.
+     */
     @PostMapping("/picture")
     public ResponseEntity<Map<String, String>> uploadProfilePicture(
             @RequestParam(name = "file") MultipartFile multipartFile) {
-        User user = userService.findById(currentUser.id());
+        User user = confirmedUser.require();
         String fileName = "USER-" + UUID.randomUUID();
         URI uri = profilePicture.upload(
                 ImageConversion.resize(
@@ -203,7 +259,7 @@ public class UserController {
 
     @DeleteMapping("/delete-profile-picture")
     public ResponseEntity<Void> deleteProfilePicture() {
-        profilePicture.delete(userService.findById(currentUser.id()));
+        profilePicture.delete(confirmedUser.require());
         return ResponseEntity.noContent().build();
     }
 }

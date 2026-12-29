@@ -5,9 +5,11 @@ $.biography
 $.birthDate
 $.createdAt
 $.email
+$.emailChangeStep
 $.emailConfirmed
 $.fullName
 $.gender
+$.pendingEmail
 $.profilePictureURL
 $.publicId
 $.showInteractions

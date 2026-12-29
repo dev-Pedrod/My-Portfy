@@ -9,5 +9,10 @@ public enum TokenPurpose {
     PASSWORD_RESET,
     // Legado: o fluxo de reativação por e-mail foi removido (#497); o
     // valor fica para tokens antigos ainda gravados serem lidos sem erro.
-    ACCOUNT_REACTIVATION
+    ACCOUNT_REACTIVATION,
+    // Troca de e-mail (#1057): a liberação pelo e-mail atual
+    // (Modelo B) e a confirmação pelo e-mail novo são tokens
+    // distintos — um não vale no passo do outro.
+    EMAIL_CHANGE_RELEASE,
+    EMAIL_CHANGE_CONFIRMATION
 }

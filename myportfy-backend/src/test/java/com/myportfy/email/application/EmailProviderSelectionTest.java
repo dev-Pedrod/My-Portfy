@@ -244,10 +244,11 @@ class EmailProviderSelectionTest {
     }
 
     /**
-     * Links de confirmacao vao pelo dominio publico do front
-     * (/api/... atras do proxy da Netlify), nunca pela URL direta da
-     * origem no Render: expo-la convida acesso fora da borda, onde o
-     * X-Forwarded-For do rate limit e forjavel.
+     * O link de confirmação vai para a página do front
+     * (/confirmar-email/{token}, #1057), que chama o endpoint da
+     * API por baixo — nunca para a URL direta da origem no Render
+     * nem para a resposta crua da API: a página é a experiência
+     * amigável (carregando/sucesso/erro) no padrão das demais.
      */
     @Test
     void linksDeConfirmacaoUsamDominioDoFront() throws Exception {
@@ -262,8 +263,9 @@ class EmailProviderSelectionTest {
         ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
         verify(smtp, org.mockito.Mockito.times(1)).send(sent.capture());
         String confirmHtml = sent.getAllValues().get(0).html();
-        assertTrue(
-                confirmHtml.contains("https://dev-myportfy.netlify.app/api/users/confirm-account?token="), confirmHtml);
+        // O link aponta para a página do front (#1057), que chama o
+        // endpoint da API por baixo — não mais para a API crua.
+        assertTrue(confirmHtml.contains("https://dev-myportfy.netlify.app/confirmar-email/"), confirmHtml);
         assertFalse(confirmHtml.contains("onrender.com"));
     }
 }

@@ -14,7 +14,6 @@ import { PostInputComponent } from '../../components/PostInput';
 import { Sidebar } from '../../../../routes/layout/Sidebar';
 import { useAuth } from '../../../auth';
 import { EmailConfirmationNotice } from '../../../auth/components/EmailConfirmationNotice';
-import { getApiErrorCode } from '../../../../shared/api/api-error';
 import {
   useFeed,
   useInvalidateFeed,
@@ -161,15 +160,12 @@ export const FeedPage = () => {
     return { content };
   }, [data]);
   // 401 é tratado pelo cliente HTTP (encerra a sessão); aqui só o
-  // erro de carregamento vira mensagem na tela. O 403 do gate de
-  // e-mail confirmado não é falha de carregamento: tem estado
-  // próprio, com o reenvio da confirmação (#1052).
-  const emailNotConfirmed =
-    isError && getApiErrorCode(error) === 'EMAIL_NOT_CONFIRMED';
-  const loadError =
-    isError && !emailNotConfirmed
-      ? 'Não foi possível carregar o feed. Tente novamente.'
-      : null;
+  // erro de carregamento vira mensagem na tela. A leitura não
+  // exige mais e-mail confirmado (#1057): quem não confirmou vê o
+  // feed normalmente, com o aviso amigável por cima do conteúdo.
+  const loadError = isError
+    ? 'Não foi possível carregar o feed. Tente novamente.'
+    : null;
 
   useEffect(() => {
     document.title = 'Comunidade | MyPortfy';
@@ -236,10 +232,10 @@ export const FeedPage = () => {
               toggle={() => setShowForm((value) => !value)}
             />
 
+            <EmailConfirmationNotice />
             {loadError && (
               <Styled.FeedMessage role="alert">{loadError}</Styled.FeedMessage>
             )}
-            {emailNotConfirmed && <EmailConfirmationNotice />}
             {!loadError &&
               !loading &&
               page?.content.length === 0 &&

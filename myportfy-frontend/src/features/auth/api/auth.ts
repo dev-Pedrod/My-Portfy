@@ -55,6 +55,28 @@ export async function resendConfirmationEmail() {
 }
 
 /**
+ * Retorno do link de confirmação de conta (#1057): a página
+ * /confirmar-email/:token chama o endpoint existente por baixo.
+ * Com a sessão do próprio usuário aberta, o back renova o cookie.
+ */
+export async function confirmAccount(token: string) {
+  return api.get('/users/confirm-account', { params: { token } });
+}
+
+/**
+ * Retorno do link de liberação da troca de e-mail (#1057, Modelo
+ * B): libera a troca e dispara o link de confirmação ao e-mail novo.
+ */
+export async function releaseEmailChange(token: string) {
+  return api.get('/users/email-change/release', { params: { token } });
+}
+
+/** Retorno do link de confirmação da troca de e-mail (#1057). */
+export async function confirmEmailChange(token: string) {
+  return api.get('/users/email-change/confirm', { params: { token } });
+}
+
+/**
  * Resposta do cadastro (POST /users). `emailConfirmationSent` diz se o
  * e-mail de confirmação realmente saiu; ausente em APIs antigas, caso
  * em que o front não deve prometer o envio.

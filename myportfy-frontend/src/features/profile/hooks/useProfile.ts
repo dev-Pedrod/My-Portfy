@@ -2,9 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '../../../shared/api/query-keys';
 import {
+  cancelEmailChange,
   changePassword,
   deleteProfilePicture,
   getCurrentUser,
+  requestEmailChange,
   updateCurrentUser,
   uploadProfilePicture,
   type ChangePasswordData,
@@ -33,6 +35,29 @@ export function useUpdateCurrentUser() {
 export function useChangePassword() {
   return useMutation({
     mutationFn: (data: ChangePasswordData) => changePassword(data),
+  });
+}
+
+/** Abrir a troca de e-mail muda o "me" (pendente + etapa) (#1057). */
+export function useRequestEmailChange() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { newEmail: string; currentPassword: string }) =>
+      requestEmailChange(data),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.currentUser });
+    },
+  });
+}
+
+/** Cancelar a troca limpa o pendente do "me" (#1057). */
+export function useCancelEmailChange() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => cancelEmailChange(),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.currentUser });
+    },
   });
 }
 

@@ -206,9 +206,14 @@
   `403 EDGE_PROXY_REQUIRED`), exceto o health check. Sem o
   segredo, a validação fica desligada (rollout seguro). Ativação
   em `docs/edge-proxy.md`.
-- Links de confirmação de e-mail vão pelo domínio
-  público do front (`FRONT_BASE_URL` + `/api/users/...`), nunca
-  pela URL direta da origem no Render.
+- Links de confirmação de e-mail vão pelo domínio público do
+  front, nunca pela URL direta da origem no Render. Desde a
+  #1057 o link de confirmação de conta aponta para a **página**
+  do front (`FRONT_BASE_URL` + `/confirmar-email/<token>`), que
+  chama o endpoint por baixo — não mais para a resposta crua da
+  API; os links da troca seguem o mesmo padrão
+  (`/confirmar-troca-email/<token>` e
+  `/confirmar-novo-email/<token>`).
 - Bulkhead de hashes: no máximo `RATE_LIMIT_HASH_PERMITS` (padrão
   4) BCrypt simultâneos entre login, cadastro e troca/reset de
   senha; excedente recebe 503 `SERVICE_BUSY` + `Retry-After` na
@@ -254,19 +259,27 @@
   (gravado cru pelo login social antes da #983) edita bio e foto
   sem ser obrigada a renomear; renomear é o caminho de corrigir o
   nome, e a troca já cai na régua.
-- Troca de e-mail no perfil (#997): o mesmo desenho do username
-  (#984) — a comparação "alterado × inalterado" é feita sobre o
-  valor **aparado**, o mesmo da validação e da unicidade: reenviar
-  o próprio e-mail com espaços nas pontas é inalterado (no-op) e
-  salva; o de outra conta, com ou sem espaços, continua 409
-  `EMAIL_TAKEN`. A régua de formato só se aplica ao e-mail
-  **alterado** e mora no caso de uso: o `EmailValidator` executa a
-  constraint `@Email` do cadastro (fonte única, sem regex nova),
-  com recusa 422 `EMAIL_INVALID` e a mensagem de sempre; sem
-  `@Email` no DTO de edição, que barraria o próprio e-mail
-  inalterado com espaços (400) antes da comparação. A
-  imutabilidade do e-mail confirmado (422
-  `EMAIL_CONFIRMED_IMMUTABLE`) é checada antes do formato.
+- Troca de e-mail (#1057, substitui a régua da #997): o e-mail
+  **não muda mais pelo `PUT /users/me`** — o campo saiu do DTO e
+  um cliente antigo que o envia tem o campo ignorado. A troca é o
+  fluxo pendente de `docs/specs/email-change/spec.md`:
+  `POST /users/me/email-change` (senha atual + e-mail novo) grava
+  `users.pending_email` (V65) e nada muda até concluir pelos
+  links — sem confirmação, o link vai ao e-mail novo e
+  troca+confirma de uma vez; com confirmação (Modelo B), o link
+  no e-mail atual libera e o link no novo confirma. E-mail novo
+  em uso é 409 `EMAIL_TAKEN` ("Este e-mail já está em uso."),
+  igual ao atual 422 `EMAIL_SAME_AS_CURRENT`, formato pela mesma
+  régua do cadastro (`EmailValidator`, 422 `EMAIL_INVALID`).
+- Leitura sem confirmação (#1057, revoga a parte da #600): conta
+  logada sem e-mail confirmado **lê tudo** (feed, perfis, post,
+  buscas, notificações) — o filtro que barrava a leitura saiu.
+  A **escrita** segue exigindo confirmação (403
+  `EMAIL_NOT_CONFIRMED`): postar, comentar, reagir, seguir,
+  salvar, denunciar, foto de perfil e edição de perfil; a exceção
+  é a própria troca de e-mail. No front, o estado bloqueante da
+  #1052 virou um aviso amigável por cima do conteúdo (destino do
+  link, dica de spam, Reenviar e-mail e Trocar e-mail).
 - Cadastro em etapas no front (#586): 3 etapas nomeadas (Sobre
   você / Sua conta / Sua senha) com cartão de perfil ao vivo,
   validação por etapa reaproveitando `shared/lib/validation` e o
