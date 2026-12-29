@@ -33,13 +33,23 @@ export const Container = styled.article`
  * galeria usa o mesmo quadrado do post de foto única — e, no
  * desktop, o mesmo abraço da #924 pela PRIMEIRA foto, para a
  * altura não pular ao navegar.
+ *
+ * GENERALIZAÇÃO (proposta de 2026-12-28, do João): o quadrado
+ * vira só o tamanho MÁXIMO da moldura, em TODAS as telas. Foto
+ * única que cabe inteira nele: a moldura abraça o tamanho exato
+ * da foto (paisagem na largura da coluna; retrato que cabe, na
+ * altura do quadrado, mais estreita e centrada) — sem faixa
+ * nenhuma, no celular também. Carrossel em que TODAS as fotos
+ * cabem: a moldura abraça a altura da foto que mais precisa
+ * ($frameAll). Fora dessas condições, vale tudo o que está acima.
  */
 export const Cover = styled.div<{
   $detail?: boolean;
   $gallery?: boolean;
   $frameRatio?: number;
+  $frameAll?: boolean;
 }>`
-  ${({ theme, $detail, $gallery, $frameRatio }) => css`
+  ${({ theme, $detail, $gallery, $frameRatio, $frameAll }) => css`
     position: relative;
     overflow: hidden;
     margin: 1.6rem 2rem 0;
@@ -65,16 +75,26 @@ export const Cover = styled.div<{
         aspect-ratio: 1 / 1;
         ${
           $frameRatio != null &&
-          css`
-            /* Desktop (#924): a moldura abraça a proporção da
-             * primeira foto quando ela sai inteira, com o teto
-             * de 85vh; a moldura não muda ao navegar, então a
-             * altura do post não pula entre as fotos. */
-            @media (min-width: 821px) {
-              aspect-ratio: ${$frameRatio} / 1;
-              max-height: 85vh;
-            }
-          `
+          ($frameAll
+            ? css`
+                /* Abraço em todas as telas (proposta de
+                 * 2026-12-28): todas as fotos do carrossel cabem
+                 * no quadrado, então a moldura assume a altura da
+                 * que mais precisa — sem o corte de 821px da
+                 * #924. A moldura não muda ao navegar. */
+                aspect-ratio: ${$frameRatio} / 1;
+                max-height: 85vh;
+              `
+            : css`
+                /* Desktop (#924): a moldura abraça a proporção da
+                 * primeira foto quando ela sai inteira, com o teto
+                 * de 85vh; a moldura não muda ao navegar, então a
+                 * altura do post não pula entre as fotos. */
+                @media (min-width: 821px) {
+                  aspect-ratio: ${$frameRatio} / 1;
+                  max-height: 85vh;
+                }
+              `)
         }
       `
     }
@@ -83,6 +103,32 @@ export const Cover = styled.div<{
     @media (max-width: 820px) {
       margin: 1.6rem 0 0;
       border-radius: 0;
+    }
+    ${
+      !$detail &&
+      !$gallery &&
+      $frameRatio != null &&
+      css`
+        /* Foto única que cabe no quadrado (proposta de
+         * 2026-12-28): a moldura abraça o tamanho exato da foto
+         * em TODAS as telas — o quadrado é só o máximo. Retrato
+         * que cabe (proporção < 1) abraça pela altura do
+         * quadrado: a moldura fica mais estreita que a coluna,
+         * centrada — e o selo continua no canto da foto, porque
+         * ele mora na moldura. Acima do teto de 85vh a foto
+         * volta a conter com as faixas mínimas, como no
+         * detalhe. */
+        aspect-ratio: ${$frameRatio} / 1;
+        max-height: 85vh;
+        ${
+          $frameRatio < 1 &&
+          css`
+            width: ${$frameRatio * 100}%;
+            margin-left: auto;
+            margin-right: auto;
+          `
+        }
+      `
     }
     &[role='button'] {
       cursor: pointer;
@@ -129,16 +175,13 @@ export const PostImage = styled.img<{
           ${
             $frameRatio != null &&
             css`
-              /* Desktop (#924): com a foto inteira medida, a
-               moldura abraça a proporção dela em vez do quadrado
-               — sem as faixas enormes do PC. O teto de 85vh é o
-               do detalhe: acima dele a foto volta a conter com
-               as faixas mínimas. Abaixo de 821px nada muda: o
-               celular segue no quadrado da #857. */
-              @media (min-width: 821px) {
-                aspect-ratio: ${$frameRatio} / 1;
-                max-height: 85vh;
-              }
+              /* Moldura que abraça (proposta de 2026-12-28):
+               quem define o tamanho é a moldura (Cover), que
+               assume a proporção da foto em todas as telas; a
+               imagem só preenche a moldura inteira, sem
+               aspect-ratio próprio. */
+              aspect-ratio: auto;
+              height: 100%;
             `
           }
           object-fit: ${$fit ?? 'cover'};
