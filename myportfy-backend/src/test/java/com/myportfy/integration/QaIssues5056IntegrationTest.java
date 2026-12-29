@@ -268,14 +268,15 @@ class QaIssues5056IntegrationTest extends IntegrationTestSupport {
     void trocarSenhaExigeAtualCorretaERegrasDaNova() throws Exception {
         LoginResult login = registerConfirmAndLogin("maria", "maria@example.com");
 
-        // Senha atual errada -> 401 distinguível.
+        // Senha atual errada -> 422 com código estável (#1072):
+        // 401 fora do login derrubaria a sessão no front.
         mockMvc.perform(
                         put("/users/me/password")
                                 .cookie(login.cookie())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         "{\"currentPassword\": \"Errada123\", \"newPassword\": \"NovaSenha@1\", \"confirmPassword\": \"NovaSenha@1\"}"))
-                .andExpect(status().isUnauthorized())
+                .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("INVALID_CURRENT_PASSWORD"))
                 .andExpect(jsonPath("$.message").value("A senha atual está incorreta."));
 
