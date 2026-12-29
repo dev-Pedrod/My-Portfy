@@ -1,7 +1,5 @@
 package com.myportfy.content.api.request;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import java.util.HashSet;
 import java.util.Set;
 import lombok.Getter;
@@ -16,9 +14,13 @@ public class PostCreateRequest {
     @Length(max = 50, message = "O tamanho máximo do título é de 50 caracteres.")
     private String title;
 
+    /**
+     * Conteúdo opcional (#1042): post só com foto (ou só com
+     * título) é válido; ausente/vazio normaliza para null no
+     * {@code PostPreparation}. O teto segue o da regra de texto
+     * puro (1500), com a folga do formato rico no fio.
+     */
     @Length(max = 12000, message = "O tamanho máximo é de 1500 caracteres.")
-    @NotNull(message = "O conteúdo não pode estar vazio.")
-    @NotBlank(message = "O conteúdo não pode estar em branco.")
     private String content;
 
     private Set<Long> categoriesId = new HashSet<>();

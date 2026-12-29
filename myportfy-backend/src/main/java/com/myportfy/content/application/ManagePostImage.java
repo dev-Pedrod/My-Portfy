@@ -56,6 +56,10 @@ public class ManagePostImage {
             throw new AuthorizationException(UPDATE_AUTHORIZARTION_EXCEPTION_MESSAGE);
         }
 
+        // Invariante (#1042): este fluxo esvazia a galeria inteira;
+        // sem título nem texto, o post ficaria totalmente vazio — 422.
+        PostPreparation.requireNotEmpty(post.getTitle(), post.getContent(), false);
+
         // URL inteira: cada provedor extrai sua chave/public_id dela
         // (o antigo substring dos últimos 41 chars só servia pro S3).
         String previous = post.getImageURL();

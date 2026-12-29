@@ -15,7 +15,7 @@ import {
 } from '../mentions';
 import { imageFilesFrom } from '../ui/FileDrop/useFileDrop';
 import { decorateTags, positionAt, textBeforeCaret } from './editor-dom';
-import { Editable, Toolbar, ToolButton, Wrap } from './editor-styles';
+import { CharCounter, Editable, Wrap } from './editor-styles';
 import { EditorToolbar } from './EditorToolbar';
 import {
   htmlToStoredRichText,
@@ -45,6 +45,8 @@ type Props = {
   onPasteFiles?: (files: File[]) => void;
   /** Sem caixa: texto direto e barrinha separada por divisão (modal). */
   variant?: 'boxed' | 'plain';
+  /** Contador atual/limite no canto da área de texto (composer, #1042). */
+  showCharCounter?: boolean;
 };
 
 /**
@@ -64,6 +66,7 @@ export default function RichTextEditor({
   tags,
   onPasteFiles,
   variant = 'boxed',
+  showCharCounter = false,
 }: Props) {
   const suggestions = useTagSuggestions(tags);
   const editableRef = useRef<HTMLDivElement>(null);
@@ -253,7 +256,7 @@ export default function RichTextEditor({
   );
   return (
     <Wrap $plain={variant === 'plain'}>
-      {variant !== 'plain' && toolbar}
+      {toolbar}
       <Editable
         ref={editableRef}
         $rows={rows}
@@ -324,7 +327,11 @@ export default function RichTextEditor({
           emit();
         }}
       />
-      {variant === 'plain' && toolbar}
+      {showCharCounter && maxLength !== undefined && (
+        <CharCounter aria-hidden="true">
+          {richTextPlainText(value).length}/{maxLength}
+        </CharCounter>
+      )}
       <SuggestionList
         items={suggestions.items}
         activeIndex={suggestions.activeIndex}
