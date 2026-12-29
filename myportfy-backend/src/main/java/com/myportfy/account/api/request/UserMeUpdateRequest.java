@@ -66,7 +66,7 @@ public class UserMeUpdateRequest {
     private String username;
 
     /** Biografia do perfil social (não é a headline do portfólio); null = não altera. */
-    @Length(max = 160, message = "A biografia deve ter no máximo 160 caracteres.")
+    @Length(max = 255, message = "A biografia deve ter no máximo 255 caracteres.")
     private String biography;
 
     /**
