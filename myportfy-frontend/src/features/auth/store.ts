@@ -22,6 +22,31 @@ export function clearSessionStorage(): void {
   }
 }
 
+/**
+ * Transição do logout voluntário (#1067): enquanto ela dura, a
+ * guarda de rota não grava o destino de retorno (`state.from`). A
+ * sessão cai com a pessoa ainda na rota protegida e a renderização
+ * dessa troca não é "acesso sem login": quem deslogou por vontade
+ * própria não tentou acessar nada, então o login seguinte cai no
+ * feed, sem o convite da guarda. A marca é só memória (nada de
+ * storage) e quem limpa é o AuthProvider, ao chegar às rotas de
+ * visitante (/signin, /signup): tentativa de acesso sem login
+ * depois disso volta a gravar o retorno normalmente.
+ */
+let voluntaryLogoutTransition = false;
+
+export function markVoluntaryLogout(): void {
+  voluntaryLogoutTransition = true;
+}
+
+export function clearVoluntaryLogout(): void {
+  voluntaryLogoutTransition = false;
+}
+
+export function isVoluntaryLogout(): boolean {
+  return voluntaryLogoutTransition;
+}
+
 export type AuthState = {
   user: User | null;
   authenticated: boolean;
