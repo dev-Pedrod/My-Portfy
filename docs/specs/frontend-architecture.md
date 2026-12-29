@@ -39,10 +39,17 @@ lazy (`React.lazy` + `Suspense` com a tela de carregamento
 original), para o chunk inicial não carregar o app inteiro.
 
 Trocar de página abre a página nova no topo (#841): o roteador
-zera a rolagem quando muda o pathname da página de fundo
+zera a rolagem quando muda a página de fundo
 (`useScrollToTopOnPageChange`, com a restauração automática do
 navegador em `manual`). O modal da publicação (`/post/:id`) não
 é troca de página — a página de fundo é a mesma, então abrir e
 fechar o modal preserva a rolagem dela; trocar de aba ou de
 ordenação dentro da mesma página muda só a query (`?aba=`,
-`?scope=`, `?sort=`) e também não rola.
+`?scope=`, `?sort=`) e também não rola. O grupo do perfil é uma
+página só para a rolagem (#1069): a chave (`pageScrollKey`)
+junta `/u/:username` e os atalhos `/profile` e `/settings`
+(que redirecionam para a aba do próprio perfil), então trocar
+de aba — inclusive chegando pelo atalho — preserva a posição;
+perfil de outra pessoa é outra chave e abre no topo. As páginas
+embutidas como aba (Editar perfil, Configurações) não rolam ao
+montar; soltas, abrem no topo como qualquer página.
