@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 
-import { Card } from '../account/styles';
+import { Card, SecondaryButton } from '../account/styles';
 
 /**
  * Cartão da seção com respiro acima do cabeçalho fixo: quando a
@@ -9,4 +9,14 @@ import { Card } from '../account/styles';
  */
 export const SectionCard = styled(Card)`
   scroll-margin-top: 8rem;
+`;
+
+/**
+ * Voltar com respiro acima: o Form compartilhado da conta é grid
+ * sem gap e os formulários irmãos terminam num botão só, então o
+ * espaçamento entre os dois botões desta seção é local dela
+ * (#1071), sem mudar o ritmo dos outros formulários.
+ */
+export const BackButton = styled(SecondaryButton)`
+  margin-top: 1.2rem;
 `;

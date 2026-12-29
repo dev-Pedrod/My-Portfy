@@ -12,7 +12,7 @@ import {
 } from '../../hooks/useProfile';
 import type { EmailChangeResponse } from '../../api/user';
 import * as Styled from '../account/styles';
-import { SectionCard } from './styles';
+import { BackButton, SectionCard } from './styles';
 
 /**
  * Seção de e-mail das Configurações (#1057): mostra o e-mail
@@ -222,12 +222,9 @@ export const EmailChangeSection = ({ account }: { account: User | null }) => {
                   ? 'Enviando...'
                   : 'Enviar link da troca'}
               </Styled.PrimaryButton>
-              <Styled.SecondaryButton
-                type="button"
-                onClick={() => setFormOpen(false)}
-              >
+              <BackButton type="button" onClick={() => setFormOpen(false)}>
                 Voltar
-              </Styled.SecondaryButton>
+              </BackButton>
             </Styled.Form>
           ) : (
             <Styled.SecondaryButton
