@@ -56,6 +56,7 @@ export const ProfileBio = ({ text }: { text: string }) => {
       };
 
       if (fits(text, false)) {
+        measure.textContent = '';
         setCut(null);
         return;
       }
@@ -70,6 +71,9 @@ export const ProfileBio = ({ text }: { text: string }) => {
           high = mid - 1;
         }
       }
+      // O medidor é invisível, mas o texto dele não pode sobrar
+      // no DOM (buscas e leitores o enxergariam como bio fantasma).
+      measure.textContent = '';
       let prefix = text.slice(0, low).trimEnd();
       // Não cortar no meio da palavra quando há um espaço perto.
       const nextChar = text.charAt(prefix.length);
