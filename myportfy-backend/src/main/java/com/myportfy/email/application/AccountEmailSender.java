@@ -29,6 +29,7 @@ public class AccountEmailSender {
     private final ConfirmationTokenService tokenService;
     private final UserService userService;
     private final EmailDelivery delivery;
+    private final String frontBaseUrl;
     private final String urlConfirmAccount;
     private final String urlResetPassword;
     private final String urlReactivate;
@@ -40,6 +41,7 @@ public class AccountEmailSender {
             ConfirmationTokenService tokenService,
             UserService userService,
             EmailDelivery delivery,
+            String frontBaseUrl,
             String urlConfirmAccount,
             String urlResetPassword,
             String urlReactivate,
@@ -49,6 +51,7 @@ public class AccountEmailSender {
         this.tokenService = tokenService;
         this.userService = userService;
         this.delivery = delivery;
+        this.frontBaseUrl = frontBaseUrl;
         this.urlConfirmAccount = urlConfirmAccount;
         this.urlResetPassword = urlResetPassword;
         this.urlReactivate = urlReactivate;
@@ -73,7 +76,7 @@ public class AccountEmailSender {
         sendSystemEmail(
                 user.getEmail(),
                 "Confirmação de conta",
-                buildEmailConfirmAccount(user.getUsername(), urlConfirmAccount + token));
+                buildEmailConfirmAccount(frontBaseUrl, user.getUsername(), urlConfirmAccount + token));
     }
 
     public void sendResetPassword(User user) {
@@ -84,7 +87,7 @@ public class AccountEmailSender {
         sendSystemEmail(
                 user.getEmail(),
                 "Recuperar conta",
-                buildEmailResetPassword(user.getUsername(), urlResetPassword + token));
+                buildEmailResetPassword(frontBaseUrl, user.getUsername(), urlResetPassword + token));
     }
 
     /**
@@ -96,7 +99,10 @@ public class AccountEmailSender {
         String token = UUID.randomUUID().toString();
         tokenService.create(new ConfirmationToken(token, now().plusHours(1), email, TokenPurpose.ACCOUNT_REACTIVATION));
         log.info("Sending reactivation email to user: {}", username);
-        deliverEssential(email, "Reativar sua conta", buildEmailReactivateAccount(username, urlReactivate + token));
+        deliverEssential(
+                email,
+                "Reativar sua conta",
+                buildEmailReactivateAccount(frontBaseUrl, username, urlReactivate + token));
     }
 
     /**
@@ -111,7 +117,7 @@ public class AccountEmailSender {
         sendSystemEmail(
                 user.getEmail(),
                 "Libere a troca de e-mail",
-                buildEmailChangeRelease(user.getUsername(), urlEmailChangeRelease + token));
+                buildEmailChangeRelease(frontBaseUrl, user.getUsername(), urlEmailChangeRelease + token));
     }
 
     /**
@@ -129,13 +135,14 @@ public class AccountEmailSender {
         deliverEssential(
                 user.getPendingEmail(),
                 "Confirme seu novo e-mail",
-                buildEmailChangeConfirmation(user.getUsername(), urlEmailChangeConfirm + token));
+                buildEmailChangeConfirmation(frontBaseUrl, user.getUsername(), urlEmailChangeConfirm + token));
     }
 
-    /** Aviso da exclusao (#763): explica a janela de 30 dias para voltar. */
+    /** Aviso da exclusão (#763): explica a janela de 30 dias para voltar. */
     public void sendAccountDeleted(String email, String username) {
         log.info("Sending account deleted notice to user: {}", username);
-        deliverEssential(email, "Sua conta foi excluida", buildEmailAccountDeleted(username, urlReactivatePage));
+        deliverEssential(
+                email, "Sua conta foi excluída", buildEmailAccountDeleted(frontBaseUrl, username, urlReactivatePage));
     }
 
     private void sendSystemEmail(String emailTo, String subject, String content) {
