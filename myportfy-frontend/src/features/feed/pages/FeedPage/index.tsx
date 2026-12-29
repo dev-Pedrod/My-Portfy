@@ -6,6 +6,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 
+import { ErrorState } from '../../../../shared/ui/ErrorState';
 import { PostSkeleton } from '../../../../shared/ui/Skeleton';
 import { Navbar } from '../../../../routes/layout/Navbar';
 import { VirtualPostList } from '../../components/VirtualPostList';
@@ -104,6 +105,7 @@ export const FeedPage = () => {
     isPending: loading,
     isError,
     error,
+    refetch,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
@@ -160,13 +162,10 @@ export const FeedPage = () => {
     return { content };
   }, [data]);
   // 401 é tratado pelo cliente HTTP (encerra a sessão); aqui só o
-  // erro de carregamento vira mensagem na tela. A leitura não
-  // exige mais e-mail confirmado (#1057): quem não confirmou vê o
-  // feed normalmente, com o aviso amigável por cima do conteúdo.
-  const loadError = isError
-    ? 'Não foi possível carregar o feed. Tente novamente.'
-    : null;
-
+  // erro de carregamento (isError) vira o ErrorState na tela
+  // (#1054). A leitura não exige mais e-mail confirmado (#1057):
+  // quem não confirmou vê o feed normalmente, com o aviso
+  // amigável por cima do conteúdo.
   useEffect(() => {
     document.title = 'Comunidade | MyPortfy';
   }, []);
@@ -233,10 +232,13 @@ export const FeedPage = () => {
             />
 
             <EmailConfirmationNotice />
-            {loadError && (
-              <Styled.FeedMessage role="alert">{loadError}</Styled.FeedMessage>
+            {isError && (
+              <ErrorState
+                message="Não foi possível carregar o feed."
+                onRetry={() => void refetch()}
+              />
             )}
-            {!loadError &&
+            {!isError &&
               !loading &&
               page?.content.length === 0 &&
               scope === 'general' && (
@@ -244,13 +246,13 @@ export const FeedPage = () => {
                   Nenhum post por aqui ainda. Que tal publicar o primeiro?
                 </Styled.FeedMessage>
               )}
-            {!loadError &&
+            {!isError &&
               !loading &&
               page?.content.length === 0 &&
               scope === 'following' && (
                 <EmptyFollowing suggestedAuthors={suggestedAuthors} />
               )}
-            {!loadError &&
+            {!isError &&
               page !== undefined &&
               page.content.length > 0 &&
               visiblePosts.length === 0 && (
