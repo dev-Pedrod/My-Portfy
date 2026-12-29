@@ -222,6 +222,17 @@
   API; os links da troca seguem o mesmo padrão
   (`/confirmar-troca-email/<token>` e
   `/confirmar-novo-email/<token>`).
+- Casca visual dos e-mails (#1058): todos os e-mails (conta e
+  resumo de notificações) usam o `EmailHtmlTemplate` com a cara do
+  site: cartão branco de até 600px sobre fundo `#EEF3F1`, logo em
+  PNG hospedada no front (`/email/logo.png`, porque cliente de
+  e-mail não renderiza SVG), linha verde-menta, título em
+  Montserrat, botão de ação verde-menta com o link puro de reserva
+  abaixo e rodapé claro igual ao do site (marca M em
+  `/email/logo-m.png` + © à esquerda, Termos · Privacidade à
+  direita), com a linha miúda fora do cartão explicando o motivo
+  do envio. Textos sem travessão e com a acentuação corrigida; a
+  parte `text/plain` do envio não muda.
 - Bulkhead de hashes: no máximo `RATE_LIMIT_HASH_PERMITS` (padrão
   4) BCrypt simultâneos entre login, cadastro e troca/reset de
   senha; excedente recebe 503 `SERVICE_BUSY` + `Retry-After` na
