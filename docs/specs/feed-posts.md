@@ -983,4 +983,17 @@ reserva de cada superfície). O "já segue" é o estado efetivo: o
 por cima (#792) — o mesmo estado que o botão Seguir/Seguindo
 pinta; seguir pela própria lista tira a pessoa das sugestões na
 hora, sem esperar refetch do feed.
+
+Quando a derivação fica **vazia** e a fonte do escopo já
+carregou, o cartão busca criadores fora do feed (#1061):
+`GET /users/discover` (autenticado, 1 query em projeção, teto
+de 5) devolve contas ativas com pelo menos um post visível —
+fora o próprio usuário, quem ele já segue e bloqueados/
+silenciados nos dois sentidos — na ordem do post mais recente,
+no mesmo formato do autor do post. A chamada nunca corre em
+paralelo com a fonte nem completa lista parcial (com 1 a 4
+nomes derivados, ninguém é buscado); vale para os dois escopos.
+Os criadores da reserva entram na mesma lista, com o mesmo
+overlay da fila de seguir; sem ninguém nem na reserva, vale a
+mensagem de reserva de cada superfície.
 =======
