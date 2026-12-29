@@ -73,3 +73,23 @@
 - No próprio perfil: atalhos para editar perfil e configurações.
   Menu do autor com silenciar/bloquear (denunciar entra com a
   moderação).
+- Layout do cabeçalho (#1045): foto com os contadores
+  (seguidores/seguindo/publicações) ao lado — no celular, os três
+  numa linha só ao lado da foto, com texto menor e a foto um
+  degrau menor; nome, @username e bio embaixo, em largura cheia.
+  No próprio perfil o cabeçalho não tem linha de ações: Editar
+  perfil e Configurações são as abas logo abaixo e o Editar
+  portfólio mora no cartão de perfil do feed. No perfil de
+  terceiros ficam Seguir, Ver portfólio e o menu do autor.
+- Biografia (#1045): `PUT /users/me` aceita `biography` de até
+  255 caracteres (coluna alargada pela V64; era 160). No Editar
+  perfil o campo é textarea com a guarda das quebras no front:
+  no máximo 3 quebras de linha no total e 1 linha em branco
+  seguida — ao passar de qualquer teto (caracteres ou quebras),
+  o campo segura o último valor válido. A API garante só o teto
+  de caracteres; a guarda espelhada das quebras no back é
+  refinamento opcional registrado na issue. Na exibição, a bio
+  respeita as quebras (`white-space: pre-line`) e, se passar de
+  3 linhas exibidas, é cortada no próprio texto com "…" e um
+  "Ver mais" em negrito inline no fim da terceira linha; clicar
+  expande a bio inteira e o "Ver mais" some.
