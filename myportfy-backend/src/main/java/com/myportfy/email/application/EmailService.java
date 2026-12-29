@@ -83,10 +83,16 @@ public class EmailService {
         // origem convidaria acesso fora da borda, onde o
         // X-Forwarded-For e forjavel (ver docs/edge-proxy.md).
         this.frontBaseUrl = stripTrailingSlash(appProperties.frontBaseUrl());
-        this.urlConfirmAccount = frontBaseUrl + "/api/users/confirm-account?token=";
+        // Confirmação de conta cai na página do front (#1057), como
+        // a recuperação de senha: a página chama o endpoint por
+        // baixo e mostra o desfecho com a cara do produto — o link
+        // direto na API devolvia texto puro/JSON cru no navegador.
+        this.urlConfirmAccount = frontBaseUrl + "/confirmar-email/";
         this.urlResetPassword = frontBaseUrl + "/reset-password/";
         String urlReactivate = frontBaseUrl + "/reativar-conta/confirmar?token=";
         String urlReactivatePage = frontBaseUrl + "/reativar-conta";
+        String urlEmailChangeRelease = frontBaseUrl + "/confirmar-troca-email/";
+        String urlEmailChangeConfirm = frontBaseUrl + "/confirmar-novo-email/";
         this.notificationTemplateId = brevoProperties == null ? null : brevoProperties.notificationTemplateId();
         this.delivery = new EmailDelivery(this.providers, meters, budget, tracer);
         this.digestSender = new NotificationDigestSender(this.delivery, appProperties, brevoProperties);
@@ -97,7 +103,9 @@ public class EmailService {
                 urlConfirmAccount,
                 urlResetPassword,
                 urlReactivate,
-                urlReactivatePage);
+                urlReactivatePage,
+                urlEmailChangeRelease,
+                urlEmailChangeConfirm);
     }
 
     /**
@@ -124,6 +132,16 @@ public class EmailService {
     @Async
     public void sendResetPassword(User user) {
         accountSender.sendResetPassword(user);
+    }
+
+    /** Liberação da troca de e-mail (#1057): token de 1h ao e-mail atual. */
+    public void sendEmailChangeRelease(User user) {
+        accountSender.sendEmailChangeRelease(user);
+    }
+
+    /** Confirmação da troca de e-mail (#1057): token de 1h ao e-mail novo. */
+    public void sendEmailChangeConfirmation(User user) {
+        accountSender.sendEmailChangeConfirmation(user);
     }
 
     /** Reativacao de conta excluida (#763): token de 1h para o e-mail. */

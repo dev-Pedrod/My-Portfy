@@ -104,6 +104,39 @@ public class ConfirmationTokenService {
         }
     }
 
+    /**
+     * Token válido da finalidade, SEM consumir (#1057): quem
+     * orquestra fluxos de mais de um passo (a troca de e-mail)
+     * valida aqui e consome com {@link #consume} só quando o
+     * efeito do passo foi aplicado.
+     */
+    @Transactional(readOnly = true)
+    public ConfirmationToken requireValid(String token, TokenPurpose purpose) {
+        ConfirmationToken cToken = findByToken(token);
+        isValidToken(cToken, purpose);
+        return cToken;
+    }
+
+    /** Consome o token (uso único): marca o uso e persiste. */
+    @Transactional
+    public void consume(ConfirmationToken token) {
+        token.setConfirmedAt(now());
+        update(token);
+    }
+
+    /** Invalida os demais pendentes da finalidade do usuário (#1057). */
+    @Transactional
+    public void invalidatePendingByPurpose(Long userId, TokenPurpose purpose, Long exceptId) {
+        confirmationTokenRepository.invalidatePendingByPurpose(userId, purpose, exceptId, now());
+    }
+
+    /** Há token pendente e vigente da finalidade para o usuário? (#1057) */
+    @Transactional(readOnly = true)
+    public boolean hasPendingToken(Long userId, TokenPurpose purpose) {
+        return confirmationTokenRepository.existsByUserIdAndPurposeAndConfirmedAtIsNullAndExpiresAtAfter(
+                userId, purpose, now());
+    }
+
     @Transactional
     public boolean isValidToken(ConfirmationToken token, TokenPurpose purpose) {
         if (token.getPurpose() != purpose || token.getExpiresAt().isBefore(now()) || token.getConfirmedAt() != null) {

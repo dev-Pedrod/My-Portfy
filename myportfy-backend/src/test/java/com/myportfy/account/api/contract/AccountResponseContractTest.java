@@ -49,6 +49,17 @@ class AccountResponseContractTest extends IntegrationTestSupport {
                                 + "\"gender\":\"FEMALE\",\"biography\":\"Bio da conta\","
                                 + "\"viewCountVisibility\":\"PUBLIC\"}"))
                 .andExpect(status().isOk());
+        // Troca de e-mail pendente (#1057): o /users/me ganha
+        // pendingEmail e emailChangeStep, e a abertura da troca
+        // tem contrato próprio.
+        MvcResult change = mockMvc.perform(post("/users/me/email-change")
+                        .cookie(eu.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newEmail\":\"c927conta.novo@example.com\",\"currentPassword\":\"" + PASSWORD
+                                + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        ResponseContract.assertShape("email-change", change);
 
         MvcResult result = mockMvc.perform(get("/users/me").cookie(eu.cookie()))
                 .andExpect(status().isOk())

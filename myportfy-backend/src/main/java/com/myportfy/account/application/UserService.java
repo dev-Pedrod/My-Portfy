@@ -48,6 +48,7 @@ public class UserService implements org.springframework.security.core.userdetail
     private final TokenVersionRegistry tokenVersions;
     private final ProfileUpdater profileUpdater;
     private final PostViewTracker views;
+    private final com.myportfy.account.infrastructure.ConfirmationTokenRepository confirmationTokens;
 
     public UserService(
             UserRepository userRepository,
@@ -60,7 +61,8 @@ public class UserService implements org.springframework.security.core.userdetail
             RefreshTokenService refreshTokens,
             TokenVersionRegistry tokenVersions,
             ProfileUpdater profileUpdater,
-            PostViewTracker views) {
+            PostViewTracker views,
+            com.myportfy.account.infrastructure.ConfirmationTokenRepository confirmationTokens) {
         this.tokenVersions = tokenVersions;
         this.refreshTokens = refreshTokens;
         this.currentUser = currentUser;
@@ -72,13 +74,41 @@ public class UserService implements org.springframework.security.core.userdetail
         this.eventPublisher = eventPublisher;
         this.profileUpdater = profileUpdater;
         this.views = views;
+        this.confirmationTokens = confirmationTokens;
     }
 
     /** GET /users/me: 1 projecao (a autenticacao nao le mais o banco). */
     @Transactional(readOnly = true)
     public UserMeResponse me() {
         Long id = currentUser.id();
-        return userRepository.findMeById(id).orElseThrow(() -> new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE));
+        UserMeResponse me =
+                userRepository.findMeById(id).orElseThrow(() -> new ObjectNotFoundException(USER_NOT_FOUND_MESSAGE));
+        fillEmailChangeStep(id, me);
+        return me;
+    }
+
+    /**
+     * Etapa da troca de e-mail pendente (#1057) para as
+     * Configurações exibirem: conta não confirmada está sempre
+     * na confirmação do novo; conta confirmada está na liberação
+     * até existir um token de confirmação pendente (emitido na
+     * liberação), quando passa à confirmação. A leitura extra na
+     * tabela de tokens só acontece com troca pendente.
+     */
+    private void fillEmailChangeStep(Long id, UserMeResponse me) {
+        if (me.getPendingEmail() == null) {
+            return;
+        }
+        if (!Boolean.TRUE.equals(me.getEmailConfirmed())) {
+            me.setEmailChangeStep(com.myportfy.account.domain.EmailChangeStep.AWAITING_CONFIRMATION);
+            return;
+        }
+        boolean confirmationSent = confirmationTokens.existsByUserIdAndPurposeAndConfirmedAtIsNullAndExpiresAtAfter(
+                id, com.myportfy.account.domain.TokenPurpose.EMAIL_CHANGE_CONFIRMATION, now());
+        me.setEmailChangeStep(
+                confirmationSent
+                        ? com.myportfy.account.domain.EmailChangeStep.AWAITING_CONFIRMATION
+                        : com.myportfy.account.domain.EmailChangeStep.AWAITING_RELEASE);
     }
 
     /**
