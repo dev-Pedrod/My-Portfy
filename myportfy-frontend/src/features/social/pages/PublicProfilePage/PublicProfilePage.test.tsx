@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import type { AuthState } from '../../../auth/store';
+import { getFollowList } from '../../api/follow';
 import {
   getProfileActivity,
   getProfilePosts,
@@ -18,6 +19,10 @@ vi.mock('../../api/profile', () => ({
   getUserProfile: vi.fn(),
   getProfilePosts: vi.fn(),
   getProfileActivity: vi.fn(),
+}));
+
+vi.mock('../../api/follow', () => ({
+  getFollowList: vi.fn(),
 }));
 
 const authValue: AuthState = {
@@ -124,6 +129,10 @@ describe('PublicProfilePage', () => {
       items: [],
       nextCursor: null,
     });
+    vi.mocked(getFollowList).mockResolvedValue({
+      items: [],
+      nextCursor: null,
+    });
   });
 
   it('mostra cabeçalho, contadores, Ver portfólio e posts recentes', async () => {
@@ -145,6 +154,67 @@ describe('PublicProfilePage', () => {
       screen.getAllByRole('button', { name: /seguir ana souza/i }).length,
     ).toBeGreaterThan(0);
   });
+
+  it('lista aberta não vaza para o perfil aberto a partir dela (#1046)', async () => {
+    // jsdom não tem IntersectionObserver (a lista do diálogo observa a
+    // sentinela); dublê passivo basta — a lista de teste tem página única.
+    class PassiveObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    const originalObserver = globalThis.IntersectionObserver;
+    globalThis.IntersectionObserver =
+      PassiveObserver as unknown as typeof IntersectionObserver;
+    try {
+      await assertFollowDialogDoesNotLeak();
+    } finally {
+      globalThis.IntersectionObserver = originalObserver;
+    }
+  });
+
+  async function assertFollowDialogDoesNotLeak() {
+    const brunoProfile: UserProfile = {
+      ...profile,
+      publicId: 'user-3',
+      username: 'bruno',
+      fullName: 'Bruno Lima',
+      portfolioSlug: 'bruno',
+      recentPosts: [],
+    };
+    vi.mocked(getUserProfile).mockImplementation(async (username) =>
+      username === 'bruno' ? brunoProfile : profile,
+    );
+    vi.mocked(getFollowList).mockResolvedValue({
+      items: [
+        {
+          publicId: 'user-3',
+          username: 'bruno',
+          fullName: 'Bruno Lima',
+          followedByMe: false,
+        },
+      ],
+      nextCursor: null,
+    });
+    renderPage();
+
+    await screen.findByRole('heading', { name: 'Ana Souza' });
+    await userEvent.click(
+      screen.getByRole('button', { name: /ver quem ana souza segue/i }),
+    );
+    expect(
+      await screen.findByRole('dialog', { name: 'Seguindo de @ana' }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('link', { name: 'Ver perfil de Bruno Lima' }),
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Bruno Lima' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  }
 
   it('contador de publicações leva à aba de publicações vindo de outra aba (#576)', async () => {
     vi.mocked(getUserProfile).mockResolvedValue(ownProfile);
