@@ -214,3 +214,52 @@ test.describe('e-mail não confirmado e troca de e-mail (#1057)', () => {
     await expect(page.getByText(/troca pendente para/i)).toHaveCount(0);
   });
 });
+
+// Jornada da #1068: a escrita barrada avisa NO CLIQUE, com o
+// texto da ação, sem enfileirar nem aplicar — antes, a reação
+// entrava no lote otimista e o aviso (com o texto de postagem)
+// só vinha quando o lote era recusado pelo servidor.
+test.describe('aviso de e-mail não confirmado no clique (#1068)', () => {
+  test('reagir sem confirmar avisa na hora, com o texto de interagir, e não aplica @smoke', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('autoraviso');
+    const postId = await createPostViaApi(author, {
+      title: `Reação barrada ${author.username}`,
+      content: 'Publicação para a jornada da reação sem confirmação.',
+    });
+    const user = await createUnconfirmedUser('reageaviso');
+    await applySession(page, user);
+
+    await page.goto(`/post/${postId}`);
+    const dialog = page.getByRole('dialog', { name: /publicação/i });
+    await expect(dialog).toBeVisible({ timeout: 20_000 });
+
+    const react = dialog.getByRole('button', {
+      name: /reagir à publicação/i,
+    });
+    await expect(react).toHaveAttribute('aria-pressed', 'false');
+    await react.click();
+
+    // O aviso aparece no clique, nomeando a ação de interagir,
+    // com o reenvio como texto e o X para fechar.
+    await expect(dialog.getByText(/para interagir/i)).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(
+      dialog.getByRole('button', {
+        name: 'Reenviar e-mail de confirmação',
+      }),
+    ).toBeVisible();
+    // E a reação não foi aplicada: o botão segue desmarcado.
+    await expect(react).toHaveAttribute('aria-pressed', 'false');
+
+    // Round-trip: recarregar a página mantém o post sem a
+    // minha reação (nada foi enfileirado nem persistido).
+    await page.reload();
+    const reloaded = page.getByRole('dialog', { name: /publicação/i });
+    await expect(
+      reloaded.getByRole('button', { name: /reagir à publicação/i }),
+    ).toHaveAttribute('aria-pressed', 'false', { timeout: 20_000 });
+  });
+});

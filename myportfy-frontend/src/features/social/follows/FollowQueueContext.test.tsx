@@ -8,7 +8,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../../shared/api/client';
 import { theme } from '../../../shared/ui/styles/theme';
 import { FollowQueueProvider, useFollowQueue } from './FollowQueueContext';
-import { flushFollowQueue, resetFollowQueue, setDesiredFollow } from './queue';
+import {
+  flushFollowQueue,
+  notifyEmailNotConfirmed,
+  resetFollowQueue,
+  setDesiredFollow,
+} from './queue';
 
 vi.mock('../../../shared/api/client', () => ({
   api: { post: vi.fn() },
@@ -74,5 +79,17 @@ describe('FollowQueueProvider (#792)', () => {
       screen.getByRole('button', { name: 'fechar' }).click();
     });
     expect(screen.getByText('sem-aviso')).toBeInTheDocument();
+  });
+
+  it('clique barrado (#1068) liga o aviso na hora, sem enviar lote', () => {
+    renderProvider(<Probe />);
+    expect(screen.getByText('sem-aviso')).toBeInTheDocument();
+
+    act(() => {
+      notifyEmailNotConfirmed();
+    });
+
+    expect(screen.getByText('aviso')).toBeInTheDocument();
+    expect(batchPost).not.toHaveBeenCalled();
   });
 });

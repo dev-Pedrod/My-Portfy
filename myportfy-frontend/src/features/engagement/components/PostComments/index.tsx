@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { IoClose, IoSend } from 'react-icons/io5';
 
-import { useAuth } from '../../../auth';
+import {
+  EMAIL_CONFIRMATION_MESSAGES,
+  EmailNoticeBox,
+  isEmailConfirmationError,
+  useAuth,
+  useEmailUnconfirmed,
+} from '../../../auth';
 import { useMobileViewport } from '../../../../shared/ui/useMobileViewport';
 import { useComments, type CommentSort } from '../../hooks/useComments';
 import type { PostComment } from '../../types';
@@ -42,6 +48,8 @@ export const PostComments = ({
   stickyComposer,
 }: Props) => {
   const { user } = useAuth();
+  const emailUnconfirmed = useEmailUnconfirmed();
+  const [showEmailNotice, setShowEmailNotice] = useState(false);
   const navigate = useNavigate();
   const isMobile = useMobileViewport();
   const [draft, setDraft] = useState('');
@@ -247,6 +255,12 @@ export const PostComments = ({
     // e disparava o POST em dobro — comentário duplicado.
     if ((!content.trim() && !file) || busy || !user || actionInFlight.current)
       return;
+    // Sem e-mail confirmado, nem envia (#1068): o aviso aparece na
+    // hora, com o texto de comentar, e o rascunho fica onde está.
+    if (emailUnconfirmed) {
+      setShowEmailNotice(true);
+      return;
+    }
     actionInFlight.current = true;
     const parent = parentId ? findComment(parentId) : null;
     const tempId = `temp-${Date.now()}`;
@@ -281,12 +295,15 @@ export const PostComments = ({
           setOpenThreads((current) => ({ ...current, [rootId]: true }));
         }
       } else attachImage(null);
-    } catch {
+    } catch (error) {
       // Falha definitiva (#790): o otimista sai (onError da mutation)
       // e o rascunho volta ao composer — texto, contexto de resposta
       // e o anexo, cujo estado nunca é limpo antes da resposta (só
       // no sucesso), então a prévia reaparece junto. Sem toast: o
       // feedback é a própria tela.
+      // Se a recusa foi o e-mail não confirmado (o estado local
+      // estava desatualizado), o aviso da escrita aparece (#1068).
+      if (isEmailConfirmationError(error)) setShowEmailNotice(true);
       onCountChange?.(-1);
       if (parentId) {
         setReplyTo(parentId);
@@ -504,6 +521,14 @@ export const PostComments = ({
           )}
         </Styled.SendButton>
       </Styled.ComposerRow>
+      {showEmailNotice && (
+        <Styled.EmailNoticeWrap>
+          <EmailNoticeBox
+            message={EMAIL_CONFIRMATION_MESSAGES.comment}
+            onDismiss={() => setShowEmailNotice(false)}
+          />
+        </Styled.EmailNoticeWrap>
+      )}
     </Styled.ComposerBar>
   ) : null;
 

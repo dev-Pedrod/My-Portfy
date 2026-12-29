@@ -31,8 +31,15 @@ tipo|null, at }`. Reagir, trocar e desreagir colapsam num item;
 - **Erros do lote inteiro**: rede/5xx mantém itens e tela (tenta no
   próximo ciclo); 401 limpa a fila junto com a sessão; 403 com
   código `EMAIL_NOT_CONFIRMED` reverte o lote e **dispara o aviso
-  inline** de confirmação de e-mail na superfície do post (mesmo
-  texto e reenvio do PostModal) — decisão do João.
+  inline** de confirmação de e-mail na superfície do post —
+  decisão do João.
+- **Clique sem e-mail confirmado (#1068)**: com a pendência
+  conhecida pelo "me", o clique nem entra na fila nem pinta a
+  reação — o aviso inline dispara na hora, pelo mesmo evento do
+  403, com o texto da ação de interagir e a caixa compartilhada
+  da escrita (menta suave, X no canto superior, reenvio como
+  texto sublinhado). O 403 do lote segue como rede de segurança
+  para o estado desatualizado.
 - **Reload com fila pendente**: a superfície mostra o `desired`
   sobre o dado do servidor, com o contador ajustado só pelo meu
   delta a partir da `base` gravada

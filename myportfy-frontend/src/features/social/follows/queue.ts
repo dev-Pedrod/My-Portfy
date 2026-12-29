@@ -78,6 +78,15 @@ export function getPendingFollow(userId: string): PendingFollow | undefined {
   return pending.get(userId);
 }
 
+/**
+ * Clique barrado na hora (#1068): com o e-mail sabidamente não
+ * confirmado, o seguir nem entra na fila — a superfície mostra
+ * o aviso pelo mesmo evento que o 403 do lote já disparava.
+ */
+export function notifyEmailNotConfirmed(): void {
+  emit({ type: 'email-not-confirmed' });
+}
+
 function persist(): void {
   writeStoredFollowQueue([...pending.values()]);
 }
