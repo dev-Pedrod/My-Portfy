@@ -1,13 +1,15 @@
 import {
   getApiErrorCode,
-  getApiErrorMessage,
   getApiStatus,
 } from '../../../../shared/api/api-error';
 
+// O detector do 403 de e-mail não confirmado mora no módulo da
+// confirmação (#1068), compartilhado com comentários e filas;
+// o re-export mantém os imports existentes do modal.
+export { isEmailConfirmationError } from '../../../auth/email-confirmation';
+
 export const MESSAGES = {
   error: 'Ops! Não foi possível finalizar a ação..',
-  emailConfirmation:
-    'Você precisa confirmar seu e-mail para fazer postagens. Confira sua caixa de entrada ou reenvie o e-mail de confirmação.',
   imageFailedAfterCreate:
     'A publicação foi criada, mas não foi possível enviar a imagem. Salve de novo para enviar só a imagem que falta.',
   imageFailedAfterUpdate:
@@ -29,20 +31,6 @@ export function isEditConflictError(error: unknown): boolean {
   return (
     getApiStatus(error) === 409 && getApiErrorCode(error) === 'EDIT_CONFLICT'
   );
-}
-
-/**
- * 403 de e-mail não confirmado: a sessão é válida, só falta confirmar
- * o e-mail. Detecta pelo código estável do back (com fallback para a
- * mensagem validada) para oferecer o reenvio em vez de tratar como
- * sessão inválida.
- */
-export function isEmailConfirmationError(error: unknown): boolean {
-  if (getApiStatus(error) !== 403) return false;
-  if (getApiErrorCode(error) === 'EMAIL_NOT_CONFIRMED') return true;
-  const message = getApiErrorMessage(error, '').toLowerCase();
-  // "confirmar seu e-mail", "confirme o e-mail", "email not confirmed"...
-  return message.includes('confirm');
 }
 
 /**
