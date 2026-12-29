@@ -8,6 +8,9 @@ name: Preview deploy (#deploy)
 # - Frontend: Netlify draft deploy with a per-commit alias
 #   (https://preview-<sha7>--<site>.netlify.app). Needs the repository
 #   secrets NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID (see docs/deploy.md).
+#   Only one preview stays live (#1043): after a successful deploy the
+#   job deletes every previous preview-* deploy through the Netlify
+#   API, so an old preview link never lingers next to the current one.
 # - Backend: optional Render deploy hook of a separate preview service
 #   (secret RENDER_PREVIEW_DEPLOY_HOOK). Without it, the preview frontend
 #   talks to the dev backend through the /api proxy in netlify.toml.
@@ -76,6 +79,7 @@ jobs:
           npm run build
 
       - name: Deploy frontend preview to Netlify
+        id: deploy
         if: env.NETLIFY_AUTH_TOKEN != '' && env.NETLIFY_SITE_ID != ''
         run: |
           alias="preview-${GITHUB_SHA::7}"
@@ -85,12 +89,64 @@ jobs:
             --message="Preview ${GITHUB_REF_NAME} ${GITHUB_SHA::7}" \
             --json > deploy.json
           url=$(python3 -c "import json; print(json.load(open('deploy.json')).get('deploy_url',''))")
+          deploy_id=$(python3 -c "import json; print(json.load(open('deploy.json')).get('deploy_id',''))")
+          echo "deploy_id=${deploy_id}" >> "$GITHUB_OUTPUT"
           {
             echo "### Frontend preview"
             echo "- Branch: \`${GITHUB_REF_NAME}\`"
             echo "- Commit: \`${GITHUB_SHA}\`"
             echo "- URL: ${url:-https://${alias}--${NETLIFY_SITE_NAME}.netlify.app}"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove previous previews (keep only the new one)
+        if: env.NETLIFY_AUTH_TOKEN != '' && env.NETLIFY_SITE_ID != '' && steps.deploy.outputs.deploy_id != ''
+        env:
+          NEW_DEPLOY_ID: ${{ steps.deploy.outputs.deploy_id }}
+        run: |
+          python3 - <<'PYEOF'
+          import json
+          import os
+          import urllib.request
+
+          token = os.environ["NETLIFY_AUTH_TOKEN"]
+          site_id = os.environ["NETLIFY_SITE_ID"]
+          new_id = os.environ["NEW_DEPLOY_ID"]
+          api = "https://api.netlify.com/api/v1"
+          headers = {"Authorization": f"Bearer {token}"}
+
+          def call(method, url):
+              req = urllib.request.Request(url, method=method, headers=headers)
+              with urllib.request.urlopen(req, timeout=60) as resp:
+                  body = resp.read()
+                  return json.loads(body) if body else None
+
+          deploys = call("GET", f"{api}/sites/{site_id}/deploys?per_page=100") or []
+          removed, failed = [], []
+          for deploy in deploys:
+              branch = deploy.get("branch") or ""
+              name = deploy.get("name") or ""
+              is_preview = branch.startswith("preview-") or name.startswith("preview-")
+              if not is_preview:
+                  continue
+              if deploy.get("id") == new_id or deploy.get("context") == "production":
+                  continue
+              try:
+                  call("DELETE", f"{api}/deploys/{deploy['id']}")
+                  removed.append(name or branch)
+              except Exception as exc:  # keep the run green; report in the summary
+                  failed.append(f"{name or branch} ({exc})")
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("### Preview cleanup (#1043)\n")
+              summary.write(f"- Removed previous previews: {len(removed)}\n")
+              for item in removed:
+                  summary.write(f"  - {item}\n")
+              if failed:
+                  summary.write(f"- Failed to remove: {len(failed)}\n")
+                  for item in failed:
+                      summary.write(f"  - {item}\n")
+          print(f"Removed {len(removed)} previous preview(s); {len(failed)} failed.")
+          PYEOF
 
       - name: Frontend preview not configured
         if: env.NETLIFY_AUTH_TOKEN == '' || env.NETLIFY_SITE_ID == ''
