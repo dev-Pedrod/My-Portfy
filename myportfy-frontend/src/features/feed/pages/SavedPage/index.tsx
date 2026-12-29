@@ -1,13 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 
 import { getFavorites } from '../../api/favorites';
 import { Post as PostComponent } from '../../components/PostComponent';
 import { Navbar } from '../../../../routes/layout/Navbar';
+import { Sidebar } from '../../../../routes/layout/Sidebar';
 import * as Styled from './styles';
 
 /** Salvos: posts favoritados, privados, paginados por scroll. */
 export const SavedPage = () => {
+  const [sidebar, setSidebar] = useState(false);
   const query = useInfiniteQuery({
     queryKey: ['favorites'],
     queryFn: ({ pageParam }) => getFavorites(pageParam),
@@ -44,7 +46,8 @@ export const SavedPage = () => {
 
   return (
     <>
-      <Navbar />
+      <Navbar showSidebar={() => setSidebar((value) => !value)} />
+      <Sidebar isOpen={sidebar} toggle={() => setSidebar((value) => !value)} />
       <Styled.Page>
         <h1>Salvos</h1>
         <Styled.Subtitle>

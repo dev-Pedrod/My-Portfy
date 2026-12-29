@@ -17,6 +17,7 @@ import {
 } from '../../api/moderation';
 import { reasonLabel, type ModerationCase } from '../../types';
 import { Navbar } from '../../../../routes/layout/Navbar';
+import { Sidebar } from '../../../../routes/layout/Sidebar';
 import * as Styled from './styles';
 
 function componentsText(raw?: string | null): string | null {
@@ -67,6 +68,7 @@ export const ModerationPage = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const [openLog, setOpenLog] = useState<number | null>(null);
+  const [sidebar, setSidebar] = useState(false);
 
   useEffect(() => {
     document.title = 'Moderação | MyPortfy';
@@ -198,7 +200,8 @@ export const ModerationPage = () => {
 
   return (
     <>
-      <Navbar />
+      <Navbar showSidebar={() => setSidebar((value) => !value)} />
+      <Sidebar isOpen={sidebar} toggle={() => setSidebar((value) => !value)} />
       <Styled.Page>
         <h1>Moderação</h1>
         <Styled.Subtitle>
