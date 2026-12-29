@@ -22,9 +22,8 @@ export const Page = styled.main`
 export const Header = styled.section`
   ${({ theme }) => css`
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: 2rem;
-    align-items: center;
     padding: 2.4rem;
     background: ${theme.colors.surface};
     border: 0.1rem solid ${theme.colors.border};
@@ -37,6 +36,22 @@ export const Header = styled.section`
       border-radius: 0;
     }
   `}
+`;
+
+/**
+ * Linha do topo do cabeçalho (#1045): foto, contadores ao lado e,
+ * no perfil de terceiros, as ações. Nome, @ e bio ficam embaixo,
+ * em largura cheia.
+ */
+export const TopRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  width: 100%;
+
+  @media (max-width: 820px) {
+    gap: 1.6rem;
+  }
 `;
 
 export const Tabs = styled.div`
@@ -72,11 +87,18 @@ export const Avatar = styled.img`
   border-radius: 50%;
   object-fit: cover;
   flex: none;
+
+  /* No celular a foto desce um degrau para os três contadores
+     caberem numa linha só ao lado dela (#1045). */
+  @media (max-width: 820px) {
+    width: 8rem;
+    height: 8rem;
+  }
 `;
 
 export const Identity = styled.div`
   ${({ theme }) => css`
-    flex: 1 1 24rem;
+    width: 100%;
     min-width: 0;
 
     h1 {
@@ -97,11 +119,46 @@ export const Username = styled.p`
   `}
 `;
 
-export const Headline = styled.p`
+/**
+ * Bio do perfil (#1045): respeita as quebras (pre-line) e, quando
+ * passa de 3 linhas exibidas, é cortada no próprio texto com "…"
+ * e o "Ver mais" em negrito inline (ver ProfileBio).
+ */
+export const Bio = styled.p`
   ${({ theme }) => css`
     margin: 0.8rem 0 0;
     color: ${theme.colors.textMuted};
     overflow-wrap: anywhere;
+    white-space: pre-line;
+  `}
+`;
+
+/** Medidor invisível do corte da bio: mesma tipografia do Bio. */
+export const BioMeasure = styled(Bio)`
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  visibility: hidden;
+  pointer-events: none;
+`;
+
+/** "Ver mais" da bio: texto em negrito no fluxo, sem cara de botão. */
+export const BioMore = styled.button`
+  ${({ theme }) => css`
+    display: inline;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+    color: ${theme.colors.navy};
+
+    &:hover,
+    &:focus-visible {
+      text-decoration: underline;
+    }
   `}
 `;
 
@@ -109,7 +166,13 @@ export const Counters = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 1.6rem;
-  margin-top: 1.2rem;
+
+  /* Celular: os três numa linha só, sem quebrar (#1045). */
+  @media (max-width: 820px) {
+    flex-wrap: nowrap;
+    gap: 1.2rem;
+    min-width: 0;
+  }
 `;
 
 export const Counter = styled.button`
@@ -136,57 +199,30 @@ export const Counter = styled.button`
       color: ${theme.colors.mintDark};
       text-decoration: underline;
     }
-  `}
-`;
 
-export const Actions = styled.div<{ $own?: boolean }>`
-  ${({ theme, $own }) => css`
-    display: flex;
-    flex-wrap: ${$own ? 'nowrap' : 'wrap'};
-    align-items: center;
-    gap: ${$own ? '2rem' : '1rem'};
+    /* Celular: texto menor para os três caberem ao lado da foto. */
+    @media (max-width: 820px) {
+      font-size: 1.25rem;
 
-    /* No próprio perfil, as ações são links de texto numa linha só
-       (#675): em tela estreita a fonte e o respiro descem um degrau
-       para os três rótulos caberem inteiros. */
-    ${
-      $own &&
-      css`
-        @media ${theme.media.lteMedium} {
-          gap: 1.6rem;
-        }
-      `
+      strong {
+        font-size: 1.45rem;
+      }
     }
   `}
 `;
 
 /**
- * Ação do próprio perfil como link de texto (#675): sem pílula,
- * borda ou fundo — navy, Open Sans semibold, sublinhado no
- * hover/foco e área de toque de 4.4rem mesmo sem a caixa.
+ * Ações do perfil de terceiros (Seguir, Ver portfólio, menu).
+ * O próprio perfil não tem linha de ações no cabeçalho desde a
+ * #1045: Editar perfil/Configurações são as abas logo abaixo e o
+ * Editar portfólio fica no cartão de perfil do feed.
  */
-export const ActionLink = styled(Link)`
-  ${({ theme }) => css`
-    display: inline-flex;
-    align-items: center;
-    min-height: 4.4rem;
-    padding: 0.8rem 0;
-    color: ${theme.colors.navy};
-    font-family: ${theme.font.family.body};
-    font-weight: ${theme.font.weight.semibold};
-    font-size: 1.45rem;
-    white-space: nowrap;
-    text-decoration: none;
-
-    &:hover,
-    &:focus-visible {
-      text-decoration: underline;
-    }
-
-    @media ${theme.media.lteMedium} {
-      font-size: 1.3rem;
-    }
-  `}
+export const Actions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-left: auto;
 `;
 
 export const PortfolioLink = styled(Link)`
