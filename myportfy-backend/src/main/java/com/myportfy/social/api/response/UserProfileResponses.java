@@ -44,9 +44,15 @@ public final class UserProfileResponses {
     /**
      * Uma interação pública: reagiu/comentou em post ou seguiu alguém.
      * {@code post} é a publicação interagida completa (componente normal
-     * de post no front, sem requisição por item) e {@code comment}, nas
-     * interações de comentário, é o comentário do dono do perfil —
-     * nunca o mais relevante padrão do post.
+     * de post no front, sem requisição por item) e {@code comment} é o
+     * comentário do dono do perfil — nunca o mais relevante padrão
+     * do post.
+     *
+     * <p>Um item por post (#1062): {@code type} e {@code createdAt}
+     * são os da primeira ação do dono naquele post, e {@code comment}
+     * é o comentário mais recente dele no mesmo post, presente sempre
+     * que ele comentou — mesmo quando o item é de reação. Seguir
+     * continua um item por pessoa seguida.
      */
     public record ActivityResponse(
             String type,

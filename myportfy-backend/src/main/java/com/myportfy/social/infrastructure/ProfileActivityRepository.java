@@ -33,14 +33,31 @@ public class ProfileActivityRepository {
      * retorna vazio para terceiros (dono continua vendo) e bloqueio
      * em qualquer direção esconde. Post excluído ou autor desativado
      * some da lista sem erro.
+     *
+     * <p>Agrupamento por post (#1062): as linhas visíveis (os mesmos
+     * filtros de privacidade de sempre, por linha) são agrupadas por
+     * {@code target_post_id} — um item por post, representado pela
+     * ação mais antiga do dono naquele post (tipo e horário dela) e
+     * com o comentário mais recente dele no mesmo post, quando houver.
+     * Seguir (sem post) continua um item por linha. O cursor pagina
+     * sobre (created_at, id) da ação representante, então página e
+     * total contam posts, não ações.
+     *
+     * <p>O representante de cada post é escolhido por anti-join
+     * ({@code not exists} de ação mais antiga no mesmo post) e o
+     * comentário mais recente por subquery escalar correlacionada,
+     * com a projeção de linhas visíveis repetida como tabela
+     * derivada em cada referência: window function, {@code union} e
+     * referências repetidas ao mesmo CTE se mostraram instáveis no
+     * H2 dos testes (linha do grupo sumia de forma intermitente).
      */
     public ActivityList activity(String username, long viewerId, Instant cursorAt, long cursorId, int limit) {
-        String inner = "select a.id from user_activity a"
+        String visible = "select a.id, a.type, a.created_at, a.target_post_id,"
+                + " a.target_user_id, a.target_comment_id"
+                + " from user_activity a"
                 + " join _user owner on owner.id = a.actor_id"
                 + " where lower(owner.username) = lower(:username)"
                 + " and owner.disabled_at is null"
-                + " and (a.created_at < :cursorAt"
-                + " or (a.created_at = :cursorAt and a.id < :cursorId))"
                 + " and (owner.show_interactions = true"
                 + " or owner.id = :viewer)"
                 + " and " + BlockMuteSql.noBlockEitherWay("owner.id", ":viewer")
@@ -54,9 +71,25 @@ public class ProfileActivityRepository {
                 + " and (a.target_user_id is null or exists ("
                 + " select 1 from _user tu where tu.id = a.target_user_id"
                 + " and tu.disabled_at is null"
-                + " and " + BlockMuteSql.noBlockEitherWay("tu.id", ":viewer") + "))"
-                + " order by a.created_at desc, a.id desc limit :limit";
-        String sql = "select a.id as activity_id,"
+                + " and " + BlockMuteSql.noBlockEitherWay("tu.id", ":viewer") + "))";
+        String grouped = "select v.id as first_id, v.created_at as sort_at, v.id as sort_id,"
+                + " coalesce((select lc.target_comment_id from (" + visible + ") lc"
+                + " where lc.target_post_id = v.target_post_id"
+                + " and lc.type = 'COMMENT'"
+                + " order by lc.created_at desc, lc.id desc limit 1),"
+                + " v.target_comment_id) as latest_comment_id"
+                + " from (" + visible + ") v"
+                + " where v.target_post_id is null"
+                + " or not exists (select 1 from (" + visible + ") e"
+                + " where e.target_post_id = v.target_post_id"
+                + " and (e.created_at < v.created_at"
+                + " or (e.created_at = v.created_at and e.id < v.id)))";
+        String inner = "with activity_page as (select g.first_id, g.latest_comment_id"
+                + " from (" + grouped + ") g"
+                + " where (g.sort_at < :cursorAt"
+                + " or (g.sort_at = :cursorAt and g.sort_id < :cursorId))"
+                + " order by g.sort_at desc, g.sort_id desc limit :limit)";
+        String sql = inner + " select a.id as activity_id,"
                 + " a.type as activity_type, a.created_at as activity_created_at,"
                 + " a.target_post_id as target_post_id, p.public_id as post_public_id, p.title as post_title,"
                 + " tu.username as target_username,"
@@ -73,11 +106,11 @@ public class ProfileActivityRepository {
                 + " owner.gender as owner_gender,"
                 + " c.deleted_at as comment_deleted_at"
                 + " from _user owner"
-                + " left join (" + inner + ") page on true"
-                + " left join user_activity a on a.id = page.id"
+                + " left join activity_page on true"
+                + " left join user_activity a on a.id = activity_page.first_id"
                 + " left join _post p on p.id = a.target_post_id"
                 + " left join _user tu on tu.id = a.target_user_id"
-                + " left join post_comments c on c.id = a.target_comment_id"
+                + " left join post_comments c on c.id = activity_page.latest_comment_id"
                 + " where lower(owner.username) = lower(:username)"
                 + " and owner.disabled_at is null"
                 + " order by a.created_at desc, a.id desc";
