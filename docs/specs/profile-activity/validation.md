@@ -29,3 +29,26 @@
 - Vitest: PublicProfilePage — 5 testes verdes, com a prévia sem "começou a seguir".
 - Jornada E2E adicionada em `e2e/public-profile.spec.ts` — escrita, não executada neste lote.
 - QA visual com prints: pendente — ver relatório do lote.
+
+# Validation — #1065 — Foto do post embutido alinhada no celular
+
+- Vitest: `PostComponent/styles.test.ts` — a contagem das
+  declarações do abraço da moldura sobe de 3 para 4 (a quarta é a
+  da variante embedded, dentro da media de celular);
+  `PostCover.test.tsx` — embutida, a moldura gerada ganha a
+  margem da coluna (`margin:1.6rem 1.6rem 0`), sem embutir, não;
+  `PublicProfilePage.test.tsx` — a foto do post das Interações
+  sai embutida e a do post da seção Posts, na mesma página, não.
+  Os 3 testes novos falham sem a correção e passam com ela.
+- Sonda geométrica local (navegador real, API simulada, 4
+  formatos × 2 larguras): nas Interações no celular a moldura
+  passou a ocupar exatamente a coluna do texto (x e largura
+  idênticos aos do protótipo aprovado); no PC e no feed todas as
+  medidas ficaram idênticas às de antes da correção.
+- Jornada E2E nova em `e2e/profile-interactions-frame.spec.ts`
+  (@smoke): celular com os 4 formatos alinhados à coluna do
+  texto e sonda de igualdade no PC (Interações) e no feed
+  (celular e desktop) — roda no CI, sem execução local (a stack
+  descartável não roda nesta VM, sem Docker).
+- Build do front verde com a guarda do chunk de entrada;
+  `e2e:typecheck` verde.
