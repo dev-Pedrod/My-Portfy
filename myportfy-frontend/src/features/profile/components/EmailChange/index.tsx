@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
 
 import { getApiErrorMessage } from '../../../../shared/api/api-error';
+import { validateEmail } from '../../../../shared/lib/validation';
 import type { User } from '../../../../shared/types/user';
 import { useToast } from '../../../../shared/ui/toast';
 import {
@@ -35,9 +36,26 @@ export const EmailChangeSection = ({ account }: { account: User | null }) => {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
+
+    // Validação no front (#1072): e-mail inválido ou campo vazio
+    // não sai em requisição; o back segue como segunda linha.
+    const trimmedEmail = newEmail.trim();
+    if (!trimmedEmail) {
+      setFormError('Informe seu e-mail.');
+      return;
+    }
+    if (validateEmail(trimmedEmail)) {
+      setFormError('Informe um e-mail válido.');
+      return;
+    }
+    if (!currentPassword) {
+      setFormError('Informe sua senha atual.');
+      return;
+    }
+
     try {
       const response = await requestMutation.mutateAsync({
-        newEmail: newEmail.trim(),
+        newEmail: trimmedEmail,
         currentPassword,
       });
       setStarted(response);
