@@ -36,6 +36,15 @@ export const FormSelect = styled.select`
   cursor: pointer;
 `;
 
+/** Área de texto dos formulários da conta (hoje, a biografia #1045). */
+export const FormTextarea = styled.textarea`
+  ${formInputStyles}
+  font-family: inherit;
+  line-height: 1.5;
+  resize: vertical;
+  min-height: 9.6rem;
+`;
+
 export const TogglePassword = styled.button`
   ${iconButtonStyles('small')}
   font-size: 1.9rem;

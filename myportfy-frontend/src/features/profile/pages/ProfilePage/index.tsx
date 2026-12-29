@@ -40,6 +40,7 @@ import * as Styled from '../../components/account/styles';
 
 import {
   emailConfirmationStatus,
+  nextBiographyValue,
   normalizeGender,
   type ProfileErrors,
   type ProfileForm,
@@ -109,9 +110,21 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
     }
   }, [embedded]);
 
-  function onChange(event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
+  function onChange(
+    event: ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >,
+  ) {
     const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
+    setForm((current) => ({
+      ...current,
+      // A bio segura o último valor válido ao bater nos tetos de
+      // caracteres/quebras (#1045); os demais campos entram crus.
+      [name]:
+        name === 'biography'
+          ? nextBiographyValue(current.biography, value)
+          : value,
+    }));
     setErrors((current) => ({ ...current, [name]: undefined }));
   }
 

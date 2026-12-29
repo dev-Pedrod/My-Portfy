@@ -40,6 +40,7 @@ export const PostReactions = ({
         <Styled.CountButton
           type="button"
           aria-label={`Ver quem reagiu, ${reactionCount} reações`}
+          title="Ver quem reagiu"
           aria-expanded={showReactors}
           onClick={() => setShowReactors(true)}
         >

@@ -357,6 +357,7 @@ export {
 
 export {
   MetaRow,
+  RightActions,
   Count,
   CommentButton,
   IconAction,

@@ -386,13 +386,14 @@ export const Post = ({
               type="button"
               aria-expanded={showComments}
               aria-label={`Comentários, ${commentCount}`}
+              title="Comentários"
               onClick={() => setShowComments((value) => !value)}
             >
               <FaRegComment aria-hidden="true" size={18} />
               {commentCount > 0 && <Styled.Count>{commentCount}</Styled.Count>}
             </Styled.CommentButton>
             {props.publicId !== undefined && (
-              <>
+              <Styled.RightActions>
                 <FavoriteButton
                   postId={props.publicId}
                   favoritedByMe={props.favoritedByMe}
@@ -457,7 +458,7 @@ export const Post = ({
                     </Styled.IconAction>
                   </>
                 )}
-              </>
+              </Styled.RightActions>
             )}
           </Styled.MetaRow>
         </Styled.BottomDiv>

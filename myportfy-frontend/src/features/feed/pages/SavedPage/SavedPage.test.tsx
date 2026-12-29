@@ -1,8 +1,14 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
+import wishlistArt from '../../../../assets/images/wishlist.svg';
+import wishlistArtDark from '../../../../assets/images/wishlist-dark.svg';
+import { ThemeModeProvider } from '../../../../shared/ui/styles/theme-mode';
 import { renderWithProviders } from '../../../../test/render';
 import { getFavorites } from '../../api/favorites';
+import type { Post } from '../../types/post';
 import { SavedPage } from '.';
 
 vi.mock('../../../../routes/layout/Navbar', () => ({
@@ -119,6 +125,83 @@ describe('SavedPage', () => {
     expect(getComputedStyle(heading).textAlign).toBe('center');
     const subtitle = screen.getByText(/posts que você salvou para ler depois/i);
     expect(getComputedStyle(subtitle).textAlign).toBe('center');
+  });
+
+  // #1084: o estado vazio ganha a ilustração "Wishlist" do tema,
+  // o texto de sempre e o link sublinhado "Explorar o feed".
+  it('vazio mostra ilustração do tema claro, texto e link para o feed (#1084)', async () => {
+    vi.mocked(getFavorites).mockResolvedValue({
+      items: [],
+      nextCursor: null,
+    } as never);
+    const { container } = renderWithProviders(<SavedPage />);
+    expect(
+      await screen.findByText(/nenhum post salvo ainda/i),
+    ).toBeInTheDocument();
+    const illustration = container.querySelector('img');
+    expect(illustration?.getAttribute('src')).toBe(wishlistArt);
+    const link = screen.getByRole('link', { name: 'Explorar o feed' });
+    expect(link.getAttribute('href')).toBe('/feed');
+  });
+
+  // #1084: no tema escuro, a ilustração é a variante dark do par.
+  it('vazio no tema escuro usa a ilustração dark (#1084)', async () => {
+    window.localStorage.setItem('myportfy:theme-mode', 'dark');
+    try {
+      vi.mocked(getFavorites).mockResolvedValue({
+        items: [],
+        nextCursor: null,
+      } as never);
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      const { container } = render(
+        <QueryClientProvider client={queryClient}>
+          <ThemeModeProvider>
+            <MemoryRouter>
+              <SavedPage />
+            </MemoryRouter>
+          </ThemeModeProvider>
+        </QueryClientProvider>,
+      );
+      expect(
+        await screen.findByText(/nenhum post salvo ainda/i),
+      ).toBeInTheDocument();
+      expect(container.querySelector('img')?.getAttribute('src')).toBe(
+        wishlistArtDark,
+      );
+    } finally {
+      window.localStorage.removeItem('myportfy:theme-mode');
+    }
+  });
+
+  // #1084: com post salvo, o estado vazio (ilustração e link)
+  // não aparece; a lista é quem ocupa a página.
+  it('com post salvo não mostra o estado vazio (#1084)', async () => {
+    const post: Post = {
+      publicId: 'post-1',
+      title: 'Meu projeto em React',
+      content: 'Lancei um projeto novo com React e TypeScript.',
+      author: {
+        publicId: 'user-2',
+        username: 'joao',
+        fullName: 'João',
+      } as Post['author'],
+      categories: [],
+    };
+    vi.mocked(getFavorites).mockResolvedValue({
+      items: [post],
+      nextCursor: null,
+    } as never);
+    const { container } = renderWithProviders(<SavedPage />);
+    expect(await screen.findByText('Meu projeto em React')).toBeInTheDocument();
+    expect(screen.queryByText(/nenhum post salvo ainda/i)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Explorar o feed' })).toBeNull();
+    const sources = Array.from(container.querySelectorAll('img')).map((img) =>
+      img.getAttribute('src'),
+    );
+    expect(sources).not.toContain(wishlistArt);
+    expect(sources).not.toContain(wishlistArtDark);
   });
 
   // Regressão da #1077: a página também não ligava o menu do

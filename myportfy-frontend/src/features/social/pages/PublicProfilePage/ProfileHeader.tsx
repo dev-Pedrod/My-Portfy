@@ -3,6 +3,7 @@ import { AuthorMenu } from '../../components/AuthorMenu';
 import { FollowButton } from '../../components/FollowButton';
 import { useQueuedFollow } from '../../follows/useQueuedFollow';
 import type { UserProfile } from '../../types';
+import { ProfileBio } from './ProfileBio';
 import * as Styled from './styles';
 
 type ProfileHeaderProps = {
@@ -14,7 +15,13 @@ type ProfileHeaderProps = {
   onChanged: () => void;
 };
 
-/** Cabeçalho do perfil: avatar, nome, contadores e ações. */
+/**
+ * Cabeçalho do perfil (#1045): foto com os contadores ao lado e
+ * nome, @ e bio embaixo, em largura cheia. No próprio perfil não
+ * há linha de ações — Editar perfil e Configurações são as abas
+ * logo abaixo e o Editar portfólio mora no cartão de perfil do
+ * feed; no de terceiros ficam Seguir, Ver portfólio e o menu.
+ */
 export const ProfileHeader = ({
   data,
   displayName,
@@ -33,11 +40,8 @@ export const ProfileHeader = ({
   const followers = followerCount ?? data.followerCount;
   return (
     <Styled.Header aria-label={`Perfil de ${displayName}`}>
-      <Styled.Avatar src={avatarUrl(data)} alt="" />
-      <Styled.Identity>
-        <h1>{displayName}</h1>
-        <Styled.Username>@{data.username}</Styled.Username>
-        {data.headline && <Styled.Headline>{data.headline}</Styled.Headline>}
+      <Styled.TopRow>
+        <Styled.Avatar src={avatarUrl(data)} alt="" />
         <Styled.Counters>
           <Styled.Counter
             type="button"
@@ -61,46 +65,36 @@ export const ProfileHeader = ({
             <strong>{data.postCount}</strong> publicações
           </Styled.Counter>
         </Styled.Counters>
-      </Styled.Identity>
-      <Styled.Actions $own={data.isMe}>
-        {data.isMe ? (
-          <>
-            <Styled.ActionLink to="?aba=editar">
-              Editar perfil
-            </Styled.ActionLink>
-            <Styled.ActionLink to="?aba=configuracoes">
-              Configurações
-            </Styled.ActionLink>
-          </>
-        ) : (
-          data.postsVisible && (
-            <FollowButton
-              username={data.username}
-              userPublicId={data.publicId}
-              followedByMe={data.followedByMe}
-              displayName={displayName}
-            />
-          )
-        )}
-        {data.isMe ? (
-          <Styled.ActionLink to="/editor">Editar portfólio</Styled.ActionLink>
-        ) : (
-          <Styled.PortfolioLink
-            to={`/p/${encodeURIComponent(data.portfolioSlug)}`}
-          >
-            Ver portfólio
-          </Styled.PortfolioLink>
-        )}
         {!data.isMe && (
-          <AuthorMenu
-            username={data.username}
-            displayName={displayName}
-            mutedByMe={data.mutedByMe}
-            blockedByMe={data.blockedByMe}
-            onChanged={onChanged}
-          />
+          <Styled.Actions>
+            {data.postsVisible && (
+              <FollowButton
+                username={data.username}
+                userPublicId={data.publicId}
+                followedByMe={data.followedByMe}
+                displayName={displayName}
+              />
+            )}
+            <Styled.PortfolioLink
+              to={`/p/${encodeURIComponent(data.portfolioSlug)}`}
+            >
+              Ver portfólio
+            </Styled.PortfolioLink>
+            <AuthorMenu
+              username={data.username}
+              displayName={displayName}
+              mutedByMe={data.mutedByMe}
+              blockedByMe={data.blockedByMe}
+              onChanged={onChanged}
+            />
+          </Styled.Actions>
         )}
-      </Styled.Actions>
+      </Styled.TopRow>
+      <Styled.Identity>
+        <h1>{displayName}</h1>
+        <Styled.Username>@{data.username}</Styled.Username>
+        {data.headline && <ProfileBio text={data.headline} />}
+      </Styled.Identity>
     </Styled.Header>
   );
 };

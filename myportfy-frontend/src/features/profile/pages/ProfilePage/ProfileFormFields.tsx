@@ -2,13 +2,21 @@ import type { ChangeEvent, FormEvent } from 'react';
 
 import { todayISODate } from '../../../../shared/lib/validation';
 import * as Styled from '../../components/account/styles';
-import type { ProfileErrors, ProfileForm } from './profile-form';
+import {
+  BIOGRAPHY_MAX_LENGTH,
+  type ProfileErrors,
+  type ProfileForm,
+} from './profile-form';
 
 type ProfileFormFieldsProps = {
   form: ProfileForm;
   errors: ProfileErrors;
   saving: boolean;
-  onChange: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
+  onChange: (
+    event: ChangeEvent<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >,
+  ) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
 
@@ -52,11 +60,11 @@ export const ProfileFormFields = ({
 
     <Styled.FormLabel htmlFor="biography">Biografia</Styled.FormLabel>
     <Styled.DivInput>
-      <Styled.FormInput
+      <Styled.FormTextarea
         id="biography"
         name="biography"
-        type="text"
-        maxLength={160}
+        maxLength={BIOGRAPHY_MAX_LENGTH}
+        rows={4}
         value={form.biography}
         onChange={onChange}
       />

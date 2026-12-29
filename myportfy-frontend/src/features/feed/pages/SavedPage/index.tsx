@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 
+import wishlistArt from '../../../../assets/images/wishlist.svg';
+import wishlistArtDark from '../../../../assets/images/wishlist-dark.svg';
 import { getFavorites } from '../../api/favorites';
 import { Post as PostComponent } from '../../components/PostComponent';
 import { PostSkeleton } from '../../../../shared/ui/Skeleton';
+import { useThemedArt } from '../../../../shared/ui/ThemedArt';
 import { Navbar } from '../../../../routes/layout/Navbar';
 import { Sidebar } from '../../../../routes/layout/Sidebar';
 import * as Styled from './styles';
@@ -12,6 +15,7 @@ import * as Styled from './styles';
 export const SavedPage = () => {
   const [dropdown, setDropdown] = useState(false);
   const [sidebar, setSidebar] = useState(false);
+  const emptyArt = useThemedArt(wishlistArt, wishlistArtDark);
   const query = useInfiniteQuery({
     queryKey: ['favorites'],
     queryFn: ({ pageParam }) => getFavorites(pageParam),
@@ -66,10 +70,18 @@ export const SavedPage = () => {
             Não foi possível carregar seus salvos.
           </Styled.Message>
         ) : posts.length === 0 ? (
-          <Styled.Message>
-            Nenhum post salvo ainda. Use o marcador em uma publicação para
-            guardá-la aqui.
-          </Styled.Message>
+          <Styled.EmptyState>
+            <Styled.EmptyIllustration
+              src={emptyArt}
+              alt=""
+              aria-hidden="true"
+            />
+            <Styled.EmptyText>
+              Nenhum post salvo ainda. Use o marcador em uma publicação para
+              guardá-la aqui.
+            </Styled.EmptyText>
+            <Styled.ExploreLink to="/feed">Explorar o feed</Styled.ExploreLink>
+          </Styled.EmptyState>
         ) : (
           <Styled.List aria-label="Posts salvos">
             {posts.map((post) => (

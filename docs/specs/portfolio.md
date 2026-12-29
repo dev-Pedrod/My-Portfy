@@ -89,6 +89,18 @@
   resolução real), então tela pequena baixa arquivo pequeno e a
   visualização cheia baixa o grande nítido; avatar pede derivada
   de 256px. URL externa segue sem srcSet.
+- Derivadas por superfície no back (#1093,
+  `media.application.ImageDelivery`): além do `srcSet` do front, a
+  API entrega a imagem de item já derivada por tipo de bloco —
+  bloco IMAGE (imagem principal) com teto de 1600px
+  (`c_limit,w_1600`), cards e posts destacados (miniaturas de
+  grade) com teto de 800px (`c_limit,w_800`) — nas leituras pública
+  e do editor. GIF fica fora de qualquer derivada e URL fora do
+  Cloudinary volta intacta (com o S3 ativo, entrega o original).
+  A foto de capa (hero) é a exceção de origem: o upload de foto
+  (`POST /templates/me/photo`, que também serve às fotos de card)
+  reduz a largura na origem ao teto de 1600px, como o avatar —
+  nenhuma exibição da capa passa disso.
 - Público (`/p/:username`) é landing page full-screen: sem card/margens,
   hero ocupando a viewport, seções em largura total com container
   interno legível e navbar própria do portfólio. Seção de contato é

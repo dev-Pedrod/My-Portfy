@@ -1,6 +1,7 @@
 package com.myportfy.content.infrastructure;
 
 import com.myportfy.content.api.response.PostResponse;
+import com.myportfy.media.application.ImageDelivery;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -139,7 +140,7 @@ public class FavoriteRepository {
         List<FavoriteRow> favorites = new ArrayList<>(byId.values());
         // Galerias da página em 1 query em lote (#559), como no feed.
         FeedQueryRepository.attachImages(
-                em, favorites.stream().map(FavoriteRow::post).toList());
+                em, favorites.stream().map(FavoriteRow::post).toList(), ImageDelivery.Surface.FEED);
         return favorites;
     }
 

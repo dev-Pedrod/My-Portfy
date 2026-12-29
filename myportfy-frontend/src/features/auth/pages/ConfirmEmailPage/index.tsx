@@ -24,10 +24,10 @@ export const ConfirmEmailPage = () => {
       }}
       loadingTitle="Confirmando seu e-mail…"
       successTitle="E-mail confirmado!"
-      successText="Sua conta está pronta: agora você publica, comenta e interage na comunidade."
+      successText="Sua conta está pronta para usar."
       successLink={{ to: '/feed', label: 'Ir para o feed' }}
       failureTitle="Este link não vale mais"
-      failureText="Ele pode ter expirado, já ter sido usado ou não ser o link mais recente. Entre na sua conta e reenvie o e-mail de confirmação pelo aviso no feed."
+      failureText="O link expirou ou já foi usado."
       failureLinks={[{ to: '/feed', label: 'Ir para o feed' }]}
     />
   );
