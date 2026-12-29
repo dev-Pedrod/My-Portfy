@@ -311,6 +311,19 @@
   mostra a tela de confetes nas cores da casa e segue o fluxo de
   login de sempre. No celular a coluna de boas-vindas some e as
   abas Entrar/Cadastrar ficam sempre visíveis.
+- Páginas amigáveis (#1054): a etapa de sucesso do cadastro
+  mostra a ilustração do envelope (`email.svg`/`email-dark.svg`,
+  via `useThemedArt`) acima do título, **sem** as abas
+  Entrar/Cadastrar, com o texto "Bem-vindo, {primeiro nome}. Sua
+  conta já está pronta para usar." (sem marca e sem logo na
+  frase) e os confetes nascendo dentro da caixa (sem corte pelo
+  `overflow`). O toast "Enviamos um e-mail de confirmação para
+  você" fica 8s na tela: `showToast` aceita um terceiro
+  parâmetro opcional de duração, sem mudar os demais
+  chamadores. Erro de carregamento do feed e do perfil público
+  usa o componente compartilhado `shared/ui/ErrorState`
+  (ilustração unDraw "Server down" nos dois temas, mensagem e
+  "Tentar novamente" ligado no `refetch` da query).
 - E-mail sai pelo provedor plug-and-play (ver providers.md);
   remetente de teste (onboarding@resend.dev) só entrega ao dono da
   conta — produção usa Brevo com sender verificado.

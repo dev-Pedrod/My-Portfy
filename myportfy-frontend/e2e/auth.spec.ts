@@ -59,6 +59,34 @@ test.describe('autenticação', () => {
     await expect(page.getByText(`Post de ${user.username}`)).toBeVisible();
   });
 
+  test('cadastro escolhendo o gênero nos chips com ícone (#1051) @smoke', async ({
+    page,
+  }) => {
+    const user = newUser('genero');
+    await page.goto('/signup');
+    // Chips da #1051: ícone visível sobre o rótulo, seleção no
+    // estado do radio e resumo da etapa 3 com o gênero escolhido.
+    const chip = page.getByRole('radio', { name: 'Feminino' });
+    await expect(chip.locator('svg')).toBeVisible();
+    await expect(chip).toHaveAttribute('aria-checked', 'false');
+    await chip.click();
+    await expect(chip).toHaveAttribute('aria-checked', 'true');
+
+    await page.getByLabel(/nome completo/i).fill(user.fullName);
+    await page.getByRole('button', { name: /^continuar$/i }).click();
+    await page.getByLabel(/e-mail/i).fill(user.email);
+    await page.getByLabel(/nome de usuário/i).fill(user.username);
+    await page.getByRole('button', { name: /^continuar$/i }).click();
+    const summary = page.getByLabel(/resumo dos seus dados/i);
+    await expect(summary.getByText('Gênero')).toBeVisible();
+    await expect(summary.getByText('Feminino')).toBeVisible();
+    await page.getByLabel(/^senha/i).fill(user.password);
+    await page.getByLabel(/confirme a senha/i).fill(user.password);
+    await page.getByRole('button', { name: /criar minha conta/i }).click();
+    await expect(page.getByText('Conta criada!')).toBeVisible();
+    await expect(page).toHaveURL(/\/feed/);
+  });
+
   test('manchas do cadastro ficam atrás do cartão no celular (#681)', async ({
     page,
   }) => {
