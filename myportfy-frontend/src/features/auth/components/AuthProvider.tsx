@@ -10,6 +10,7 @@ import {
 } from '../../../shared/api/client';
 import { useToast } from '../../../shared/ui/toast';
 import { authenticate, getUserByPublicId, logoutSession } from '../api/auth';
+import { isEmailLinkPath } from '../email-link';
 import { clearReactionQueue } from '../../engagement/reactions/queue';
 import { clearFollowQueue } from '../../social/follows/queue';
 import { getCurrentUser } from '../../profile/api/user';
@@ -88,6 +89,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Sessão expirada de verdade (refresh falhou): limpa o estado,
   // avisa e volta ao login preservando a rota para retornar após
   // autenticar. Não chama logout: os cookies já foram limpos pelo back.
+  // Exceção: destino de link de e-mail (#1082) só limpa, sem avisar
+  // nem navegar — a página do link mostra o próprio desfecho.
   const expireSession = useCallback(() => {
     if (!useAuthStore.getState().user) return;
     const from = `${location.pathname}${location.search}`;
@@ -99,6 +102,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     clearFollowQueue();
     clearSessionStorage();
     queryClient.clear();
+    // Destino de link de e-mail (#1082): o token é a credencial e a
+    // página mostra o próprio desfecho, então a sessão local encerra
+    // em silêncio — sem toast e sem ida ao login. Arrastar ao login
+    // consumia o token (uso único) pela chamada pública em paralelo
+    // e escondia o sucesso: no retorno pós-login, o link reaberto já
+    // não valia mais.
+    if (isEmailLinkPath(location.pathname)) {
+      return;
+    }
     showToast('Sua sessão expirou. Faça login novamente.', false);
     if (location.pathname !== '/signin') {
       navigate('/signin', {
