@@ -22,7 +22,7 @@ type NavbarProps = {
 export const Navbar = ({
   toggle = () => {},
   isOpen = false,
-  showSidebar = () => {},
+  showSidebar,
   onNewPost,
 }: NavbarProps) => {
   const { logout, user } = useAuth();
@@ -124,13 +124,17 @@ export const Navbar = ({
                 </Styled.PrimaryLink>
               </>
             )}
-            <Styled.MobileButton
-              type="button"
-              onClick={showSidebar}
-              aria-label="Abrir menu"
-            >
-              <FaBars aria-hidden="true" />
-            </Styled.MobileButton>
+            {/* Sem showSidebar não há drawer nesta página: o botão
+                nem renderiza, em vez de renderizar morto (#1077). */}
+            {showSidebar && (
+              <Styled.MobileButton
+                type="button"
+                onClick={showSidebar}
+                aria-label="Abrir menu"
+              >
+                <FaBars aria-hidden="true" />
+              </Styled.MobileButton>
+            )}
           </Styled.NavMenu>
         </Styled.NavbarContainer>
       </Styled.Nav>
