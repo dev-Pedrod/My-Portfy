@@ -13,8 +13,9 @@ import org.hibernate.validator.constraints.Length;
 /**
  * Edição do próprio perfil (PUT /users/me). fullName é obrigatório;
  * birthDate/gender/biography/username são opcionais e só são alterados
- * quando enviados (não-nulos). O e-mail só é alterado enquanto não
- * confirmado; depois de confirmado ele é imutável por aqui.
+ * quando enviados (não-nulos). O e-mail não é editável por aqui
+ * (#1057): a troca é o fluxo próprio com senha atual e link de
+ * posse (POST /users/me/email-change).
  */
 @Getter
 @Setter
@@ -63,19 +64,6 @@ public class UserMeUpdateRequest {
      * Unicidade e reservados também são validados no serviço.
      */
     private String username;
-
-    /**
-     * Novo e-mail; null = não altera. Só vale com o e-mail atual
-     * não confirmado. Sem constraint de formato aqui de propósito
-     * (#997): quem valida é o caso de uso, e só quando o e-mail
-     * muda — o {@code ProfileUpdater} aplica o {@code EmailValidator}
-     * (a constraint {@code @Email}, régua do cadastro) ao e-mail
-     * alterado. Uma anotação neste DTO barraria também o e-mail
-     * INALTERADO com espaços nas pontas que o front pode enviar,
-     * travando a edição de quem não trocou nada (mesmo raciocínio
-     * do nome na #983 e do username na #959).
-     */
-    private String email;
 
     /** Biografia do perfil social (não é a headline do portfólio); null = não altera. */
     @Length(max = 160, message = "A biografia deve ter no máximo 160 caracteres.")
