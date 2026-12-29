@@ -511,6 +511,19 @@ feed.
   projeção/coluna de sempre. É o mesmo regime dos contadores da
   #621 (`view_count`/`engagement_score`).
 
+## Prévia do texto do post no card (#1064)
+
+- No card (feed, salvos, perfil), o texto do post aparece cortado
+  numa prévia de **3 linhas**; no detalhe, sempre inteiro.
+- O botão **Ver mais** só aparece quando o corte esconde texto de
+  verdade: o texto é candidato com **60+ caracteres** de texto
+  puro, mas quem decide é a medida do bloco cortado
+  (`scrollHeight > clientHeight`). Texto que cabe nas 3 linhas —
+  comum no computador, de coluna larga — aparece inteiro, sem
+  botão, mesmo passando de 99 caracteres (a regra antiga era só
+  a contagem, com corte de 4 linhas). Expandido, o botão vira
+  **Ocultar** e recolhe de volta à prévia.
+
 ## Interação: reações e comentários
 
 - Reações: desde a #855 a reação é **qualquer emoji** — o banco

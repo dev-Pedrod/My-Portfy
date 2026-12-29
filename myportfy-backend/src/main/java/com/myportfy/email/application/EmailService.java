@@ -100,6 +100,7 @@ public class EmailService {
                 tokenService,
                 userService,
                 this.delivery,
+                frontBaseUrl,
                 urlConfirmAccount,
                 urlResetPassword,
                 urlReactivate,
