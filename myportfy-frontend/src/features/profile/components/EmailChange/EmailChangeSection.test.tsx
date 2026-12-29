@@ -1,7 +1,8 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSearchParams } from 'react-router-dom';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders } from '../../../../test/render';
 import type { User } from '../../../../shared/types/user';
@@ -214,5 +215,73 @@ describe('EmailChangeSection (#1057)', () => {
     expect(
       screen.getByText(/link de confirmação ao e-mail novo/i),
     ).toBeInTheDocument();
+  });
+});
+
+describe('EmailChangeSection: intenção do aviso (#1071)', () => {
+  const scrolledElements: HTMLElement[] = [];
+  const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+
+  beforeEach(() => {
+    scrolledElements.length = 0;
+    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+      scrolledElements.push(this);
+    };
+  });
+
+  afterAll(() => {
+    HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+  });
+
+  const SearchProbe = () => {
+    const [params] = useSearchParams();
+    return <output data-testid="search-probe">{params.toString()}</output>;
+  };
+
+  it('com ?abrir=troca-email, abre o formulário, rola até a seção e limpa o marcador', async () => {
+    renderWithProviders(
+      <>
+        <EmailChangeSection account={confirmedUser} />
+        <SearchProbe />
+      </>,
+      '/u/maria?aba=configuracoes&abrir=troca-email',
+    );
+
+    // O formulário já nasce aberto, sem clique no botão da seção.
+    expect(screen.getByLabelText(/novo e-mail/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^trocar e-mail$/i }),
+    ).not.toBeInTheDocument();
+
+    // O marcador é consumido e limpo; a aba permanece na URL.
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('search-probe')).toHaveTextContent(
+        'aba=configuracoes',
+      ),
+    );
+    expect(screen.getByTestId('search-probe')).not.toHaveTextContent('abrir');
+
+    // A rolagem é chamada sobre o cartão da seção.
+    await vi.waitFor(() => expect(scrolledElements).toHaveLength(1));
+    expect(
+      scrolledElements[0].contains(
+        screen.getByRole('heading', { name: 'E-mail' }),
+      ),
+    ).toBe(true);
+  });
+
+  it('sem o marcador, a seção nasce fechada e nenhuma rolagem é forçada', async () => {
+    renderWithProviders(
+      <EmailChangeSection account={confirmedUser} />,
+      '/u/maria?aba=configuracoes',
+    );
+    expect(
+      screen.getByRole('button', { name: /trocar e-mail/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText(/novo e-mail/i)).not.toBeInTheDocument();
+
+    // Janela para um efeito indevido disparar: nada rola.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(scrolledElements).toHaveLength(0);
   });
 });
