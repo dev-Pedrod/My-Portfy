@@ -125,7 +125,7 @@ test.describe('rolagem ao trocar de aba no perfil (#1069)', () => {
 
     await page.getByRole('tab', { name: 'Configurações' }).click();
     await expect(page).toHaveURL(/\?aba=configuracoes/);
-    await expect(page.getByLabel(/senha atual/i)).toBeVisible({
+    await expect(page.getByLabel('Senha atual', { exact: true })).toBeVisible({
       timeout: 20_000,
     });
     await expectScrollPreserved(page, before);
@@ -155,9 +155,13 @@ test.describe('rolagem ao trocar de aba no perfil (#1069)', () => {
       timeout: 20_000,
     });
 
-    // Rola para baixo e sobe um pouco: a subida traz a barra
-    // superior de volta (#758), ainda longe do topo.
-    await page.evaluate(() => window.scrollTo(0, 800));
+    // Rola até o fim e sobe um pouco: a subida traz a barra
+    // superior de volta (#758), ainda longe do topo. Ir ao fim
+    // (e não a uma altura fixa) porque a altura útil da página
+    // varia enquanto o conteúdo assenta.
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
     await expect
       .poll(() => page.evaluate(() => window.scrollY))
       .toBeGreaterThan(300);
@@ -179,7 +183,7 @@ test.describe('rolagem ao trocar de aba no perfil (#1069)', () => {
     // que desmontava a página): a rolagem fica onde estava.
     await drawer.getByRole('link', { name: 'Configurações' }).click();
     await expect(page).toHaveURL(/\?aba=configuracoes/);
-    await expect(page.getByLabel(/senha atual/i)).toBeVisible({
+    await expect(page.getByLabel('Senha atual', { exact: true })).toBeVisible({
       timeout: 20_000,
     });
     await expectScrollPreserved(page, before);
