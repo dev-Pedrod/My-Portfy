@@ -20,7 +20,7 @@ export const Footer = styled.div`
     justify-content: space-between;
     margin-top: 1.2rem;
     padding-top: 1.2rem;
-    border-top: 0.1rem solid ${theme.colors.border};
+    /* Sem o traço de divisão sobre Foto/Publicar (#1042). */
   `}
 `;
 

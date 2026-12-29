@@ -8,7 +8,6 @@ import {
   type FormEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { FiEye, FiEyeOff } from 'react-icons/fi';
 
 import {
   EMAIL_CONFIRMATION_MESSAGES,
@@ -16,6 +15,7 @@ import {
   useResendConfirmationEmail,
 } from '../../../auth';
 import { assertGifWithinLimits } from '../../../../shared/lib/gif-image';
+import { richTextPlainText } from '../../../../shared/rich-text/rich-text';
 import { useCategories } from '../../hooks/useFeed';
 import { usePostDetail } from '../../hooks/usePostDetail';
 import {
@@ -126,6 +126,10 @@ export const PostModal = ({
   const resendConfirmationMutation = useResendConfirmationEmail();
   const dialogRef = useDialogFocus<HTMLDivElement>(toggle);
   const [errors, setErrors] = useState<string | null>(null);
+  // Aviso amarelo da publicação vazia (#1042): estado próprio,
+  // fora do canal de erro — publicar vazio não é erro, é aviso, e
+  // some a qualquer alteração do formulário.
+  const [emptyWarning, setEmptyWarning] = useState(false);
   const [emailConfirmationPending, setEmailConfirmationPending] =
     useState(false);
   const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent'>(
@@ -246,6 +250,7 @@ export const PostModal = ({
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) {
     userEditedRef.current = true;
+    setEmptyWarning(false);
     const { name, value } = event.target;
     setPost((current) => ({ ...current, [name]: value }));
     if (name === 'content' && !emailConfirmationPending) {
@@ -299,6 +304,7 @@ export const PostModal = ({
   const handleAttachDone = (burned: Map<string, BurnResult>) => {
     if (!attachSession) return;
     userEditedRef.current = true;
+    setEmptyWarning(false);
     if (attachSession.mode === 'attach') {
       const firstNewIndex = gallery.length;
       setGallery((current) => [
@@ -337,6 +343,7 @@ export const PostModal = ({
 
   const handleRemoveAt = (index: number) => {
     userEditedRef.current = true;
+    setEmptyWarning(false);
     const next = gallery.filter((_, i) => i !== index);
     setGallery(next);
     setSelectedIndex((selected) =>
@@ -697,6 +704,17 @@ export const PostModal = ({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Publicação totalmente vazia não sai do front (#1042): sem
+    // título, sem texto e sem foto é aviso amarelo, sem chamada —
+    // foto sozinha pode, texto sozinho pode, título sozinho pode.
+    const isEmptyPost =
+      post.title.trim() === '' &&
+      richTextPlainText(post.content).length === 0 &&
+      gallery.length === 0;
+    if (isEmptyPost) {
+      setEmptyWarning(true);
+      return;
+    }
     setEditConflict(false);
     setLoading(true);
     try {
@@ -761,6 +779,9 @@ export const PostModal = ({
           isUpdate={isUpdate}
           user={user}
           title={post.title}
+          viewLabel={viewOverrideLabel}
+          viewPublic={effectiveViewVisibility === 'PUBLIC'}
+          onOpenViewPanel={() => setShowViewPanel(true)}
           onToggle={toggle}
           onChange={onChange}
         />
@@ -779,13 +800,15 @@ export const PostModal = ({
               ariaLabel="Conteúdo da publicação"
               placeholder="Sobre o que você quer falar? Use #categoria e @pessoa"
               tags={{ categories }}
-              value={post.content}
+              value={post.content ?? ''}
               maxLength={1500}
               rows={5}
               variant="plain"
+              showCharCounter
               onPasteFiles={(files) => void handleAddFiles(files)}
               onChange={(content) => {
                 userEditedRef.current = true;
+                setEmptyWarning(false);
                 setPost((current) => ({ ...current, content }));
                 if (!emailConfirmationPending) setErrors(null);
               }}
@@ -831,21 +854,12 @@ export const PostModal = ({
             resendState={resendState}
             onResend={() => void handleResendConfirmation()}
           />
+          {emptyWarning && (
+            <Styled.WarningNotice role="alert">
+              {MESSAGES.emptyPost}
+            </Styled.WarningNotice>
+          )}
 
-          <Styled.ViewVisibilityRow
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => setShowViewPanel(true)}
-          >
-            <span>
-              Contador de visualizações · <strong>{viewOverrideLabel}</strong>
-            </span>
-            {effectiveViewVisibility === 'PUBLIC' ? (
-              <FiEye aria-hidden="true" size={20} />
-            ) : (
-              <FiEyeOff aria-hidden="true" size={20} />
-            )}
-          </Styled.ViewVisibilityRow>
           <ViewVisibilityPanel
             isOpen={showViewPanel}
             value={viewOverride}

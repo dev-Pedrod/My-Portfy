@@ -222,6 +222,17 @@
   API; os links da troca seguem o mesmo padrão
   (`/confirmar-troca-email/<token>` e
   `/confirmar-novo-email/<token>`).
+- Casca visual dos e-mails (#1058): todos os e-mails (conta e
+  resumo de notificações) usam o `EmailHtmlTemplate` com a cara do
+  site: cartão branco de até 600px sobre fundo `#EEF3F1`, logo em
+  PNG hospedada no front (`/email/logo.png`, porque cliente de
+  e-mail não renderiza SVG), linha verde-menta, título em
+  Montserrat, botão de ação verde-menta com o link puro de reserva
+  abaixo e rodapé claro igual ao do site (marca M em
+  `/email/logo-m.png` + © à esquerda, Termos · Privacidade à
+  direita), com a linha miúda fora do cartão explicando o motivo
+  do envio. Textos sem travessão e com a acentuação corrigida; a
+  parte `text/plain` do envio não muda.
 - Bulkhead de hashes: no máximo `RATE_LIMIT_HASH_PERMITS` (padrão
   4) BCrypt simultâneos entre login, cadastro e troca/reset de
   senha; excedente recebe 503 `SERVICE_BUSY` + `Retry-After` na
@@ -300,6 +311,19 @@
   mostra a tela de confetes nas cores da casa e segue o fluxo de
   login de sempre. No celular a coluna de boas-vindas some e as
   abas Entrar/Cadastrar ficam sempre visíveis.
+- Páginas amigáveis (#1054): a etapa de sucesso do cadastro
+  mostra a ilustração do envelope (`email.svg`/`email-dark.svg`,
+  via `useThemedArt`) acima do título, **sem** as abas
+  Entrar/Cadastrar, com o texto "Bem-vindo, {primeiro nome}. Sua
+  conta já está pronta para usar." (sem marca e sem logo na
+  frase) e os confetes nascendo dentro da caixa (sem corte pelo
+  `overflow`). O toast "Enviamos um e-mail de confirmação para
+  você" fica 8s na tela: `showToast` aceita um terceiro
+  parâmetro opcional de duração, sem mudar os demais
+  chamadores. Erro de carregamento do feed e do perfil público
+  usa o componente compartilhado `shared/ui/ErrorState`
+  (ilustração unDraw "Server down" nos dois temas, mensagem e
+  "Tentar novamente" ligado no `refetch` da query).
 - E-mail sai pelo provedor plug-and-play (ver providers.md);
   remetente de teste (onboarding@resend.dev) só entrega ao dono da
   conta — produção usa Brevo com sender verificado.

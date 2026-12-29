@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders } from '../../../../test/render';
@@ -75,6 +75,50 @@ describe('SavedPage', () => {
     expect(sidebar.getAttribute('data-open')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Fechar menu' }));
     expect(sidebar.getAttribute('data-open')).toBe('false');
+  });
+
+  // #1063: o carregamento dos Salvos usava só o texto
+  // "Carregando salvos...", diferente do feed. Agora segura o
+  // lugar com o PostSkeleton (3 itens), o mesmo do feed, e o
+  // texto antigo não aparece; quando a busca volta, o skeleton
+  // sai e o conteúdo entra.
+  it('carregando mostra 3 esqueletos de post e não o texto antigo (#1063)', async () => {
+    let resolveFavorites!: (value: unknown) => void;
+    vi.mocked(getFavorites).mockReturnValue(
+      new Promise((resolve) => {
+        resolveFavorites = resolve;
+      }) as never,
+    );
+    renderWithProviders(<SavedPage />);
+    expect(await screen.findByRole('heading', { name: 'Salvos' })).toBeTruthy();
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Carregando publicações');
+    // Os 3 quadros do PostSkeleton são os filhos aria-hidden da
+    // raiz do skeleton (mesma leitura do Skeleton.test).
+    expect(
+      status.parentElement?.querySelectorAll(':scope > [aria-hidden="true"]'),
+    ).toHaveLength(3);
+    expect(screen.queryByText('Carregando salvos...')).toBeNull();
+
+    await act(async () => {
+      resolveFavorites({ items: [], nextCursor: null });
+    });
+    expect(await screen.findByText(/nenhum post salvo ainda/i)).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  // #1063 (emenda): título e subtítulo da página centralizados,
+  // pedido do João ao aprovar o print do skeleton.
+  it('título e subtítulo centralizados (#1063)', async () => {
+    vi.mocked(getFavorites).mockResolvedValue({
+      items: [],
+      nextCursor: null,
+    } as never);
+    renderWithProviders(<SavedPage />);
+    const heading = await screen.findByRole('heading', { name: 'Salvos' });
+    expect(getComputedStyle(heading).textAlign).toBe('center');
+    const subtitle = screen.getByText(/posts que você salvou para ler depois/i);
+    expect(getComputedStyle(subtitle).textAlign).toBe('center');
   });
 
   // Regressão da #1077: a página também não ligava o menu do

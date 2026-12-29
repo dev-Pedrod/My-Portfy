@@ -1,71 +1,106 @@
 package com.myportfy.email.infrastructure;
 
-/** Template HTML do resumo de notificações. */
+import static com.myportfy.email.infrastructure.EmailHtmlTemplate.escape;
+import static com.myportfy.email.infrastructure.EmailHtmlTemplate.greeting;
+import static com.myportfy.email.infrastructure.EmailHtmlTemplate.paragraph;
+
+/**
+ * Template HTML do resumo de notificações, sobre a casca única do
+ * {@link EmailHtmlTemplate} (#1058). Mostra só a notificação mais
+ * recente; as demais viram o cartão tracejado "E mais N notificações".
+ * No cabeçalho, à direita da logo, o sino igual ao da navbar (PNG,
+ * porque cliente de e-mail não renderiza SVG nem fonte de ícone) com
+ * o badge crimson do total de não lidas e o rótulo "Notificações";
+ * sino, botão e "Ver todas" abrem o site já com o painel de
+ * notificações aberto ({@code ?notifications=1}). É também o fallback
+ * quando o template editável do Brevo não está configurado ou é
+ * rejeitado.
+ */
 public final class NotificationDigestHtml {
 
     private NotificationDigestHtml() {}
 
     public record DigestItem(String text, String url) {}
 
-    /**
-     * E-mail de notificações não vistas, na identidade menta/navy do
-     * projeto. Layout em tabelas com estilo inline (clientes de e-mail
-     * ignoram CSS externo), largura máxima de 580px e botão grande o
-     * bastante para toque no celular. É também o fallback quando o
-     * template editável do Brevo não está configurado ou é rejeitado.
-     */
     public static String buildNotificationDigest(
-            String recipientName, java.util.List<DigestItem> items, String notificationsUrl) {
-        StringBuilder rows = new StringBuilder();
-        for (DigestItem item : items) {
-            rows.append("<tr><td style=\"padding:14px 18px;background:#ffffff;"
-                            + "border:1px solid #e3e8e5;border-radius:14px\">"
-                            + "<p style=\"margin:0;font-size:16px;line-height:23px;color:#101522\">")
-                    .append(escape(item.text()))
+            String frontBaseUrl,
+            String recipientName,
+            DigestItem latest,
+            int otherCount,
+            int totalUnread,
+            String notificationsUrl) {
+        String base = frontBaseUrl == null ? "" : frontBaseUrl.replaceAll("/+$", "");
+        String body = greeting(recipientName)
+                + paragraph("Enquanto você estava fora, isto aconteceu na comunidade:")
+                + cards(latest, otherCount, notificationsUrl);
+        return EmailHtmlTemplate.page(
+                base,
+                "Suas notificações",
+                bell(base, totalUnread, notificationsUrl),
+                body,
+                new EmailHtmlTemplate.Action("Ver minhas notificações", notificationsUrl),
+                "",
+                "Você recebeu este e-mail porque tem notificações não vistas no My-Portfy.");
+    }
+
+    private static String cards(DigestItem latest, int otherCount, String notificationsUrl) {
+        StringBuilder cards = new StringBuilder(
+                "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\""
+                        + " style=\"border-collapse:separate\">");
+        if (latest != null) {
+            cards.append("<tr><td style=\"padding:14px 18px;background:#F7FAF8;"
+                            + "border:1px solid #E3E8E5;border-radius:14px\">"
+                            + "<p style=\"margin:0;font-size:15px;line-height:22px;color:#101522\">")
+                    .append(escape(latest.text()))
                     .append("</p>");
-            if (item.url() != null && !item.url().isBlank()) {
-                rows.append("<p style=\"margin:8px 0 0\">" + "<a href=\"")
-                        .append(escape(item.url()))
+            if (latest.url() != null && !latest.url().isBlank()) {
+                cards.append("<p style=\"margin:8px 0 0\"><a href=\"")
+                        .append(escape(latest.url()))
                         .append("\" style=\"font-size:14px;font-weight:700;"
                                 + "color:#0E7A4F;text-decoration:none\">Ver no My-Portfy &rarr;</a></p>");
             }
-            rows.append("</td></tr><tr><td height=\"10\"></td></tr>");
+            cards.append("</td></tr>");
         }
-        String name = recipientName == null || recipientName.isBlank() ? "" : " " + escape(recipientName.trim());
-        return "<div style=\"background:#FCFCFC;padding:28px 12px;"
-                + "font-family:'Open Sans',Helvetica,Arial,sans-serif\">"
-                + "<table role=\"presentation\" align=\"center\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" "
-                + "style=\"border-collapse:collapse;max-width:580px;width:100%\">"
-                + "<tr><td style=\"background:#101522;border-radius:18px 18px 0 0;padding:26px 28px\">"
-                + "<p style=\"margin:0;font-family:Montserrat,Helvetica,Arial,sans-serif;"
-                + "font-size:24px;font-weight:800;color:#ffffff\">My<span style=\"color:#5CEBAE\">-</span>Portfy</p>"
-                + "<p style=\"margin:8px 0 0;font-size:15px;line-height:21px;color:#d7dee8\">"
-                + "Você tem novidades esperando por você.</p></td></tr>"
-                + "<tr><td height=\"6\" style=\"background:#A0F3D0\"></td></tr>"
-                + "<tr><td style=\"padding:26px 4px 4px\">"
-                + "<p style=\"margin:0 0 6px;font-size:18px;font-weight:700;color:#101522\">Olá" + name + ",</p>"
-                + "<p style=\"margin:0 0 18px;font-size:15px;line-height:22px;color:#2F2E41\">"
-                + "Enquanto você estava fora, isto aconteceu na comunidade:</p>"
-                + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" "
-                + "style=\"border-collapse:separate\">" + rows + "</table>"
-                + "<table role=\"presentation\" align=\"center\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" "
-                + "style=\"border-collapse:collapse;margin:14px auto 6px\"><tr>"
-                + "<td style=\"background:#101522;border-radius:999px\">"
-                + "<a href=\"" + escape(notificationsUrl) + "\" style=\"display:inline-block;"
-                + "padding:14px 30px;font-size:16px;font-weight:700;color:#A0F3D0;"
-                + "text-decoration:none\">Ver minhas notificações</a></td></tr></table>"
-                + "<p style=\"margin:16px 0 0;text-align:center;font-size:13px;line-height:18px;color:#6b7280\">"
-                + "Você recebe este e-mail porque tem notificações não vistas no My-Portfy.</p>"
-                + "</td></tr></table></div>";
+        if (otherCount > 0) {
+            if (latest != null) {
+                cards.append("<tr><td height=\"10\"></td></tr>");
+            }
+            String noun = otherCount == 1 ? "notificação" : "notificações";
+            cards.append("<tr><td style=\"padding:14px 18px;background:#EEF3F1;"
+                            + "border:1px dashed #C9D6D0;border-radius:14px;text-align:center\">"
+                            + "<p style=\"margin:0;font-size:15px;line-height:22px;color:#101522\">E mais <strong>")
+                    .append(otherCount)
+                    .append(' ')
+                    .append(noun)
+                    .append("</strong></p>")
+                    .append("<p style=\"margin:6px 0 0\"><a href=\"")
+                    .append(escape(notificationsUrl))
+                    .append("\" style=\"font-size:14px;font-weight:700;"
+                            + "color:#0E7A4F;text-decoration:none\">Ver todas &rarr;</a></p>")
+                    .append("</td></tr>");
+        }
+        return cards.append("</table>").toString();
     }
 
-    private static String escape(String value) {
-        if (value == null) {
-            return "";
-        }
-        return value.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;");
+    /**
+     * Sino do cabeçalho: o glifo é o PNG hospedado no front e o badge
+     * é HTML posicionado sobre ele (o número muda a cada envio, então
+     * não pode ir dentro da imagem), nos moldes do desenho aprovado.
+     */
+    private static String bell(String base, int totalUnread, String notificationsUrl) {
+        String badge = totalUnread > 99 ? "99+" : String.valueOf(Math.max(totalUnread, 0));
+        return "<a href=\"" + escape(notificationsUrl) + "\" style=\"text-decoration:none\">"
+                + "<span style=\"display:inline-block;text-align:center\">"
+                + "<span style=\"position:relative;display:inline-block\">"
+                + "<img src=\"" + base + "/email/bell.png\" alt=\"\" width=\"21\" height=\"21\""
+                + " style=\"display:block;width:21px;height:21px\">"
+                + "<span style=\"position:absolute;top:-7px;right:-10px;min-width:20px;height:20px;"
+                + "padding:0 5px;background:#DC143C;border-radius:999px;color:#ffffff;"
+                + "font-family:" + EmailHtmlTemplate.FONT_BODY + ";font-size:11px;font-weight:700;"
+                + "line-height:20px;text-align:center\">" + badge + "</span>"
+                + "</span>"
+                + "<span style=\"display:block;margin-top:2px;font-family:" + EmailHtmlTemplate.FONT_TITLE
+                + ";font-size:12px;font-weight:600;color:#47536B\">Notificações</span>"
+                + "</span></a>";
     }
 }

@@ -5,6 +5,7 @@ import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders, seedAuth } from '../../../../test/render';
+import serverDownArt from '../../../../assets/images/server-down.svg';
 import type { AuthState } from '../../../auth/store';
 import { getCurrentUser } from '../../../profile/api/user';
 import type { User } from '../../../../shared/types/user';
@@ -387,10 +388,16 @@ describe('PublicProfilePage', () => {
         } as never),
       )
       .mockResolvedValue(profile);
-    renderPage();
+    const { container } = renderPage();
     expect(
       await screen.findByText(/não foi possível carregar o perfil/i),
     ).toBeInTheDocument();
+    // Erro amigável (#1054): ilustração "Server down" do ErrorState
+    // no lugar da mensagem pelada com o botão sem estilo.
+    const illustrations = Array.from(container.querySelectorAll('img')).map(
+      (img) => img.getAttribute('src'),
+    );
+    expect(illustrations).toContain(serverDownArt);
     expect(screen.queryByText(/não existe um perfil público/i)).toBeNull();
     await userEvent.click(
       screen.getByRole('button', { name: 'Tentar novamente' }),

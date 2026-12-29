@@ -37,7 +37,7 @@ export type Post = {
   createdAt?: string;
   updatedAt?: string;
   title: string;
-  content: string;
+  content: string | null;
   author?: User;
   imageURL?: string;
   /** Galeria ordenada por posição (#559); a posição 0 é a capa. */

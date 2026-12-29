@@ -6,6 +6,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 
+import { ErrorState } from '../../../../shared/ui/ErrorState';
 import { PostSkeleton } from '../../../../shared/ui/Skeleton';
 import { Navbar } from '../../../../routes/layout/Navbar';
 import { VirtualPostList } from '../../components/VirtualPostList';
@@ -28,7 +29,10 @@ import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { useMobileViewport } from '../../../../shared/ui/useMobileViewport';
 import * as Styled from './styles';
 import { EmptyFollowing } from './EmptyFollowing';
-import { useSuggestedAuthors } from './useSuggestedAuthors';
+import {
+  useDiscoverFallback,
+  useSuggestedAuthors,
+} from './useSuggestedAuthors';
 import { FilterBar } from './FilterBar';
 import { ProfileCard } from './ProfileCard';
 import { RightColumn } from './RightColumn';
@@ -104,6 +108,7 @@ export const FeedPage = () => {
     isPending: loading,
     isError,
     error,
+    refetch,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
@@ -160,13 +165,10 @@ export const FeedPage = () => {
     return { content };
   }, [data]);
   // 401 é tratado pelo cliente HTTP (encerra a sessão); aqui só o
-  // erro de carregamento vira mensagem na tela. A leitura não
-  // exige mais e-mail confirmado (#1057): quem não confirmou vê o
-  // feed normalmente, com o aviso amigável por cima do conteúdo.
-  const loadError = isError
-    ? 'Não foi possível carregar o feed. Tente novamente.'
-    : null;
-
+  // erro de carregamento (isError) vira o ErrorState na tela
+  // (#1054). A leitura não exige mais e-mail confirmado (#1057):
+  // quem não confirmou vê o feed normalmente, com o aviso
+  // amigável por cima do conteúdo.
   useEffect(() => {
     document.title = 'Comunidade | MyPortfy';
   }, []);
@@ -184,6 +186,23 @@ export const FeedPage = () => {
     suggestionSource,
     user?.username,
   );
+
+  // Reserva da derivação (#1061): com a derivação vazia e a fonte
+  // do escopo já carregada, o cartão busca criadores fora do feed.
+  // No Geral a fonte é o próprio feed; no Seguindo vazio, a busca
+  // dos recentes do Geral que alimenta a derivação. A chamada
+  // nunca corre em paralelo com a fonte nem completa lista
+  // parcial — e sem ninguém nem na reserva, vale a mensagem de
+  // reserva de cada superfície.
+  const suggestionSourceLoaded =
+    scope === 'following' && followingEmpty
+      ? suggestionsQuery.data !== undefined
+      : data !== undefined;
+  const discoveredAuthors = useDiscoverFallback(
+    Boolean(user) && suggestedAuthors.length === 0 && suggestionSourceLoaded,
+  );
+  const cardAuthors =
+    suggestedAuthors.length > 0 ? suggestedAuthors : discoveredAuthors;
 
   const topCategories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -233,10 +252,13 @@ export const FeedPage = () => {
             />
 
             <EmailConfirmationNotice />
-            {loadError && (
-              <Styled.FeedMessage role="alert">{loadError}</Styled.FeedMessage>
+            {isError && (
+              <ErrorState
+                message="Não foi possível carregar o feed."
+                onRetry={() => void refetch()}
+              />
             )}
-            {!loadError &&
+            {!isError &&
               !loading &&
               page?.content.length === 0 &&
               scope === 'general' && (
@@ -244,13 +266,13 @@ export const FeedPage = () => {
                   Nenhum post por aqui ainda. Que tal publicar o primeiro?
                 </Styled.FeedMessage>
               )}
-            {!loadError &&
+            {!isError &&
               !loading &&
               page?.content.length === 0 &&
               scope === 'following' && (
-                <EmptyFollowing suggestedAuthors={suggestedAuthors} />
+                <EmptyFollowing suggestedAuthors={cardAuthors} />
               )}
-            {!loadError &&
+            {!isError &&
               page !== undefined &&
               page.content.length > 0 &&
               visiblePosts.length === 0 && (
@@ -279,7 +301,7 @@ export const FeedPage = () => {
 
           <RightColumn
             topCategories={topCategories}
-            suggestedAuthors={suggestedAuthors}
+            suggestedAuthors={cardAuthors}
             onSelectCategory={(name) =>
               navigate(`/busca?q=${encodeURIComponent(name)}&type=posts`)
             }

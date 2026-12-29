@@ -42,6 +42,16 @@ export const ContainerModal = styled.div`
     overflow-y: auto;
     z-index: 111;
     box-shadow: ${theme.shadows.cardHover};
+
+    /* Celular (#1042): a barra de rolagem do modal some; o
+       conteúdo segue rolando normalmente. */
+    @media (max-width: 820px) {
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
   `}
 `;
 
@@ -89,6 +99,15 @@ export const Header = styled.header`
     justify-content: space-between;
     gap: 1.6rem;
     padding: 0.6rem 1.2rem 0.6rem 2rem;
+
+    /* Celular (#1042): o cabeçalho fica fixo no topo do modal
+       enquanto o resto rola por baixo dele. */
+    @media (max-width: 820px) {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: ${theme.colors.surface};
+    }
   `}
 `;
 
@@ -144,11 +163,73 @@ export const TopDiv = styled.div`
 
 export const PostTopDiv = styled.div`
   ${({ theme }) => css`
+    position: relative;
     display: flex;
     flex-direction: column;
     flex: 1;
     min-width: 0;
     text-align: start;
+  `}
+`;
+
+/**
+ * Linha do autor com o chip do contador de visualizações à
+ * direita (#1042): autor à esquerda, controle compacto alinhado.
+ */
+export const AuthorRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+`;
+
+/**
+ * Chip compacto do contador de visualizações (#1042, evolução da
+ * linha da #853): olhinho do estado efetivo, o estado do post e a
+ * setinha; tocar abre o mesmo painel de três estados.
+ */
+export const ViewChip = styled.button`
+  ${({ theme }) => css`
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex: none;
+    min-height: 4.4rem;
+    padding: 0.6rem 1rem;
+    border: 0.1rem solid ${theme.colors.border};
+    border-radius: 999px;
+    background: transparent;
+    color: ${theme.colors.navy};
+    font: inherit;
+    font-size: 1.3rem;
+    font-weight: ${theme.font.weight.semibold};
+    white-space: nowrap;
+    cursor: pointer;
+
+    svg {
+      flex: none;
+      color: ${theme.colors.mintDark};
+    }
+
+    &:hover {
+      border-color: ${theme.colors.navy};
+    }
+  `}
+`;
+
+/**
+ * Contador de caracteres do título (#1042): canto inferior
+ * direito do campo, sobre a divisória, sem margem extra.
+ */
+export const TitleCounter = styled.span`
+  ${({ theme }) => css`
+    position: absolute;
+    right: 0;
+    bottom: 0.5rem;
+    font-size: 1.2rem;
+    line-height: 1.4;
+    color: ${theme.colors.textMuted};
+    pointer-events: none;
   `}
 `;
 
@@ -178,5 +259,5 @@ export {
   Inputs,
   PostForm,
   ResendButton,
-  ViewVisibilityRow,
+  WarningNotice,
 } from './form-styles';

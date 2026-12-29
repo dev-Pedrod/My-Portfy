@@ -18,6 +18,7 @@ import {
   useScrollToTopOnPageChange,
 } from './layout/useScrollToTopOnPageChange';
 import { AuthProvider } from '../features/auth/components/AuthProvider';
+import { isVoluntaryLogout } from '../features/auth/store';
 import { ReactionQueueProvider } from '../features/engagement/reactions/ReactionQueueContext';
 import { FollowQueueProvider } from '../features/social/follows/FollowQueueContext';
 import { useAuth } from '../features/auth/hooks/useAuth';
@@ -175,6 +176,12 @@ const Private = ({ children }: { children: ReactNode }) => {
     return <Loading />;
   }
   if (!authenticated) {
+    // Na transição do logout voluntário a guarda não grava o
+    // retorno: a sessão caiu com a pessoa ainda nesta rota, mas ela
+    // não tentou acessá-la sem login (#1067).
+    if (isVoluntaryLogout()) {
+      return <Navigate to="/signin" replace />;
+    }
     // O destino original vai no state da rota (sem localStorage) e o
     // login volta para ele após autenticar. A mensagem explica o
     // redirecionamento na tela de login.

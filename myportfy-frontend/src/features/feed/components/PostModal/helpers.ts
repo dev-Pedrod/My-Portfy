@@ -10,6 +10,7 @@ export { isEmailConfirmationError } from '../../../auth/email-confirmation';
 
 export const MESSAGES = {
   error: 'Ops! Não foi possível finalizar a ação..',
+  emptyPost: 'A publicação está vazia.',
   imageFailedAfterCreate:
     'A publicação foi criada, mas não foi possível enviar a imagem. Salve de novo para enviar só a imagem que falta.',
   imageFailedAfterUpdate:
