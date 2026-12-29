@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import styled, { css } from 'styled-components';
 
 export const Page = styled.main`
@@ -57,6 +58,48 @@ export const Message = styled.p`
     font-size: 1.5rem;
     text-align: center;
     padding: 3.2rem 1.6rem;
+  `}
+`;
+
+/* Estado vazio (#1084): ilustração unDraw "Wishlist" no tema
+   vigente, o texto de sempre e o link para o feed, conforme o
+   desenho aprovado. */
+export const EmptyState = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 3.2rem 1.6rem;
+`;
+
+export const EmptyIllustration = styled.img`
+  width: min(30rem, 78vw);
+  height: auto;
+
+  /* No computador, um pouco maior que no celular (#1084). */
+  @media (min-width: 821px) {
+    width: 34rem;
+  }
+`;
+
+export const EmptyText = styled.p`
+  ${({ theme }) => css`
+    color: ${theme.colors.textMuted};
+    font-size: 1.5rem;
+    line-height: 1.5;
+    max-width: 42rem;
+    margin: 2.2rem 0 0;
+  `}
+`;
+
+export const ExploreLink = styled(Link)`
+  ${({ theme }) => css`
+    margin-top: 1.6rem;
+    color: ${theme.colors.navy};
+    font-size: 1.5rem;
+    font-weight: ${theme.font.weight.semibold};
+    text-decoration: underline;
+    text-underline-offset: 0.4rem;
   `}
 `;
 
