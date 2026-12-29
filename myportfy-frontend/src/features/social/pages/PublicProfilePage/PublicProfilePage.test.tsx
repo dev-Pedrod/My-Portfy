@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AxiosError } from 'axios';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -333,5 +333,32 @@ describe('PublicProfilePage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Ana Souza' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('PublicProfilePage - gate de e-mail confirmado (#1052)', () => {
+  it('403 EMAIL_NOT_CONFIRMED mostra o estado de confirmação, não o erro genérico', async () => {
+    vi.mocked(getUserProfile).mockRejectedValueOnce(
+      new AxiosError('Forbidden', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 403,
+        statusText: 'Forbidden',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: {
+          code: 'EMAIL_NOT_CONFIRMED',
+          message: 'Você precisa confirmar seu e-mail para continuar.',
+        },
+      } as never),
+    );
+    renderPage();
+    expect(
+      await screen.findByText(/você precisa confirmar seu e-mail/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /reenviar e-mail de confirmação/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/não foi possível carregar o perfil/i),
+    ).not.toBeInTheDocument();
   });
 });

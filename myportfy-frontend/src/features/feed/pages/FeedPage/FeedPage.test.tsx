@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type AuthState } from '../../../auth/store';
@@ -458,6 +459,58 @@ describe('FeedPage - celular sem o bloco do perfil (#974)', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: 'Criar conta grátis' }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe('FeedPage - gate de e-mail confirmado (#1052)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    mobileViewportMock.value = false;
+  });
+
+  it('403 EMAIL_NOT_CONFIRMED mostra o estado de confirmação, não o erro genérico', async () => {
+    vi.mocked(getAllPosts).mockRejectedValue(
+      new AxiosError('Forbidden', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 403,
+        statusText: 'Forbidden',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: {
+          code: 'EMAIL_NOT_CONFIRMED',
+          message: 'Você precisa confirmar seu e-mail para continuar.',
+        },
+      }),
+    );
+    renderFeed();
+    expect(
+      await screen.findByText(/você precisa confirmar seu e-mail/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /reenviar e-mail de confirmação/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/não foi possível carregar o feed/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it('erro 500 continua com a mensagem genérica de carregamento', async () => {
+    vi.mocked(getAllPosts).mockRejectedValue(
+      new AxiosError('Server Error', 'ERR_BAD_RESPONSE', undefined, undefined, {
+        status: 500,
+        statusText: 'Internal Server Error',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: {},
+      }),
+    );
+    renderFeed();
+    expect(
+      await screen.findByText(/não foi possível carregar o feed/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/você precisa confirmar seu e-mail/i),
     ).not.toBeInTheDocument();
   });
 });

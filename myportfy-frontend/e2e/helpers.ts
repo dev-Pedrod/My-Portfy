@@ -223,6 +223,13 @@ export async function createConfirmedUser(label = 'user'): Promise<E2eUser> {
   return loginViaApi(user);
 }
 
+/** Usuário cadastrado e logado, mas com o e-mail NÃO confirmado (#1052). */
+export async function createUnconfirmedUser(label = 'user'): Promise<E2eUser> {
+  const user = newUser(label);
+  await registerViaApi(user);
+  return loginViaApi(user);
+}
+
 /**
  * Coloca a sessão do usuário no contexto do navegador sem passar pela
  * tela de login (a jornada de login em si é testada em auth.spec.ts).
