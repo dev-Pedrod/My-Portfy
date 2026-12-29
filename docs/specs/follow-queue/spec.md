@@ -39,8 +39,14 @@ desired: boolean, base: boolean, at }`. Seguir → desseguir →
 - **Erros do lote inteiro**: rede/5xx mantém itens e tela (tenta
   no próximo ciclo); 401 limpa a fila junto com a sessão; 403
   com código `EMAIL_NOT_CONFIRMED` reverte o lote e **dispara o
-  aviso inline** de confirmação de e-mail — decisão do João,
-  mesmo texto e reenvio do PostModal.
+  aviso inline** de confirmação de e-mail — decisão do João.
+- **Clique sem e-mail confirmado (#1068)**: com a pendência
+  conhecida pelo "me", o clique nem entra na fila nem vira o
+  botão — o aviso dispara na hora, pelo mesmo evento do 403,
+  com o texto da ação de seguir e a caixa compartilhada da
+  escrita (menta suave, X no canto superior, reenvio como
+  texto sublinhado). O 403 do lote segue como rede de
+  segurança para o estado desatualizado.
 - **Contadores**: o contador de seguidores exibido (cabeçalho do
   perfil e barra do portfólio) é o do servidor ajustado pelo meu
   delta a partir da `base` gravada

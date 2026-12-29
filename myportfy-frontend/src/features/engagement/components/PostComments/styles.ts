@@ -52,6 +52,10 @@ export const ComposerRow = styled.div`
   gap: 0.4rem;
   min-width: 0;
 `;
+/** Aviso de e-mail não confirmado sob a linha do composer (#1068). */
+export const EmailNoticeWrap = styled.div`
+  margin-top: 0.2rem;
+`;
 export const SendButton = styled.button`
   ${({ theme }) => css`
     flex: 0 0 auto;

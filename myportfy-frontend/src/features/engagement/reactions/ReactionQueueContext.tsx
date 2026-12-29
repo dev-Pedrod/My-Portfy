@@ -22,8 +22,9 @@ import {
  * Provider da fila de reações (#788): acorda a fila na montagem,
  * reconcilia os caches de comentários quando o lote volta (o fio de
  * comentários é dirigido pelo cache, sem estado local por item) e
- * guarda o aviso inline de e-mail não confirmado que o 403 do lote
- * dispara — quem exibe é a superfície do post.
+ * guarda o aviso inline de e-mail não confirmado — disparado no
+ * clique barrado (#1068) ou pelo 403 do lote — quem exibe é a
+ * superfície do post.
  */
 
 type CommentsCacheData = {
@@ -126,7 +127,7 @@ function reconcileCommentCaches(
 }
 
 type ReactionQueueContextValue = {
-  /** 403 EMAIL_NOT_CONFIRMED do lote: a superfície mostra o aviso. */
+  /** E-mail não confirmado (clique barrado ou 403 do lote): a superfície mostra o aviso. */
   emailConfirmationNotice: boolean;
   dismissEmailConfirmationNotice: () => void;
 };

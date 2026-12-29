@@ -97,6 +97,15 @@ export function getPendingReaction(
   return pending.get(reactionTargetKey(target));
 }
 
+/**
+ * Clique barrado na hora (#1068): com o e-mail sabidamente não
+ * confirmado, a reação nem entra na fila — a superfície mostra
+ * o aviso pelo mesmo evento que o 403 do lote já disparava.
+ */
+export function notifyEmailNotConfirmed(): void {
+  emit({ type: 'email-not-confirmed' });
+}
+
 function persist(): void {
   writeStoredQueue([...pending.values()]);
 }

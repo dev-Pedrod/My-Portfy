@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 
 import { queryKeys } from '../../../shared/api/query-keys';
 import type { User } from '../../../shared/types/user';
+import { useEmailUnconfirmed } from '../../auth';
 import {
   createComment,
   deleteComment,
@@ -11,7 +12,11 @@ import {
   updateComment,
   uploadCommentImage,
 } from '../api/interactions';
-import { getPendingReaction, setDesiredReaction } from '../reactions/queue';
+import {
+  getPendingReaction,
+  notifyEmailNotConfirmed,
+  setDesiredReaction,
+} from '../reactions/queue';
 import {
   nextReactionSummary,
   type CommentThread,
@@ -350,6 +355,7 @@ export type CreateCommentInput = {
  */
 export function useComments(postId: string, sort: CommentSort) {
   const queryClient = useQueryClient();
+  const emailUnconfirmed = useEmailUnconfirmed();
   const key = queryKeys.comments(postId, sort);
 
   const query = useQuery({
@@ -457,6 +463,12 @@ export function useComments(postId: string, sort: CommentSort) {
    */
   const toggleReaction = useCallback(
     (comment: PostComment, emoji: string) => {
+      // Sem e-mail confirmado, o clique nem enfileira (#1068):
+      // avisa na hora e o cache não pinta a reação como aplicada.
+      if (emailUnconfirmed) {
+        notifyEmailNotConfirmed();
+        return;
+      }
       // O comentário pode estar desatualizado entre cliques em
       // rajada: o estado de reação de referência é o do cache.
       const latest = findCached(comment.publicId) ?? comment;
@@ -486,7 +498,7 @@ export function useComments(postId: string, sort: CommentSort) {
         }),
       );
     },
-    [findCached, setData],
+    [findCached, setData, emailUnconfirmed],
   );
 
   const loadMore = useMutation({

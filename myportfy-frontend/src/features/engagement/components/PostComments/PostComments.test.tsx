@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type AuthState } from '../../../auth/store';
+import { getCurrentUser } from '../../../profile/api/user';
+import type { User } from '../../../../shared/types/user';
 import { ToastProvider } from '../../../../shared/ui/toast';
 import {
   createComment,
@@ -23,6 +25,23 @@ vi.mock('../../api/interactions', () => ({
   deleteComment: vi.fn(),
   uploadCommentImage: vi.fn(),
 }));
+
+// O "me" da guarda de escrita (#1068): confirmado por padrão;
+// o teste da guarda sobrescreve para não confirmado.
+vi.mock('../../../profile/api/user', async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import('../../../profile/api/user')>();
+  return {
+    ...original,
+    getCurrentUser: vi.fn(async () => ({
+      publicId: 'user-1',
+      username: 'joao',
+      fullName: 'João',
+      email: 'joao@example.com',
+      emailConfirmed: true,
+    })),
+  };
+});
 
 const mobileMock = vi.hoisted(() => ({ value: false }));
 vi.mock('../../../../shared/ui/useMobileViewport', () => ({
@@ -1378,5 +1397,35 @@ describe('PostComments no celular (#693)', () => {
     // de virar campo de resposta fora do post aberto.
     expect(screen.getByLabelText('Novo comentário')).toBeInTheDocument();
     expect(screen.queryByLabelText('Nova resposta')).not.toBeInTheDocument();
+  });
+
+  it('sem e-mail confirmado, comentar mostra o aviso de comentar e não envia (#1068)', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      publicId: 'user-1',
+      username: 'joao',
+      fullName: 'João',
+      email: 'joao@example.com',
+      emailConfirmed: false,
+    } as User);
+    const user = userEvent.setup();
+    renderComments();
+
+    const campo = await screen.findByLabelText('Novo comentário');
+    await user.type(campo, 'comentário barrado');
+    await user.click(screen.getByRole('button', { name: 'Comentar' }));
+
+    // O aviso aparece na hora, com o texto da ação, e nada sai
+    // para a API; o rascunho fica no campo (editável de texto
+    // puro: o valor é o textContent, como no teste da #790).
+    expect(await screen.findByText(/para comentar/i)).toBeInTheDocument();
+    expect(createComment).not.toHaveBeenCalled();
+    expect(campo.textContent).toBe('comentário barrado');
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Fechar aviso de confirmação de e-mail',
+      }),
+    );
+    expect(screen.queryByText(/para comentar/i)).not.toBeInTheDocument();
   });
 });
