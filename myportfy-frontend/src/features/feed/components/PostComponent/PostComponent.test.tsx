@@ -408,6 +408,74 @@ describe('Post (ações na linha de ações, #546)', () => {
   });
 });
 
+describe('Post (barra de ações: grupo da direita e tooltips, #1066)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    resetReactionQueue();
+  });
+
+  it('salvar e denunciar ficam no grupo da direita, depois de reações e comentários', () => {
+    renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user'], {
+      reactionCount: 1,
+    });
+    const commentButton = screen.getByLabelText(/Comentários/);
+    const saveButton = screen.getByRole('button', { name: 'Salvar post' });
+    const reportButton = screen.getByRole('button', {
+      name: 'Denunciar publicação',
+    });
+    // Salvar e denunciar moram no mesmo grupo; comentários, não.
+    expect(saveButton.parentElement).toBe(reportButton.parentElement);
+    expect(saveButton.parentElement?.contains(commentButton)).toBe(false);
+    // E o grupo vem depois dos comentários no documento: é o
+    // margin-left: auto dele que o cola no canto direito.
+    expect(
+      commentButton.compareDocumentPosition(saveButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('post próprio: as ações do autor acompanham o grupo da direita', () => {
+    renderPost({ publicId: 'user-2', username: 'joao' } as AuthState['user']);
+    const saveButton = screen.getByRole('button', { name: 'Salvar post' });
+    const editButton = screen.getByRole('button', {
+      name: 'Editar publicação',
+    });
+    const deleteButton = screen.getByRole('button', {
+      name: 'Excluir publicação',
+    });
+    expect(editButton.parentElement).toBe(saveButton.parentElement);
+    expect(deleteButton.parentElement).toBe(saveButton.parentElement);
+  });
+
+  it('tooltips novos da barra: Reagir, Ver quem reagiu e Comentários', () => {
+    renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user'], {
+      reactionCount: 1,
+    });
+    expect(screen.getByLabelText(/Reagir à publicação/)).toHaveAttribute(
+      'title',
+      'Reagir à publicação',
+    );
+    expect(screen.getByLabelText(/Ver quem reagiu/)).toHaveAttribute(
+      'title',
+      'Ver quem reagiu',
+    );
+    expect(screen.getByLabelText(/Comentários/)).toHaveAttribute(
+      'title',
+      'Comentários',
+    );
+  });
+
+  it('com a reação posta, o tooltip do botão vira "Remover reação"', async () => {
+    renderPost({ publicId: 'user-1', username: 'eu' } as AuthState['user']);
+    const reactionButton = screen.getByLabelText(/Reagir à publicação/);
+    await userEvent.click(reactionButton);
+    await waitFor(() =>
+      expect(reactionButton).toHaveAttribute('title', 'Remover reação'),
+    );
+  });
+});
+
 describe('Post view counter placement (#737)', () => {
   it('com foto, o contador é selo dentro da moldura, fora da barrinha', () => {
     const { container } = renderPost(
