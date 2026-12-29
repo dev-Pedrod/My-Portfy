@@ -10,11 +10,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.myportfy.account.domain.User;
+import com.myportfy.content.domain.Post;
 import com.myportfy.integration.IntegrationTestSupport;
 import com.myportfy.shared.api.contract.ResponseContract;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.net.URI;
+import java.time.LocalDateTime;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -105,6 +107,30 @@ class AccountResponseContractTest extends IntegrationTestSupport {
                 .andReturn();
 
         ResponseContract.assertShape("user-suggestions", result);
+    }
+
+    @Test
+    void descobertaDeCriadores() throws Exception {
+        // Criadora com foto e post: preenche os campos condicionais
+        // (foto e gênero) do autor enxuto da descoberta (#1061).
+        registerConfirmAndLogin("c927criadora", "c927criadora@example.com");
+        darFoto("c927criadora");
+        User criadora = userRepository.findByUsernameIgnoreCase("c927criadora");
+        Post post = new Post();
+        post.setTitle("Post da criadora");
+        post.setContent("Conteúdo da criadora");
+        post.setAuthor(criadora);
+        post.setCreatedAt(LocalDateTime.now());
+        entityManager.persist(post);
+        entityManager.flush();
+        entityManager.clear();
+        LoginResult eu = registerConfirmAndLogin("c927descobre", "c927descobre@example.com");
+
+        MvcResult result = mockMvc.perform(get("/users/discover").cookie(eu.cookie()))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        ResponseContract.assertShape("user-discover", result);
     }
 
     @Test

@@ -34,6 +34,23 @@ public class SearchUsers {
         return userRepository.findSuggestions(term, viewerId, Instant.now(), PageRequest.of(0, 8));
     }
 
+    /**
+     * Criadores para conhecer fora do feed (#1061): a reserva do
+     * cartão quando a derivação dos posts carregados fica vazia.
+     * Teto de 5, no mesmo formato do autor do post; por construção
+     * ninguém da lista é seguido por quem olha, então o
+     * {@code followedByMe} vai sempre falso (no feed ele nasce do
+     * payload; aqui a query já exclui os seguidos).
+     */
+    @Transactional(readOnly = true)
+    public List<AuthorResponse> discover() {
+        long viewerId = currentUser.id() == null ? -1L : currentUser.id();
+        List<AuthorResponse> creators =
+                userRepository.findDiscoverableCreators(viewerId, Instant.now(), PageRequest.of(0, 5));
+        creators.forEach(creator -> creator.setFollowedByMe(Boolean.FALSE));
+        return creators;
+    }
+
     @Transactional(readOnly = true)
     public Map<Long, AuthorResponse> authorProjections(Collection<Long> userIds) {
         if (userIds == null || userIds.isEmpty()) {
