@@ -102,6 +102,31 @@ describe('Navbar', () => {
     expect(logoMRaw).toContain('viewBox="-6 -6 50.5 39"');
   });
 
+  // Regressão da #1077: página sem drawer ligado não mostra o
+  // botão "Abrir menu" (ele era um botão morto nessas páginas).
+  // A consulta é no DOM: o botão é display:none fora do celular e
+  // o jsdom não aplica a media query, então ele nunca é "visível"
+  // para as consultas por papel.
+  it('sem showSidebar, o botão Abrir menu não renderiza', () => {
+    const { container } = render(
+      <ThemeProvider theme={theme}>
+        <MemoryRouter initialEntries={['/signin']}>
+          <Navbar toggle={vi.fn()} isOpen={false} />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+    expect(
+      container.querySelector('button[aria-label="Abrir menu"]'),
+    ).toBeNull();
+  });
+
+  it('com showSidebar, o botão Abrir menu renderiza', () => {
+    const { container } = renderNavbar('/');
+    expect(
+      container.querySelector('button[aria-label="Abrir menu"]'),
+    ).not.toBeNull();
+  });
+
   it('logo leva à Comunidade e a busca aparece também deslogado (#367)', () => {
     renderNavbar('/');
     expect(

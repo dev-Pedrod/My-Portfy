@@ -72,7 +72,7 @@ export const EmailConfirmationNotice = () => {
         >
           {resendMutation.isPending ? 'Reenviando...' : 'Reenviar e-mail'}
         </Styled.ResendButton>
-        <Styled.ChangeEmailLink to="/settings">
+        <Styled.ChangeEmailLink to="/settings?abrir=troca-email">
           Trocar e-mail
         </Styled.ChangeEmailLink>
       </Styled.Actions>

@@ -1,7 +1,9 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 
+import { useEmailUnconfirmed } from '../../auth';
 import {
   getPendingFollow,
+  notifyEmailNotConfirmed,
   overlayFollow,
   setDesiredFollow,
   subscribeFollowQueue,
@@ -71,8 +73,16 @@ export function useQueuedFollow(
 
   const display = overlayFollow(serverState, pending);
 
+  const emailUnconfirmed = useEmailUnconfirmed();
+
   const toggle = (): boolean => {
     if (!userId) return serverRef.current.following;
+    // Sem e-mail confirmado, o clique nem enfileira (#1068):
+    // avisa na hora e devolve o estado atual, sem virar o botão.
+    if (emailUnconfirmed) {
+      notifyEmailNotConfirmed();
+      return serverRef.current.following;
+    }
     // A fila é a fonte do estado atual — cliques em rajada no mesmo
     // tick não dependem de um render intermediário para enxergar o
     // desired anterior.

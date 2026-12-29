@@ -126,6 +126,11 @@ const OwnProfileRedirect = ({ tab }: { tab?: string }) => {
   if (tab) query.set('aba', tab);
   const external = new URLSearchParams(location.search).get('external');
   if (external) query.set('external', external);
+  // Preserva a intenção de abrir uma seção da aba (ex.: a troca de
+  // e-mail pedida pelo aviso de confirmação, #1071); quem consome
+  // limpa o marcador ao chegar.
+  const abrir = new URLSearchParams(location.search).get('abrir');
+  if (abrir) query.set('abrir', abrir);
   const suffix = query.toString() ? `?${query}` : '';
   return (
     <Navigate to={`/u/${encodeURIComponent(user.username)}${suffix}`} replace />

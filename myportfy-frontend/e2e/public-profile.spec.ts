@@ -161,6 +161,67 @@ test.describe('perfil do dono em /u/:username (#368)', () => {
   });
 });
 
+test.describe('interações agrupadas por post (#1062)', () => {
+  test('reagir e comentar no mesmo post mostra o post uma vez só', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('agrupautor');
+    const visitor = await createConfirmedUser('agrupvisitante');
+    const title = `Post agrupado ${author.username}`;
+    const postId = await createPostViaApi(author, {
+      title,
+      content: 'Conteúdo do post agrupado.',
+    });
+
+    // Visitante reage (primeira ação) e comenta duas vezes no
+    // mesmo post, tudo pela API.
+    await fetch(`${API_URL}/posts/reactions/batch`, {
+      method: 'POST',
+      headers: {
+        Cookie: visitor.cookieHeader,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        items: [{ target: 'POST', id: postId, type: '❤️', at: Date.now() }],
+      }),
+    });
+    for (const content of [
+      'Primeiro comentário agrupado',
+      'Comentário mais recente agrupado',
+    ]) {
+      await fetch(`${API_URL}/posts/${postId}/comments`, {
+        method: 'POST',
+        headers: {
+          Cookie: visitor.cookieHeader,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ content }),
+      });
+    }
+
+    await applySession(page, visitor);
+    await page.goto(`/u/${visitor.username}`);
+    await expect(page.getByRole('heading', { name: 'Interações' })).toBeVisible(
+      { timeout: 20_000 },
+    );
+
+    // Um item só para o post na lista, com a frase da primeira
+    // ação (reagiu) e o comentário mais recente exibido.
+    const list = page.getByRole('list', {
+      name: new RegExp(`Interações de ${visitor.fullName}`),
+    });
+    const item = list
+      .locator('li')
+      .filter({ hasText: title })
+      .filter({ hasText: 'Reagiu a' });
+    await expect(item).toHaveCount(1, { timeout: 20_000 });
+    await expect(item.getByText(/Reagiu a/i)).toBeVisible();
+    await expect(
+      item.getByText('Comentário mais recente agrupado'),
+    ).toBeVisible();
+  });
+});
+
 test.describe('interações do perfil (#369)', () => {
   // Regressão da #298 — coberto por este teste (auditoria #734).
   test('prévia mostra só o post mais recente e interações em publicações', async ({

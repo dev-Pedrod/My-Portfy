@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
+import { useSearchParams } from 'react-router-dom';
 
 import { getApiErrorMessage } from '../../../../shared/api/api-error';
+import { validateEmail } from '../../../../shared/lib/validation';
 import type { User } from '../../../../shared/types/user';
 import { useToast } from '../../../../shared/ui/toast';
 import {
@@ -10,6 +12,7 @@ import {
 } from '../../hooks/useProfile';
 import type { EmailChangeResponse } from '../../api/user';
 import * as Styled from '../account/styles';
+import { BackButton, SectionCard } from './styles';
 
 /**
  * Seção de e-mail das Configurações (#1057): mostra o e-mail
@@ -32,12 +35,64 @@ export const EmailChangeSection = ({ account }: { account: User | null }) => {
   const pendingEmail = account?.pendingEmail;
   const step = account?.emailChangeStep;
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const sectionRef = useRef<HTMLElement>(null);
+  const intentHandled = useRef(false);
+
+  // Intenção do aviso de e-mail não confirmado (#1071): o link
+  // "Trocar e-mail" do aviso chega com ?abrir=troca-email, e a
+  // seção abre o formulário e rola até si, uma única vez. O
+  // marcador sai da URL ao ser consumido: trocar de aba e voltar
+  // não reabre nem rola de novo, e os caminhos normais para as
+  // Configurações seguem com a seção fechada, sem rolagem.
+  useEffect(() => {
+    if (intentHandled.current) return;
+    if (searchParams.get('abrir') !== 'troca-email') return;
+    intentHandled.current = true;
+    if (!pendingEmail) {
+      setFormOpen(true);
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete('abrir');
+    setSearchParams(next, { replace: true });
+    // Dois frames: a troca de página zera a rolagem no primeiro
+    // (#841), e a rolagem até a seção precisa ser a última escrita
+    // para a tela parar nela. A rolagem forçada é só desta
+    // navegação com intenção; a preservação entre abas (#1069)
+    // segue valendo para a navegação comum.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        sectionRef.current?.scrollIntoView?.({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      });
+    });
+  }, [pendingEmail, searchParams, setSearchParams]);
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
+
+    // Validação no front (#1072): e-mail inválido ou campo vazio
+    // não sai em requisição; o back segue como segunda linha.
+    const trimmedEmail = newEmail.trim();
+    if (!trimmedEmail) {
+      setFormError('Informe seu e-mail.');
+      return;
+    }
+    if (validateEmail(trimmedEmail)) {
+      setFormError('Informe um e-mail válido.');
+      return;
+    }
+    if (!currentPassword) {
+      setFormError('Informe sua senha atual.');
+      return;
+    }
+
     try {
       const response = await requestMutation.mutateAsync({
-        newEmail: newEmail.trim(),
+        newEmail: trimmedEmail,
         currentPassword,
       });
       setStarted(response);
@@ -75,7 +130,7 @@ export const EmailChangeSection = ({ account }: { account: User | null }) => {
         : 'Enviamos o link de confirmação ao e-mail novo: é esse clique que faz a troca valer e já confirma a conta.';
 
   return (
-    <Styled.Card>
+    <SectionCard ref={sectionRef}>
       <Styled.CardTitle>E-mail</Styled.CardTitle>
       <Styled.CardText>
         {account?.emailConfirmed
@@ -167,12 +222,9 @@ export const EmailChangeSection = ({ account }: { account: User | null }) => {
                   ? 'Enviando...'
                   : 'Enviar link da troca'}
               </Styled.PrimaryButton>
-              <Styled.SecondaryButton
-                type="button"
-                onClick={() => setFormOpen(false)}
-              >
+              <BackButton type="button" onClick={() => setFormOpen(false)}>
                 Voltar
-              </Styled.SecondaryButton>
+              </BackButton>
             </Styled.Form>
           ) : (
             <Styled.SecondaryButton
@@ -188,6 +240,6 @@ export const EmailChangeSection = ({ account }: { account: User | null }) => {
           )}
         </>
       )}
-    </Styled.Card>
+    </SectionCard>
   );
 };
