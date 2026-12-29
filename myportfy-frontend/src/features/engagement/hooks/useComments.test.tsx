@@ -4,9 +4,16 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { queryKeys } from '../../../shared/api/query-keys';
+import type { User } from '../../../shared/types/user';
 import { createComment, deleteComment, getReplies } from '../api/interactions';
 import { ReactionQueueProvider } from '../reactions/ReactionQueueContext';
-import { flushReactionQueue, resetReactionQueue } from '../reactions/queue';
+import {
+  flushReactionQueue,
+  getPendingReaction,
+  resetReactionQueue,
+  subscribeReactionQueue,
+  type ReactionQueueEvent,
+} from '../reactions/queue';
 import type { CommentThread, CursorPage, PostComment } from '../types';
 import { useComments, type ThreadResolution } from './useComments';
 
@@ -74,7 +81,7 @@ function setupPage(items: PostComment[]) {
   return { result, client, data };
 }
 
-function setup(initial: PostComment) {
+function setup(initial: PostComment, emailConfirmed?: boolean) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -82,6 +89,15 @@ function setup(initial: PostComment) {
     queryKeys.comments('post-3', 'recent'),
     { items: [initial], nextCursor: null },
   );
+  if (emailConfirmed !== undefined) {
+    client.setQueryData(queryKeys.currentUser, {
+      publicId: 'user-1',
+      username: 'joao',
+      fullName: 'João',
+      email: 'joao@example.com',
+      emailConfirmed,
+    } as User);
+  }
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
       <ReactionQueueProvider>{children}</ReactionQueueProvider>
@@ -102,6 +118,24 @@ describe('useComments toggleReaction', () => {
     vi.clearAllMocks();
     localStorage.clear();
     resetReactionQueue();
+  });
+
+  it('sem e-mail confirmado, reagir ao comentário avisa e não mexe no cache (#1068)', () => {
+    const mine = comment({ reactionCount: 1, myReaction: null });
+    const events: ReactionQueueEvent[] = [];
+    subscribeReactionQueue((event) => events.push(event));
+    const { result, cached } = setup(mine, false);
+
+    act(() => {
+      result.current.toggleReaction(mine, '❤️');
+    });
+
+    expect(events.map((event) => event.type)).toContain('email-not-confirmed');
+    expect(
+      getPendingReaction({ kind: 'COMMENT', id: mine.publicId }),
+    ).toBeUndefined();
+    expect(cached()?.myReaction).toBeNull();
+    expect(cached()?.reactionCount).toBe(1);
   });
 
   it('remover sendo o único do tipo esvazia o resumo', async () => {

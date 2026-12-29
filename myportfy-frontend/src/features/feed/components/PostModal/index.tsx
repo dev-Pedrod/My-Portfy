@@ -10,7 +10,11 @@ import {
 import { createPortal } from 'react-dom';
 import { FiEye, FiEyeOff } from 'react-icons/fi';
 
-import { useAuth, useResendConfirmationEmail } from '../../../auth';
+import {
+  EMAIL_CONFIRMATION_MESSAGES,
+  useAuth,
+  useResendConfirmationEmail,
+} from '../../../auth';
 import { assertGifWithinLimits } from '../../../../shared/lib/gif-image';
 import { useCategories } from '../../hooks/useFeed';
 import { usePostDetail } from '../../hooks/usePostDetail';
@@ -362,7 +366,9 @@ export const PostModal = ({
     } else if (isEmailConfirmationError(error)) {
       // Sessão válida, só falta confirmar o e-mail: mantém o usuário
       // logado, mostra o aviso no modal e oferece o reenvio (#50).
-      setErrors(getApiErrorMessage(error, MESSAGES.emailConfirmation));
+      // O texto é o da ação de publicar (#1068), não a mensagem
+      // genérica do servidor.
+      setErrors(EMAIL_CONFIRMATION_MESSAGES.publish);
       setEmailConfirmationPending(true);
       setResendState('idle');
     } else if (status === 422 && fieldErrors.length > 0) {

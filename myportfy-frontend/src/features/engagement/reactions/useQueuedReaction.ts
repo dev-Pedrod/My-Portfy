@@ -1,8 +1,10 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 
+import { useEmailUnconfirmed } from '../../auth';
 import type { ReactionSummaryGroup } from '../types';
 import {
   getPendingReaction,
+  notifyEmailNotConfirmed,
   overlaySummary,
   setDesiredReaction,
   subscribeReactionQueue,
@@ -89,8 +91,17 @@ export function useQueuedReaction(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetKey]);
 
+  const emailUnconfirmed = useEmailUnconfirmed();
+
   const toggle = (emoji: string) => {
     if (!target) return;
+    // Sem e-mail confirmado, o clique nem enfileira (#1068): o
+    // front já sabe que o lote seria recusado, então avisa na
+    // hora e a reação não chega a aparecer como aplicada.
+    if (emailUnconfirmed) {
+      notifyEmailNotConfirmed();
+      return;
+    }
     // A fila é a fonte do estado atual — cliques em rajada no mesmo
     // tick não dependem de um render intermediário para enxergar o
     // desired anterior.
