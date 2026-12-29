@@ -51,6 +51,9 @@ describe('PostModal - e-mail nao confirmado (#50)', () => {
     expect(
       await screen.findByText(/precisa confirmar seu e-mail/i),
     ).toBeInTheDocument();
+    // O texto é o da ação de publicar (#1068), não a frase de
+    // postagem que o servidor devolve nem a genérica antiga.
+    expect(await screen.findByText(/para publicar/i)).toBeInTheDocument();
     expect(authValue.logout).not.toHaveBeenCalled();
 
     await userEvent.click(
