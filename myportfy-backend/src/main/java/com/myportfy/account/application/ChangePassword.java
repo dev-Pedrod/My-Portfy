@@ -10,7 +10,7 @@ import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.authentication.application.RefreshTokenService;
 import com.myportfy.authentication.application.TokenVersionRegistry;
-import com.myportfy.shared.domain.InvalidCredentialsException;
+import com.myportfy.shared.domain.InvalidCurrentPasswordException;
 import com.myportfy.shared.domain.InvalidPasswordException;
 import com.myportfy.shared.domain.ObjectNotFoundException;
 import lombok.extern.slf4j.Slf4j;
@@ -47,7 +47,7 @@ public class ChangePassword {
         User user = findCurrentUser();
         if (!passwordEncoder.matches(object.getCurrentPassword(), user.getPassword())) {
             log.error("Wrong current password on password change for user {}", user.getUsername());
-            throw new InvalidCredentialsException("INVALID_CURRENT_PASSWORD", "A senha atual está incorreta.");
+            throw new InvalidCurrentPasswordException();
         }
         if (!PasswordValidator.validatePassword(object.getNewPassword())) {
             throw new InvalidPasswordException(

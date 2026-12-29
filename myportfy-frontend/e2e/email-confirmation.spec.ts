@@ -180,6 +180,39 @@ test.describe('e-mail não confirmado e troca de e-mail (#1057)', () => {
       timeout: 20_000,
     });
   });
+
+  test('senha atual errada na troca mostra o erro no formulário e mantém a sessão (#1072)', async ({
+    page,
+  }) => {
+    const user = await createConfirmedUser('troca3');
+    const newEmail = `${user.username}.novo@example.com`;
+    await applySession(page, user);
+
+    await page.goto('/settings');
+    await page.getByRole('button', { name: /trocar e-mail/i }).click();
+    await page.getByLabel(/novo e-mail/i).fill(newEmail);
+    const form = page.locator('form', {
+      has: page.getByLabel(/novo e-mail/i),
+    });
+    await form.getByLabel('Senha atual', { exact: true }).fill('Errada@123');
+    await form.getByRole('button', { name: /enviar link da troca/i }).click();
+
+    // O erro da senha aparece no próprio formulário (422 com
+    // INVALID_CURRENT_PASSWORD), sem cair na tela de login.
+    await expect(page.getByText('A senha atual está incorreta.')).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(page).not.toHaveURL(/\/signin/);
+
+    // Sessão intacta: o feed abre logado, com a ação de publicar
+    // visível, e nenhuma troca ficou pendente.
+    await page.goto('/feed');
+    await expect(
+      page.getByRole('button', { name: /criar publicação/i }),
+    ).toBeVisible({ timeout: 20_000 });
+    await page.goto('/settings');
+    await expect(page.getByText(/troca pendente para/i)).toHaveCount(0);
+  });
 });
 
 // Jornada da #1068: a escrita barrada avisa NO CLIQUE, com o

@@ -12,7 +12,7 @@
   pelo token de confirmação (troca + confirma de uma vez); fluxo
   com confirmação exige a liberação antes (confirmar sem liberar
   não anda; liberar dispara o envio da confirmação — verificado
-  no mock do `EmailService`); senha errada 401; e-mail em uso
+  no mock do `EmailService`); senha errada 422; e-mail em uso
   409 com a mensagem "Este e-mail já está em uso."; igual ao
   atual 422; inválido 422; cancelar limpa e permite recomeçar;
   token de outra finalidade ou expirado não conclui.
