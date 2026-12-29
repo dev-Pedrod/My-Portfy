@@ -14,7 +14,10 @@ import org.junit.jupiter.api.Test;
  * Render free por OutOfMemoryError de Metaspace com o teto de 128m.
  * Os tetos de memória moram no Dockerfile; este teste é a guarda para
  * uma troca acidental dos flags não voltar a estourar os 512MB do
- * plano — a soma dos tetos (448MB) fica abaixo do limite.
+ * plano. Rebalanceamento da #1106: com a conversão de imagem do
+ * upload derrubando a API por heap, o heap subiu de 192m para 320m e
+ * o metaspace desceu de 192m para 128m — a soma dos tetos fica em
+ * 512MB, o limite do plano free.
  */
 class DockerfileMemoryLimitsTest {
 
@@ -31,10 +34,10 @@ class DockerfileMemoryLimitsTest {
         int metaspace = flagMb(dockerfile, "-XX:MaxMetaspaceSize");
         int codeCache = flagMb(dockerfile, "-XX:ReservedCodeCacheSize");
         int direct = flagMb(dockerfile, "-XX:MaxDirectMemorySize");
-        assertThat(heap).isEqualTo(192);
-        assertThat(metaspace).isEqualTo(192);
+        assertThat(heap).isEqualTo(320);
+        assertThat(metaspace).isEqualTo(128);
         assertThat(codeCache).isEqualTo(32);
         assertThat(direct).isEqualTo(32);
-        assertThat(heap + metaspace + codeCache + direct).isLessThanOrEqualTo(448);
+        assertThat(heap + metaspace + codeCache + direct).isLessThanOrEqualTo(512);
     }
 }

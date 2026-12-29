@@ -15,8 +15,9 @@ COPY --from=build /app/target/*.jar app.jar
 USER app
 EXPOSE 8080
 # Render free: 512 MB / CPU muito limitada (docs/jvm-render.md).
-# Metaspace 128m estourou (crash loop OOM em 21/12/2026): heap 192m +
-# metaspace 192m + code cache 32m + direto 32m = 448m de tetos, margem
-# para stacks e SO. SerialGC evita threads de GC disputando CPU.
-ENV JAVA_TOOL_OPTIONS="-Xms128m -Xmx192m -XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=32m -XX:MaxDirectMemorySize=32m -XX:+ExitOnOutOfMemoryError"
+# Heap 320m desde a #1106 (o teto de 192m derrubava a API com
+# OutOfMemoryError de heap na conversão de imagem do upload);
+# metaspace 128m + code cache 32m + direto 32m: 512m de tetos, o
+# limite do plano. SerialGC evita threads de GC disputando CPU.
+ENV JAVA_TOOL_OPTIONS="-Xms128m -Xmx320m -XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=32m -XX:MaxDirectMemorySize=32m -XX:+ExitOnOutOfMemoryError"
 ENTRYPOINT ["java", "-jar", "app.jar"]
