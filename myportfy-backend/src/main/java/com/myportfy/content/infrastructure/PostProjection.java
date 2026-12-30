@@ -87,7 +87,12 @@ final class PostProjection {
     }
 
     static String sql(String inner, String orderBy) {
-        return "select " + columns() + " from (" + inner + ") page" + joins() + " order by " + orderBy;
+        return sql(inner, orderBy, true);
+    }
+
+    static String sql(String inner, String orderBy, boolean authorFollowedByMe) {
+        return "select " + columns(authorFollowedByMe) + " from (" + inner + ") page" + joins(authorFollowedByMe)
+                + " order by " + orderBy;
     }
 
     static List<PostResponse> collect(Query query) {

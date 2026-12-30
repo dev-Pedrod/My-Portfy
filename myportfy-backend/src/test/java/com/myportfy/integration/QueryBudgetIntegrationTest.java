@@ -311,8 +311,12 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void buscaGlobalNoMaximoQuatroQueries() throws Exception {
-        budget("busca", 4, get("/search").param("q", "budget").cookie(viewer.cookie()));
+    void buscaGlobalNoMaximoCincoQueries() throws Exception {
+        // #1141: usuários (1) + postagens (ids 1 + projeção do feed 1
+        // + galerias em lote 1) + portfólios (1). A postagem da busca
+        // é o post do feed, com a galeria em lote como no feed e no
+        // perfil (#559) — sem N+1: continua 1 lote por página.
+        budget("busca", 5, get("/search").param("q", "budget").cookie(viewer.cookie()));
     }
 
     @Test
