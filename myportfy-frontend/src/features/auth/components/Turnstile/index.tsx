@@ -110,7 +110,7 @@ export const TurnstileConfigError = () => (
   <Styled.Wrapper>
     <Styled.LoadError role="alert">
       A proteção anti-robô está ativa no servidor, mas não foi configurada nesta
-      página. Não dá para continuar por aqui agora — tente novamente mais tarde.
+      página. Não dá para continuar por aqui agora. Tente novamente mais tarde.
     </Styled.LoadError>
   </Styled.Wrapper>
 );

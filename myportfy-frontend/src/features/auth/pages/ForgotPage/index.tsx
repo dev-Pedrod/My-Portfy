@@ -18,7 +18,7 @@ export const ForgotPage = () => {
       illustration={illustration}
       illustrationAlt="Ilustração de recuperação de conta por e-mail"
       welcomeTitle="Esqueceu a senha?"
-      welcomeText="Sem problema — a gente te ajuda a voltar."
+      welcomeText="Sem problema. A gente te ajuda a voltar."
     >
       <Forgot />
     </AuthLayout>

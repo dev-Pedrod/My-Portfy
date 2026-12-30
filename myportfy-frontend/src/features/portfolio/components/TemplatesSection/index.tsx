@@ -135,7 +135,7 @@ export const TemplatesSection = () => {
         <Styled.Eyebrow>Templates</Styled.Eyebrow>
         <Styled.Title>Comece com um template que você ama</Styled.Title>
         <Styled.Subtitle>
-          Modelos pensados para apresentar seu trabalho com clareza — escolha um
+          Modelos pensados para apresentar seu trabalho com clareza. Escolha um
           e personalize em minutos.
         </Styled.Subtitle>
 
