@@ -21,9 +21,10 @@ export const Page = styled.main`
 
 export const Header = styled.section`
   ${({ theme }) => css`
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: 1.6rem;
     padding: 2.4rem;
     background: ${theme.colors.surface};
     border: 0.1rem solid ${theme.colors.border};
@@ -39,20 +40,30 @@ export const Header = styled.section`
 `;
 
 /**
- * Linha do topo do cabeçalho (#1045): foto, contadores ao lado e,
- * no perfil de terceiros, as ações. Nome, @ e bio ficam embaixo,
- * em largura cheia.
+ * Linha do topo do cabeçalho (#1107): foto à esquerda e a coluna
+ * de identidade ao lado (nome, @ e contadores). Sem wrap: os
+ * contadores nunca caem para baixo da foto — no celular as fontes
+ * menores da coluna garantem a folga (regressão da #1045).
  */
 export const TopRow = styled.div`
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 2rem;
   width: 100%;
 
   @media (max-width: 820px) {
-    gap: 1.6rem;
+    gap: 1.4rem;
   }
+`;
+
+/**
+ * Botão de opções do perfil de terceiros (#1107): canto superior
+ * direito do cartão, fora da linha de ações.
+ */
+export const OptionsCorner = styled.div`
+  position: absolute;
+  top: 1.2rem;
+  right: 1.2rem;
 `;
 
 export const Tabs = styled.div`
@@ -97,17 +108,32 @@ export const Avatar = styled.img`
   }
 `;
 
+/**
+ * Coluna ao lado da foto (#1107): nome, @ e contadores empilhados,
+ * com fontes um degrau menores que as do desenho anterior (#1045)
+ * para a coluna caber ao lado da foto também no celular.
+ */
 export const Identity = styled.div`
   ${({ theme }) => css`
-    width: 100%;
+    display: flex;
+    flex-direction: column;
     min-width: 0;
+    padding-top: 0.4rem;
 
     h1 {
       font-family: ${theme.font.family.heading};
-      font-size: 2.6rem;
+      font-size: 2rem;
       color: ${theme.colors.navy};
       margin: 0;
       overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 820px) {
+      padding-top: 0.2rem;
+
+      h1 {
+        font-size: 1.7rem;
+      }
     }
   `}
 `;
@@ -117,6 +143,11 @@ export const Username = styled.p`
     margin: 0.2rem 0 0;
     color: ${theme.colors.mintDark};
     font-weight: 700;
+    font-size: 1.35rem;
+
+    @media (max-width: 820px) {
+      font-size: 1.25rem;
+    }
   `}
 `;
 
@@ -127,7 +158,9 @@ export const Username = styled.p`
  */
 export const Bio = styled.p`
   ${({ theme }) => css`
-    margin: 0.8rem 0 0;
+    /* Sem margem própria: quem espaça a bio das linhas acima é o
+       gap do Header (#1107). */
+    margin: 0;
     color: ${theme.colors.textMuted};
     overflow-wrap: anywhere;
     white-space: pre-line;
@@ -165,14 +198,14 @@ export const BioMore = styled.button`
 
 export const Counters = styled.div`
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 1.6rem;
+  min-width: 0;
+  margin-top: 1rem;
 
-  /* Celular: os três numa linha só, sem quebrar (#1045). */
   @media (max-width: 820px) {
-    flex-wrap: nowrap;
-    gap: 1.2rem;
-    min-width: 0;
+    gap: 1rem;
+    margin-top: 0.8rem;
   }
 `;
 
@@ -186,12 +219,13 @@ export const Counter = styled.button`
     background: none;
     cursor: pointer;
     font-family: ${theme.font.family.body};
-    font-size: 1.4rem;
+    font-size: 1.35rem;
     color: ${theme.colors.textMuted};
+    white-space: nowrap;
 
     strong {
       font-family: ${theme.font.family.heading};
-      font-size: 1.6rem;
+      font-size: 1.5rem;
       color: ${theme.colors.navy};
     }
 
@@ -201,19 +235,22 @@ export const Counter = styled.button`
       text-decoration: underline;
     }
 
-    /* Celular: texto menor para os três caberem ao lado da foto. */
+    /* Celular: texto menor para os três caberem ao lado da foto,
+       na mesma linha, sem cair para baixo dela (#1107/#1045). */
     @media (max-width: 820px) {
-      font-size: 1.25rem;
+      font-size: 1.15rem;
 
       strong {
-        font-size: 1.45rem;
+        font-size: 1.35rem;
       }
     }
   `}
 `;
 
 /**
- * Ações do perfil de terceiros (Seguir, Ver portfólio, menu).
+ * Ações do perfil de terceiros (Seguir e Ver portfólio), alinhadas
+ * à esquerda na própria linha (#1107); o menu de opções mora no
+ * canto superior direito do cartão (OptionsCorner).
  * O próprio perfil não tem linha de ações no cabeçalho desde a
  * #1045: Editar perfil/Configurações são as abas logo abaixo e o
  * Editar portfólio fica no cartão de perfil do feed.
@@ -223,7 +260,6 @@ export const Actions = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
-  margin-left: auto;
 `;
 
 export const PortfolioLink = styled(Link)`
