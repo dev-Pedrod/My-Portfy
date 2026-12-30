@@ -39,6 +39,20 @@ import {
  * fotos desta jornada são servidas de verdade por interceptação
  * (serveRealTallPhotos): sem carregar, a proporção nunca é
  * medida e o regime do teto nem chega a existir.
+ *
+ * Jornada da #1159 (só o celular): o selo de visualizações mora
+ * dentro da moldura, ancorado no canto inferior direito, e as
+ * bolinhas de navegação moram no centro inferior da mesma
+ * moldura. Com foto extrema (200x1000, proporção 0.2), a moldura
+ * do detalhe estreita para ~143px sob o teto de 85vh e o selo
+ * cobre o centro das bolinhas 2 e 3: o toque caía no selo (que
+ * engole o clique) e a galeria ficava sem navegação por
+ * bolinha — foi assim que a jornada da galeria do feed
+ * (feed.spec.ts) estourou o tempo de clique no CI, com o selo
+ * nomeado como interceptador. Bolinha é controle e selo é
+ * informação: a navegação fica acima do selo na moldura, e esta
+ * jornada clica as três bolinhas com o selo presente e a
+ * moldura estreita medida.
  */
 
 async function addPhoto(user: E2eUser, postId: string, name: string) {
@@ -131,6 +145,54 @@ async function serveRealTallPhotos(page: Page, urls: string[]) {
     await page.route(
       (candidate) => candidate.href === url,
       (route) => route.fulfill({ contentType: 'image/png', body: tallPng() }),
+    );
+  }
+}
+
+/**
+ * PNG sólido extremo (200x1000, proporção 0.2): no viewport do
+ * celular (390x844), a moldura do detalhe sob o teto de 85vh
+ * estreita para ~143px — o regime da #1159, em que o selo de
+ * visualizações (ancorado no canto da moldura) alcança o centro
+ * das bolinhas de navegação.
+ */
+function extremePng(): Buffer {
+  const png = new PNG({ width: 200, height: 1000 });
+  for (let i = 0; i < png.data.length; i += 4) {
+    png.data[i] = 160;
+    png.data[i + 1] = 40;
+    png.data[i + 2] = 160;
+    png.data[i + 3] = 255;
+  }
+  return PNG.sync.write(png);
+}
+
+async function addExtremePhoto(user: E2eUser, postId: string, name: string) {
+  const form = new FormData();
+  form.append(
+    'file',
+    new Blob([new Uint8Array(extremePng())], { type: 'image/png' }),
+    name,
+  );
+  const response = await fetch(`${API_URL}/posts/${postId}/images`, {
+    method: 'POST',
+    headers: { Cookie: user.cookieHeader },
+    body: form,
+  });
+  if (!response.ok) {
+    throw new Error(
+      `upload de ${name} falhou: ${response.status} ${await response.text()}`,
+    );
+  }
+}
+
+/** Entrega os bytes reais das fotos extremas nas URLs delas (ver serveRealTallPhotos). */
+async function serveRealExtremePhotos(page: Page, urls: string[]) {
+  for (const url of urls) {
+    await page.route(
+      (candidate) => candidate.href === url,
+      (route) =>
+        route.fulfill({ contentType: 'image/png', body: extremePng() }),
     );
   }
 }
@@ -410,5 +472,60 @@ test.describe('post aberto — foto alta centrada no celular (#1149)', () => {
     await expectCenteredTallPhoto(singleDialog, 844);
     await singleDialog.getByRole('button', { name: 'Voltar' }).click();
     await expect(singleDialog).toBeHidden();
+  });
+});
+
+test.describe('post aberto — selo de visualizações e bolinhas (#1159)', () => {
+  test('celular: com foto extrema, o selo não cobre as bolinhas e a navegação responde @smoke', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const author = await createConfirmedUser('autor');
+    await applySession(page, author);
+
+    // Galeria de fotos extremas (0.2): a moldura do detalhe
+    // estreita sob o teto de 85vh até o selo de visualizações,
+    // no canto inferior direito da moldura, alcançar o centro
+    // das bolinhas 2 e 3.
+    const postId = await createPostViaApi(author, {
+      title: `Galeria extrema ${author.username}`,
+      content: 'Três fotos extremas para a moldura estreita.',
+    });
+    await addExtremePhoto(author, postId, 'extrema-um.png');
+    await addExtremePhoto(author, postId, 'extrema-dois.png');
+    await addExtremePhoto(author, postId, 'extrema-tres.png');
+    await serveRealExtremePhotos(page, await postImageUrls(author, postId));
+    const dialog = await openPost(page, postId);
+
+    // A moldura assentou no regime estreito: foto medida, altura
+    // no teto de 85vh e largura bem abaixo da largura da tela.
+    await expect
+      .poll(async () => (await largestImageFullBox(dialog))?.height ?? 0, {
+        timeout: 15_000,
+      })
+      .toBeGreaterThan(844 * 0.8);
+    const photo = await largestImageFullBox(dialog);
+    if (!photo) {
+      throw new Error('foto extrema sem caixa');
+    }
+    expect(photo.width).toBeLessThan(200);
+
+    // A precondição do defeito: o selo de visualizações do
+    // próprio post está presente dentro da moldura.
+    await expect(dialog.getByLabel(/Visualizações:/)).toBeVisible();
+
+    // O toque cai nas bolinhas, não no selo: a navegação anda
+    // pelas três fotos e volta, com o selo no lugar.
+    const dot = (n: number) =>
+      dialog.getByRole('button', { name: new RegExp(`^foto ${n}$`, 'i') });
+    await dot(2).click();
+    await expect(dot(2)).toHaveAttribute('aria-current', 'true');
+    await expect(dialog.getByText('2/3')).toBeVisible();
+    await dot(3).click();
+    await expect(dot(3)).toHaveAttribute('aria-current', 'true');
+    await expect(dialog.getByText('3/3')).toBeVisible();
+    await dot(1).click();
+    await expect(dot(1)).toHaveAttribute('aria-current', 'true');
+    await expect(dialog.getByText('1/3')).toBeVisible();
   });
 });
