@@ -3,6 +3,7 @@ package com.myportfy.search.infrastructure;
 import com.myportfy.account.domain.Gender;
 import com.myportfy.account.domain.User;
 import com.myportfy.content.domain.Post;
+import com.myportfy.content.infrastructure.FeedPostProjectionAdapter;
 import com.myportfy.portfolio.domain.Template;
 import com.myportfy.search.api.response.SearchPage;
 import jakarta.persistence.Converter;
@@ -216,9 +217,18 @@ public final class SearchParseCacheMemoryProbe {
         }
     }
 
-    /** Repositório real, com o EntityManager da thread no lugar do proxy compartilhado. */
+    /**
+     * Repositório real, com o EntityManager da thread no lugar do
+     * proxy compartilhado — inclusive no adaptador da projeção do
+     * feed (#1141), para a rajada exercitar o caminho inteiro da
+     * busca de postagens, como em produção.
+     */
     private static SearchRepository repositoryWith(EntityManager em) throws Exception {
-        SearchRepository repository = new SearchRepository();
+        FeedPostProjectionAdapter projection = new FeedPostProjectionAdapter();
+        Field projectionEm = FeedPostProjectionAdapter.class.getDeclaredField("em");
+        projectionEm.setAccessible(true);
+        projectionEm.set(projection, em);
+        SearchRepository repository = new SearchRepository(projection);
         Field field = SearchRepository.class.getDeclaredField("em");
         field.setAccessible(true);
         field.set(repository, em);

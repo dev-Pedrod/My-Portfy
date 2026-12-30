@@ -1,7 +1,7 @@
 package com.myportfy.search.infrastructure;
 
+import com.myportfy.content.api.projection.FeedPostProjection;
 import com.myportfy.content.api.response.PostResponse;
-import com.myportfy.content.infrastructure.FeedQueryRepository;
 import com.myportfy.search.api.response.PortfolioResult;
 import com.myportfy.search.api.response.SearchPage;
 import com.myportfy.search.api.response.UserResult;
@@ -66,6 +66,13 @@ public class SearchRepository {
 
     @PersistenceContext
     private EntityManager em;
+
+    /** Projeção de posts do feed, pela API pública do content (#1141). */
+    private final FeedPostProjection feedPostProjection;
+
+    public SearchRepository(FeedPostProjection feedPostProjection) {
+        this.feedPostProjection = feedPostProjection;
+    }
 
     private static String escapeLike(String term) {
         return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
@@ -170,9 +177,10 @@ public class SearchRepository {
      * Postagens em duas etapas, como manda a regra de paginação:
      * a JPQL da busca escolhe só os ids da página (casamento,
      * visibilidade e ranking são dela) e a renderização de cada
-     * post é a projeção ÚNICA do feed (#1141) — a tela da busca
-     * monta o mesmo componente do feed, então a resposta é o
-     * mesmo {@code PostResponse}, sem projeção paralela para
+     * post é a projeção ÚNICA do feed (#1141), pedida pela API
+     * pública do content ({@link FeedPostProjection}) — a tela da
+     * busca monta o mesmo componente do feed, então a resposta é
+     * o mesmo {@code PostResponse}, sem projeção paralela para
      * divergir. Statements por busca de postagens: ids (1) +
      * projeção (1) + galerias em lote (1).
      */
@@ -202,7 +210,7 @@ public class SearchRepository {
         boolean hasNext = rows.size() > size;
         List<Long> pageIds =
                 rows.stream().limit(size).map(r -> (Long) r.get("post_id")).toList();
-        List<PostResponse> content = FeedQueryRepository.projectByIds(em, pageIds, viewerId);
+        List<PostResponse> content = feedPostProjection.projectByIds(pageIds, viewerId);
         return new SearchPage<>(content, page, hasNext);
     }
 

@@ -30,7 +30,10 @@ class SearchRepositoryQueryTimeoutTest {
     private static final String TIMEOUT_HINT = "jakarta.persistence.query.timeout";
 
     private final EntityManager em = mock(EntityManager.class);
-    private final SearchRepository repository = new SearchRepository();
+    // A projeção dos posts é da API pública do content (#1141):
+    // aqui um dublê vazio basta, o que se prova é o hint das
+    // consultas que nascem neste repositório.
+    private final SearchRepository repository = new SearchRepository((ids, viewerId) -> List.of());
 
     SearchRepositoryQueryTimeoutTest() {
         ReflectionTestUtils.setField(repository, "em", em);
@@ -54,9 +57,10 @@ class SearchRepositoryQueryTimeoutTest {
 
     // Desde a #1141 a busca de postagens só escolhe os ids na
     // JPQL própria (a renderização é a projeção compartilhada do
-    // feed, por ids já escolhidos): a consulta que nasce aqui é a
-    // dos ids, e é ela que carrega o teto. A antiga consulta de
-    // categorias saiu junto da projeção paralela antiga.
+    // feed, pela API pública do content, por ids já escolhidos):
+    // a consulta que nasce aqui é a dos ids, e é ela que carrega
+    // o teto. A antiga consulta de categorias saiu junto da
+    // projeção paralela antiga.
     @Test
     void buscaDePostagensAplicaHintDeTimeout() {
         @SuppressWarnings("unchecked")
@@ -64,10 +68,6 @@ class SearchRepositoryQueryTimeoutTest {
         when(em.createQuery(anyString(), eq(Tuple.class))).thenReturn(postsQuery);
         Tuple row = postRow();
         when(postsQuery.getResultList()).thenReturn(List.of(row));
-        Query projectionQuery = mock(Query.class);
-        when(em.createNativeQuery(anyString(), eq(Tuple.class))).thenReturn(projectionQuery);
-        when(projectionQuery.setParameter(anyString(), any())).thenReturn(projectionQuery);
-        when(projectionQuery.getResultList()).thenReturn(List.of());
 
         repository.searchPosts("maria", 0, 10, 7L);
 
