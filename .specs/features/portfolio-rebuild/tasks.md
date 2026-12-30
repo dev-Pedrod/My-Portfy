@@ -28,7 +28,7 @@ Slices land as separate issues in this order, one at a time, in the serial queue
 - [ ] **S9** Free creation: exact-pixel free positioning with the phone flow fallback, and component animations with reduced-motion respect - EDT-08, EDT-09
 - [ ] **S10** Views and consumers switch: the migration recreates the views pair and drops the old preset table, the beacon counts on the new model, and search, account purge and media cleanup move to the portfolio module's API - PUB-05, CUT-01, CUT-03, CUT-04, CUT-05
   Where: the third migration, `portfolio/application/RegisterPortfolioView.java`, `PortfolioRetention.java`, `PortfolioImageReferences.java`, and the consumers in `search/`, `account/`, `privacy/` and `media/`
-- [ ] **S11** Removal: the final migration drops the old portfolio tables, and the old module code, GenericTemplate, the TemplatesSection showcase and the old editor are deleted - CUT-02
+- [ ] **S11** Removal: the final migration drops the old portfolio tables, and the old module code, GenericTemplate, the hardcoded TemplatesSection list and the old editor are deleted (the home showcase surface remains, rendered from the catalog per Q4) - CUT-02
   Gate also runs: a structural search (ast-grep) proving zero `_template` references remain outside the migration history and `docs/specs/`
 
 ## Checks

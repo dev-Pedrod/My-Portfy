@@ -10,7 +10,7 @@ The portfolio was never modeled as a portfolio. It grew out of the first version
 
 - [ ] After the cutover, the schema holds no `_template`, `_portfolio_section`, `_portfolio_section_items` or old `_portfolio_preset`, and every portfolio read in the product comes from a document stored in `portfolio`
 - [ ] The template catalog is data: adding a template is a seed migration, and the hardcoded showcase list in the frontend is deleted
-- [ ] One renderer renders every user portfolio and every catalog template preview; `GenericTemplate` and the `TemplatesSection` showcase no longer exist
+- [ ] One renderer renders every user portfolio and every catalog template preview; `GenericTemplate` no longer exists, and the home showcase renders from the catalog instead of the hardcoded `TemplatesSection` list
 - [ ] Users, posts, feed and social data are row-identical before and after every migration of this feature
 
 ## Out of Scope
@@ -53,18 +53,19 @@ The portfolio was never modeled as a portfolio. It grew out of the first version
 | Q1: the initial catalog set | Seed the four identities the home showcase already names (Essencial, Criativo, Profissional, Personalizável), rebuilt as full documents | They are the only template identities the product has ever shown; the catalog table turns growing the set into a seed change, not code | n |
 | Q2: the portfolio category filter of the search work in flight | This rebuild absorbs it (CUT-05); the search issue keeps only its post and user filters | On the old model the category does not exist; building it there is throwaway work removed weeks later by the cutover | n |
 | Q3: document payload caps | 256 KB serialized and 300 components per document (DOC-03) | A guardrail for the 512 MB API and for public page weight, far above anything the current flat model can hold | n |
-| Q4: the home page template showcase for signed-out visitors | It is removed with `TemplatesSection`; the catalog lives in the editor | The old showcase existed to apply a preset, always a signed-in action; a public catalog page is a later feature, in Out of Scope | n |
+| Q4: the home page template showcase for signed-out visitors | It stays on the home page as it is, fed by the real catalog; later it moves to a dedicated template library page with a rendered preview of each template | João's decision on 2026-12-30 (Answers, Q-D): the showcase keeps its place on the home in this version; the library page is a later step, recorded here and not a criterion of this feature | y |
 | Portfolio visibility | No visibility flag of its own; a portfolio is reachable while its owner's account is active and answers not found while the account is disabled | Exactly today's behavior in the public reader; no criterion needs a new flag | y - settled by the codebase |
 | Portfolios per user | Exactly one; `owner_id` is unique in `portfolio` | Today's model and every surface assume one; nothing in the rebuild asks for more | y - settled by the codebase |
 | Migration numbering | Versions are assigned in slice order, continuing from the last applied version (V68 when this spec was written) | Flyway applies in version order; this spec fixes each migration's content and order, the numbers follow at build time | y - settled by the codebase |
 
-**Open questions:** Q1 (initial catalog set), Q2 (the search category filter), Q3 (document payload caps), Q4 (the home showcase) - each asked with its recommendation in the table above. None blocks the schema slice; Q1 blocks only the seed's content.
+**Open questions:** Q1 (initial catalog set), Q2 (the search category filter), Q3 (document payload caps) - each asked with its recommendation in the table above. Q4 (the home showcase) was answered by João on 2026-12-30 and is recorded in Answers as Q-D. None blocks the schema slice; Q1 blocks only the seed's content.
 
 ## Answers
 
 - Q-A Rebuild the portfolio area from scratch and delete today's portfolio data: "eu quero refazer do zero a parte de portifolios, mesmo que precise excluir os dados de portifolios de hoje" - criteria DOC-01, DATA-01, CUT-01, CUT-02; Out of Scope (data migration)
 - Q-B The rebuild covers the tables, the layouts, everything: "recriar as tabelas, os layouts, tudo, entende?" - criteria DOC-01, RND-01, EDT-01, CUT-02
 - Q-C Use JSONB in the parts that are documents: "talvez ja refazer usando jsonb em algumas partes" - criteria DOC-01, DATA-01; AD-001 in `.specs/STATE.md`
+- Q-D The home showcase stays as it is, and later moves to a template library page with a preview of each template: "quero que ela continue como está. posteriormente vamos enviar para uma pagina de bibliotecas de templates, com pré visualização de cada template" - Q4 in Assumptions (confirmed); the library page is a later step outside this feature's criteria
 
 ## User Stories
 
@@ -232,7 +233,7 @@ The portfolio was never modeled as a portfolio. It grew out of the first version
 **Acceptance Criteria**:
 
 1. **CUT-01** WHEN the views-and-presets migration runs THEN the system SHALL drop the old `portfolio_view`, `portfolio_view_monthly` and `_portfolio_preset` tables and create the new-model `portfolio_view` and `portfolio_view_monthly` keyed to `portfolio`, touching no other table
-2. **CUT-02** WHEN the removal slice lands THEN the final migration SHALL drop `_template`, `_portfolio_section` and `_portfolio_section_items`, the repository SHALL contain no code that reads or writes the old portfolio tables (the Template entity and controller, the old application services, GenericTemplate, the TemplatesSection showcase and the old editor are deleted), and the old `/templates` routes SHALL answer 404
+2. **CUT-02** WHEN the removal slice lands THEN the final migration SHALL drop `_template`, `_portfolio_section` and `_portfolio_section_items`, the repository SHALL contain no code that reads or writes the old portfolio tables (the Template entity and controller, the old application services, GenericTemplate, the hardcoded TemplatesSection list and the old editor are deleted; the home showcase surface remains, rendered from the catalog per Q4), and the old `/templates` routes SHALL answer 404
 3. **CUT-03** WHEN an account is anonymized or purged THEN the system SHALL delete that user's portfolio, presets and view rows through the portfolio module, as the purge does today
 4. **CUT-04** WHEN the media cleanup checks whether a stored image is still referenced THEN the system SHALL count the images referenced inside any stored document (user portfolios, catalog templates and user presets) as in use, so a cleanup never deletes an image a document shows
 5. **CUT-05** WHEN a signed-in user searches portfolios THEN the system SHALL read the new `portfolio` table through the portfolio module's projection, and a filter by template category SHALL match the category of the portfolio's origin template
