@@ -308,6 +308,39 @@ public class FeedQueryRepository {
         return new java.math.BigDecimal(value.toString());
     }
 
+    /**
+     * Projeção completa de posts por ids já escolhidos por outra
+     * leitura (#1141): a busca global pagina os ids com o ranking
+     * dela e renderiza cada post com a MESMA projeção do feed
+     * (autor, categorias, minha reação, resumo, favorito, contador
+     * de visualizações, galeria), na ordem dos ids — uma query de
+     * projeção + a query em lote das galerias, sem N+1. Sem o
+     * estado de seguir do autor: a superfície não o exibe (#925).
+     */
+    public static List<PostResponse> projectByIds(EntityManager em, List<Long> ids, long me) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        Query query = em.createNativeQuery(
+                        PostProjection.sql("select p.id from _post p where p.id in :ids", "c.name asc", false),
+                        Tuple.class)
+                .setParameter("ids", ids)
+                .setParameter("me", me);
+        Map<Long, PostResponse> byId = new LinkedHashMap<>();
+        for (PostResponse post : PostProjection.collect(query)) {
+            byId.put(post.getId(), post);
+        }
+        List<PostResponse> ordered = new ArrayList<>(ids.size());
+        for (Long id : ids) {
+            PostResponse post = byId.get(id);
+            if (post != null) {
+                ordered.add(post);
+            }
+        }
+        attachImages(em, ordered, ImageDelivery.Surface.FEED);
+        return ordered;
+    }
+
     public static PostResponse toResponse(Tuple row) {
         return PostProjection.toResponse(row);
     }
