@@ -20,10 +20,12 @@ import org.springframework.http.HttpStatus;
  * amigável (503 {@code IMAGE_PROCESSING_BUSY}) em vez de pendurar a
  * requisição até o timeout ou alocar memória sem teto.
  *
- * <p>Dimensionamento pela memória: com o heap de 320 MB e a base do
- * app (~120 MB), 2 trabalhadores com pico de no máximo ~64 MB por
- * conversão somam ~248 MB no pior caso, com folga. A fila de espera
- * (4) só guarda os bytes de entrada de quem aguarda, sem raster.
+ * <p>Dimensionamento pela memória: com o heap de 224 MB e a base do
+ * app (~120 MB), 2 trabalhadores com pico de ~48 MB por conversão
+ * (raster de até 8 MP mais intermediários) somam ~216 MB no pior
+ * caso, dentro do heap. O orçamento completo de memória do processo
+ * está em docs/jvm-render.md. A fila de espera (4) só guarda os
+ * bytes de entrada de quem aguarda, sem raster.
  */
 final class ImageProcessingQueue {
 
