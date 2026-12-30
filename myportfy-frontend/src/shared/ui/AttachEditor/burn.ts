@@ -1,4 +1,10 @@
-import { composeFilter, cropRectInPhoto, type AttachEdit } from './model';
+import {
+  applyColorMatrix,
+  composeFilter,
+  cropRectInPhoto,
+  filterMatrixFromCss,
+  type AttachEdit,
+} from './model';
 
 export type BurnResult = { file: File; dataUrl: string };
 
@@ -23,11 +29,15 @@ const loadImage = (url: string) =>
  * Queima a edição da foto num arquivo novo, no próprio
  * aparelho: gira a foto para um canvas intermediário, recorta a
  * região que a janela mostra e aplica o filtro combinado
- * (preset + ajustes) via ctx.filter — o mesmo texto CSS da
- * prévia. PNG continua PNG; o resto sai JPEG (qualidade 0,92),
- * como o restante do pipeline de fotos do produto. Se algo
- * falhar (imagem remota sem CORS, canvas indisponível),
- * devolve null e quem chamou mantém o arquivo original.
+ * (preset + ajustes) pixel a pixel, pela matriz de cor
+ * equivalente ao texto CSS da prévia. O passe é por pixel
+ * porque o ctx.filter do canvas não existe no Safari: lá a
+ * atribuição era ignorada em silêncio e a foto saía sem o
+ * filtro, só com a geometria (#1167). PNG continua PNG; o
+ * resto sai JPEG (qualidade 0,92), como o restante do pipeline
+ * de fotos do produto. Se algo falhar (imagem remota sem CORS,
+ * canvas indisponível), devolve null e quem chamou mantém o
+ * arquivo original.
  */
 export async function burnAttachEdit(
   sourceUrl: string,
@@ -62,8 +72,6 @@ export async function burnAttachEdit(
     canvas.height = outHeight;
     const context = canvas.getContext('2d');
     if (!context) return null;
-    const filter = composeFilter(edit);
-    if (filter) context.filter = filter;
     context.drawImage(
       flat,
       rect.x,
@@ -75,6 +83,14 @@ export async function burnAttachEdit(
       outWidth,
       outHeight,
     );
+    const filterCss = composeFilter(edit);
+    if (filterCss) {
+      const matrix = filterMatrixFromCss(filterCss);
+      if (!matrix) return null;
+      const pixels = context.getImageData(0, 0, outWidth, outHeight);
+      applyColorMatrix(pixels.data, matrix);
+      context.putImageData(pixels, 0, 0);
+    }
 
     const type = keepPng ? 'image/png' : 'image/jpeg';
     const blob = await new Promise<Blob | null>((resolve) =>
