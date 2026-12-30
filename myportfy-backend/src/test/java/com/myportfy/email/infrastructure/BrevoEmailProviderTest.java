@@ -12,7 +12,13 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -21,6 +27,33 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 class BrevoEmailProviderTest {
+
+    private Logger providerLogger;
+    private ListAppender<ILoggingEvent> logAppender;
+
+    @BeforeEach
+    void captureProviderLogs() {
+        providerLogger = (Logger) LoggerFactory.getLogger(BrevoEmailProvider.class);
+        logAppender = new ListAppender<>();
+        logAppender.start();
+        providerLogger.addAppender(logAppender);
+    }
+
+    @AfterEach
+    void releaseProviderLogs() {
+        providerLogger.detachAppender(logAppender);
+        logAppender.stop();
+    }
+
+    /** #1118: nenhum log do envio pode conter o endereço completo. */
+    private void assertRecipientMaskedInLogs() {
+        assertTrue(logAppender.list.stream()
+                .map(ILoggingEvent::getFormattedMessage)
+                .anyMatch(message -> message.contains("us***@example.com")));
+        assertTrue(logAppender.list.stream()
+                .map(ILoggingEvent::getFormattedMessage)
+                .noneMatch(message -> message.contains("user@example.com")));
+    }
 
     @Test
     void notConfiguredWithoutApiKey() {
@@ -195,6 +228,46 @@ class BrevoEmailProviderTest {
         assertThrows(
                 IllegalStateException.class,
                 () -> client.send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>")));
+    }
+
+    /** #1118: o log de sucesso registra o destinatário mascarado. */
+    @Test
+    void successfulSendLogsMaskedRecipientOnly() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        BrevoEmailProvider client = new BrevoEmailProvider(
+                builder.build(),
+                new BrevoProperties("xkeysib-test", "https://api.brevo.com"),
+                new EmailProperties("sender@example.com", 300));
+
+        server.expect(requestTo("https://api.brevo.com/v3/smtp/email"))
+                .andRespond(withSuccess("{\"messageId\":\"<id>\"}", MediaType.APPLICATION_JSON));
+
+        client.send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>"));
+        server.verify();
+        assertRecipientMaskedInLogs();
+    }
+
+    /** #1118: o log de erro da API também registra o destinatário mascarado. */
+    @Test
+    void apiErrorLogsMaskedRecipientOnly() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        BrevoEmailProvider client = new BrevoEmailProvider(
+                builder.build(),
+                new BrevoProperties("xkeysib-bad", "https://api.brevo.com"),
+                new EmailProperties("sender@example.com", 300));
+
+        server.expect(requestTo("https://api.brevo.com/v3/smtp/email"))
+                .andRespond(withStatus(HttpStatus.UNAUTHORIZED)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"code\":\"unauthorized\",\"message\":\"Key not found\"}"));
+
+        assertThrows(
+                RestClientResponseException.class,
+                () -> client.send(new EmailMessage(null, "user@example.com", "Assunto", "<p>oi</p>")));
+        server.verify();
+        assertRecipientMaskedInLogs();
     }
 
     @Test
