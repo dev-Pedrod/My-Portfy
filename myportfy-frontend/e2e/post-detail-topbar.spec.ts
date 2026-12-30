@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { PNG } from 'pngjs';
 import {
   API_URL,
   applySession,
@@ -29,6 +30,12 @@ import {
  * nas laterais da tela, sem padding, com 46px de altura total e
  * a divisória fina logo abaixo — o caso de celular confere essa
  * geometria pela caixa da barra.
+ *
+ * Jornada da #1149 (só o celular): com foto alta segurando no
+ * teto de 85vh, a caixa da foto encolhe pela proporção — e fica
+ * centrada na largura da tela, com faixas laterais iguais, na
+ * galeria e na foto única. Antes ela ficava colada na esquerda
+ * e o fundo da página aparecia numa faixa só, à direita.
  */
 
 async function addPhoto(user: E2eUser, postId: string, name: string) {
@@ -36,6 +43,42 @@ async function addPhoto(user: E2eUser, postId: string, name: string) {
   form.append(
     'file',
     new Blob([new Uint8Array(solidPng())], { type: 'image/png' }),
+    name,
+  );
+  const response = await fetch(`${API_URL}/posts/${postId}/images`, {
+    method: 'POST',
+    headers: { Cookie: user.cookieHeader },
+    body: form,
+  });
+  if (!response.ok) {
+    throw new Error(
+      `upload de ${name} falhou: ${response.status} ${await response.text()}`,
+    );
+  }
+}
+
+/**
+ * PNG sólido alto (450x1000, proporção 0.45): no viewport do
+ * celular (390x844), a altura em largura cheia seria ~867px,
+ * acima do teto de 85vh (~717px) — é o regime em que a caixa da
+ * foto encolhe pela proporção, o caso da #1149.
+ */
+function tallPng(): Buffer {
+  const png = new PNG({ width: 450, height: 1000 });
+  for (let i = 0; i < png.data.length; i += 4) {
+    png.data[i] = 92;
+    png.data[i + 1] = 235;
+    png.data[i + 2] = 174;
+    png.data[i + 3] = 255;
+  }
+  return PNG.sync.write(png);
+}
+
+async function addTallPhoto(user: E2eUser, postId: string, name: string) {
+  const form = new FormData();
+  form.append(
+    'file',
+    new Blob([new Uint8Array(tallPng())], { type: 'image/png' }),
     name,
   );
   const response = await fetch(`${API_URL}/posts/${postId}/images`, {
@@ -92,6 +135,58 @@ async function largestImageBox(scope: Locator) {
     }
   }
   return best;
+}
+
+/** Caixa completa da maior imagem do contêiner (a foto do post). */
+async function largestImageFullBox(scope: Locator) {
+  const images = scope.locator('img');
+  const count = await images.count();
+  let best: { x: number; y: number; width: number; height: number } | null =
+    null;
+  let bestArea = 0;
+  for (let i = 0; i < count; i++) {
+    const box = await images.nth(i).boundingBox();
+    if (box && box.width * box.height > bestArea) {
+      bestArea = box.width * box.height;
+      best = box;
+    }
+  }
+  return best;
+}
+
+/**
+ * Contrato da #1149 no post aberto do celular: com a foto alta
+ * segurando no teto de 85vh, a caixa da foto encolhe pela
+ * proporção e fica CENTRADA na largura da tela — as faixas
+ * laterais são iguais. Antes da correção a caixa ficava colada
+ * na esquerda: faixa zero de um lado e a faixa inteira do outro.
+ */
+async function expectCenteredTallPhoto(
+  dialog: Locator,
+  viewportHeight: number,
+) {
+  // Espera a foto carregar e a caixa assentar no teto: antes da
+  // medida, a altura é a do 4/3 provisório (ou zero, na foto
+  // única), bem abaixo dos 85vh.
+  await expect
+    .poll(async () => (await largestImageFullBox(dialog))?.height ?? 0, {
+      timeout: 15_000,
+    })
+    .toBeGreaterThan(viewportHeight * 0.8);
+  const dialogBox = await dialog.boundingBox();
+  const photo = await largestImageFullBox(dialog);
+  if (!dialogBox || !photo) {
+    throw new Error('diálogo ou foto alta sem caixa');
+  }
+  // A altura é a do teto: o regime da #1149 é este.
+  expect(Math.abs(photo.height - viewportHeight * 0.85)).toBeLessThanOrEqual(3);
+  const leftGap = photo.x - dialogBox.x;
+  const rightGap = dialogBox.x + dialogBox.width - (photo.x + photo.width);
+  // Sobrou faixa dos dois lados (a foto encolheu de verdade)...
+  expect(leftGap).toBeGreaterThan(10);
+  expect(rightGap).toBeGreaterThan(10);
+  // ...e as faixas são iguais: nada de faixa de um lado só.
+  expect(Math.abs(leftGap - rightGap)).toBeLessThanOrEqual(2);
 }
 
 test.describe('post aberto — top bar e bolinhas (#1037)', () => {
@@ -236,5 +331,40 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
     );
     await mobileDialog.getByRole('button', { name: 'Voltar' }).click();
     await expect(mobileDialog).toBeHidden();
+  });
+});
+
+test.describe('post aberto — foto alta centrada no celular (#1149)', () => {
+  test('galeria e foto única: no teto de 85vh, faixas laterais iguais @smoke', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const author = await createConfirmedUser('autor');
+    await applySession(page, author);
+
+    // Galeria: duas fotos altas — no post aberto do celular a
+    // moldura encolhe pelo teto e centra, sem faixa de um lado só.
+    const galleryId = await createPostViaApi(author, {
+      title: `Galeria alta ${author.username}`,
+      content: 'Duas fotos altas para o teto de 85vh.',
+    });
+    await addTallPhoto(author, galleryId, 'alta-um.png');
+    await addTallPhoto(author, galleryId, 'alta-dois.png');
+    const galleryDialog = await openPost(page, galleryId);
+    await expectCenteredTallPhoto(galleryDialog, 844);
+    await galleryDialog.getByRole('button', { name: 'Voltar' }).click();
+    await expect(galleryDialog).toBeHidden();
+
+    // Foto única: o mesmo contrato no caminho sem carrossel — o
+    // elemento da imagem encolhe pelo teto e centra na moldura.
+    const singleId = await createPostViaApi(author, {
+      title: `Foto alta ${author.username}`,
+      content: 'Uma foto alta para o teto de 85vh.',
+    });
+    await addTallPhoto(author, singleId, 'alta-unica.png');
+    const singleDialog = await openPost(page, singleId);
+    await expectCenteredTallPhoto(singleDialog, 844);
+    await singleDialog.getByRole('button', { name: 'Voltar' }).click();
+    await expect(singleDialog).toBeHidden();
   });
 });

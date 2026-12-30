@@ -126,6 +126,50 @@ describe('post cover frame hug on all screens (proposta 2026-12-28)', () => {
   });
 });
 
+/**
+ * Detalhe com foto alta (#1149): quando o teto de 85vh segura a
+ * altura, a caixa da foto encolhe pela proporção — na galeria, a
+ * moldura (Cover com aspect-ratio inline + max-height); na foto
+ * única, o próprio elemento da imagem (replaced, com max-height).
+ * Sem margem automática, a caixa encolhida ficava colada na
+ * esquerda e o fundo da página aparecia numa faixa só, à direita
+ * da foto (print do João no celular). O remate é o da moldura do
+ * corte (#1014, detailCropFrameStyle): margem inline automática —
+ * zero em largura cheia, centra a caixa quando ela encolhe, com
+ * faixas iguais dos dois lados.
+ */
+describe('detalhe: foto centrada quando o teto de 85vh encolhe a caixa (#1149)', () => {
+  const coverBlock = postCardStyles.slice(
+    postCardStyles.indexOf('export const Cover'),
+    postCardStyles.indexOf('export const PostImage'),
+  );
+  const postImageBlock = postCardStyles.slice(
+    postCardStyles.indexOf('export const PostImage'),
+    postCardStyles.indexOf('export const DetailCropFrame'),
+  );
+
+  it('foto única do detalhe: a imagem centra na moldura ao encolher', () => {
+    expect(postImageBlock).toContain('margin-inline: auto');
+    // O contrato da #709 segue: largura cheia, proporção natural,
+    // teto de 85vh, foto inteira.
+    expect(postImageBlock).toContain('max-height: 85vh');
+    expect(postImageBlock).toContain('object-fit: contain');
+  });
+
+  it('galeria do detalhe: a moldura centra ao encolher, no escopo do celular', () => {
+    // O bloco da galeria do detalhe é o último da Cover; é nele
+    // que mora o teto de 85vh do detalhe.
+    const detailGalleryBlock = coverBlock.slice(
+      coverBlock.lastIndexOf('$gallery'),
+    );
+    expect(detailGalleryBlock).toContain('max-height: 85vh');
+    expect(detailGalleryBlock).toContain('margin-inline: auto');
+    // Só no celular: no desktop a moldura clássica tem margens
+    // laterais próprias (2rem) que a margem automática zeraria.
+    expect(detailGalleryBlock).toContain('@media (max-width: 820px)');
+  });
+});
+
 describe('post action bar right group (#1066)', () => {
   it('a linha ocupa a largura toda e o grupo da direita cola no canto', () => {
     // Sem o flex: 1 na linha, o margin-left: auto do grupo da
