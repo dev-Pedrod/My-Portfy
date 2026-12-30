@@ -101,7 +101,10 @@
   o detalhe público e os dados da própria conta.
 - Publicar exige e-mail confirmado: sem confirmar, 403 com
   `code: EMAIL_NOT_CONFIRMED`, sessão continua válida, front oferece
-  reenvio. Nunca deslogar por isso.
+  reenvio. Nunca deslogar por isso. Editar (`PUT /posts/{id}`),
+  apagar (`DELETE /posts/{id}`) e remover a imagem legada
+  (`DELETE /posts/delete-image/{id}`) seguem a mesma régua
+  (#1120); as operações da galeria (#559) já exigiam.
 - `POST /posts` retorna 201 com o **id no corpo** e `Location`;
   imagem vai depois pela galeria (#559, abaixo) — é o único fluxo
   do composer atual (o upload legado de imagem única,

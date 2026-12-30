@@ -4,6 +4,12 @@
   padrão editável a partir do nome dele se ainda não existir.
 - `PUT /templates/me`: salva o conteúdo completo; o dono vem sempre
   da sessão, nunca do corpo.
+- Escrita do portfólio exige e-mail confirmado (#1120): salvar o
+  conteúdo, os uploads de foto e logo (`POST /templates/me/photo`
+  e `/logo`) e criar/apagar presets respondem 403
+  `EMAIL_NOT_CONFIRMED` sem a confirmação, como as demais
+  escritas (#1057). A leitura (`GET /templates/me`, que cria o
+  padrão, e a lista de presets) segue aberta à conta logada.
 - `GET /templates/by-username/{username}` (público): somente
   leitura; 404 só se o username não existir (usuário novo recebe o
   padrão). Front: `/p/:username` com loading e 404 amigável
