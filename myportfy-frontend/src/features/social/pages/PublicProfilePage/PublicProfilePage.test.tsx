@@ -218,7 +218,7 @@ describe('PublicProfilePage', () => {
     ).toBeInTheDocument();
   });
 
-  it('perfil de terceiro: opções sem círculo no canto e itens em peso normal (#1107)', async () => {
+  it('perfil de terceiro: opções sem círculo no canto e itens em peso normal (#1107, #1140)', async () => {
     vi.mocked(getUserProfile).mockResolvedValue(profile);
     renderPage();
 
@@ -229,8 +229,8 @@ describe('PublicProfilePage', () => {
       within(header).getByRole('link', { name: 'Ver portfólio' }),
     ).toBeInTheDocument();
 
-    // Variante plain do menu do autor: as regras geradas do botão
-    // tiram a borda do círculo e o fundo do botão.
+    // Estilo único do menu do autor (#1140): as regras geradas do
+    // botão tiram a borda do círculo e o fundo do botão.
     const optionsButton = within(header).getByRole('button', {
       name: 'Opções de Ana Souza',
     });
