@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -154,6 +161,24 @@ export const NotificationBell = ({
 
   const toggle = () => (open ? close() : setOpen(true));
 
+  // A ação da frase é um span com role="button" (#1155): a
+  // ativação por teclado do botão nativo é reproduzida à mão —
+  // Enter dispara no keydown; espaço só previne a rolagem no
+  // keydown e dispara no keyup, como o botão de verdade.
+  const activateActionOnKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      event.currentTarget.click();
+    }
+    if (event.key === ' ') event.preventDefault();
+  };
+  const activateActionOnKeyUp = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (event.key === ' ') {
+      event.preventDefault();
+      event.currentTarget.click();
+    }
+  };
+
   const openNotification = async (notification: AppNotification) => {
     if (!notification.read) {
       // Otimista no cache; navegar mesmo se marcar como lida falhar.
@@ -227,8 +252,11 @@ export const NotificationBell = ({
               {notification.actor?.fullName ?? 'Alguém'}
             </ProfileLink>
             <Styled.ItemAction
-              type="button"
+              role="button"
+              tabIndex={0}
               onClick={() => void openNotification(notification)}
+              onKeyDown={activateActionOnKeyDown}
+              onKeyUp={activateActionOnKeyUp}
             >
               {notificationSuffix(notification)}
             </Styled.ItemAction>
