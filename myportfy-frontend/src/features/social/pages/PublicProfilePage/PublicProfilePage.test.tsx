@@ -218,6 +218,40 @@ describe('PublicProfilePage', () => {
     ).toBeInTheDocument();
   });
 
+  it('perfil de terceiro: opções sem círculo no canto e itens em peso normal (#1107)', async () => {
+    vi.mocked(getUserProfile).mockResolvedValue(profile);
+    renderPage();
+
+    const header = await screen.findByRole('region', {
+      name: 'Perfil de Ana Souza',
+    });
+    expect(
+      within(header).getByRole('link', { name: 'Ver portfólio' }),
+    ).toBeInTheDocument();
+
+    // Variante plain do menu do autor: as regras geradas do botão
+    // tiram a borda do círculo e o fundo do botão.
+    const optionsButton = within(header).getByRole('button', {
+      name: 'Opções de Ana Souza',
+    });
+    const buttonRules = regrasDaMoldura(optionsButton);
+    expect(buttonRules).toContain('border:none');
+    expect(buttonRules).toContain('background:transparent');
+
+    // Os itens Silenciar/Bloquear vão em peso normal (400).
+    await userEvent.click(optionsButton);
+    const menu = await screen.findByRole('menu', {
+      name: 'Opções de Ana Souza',
+    });
+    const muteItem = within(menu).getByRole('menuitem', {
+      name: 'Silenciar Ana Souza',
+    });
+    expect(regrasDaMoldura(muteItem)).toContain('font-weight:400');
+    expect(
+      within(menu).getByRole('menuitem', { name: 'Bloquear Ana Souza' }),
+    ).toBeInTheDocument();
+  });
+
   it('bio com quebras é exibida com as quebras no cabeçalho (#1045)', async () => {
     const bio = 'Desenvolvedora front-end\nApaixonada por acessibilidade';
     vi.mocked(getUserProfile).mockResolvedValue({
