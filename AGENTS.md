@@ -149,8 +149,7 @@ qualquer outra mudança.
   define. Formato vivo é um só: o TLC.
 - As specs existentes em `docs/specs/` ficam como registro histórico
   e **não** são migradas. O formato caseiro anterior (constituição +
-  spec/plan/tasks/validation, da skill `spec-driven-development`)
-  está aposentado para trabalho novo.
+  spec/plan/tasks/validation) está aposentado para trabalho novo.
 - O hook opcional de `commit-msg` da skill **não** é adotado.
 - Atribuição: TLC Spec-Driven, de Felipe Rodrigues (Tech Leads
   Club), sob licença CC-BY-4.0, conforme o frontmatter do `SKILL.md`
