@@ -20,6 +20,8 @@ export type UpdateCurrentUserData = {
   fullName: string;
   birthDate?: string;
   gender?: Gender;
+  /** Texto livre do gênero "Outro" (#589); só vai ao back com gender = OTHER. */
+  genderDescription?: string;
   showInteractions?: boolean;
   /** Quem vê o contador de visualizações dos posts (#621/#622). */
   viewCountVisibility?: 'PUBLIC' | 'ONLY_AUTHOR';
