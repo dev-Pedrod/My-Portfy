@@ -234,6 +234,68 @@ test.describe('busca e notificações', () => {
     ).toBeVisible();
   });
 
+  // Regressão da #1155: a notificação de seguir renderizava
+  // quebrada no painel — o sufixo sozinho numa linha e o nome
+  // colado no tempo ("FysHá 15 horas") — porque o tempo era um
+  // bloco dentro do botão inline da ação. Nome e sufixo começam
+  // na mesma linha e o tempo fica embaixo da frase.
+  test('notificação de seguir: nome e texto na mesma linha e tempo embaixo @smoke', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('seguidoralvo');
+    const follower = await createConfirmedUser('seguidor');
+    await ensurePortfolioViaApi(author);
+
+    // Seguidor segue o autor pelo perfil público; a notificação
+    // nasce quando o lote do seguir confirma no servidor (#792).
+    await applySession(page, follower);
+    await page.goto(`/u/${author.username}`);
+    const profileHeader = page.getByLabel(`Perfil de ${author.fullName}`);
+    const followed = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.endsWith('/users/follows/batch') &&
+        response.request().method() === 'POST',
+      { timeout: 30_000 },
+    );
+    await profileHeader.getByRole('button', { name: /^Seguir / }).click();
+    expect((await followed).status()).toBe(200);
+
+    // Autor abre o painel: a frase do item está íntegra.
+    await applySession(page, author);
+    await page.goto('/feed?notifications=1');
+    const bell = page.getByRole('button', { name: /notificações/i }).first();
+    await expect(bell).toBeVisible();
+    const menu = page.getByRole('menu', { name: /notificações/i });
+    if (!(await menu.isVisible().catch(() => false))) {
+      await bell.click();
+    }
+    const nameLink = menu.getByRole('link', {
+      name: `Ver perfil de @${follower.username}`,
+    });
+    const action = menu.getByRole('button', {
+      name: /começou a seguir você/i,
+    });
+    await expect(nameLink).toBeVisible();
+    await expect(action).toBeVisible();
+    const time = menu.locator('small');
+    await expect(time).toHaveCount(1);
+
+    const nameBox = await nameLink.boundingBox();
+    const actionBox = await action.boundingBox();
+    const timeBox = await time.boundingBox();
+    expect(nameBox).not.toBeNull();
+    expect(actionBox).not.toBeNull();
+    expect(timeBox).not.toBeNull();
+    // Nome e sufixo começam na mesma linha da frase.
+    expect(
+      Math.abs((nameBox?.y ?? 0) - (actionBox?.y ?? 0)),
+    ).toBeLessThanOrEqual(4);
+    // O tempo fica embaixo da linha do nome, nunca colado nela.
+    expect(timeBox?.y ?? 0).toBeGreaterThanOrEqual(
+      (nameBox?.y ?? 0) + (nameBox?.height ?? 0) - 2,
+    );
+  });
+
   test('notificação de resposta abre o fio já expandido no comentário alvo @smoke', async ({
     page,
   }, testInfo) => {
