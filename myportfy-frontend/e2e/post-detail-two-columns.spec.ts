@@ -58,6 +58,19 @@ async function addPhoto(
   }
 }
 
+/** URL pública da foto do post, como a API devolve no detalhe. */
+async function imageUrlOf(user: E2eUser, postId: string): Promise<string> {
+  const response = await fetch(`${API_URL}/posts/${postId}`, {
+    headers: { Cookie: user.cookieHeader },
+  });
+  if (!response.ok) {
+    throw new Error(`detalhe do post falhou: ${response.status}`);
+  }
+  const detail = (await response.json()) as { imageURL?: string };
+  if (!detail.imageURL) throw new Error('post sem imageURL no detalhe');
+  return detail.imageURL;
+}
+
 async function addComment(user: E2eUser, postId: string, content: string) {
   const response = await fetch(`${API_URL}/posts/${postId}/comments`, {
     method: 'POST',
@@ -108,17 +121,45 @@ test.describe('post aberto em duas colunas no PC (#1109)', () => {
       title: `Foto alta ${author.username}`,
       content: 'Post com foto alta (retrato).',
     });
-    await addPhoto(author, tallId, 'alta.png', pngOfSize(400, 1200));
+    const tallPng = pngOfSize(400, 1200);
+    await addPhoto(author, tallId, 'alta.png', tallPng);
     const wideId = await createPostViaApi(author, {
       title: `Foto larga ${author.username}`,
       content: 'Post com foto larga (paisagem).',
     });
-    await addPhoto(author, wideId, 'larga.png', pngOfSize(1600, 500));
+    const widePng = pngOfSize(1600, 500);
+    await addPhoto(author, wideId, 'larga.png', widePng);
+    // A stack não serve os bytes das imagens (o stub devolve a
+    // URL sem conteúdo): sem interceptar, a foto nunca carrega, a
+    // medida natural não existe e o palco fica na proporção
+    // padrão (4/3). Como na jornada da #1014, o pedido de cada
+    // foto publicada recebe o PNG de verdade, nas dimensões que
+    // a jornada criou — é a medida natural que dimensiona a
+    // moldura do palco.
+    const tallUrl = await imageUrlOf(author, tallId);
+    const wideUrl = await imageUrlOf(author, wideId);
+    await page.route(
+      (url) => url.href === tallUrl,
+      (route) => route.fulfill({ contentType: 'image/png', body: tallPng }),
+    );
+    await page.route(
+      (url) => url.href === wideUrl,
+      (route) => route.fulfill({ contentType: 'image/png', body: widePng }),
+    );
     await applySession(page, author);
 
     const tallDialog = await openPost(page, tallId);
+    const tallImg = await largestImage(tallDialog);
+    // Espera a foto carregar e a moldura assumir a proporção
+    // medida dela (1:3) antes de conferir a geometria.
+    await expect
+      .poll(async () => {
+        const box = await tallImg.boundingBox();
+        return box && box.width > 0 ? box.height / box.width : 0;
+      })
+      .toBeGreaterThan(2.5);
     const tallBox = await tallDialog.boundingBox();
-    const tallPhoto = await (await largestImage(tallDialog)).boundingBox();
+    const tallPhoto = await tallImg.boundingBox();
     expect(tallBox).not.toBeNull();
     expect(tallPhoto).not.toBeNull();
     // Foto alta: entra inteira, com a proporção dela (1:3), sem corte.
@@ -132,8 +173,15 @@ test.describe('post aberto em duas colunas no PC (#1109)', () => {
     await expect(tallDialog).toBeHidden();
 
     const wideDialog = await openPost(page, wideId);
+    const wideImg = await largestImage(wideDialog);
+    await expect
+      .poll(async () => {
+        const box = await wideImg.boundingBox();
+        return box && box.height > 0 ? box.width / box.height : 0;
+      })
+      .toBeGreaterThan(2.7);
     const wideBox = await wideDialog.boundingBox();
-    const widePhoto = await (await largestImage(wideDialog)).boundingBox();
+    const widePhoto = await wideImg.boundingBox();
     expect(wideBox).not.toBeNull();
     expect(widePhoto).not.toBeNull();
     // Foto larga: proporção dela (3.2:1), inteira.
@@ -257,7 +305,9 @@ test.describe('post aberto em duas colunas no PC (#1109)', () => {
       content: 'Post com muitos comentários.',
     });
     await addPhoto(author, postId, 'foto.png', pngOfSize(900, 900));
-    for (let i = 1; i <= 14; i++) {
+    // Uma página cheia (20): a lista transborda a área da coluna
+    // com folga em qualquer altura de modal.
+    for (let i = 1; i <= 20; i++) {
       await addComment(author, postId, `Comentário número ${i} da jornada.`);
     }
     await applySession(page, author);
@@ -267,17 +317,75 @@ test.describe('post aberto em duas colunas no PC (#1109)', () => {
     await expect(composer).toBeVisible();
     const dialogBox = await dialog.boundingBox();
     const composerBox = await composer.boundingBox();
-    const lastComment = dialog.getByText('Comentário número 14 da jornada.');
-    // O último comentário começa fora da área visível da coluna.
-    await expect(lastComment).toBeHidden();
 
-    // Rola sobre a coluna de comentários: a lista anda, o resto não.
+    // A rolagem se confere pela geometria da área rolável, não
+    // por "visível/oculto": para o Playwright, comentário fora
+    // da área continua "visível" (ele tem caixa; o recorte do
+    // overflow não entra na conta do toBeVisible). A sonda sobe
+    // do último comentário até o ancestral rolável dele e lê a
+    // área, o quanto ela transborda e se o último comentário
+    // cruza a janela da área.
+    type ScrollProbe = {
+      area: { x: number; y: number; width: number; height: number };
+      scrollHeight: number;
+      clientHeight: number;
+      scrollTop: number;
+      lastInside: boolean;
+    };
+    const probeScroll = () =>
+      dialog.evaluate((root): ScrollProbe | null => {
+        const comments = root.querySelectorAll('[data-comment-id]');
+        const last = comments[comments.length - 1];
+        if (!last) return null;
+        let node: HTMLElement | null = last.parentElement;
+        while (node && node !== root) {
+          const style = getComputedStyle(node);
+          if (
+            (style.overflowY === 'auto' || style.overflowY === 'scroll') &&
+            node.scrollHeight > node.clientHeight
+          ) {
+            break;
+          }
+          node = node.parentElement;
+        }
+        if (!node || node === root) return null;
+        const area = node.getBoundingClientRect();
+        const box = last.getBoundingClientRect();
+        return {
+          area: {
+            x: area.x,
+            y: area.y,
+            width: area.width,
+            height: area.height,
+          },
+          scrollHeight: node.scrollHeight,
+          clientHeight: node.clientHeight,
+          scrollTop: node.scrollTop,
+          lastInside: box.bottom > area.top && box.top < area.bottom,
+        };
+      });
+
+    const before = await probeScroll();
+    if (!before) {
+      throw new Error('lista de comentários sem área rolável própria');
+    }
+    // A lista transborda a área: é ela, e só ela, que rola.
+    expect(before.scrollHeight).toBeGreaterThan(before.clientHeight);
+    // O último comentário começa fora da janela da área.
+    expect(before.lastInside).toBe(false);
+
+    // Rola sobre a lista: ela anda, o resto não.
     await page.mouse.move(
-      composerBox!.x + composerBox!.width / 2,
-      dialogBox!.y + 200,
+      before.area.x + before.area.width / 2,
+      before.area.y + before.area.height / 2,
     );
-    await page.mouse.wheel(0, 1200);
-    await expect(lastComment).toBeVisible();
+    await page.mouse.wheel(0, 1500);
+    await expect
+      .poll(async () => (await probeScroll())?.scrollTop ?? 0)
+      .toBeGreaterThan(0);
+    await expect
+      .poll(async () => (await probeScroll())?.lastInside ?? false)
+      .toBe(true);
     await expect(composer).toBeVisible();
     const dialogBoxAfter = await dialog.boundingBox();
     expect(Math.abs(dialogBoxAfter!.y - dialogBox!.y)).toBeLessThanOrEqual(1);
