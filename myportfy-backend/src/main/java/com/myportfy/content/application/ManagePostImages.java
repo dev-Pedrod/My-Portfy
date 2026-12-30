@@ -12,6 +12,7 @@ import com.myportfy.content.domain.PostImage;
 import com.myportfy.content.infrastructure.PostImageRepository;
 import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.media.application.ImageCleanupService;
+import com.myportfy.media.application.ImageConversion;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.media.application.ImageUploadValidation;
 import com.myportfy.platform.infrastructure.cache.DistributedCache;
@@ -94,8 +95,14 @@ public class ManagePostImages {
                     "POST_IMAGE_LIMIT_REACHED", "A publicação já tem o máximo de 5 imagens.");
         }
         ImageUploadValidation.PostImageUpload upload = ImageUploadValidation.validatePostImageUpload(file);
+        // Foto guardada nunca passa de 12 MP (#1106): raster acima do
+        // teto é reduzido preservando formato e proporção. GIF fica
+        // fora — animação intacta, com os tetos próprios da validação.
+        byte[] stored = "gif".equals(upload.extension())
+                ? upload.bytes()
+                : ImageConversion.limitPixels(upload.bytes(), upload.extension());
         URI uri = imageStorageService.uploadFile(
-                new ByteArrayInputStream(upload.bytes()), "POST-" + UUID.randomUUID(), upload.contentType());
+                new ByteArrayInputStream(stored), "POST-" + UUID.randomUUID(), upload.contentType());
         PostImage image = new PostImage(post, uri.toString(), (int) count);
         imageRepository.saveAndFlush(image);
         syncCover(post);

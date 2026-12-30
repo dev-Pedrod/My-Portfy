@@ -261,11 +261,7 @@ public class UserController {
             @RequestParam(name = "file") MultipartFile multipartFile) {
         User user = confirmedUser.require();
         String fileName = "USER-" + UUID.randomUUID();
-        URI uri = profilePicture.upload(
-                ImageConversion.resize(
-                        ImageConversion.cropSquare(ImageConversion.getJpgImageFromFile(multipartFile)), 612),
-                fileName,
-                user);
+        URI uri = profilePicture.upload(ImageConversion.decodeSquareImage(multipartFile, 612), fileName, user);
         return ResponseEntity.created(uri).body(Map.of("profilePictureURL", uri.toString()));
     }
 

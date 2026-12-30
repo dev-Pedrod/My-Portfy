@@ -3,6 +3,7 @@ package com.myportfy.engagement.application;
 import com.myportfy.account.application.ConfirmedUser;
 import com.myportfy.account.domain.User;
 import com.myportfy.content.infrastructure.PostRepository;
+import com.myportfy.media.application.ImageConversion;
 import com.myportfy.media.application.ImageMetadataStripper;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.shared.domain.InteractionException;
@@ -61,6 +62,17 @@ public class CommentImageUpload {
             // Bytes crus sem EXIF/XMP (GIF animado não passa por conversão no
             // back e não carrega EXIF).
             byte[] clean = ImageMetadataStripper.strip(bytes, contentType);
+            // Foto guardada nunca passa de 12 MP (#1106); GIF fica fora,
+            // com a animação intacta.
+            if (!"image/gif".equals(contentType)) {
+                String format =
+                        switch (contentType) {
+                            case "image/png" -> "png";
+                            case "image/webp" -> "webp";
+                            default -> "jpg";
+                        };
+                clean = ImageConversion.limitPixels(clean, format);
+            }
             return imageStorage
                     .uploadFile(new ByteArrayInputStream(clean), "COMMENT-" + UUID.randomUUID(), contentType)
                     .toString();
