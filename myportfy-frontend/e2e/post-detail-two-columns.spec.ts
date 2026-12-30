@@ -408,8 +408,17 @@ test.describe('post aberto em duas colunas no PC (#1109)', () => {
     await expect
       .poll(async () => (await probeScroll())?.scrollTop ?? 0)
       .toBeGreaterThan(0);
+    // Uma volta de roda só não cobre a lista: os 20 comentários
+    // somam bem mais que o dobro da altura da área, e o último
+    // só entra na janela perto do fim da rolagem (com 1500px
+    // ele ficava ~800px abaixo da janela e o poll estourava).
+    // A roda repete dentro do poll, como o usuário faria,
+    // até o último comentário aparecer na área.
     await expect
-      .poll(async () => (await probeScroll())?.lastInside ?? false)
+      .poll(async () => {
+        await page.mouse.wheel(0, 1500);
+        return (await probeScroll())?.lastInside ?? false;
+      })
       .toBe(true);
     await expect(composer).toBeVisible();
     const dialogBoxAfter = await dialog.boundingBox();
