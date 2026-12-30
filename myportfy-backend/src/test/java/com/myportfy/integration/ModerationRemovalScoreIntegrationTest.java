@@ -130,8 +130,8 @@ class ModerationRemovalScoreIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
         JsonNode items = json.readTree(queue.getResponse().getContentAsString()).get("items");
         assertThat(items.size()).isEqualTo(1);
-        long caseId = items.get(0).get("id").asLong();
-        mockMvc.perform(post("/moderation/cases/" + caseId + "/remove").cookie(admin.cookie()))
+        String casePublicId = items.get(0).get("publicId").asText();
+        mockMvc.perform(post("/moderation/cases/" + casePublicId + "/remove").cookie(admin.cookie()))
                 .andExpect(status().isNoContent());
         entityManager.flush();
         entityManager.clear();

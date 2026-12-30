@@ -120,9 +120,10 @@ class ModerationDismissTransactionIntegrationTest extends IntegrationTestSupport
             JsonNode items = json.readTree(queueResult.getResponse().getContentAsString())
                     .get("items");
             assertThat(items.size()).isEqualTo(1);
-            long caseId = items.get(0).get("id").asLong();
+            String casePublicId = items.get(0).get("publicId").asText();
 
-            mockMvc.perform(post("/moderation/cases/" + caseId + "/dismiss").cookie(admin.cookie()))
+            mockMvc.perform(post("/moderation/cases/" + casePublicId + "/dismiss")
+                            .cookie(admin.cookie()))
                     .andExpect(status().isNoContent());
 
             // Releitura fora de qualquer transação do teste: o que o
