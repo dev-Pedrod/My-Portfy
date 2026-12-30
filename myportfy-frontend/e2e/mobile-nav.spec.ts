@@ -1,6 +1,63 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
-import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
+import {
+  API_URL,
+  addPhotoToPost,
+  applySession,
+  createConfirmedUser,
+  createPostViaApi,
+  type E2eUser,
+} from './helpers';
+
+async function addComment(user: E2eUser, postId: string, content: string) {
+  const response = await fetch(`${API_URL}/posts/${postId}/comments`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: user.cookieHeader,
+    },
+    body: JSON.stringify({ content }),
+  });
+  if (!response.ok) {
+    throw new Error(
+      `comentário falhou: ${response.status} ${await response.text()}`,
+    );
+  }
+}
+
+// Espera o alvo ser o elemento atingível no centro dele antes de
+// tocar (mesmo padrão da spec de rolagem na troca de página): com
+// a lista virtualizada montando sob as barras, o centro do alvo
+// pode estar coberto por outro elemento bem no instante do toque.
+async function waitForHitTarget(target: Locator) {
+  await expect
+    .poll(
+      async () => {
+        const box = await target.boundingBox();
+        if (!box) return false;
+        return target.evaluate(
+          (element, point) => {
+            const hit = document.elementFromPoint(point.x, point.y);
+            return !!hit && element.contains(hit);
+          },
+          { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+        );
+      },
+      { timeout: 20_000 },
+    )
+    .toBe(true);
+}
+
+// Toca no centro do alvo com o mouse, sem o scrollIntoView do
+// click() do Playwright: rolar a página antes do toque mudaria o
+// estado das barras que a jornada está medindo (#758/#1156).
+async function tapLocator(page: Page, target: Locator) {
+  const box = await target.boundingBox();
+  if (!box) {
+    throw new Error('tapLocator: o alvo não tem caixa visível para tocar');
+  }
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
 
 test.describe('barra inferior do celular (#542)', () => {
   test('barra com 5 itens no feed e some com o composer aberto @smoke', async ({
@@ -416,5 +473,194 @@ test.describe('barras que deslizam com a rolagem (#758)', () => {
         return box ? box.y : Number.NaN;
       })
       .toBeGreaterThanOrEqual(viewport!.height - 1);
+  });
+});
+
+test.describe('barras que deslizam com a rolagem do post aberto (#1156)', () => {
+  // No post aberto quem rola é o diálogo, não a janela: a jornada
+  // prova que essa rolagem interna dirige as MESMAS barras do app
+  // (#758) — descer dentro do post esconde, subir traz de volta, e
+  // o estado vale ao fechar. As caixas da navbar são lidas por
+  // geometria mesmo com o diálogo por cima: é a translação da
+  // barra que está em prova, como na jornada da #758.
+  test('rolar dentro do post aberto esconde as barras e subir traz de volta @smoke', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'mobile-chromium',
+      'o recolhimento das barras é só do celular',
+    );
+    const author = await createConfirmedUser('postorolagem');
+    // Apoios para o feed rolar bem além dos 72px do recolhimento.
+    for (let index = 1; index <= 3; index += 1) {
+      await createPostViaApi(author, {
+        title: `Post de apoio ${index} de ${author.username}`,
+        content: 'Conteúdo de apoio da jornada das barras no post aberto.',
+      });
+    }
+    // O post aberto da jornada é o mais recente (topo do feed) e
+    // tem conteúdo de sobra para o diálogo rolar por dentro: foto,
+    // texto e comentários.
+    const targetTitle = `Post aberto da rolagem de ${author.username}`;
+    const targetId = await createPostViaApi(author, {
+      title: targetTitle,
+      content:
+        'Post da jornada das barras no post aberto: foto, texto longo ' +
+        'e comentários para o diálogo rolar por dentro, sem a janela ' +
+        'se mexer. É essa rolagem interna que tem que esconder e ' +
+        'trazer de volta as barras do aplicativo.',
+    });
+    await addPhotoToPost(author, targetId);
+    for (let index = 1; index <= 6; index += 1) {
+      await addComment(
+        author,
+        targetId,
+        `Comentário ${index} da jornada das barras no post aberto, ` +
+          'para a conversa passar da altura da tela.',
+      );
+    }
+    await applySession(page, author);
+    await page.goto('/feed');
+    await expect(page.locator('article').first()).toBeVisible({
+      timeout: 20_000,
+    });
+
+    const banner = page.getByRole('banner');
+    const bottomBar = page.getByRole('navigation', {
+      name: /navegação inferior/i,
+    });
+    const viewport = page.viewportSize();
+    expect(viewport).not.toBeNull();
+
+    // Descer no feed esconde as duas barras (#758)...
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await expect
+      .poll(async () => {
+        const box = await bottomBar.boundingBox();
+        return box ? box.y : Number.NaN;
+      })
+      .toBeGreaterThanOrEqual(viewport!.height - 1);
+
+    // ...e subir um pouco, sem voltar ao topo, traz as duas de
+    // volta com a janela ainda rolada: é deste estado que o post
+    // abre no uso real.
+    await page.evaluate(() => window.scrollTo(0, 150));
+    await expect
+      .poll(
+        async () => Math.abs((await page.evaluate(() => window.scrollY)) - 150),
+        { timeout: 20_000 },
+      )
+      .toBeLessThanOrEqual(2);
+    await expect
+      .poll(async () => {
+        const box = await banner.boundingBox();
+        return box ? box.y : Number.NaN;
+      })
+      .toBeGreaterThanOrEqual(0);
+    await expect
+      .poll(async () => {
+        const box = await bottomBar.boundingBox();
+        return box ? box.y + box.height : Number.NaN;
+      })
+      .toBeLessThanOrEqual(viewport!.height + 1);
+
+    // Abre o post pelo título do cartão, com toque sem rolagem
+    // prévia (ver tapLocator): rolar a janela aqui mudaria o
+    // estado das barras que a jornada mede.
+    const card = page
+      .locator('article')
+      .filter({ hasText: targetTitle })
+      .first();
+    const titleText = card.getByText(targetTitle);
+    await expect
+      .poll(
+        async () => {
+          const box = await titleText.boundingBox().catch(() => null);
+          return Boolean(
+            box && box.y >= 0 && box.y + box.height <= viewport!.height,
+          );
+        },
+        { timeout: 20_000 },
+      )
+      .toBe(true);
+    await waitForHitTarget(titleText);
+    await tapLocator(page, titleText);
+    const dialog = page.getByRole('dialog', { name: /publicação/i });
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL(/\/post\//);
+
+    // Estado de hoje do post aberto: o menu inferior nem é
+    // renderizado com um diálogo aberto (o modal manda na tela) e
+    // a navbar superior fica atrás do diálogo — o que a #1156
+    // liga é a rolagem do diálogo ao progresso compartilhado.
+    await expect(bottomBar).toHaveCount(0);
+
+    // Rolar para baixo DENTRO do diálogo esconde a navbar
+    // superior (a caixa dela sai pelo topo)...
+    const dialogBox = await dialog.boundingBox();
+    expect(dialogBox).not.toBeNull();
+    await page.mouse.move(
+      dialogBox!.x + dialogBox!.width / 2,
+      dialogBox!.y + dialogBox!.height / 2,
+    );
+    await page.mouse.wheel(0, 1400);
+    await expect
+      .poll(() => dialog.evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(250);
+    await expect
+      .poll(async () => {
+        const box = await banner.boundingBox();
+        return box ? box.y + box.height : Number.NaN;
+      })
+      .toBeLessThanOrEqual(1);
+
+    // ...sem tocar na top bar do próprio detalhe, que é fixa no
+    // diálogo e continua no topo, com o Voltar visível.
+    const backButton = dialog.getByRole('button', { name: 'Voltar' });
+    await expect(backButton).toBeVisible();
+    const backBox = await backButton.boundingBox();
+    expect(backBox).not.toBeNull();
+    expect(backBox!.y).toBeLessThanOrEqual(1);
+
+    // Rolar para cima dentro do diálogo traz a navbar de volta,
+    // ainda com o post aberto.
+    await page.mouse.wheel(0, -1400);
+    await expect
+      .poll(() => dialog.evaluate((element) => element.scrollTop))
+      .toBeLessThan(50);
+    await expect
+      .poll(async () => {
+        const box = await banner.boundingBox();
+        return box ? box.y : Number.NaN;
+      })
+      .toBeGreaterThanOrEqual(0);
+
+    // Descer de novo dentro do post e fechar: o feed recebe as
+    // barras escondidas, porque a última rolagem foi para baixo.
+    await page.mouse.wheel(0, 1400);
+    await expect
+      .poll(() => dialog.evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(250);
+    // Fecha pelo toque sem rolagem (ver tapLocator): o click()
+    // comum poderia rolar o diálogo para revelar o botão e mudar
+    // o progresso que o fechamento tem que preservar.
+    await tapLocator(page, backButton);
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/feed/);
+    await expect
+      .poll(async () => {
+        const box = await bottomBar.boundingBox();
+        return box ? box.y : Number.NaN;
+      })
+      .toBeGreaterThanOrEqual(viewport!.height - 1);
+
+    // E subir no feed traz o menu inferior de volta, como sempre.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect
+      .poll(async () => {
+        const box = await bottomBar.boundingBox();
+        return box ? box.y + box.height : Number.NaN;
+      })
+      .toBeLessThanOrEqual(viewport!.height + 1);
   });
 });
