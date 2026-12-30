@@ -42,9 +42,9 @@ export async function getModerationQueue(cursor?: string, hidden = false) {
   return response.data;
 }
 
-export async function getModerationLog(caseId: number) {
+export async function getModerationLog(casePublicId: string) {
   const response = await api.get<ModerationLogEntry[]>(
-    `/moderation/cases/${caseId}/log`,
+    `/moderation/cases/${casePublicId}/log`,
   );
   return response.data;
 }
@@ -53,9 +53,9 @@ export type ModerationAction = 'dismiss' | 'hide' | 'remove' | 'restore';
 
 /** Ação aplicada responde 204 sem corpo (#926): a fila refaz a leitura. */
 export async function moderationAction(
-  caseId: number,
+  casePublicId: string,
   action: ModerationAction,
   reason?: string,
 ): Promise<void> {
-  await api.post(`/moderation/cases/${caseId}/${action}`, { reason });
+  await api.post(`/moderation/cases/${casePublicId}/${action}`, { reason });
 }

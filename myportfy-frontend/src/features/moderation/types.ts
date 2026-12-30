@@ -47,9 +47,11 @@ export function reportStatusLabel(status: string): string {
 }
 
 export type ModerationCase = {
-  id: number;
+  /** Endereço público do caso nas rotas da fila (#1117). */
+  publicId: string;
   targetType: ReportTargetType;
-  targetId: number;
+  /** Identificador público do conteúdo denunciado (#1117). */
+  targetPublicId: string | null;
   targetAuthorUsername?: string | null;
   riskScore: number;
   scoreComponents?: string | null;
@@ -69,7 +71,6 @@ export type ModerationCasePage = {
 };
 
 export type ModerationLogEntry = {
-  id: number;
   action: string;
   reason?: string | null;
   createdAt: string;

@@ -1,8 +1,13 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders } from '../../../../test/render';
-import { getModerationQueue } from '../../api/moderation';
+import {
+  getModerationLog,
+  getModerationQueue,
+  moderationAction,
+} from '../../api/moderation';
+import type { ModerationCase } from '../../types';
 import { ModerationPage } from '.';
 
 vi.mock('../../../../routes/layout/Navbar', () => ({
@@ -81,6 +86,65 @@ describe('ModerationPage', () => {
     expect(sidebar.getAttribute('data-open')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Fechar menu' }));
     expect(sidebar.getAttribute('data-open')).toBe('false');
+  });
+
+  // Regressão da #1117: a fila endereça o caso e o alvo pelos
+  // publicIds — o cabeçalho mostra o targetPublicId e as ações e o
+  // histórico chamam a API com o publicId do caso, nunca com um
+  // número sequencial.
+  it('caso é exibido e operado pelo publicId', async () => {
+    const caso: ModerationCase = {
+      publicId: '11111111-1111-1111-1111-111111111111',
+      targetType: 'POST',
+      targetPublicId: '22222222-2222-2222-2222-222222222222',
+      targetAuthorUsername: 'autor',
+      riskScore: 42.5,
+      scoreComponents: null,
+      distinctReporters: 2,
+      mostCommonReason: 'SPAM',
+      snapshot: 'conteúdo denunciado',
+      firstReportedAt: new Date().toISOString(),
+      slaOverdue: false,
+      autoHiddenAt: null,
+      shadowWouldHide: false,
+      targetHidden: false,
+    };
+    vi.mocked(getModerationQueue).mockImplementation(
+      async (_cursor?: string, hidden = false) =>
+        ({
+          items: hidden ? [] : [caso],
+          nextCursor: null,
+        }) as never,
+    );
+    vi.mocked(getModerationLog).mockResolvedValue([
+      {
+        action: 'HIDE',
+        reason: 'grave',
+        createdAt: new Date().toISOString(),
+      },
+    ] as never);
+    vi.mocked(moderationAction).mockResolvedValue(undefined as never);
+    renderWithProviders(<ModerationPage />);
+
+    expect(
+      await screen.findByText(/22222222-2222-2222-2222-222222222222/),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+    await waitFor(() =>
+      expect(moderationAction).toHaveBeenCalledWith(
+        '11111111-1111-1111-1111-111111111111',
+        'dismiss',
+      ),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Histórico' }));
+    await waitFor(() =>
+      expect(getModerationLog).toHaveBeenCalledWith(
+        '11111111-1111-1111-1111-111111111111',
+      ),
+    );
+    expect(await screen.findByText(/HIDE/)).toBeTruthy();
   });
 
   // Regressão da #1077: a página também não ligava o menu do

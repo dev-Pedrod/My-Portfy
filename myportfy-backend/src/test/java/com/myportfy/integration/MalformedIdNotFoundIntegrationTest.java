@@ -35,8 +35,12 @@ class MalformedIdNotFoundIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(post("/notifications/abc/read").cookie(login.cookie())).andExpect(status().isNotFound());
         mockMvc.perform(delete("/templates/me/presets/abc").cookie(login.cookie()))
                 .andExpect(status().isNotFound());
+        // Fila de moderação é só de admin: para usuário comum, o
+        // portão de papel responde 403 antes de qualquer resolução
+        // da referência (#1117) — sem oráculo de existência. Admin
+        // com id sequencial recebe 404 (ModerationPublicIdIntegrationTest).
         mockMvc.perform(post("/moderation/cases/abc/dismiss").cookie(login.cookie()))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden());
         mockMvc.perform(delete("/reports/abc").cookie(login.cookie())).andExpect(status().isNotFound());
     }
 
