@@ -20,7 +20,7 @@ const WELCOME_BY_STEP: Record<
     illustration: personalDataIllustration,
     alt: 'Ilustração de dados pessoais',
     title: 'Conte quem você é',
-    text: 'Seu nome, seu jeito — é assim que a comunidade vai te conhecer.',
+    text: 'Seu nome, seu jeito: é assim que a comunidade vai te conhecer.',
   },
   2: {
     illustration: emailIllustration,

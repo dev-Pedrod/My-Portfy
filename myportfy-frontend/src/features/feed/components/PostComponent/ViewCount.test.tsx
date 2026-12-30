@@ -23,7 +23,7 @@ describe('ViewCount', () => {
   it('expõe a explicação completa no aria-label e não é botão', () => {
     renderWithProviders(<ViewCount count={128} />);
     const counter = screen.getByLabelText(
-      'Visualizações: 128. Pessoas que visualizaram — cada pessoa conta uma vez só.',
+      'Visualizações: 128. Pessoas que visualizaram. Cada pessoa conta uma vez só.',
     );
     expect(counter.tagName).toBe('SPAN');
     expect(screen.getByText('128')).toBeInTheDocument();

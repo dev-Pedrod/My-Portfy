@@ -61,7 +61,7 @@ export const ReactivateConfirmPage = () => {
           <>
             <Styled.FormH1>Sua conta foi reativada!</Styled.FormH1>
             <Styled.FormSubtitle>
-              Que bom te ver de novo. Suas sessões antigas não voltam — é só
+              Que bom te ver de novo. Suas sessões antigas não voltam. É só
               entrar com a sua senha.
             </Styled.FormSubtitle>
             <Styled.SwitchText>

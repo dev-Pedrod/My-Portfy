@@ -57,6 +57,7 @@ export const AuthorMenu = (props: AuthorMenuProps) => {
     <Styled.Wrap ref={wrapRef}>
       <Styled.MenuButton
         type="button"
+        $plain={props.plain}
         aria-label={`Opções de ${label}`}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -68,7 +69,11 @@ export const AuthorMenu = (props: AuthorMenuProps) => {
         <BsThreeDotsVertical aria-hidden="true" />
       </Styled.MenuButton>
       {open && (
-        <Styled.Menu role="menu" aria-label={`Opções de ${label}`}>
+        <Styled.Menu
+          role="menu"
+          aria-label={`Opções de ${label}`}
+          $plain={props.plain}
+        >
           <BlockMuteMenuItems {...props} onCloseMenu={() => setOpen(false)} />
         </Styled.Menu>
       )}

@@ -219,12 +219,12 @@ export const SECTION_PRESETS: SectionPreset[] = [
         items: [
           item({
             title: 'Cargo atual',
-            subtitle: 'Empresa · 2024 — hoje',
+            subtitle: 'Empresa · 2024 a hoje',
             description: 'Principais responsabilidades e resultados.',
           }),
           item({
             title: 'Cargo anterior',
-            subtitle: 'Empresa · 2022 — 2024',
+            subtitle: 'Empresa · 2022 a 2024',
             description: 'O que você aprendeu e entregou nesse período.',
           }),
         ],

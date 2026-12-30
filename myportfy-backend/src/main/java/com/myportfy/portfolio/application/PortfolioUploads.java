@@ -82,9 +82,14 @@ public class PortfolioUploads {
     public String uploadLogo(MultipartFile file) {
         requireAuthenticated();
         ImageUploadValidation.LogoUpload logo = ImageUploadValidation.validateLogoUpload(file);
+        // Logo raster guardada também respeita o teto de 12 MP (#1106);
+        // SVG é vetor, fora da redução.
+        byte[] bytes = "svg".equals(logo.extension())
+                ? logo.bytes()
+                : ImageConversion.limitPixels(logo.bytes(), logo.extension());
         return imageStorageService
                 .uploadFile(
-                        new ByteArrayInputStream(logo.bytes()),
+                        new ByteArrayInputStream(bytes),
                         "LOGO-" + UUID.randomUUID() + "." + logo.extension(),
                         logo.contentType())
                 .toString();

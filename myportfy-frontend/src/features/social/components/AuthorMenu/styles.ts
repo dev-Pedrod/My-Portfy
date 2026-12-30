@@ -5,8 +5,8 @@ export const Wrap = styled.span`
   display: inline-flex;
 `;
 
-export const MenuButton = styled.button`
-  ${({ theme }) => css`
+export const MenuButton = styled.button<{ $plain?: boolean }>`
+  ${({ theme, $plain }) => css`
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -32,14 +32,42 @@ export const MenuButton = styled.button`
       outline: 0.3rem solid ${theme.colors.focusRing};
       outline-offset: 0.2rem;
     }
+
+    /* Variante do cabeçalho do perfil (#1107): só os três pontos,
+       sem círculo nem fundo ao redor do botão. */
+    ${
+      $plain &&
+      css`
+        width: 3.2rem;
+        height: 3.2rem;
+        border: none;
+        background: transparent;
+
+        &:hover,
+        &:focus-visible {
+          background: ${theme.colors.mintSoft};
+          border-color: transparent;
+        }
+      `
+    }
   `}
 `;
 
-export const Menu = styled.div`
-  ${({ theme }) => css`
+export const Menu = styled.div<{ $plain?: boolean }>`
+  ${({ theme, $plain }) => css`
     position: absolute;
     right: 0;
-    bottom: calc(100% + 0.8rem);
+    /* Na variante do perfil o botão mora no topo do cartão:
+       o menu abre para baixo dele (#1107). */
+    ${
+      $plain
+        ? css`
+            top: calc(100% + 0.8rem);
+          `
+        : css`
+            bottom: calc(100% + 0.8rem);
+          `
+    }
     z-index: 80;
     min-width: 24rem;
     padding: 0.6rem;
@@ -50,8 +78,8 @@ export const Menu = styled.div`
   `}
 `;
 
-export const MenuItem = styled.button`
-  ${({ theme }) => css`
+export const MenuItem = styled.button<{ $plain?: boolean }>`
+  ${({ theme, $plain }) => css`
     display: flex;
     align-items: center;
     gap: 1rem;
@@ -64,7 +92,10 @@ export const MenuItem = styled.button`
     color: ${theme.colors.navy};
     font-family: ${theme.font.family.body};
     font-size: 1.45rem;
-    font-weight: ${theme.font.weight.semibold};
+    /* Na variante do perfil os itens vão em peso normal (#1107). */
+    font-weight: ${
+      $plain ? theme.font.weight.normal : theme.font.weight.semibold
+    };
     text-align: left;
     cursor: pointer;
 
