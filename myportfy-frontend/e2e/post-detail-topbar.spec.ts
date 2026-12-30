@@ -16,10 +16,14 @@ import {
  *
  * Atualização da #1109: no PC o post com foto abre no modal de
  * duas colunas — o X segue no canto (agora o da coluna) e as
- * bolinhas voltam para DENTRO da foto, no estilo do feed. O
- * enquadre da #1037 continua valendo no detalhe clássico, que é
- * o do celular; os casos de desktop abaixo conferem o modal
- * novo e o caso das bolinhas confere os três lugares.
+ * bolinhas voltam para DENTRO da foto, no estilo do feed.
+ *
+ * Atualização da #1148 (decisão do João de 2026-12-29): as
+ * bolinhas dentro da foto valem também no detalhe do celular —
+ * a variante abaixo da foto da #1037 não existe mais em nenhum
+ * lugar. O caso das bolinhas confere os três lugares (palco do
+ * PC, feed e detalhe do celular), sempre com a bolinha contida
+ * na caixa da foto.
  *
  * Emenda da #1108 (só o celular): a top bar é colada no topo e
  * nas laterais da tela, sem padding, com 46px de altura total e
@@ -166,7 +170,7 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
     await expect(page).toHaveURL(/\/feed/);
   });
 
-  test('bolinhas dentro da foto no PC e no feed; abaixo da foto no celular @smoke', async ({
+  test('bolinhas dentro da foto no PC, no feed e no celular (#1148) @smoke', async ({
     page,
   }) => {
     const author = await createConfirmedUser('autor');
@@ -214,8 +218,9 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
       feedImgBox.y + feedImgBox.height + 2,
     );
 
-    // Detalhe no celular (o clássico da #1037, que a #1109 não
-    // tocou): a bolinha começa onde a foto termina — abaixo dela.
+    // Detalhe no celular (#1148): a bolinha também fica DENTRO
+    // da foto, no estilo do feed — a caixa dela está contida na
+    // caixa da foto, como no PC e no feed.
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileDialog = await openPost(page, postId);
     const mobileDot = mobileDialog.getByRole('button', { name: 'Foto 1' });
@@ -225,8 +230,9 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
     if (!mobileImgBox || !mobileDotBox) {
       throw new Error('foto ou bolinha do celular sem caixa');
     }
-    expect(mobileDotBox.y).toBeGreaterThanOrEqual(
-      mobileImgBox.y + mobileImgBox.height - 2,
+    expect(mobileDotBox.y).toBeGreaterThanOrEqual(mobileImgBox.y);
+    expect(mobileDotBox.y + mobileDotBox.height).toBeLessThanOrEqual(
+      mobileImgBox.y + mobileImgBox.height + 2,
     );
     await mobileDialog.getByRole('button', { name: 'Voltar' }).click();
     await expect(mobileDialog).toBeHidden();
