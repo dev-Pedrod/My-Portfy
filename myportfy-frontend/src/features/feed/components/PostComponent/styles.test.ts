@@ -199,3 +199,31 @@ describe('post aberto em duas colunas no PC (#1109)', () => {
     expect(commentsStyles).toContain('overflow-y: auto');
   });
 });
+
+describe('top bar do post aberto no celular (#1037, emenda #1108)', () => {
+  const topBarBlock =
+    detailModalStyles.match(/export const TopBar[\s\S]*?`;/)?.[0] ?? '';
+  const backButtonBlock =
+    detailModalStyles.match(/export const BackButton[\s\S]*?`;/)?.[0] ?? '';
+
+  it('a barra é colada no topo e nas laterais: sem padding', () => {
+    // Emenda da #1108 (João, 2026-12-29): o padding de
+    // 1rem × 1.4rem do protótipo da #1037 fazia a barra parecer
+    // flutuando dentro do diálogo; a barra encosta nas bordas.
+    expect(topBarBlock).toContain('padding: 0;');
+    expect(topBarBlock).not.toContain('padding: 1rem 1.4rem');
+  });
+
+  it('a divisória fina segue logo abaixo da barra e a barra some no PC', () => {
+    expect(topBarBlock).toContain('border-bottom: 0.1rem solid');
+    expect(topBarBlock).toContain('@media (min-width: 821px)');
+    expect(topBarBlock).toContain('display: none');
+  });
+
+  it('o Voltar tem 4.5rem: com a divisória, a barra fecha em 46px', () => {
+    // 45px do botão + 1px da divisória = 46px de barra, e o
+    // alvo de toque fica acima do mínimo de 44px do celular.
+    expect(backButtonBlock).toContain('width: 4.5rem');
+    expect(backButtonBlock).toContain('height: 4.5rem');
+  });
+});
