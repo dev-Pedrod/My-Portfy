@@ -512,7 +512,9 @@ emenda da #1108 dessa barra está na seção seguinte a esta):
   abraçando a imagem (não o palco): contador de posição (1/5) no
   canto superior direito, **bolinhas dentro da foto no estilo do
   feed** (ativa = pílula branca `onMedia`; substituem as bolinhas
-  abaixo da foto da #1037 **só neste layout**), setas anterior/
+  abaixo da foto da #1037 — neste layout pela #1109 e, desde a
+  #1148, também no detalhe do celular: a variante abaixo da foto
+  não existe mais em nenhum lugar), setas anterior/
   próxima nas bordas da foto, **só contorno branco** com sombra
   leve, sem círculo nem fundo, e o selo de visualizações no canto
   inferior direito, só para quem pode ver o contador.
