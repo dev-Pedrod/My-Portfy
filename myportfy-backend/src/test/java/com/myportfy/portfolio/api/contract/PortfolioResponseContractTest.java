@@ -25,8 +25,9 @@ import org.springframework.test.web.servlet.MvcResult;
  * Contratos de forma do portfólio (#927): o editor e a página
  * pública compartilham o mesmo DTO e o mesmo contrato — a fixture
  * salva o tema completo e seções com itens (incl. uma de publicações
- * com post destacado) e afirma a forma nas duas leituras. Preset e
- * upload de foto têm contratos próprios. Ver {@link ResponseContract}.
+ * com post destacado) e afirma a forma nas duas leituras. Preset,
+ * upload de foto e upload de logo têm contratos próprios. Ver
+ * {@link ResponseContract}.
  */
 class PortfolioResponseContractTest extends IntegrationTestSupport {
 
@@ -142,6 +143,23 @@ class PortfolioResponseContractTest extends IntegrationTestSupport {
                 .andReturn();
 
         ResponseContract.assertShape("portfolio-photo-upload", result);
+    }
+
+    // Contrato do upload de logo (#1123): a resposta tinha consumidor
+    // no front (uploadPortfolioLogo) mas nenhuma guarda de forma.
+    @Test
+    void uploadDeLogoDoPortfolio() throws Exception {
+        LoginResult dona = registerConfirmAndLogin("c927dona", "c927dona@example.com");
+        when(imageStorageService.uploadFile(any(), anyString(), eq("image/png")))
+                .thenReturn(URI.create("https://img.example/logo-c927.png"));
+        MockMultipartFile file = new MockMultipartFile("file", "logo.png", "image/png", pngBytes());
+
+        MvcResult result = mockMvc.perform(
+                        multipart("/templates/me/logo").file(file).cookie(dona.cookie()))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        ResponseContract.assertShape("portfolio-logo-upload", result);
     }
 
     private byte[] pngBytes() throws Exception {
