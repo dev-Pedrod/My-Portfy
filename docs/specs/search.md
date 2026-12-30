@@ -5,6 +5,26 @@
   máximo 50 e termo mínimo de 3 letras (abaixo disso, resultado
   vazio sem tocar o banco — com 2 letras o índice trigram tem
   seletividade péssima e a busca curta é a que mais varre, #839).
+- Filtros e ordenação por data (#1144), só parâmetros de entrada
+  (nenhum campo novo em resposta): `sort=relevance|newest|oldest`
+  (padrão relevância; texto desconhecido cai na relevância) vale
+  para as três seções e troca o ORDER BY inteiro — usuários e
+  portfólios ordenam pela data de criação deles, postagens pela
+  do post. Postagens filtram por `categoryId` (a associação que o
+  post já tem) e `hasPhoto=true` (a capa desnormalizada
+  `ImageURL`, a mesma que a projeção exibe); usuários filtram por
+  `onlyWithPortfolio=true` (template ativo existe) e
+  `onlyNotFollowing=true` (o join de follow não casa). Tudo é
+  fragmento de WHERE/ORDER BY dentro das consultas de cada seção,
+  sobre os joins que já existiam: o filtro vale para o resultado
+  inteiro (a paginação de 5 em 5 anda sobre o conjunto já
+  filtrado), nenhum statement a mais (o orçamento da busca segue
+  5, provado com tudo ligado no `QueryBudgetIntegrationTest`) e
+  nada é filtrado em memória. Portfólios NÃO têm filtro de
+  categoria: o modelo atual não guarda categoria de portfólio (a
+  vitrine da home é uma lista fixa de cor e fontes no front, sem
+  persistência; o preset aplicado não é registrado) — sem base,
+  sem filtro, até o modelo ter o conceito.
 - Usuários por username/nome (com headline do portfólio e
   `followedByMe` na mesma query, botão Seguir/Seguindo no card),
   postagens por
@@ -37,6 +57,10 @@
   experimento local e no `SearchParseCacheMemoryTest`). A busca de
   usuários é SQL nativo e fica fora. Falha no aquecimento não
   impede a subida: só devolve o parse para a primeira busca real.
+  As variantes de filtro/ordenação da #1144 são um conjunto
+  fechado e pequeno de textos (3 ordenações × fragmentos fixos),
+  parseados uma vez cada no primeiro uso — o aquecimento segue
+  cobrindo o caminho padrão, que é o da maioria das buscas.
 - Limites de tempo (#1002): cada consulta da busca tem teto de
   **8s** (hint `jakarta.persistence.query.timeout` aplicado a
   todas as consultas do `SearchRepository`) — consulta travada
@@ -52,8 +76,16 @@
   como trava final do lado do Postgres. Origem: incidente de
   2026-12-28 — a busca reteve conexões do pool (10) por 30s+,
   o health check entrou em timeout e a instância reiniciou.
-- Front: tela `/busca?q=&type=` (termo e tipo na URL) com abas Tudo,
-  Usuários, Postagens e Portfólios. Na aba Tudo o front dispara
+- Front: tela `/busca?q=&type=` (termo, tipo e filtros na URL)
+  com abas Tudo, Usuários, Postagens e Portfólios. A barra de
+  filtros (#1144) mostra a ordenação para todas as seções
+  visíveis e só os filtros da seção (categoria e "Somente com
+  foto" nas postagens; "Somente com portfólio" e "Somente quem
+  não sigo" nos usuários; portfólios sem filtro de categoria,
+  pelo motivo acima); cada chip muda a URL e refaz a busca no
+  servidor, com a paginação recomeçando da primeira página
+  (os filtros entram na chave da query). Parâmetro fora do padrão
+  é o único que ocupa a URL. Na aba Tudo o front dispara
   **três chamadas por tipo em paralelo** (`type=users|posts|portfolios`,
   #837) — nenhuma chamada `type=all` sai da tela; cada seção pinta
   quando a sua chamada volta, com skeleton, erro e tentar-de-novo
