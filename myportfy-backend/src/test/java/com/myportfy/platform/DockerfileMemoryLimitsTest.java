@@ -20,8 +20,18 @@ import org.junit.jupiter.api.Test;
  * 320m e metaspace de 128m) foi corrigida antes do PR com a medição
  * do Grafana de 29/12/2026: metaspace usado em 141MiB, com pico de
  * 144MiB em 7 dias, então o teto de 128m repetiria o crash loop da
- * #243. A soma dos tetos fica em 496MB, dentro dos 512MB do plano
- * free.
+ * #243.
+ *
+ * <p>Revisão de 30/12/2026 (#1106): com a divisão 272m/160m no ar, o
+ * teste ao vivo do upload de 25 MP passou, mas a instância morreu
+ * ~25s depois da última requisição, pela SOMA das áreas
+ * comprometidas: heap usado em ~100MiB (comprometido 216MiB),
+ * non-heap comprometido de 179MiB, 46 a 48 threads vivas, sem
+ * OutOfMemoryError do Java e sem nenhum teto atingido; os tetos
+ * somavam 480MB e sobravam ~32MB para stacks e memória nativa. O
+ * heap desceu para 224m (cobre o pior caso provado da conversão) e
+ * a soma dos tetos fica em 432MB: a guarda agora também exige folga
+ * de pelo menos 64MB para stacks de thread e memória nativa.
  */
 class DockerfileMemoryLimitsTest {
 
@@ -38,13 +48,18 @@ class DockerfileMemoryLimitsTest {
         int metaspace = flagMb(dockerfile, "-XX:MaxMetaspaceSize");
         int codeCache = flagMb(dockerfile, "-XX:ReservedCodeCacheSize");
         int direct = flagMb(dockerfile, "-XX:MaxDirectMemorySize");
-        assertThat(heap).isEqualTo(272);
+        assertThat(heap).isEqualTo(224);
         assertThat(metaspace).isEqualTo(160);
         assertThat(codeCache).isEqualTo(32);
-        assertThat(direct).isEqualTo(32);
+        assertThat(direct).isEqualTo(16);
         assertThat(metaspace)
                 .as("metaspace acima do pico medido de 144MiB (Grafana, 29/12/2026)")
                 .isGreaterThan(144);
-        assertThat(heap + metaspace + codeCache + direct).isLessThanOrEqualTo(512);
+        int sum = heap + metaspace + codeCache + direct;
+        assertThat(sum).isEqualTo(432);
+        assertThat(sum).isLessThanOrEqualTo(512);
+        assertThat(512 - sum)
+                .as("folga para stacks de thread e memória nativa (morte pela soma, 30/12/2026)")
+                .isGreaterThanOrEqualTo(64);
     }
 }
