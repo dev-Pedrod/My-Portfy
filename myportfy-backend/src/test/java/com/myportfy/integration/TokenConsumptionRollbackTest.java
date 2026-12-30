@@ -50,13 +50,16 @@ class TokenConsumptionRollbackTest extends IntegrationTestSupport {
     }
 
     private void cleanup(Long userId, String token) {
-        jdbcTemplate.update("delete from _confirmation_token where token = ?", token);
+        jdbcTemplate.update("delete from _confirmation_token where token_hash = ?", ConfirmationToken.hashOf(token));
         jdbcTemplate.update("delete from _user_roles where _user_id = ?", userId);
         jdbcTemplate.update("delete from _user where id = ?", userId);
     }
 
     private LocalDateTime confirmedAt(String token) {
-        return confirmationTokenRepository.findByToken(token).orElseThrow().getConfirmedAt();
+        return confirmationTokenRepository
+                .findByTokenHash(ConfirmationToken.hashOf(token))
+                .orElseThrow()
+                .getConfirmedAt();
     }
 
     @Test

@@ -50,9 +50,14 @@ public class ConfirmationTokenService {
         return confirmationTokenRepository.saveAndFlush(object);
     }
 
+    /**
+     * Busca pelo token apresentado (o do link): o banco só guarda o
+     * hash SHA-256, então a busca compara hashes (#1119).
+     */
     @Transactional(readOnly = true)
     public ConfirmationToken findByToken(String token) {
-        Optional<ConfirmationToken> confirmationToken = confirmationTokenRepository.findByToken(token);
+        Optional<ConfirmationToken> confirmationToken =
+                confirmationTokenRepository.findByTokenHash(ConfirmationToken.hashOf(token));
         return confirmationToken.orElseThrow(() -> {
             log.error("Confirmation token not found");
             return new ObjectNotFoundException(TOKEN_NOT_FOUND_MESSAGE);
