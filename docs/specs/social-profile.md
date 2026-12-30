@@ -73,14 +73,21 @@
 - No próprio perfil: atalhos para editar perfil e configurações.
   Menu do autor com silenciar/bloquear (denunciar entra com a
   moderação).
-- Layout do cabeçalho (#1045): foto com os contadores
-  (seguidores/seguindo/publicações) ao lado — no celular, os três
-  numa linha só ao lado da foto, com texto menor e a foto um
-  degrau menor; nome, @username e bio embaixo, em largura cheia.
-  No próprio perfil o cabeçalho não tem linha de ações: Editar
-  perfil e Configurações são as abas logo abaixo e o Editar
-  portfólio mora no cartão de perfil do feed. No perfil de
-  terceiros ficam Seguir, Ver portfólio e o menu do autor.
+- Layout do cabeçalho (#1045, redesenhado na #1107): foto à
+  esquerda e, ao lado dela, uma coluna com nome, @username e os
+  três contadores (seguidores/seguindo/publicações) numa linha
+  só, em fontes um degrau menores — a coluna nunca quebra para
+  baixo da foto, nem no celular (a foto desce um degrau e as
+  fontes dos contadores também). A bio fica embaixo, em largura
+  cheia. No próprio perfil o cabeçalho não tem linha de ações:
+  Editar perfil e Configurações são as abas logo abaixo e o
+  Editar portfólio mora no cartão de perfil do feed. No perfil
+  de terceiros, Seguir e Ver portfólio ficam à esquerda na
+  própria linha e o menu do autor (três pontos) vai para o canto
+  superior direito do cartão, sem o círculo ao redor do botão,
+  com o menu abrindo para baixo e os itens em peso normal
+  (variante `plain` do `AuthorMenu`; nos cards de busca e
+  portfólio o menu segue com círculo e itens em semibold).
 - Biografia (#1045): `PUT /users/me` aceita `biography` de até
   255 caracteres (coluna alargada pela V64; era 160). No Editar
   perfil o campo é textarea com a guarda das quebras no front:

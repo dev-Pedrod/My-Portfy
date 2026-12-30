@@ -155,15 +155,46 @@ test.describe('rolagem ao trocar de aba no perfil (#1069)', () => {
       timeout: 20_000,
     });
 
-    // Rola até o fim real da página e sobe um pouco: a subida
-    // traz a barra superior de volta (#758), ainda longe do
-    // topo. Ir ao fim (e não a uma altura fixa) porque a altura
-    // útil da página varia enquanto o conteúdo assenta — e
-    // variou de verdade com o cabeçalho compacto da #1045
-    // (contadores ao lado da foto e sem a linha de ações no
-    // próprio perfil): a rolagem máxima nesse estado caiu para
-    // ~270, então o piso é 200 — fundo de verdade, longe do
-    // topo, sem casar com a altura de um cabeçalho específico.
+    // Expande a lista antes de medir qualquer rolagem: a aba
+    // nasce só com a prévia de 1 post que vem no perfil (os
+    // demais ficam atrás do "Ver todos os posts", em página de
+    // 10), então sem expandir a profundidade da página é só o
+    // cabeçalho mais um cartão — e era a altura do cabeçalho
+    // quem fazia a página "profunda": ~270 com o da #1045, ~135
+    // com o mais baixo da #1107. A lista é virtualizada (nem
+    // todos os <article> montam ao mesmo tempo), então a prova
+    // de lista inteira é descer uma viewport por vez até o post
+    // mais antigo (o nº 1, fim da lista) montar. Com os 10
+    // posts dentro, a profundidade vem do conteúdo.
+    await page.getByRole('button', { name: 'Ver todos os posts' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Ver todos os posts' }),
+    ).toHaveCount(0);
+    const oldestPost = page.getByRole('heading', {
+      name: `Post da troca de aba 1 de ${author.username}`,
+    });
+    await expect
+      .poll(
+        async () => {
+          await page.evaluate(() => window.scrollBy(0, window.innerHeight));
+          return oldestPost.count();
+        },
+        { timeout: 30_000 },
+      )
+      .toBeGreaterThan(0);
+
+    // Rola até o fim real da página e sobe até uma posição
+    // longe do topo: a subida traz a barra superior de volta
+    // (#758). Ir ao fim (e não a uma altura fixa) porque a
+    // altura útil da página varia enquanto o conteúdo assenta.
+    // O piso é 200 — fundo de verdade, longe do topo, sem
+    // casar com a altura de um cabeçalho específico: quem
+    // garante a profundidade são os 10 posts expandidos acima.
+    // A posição preservada para em 400 no máximo: a aba
+    // Configurações, destino do atalho, é mais curta que a
+    // lista expandida, e uma posição além da rolagem dela
+    // seria cortada pelo navegador na troca, sem relação com
+    // o defeito da #1069.
     await page.evaluate(() =>
       window.scrollTo(0, document.documentElement.scrollHeight),
     );
@@ -171,7 +202,7 @@ test.describe('rolagem ao trocar de aba no perfil (#1069)', () => {
     expect(deep).toBeGreaterThan(200);
     await page.evaluate(
       (y) => window.scrollTo(0, y),
-      Math.max(150, deep - 250),
+      Math.max(150, Math.min(deep - 250, 400)),
     );
     const before = await settledScrollY(page);
     expect(before).toBeGreaterThan(100);

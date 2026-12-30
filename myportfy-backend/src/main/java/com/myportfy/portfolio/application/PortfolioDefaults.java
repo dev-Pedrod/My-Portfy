@@ -20,7 +20,7 @@ final class PortfolioDefaults {
         String firstName = name != null ? name.split(" ")[0] : "você";
 
         template.setDisplayName(name);
-        template.setHeadline("Olá, eu sou " + firstName + " — crio experiências digitais para a sua marca.");
+        template.setHeadline("Olá, eu sou " + firstName + ": crio experiências digitais para a sua marca.");
         template.setBio("Profissional apaixonado por produtos de ponta a ponta: "
                 + "sistemas sociais e técnicos sustentáveis e escaláveis, que geram impacto de verdade.");
         template.setPhotoUrl(owner.getProfilePictureURL());
@@ -35,7 +35,7 @@ final class PortfolioDefaults {
                 SectionType.ABOUT,
                 "Sobre mim",
                 "Trabalho na interseção entre design e tecnologia, transformando "
-                        + "ideias em experiências digitais claras, acessíveis e bonitas — "
+                        + "ideias em experiências digitais claras, acessíveis e bonitas, "
                         + "do primeiro rascunho à entrega final.",
                 1,
                 List.of()));
@@ -71,12 +71,12 @@ final class PortfolioDefaults {
                 List.of(
                         item(
                                 "Desenvolvedor(a) front-end",
-                                "2023 — hoje",
+                                "2023 a hoje",
                                 "Construção de interfaces web com React e TypeScript.",
                                 0),
                         item(
                                 "Designer de produto",
-                                "2021 — 2023",
+                                "2021 a 2023",
                                 "Pesquisa, prototipação e testes de usabilidade.",
                                 1))));
         sections.add(section(
