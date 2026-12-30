@@ -484,7 +484,48 @@ e o teto de 85vh de sempre; no carrossel do post aberto o corte
 é **por foto** e a moldura acompanha a foto **exibida** (a
 proporção dela, natural ou do corte) — neste ponto a regra da
 #560 ("a moldura segue a primeira foto") vale só para o card do
-feed.
+feed. **Exceção (#1109):** no post aberto em duas colunas do PC a
+foto entra **inteira** no palco — o corte do detalhe clássico
+não se aplica lá (ele é do layout de uma coluna); no celular o
+corte continua valendo.
+
+## Post aberto em duas colunas no PC (#1109)
+
+Acima de 820px, o post aberto muda de forma; **até 820px nada
+muda** (vale o detalhe de sempre, com a top bar da #1037):
+
+- Post **com foto** abre num modal de **tamanho fixo** (118rem ×
+  86rem, limitado pela viewport), o mesmo para foto alta, larga
+  ou quadrada e de um post para o outro. À esquerda, o **palco**
+  (fundo `background` do tema: `#FCFCFC` no claro, o fundo escuro
+  no dark); à direita, a **coluna de conversa** de 40rem com os
+  componentes de sempre: cabeçalho do autor (o X de fechar fica
+  no canto superior direito da coluna), texto, a barra de ações
+  atual (o autor tem olho/lápis/lixeira no lugar da bandeira e
+  nunca denuncia o próprio post) e os comentários.
+- No palco a foto entra **inteira, sem corte**, encaixada pela
+  largura ou pela altura; os controles moram **sobre a foto**,
+  abraçando a imagem (não o palco): contador de posição (1/5) no
+  canto superior direito, **bolinhas dentro da foto no estilo do
+  feed** (ativa = pílula branca `onMedia`; substituem as bolinhas
+  abaixo da foto da #1037 **só neste layout**), setas anterior/
+  próxima nas bordas da foto, **só contorno branco** com sombra
+  leve, sem círculo nem fundo, e o selo de visualizações no canto
+  inferior direito, só para quem pode ver o contador.
+- Na coluna, **só a lista de comentários rola**, com **barra
+  fina visível** ao lado; a divisória atual da seção de
+  comentários fica fixa no topo da área de rolagem e o campo de
+  comentar fica **ancorado no rodapé da coluna**, sempre visível
+  (sem o composer sticky do detalhe clássico). O comentário é o
+  `CommentItem` de sempre, sem mudanças.
+- Post **sem foto não abre** no PC: o clique no feed ou em
+  qualquer lista não navega (o título nem é botão e o cursor não
+  vira mãozinha sobre o post; botões e links internos mantêm o
+  cursor deles) e o post é lido e comentado no próprio feed. O
+  **link direto** (`/post/:id`) de post sem foto no PC cai no
+  **feed, na posição do post** (a FeedPage rola até ele via
+  `scrollToPostId`), sem abrir detalhe. No celular, post sem
+  foto abre como sempre.
 
 ## Edição com locking otimista e regime de contadores (#665)
 
