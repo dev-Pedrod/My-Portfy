@@ -17,8 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SearchUsers {
 
-    private static final String USER_NOT_FOUND_MESSAGE = "Não encontrei nenhum usuário..";
-
     private final UserRepository userRepository;
     private final CurrentUserProvider currentUser;
 

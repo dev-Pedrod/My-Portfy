@@ -2,6 +2,7 @@ package com.myportfy.portfolio.application;
 
 import static java.time.LocalDateTime.now;
 
+import com.myportfy.account.application.ConfirmedUser;
 import com.myportfy.account.application.UserService;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
@@ -35,6 +36,7 @@ public class TemplateService {
     private final PortfolioTemplateMapper templateMapper;
     private final PortfolioTemplates templates;
     private final PublicPortfolioReader publicReader;
+    private final ConfirmedUser confirmedUser;
 
     public TemplateService(
             TemplateRepository templateRepository,
@@ -47,7 +49,8 @@ public class TemplateService {
             PortfolioContentApplier contentApplier,
             PortfolioTemplateMapper templateMapper,
             PortfolioTemplates templates,
-            PublicPortfolioReader publicReader) {
+            PublicPortfolioReader publicReader,
+            ConfirmedUser confirmedUser) {
         this.contentApplier = contentApplier;
         this.templateMapper = templateMapper;
         this.templates = templates;
@@ -59,6 +62,7 @@ public class TemplateService {
         this.templateRepository = templateRepository;
         this.userService = userService;
         this.publicReader = publicReader;
+        this.confirmedUser = confirmedUser;
     }
 
     @Transactional
@@ -78,6 +82,10 @@ public class TemplateService {
 
     @Transactional
     public PortfolioResponse saveMine(PortfolioResponse portfolio) {
+        // Salvar é escrita (#1120): sem e-mail confirmado, 403
+        // EMAIL_NOT_CONFIRMED, como nas demais escritas. A leitura
+        // (getOrCreateMine) segue aberta à conta logada.
+        confirmedUser.require();
         // O dono vem sempre da sessão: o corpo da requisição nunca escolhe
         // de quem é o portfólio, então um usuário não altera o de outro.
         long chars = PortfolioSize.portfolioChars(portfolio);

@@ -242,13 +242,6 @@ class FeedInteractionIntegrationTest extends IntegrationTestSupport {
         return com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.publicId");
     }
 
-    private long extractId(MvcResult result) throws Exception {
-        String body = result.getResponse().getContentAsString();
-        int start = body.indexOf("\"id\":") + 5;
-        int end = body.indexOf(',', start);
-        return Long.parseLong(body.substring(start, end).trim());
-    }
-
     private String extractFirstNotificationPublicId(MvcResult result) throws Exception {
         return com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.items[0].publicId");
     }
