@@ -1,6 +1,11 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
-import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
+import {
+  addPhotoToPost,
+  applySession,
+  createConfirmedUser,
+  createPostViaApi,
+} from './helpers';
 
 // Regressão da #841: trocar de página herdava a rolagem da página
 // anterior (a página nova abria no meio, com o cabeçalho cortado).
@@ -261,11 +266,14 @@ test.describe('rolagem na troca de página (#841)', () => {
     for (let index = 1; index <= 8; index += 1) {
       const title = `Post do modal ${index} de ${author.username}`;
       if (index === 5) middleTitle = title;
-      await createPostViaApi(author, {
+      const postId = await createPostViaApi(author, {
         title,
         content:
           'Conteúdo para encher o feed da jornada do modal que preserva a rolagem.',
       });
+      // O post que a jornada abre ganha foto: sem foto ele não
+      // abre no PC (#1109) e o modal nem existiria no desktop.
+      if (index === 5) await addPhotoToPost(author, postId);
     }
     await applySession(page, author);
     await page.goto('/feed');
@@ -286,7 +294,35 @@ test.describe('rolagem na troca de página (#841)', () => {
       await page.waitForTimeout(300);
     }
     await expect(card).toBeVisible();
-    await card.scrollIntoViewIfNeeded();
+
+    // Quem precisa estar na tela é o TÍTULO (é nele o clique),
+    // não o <article> inteiro: com a foto (#1109), o post passa
+    // de uma viewport de altura e o scrollIntoViewIfNeeded do
+    // artigo brigava com a lista virtualizada — a janela
+    // remontava durante a rolagem e o título nunca era o
+    // elemento atingível no centro dele (o poll do
+    // waitForHitTarget estourava os 20s no CI). Rola em passos
+    // até o título montar dentro da viewport e centraliza ele:
+    // longe da navbar fixa e do rodapé, é a posição estável
+    // para o clique. A condição de parada é o título CRUZAR a
+    // viewport (qualquer parte visível): a faixa de interseção é
+    // maior que o passo de uma tela, então a rolagem em passos
+    // não pula por cima dele; quem põe o título na posição
+    // exata é a centralização seguinte.
+    const titleText = card.getByText(middleTitle);
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const box = await titleText
+        .boundingBox({ timeout: 1_000 })
+        .catch(() => null);
+      const viewport = page.viewportSize();
+      if (box && viewport && box.y + box.height > 0 && box.y < viewport.height)
+        break;
+      await page.evaluate(() => window.scrollBy(0, window.innerHeight));
+      await page.waitForTimeout(300);
+    }
+    await titleText.evaluate((element) =>
+      element.scrollIntoView({ block: 'center' }),
+    );
     await expect
       .poll(() => page.evaluate(() => window.scrollY))
       .toBeGreaterThan(400);
@@ -295,7 +331,6 @@ test.describe('rolagem na troca de página (#841)', () => {
     // lista virtualizada: espera o título ser o elemento
     // atingível no centro dele antes de clicar (ver
     // waitForHitTarget).
-    const titleText = card.getByText(middleTitle);
     await waitForHitTarget(titleText);
     await titleText.click();
     const dialog = page.getByRole('dialog', { name: /publicação/i });

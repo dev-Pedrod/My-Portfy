@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import {
   API_URL,
+  addPhotoToPost,
   applySession,
   createConfirmedUser,
   createPostViaApi,
@@ -200,10 +201,14 @@ test.describe('contador de visualizações', () => {
     const author = await createConfirmedUser('autor');
     const visitor = await createConfirmedUser('visitante');
     const title = `Post da busca ${author.username}`;
-    await createPostViaApi(author, {
+    const postId = await createPostViaApi(author, {
       title,
       content: 'Conteúdo achado pela busca.',
     });
+    // Com foto para o clique no título abrir o post também no
+    // PC (#1109: sem foto o título nem é botão no desktop, e é a
+    // abertura que esta jornada conta como vista).
+    await addPhotoToPost(author, postId);
 
     // O visitante vê o card na busca por alguns segundos: nada conta.
     await applySession(page, visitor);
@@ -219,9 +224,14 @@ test.describe('contador de visualizações', () => {
     );
 
     // Abrir o post (detalhe) é o servidor quem conta: vira 1.
+    // O clique é no botão do título (nome exato): com foto, a
+    // capa também é botão ("Abrir publicação <título>") e o nome
+    // parcial casaria com os dois.
     await applySession(page, visitor);
     await page.goto('/feed');
-    await postCard(page, title).getByRole('button', { name: title }).click();
+    await postCard(page, title)
+      .getByRole('button', { name: title, exact: true })
+      .click();
     await expect(page).toHaveURL(/\/post\//);
     await page.waitForTimeout(500);
 

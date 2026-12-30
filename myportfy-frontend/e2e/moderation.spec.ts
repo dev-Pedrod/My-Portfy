@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
+import {
+  addPhotoToPost,
+  applySession,
+  createConfirmedUser,
+  createPostViaApi,
+} from './helpers';
 
 /**
  * Jornada de denúncia (#262): denunciar publicação pela bandeira na
@@ -76,6 +81,9 @@ test.describe('denúncia e moderação', () => {
       title,
       content: 'Conteúdo para denunciar pelo detalhe.',
     });
+    // Com foto para o detalhe abrir também no PC (#1109: post
+    // sem foto não abre no desktop).
+    await addPhotoToPost(author, id);
 
     await applySession(page, visitor);
     await page.goto(`/post/${id}`);

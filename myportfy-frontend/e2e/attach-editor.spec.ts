@@ -1,7 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { PNG } from 'pngjs';
 
-import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
+import {
+  addPhotoToPost,
+  applySession,
+  createConfirmedUser,
+  createPostViaApi,
+} from './helpers';
 
 /**
  * Jornada do editor ao anexar (#1041): anexar foto NÃO anexa
@@ -97,6 +102,10 @@ test.describe('editor ao anexar foto (#1041)', () => {
       title: `Post para comentar ${author.username}`,
       content: 'Publicação da jornada do comentário com foto (#1041).',
     });
+    // Com foto para a página do post abrir também no PC (#1109:
+    // post sem foto não abre no desktop e o composer de
+    // comentário nem apareceria).
+    await addPhotoToPost(author, postId);
     await applySession(page, author);
     await page.goto(`/post/${postId}`);
     await page.getByLabel(/anexar imagem ou gif ao comentário/i).setInputFiles({

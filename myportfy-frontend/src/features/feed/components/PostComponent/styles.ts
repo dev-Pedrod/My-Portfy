@@ -1,7 +1,7 @@
 import styled, { css } from 'styled-components';
 
-export const Container = styled.article`
-  ${({ theme }) => css`
+export const Container = styled.article<{ $wide?: boolean }>`
+  ${({ theme, $wide }) => css`
     display: flex;
     flex-direction: column;
     /* Coluna contínua: sem card/sombra por publicação; entre posts,
@@ -9,7 +9,76 @@ export const Container = styled.article`
     border-bottom: 0.3rem solid ${theme.colors.border};
     background: transparent;
     padding: 2rem 0 0.8rem;
+    ${
+      $wide &&
+      css`
+        /* Post aberto em duas colunas no PC (#1109): o artigo vira a
+         linha palco + coluna que preenche o modal de tamanho fixo. */
+        flex: 1;
+        flex-direction: row;
+        min-height: 0;
+        padding: 0;
+        border-bottom: none;
+      `
+    }
   `}
+`;
+
+/**
+ * Palco da foto do post aberto no PC (#1109): a área à esquerda do
+ * modal, no fundo da página (#FCFCFC no claro; no escuro, o fundo
+ * escuro do tema) — é o token `background` nos dois temas. A foto
+ * entra inteira no meio dele (PostCover em modo palco).
+ */
+export const Stage = styled.div`
+  ${({ theme }) => css`
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    background: ${theme.colors.background};
+  `}
+`;
+
+/**
+ * Coluna da conversa do post aberto no PC (#1109): 40rem fixos à
+ * direita do palco, com o cabeçalho do autor, o texto, a barra de
+ * ações e os comentários (que rolam por dentro, ver PostComments).
+ */
+export const DetailColumn = styled.div`
+  ${({ theme }) => css`
+    flex: 0 0 40rem;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-top: 1.8rem;
+    border-left: 0.1rem solid ${theme.colors.border};
+    background: ${theme.colors.surface};
+  `}
+`;
+
+/**
+ * Contêiner da foto única no palco (#1109): preenche o palco e é
+ * a referência (container-type: size) das unidades cqw/cqh da
+ * moldura que abraça a foto (StageHug, em carousel-styles).
+ */
+export const StageCover = styled.div`
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+`;
+
+/** Foto única dentro da StageHug: preenche a moldura, que já tem a proporção dela. */
+export const StageImage = styled.img`
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
 `;
 
 /**
@@ -49,8 +118,17 @@ export const Cover = styled.div<{
   $gallery?: boolean;
   $frameRatio?: number;
   $frameAll?: boolean;
+  $stage?: boolean;
 }>`
-  ${({ theme, $detail, $embedded, $gallery, $frameRatio, $frameAll }) => css`
+  ${({
+    theme,
+    $detail,
+    $embedded,
+    $gallery,
+    $frameRatio,
+    $frameAll,
+    $stage,
+  }) => css`
     position: relative;
     overflow: hidden;
     margin: 1.6rem 2rem 0;
@@ -169,10 +247,23 @@ export const Cover = styled.div<{
     ${
       $gallery &&
       $detail &&
+      !$stage &&
       css`
         /* Só no detalhe: a altura vem do aspect-ratio da primeira
          foto (inline); o teto segura fotos extremas sem cortar. */
         max-height: 85vh;
+      `
+    }
+    ${
+      $stage &&
+      css`
+        /* Palco do post aberto no PC (#1109): a moldura é o palco
+           inteiro — sem margem, sem raio e sem teto de 85vh; quem
+           abraça a foto é a StageHug de cada slide. */
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        border-radius: 0;
       `
     }
   `}
@@ -311,14 +402,17 @@ export const ShowMore = styled.button`
   `}
 `;
 
-export const BottomDiv = styled.div`
-  ${({ theme }) => css`
+export const BottomDiv = styled.div<{ $wide?: boolean }>`
+  ${({ theme, $wide }) => css`
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 1.2rem;
-    margin-top: auto;
+    /* Na coluna do post aberto no PC (#1109) a barra fica colada
+       no texto: quem empurra o restante para baixo é a área de
+       comentários flexível, não esta margem. */
+    margin-top: ${$wide ? '0' : 'auto'};
     padding: 1.2rem 2rem 1.2rem;
 
     @media (max-width: 820px) {

@@ -191,4 +191,40 @@ describe('PostCover', () => {
 
     expect(container.querySelector('img')).toBeNull();
   });
+
+  it('no palco do PC a foto entra inteira: o corte salvo do detalhe clássico não se aplica (#1109)', () => {
+    const post: Post = {
+      ...postComRecorte,
+      images: [
+        {
+          publicId: 'img-1',
+          url: 'https://exemplo.com/foto.png',
+          position: 0,
+          detailCropX: 0.25,
+          detailCropY: 0.1,
+          detailCropWidth: 0.5,
+          detailCropHeight: 0.4,
+        },
+      ],
+    };
+    const { container } = renderWithProviders(
+      <PostCover
+        post={post}
+        isDetail
+        onOpen={vi.fn()}
+        stage
+        badge={<span>selo de visualizações</span>}
+      />,
+    );
+
+    const image = container.querySelector('img');
+    loadWithSize(image!, 1600, 900);
+    // Sem a ampliação/deslocamento do corte: a foto sai inteira.
+    expect(image?.style.width).toBe('');
+    expect(image?.style.height).toBe('');
+    expect(image?.style.transform).toBe('');
+    // O selo mora sobre a foto (dentro do mesmo bloco que a abraça).
+    const hug = image?.parentElement;
+    expect(hug?.textContent).toContain('selo de visualizações');
+  });
 });

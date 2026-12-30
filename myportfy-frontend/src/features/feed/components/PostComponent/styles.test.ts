@@ -4,6 +4,8 @@ import postCardStyles from './styles.ts?raw';
 import reactionStyles from './reaction-styles.ts?raw';
 import carouselStyles from './carousel-styles.ts?raw';
 import authorStyles from './author-styles.ts?raw';
+import detailModalStyles from '../PostDetailModal/styles.ts?raw';
+import commentsStyles from '../../../engagement/components/PostComments/styles.ts?raw';
 import templateCardStyles from '../../../portfolio/components/TemplatesSection/styles.ts?raw';
 import portfolioStyles from '../../../portfolio/templates/generic/styles/sections.ts?raw';
 
@@ -148,5 +150,52 @@ describe('post header author row', () => {
     // órfã passou a empurrar o bloco do nome. Não pode voltar.
     expect(authorStyles).not.toContain('margin-left: auto');
     expect(authorStyles).not.toContain(':last-child');
+  });
+});
+
+describe('post aberto em duas colunas no PC (#1109)', () => {
+  it('o modal largo é fixo: mesma largura e altura para qualquer foto', () => {
+    expect(detailModalStyles).toContain('width: min(118rem, 100%)');
+    expect(detailModalStyles).toContain(
+      'height: min(86rem, calc(100dvh - 4.8rem))',
+    );
+    // E o tamanho fixo só existe acima de 821px: o celular segue
+    // com o diálogo de sempre.
+    expect(detailModalStyles).toContain('@media (min-width: 821px)');
+  });
+
+  it('a StageHug abraça a foto pelas unidades do contêiner do palco', () => {
+    expect(carouselStyles).toContain('container-type: size');
+    expect(carouselStyles).toContain(
+      'width: min(100cqw, calc(100cqh * var(--stage-ratio, 4 / 3)))',
+    );
+    expect(carouselStyles).toContain('aspect-ratio: var(--stage-ratio, 4 / 3)');
+  });
+
+  it('a seta do palco é só contorno: sem fundo, sem círculo, com sombra leve', () => {
+    const arrowBlock =
+      carouselStyles.match(/export const StageArrow[\s\S]*?`;/m)?.[0] ?? '';
+    expect(arrowBlock).toContain('background: transparent');
+    // Sem círculo atrás da seta (o border-radius que existe é só
+    // o do contorno de foco, nunca um fundo redondo) e nenhum
+    // outro fundo além do transparente.
+    expect(arrowBlock).not.toContain('border-radius: 50%');
+    const backgrounds = [...arrowBlock.matchAll(/background:\s*([^;]+);/g)].map(
+      (match) => match[1].trim(),
+    );
+    expect(backgrounds).toEqual(['transparent']);
+    expect(arrowBlock).toContain('drop-shadow');
+  });
+
+  it('o palco usa o fundo do tema e a coluna tem a divisória à esquerda', () => {
+    expect(postCardStyles).toContain('export const Stage');
+    expect(postCardStyles).toContain('export const DetailColumn');
+    expect(postCardStyles).toContain('border-left: 0.1rem solid');
+  });
+
+  it('só a lista de comentários rola, com barra fina visível', () => {
+    expect(commentsStyles).toContain('export const CommentsScroll');
+    expect(commentsStyles).toContain('scrollbar-width: thin');
+    expect(commentsStyles).toContain('overflow-y: auto');
   });
 });

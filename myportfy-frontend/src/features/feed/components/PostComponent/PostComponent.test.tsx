@@ -68,10 +68,24 @@ function auth(user: AuthState['user']): AuthState {
   };
 }
 
+/** Fixa a viewport do useMobileViewport (#1109): narrow = celular. */
+function stubViewport(narrow: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: narrow,
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(() => false),
+  }));
+}
+
 function renderPost(
   user: AuthState['user'],
   overrides: Partial<PostType> = {},
-  variant?: 'card' | 'detail',
+  variant?: 'card' | 'detail' | 'detailWide',
 ) {
   return renderWithProviders(
     <>
@@ -294,7 +308,14 @@ describe('Post (reação padrão)', () => {
 });
 
 describe('Post (abrir detalhe)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('clicar no título navega para /post/:publicId com fundo', async () => {
+    // No celular o post sem foto abre como sempre (#1109 só muda
+    // o PC); sem o stub, o jsdom cai no comportamento de desktop.
+    stubViewport(true);
     const user = userEvent.setup();
     navigateMock.mockClear();
     renderPost(null);
@@ -303,6 +324,88 @@ describe('Post (abrir detalhe)', () => {
       '/post/pub-uuid-7',
       expect.objectContaining({ state: expect.anything() }),
     );
+  });
+
+  it('no PC, post sem foto não abre: o título não é botão e nada navega (#1109)', async () => {
+    stubViewport(false);
+    navigateMock.mockClear();
+    renderPost(null);
+    expect(screen.getByText('Meu projeto')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Meu projeto' }),
+    ).not.toBeInTheDocument();
+    expect(navigateMock).not.toHaveBeenCalledWith(
+      '/post/pub-uuid-7',
+      expect.anything(),
+    );
+  });
+
+  it('no PC, post com foto abre pelo título (#1109)', async () => {
+    stubViewport(false);
+    const user = userEvent.setup();
+    navigateMock.mockClear();
+    renderPost(null, { imageURL: 'https://exemplo.com/foto.png' });
+    await user.click(screen.getByRole('button', { name: 'Meu projeto' }));
+    expect(navigateMock).toHaveBeenCalledWith(
+      '/post/pub-uuid-7',
+      expect.objectContaining({ state: expect.anything() }),
+    );
+  });
+});
+
+describe('Post detalhe em duas colunas (#1109)', () => {
+  const imaged = { imageURL: 'https://exemplo.com/foto.png' };
+
+  it('autor vê olho, lápis e lixeira, e nunca a bandeira no próprio post', () => {
+    renderPost(
+      { publicId: 'user-2', username: 'joao' } as AuthState['user'],
+      imaged,
+      'detailWide',
+    );
+    expect(
+      screen.getByRole('button', {
+        name: 'Visibilidade do contador de visualizações',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Editar publicação' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Excluir publicação' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Denunciar publicação' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('visitante vê a bandeira e não vê as ações do autor', () => {
+    renderPost(
+      { publicId: 'user-9', username: 'leitor' } as AuthState['user'],
+      imaged,
+      'detailWide',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Denunciar publicação' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Editar publicação' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Excluir publicação' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('o palco (foto) vem antes do cabeçalho do autor no DOM', () => {
+    const { container } = renderPost(null, imaged, 'detailWide');
+    const coverImg = [...container.querySelectorAll('img')].find((img) =>
+      (img.getAttribute('src') ?? '').includes('foto.png'),
+    );
+    expect(coverImg).toBeDefined();
+    const authorName = screen.getByText('João');
+    expect(
+      coverImg!.compareDocumentPosition(authorName) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });
 

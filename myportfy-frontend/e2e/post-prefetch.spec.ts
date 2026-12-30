@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
+import {
+  addPhotoToPost,
+  applySession,
+  createConfirmedUser,
+  createPostViaApi,
+} from './helpers';
 
 /**
  * Jornada do prefetch por intenção (#629): parar o mouse sobre o
@@ -16,6 +21,9 @@ test.describe('prefetch por intenção', () => {
       title: `Post do prefetch de ${author.username}`,
       content: 'Conteúdo antecipado pelo hover.',
     });
+    // Com foto para o clique abrir o detalhe também no PC
+    // (#1109: post sem foto não abre no desktop).
+    await addPhotoToPost(author, postId);
 
     const detailRequests: string[] = [];
     page.on('request', (request) => {

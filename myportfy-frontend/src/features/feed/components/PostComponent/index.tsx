@@ -25,6 +25,7 @@ import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
 import { imageSrcSet } from '../../../../shared/lib/image-variants';
 import { timeDifference } from '../../../../shared/lib/time-difference';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
+import { useMobileViewport } from '../../../../shared/ui/useMobileViewport';
 import { PostModal } from '../PostModal';
 import { FavoriteButton } from '../FavoriteButton';
 import { ReportDialog } from '../../../moderation';
@@ -46,8 +47,12 @@ import { usePostIntentPrefetch } from '../../hooks/usePostIntentPrefetch';
 type PostProps = {
   props: PostType;
   toggleUpdated: () => void;
-  /** "detail" = dentro do modal: texto completo e comentários abertos. */
-  variant?: 'card' | 'detail' | 'embedded';
+  /**
+   * "detail" = dentro do modal: texto completo e comentários
+   * abertos. "detailWide" = o mesmo detalhe no layout de duas
+   * colunas do PC (#1109), com palco da foto e coluna de conversa.
+   */
+  variant?: 'card' | 'detail' | 'embedded' | 'detailWide';
   /** "embedded" = dentro de um cartão com respiro (ex.: interações
    * do perfil): a foto NÃO vai de borda a borda no celular — ela
    * alinha com a coluna do texto. */
@@ -65,14 +70,22 @@ export const Post = ({
 }: PostProps) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const isDetail = variant === 'detail';
+  const isWideDetail = variant === 'detailWide';
+  const isDetail = variant === 'detail' || isWideDetail;
   const isEmbedded = variant === 'embedded';
+  // Corte do post aberto em duas colunas (#1109): até 820px vale o
+  // layout de sempre; acima, o detalhe com foto é o palco + coluna.
+  const isNarrowViewport = useMobileViewport('(max-width: 820px)');
+  const hasMedia = (props.images?.length ?? 0) > 0 || Boolean(props.imageURL);
   // Abre o modal sobre a tela atual: a URL vira /post/:id
   // (compartilhável) e o fundo continua montado, preservando a rolagem.
   // O post já carregado vai junto no estado: o modal abre com ele na
   // hora, sem esperar a busca do detalhe (que corre em segundo plano).
   const openDetail = () => {
     if (isDetail || props.publicId === undefined) return;
+    // No PC, post sem imagem não abre (#1109): ele é lido e
+    // comentado no próprio feed. No celular, abre como sempre.
+    if (!isNarrowViewport && !hasMedia) return;
     navigate(`/post/${props.publicId}`, {
       state: { background: location, post: props },
     });
@@ -169,7 +182,7 @@ export const Post = ({
   // Contador de visualizações (#737): com foto, selo dentro da
   // moldura; sem foto, linha própria acima da barrinha (#745) —
   // nunca dentro dela, onde quebrava o layout em tela estreita.
-  const hasMedia = (props.images?.length ?? 0) > 0 || Boolean(props.imageURL);
+  // (`hasMedia` é calculado no topo do componente.)
   // #853: `viewCount: null` é "quem olha não pode ver" — o contador
   // não renderiza (sem selo, sem linha, sem buraco no layout).
   const showViewCount =
@@ -262,6 +275,172 @@ export const Post = ({
     );
   }
 
+  // Blocos do post, compartilhados entre o layout clássico (uma
+  // coluna) e o de duas colunas do PC (#1109): lá a capa vai para
+  // o palco e o resto mora na coluna da conversa.
+  const headerNode = <PostHeader post={props} isAuthor={isAuthor} />;
+  const contentNode = (
+    <Styled.PostContent>
+      {props.title &&
+        (isDetail || (!isNarrowViewport && !hasMedia) ? (
+          // No detalhe o título é texto; no PC sem imagem (#1109)
+          // também: nada abre, então nada de botão nem de cursor
+          // de mãozinha sobre o título.
+          <Styled.H2>{props.title}</Styled.H2>
+        ) : (
+          <Styled.TitleButton type="button" onClick={openDetail}>
+            <Styled.H2>{props.title}</Styled.H2>
+          </Styled.TitleButton>
+        ))}
+
+      <Styled.Texts as="div">
+        <div
+          ref={textRef}
+          style={
+            showMore
+              ? undefined
+              : {
+                  display: '-webkit-box',
+                  WebkitLineClamp: 3,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
+                }
+          }
+        >
+          <RichText
+            value={props.content}
+            categories={props.categories?.map((c) => c.name)}
+          />
+        </div>
+        {canCollapse && (showMore || textOverflows) && (
+          <Styled.ShowMore
+            type="button"
+            onClick={() => setShowMore((value) => !value)}
+          >
+            {!showMore ? 'Ver mais' : 'Ocultar'}
+          </Styled.ShowMore>
+        )}
+      </Styled.Texts>
+    </Styled.PostContent>
+  );
+  const coverNode = (
+    <PostCover
+      post={props}
+      isDetail={isDetail}
+      isEmbedded={isEmbedded}
+      onOpen={openDetail}
+      badge={viewBadge}
+      stage={isWideDetail}
+    />
+  );
+  const viewFooterNode = showViewCount && !hasMedia && (
+    <ViewStyled.Footer>
+      <ViewCount count={props.viewCount as number} />
+    </ViewStyled.Footer>
+  );
+  const metaNode = (
+    <Styled.BottomDiv $wide={isWideDetail}>
+      <Styled.MetaRow>
+        <PostReactions
+          postId={props.publicId}
+          myReaction={myReaction}
+          reactionCount={reactionCount}
+          reactionSummary={reactionSummary}
+          onToggleReaction={handleToggleReaction}
+        />
+        <Styled.CommentButton
+          type="button"
+          aria-expanded={showComments}
+          aria-label={`Comentários, ${commentCount}`}
+          title="Comentários"
+          onClick={() => setShowComments((value) => !value)}
+        >
+          <FaRegComment aria-hidden="true" size={18} />
+          {commentCount > 0 && <Styled.Count>{commentCount}</Styled.Count>}
+        </Styled.CommentButton>
+        {props.publicId !== undefined && (
+          <Styled.RightActions>
+            <FavoriteButton
+              postId={props.publicId}
+              favoritedByMe={props.favoritedByMe}
+            />
+            {!isAuthor && (
+              <Styled.IconAction
+                type="button"
+                aria-label="Denunciar publicação"
+                title="Denunciar publicação"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  handleReport();
+                }}
+              >
+                <FiFlag aria-hidden="true" />
+              </Styled.IconAction>
+            )}
+            {isAuthor && (
+              <>
+                <Styled.IconAction
+                  type="button"
+                  aria-label="Visibilidade do contador de visualizações"
+                  title={
+                    effectiveViewVisibility === 'PUBLIC'
+                      ? 'Contador visível para todos'
+                      : 'Contador visível só para você'
+                  }
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setViewError(null);
+                    setShowViewPanel(true);
+                  }}
+                >
+                  {effectiveViewVisibility === 'PUBLIC' ? (
+                    <FiEye aria-hidden="true" />
+                  ) : (
+                    <FiEyeOff aria-hidden="true" />
+                  )}
+                </Styled.IconAction>
+                <Styled.IconAction
+                  type="button"
+                  aria-label="Editar publicação"
+                  title="Editar publicação"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setShowUpdate(true);
+                  }}
+                >
+                  <FiEdit2 aria-hidden="true" />
+                </Styled.IconAction>
+                <Styled.IconAction
+                  $danger
+                  type="button"
+                  aria-label="Excluir publicação"
+                  title="Excluir publicação"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setShowDelete(true);
+                  }}
+                >
+                  <FiTrash2 aria-hidden="true" />
+                </Styled.IconAction>
+              </>
+            )}
+          </Styled.RightActions>
+        )}
+      </Styled.MetaRow>
+    </Styled.BottomDiv>
+  );
+  const commentsNode = showComments && props.publicId !== undefined && (
+    <PostComments
+      postId={props.publicId}
+      stickyComposer={isDetail && !isWideDetail}
+      columnLayout={isWideDetail}
+      highlightCommentId={highlightCommentId}
+      onCountChange={(delta) =>
+        setCommentCount((value) => Math.max(0, value + delta))
+      }
+    />
+  );
+
   return (
     <>
       {showDelete && (
@@ -301,9 +480,10 @@ export const Post = ({
       <Styled.Container
         ref={cardRef}
         id={props.publicId ? `post-${props.publicId}` : undefined}
+        $wide={isWideDetail}
         {...intentHandlers}
       >
-        {props.hidden && (
+        {props.hidden && !isWideDetail && (
           <Styled.HiddenNotice role="status">
             Esta publicação foi ocultada pela moderação e só você a vê. Se achar
             que foi engano, responda ao e-mail de aviso para contestar.
@@ -318,166 +498,40 @@ export const Post = ({
           />
         )}
 
-        <PostHeader post={props} isAuthor={isAuthor} />
-
-        <Styled.PostContent>
-          {props.title &&
-            (isDetail ? (
-              <Styled.H2>{props.title}</Styled.H2>
-            ) : (
-              <Styled.TitleButton type="button" onClick={openDetail}>
-                <Styled.H2>{props.title}</Styled.H2>
-              </Styled.TitleButton>
-            ))}
-
-          <Styled.Texts as="div">
-            <div
-              ref={textRef}
-              style={
-                showMore
-                  ? undefined
-                  : {
-                      display: '-webkit-box',
-                      WebkitLineClamp: 3,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden',
-                    }
-              }
-            >
-              <RichText
-                value={props.content}
-                categories={props.categories?.map((c) => c.name)}
+        {isWideDetail ? (
+          <>
+            <Styled.Stage>{coverNode}</Styled.Stage>
+            <Styled.DetailColumn>
+              {props.hidden && (
+                <Styled.HiddenNotice role="status">
+                  Esta publicação foi ocultada pela moderação e só você a vê. Se
+                  achar que foi engano, responda ao e-mail de aviso para
+                  contestar.
+                </Styled.HiddenNotice>
+              )}
+              {headerNode}
+              {contentNode}
+              {metaNode}
+              <ReactionEmailNotice />
+              {commentsNode}
+            </Styled.DetailColumn>
+          </>
+        ) : (
+          <>
+            {headerNode}
+            {contentNode}
+            {coverNode}
+            {viewFooterNode}
+            {metaNode}
+            <ReactionEmailNotice />
+            {!isDetail && !showComments && topComment && (
+              <TopCommentPreview
+                comment={topComment}
+                onOpenThread={() => setShowComments(true)}
               />
-            </div>
-            {canCollapse && (showMore || textOverflows) && (
-              <Styled.ShowMore
-                type="button"
-                onClick={() => setShowMore((value) => !value)}
-              >
-                {!showMore ? 'Ver mais' : 'Ocultar'}
-              </Styled.ShowMore>
             )}
-          </Styled.Texts>
-        </Styled.PostContent>
-
-        <PostCover
-          post={props}
-          isDetail={isDetail}
-          isEmbedded={isEmbedded}
-          onOpen={openDetail}
-          badge={viewBadge}
-        />
-
-        {showViewCount && !hasMedia && (
-          <ViewStyled.Footer>
-            <ViewCount count={props.viewCount as number} />
-          </ViewStyled.Footer>
-        )}
-        <Styled.BottomDiv>
-          <Styled.MetaRow>
-            <PostReactions
-              postId={props.publicId}
-              myReaction={myReaction}
-              reactionCount={reactionCount}
-              reactionSummary={reactionSummary}
-              onToggleReaction={handleToggleReaction}
-            />
-            <Styled.CommentButton
-              type="button"
-              aria-expanded={showComments}
-              aria-label={`Comentários, ${commentCount}`}
-              title="Comentários"
-              onClick={() => setShowComments((value) => !value)}
-            >
-              <FaRegComment aria-hidden="true" size={18} />
-              {commentCount > 0 && <Styled.Count>{commentCount}</Styled.Count>}
-            </Styled.CommentButton>
-            {props.publicId !== undefined && (
-              <Styled.RightActions>
-                <FavoriteButton
-                  postId={props.publicId}
-                  favoritedByMe={props.favoritedByMe}
-                />
-                {!isAuthor && (
-                  <Styled.IconAction
-                    type="button"
-                    aria-label="Denunciar publicação"
-                    title="Denunciar publicação"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      handleReport();
-                    }}
-                  >
-                    <FiFlag aria-hidden="true" />
-                  </Styled.IconAction>
-                )}
-                {isAuthor && (
-                  <>
-                    <Styled.IconAction
-                      type="button"
-                      aria-label="Visibilidade do contador de visualizações"
-                      title={
-                        effectiveViewVisibility === 'PUBLIC'
-                          ? 'Contador visível para todos'
-                          : 'Contador visível só para você'
-                      }
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setViewError(null);
-                        setShowViewPanel(true);
-                      }}
-                    >
-                      {effectiveViewVisibility === 'PUBLIC' ? (
-                        <FiEye aria-hidden="true" />
-                      ) : (
-                        <FiEyeOff aria-hidden="true" />
-                      )}
-                    </Styled.IconAction>
-                    <Styled.IconAction
-                      type="button"
-                      aria-label="Editar publicação"
-                      title="Editar publicação"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setShowUpdate(true);
-                      }}
-                    >
-                      <FiEdit2 aria-hidden="true" />
-                    </Styled.IconAction>
-                    <Styled.IconAction
-                      type="button"
-                      $danger
-                      aria-label="Excluir publicação"
-                      title="Excluir publicação"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setShowDelete(true);
-                      }}
-                    >
-                      <FiTrash2 aria-hidden="true" />
-                    </Styled.IconAction>
-                  </>
-                )}
-              </Styled.RightActions>
-            )}
-          </Styled.MetaRow>
-        </Styled.BottomDiv>
-        <ReactionEmailNotice />
-        {!isDetail && !showComments && topComment && (
-          <TopCommentPreview
-            comment={topComment}
-            onOpenThread={() => setShowComments(true)}
-          />
-        )}
-        {showComments && props.publicId !== undefined && (
-          <PostComments
-            postId={props.publicId}
-            stickyComposer={isDetail}
-            highlightCommentId={highlightCommentId}
-            onCountChange={(delta) =>
-              setCommentCount((value) => Math.max(0, value + delta))
-            }
-          />
+            {commentsNode}
+          </>
         )}
       </Styled.Container>
     </>

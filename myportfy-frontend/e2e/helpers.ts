@@ -320,6 +320,35 @@ export async function createPostViaApi(
 }
 
 /**
+ * Anexa uma foto ao post pela API (setup de jornada, não o alvo).
+ * Desde a #1109, no PC o post aberto é o modal de duas colunas e
+ * post SEM foto não abre (é lido no feed; o link direto cai no
+ * feed): jornada que exercita o detalhe no desktop precisa de um
+ * post com mídia. Os bytes não importam — o stub de imagens da
+ * stack devolve a URL sem conteúdo —, o que conta é o post ter
+ * foto; a geometria da imagem, quando é o alvo, se serve por
+ * interceptação de rota (padrão da jornada da #1014).
+ */
+export async function addPhotoToPost(
+  user: E2eUser,
+  postId: string,
+  name = 'foto.png',
+): Promise<void> {
+  const form = new FormData();
+  form.append(
+    'file',
+    new Blob([new Uint8Array(solidPng())], { type: 'image/png' }),
+    name,
+  );
+  const response = await fetch(`${API_URL}/posts/${postId}/images`, {
+    method: 'POST',
+    headers: { Cookie: user.cookieHeader },
+    body: form,
+  });
+  await expectOk(response, `upload de foto no post ${postId}`);
+}
+
+/**
  * Garante o portfólio do usuário: GET /templates/me cria o padrão.
  * Sem template salvo, a busca de portfólios não encontra o usuário.
  */

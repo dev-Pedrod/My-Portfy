@@ -1,11 +1,13 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import {
   API_URL,
+  addPhotoToPost,
   applySession,
   createConfirmedUser,
   createPostViaApi,
   largeNoisyPng,
   solidPng,
+  type E2eUser,
 } from './helpers';
 
 async function openPost(page: Page, id: string) {
@@ -13,6 +15,23 @@ async function openPost(page: Page, id: string) {
   const dialog = page.getByRole('dialog', { name: /publicação/i });
   await expect(dialog).toBeVisible();
   return dialog;
+}
+
+/**
+ * Post com foto para as jornadas do detalhe: desde a #1109 o
+ * post aberto no PC é o modal de duas colunas e post sem foto
+ * não abre no desktop (o link direto cai no feed) — quem
+ * exercita o detalhe (reagir, comentar, editar, excluir...)
+ * semeia o post já com mídia, para o diálogo existir nos dois
+ * projetos.
+ */
+async function createDetailPost(
+  author: E2eUser,
+  data: { title: string; content: string },
+): Promise<string> {
+  const id = await createPostViaApi(author, data);
+  await addPhotoToPost(author, id);
+  return id;
 }
 
 test.describe('feed e publicações', () => {
@@ -232,7 +251,7 @@ test.describe('feed e publicações', () => {
 
   test('várias fotos: reordenar no composer e navegar no carrossel @smoke', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const author = await createConfirmedUser('galeria');
     await applySession(page, author);
     const title = `Galeria ${author.username}`;
@@ -446,8 +465,11 @@ test.describe('feed e publicações', () => {
     await expect(detail.getByText('2/3')).toBeVisible();
 
     // No detalhe, a foto aparece inteira na moldura (contain, sem
-    // corte) e a navegação é só pelas bolinhas: 3 botões de foto
-    // e nenhuma seta lateral.
+    // corte) e a navegação é pelas bolinhas: 3 botões de foto.
+    // Setas laterais: no detalhe clássico (celular), nenhuma; no
+    // palco do PC (#1109), as duas setas de contorno sobre a foto
+    // — e a leitura abaixo é feita na foto do meio (2 de 3), em
+    // que anterior e próxima coexistem.
     const detailStyle = await detail.evaluate((root) => {
       const photos = [...root.querySelectorAll('img')].filter((img) =>
         (img.getAttribute('src') ?? '').includes('e2e-images'),
@@ -468,7 +490,9 @@ test.describe('feed e publicações', () => {
     expect(detailStyle.fits.length).toBeGreaterThan(0);
     expect(detailStyle.fits.every((fit) => fit === 'contain')).toBe(true);
     expect(detailStyle.dots).toBe(3);
-    expect(detailStyle.arrows).toBe(0);
+    expect(detailStyle.arrows).toBe(
+      testInfo.project.name === 'mobile-chromium' ? 0 : 2,
+    );
   });
 
   test('faixa de fotos do composer rola sozinha sem scroll lateral da página (#679)', async ({
@@ -518,7 +542,7 @@ test.describe('feed e publicações', () => {
 
   test('editar e excluir a própria publicação', async ({ page }) => {
     const author = await createConfirmedUser('editor');
-    const id = await createPostViaApi(author, {
+    const id = await createDetailPost(author, {
       title: `Editar ${author.username}`,
       content: 'Texto antes da edição.',
     });
@@ -557,7 +581,7 @@ test.describe('feed e publicações', () => {
     page,
   }) => {
     const author = await createConfirmedUser('comentarista');
-    const id = await createPostViaApi(author, {
+    const id = await createDetailPost(author, {
       title: `Comentários ${author.username}`,
       content: 'Publicação para excluir comentário.',
     });
@@ -615,7 +639,7 @@ test.describe('feed e publicações', () => {
     page,
   }, testInfo) => {
     const author = await createConfirmedUser('fio');
-    const id = await createPostViaApi(author, {
+    const id = await createDetailPost(author, {
       title: `Fio ${author.username}`,
       content: 'Publicação para excluir comentário com respostas.',
     });
@@ -708,7 +732,7 @@ test.describe('feed e publicações', () => {
   }, testInfo) => {
     const author = await createConfirmedUser('dono');
     const visitor = await createConfirmedUser('visitante');
-    const id = await createPostViaApi(author, {
+    const id = await createDetailPost(author, {
       title: `Interações ${author.username}`,
       content: 'Publicação para reações e comentários.',
     });
@@ -1018,7 +1042,7 @@ test.describe('reação Engraçado (#372)', () => {
     page,
   }) => {
     const author = await createConfirmedUser('engracado');
-    const id = await createPostViaApi(author, {
+    const id = await createDetailPost(author, {
       title: `Post engraçado ${author.username}`,
       content: 'Conteúdo para rir.',
     });
@@ -1045,7 +1069,7 @@ test.describe('resumo de reações ao remover (#429)', () => {
     page,
   }) => {
     const author = await createConfirmedUser('resumo');
-    const id = await createPostViaApi(author, {
+    const id = await createDetailPost(author, {
       title: `Post resumo ${author.username}`,
       content: 'Conteúdo para resumir reações.',
     });
@@ -1086,7 +1110,7 @@ test.describe('reações em lote (#788)', () => {
     page,
   }) => {
     const author = await createConfirmedUser('lote788');
-    const id = await createPostViaApi(author, {
+    const id = await createDetailPost(author, {
       title: `Post do lote ${author.username}`,
       content: 'Publicação para a rajada de reações.',
     });
@@ -1179,7 +1203,7 @@ test.describe('reação com um toque e descarte sem tela branca (#830)', () => {
     page,
   }) => {
     const author = await createConfirmedUser('rajada830');
-    const id = await createPostViaApi(author, {
+    const id = await createDetailPost(author, {
       title: `Post da rajada ${author.username}`,
       content: 'Publicação para a rajada de reações.',
     });
@@ -1265,7 +1289,7 @@ test.describe('reação com qualquer emoji (#854)', () => {
   }) => {
     const author = await createConfirmedUser('autor854');
     const visitor = await createConfirmedUser('visita854');
-    const id = await createPostViaApi(author, {
+    const id = await createDetailPost(author, {
       title: `Post do emoji livre ${author.username}`,
       content: 'Publicação para reagir com qualquer emoji.',
     });
@@ -1342,7 +1366,7 @@ test.describe('folha de reações responsiva (#894)', () => {
   async function seedReactedPost(page: Page, suffix: string) {
     const author = await createConfirmedUser(`autor${suffix}`);
     const visitor = await createConfirmedUser(`visita${suffix}`);
-    const id = await createPostViaApi(author, {
+    const id = await createDetailPost(author, {
       title: `Post da folha responsiva ${author.username}`,
       content: 'Publicação para a folha de reações.',
     });

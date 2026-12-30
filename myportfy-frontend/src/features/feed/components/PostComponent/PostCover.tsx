@@ -1,5 +1,6 @@
 import {
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
   type SyntheticEvent,
@@ -11,6 +12,7 @@ import {
 } from '../../../../shared/lib/image-variants';
 import type { Post as PostType } from '../../types/post';
 import * as Styled from './styles';
+import * as Carousel from './carousel-styles';
 import { PostCarousel } from './PostCarousel';
 import { feedFrameRatio, feedImageFit } from './feed-image-fit';
 import {
@@ -29,6 +31,12 @@ type PostCoverProps = {
   onOpen: () => void;
   /** Selo renderizado dentro da moldura (#737), no canto da foto. */
   badge?: ReactNode;
+  /**
+   * Palco do post aberto no PC (#1109): a foto entra inteira na
+   * StageHug, com o selo no canto dela. Só o detalhe em duas
+   * colunas usa.
+   */
+  stage?: boolean;
 };
 
 /** Imagem de capa do post; no card, clicar abre o detalhe. */
@@ -38,6 +46,7 @@ export const PostCover = ({
   isEmbedded,
   onOpen,
   badge,
+  stage,
 }: PostCoverProps) => {
   // Proporção da foto medida quando ela carrega (#857): a API não
   // expõe as dimensões, e é a proporção que decide o encaixe da
@@ -63,6 +72,7 @@ export const PostCover = ({
         isEmbedded={isEmbedded}
         onOpen={onOpen}
         badge={badge}
+        stage={stage}
       />
     );
   }
@@ -110,6 +120,33 @@ export const PostCover = ({
   const sizes = isDetail
     ? '(max-width: 820px) 100vw, 900px'
     : '(max-width: 820px) 100vw, 640px';
+  if (stage) {
+    // Palco (#1109): a foto entra inteira na StageHug — sem o
+    // corte do detalhe clássico (#1014), que é do layout de uma
+    // coluna — e o selo de visualizações fica no canto dela.
+    return (
+      <Styled.StageCover>
+        <Carousel.StageHug
+          style={
+            {
+              '--stage-ratio': measuredRatio ?? 4 / 3,
+            } as CSSProperties
+          }
+        >
+          <Styled.StageImage
+            src={src}
+            srcSet={srcSet}
+            sizes={sizes}
+            loading="eager"
+            decoding="async"
+            alt=""
+            onLoad={handleLoad}
+          />
+          {badge}
+        </Carousel.StageHug>
+      </Styled.StageCover>
+    );
+  }
   return (
     <Styled.Cover
       $detail={isDetail}

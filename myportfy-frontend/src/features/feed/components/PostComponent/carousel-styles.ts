@@ -3,8 +3,11 @@ import styled, { css } from 'styled-components';
 /**
  * Área do carrossel que recebe o gesto: a rolagem vertical da
  * página continua pelo toque (pan-y); o arrasto horizontal é nosso.
+ * No palco do post aberto no PC (#1109) ela vira o contêiner de
+ * referência (container-type: size) das unidades cqw/cqh com que
+ * cada foto se encaixa inteira no palco (StageHug).
  */
-export const Viewport = styled.div<{ $clickable?: boolean }>`
+export const Viewport = styled.div<{ $clickable?: boolean; $stage?: boolean }>`
   position: relative;
   z-index: 0;
   width: 100%;
@@ -15,6 +18,11 @@ export const Viewport = styled.div<{ $clickable?: boolean }>`
     $clickable &&
     css`
       cursor: pointer;
+    `}
+  ${({ $stage }) =>
+    $stage &&
+    css`
+      container-type: size;
     `}
 
   &:focus-visible {
@@ -154,6 +162,58 @@ export const Dot = styled.button<{ $active: boolean; $below?: boolean }>`
     outline-offset: -0.2rem;
     border-radius: 999px;
   }
+`;
+
+/**
+ * Moldura que abraça a foto no palco do post aberto no PC (#1109):
+ * a foto entra inteira, sem corte, e os controles (contador,
+ * bolinhas, setas, selo de visualizações) moram NELA, não no
+ * palco — por isso a moldura tem exatamente o tamanho da foto
+ * exibida. O tamanho sai da proporção medida da foto (--stage-ratio,
+ * via estilo inline) combinada com o palco, que é o contêiner de
+ * referência (container-type: size no Viewport/StageCover): a
+ * largura é a menor entre a largura do palco e a altura do palco
+ * vezes a proporção; a altura segue pela proporção. Sem a medida
+ * (foto ainda carregando), vale o 4/3 provisório, como no detalhe
+ * clássico.
+ */
+export const StageHug = styled.div`
+  position: relative;
+  flex: none;
+  aspect-ratio: var(--stage-ratio, 4 / 3);
+  width: min(100cqw, calc(100cqh * var(--stage-ratio, 4 / 3)));
+  max-height: 100cqh;
+`;
+
+/**
+ * Seta de navegação do palco (#1109, item de PC da #1108): só o
+ * contorno branco com sombra leve, sem círculo e sem fundo, na
+ * borda da foto (dentro da StageHug). No celular não há setas:
+ * lá a navegação segue pelo deslize.
+ */
+export const StageArrow = styled.button<{ $side: 'left' | 'right' }>`
+  ${({ theme, $side }) => css`
+    position: absolute;
+    top: 50%;
+    ${$side === 'left' ? 'left: 0.6rem;' : 'right: 0.6rem;'}
+    transform: translateY(-50%);
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.6rem;
+    border: none;
+    background: transparent;
+    color: ${theme.colors.onMedia};
+    cursor: pointer;
+    filter: drop-shadow(0 0.1rem 0.4rem rgba(0, 0, 0, 0.55));
+
+    &:focus-visible {
+      outline: 0.3rem solid ${theme.colors.focusRing};
+      outline-offset: -0.2rem;
+      border-radius: 999px;
+    }
+  `}
 `;
 
 /** Selo numérico de posição (3/5) — fica junto das bolinhas (João, 2026-12-24). */

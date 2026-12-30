@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 import {
   API_URL,
+  addPhotoToPost,
   applySession,
   createConfirmedUser,
   createPostViaApi,
@@ -45,6 +46,9 @@ test.describe('linha de contexto da resposta (#651)', () => {
       title: `Post do contexto ${author.username}`,
       content: 'Post para a jornada da linha de contexto.',
     });
+    // Com foto para o detalhe abrir também no PC (#1109: post
+    // sem foto não abre no desktop).
+    await addPhotoToPost(author, postId);
     const rootId = await commentViaApi(visitor, postId, 'Comentário raiz');
     const replyId = await commentViaApi(
       author,
