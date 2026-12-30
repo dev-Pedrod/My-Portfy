@@ -46,7 +46,6 @@ export const ProfileHeader = ({
       {!data.isMe && (
         <Styled.OptionsCorner>
           <AuthorMenu
-            plain
             username={data.username}
             displayName={displayName}
             mutedByMe={data.mutedByMe}
