@@ -303,16 +303,16 @@ export const PostCarousel = ({
     }
   };
 
-  // Bolinhas do carrossel (proposta de 2026-12-28): no post
-  // aberto elas saem de cima da foto e ficam ABAIXO dela, no
-  // fluxo da tela, como o João aprovou no protótipo do recorte
-  // único. No feed, seguem sobre a imagem, como hoje. A renderização
-  // é a mesma; o que muda é o lugar (dentro/fora da moldura).
-  // No palco do PC (#1109) elas voltam para DENTRO da foto, no
-  // estilo do feed — renderizadas na StageHug da foto atual.
-  const dotsBelow = isDetail && !inStage;
+  // Bolinhas do carrossel: sobre a foto, no estilo do feed, em
+  // TODOS os lugares — feed, post aberto no celular e palco do
+  // PC (#1109). A variante abaixo da foto, da proposta de
+  // 2026-12-28 (#1037), foi revertida pelo João em 2026-12-29:
+  // aplicada ao palco na #1109 e ao detalhe do celular na #1148,
+  // ela não existe mais. Fora do palco, as bolinhas são filhas
+  // da moldura (Cover), posicionadas sobre a foto; no palco,
+  // moram na StageHug da foto atual.
   const dots = count > 1 && (
-    <Carousel.Dots $below={dotsBelow}>
+    <Carousel.Dots>
       {images.map((image, i) => (
         <Carousel.Dot
           key={image.publicId ?? i}
@@ -320,7 +320,6 @@ export const PostCarousel = ({
           aria-label={`Foto ${i + 1}`}
           aria-current={i === current ? 'true' : undefined}
           $active={i === current}
-          $below={dotsBelow}
           onClick={() => goTo(i)}
           onPointerDown={(event) => event.stopPropagation()}
         >
@@ -514,7 +513,7 @@ export const PostCarousel = ({
             })}
           </Carousel.Track>
         </Carousel.Viewport>
-        {!isDetail && dots}
+        {!inStage && dots}
         {!inStage && count > 1 && (
           <Carousel.PositionBadge aria-hidden="true">
             {current + 1}/{count}
@@ -522,7 +521,6 @@ export const PostCarousel = ({
         )}
         {!inStage && badge}
       </Styled.Cover>
-      {isDetail && !inStage && dots}
     </>
   );
 };
