@@ -8,6 +8,7 @@ import {
 } from 'react-router-dom';
 import { FiChevronLeft, FiX } from 'react-icons/fi';
 
+import { useScrollChromeSource } from '../../../../routes/layout/scrollChrome';
 import { getApiStatus } from '../../../../shared/api/api-error';
 import { PostSkeleton } from '../../../../shared/ui/Skeleton';
 import { useDialogFocus } from '../../../../shared/ui/useDialogFocus';
@@ -69,6 +70,13 @@ export const PostDetailModal = () => {
   }, [hasBackground, navigate]);
 
   const dialogRef = useDialogFocus<HTMLDivElement>(close);
+  // #1156: quem rola no post aberto é o diálogo, não a janela (o
+  // corpo fica travado) — a rolagem dele alimenta o mesmo
+  // progresso das barras do app (#758), para o recolhimento valer
+  // também aqui. A régua do módulo só age no celular (≤768px);
+  // no PC o diálogo nem rola (quem rola é a coluna de comentários
+  // do layout largo) e nada muda.
+  useScrollChromeSource(dialogRef);
   // No celular com o teclado aberto, a viewport visual encolhe e o
   // diálogo fixo em 100dvh deixava o feed de trás aparecendo numa
   // faixa: o overlay acompanha a área realmente visível.
