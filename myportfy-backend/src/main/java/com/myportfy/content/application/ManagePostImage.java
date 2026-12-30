@@ -2,6 +2,7 @@ package com.myportfy.content.application;
 
 import static com.myportfy.account.domain.Role.ADMIN;
 
+import com.myportfy.account.application.ConfirmedUser;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.domain.Post;
 import com.myportfy.content.domain.PostImage;
@@ -31,6 +32,7 @@ public class ManagePostImage {
     private final ImageCleanupService imageCleanup;
     private final CurrentUserProvider currentUser;
     private final DistributedCache cache;
+    private final ConfirmedUser confirmedUser;
 
     public ManagePostImage(
             PostRepository postRepository,
@@ -38,17 +40,22 @@ public class ManagePostImage {
             ImageStorageService imageStorageService,
             ImageCleanupService imageCleanup,
             CurrentUserProvider currentUser,
-            DistributedCache cache) {
+            DistributedCache cache,
+            ConfirmedUser confirmedUser) {
         this.postRepository = postRepository;
         this.postImageRepository = postImageRepository;
         this.imageStorageService = imageStorageService;
         this.imageCleanup = imageCleanup;
         this.currentUser = currentUser;
         this.cache = cache;
+        this.confirmedUser = confirmedUser;
     }
 
     @Transactional
     public void deleteImage(Post post, Long userLoggedInId) {
+        // Remover a imagem é escrita (#1120): sem e-mail
+        // confirmado, 403 EMAIL_NOT_CONFIRMED, como na galeria.
+        confirmedUser.require();
         PostVisibility.requireNotHiddenFromStranger(post, userLoggedInId, currentUser.hasRole(ADMIN));
         PostVisibility.requireNotHidden(post, currentUser.hasRole(ADMIN));
         if (!currentUser.hasRole(ADMIN) && !post.getAuthor().getId().equals(userLoggedInId)) {

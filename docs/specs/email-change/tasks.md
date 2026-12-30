@@ -22,7 +22,7 @@
 - [x] Endpoints no `UserController` (2 autenticados + 2 públicos
   por token) e matchers públicos no `SecurityConfig`
 - [x] `ConfirmationTokenService.requireValid/consume/
-  invalidatePendingByPurpose/hasPendingToken` e a query de
+  invalidatePendingByPurpose` e a query de
   invalidação no repositório
 - [x] Eventos + listener de e-mail (liberação e confirmação) e
   builders na casca atual (`AccountEmailHtml`,

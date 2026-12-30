@@ -2,7 +2,7 @@ package com.myportfy.portfolio.application;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.myportfy.account.application.UserService;
+import com.myportfy.account.application.ConfirmedUser;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
 import com.myportfy.content.domain.RichTextSanitizer;
@@ -31,17 +31,17 @@ public class PortfolioPresetService {
 
     private final PortfolioPresetRepository repository;
     private final CurrentUserProvider currentUser;
-    private final UserService userService;
+    private final ConfirmedUser confirmedUser;
     private final ObjectMapper objectMapper;
 
     public PortfolioPresetService(
             PortfolioPresetRepository repository,
             CurrentUserProvider currentUser,
-            UserService userService,
+            ConfirmedUser confirmedUser,
             ObjectMapper objectMapper) {
         this.repository = repository;
         this.currentUser = currentUser;
-        this.userService = userService;
+        this.confirmedUser = confirmedUser;
         this.objectMapper = objectMapper;
     }
 
@@ -54,10 +54,12 @@ public class PortfolioPresetService {
 
     @Transactional
     public PortfolioPresetResponse create(PortfolioPresetResponse dto) {
-        // Trava a linha do usuário antes de contar (mesmo padrão de
-        // PublishPost): criações concorrentes do mesmo dono serializam
-        // e o teto de presets vira invariante, não corrida.
-        User owner = userService.findByIdForUpdate(currentUser.id());
+        // Criar preset é escrita (#1120): sem e-mail confirmado,
+        // 403 EMAIL_NOT_CONFIRMED. O requireForUpdate já trava a
+        // linha do usuário antes de contar (mesmo padrão de
+        // PublishPost): criações concorrentes do mesmo dono
+        // serializam e o teto de presets vira invariante, não corrida.
+        User owner = confirmedUser.requireForUpdate();
         if (repository.countByOwnerId(owner.getId()) >= MAX_PRESETS) {
             throw InteractionException.unprocessable(
                     "PRESET_LIMIT", "Você já tem " + MAX_PRESETS + " presets. Remova um para salvar outro.");
@@ -75,6 +77,9 @@ public class PortfolioPresetService {
 
     @Transactional
     public void delete(String rawId) {
+        // Apagar preset é escrita (#1120): sem e-mail confirmado,
+        // 403 EMAIL_NOT_CONFIRMED, antes de resolver o preset.
+        confirmedUser.require();
         PortfolioPreset preset = resolve(rawId);
         repository.delete(preset);
     }

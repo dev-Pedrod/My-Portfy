@@ -130,13 +130,6 @@ public class ConfirmationTokenService {
         confirmationTokenRepository.invalidatePendingByPurpose(userId, purpose, exceptId, now());
     }
 
-    /** Há token pendente e vigente da finalidade para o usuário? (#1057) */
-    @Transactional(readOnly = true)
-    public boolean hasPendingToken(Long userId, TokenPurpose purpose) {
-        return confirmationTokenRepository.existsByUserIdAndPurposeAndConfirmedAtIsNullAndExpiresAtAfter(
-                userId, purpose, now());
-    }
-
     @Transactional
     public boolean isValidToken(ConfirmationToken token, TokenPurpose purpose) {
         if (token.getPurpose() != purpose || token.getExpiresAt().isBefore(now()) || token.getConfirmedAt() != null) {
