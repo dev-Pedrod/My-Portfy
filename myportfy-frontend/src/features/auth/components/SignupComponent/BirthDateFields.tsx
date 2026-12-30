@@ -136,7 +136,7 @@ export const BirthDateFields = ({
       </Wizard.BirthRow>
       <Wizard.BirthPreview aria-live="polite">
         {complete && monthName
-          ? `${Number(parts.day)} de ${monthName} de ${parts.year} — anotado!`
+          ? `${Number(parts.day)} de ${monthName} de ${parts.year}, anotado!`
           : ''}
       </Wizard.BirthPreview>
       <Styled.ErrorMessage

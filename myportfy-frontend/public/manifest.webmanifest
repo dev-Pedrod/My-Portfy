@@ -1,6 +1,6 @@
 {
   "background_color": "#ffffff",
-  "description": "MyPortfy — crie e compartilhe seu portfólio profissional.",
+  "description": "MyPortfy: crie e compartilhe seu portfólio profissional.",
   "display": "standalone",
   "icons": [
     { "sizes": "192x192", "src": "/icon-192.png", "type": "image/png" },

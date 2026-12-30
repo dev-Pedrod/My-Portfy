@@ -233,7 +233,7 @@ test.describe('rolagem na troca de página (#841)', () => {
     await expect(
       page.getByRole('heading', { name: author.fullName }),
     ).toBeVisible({ timeout: 20_000 });
-    await page.getByRole('link', { name: 'MyPortfy — Comunidade' }).click();
+    await page.getByRole('link', { name: 'MyPortfy: Comunidade' }).click();
     await expect(page.locator('article').first()).toBeVisible({
       timeout: 20_000,
     });

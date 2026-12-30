@@ -51,7 +51,7 @@ export function ViewCount({
   };
 
   const handlers = {
-    'aria-label': `Visualizações: ${count.toLocaleString('pt-BR')}. Pessoas que visualizaram — cada pessoa conta uma vez só.`,
+    'aria-label': `Visualizações: ${count.toLocaleString('pt-BR')}. Pessoas que visualizaram. Cada pessoa conta uma vez só.`,
     onMouseEnter: () => setTipVisible(true),
     onMouseLeave: () => setTipVisible(false),
     onPointerDown: (event: ReactPointerEvent) => {

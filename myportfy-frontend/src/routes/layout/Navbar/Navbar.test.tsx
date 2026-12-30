@@ -76,7 +76,7 @@ describe('Navbar', () => {
   it('marca traz a logo completa e o "M" do celular (#543, #671)', () => {
     const { container } = renderNavbar('/feed');
     const brand = screen.getByRole('link', {
-      name: /myportfy — comunidade/i,
+      name: /myportfy: comunidade/i,
     });
     const images = brand.querySelectorAll('img');
     expect(images).toHaveLength(2);
@@ -130,7 +130,7 @@ describe('Navbar', () => {
   it('logo leva à Comunidade e a busca aparece também deslogado (#367)', () => {
     renderNavbar('/');
     expect(
-      screen.getByRole('link', { name: /myportfy — comunidade/i }),
+      screen.getByRole('link', { name: /myportfy: comunidade/i }),
     ).toHaveAttribute('href', '/feed');
     expect(
       screen.getByRole('searchbox', {
