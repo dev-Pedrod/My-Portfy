@@ -79,6 +79,16 @@ public final class SearchParseCacheMemoryProbe {
                 .applySetting(
                         "hibernate.physical_naming_strategy",
                         "org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy")
+                // Idem o naming implícito do Spring Boot: é ele que
+                // nomeia a tabela de junção de categorias como
+                // _post_categories (o nome do Flyway), que a
+                // projeção nativa do feed referencia desde que a
+                // busca a reutiliza (#1141). Com o padrão do
+                // Hibernate a tabela nasce com outro nome e a
+                // projeção não a encontra.
+                .applySetting(
+                        "hibernate.implicit_naming_strategy",
+                        "org.springframework.boot.orm.jpa.hibernate.SpringImplicitNamingStrategy")
                 .build();
         MetadataSources sources = new MetadataSources(registry);
         for (Class<?> modelClass : persistentModel()) {

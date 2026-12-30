@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -16,7 +15,6 @@ import jakarta.persistence.Tuple;
 import jakarta.persistence.TypedQuery;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -54,26 +52,26 @@ class SearchRepositoryQueryTimeoutTest {
         verify(query).setHint(TIMEOUT_HINT, SearchRepository.QUERY_TIMEOUT_MS);
     }
 
+    // Desde a #1141 a busca de postagens só escolhe os ids na
+    // JPQL própria (a renderização é a projeção compartilhada do
+    // feed, por ids já escolhidos): a consulta que nasce aqui é a
+    // dos ids, e é ela que carrega o teto. A antiga consulta de
+    // categorias saiu junto da projeção paralela antiga.
     @Test
-    void buscaDePostagensECategoriasAplicamHintDeTimeout() {
+    void buscaDePostagensAplicaHintDeTimeout() {
         @SuppressWarnings("unchecked")
         TypedQuery<Tuple> postsQuery = pagedTypedQuery();
-        @SuppressWarnings("unchecked")
-        TypedQuery<Tuple> categoriesQuery = mock(TypedQuery.class);
-        when(em.createQuery(argThat(sql -> sql != null && sql.contains("category_name")), eq(Tuple.class)))
-                .thenReturn(categoriesQuery);
-        when(em.createQuery(argThat(sql -> sql != null && !sql.contains("category_name")), eq(Tuple.class)))
-                .thenReturn(postsQuery);
-        when(categoriesQuery.setHint(anyString(), any())).thenReturn(categoriesQuery);
-        when(categoriesQuery.setParameter(anyString(), any())).thenReturn(categoriesQuery);
-        when(categoriesQuery.getResultList()).thenReturn(List.of());
+        when(em.createQuery(anyString(), eq(Tuple.class))).thenReturn(postsQuery);
         Tuple row = postRow();
         when(postsQuery.getResultList()).thenReturn(List.of(row));
+        Query projectionQuery = mock(Query.class);
+        when(em.createNativeQuery(anyString(), eq(Tuple.class))).thenReturn(projectionQuery);
+        when(projectionQuery.setParameter(anyString(), any())).thenReturn(projectionQuery);
+        when(projectionQuery.getResultList()).thenReturn(List.of());
 
         repository.searchPosts("maria", 0, 10, 7L);
 
         verify(postsQuery).setHint(TIMEOUT_HINT, SearchRepository.QUERY_TIMEOUT_MS);
-        verify(categoriesQuery).setHint(TIMEOUT_HINT, SearchRepository.QUERY_TIMEOUT_MS);
     }
 
     @Test
@@ -110,14 +108,6 @@ class SearchRepositoryQueryTimeoutTest {
     private Tuple postRow() {
         Tuple row = mock(Tuple.class);
         when(row.get("post_id")).thenReturn(1L);
-        when(row.get("post_public_id")).thenReturn(UUID.randomUUID());
-        when(row.get("post_title")).thenReturn("Maria");
-        when(row.get("post_content")).thenReturn("conteudo");
-        when(row.get("author_username")).thenReturn("maria");
-        when(row.get("author_full_name")).thenReturn("Maria Silva");
-        when(row.get("author_profile_pictureurl")).thenReturn(null);
-        when(row.get("post_reaction_count")).thenReturn(3);
-        when(row.get("post_comment_count")).thenReturn(2);
         return row;
     }
 }
