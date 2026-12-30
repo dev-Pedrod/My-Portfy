@@ -252,6 +252,20 @@ export const Cover = styled.div<{
         /* Só no detalhe: a altura vem do aspect-ratio da primeira
          foto (inline); o teto segura fotos extremas sem cortar. */
         max-height: 85vh;
+        @media (max-width: 820px) {
+          /* Quando o teto segura a altura, a largura da moldura
+             se resolve pela proporção e ela encolhe (#1149): sem
+             margem automática, a moldura encolhida ficava colada
+             na esquerda e o fundo da página aparecia numa faixa
+             só, à direita da foto. No celular a margem lateral
+             da moldura já é zero, então a automática é zero em
+             largura cheia e centra a moldura quando ela encolhe,
+             com faixas iguais dos dois lados — o mesmo remate da
+             moldura do corte (detailCropFrameStyle, #1014). No
+             desktop a moldura clássica tem margens laterais
+             próprias (2rem), fora deste escopo. */
+          margin-inline: auto;
+        }
       `
     }
     ${
@@ -279,11 +293,19 @@ export const PostImage = styled.img<{
     $detail
       ? css`
           /* Detalhe: largura cheia na proporção natural, teto de
-             85vh — a foto sai inteira, como sempre foi. */
+             85vh — a foto sai inteira, como sempre foi. Quando o
+             teto segura a altura, a largura do elemento se resolve
+             pela proporção intrínseca e a foto encolhe: a margem
+             automática a centra na moldura, com faixas iguais dos
+             dois lados, em vez de colada na esquerda com a faixa
+             só à direita (#1149) — o mesmo remate da moldura do
+             corte (#1014). Sem o teto, a largura é 100% e a
+             margem automática é zero: nada muda. */
           display: block;
           width: 100%;
           height: auto;
           max-height: 85vh;
+          margin-inline: auto;
           object-fit: contain;
         `
       : css`
