@@ -1,7 +1,5 @@
 import { useState } from 'react';
 
-import { Link } from 'react-router-dom';
-
 import emailIllustration from '../../../../assets/images/email.svg';
 import emailIllustrationDark from '../../../../assets/images/email-dark.svg';
 import { useThemedArt } from '../../../../shared/ui/ThemedArt';

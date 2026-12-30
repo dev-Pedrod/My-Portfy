@@ -1,15 +1,9 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { resendConfirmationEmail } from '../../../auth/api/auth';
 import { getCategories } from '../../api/categories';
-import {
-  addPostImage,
-  createPost,
-  removePostImage,
-  updatePost,
-} from '../../api/posts';
+import { addPostImage, removePostImage, updatePost } from '../../api/posts';
 import { ToastProvider } from '../../../../shared/ui/toast';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import { PostModal } from '.';

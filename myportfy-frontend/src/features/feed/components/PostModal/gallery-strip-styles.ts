@@ -1,7 +1,7 @@
 import styled, { css } from 'styled-components';
 
 export const Strip = styled.div`
-  ${({ theme }) => css`
+  ${() => css`
     display: flex;
     align-items: center;
     gap: 0.8rem;

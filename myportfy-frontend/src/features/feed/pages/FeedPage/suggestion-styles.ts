@@ -1,7 +1,5 @@
 import styled, { css } from 'styled-components';
 
-import { chipButtonStyles } from '../../../../shared/ui/styles/button-styles';
-
 export const SuggestionList = styled.ul`
   display: grid;
   gap: 1.2rem;

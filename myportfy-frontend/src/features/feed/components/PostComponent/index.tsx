@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { FaRegComment } from 'react-icons/fa';
 import { FiEdit2, FiEye, FiEyeOff, FiFlag, FiTrash2 } from 'react-icons/fi';
@@ -21,9 +15,6 @@ import {
 } from '../../../engagement';
 import type { Post as PostType } from '../../types/post';
 import { getApiErrorMessage } from '../../../../shared/api/api-error';
-import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
-import { imageSrcSet } from '../../../../shared/lib/image-variants';
-import { timeDifference } from '../../../../shared/lib/time-difference';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
 import { useMobileViewport } from '../../../../shared/ui/useMobileViewport';
 import { PostModal } from '../PostModal';

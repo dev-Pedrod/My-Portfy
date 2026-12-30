@@ -1,8 +1,6 @@
 import {
   useCallback,
-  useContext,
   useEffect,
-  useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
@@ -10,15 +8,9 @@ import {
 
 import { useAuth, useResendConfirmationEmail } from '../../../auth';
 import { useToast } from '../../../../shared/ui/toast';
-import { FaCamera } from 'react-icons/fa';
 
-import {
-  useCurrentUser,
-  useDeleteProfilePicture,
-  useUpdateCurrentUser,
-  useUploadProfilePicture,
-} from '../../hooks/useProfile';
-import { Gender, type User } from '../../../../shared/types/user';
+import { useCurrentUser, useUpdateCurrentUser } from '../../hooks/useProfile';
+import { type User } from '../../../../shared/types/user';
 import {
   getApiErrorCode,
   getApiErrorMessage,
@@ -27,11 +19,6 @@ import {
 } from '../../../../shared/api/api-error';
 import { getCurrentUser } from '../../api/user';
 import {
-  LEGACY_DEFAULT_AVATAR_URL,
-  resolveAvatarUrl,
-} from '../../../../shared/lib/avatar';
-import {
-  todayISODate,
   validateBirthDate,
   validateFullName,
 } from '../../../../shared/lib/validation';

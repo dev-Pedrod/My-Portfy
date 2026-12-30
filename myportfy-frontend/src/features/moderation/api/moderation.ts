@@ -1,6 +1,5 @@
 import { api } from '../../../shared/api/client';
 import type {
-  ModerationCase,
   ModerationCasePage,
   ModerationLogEntry,
   MyReport,
