@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import postCardStyles from './styles.ts?raw';
 import reactionStyles from './reaction-styles.ts?raw';
 import carouselStyles from './carousel-styles.ts?raw';
+import viewCountStyles from './view-count-styles.ts?raw';
 import authorStyles from './author-styles.ts?raw';
 import detailModalStyles from '../PostDetailModal/styles.ts?raw';
 import commentsStyles from '../../../engagement/components/PostComments/styles.ts?raw';
@@ -283,5 +284,32 @@ describe('top bar do post aberto no celular (#1037, emenda #1108)', () => {
     // alvo de toque fica acima do mínimo de 44px do celular.
     expect(backButtonBlock).toContain('width: 4.5rem');
     expect(backButtonBlock).toContain('height: 4.5rem');
+  });
+});
+
+describe('bolinhas acima do selo de visualizações na moldura (#1159)', () => {
+  const zIndexOf = (block: string) =>
+    Number(block.match(/z-index:\s*(\d+)/)?.[1] ?? Number.NaN);
+  const dotsBlock =
+    carouselStyles.match(/export const Dots[\s\S]*?`;/)?.[0] ?? '';
+  const badgeBlock =
+    viewCountStyles.match(/export const Badge[\s\S]*?`;/)?.[0] ?? '';
+
+  it('a navegação fica acima do selo: o toque da bolinha não cai no selo', () => {
+    // O selo é informação e as bolinhas são o controle de
+    // navegação da galeria; os dois moram na mesma moldura. Em
+    // moldura estreita (foto extrema sob o teto de 85vh no
+    // detalhe, ou a moldura desabada da #1149 enquanto a foto
+    // não carrega) o selo cobre o centro das bolinhas 2 e 3 —
+    // com o selo acima na pintura, ele engolia o toque delas e
+    // a galeria ficava sem navegação por bolinha. A jornada de
+    // tela é a da #1159 em post-detail-topbar.spec.ts.
+    expect(zIndexOf(dotsBlock)).toBeGreaterThan(zIndexOf(badgeBlock));
+  });
+
+  it('a dica do selo segue sem eventos de ponteiro: nunca intercepta clique', () => {
+    const tipBlock =
+      viewCountStyles.match(/export const Tip[\s\S]*?`;/)?.[0] ?? '';
+    expect(tipBlock).toContain('pointer-events: none');
   });
 });
