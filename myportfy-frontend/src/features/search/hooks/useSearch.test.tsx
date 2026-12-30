@@ -4,10 +4,12 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import { searchSection } from '../api/search';
-import type {
-  SearchPage as SearchPageData,
-  SearchSectionType,
-  UserResult,
+import {
+  DEFAULT_SEARCH_FILTERS,
+  type SearchFilters,
+  type SearchPage as SearchPageData,
+  type SearchSectionType,
+  type UserResult,
 } from '../types/search';
 import { useSearchSection } from './useSearch';
 
@@ -18,6 +20,7 @@ const searchSectionMock = searchSection as unknown as Mock<
     q: string,
     type: SearchSectionType,
     page: number,
+    filters: SearchFilters,
     signal?: AbortSignal,
   ) => Promise<SearchPageData<UserResult>>
 >;
@@ -41,10 +44,14 @@ function setup(initialQ: string) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
-  const view = renderHook(({ q }) => useSearchSection(q, 'users'), {
-    initialProps: { q: initialQ },
-    wrapper,
-  });
+  const view = renderHook(
+    ({ q, filters }: { q: string; filters: SearchFilters }) =>
+      useSearchSection(q, 'users', filters),
+    {
+      initialProps: { q: initialQ, filters: DEFAULT_SEARCH_FILTERS },
+      wrapper,
+    },
+  );
   return { ...view, queryClient };
 }
 
@@ -83,19 +90,21 @@ describe('useSearchSection', () => {
       string,
       ReturnType<typeof deferred<SearchPageData<UserResult>>>
     >();
-    searchSectionMock.mockImplementation((q, _type, _page, signal) => {
-      const control = deferred<SearchPageData<UserResult>>();
-      signals.set(q, signal as AbortSignal);
-      pending.set(q, control);
-      return control.promise;
-    });
+    searchSectionMock.mockImplementation(
+      (q, _type, _page, _filters, signal) => {
+        const control = deferred<SearchPageData<UserResult>>();
+        signals.set(q, signal as AbortSignal);
+        pending.set(q, control);
+        return control.promise;
+      },
+    );
 
     const { result, rerender } = setup('react');
     await waitFor(() => expect(signals.has('react')).toBe(true));
     expect(signals.get('react')).toBeInstanceOf(AbortSignal);
     expect(signals.get('react')?.aborted).toBe(false);
 
-    rerender({ q: 'java' });
+    rerender({ q: 'java', filters: DEFAULT_SEARCH_FILTERS });
     await waitFor(() => expect(signals.has('java')).toBe(true));
     expect(signals.get('react')?.aborted).toBe(true);
 
@@ -112,5 +121,45 @@ describe('useSearchSection', () => {
       pending.get('react')?.resolve(pageWith([reactUser]));
     });
     expect(result.current.data?.pages[0]?.content[0]?.username).toBe('javadev');
+  });
+
+  // #1144: trocar o filtro é outra busca — a chamada sai com os
+  // filtros novos e a paginação recomeça da página zero, sem
+  // misturar páginas da busca anterior.
+  it('trocar o filtro refaz a busca da página zero com os filtros novos (#1144)', async () => {
+    searchSectionMock.mockResolvedValue(pageWith([reactUser]));
+    const { result, rerender } = setup('react');
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(searchSectionMock).toHaveBeenCalledWith(
+      'react',
+      'users',
+      0,
+      DEFAULT_SEARCH_FILTERS,
+      expect.any(AbortSignal),
+    );
+
+    const newest: SearchFilters = {
+      ...DEFAULT_SEARCH_FILTERS,
+      sort: 'newest',
+      onlyWithPortfolio: true,
+    };
+    rerender({ q: 'react', filters: newest });
+
+    await waitFor(() =>
+      expect(searchSectionMock).toHaveBeenCalledWith(
+        'react',
+        'users',
+        0,
+        newest,
+        expect.any(AbortSignal),
+      ),
+    );
+    // A busca nova resolve com uma página só: nada da paginação
+    // anterior vaza para o resultado filtrado.
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.pages).toHaveLength(1);
+    expect(result.current.data?.pages[0]?.content[0]?.username).toBe(
+      'reactdev',
+    );
   });
 });
