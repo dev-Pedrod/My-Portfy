@@ -15,12 +15,20 @@ COPY --from=build /app/target/*.jar app.jar
 USER app
 EXPOSE 8080
 # Render free: 512 MB / CPU muito limitada (docs/jvm-render.md).
-# Heap 272m desde a #1106 (o teto de 192m derrubava a API com
-# OutOfMemoryError de heap na conversão de imagem do upload);
-# metaspace 160m + code cache 32m + direto 32m: 496m de tetos,
-# com folga para stacks de thread e memória nativa. O metaspace
-# medido no Grafana em 29/12/2026 era 141 MiB usados (pico de
-# 144 MiB em 7 dias): teto de 128m repetiria o crash loop da
-# #243. SerialGC evita threads de GC disputando CPU.
-ENV JAVA_TOOL_OPTIONS="-Xms128m -Xmx272m -XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=32m -XX:MaxDirectMemorySize=32m -XX:+ExitOnOutOfMemoryError"
+# Orçamento da #1106 (revisão de 30/12/2026): heap 224m +
+# metaspace 160m + code cache 32m + direto 16m = 432m de tetos,
+# com ~80m de folga para stacks de thread e memória nativa.
+# A divisão anterior (heap 272m; 480m de tetos ao todo no ar)
+# morreu ao vivo em 30/12/2026 pela SOMA das áreas comprometidas:
+# no Grafana, heap usado em ~100 MiB (comprometido 216 MiB),
+# non-heap comprometido de 179 MiB e 46 a 48 threads vivas, sem
+# OutOfMemoryError do Java e sem nenhum teto atingido; o Render
+# matou o processo por passar dos 512 MB. O heap de 224m cobre o
+# pior caso provado da conversão (perfil pica em ~10 MB; post
+# decodifica para ~8 MP, ~32 MB + intermediários por trabalhador,
+# 2 trabalhadores, sobre a base de ~120 MB). O metaspace medido
+# no Grafana em 29/12/2026 era 141 MiB usados (pico de 144 MiB
+# em 7 dias): teto de 128m repetiria o crash loop da #243.
+# SerialGC evita threads de GC disputando CPU.
+ENV JAVA_TOOL_OPTIONS="-Xms128m -Xmx224m -XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=32m -XX:MaxDirectMemorySize=16m -XX:+ExitOnOutOfMemoryError -Dio.netty.allocator.numDirectArenas=1 -Dio.netty.allocator.numHeapArenas=1"
 ENTRYPOINT ["java", "-jar", "app.jar"]
