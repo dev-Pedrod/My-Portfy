@@ -26,7 +26,7 @@ export const ReactionEmailNotice = () => {
 };
 
 const Wrap = styled.div`
-  ${({ theme }) => css`
+  ${() => css`
     margin: 0.8rem 2rem 0 6.4rem;
     @media (max-width: 820px) {
       margin: 0.8rem 1.6rem 0;

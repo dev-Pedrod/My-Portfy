@@ -32,7 +32,7 @@ export const Container = styled.div`
 `;
 
 export const DivInput = styled.div`
-  ${({ theme }) => css`
+  ${() => css`
     display: flex;
     gap: 1rem;
     width: 100%;
@@ -91,14 +91,14 @@ export const ImageButton = styled.button`
 `;
 
 export const ImageIcon = styled(BsCardImage)`
-  ${({ theme }) => css`
+  ${() => css`
     width: 2.4rem;
     height: 2.4rem;
   `}
 `;
 
 export const AuthorImage = styled.img`
-  ${({ theme }) => css`
+  ${() => css`
     height: 5.2rem;
     width: 5.2rem;
     flex-shrink: 0;
