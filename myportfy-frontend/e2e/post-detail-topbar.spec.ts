@@ -13,6 +13,13 @@ import {
  * celular, top bar com seta de voltar e "Publicação"; no desktop,
  * X simples no canto do cartão; as bolinhas do carrossel descem
  * para abaixo da foto no detalhe (no feed, seguem sobre a foto).
+ *
+ * Atualização da #1109: no PC o post com foto abre no modal de
+ * duas colunas — o X segue no canto (agora o da coluna) e as
+ * bolinhas voltam para DENTRO da foto, no estilo do feed. O
+ * enquadre da #1037 continua valendo no detalhe clássico, que é
+ * o do celular; os casos de desktop abaixo conferem o modal
+ * novo e o caso das bolinhas confere os três lugares.
  */
 
 async function addPhoto(user: E2eUser, postId: string, name: string) {
@@ -91,6 +98,10 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
       title: `Detalhe desktop ${author.username}`,
       content: 'Post da jornada da top bar no desktop.',
     });
+    // Com foto: no PC o post aberto é o modal de duas colunas
+    // (#1109) e post sem foto nem abre no desktop. O X do canto
+    // e a ausência da barra são os mesmos da #1037.
+    await addPhoto(author, postId, 'foto.png');
     await applySession(page, author);
     const dialog = await openPost(page, postId);
 
@@ -105,7 +116,7 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
     await expect(page).toHaveURL(/\/feed/);
   });
 
-  test('bolinhas abaixo da foto no post aberto; no feed, sobre a foto @smoke', async ({
+  test('bolinhas dentro da foto no PC e no feed; abaixo da foto no celular @smoke', async ({
     page,
   }) => {
     const author = await createConfirmedUser('autor');
@@ -118,7 +129,9 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
     await addPhoto(author, postId, 'dois.png');
     await applySession(page, author);
 
-    // Detalhe (desktop): a bolinha começa onde a foto termina.
+    // Detalhe no PC (#1109): no palco, a bolinha fica DENTRO da
+    // foto, no estilo do feed — a caixa dela está contida na
+    // caixa da foto.
     await page.setViewportSize({ width: 1440, height: 900 });
     const dialog = await openPost(page, postId);
     const detailDot = dialog.getByRole('button', { name: 'Foto 1' });
@@ -128,8 +141,9 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
     if (!detailImgBox || !detailDotBox) {
       throw new Error('foto ou bolinha do detalhe sem caixa');
     }
-    expect(detailDotBox.y).toBeGreaterThanOrEqual(
-      detailImgBox.y + detailImgBox.height - 2,
+    expect(detailDotBox.y).toBeGreaterThanOrEqual(detailImgBox.y);
+    expect(detailDotBox.y + detailDotBox.height).toBeLessThanOrEqual(
+      detailImgBox.y + detailImgBox.height + 2,
     );
     await dialog.getByRole('button', { name: 'Fechar publicação' }).click();
     await expect(dialog).toBeHidden();
@@ -149,5 +163,22 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
     expect(feedDotBox.y + feedDotBox.height).toBeLessThanOrEqual(
       feedImgBox.y + feedImgBox.height + 2,
     );
+
+    // Detalhe no celular (o clássico da #1037, que a #1109 não
+    // tocou): a bolinha começa onde a foto termina — abaixo dela.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileDialog = await openPost(page, postId);
+    const mobileDot = mobileDialog.getByRole('button', { name: 'Foto 1' });
+    await expect(mobileDot).toBeVisible();
+    const mobileImgBox = await largestImageBox(mobileDialog);
+    const mobileDotBox = await mobileDot.boundingBox();
+    if (!mobileImgBox || !mobileDotBox) {
+      throw new Error('foto ou bolinha do celular sem caixa');
+    }
+    expect(mobileDotBox.y).toBeGreaterThanOrEqual(
+      mobileImgBox.y + mobileImgBox.height - 2,
+    );
+    await mobileDialog.getByRole('button', { name: 'Voltar' }).click();
+    await expect(mobileDialog).toBeHidden();
   });
 });
