@@ -14,6 +14,11 @@ import { API_URL, applySession, createConfirmedUser } from './helpers';
  * sem conteúdo), então, como na jornada da #924, o pedido da foto
  * publicada é interceptado e recebe um PNG de verdade (900×1600):
  * é a medida natural que decide moldura e corte no navegador.
+ *
+ * Desde a #1109 o corte vale no detalhe clássico (celular): no
+ * PC o post aberto é o palco de duas colunas, que mostra a foto
+ * inteira sem aplicar o corte. A jornada confere os dois: o
+ * palco ignora o corte salvo e o celular o aplica.
  */
 
 const PHOTO_WIDTH = 900;
@@ -141,9 +146,40 @@ test.describe('ajuste da foto no post (#1014)', () => {
     );
     expect(feedTransform).toBe('matrix(2, 0, 0, 2, 0, 0)');
 
-    // --- Post aberto: a moldura assume o formato do corte. ---
+    // --- Post aberto no PC: o palco mostra a foto INTEIRA. ---
+    // No layout de duas colunas (#1109) o corte salvo não se
+    // aplica: a moldura do palco assume a proporção natural da
+    // foto e a imagem rende a 100% dela. O corte é do detalhe
+    // clássico — conferido no celular, logo abaixo.
     const openDialog = await openPost(page, postId);
-    const detailImg = openDialog.locator(`img[src="${imageURL}"]`);
+    const stageImg = openDialog.locator(`img[src="${imageURL}"]`);
+    await expect
+      .poll(() => stageImg.evaluate((el: HTMLImageElement) => el.naturalWidth))
+      .toBe(PHOTO_WIDTH);
+    // A moldura só assume a proporção natural depois que a foto
+    // carrega e é medida: espera ela assentar antes de conferir.
+    await expect
+      .poll(() =>
+        stageImg.evaluate((el: HTMLImageElement) => {
+          const frame = el.parentElement as HTMLElement | null;
+          return frame ? frame.offsetWidth / frame.offsetHeight : 0;
+        }),
+      )
+      .toBeCloseTo(PHOTO_WIDTH / PHOTO_HEIGHT, 1);
+    const stageScale = await stageImg.evaluate((el: HTMLImageElement) => {
+      const frame = el.parentElement as HTMLElement | null;
+      return frame ? el.offsetWidth / frame.offsetWidth : 0;
+    });
+    // Inteira: 100% da moldura, não os 125% (1/0.8) do corte.
+    expect(Math.abs(stageScale - 1)).toBeLessThan(0.03);
+    await openDialog.getByRole('button', { name: 'Fechar publicação' }).click();
+    await expect(openDialog).toBeHidden();
+
+    // --- Post aberto no celular: a moldura assume o formato do
+    // corte (#1014 no detalhe clássico, que a #1109 não tocou). ---
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileDialog = await openPost(page, postId);
+    const detailImg = mobileDialog.locator(`img[src="${imageURL}"]`);
     await expect
       .poll(() => detailImg.evaluate((el: HTMLImageElement) => el.naturalWidth))
       .toBe(PHOTO_WIDTH);
@@ -162,7 +198,7 @@ test.describe('ajuste da foto no post (#1014)', () => {
     expect(Math.abs(cropMetrics.imageScale - 1.25)).toBeLessThan(0.03);
 
     // --- Editar e limpar o corte: o post aberto volta à foto inteira. ---
-    await openDialog
+    await mobileDialog
       .getByRole('button', { name: /editar publicação/i })
       .click();
     const editDialog = page.getByRole('dialog', {
@@ -195,14 +231,12 @@ test.describe('ajuste da foto no post (#1014)', () => {
       .toBe(PHOTO_WIDTH);
     // Foto inteira de volta (#709): sem a moldura do corte, a foto
     // sai em `contain` na largura cheia da coluna, com o teto de
-    // 85vh — aparece toda, sem recorte nem deformação. Esta foto
-    // (900×1600) pediria ~1209px de altura na coluna do detalhe,
-    // então o teto é quem manda: a CAIXA do elemento encosta nos
-    // 85vh e quem guarda a proporção natural é o CONTEÚDO
-    // renderizado dentro dela (a caixa, não — exigir a proporção
-    // da foto da caixa do elemento era o erro da asserção
-    // anterior: com o teto ativo, a caixa é 680×765 por desenho,
-    // como o detalhe faz desde a #784).
+    // 85vh — aparece toda, sem recorte nem deformação. Quem
+    // guarda a proporção natural é o CONTEÚDO renderizado dentro
+    // da caixa do elemento (a caixa, não — exigir a proporção da
+    // foto da caixa era o erro da asserção anterior, porque o
+    // teto de 85vh pode achatá-la, como o detalhe faz desde a
+    // #784). As medidas abaixo são relativas à viewport atual.
     const whole = await wholeImg.evaluate((el: HTMLImageElement) => {
       const box = el.getBoundingClientRect();
       const scale = Math.min(
