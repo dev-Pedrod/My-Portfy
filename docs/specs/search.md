@@ -17,6 +17,17 @@
 - Ranking: correspondência exata, prefixo, parcial; postagens
   desempatam por recência. Somente dados públicos são projetados.
 - Índices trigram (pg_trgm) nas colunas consultadas: migration V8.
+- Aquecimento do cache de planos na subida (#1106): as JPQL de
+  postagens e portfólios são executadas uma vez cada, em sequência,
+  na inicialização (`SearchQueryWarmUp`, `@PostConstruct`, antes de
+  o servidor aceitar requisições). O parse dessas JPQL pelo ANTLR
+  do Hibernate acontece na primeira execução; frio e concorrente,
+  ele explode o cache compartilhado de predição e reteve ~166 MB
+  vivos até o OutOfMemoryError que derrubou a API em 30/12/2026.
+  Parse sequencial prévio elimina o crescimento (provado em
+  experimento local e no `SearchParseCacheMemoryTest`). A busca de
+  usuários é SQL nativo e fica fora. Falha no aquecimento não
+  impede a subida: só devolve o parse para a primeira busca real.
 - Limites de tempo (#1002): cada consulta da busca tem teto de
   **8s** (hint `jakarta.persistence.query.timeout` aplicado a
   todas as consultas do `SearchRepository`) — consulta travada
