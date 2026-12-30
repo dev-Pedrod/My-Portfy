@@ -35,7 +35,10 @@ import {
  * teto de 85vh, a caixa da foto encolhe pela proporção — e fica
  * centrada na largura da tela, com faixas laterais iguais, na
  * galeria e na foto única. Antes ela ficava colada na esquerda
- * e o fundo da página aparecia numa faixa só, à direita.
+ * e o fundo da página aparecia numa faixa só, à direita. As
+ * fotos desta jornada são servidas de verdade por interceptação
+ * (serveRealTallPhotos): sem carregar, a proporção nunca é
+ * medida e o regime do teto nem chega a existir.
  */
 
 async function addPhoto(user: E2eUser, postId: string, name: string) {
@@ -89,6 +92,45 @@ async function addTallPhoto(user: E2eUser, postId: string, name: string) {
   if (!response.ok) {
     throw new Error(
       `upload de ${name} falhou: ${response.status} ${await response.text()}`,
+    );
+  }
+}
+
+/** URLs das fotos do post, como a API as devolve depois do upload. */
+async function postImageUrls(user: E2eUser, postId: string): Promise<string[]> {
+  const response = await fetch(`${API_URL}/posts/${postId}`, {
+    headers: { Cookie: user.cookieHeader },
+  });
+  if (!response.ok) {
+    throw new Error(`detalhe do post ${postId} falhou: ${response.status}`);
+  }
+  const post = (await response.json()) as {
+    imageURL?: string;
+    images?: Array<{ url: string }>;
+  };
+  const urls = (post.images ?? []).map((image) => image.url);
+  if (post.imageURL && !urls.includes(post.imageURL)) {
+    urls.push(post.imageURL);
+  }
+  return urls;
+}
+
+/**
+ * Entrega os bytes reais das fotos altas nas URLs delas. Sem
+ * isto a jornada não mede nada: o upload da stack E2E cai no
+ * provedor stub do back (perfil e2e), que descarta os bytes e
+ * devolve uma URL que ninguém serve — a foto nunca carrega no
+ * navegador, a proporção nunca é medida e a moldura fica na
+ * proporção provisória. É o mesmo remate da jornada da moldura
+ * (feed-photo-frame.spec.ts, serveRealPhotos): interceptar a URL
+ * e cumprir com os bytes de verdade. As asserções da jornada não
+ * mudam — o que muda é a foto carregar, como em produção.
+ */
+async function serveRealTallPhotos(page: Page, urls: string[]) {
+  for (const url of urls) {
+    await page.route(
+      (candidate) => candidate.href === url,
+      (route) => route.fulfill({ contentType: 'image/png', body: tallPng() }),
     );
   }
 }
@@ -350,6 +392,7 @@ test.describe('post aberto — foto alta centrada no celular (#1149)', () => {
     });
     await addTallPhoto(author, galleryId, 'alta-um.png');
     await addTallPhoto(author, galleryId, 'alta-dois.png');
+    await serveRealTallPhotos(page, await postImageUrls(author, galleryId));
     const galleryDialog = await openPost(page, galleryId);
     await expectCenteredTallPhoto(galleryDialog, 844);
     await galleryDialog.getByRole('button', { name: 'Voltar' }).click();
@@ -362,6 +405,7 @@ test.describe('post aberto — foto alta centrada no celular (#1149)', () => {
       content: 'Uma foto alta para o teto de 85vh.',
     });
     await addTallPhoto(author, singleId, 'alta-unica.png');
+    await serveRealTallPhotos(page, await postImageUrls(author, singleId));
     const singleDialog = await openPost(page, singleId);
     await expectCenteredTallPhoto(singleDialog, 844);
     await singleDialog.getByRole('button', { name: 'Voltar' }).click();
