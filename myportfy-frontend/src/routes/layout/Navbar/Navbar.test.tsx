@@ -18,6 +18,12 @@ vi.mock('../../../features/notifications/components/NotificationBell', () => ({
   NotificationBell: () => <button type="button">Notificações</button>,
 }));
 
+const navigateMock = vi.fn();
+vi.mock('react-router-dom', async (importOriginal) => {
+  const original = await importOriginal<typeof import('react-router-dom')>();
+  return { ...original, useNavigate: () => navigateMock };
+});
+
 function renderNavbar(path: string, onNewPost?: () => void) {
   return render(
     <ThemeProvider theme={theme}>
@@ -137,5 +143,26 @@ describe('Navbar', () => {
         name: /buscar usuários, postagens e portfólios/i,
       }),
     ).toBeInTheDocument();
+  });
+
+  // #1160: a lupa da navbar virou botão na ponta direita do campo
+  // e o placeholder é a frase completa também no desktop (antes o
+  // texto visível era a versão abreviada com "..." embutido).
+  // Clicar na lupa envia a busca como o Enter.
+  it('botão de lupa da navbar envia a busca com o termo digitado (#1160)', async () => {
+    navigateMock.mockClear();
+    const { default: userEvent } = await import('@testing-library/user-event');
+    const user = userEvent.setup();
+    renderNavbar('/');
+    const input = screen.getByRole('searchbox', {
+      name: /buscar usuários, postagens e portfólios/i,
+    });
+    expect(input).toHaveAttribute(
+      'placeholder',
+      'Buscar usuários, postagens e portfólios',
+    );
+    await user.type(input, 'react');
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    expect(navigateMock).toHaveBeenCalledWith('/busca?q=react');
   });
 });
