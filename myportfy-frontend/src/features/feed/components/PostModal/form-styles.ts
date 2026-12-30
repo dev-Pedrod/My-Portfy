@@ -1,16 +1,7 @@
 import styled, { css } from 'styled-components';
 
 // components
-import { Container as Text } from '../../../../shared/ui/TextComponent/styles';
-import {
-  iconButtonStyles,
-  primaryButtonStyles,
-  secondaryButtonStyles,
-} from '../../../../shared/ui/styles/button-styles';
-
-// icons
-import { BsCardImage } from 'react-icons/bs';
-import { FaTrash } from 'react-icons/fa';
+import { secondaryButtonStyles } from '../../../../shared/ui/styles/button-styles';
 
 export const PostForm = styled.form`
   ${({ theme }) => css`

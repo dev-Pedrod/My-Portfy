@@ -6,7 +6,6 @@ import com.myportfy.content.infrastructure.PostRepository;
 import com.myportfy.engagement.api.response.CommentResponse;
 import com.myportfy.engagement.api.response.CommentResponseMapper;
 import com.myportfy.engagement.api.response.CursorPage;
-import com.myportfy.engagement.infrastructure.CommentReactionRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository;
 import com.myportfy.engagement.infrastructure.EngagementQueryRepository.CommentRow;
 import com.myportfy.engagement.infrastructure.PostCommentRepository;
@@ -17,10 +16,7 @@ import com.myportfy.social.application.BlockMuteService;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
-import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,7 +26,6 @@ public class CommentQueries {
 
     private final PostRepository posts;
     private final PostCommentRepository comments;
-    private final CommentReactionRepository commentReactions;
     private final CurrentUserProvider currentUser;
     private final EngagementQueryRepository queries;
     private final BlockMuteService blockMutes;
@@ -38,13 +33,11 @@ public class CommentQueries {
     public CommentQueries(
             PostRepository posts,
             PostCommentRepository comments,
-            CommentReactionRepository commentReactions,
             CurrentUserProvider currentUser,
             EngagementQueryRepository queries,
             BlockMuteService blockMutes) {
         this.posts = posts;
         this.comments = comments;
-        this.commentReactions = commentReactions;
         this.currentUser = currentUser;
         this.queries = queries;
         this.blockMutes = blockMutes;
@@ -156,12 +149,6 @@ public class CommentQueries {
         return new CommentResponse.ReplyTo(r.parentAuthorUsername());
     }
 
-    private Map<Long, String> myReactions(Collection<Long> ids) {
-        if (ids.isEmpty() || currentUser.id() == null) return Map.of();
-        Map<Long, String> map = new HashMap<>();
-        commentReactions.findMyReactions(currentUser.id(), ids).forEach(r -> map.put((Long) r[0], (String) r[1]));
-        return map;
-    }
     /** Fio inteiro e plano em 1 query de projecao (existencia da ancora incluida). */
     @Transactional(readOnly = true)
     public CursorPage<CommentResponse> replies(

@@ -11,7 +11,8 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ConfirmationTokenRepository extends JpaRepository<ConfirmationToken, Long> {
-    Optional<ConfirmationToken> findByToken(String token);
+    /** Busca pelo hash SHA-256 do token: o valor cru nunca vai ao banco (#1119). */
+    Optional<ConfirmationToken> findByTokenHash(String tokenHash);
 
     /** Invalida os demais tokens pendentes do usuário (uso único real). */
     // clearAutomatically: o update em massa não passa pelo contexto de

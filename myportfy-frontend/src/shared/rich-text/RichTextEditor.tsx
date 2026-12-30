@@ -1,11 +1,4 @@
 import { useEffect, useRef } from 'react';
-import {
-  FaBold,
-  FaItalic,
-  FaListOl,
-  FaListUl,
-  FaUnderline,
-} from 'react-icons/fa';
 
 import {
   SuggestionList,

@@ -1,7 +1,5 @@
 import styled, { css } from 'styled-components';
 
-import { chipButtonStyles } from '../../../../shared/ui/styles/button-styles';
-
 export const Main = styled.main`
   ${({ theme }) => css`
     max-width: 132rem;

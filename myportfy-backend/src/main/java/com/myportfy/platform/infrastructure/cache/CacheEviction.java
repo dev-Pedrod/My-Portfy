@@ -1,15 +1,11 @@
 package com.myportfy.platform.infrastructure.cache;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** Remoção de chaves do cache, adiada para depois do commit quando há transação. */
 final class CacheEviction {
-
-    private static final Logger log = LoggerFactory.getLogger(CacheEviction.class);
 
     private final java.util.function.Supplier<StringRedisTemplate> redis;
     private final java.util.function.BiConsumer<String, Exception> onError;

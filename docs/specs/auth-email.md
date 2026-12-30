@@ -80,7 +80,10 @@
 - Cadastro retorna `emailConfirmationSent`: `true` só se o envio não
   falhou **e** o provedor entrega a qualquer destinatário. Falha de
   e-mail nunca derruba o cadastro nem é prometida na UI.
-- Confirmação/reset por token com expiração; reenvio em
+- Confirmação/reset por token com expiração; o banco guarda só o
+  hash SHA-256 do token (#1119), como no refresh token — o valor
+  cru existe apenas no link do e-mail e a validação hasheia o
+  token apresentado e compara hashes. Reenvio em
   `POST /auth/resend-confirmation` (204; 409 `EMAIL_ALREADY_CONFIRMED`
   se já confirmado) e visível no `/profile`. O fluxo de troca de
   senha por token foi removido (#496): sem chamador no front e sem
@@ -296,7 +299,10 @@
   A **escrita** segue exigindo confirmação (403
   `EMAIL_NOT_CONFIRMED`): postar, comentar, reagir, seguir,
   salvar, denunciar, foto de perfil e edição de perfil; a exceção
-  é a própria troca de e-mail. No front, o estado bloqueante da
+  é a própria troca de e-mail. A #1120 fechou as escritas que
+  escapavam da régua: editar e apagar post, remover a imagem
+  legada do post e o portfólio inteiro (salvar o conteúdo,
+  uploads de foto e logo, criar e apagar presets). No front, o estado bloqueante da
   #1052 virou um aviso amigável por cima do conteúdo (destino do
   link, dica de spam, Reenviar e-mail e Trocar e-mail).
 - Cadastro em etapas no front (#586): 3 etapas nomeadas (Sobre

@@ -4,6 +4,7 @@ export type ProfileForm = {
   fullName: string;
   birthDate: string;
   gender: Gender | '';
+  genderDescription: string;
   username: string;
   email: string;
   biography: string;
@@ -42,6 +43,28 @@ export function normalizeGender(gender?: string): Gender | '' {
   return value === 'MALE' || value === 'FEMALE' || value === 'OTHER'
     ? (value as Gender)
     : '';
+}
+
+/** Teto do texto livre do gênero "Outro" (#589), o mesmo do back. */
+export const GENDER_DESCRIPTION_MAX_LENGTH = 60;
+
+export function isOtherGender(gender: Gender | ''): boolean {
+  return gender === normalizeGender('OTHER');
+}
+
+/**
+ * Mesma régua do cadastro (#589): com gênero "Outro", o texto
+ * livre passa de 60 caracteres e o envio é barrado com o erro no
+ * campo. Fora do "Outro" o texto nem é exibido nem enviado.
+ */
+export function validateGenderDescription(form: ProfileForm): string | null {
+  if (
+    isOtherGender(form.gender) &&
+    form.genderDescription.trim().length > GENDER_DESCRIPTION_MAX_LENGTH
+  ) {
+    return 'A descrição deve ter no máximo 60 caracteres.';
+  }
+  return null;
 }
 
 export function emailConfirmationStatus(user: User | null): boolean | null {

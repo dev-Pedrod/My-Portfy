@@ -23,7 +23,7 @@ const searchSectionMock = searchSection as unknown as Mock<
 >;
 
 function pageWith(content: UserResult[]) {
-  return { content, page: 0, size: 10, hasNext: false };
+  return { content, page: 0, size: 5, hasNext: false };
 }
 
 function deferred<T>() {

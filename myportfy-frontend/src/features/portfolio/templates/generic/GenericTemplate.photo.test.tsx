@@ -1,5 +1,4 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Route, Routes } from 'react-router-dom';
@@ -11,17 +10,12 @@ import { GenericTemplate } from '.';
 import { useAuthStore } from '../../../auth';
 import { usePortfolioDraftStore } from '../../store';
 import {
-  fullPortfolio,
   mockedGetByUsername,
   mockedGetMine,
-  mockedGetMyPosts,
   mockedSave,
   mockedUploadCardImage,
-  mockedUploadLogo,
   mockedUploadPhoto,
   portfolio,
-  renderEditor,
-  renderPublic,
 } from './GenericTemplate.test-utils';
 
 vi.mock('../../api/portfolio', () => ({

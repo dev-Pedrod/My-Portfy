@@ -1,13 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useDialogFocus } from '../../../shared/ui/useDialogFocus';
-import {
-  FaCheck,
-  FaEraser,
-  FaRedoAlt,
-  FaTimes,
-  FaUndoAlt,
-  FaUpload,
-} from 'react-icons/fa';
+import { FaCheck, FaEraser, FaTimes, FaUpload } from 'react-icons/fa';
 
 import { removeBackground } from '../../../shared/lib/background-removal';
 import type { PhotoShape } from '../photo';

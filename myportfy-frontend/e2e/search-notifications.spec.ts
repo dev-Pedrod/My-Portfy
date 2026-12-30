@@ -107,9 +107,13 @@ test.describe('busca e notificações', () => {
 
     await page.goto(`/busca?q=${encodeURIComponent(term)}`);
     const posts = page.getByRole('region', { name: /postagens/i });
-    // Página de 10, da mais recente para a mais antiga: a primeira
-    // criada só aparece na segunda página.
+    // Página de 5 (#1142), da mais recente para a mais antiga: a
+    // primeira criada só aparece na terceira página.
     await expect(posts.getByText(`Lote ${term} p11`)).toBeVisible();
+    await expect(posts.getByText(`Lote ${term} p01`)).toHaveCount(0);
+
+    await posts.getByRole('button', { name: /ver mais/i }).click();
+    await expect(posts.getByText(`Lote ${term} p06`)).toBeVisible();
     await expect(posts.getByText(`Lote ${term} p01`)).toHaveCount(0);
 
     await posts.getByRole('button', { name: /ver mais/i }).click();

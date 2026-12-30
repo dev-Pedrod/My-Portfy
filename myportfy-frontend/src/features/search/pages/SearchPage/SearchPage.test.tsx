@@ -42,7 +42,7 @@ const authValue: AuthState = {
 };
 
 function pageWith<T>(content: T[], hasNext = false, page = 0) {
-  return { content, page, size: 10, hasNext };
+  return { content, page, size: 5, hasNext };
 }
 
 const emptyPage = pageWith([]);

@@ -3,7 +3,7 @@ import styled, { css } from 'styled-components';
 import { BrandLogo } from '../BrandLogo';
 
 export const LoadingContainer = styled.div`
-  ${({ theme }) => css`
+  ${() => css`
     top: 0;
     left: 0;
     width: 100%;
@@ -17,13 +17,13 @@ export const LoadingContainer = styled.div`
 `;
 
 export const LoadingWrapper = styled.div`
-  ${({ theme }) => css`
+  ${() => css`
     margin-top: -10rem;
   `}
 `;
 
 export const Logo = styled(BrandLogo)`
-  ${({ theme }) => css`
+  ${() => css`
     width: 20rem;
   `}
 `;

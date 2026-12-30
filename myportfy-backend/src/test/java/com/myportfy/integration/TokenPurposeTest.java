@@ -81,7 +81,7 @@ class TokenPurposeTest extends IntegrationTestSupport {
                     .andExpect(status().is4xxClientError());
             mockMvc.perform(get("/users/confirm-account").param("token", value)).andExpect(status().is4xxClientError());
             assertThat(confirmationTokenRepository
-                            .findByToken(value)
+                            .findByTokenHash(ConfirmationToken.hashOf(value))
                             .orElseThrow()
                             .getConfirmedAt())
                     .isNull();

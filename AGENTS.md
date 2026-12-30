@@ -131,8 +131,30 @@ a rotina de monitoramento a executa e alerta em falha.
   (ex.: `UserRegisteredEvent`), não chamada direta entre services.
 - Interfaces de service só com operações reais (nada de stub
   retornando `null`).
-- Specs de comportamento em `docs/specs/`; leia a spec da área antes
-  de mexer nela e atualize-a se o comportamento mudar.
+- Specs de comportamento existentes ficam em `docs/specs/`
+  (registro histórico); leia a spec da área antes de mexer nela.
+  Spec nova nasce no formato TLC — ver "Spec-driven development
+  (SDD)" abaixo.
+
+## Spec-driven development (SDD)
+
+O método de desenvolvimento guiado por especificação do projeto é o
+**TLC Spec-Driven v5.1.0**, vendored em
+`.agents/skills/tlc-spec-driven/` (o `SKILL.md` da pasta é o ponto
+de entrada). Todo agente que trabalha neste repositório usa essa
+versão vendored; mudança no método entra por pull request, como
+qualquer outra mudança.
+
+- Spec nova nasce no formato TLC, no layout `.specs/` que a skill
+  define. Formato vivo é um só: o TLC.
+- As specs existentes em `docs/specs/` ficam como registro histórico
+  e **não** são migradas. O formato caseiro anterior (constituição +
+  spec/plan/tasks/validation, da skill `spec-driven-development`)
+  está aposentado para trabalho novo.
+- O hook opcional de `commit-msg` da skill **não** é adotado.
+- Atribuição: TLC Spec-Driven, de Felipe Rodrigues (Tech Leads
+  Club), sob licença CC-BY-4.0, conforme o frontmatter do `SKILL.md`
+  da skill.
 
 ## Identidade visual (não mudar sem o João aprovar)
 
@@ -189,6 +211,7 @@ commit/push):
 | Toda mudança de código (legibilidade/formatação)              | `clean-code` (obrigatória, junto da `code-review`)   |
 | Criar módulo/classe/dependência ou mover código entre módulos | `architecture-standards` (ler antes de criar)        |
 | Provedor externo novo, rodar testes, screenshots, deploy      | `add-provider`, `run-tests`, `screenshots`, `deploy` |
+| Especificar/planejar feature nova (SDD)                       | `tlc-spec-driven`                                    |
 
 ## Performance de persistência (obrigatório)
 

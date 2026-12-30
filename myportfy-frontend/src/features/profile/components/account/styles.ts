@@ -1,17 +1,4 @@
 import styled, { css } from 'styled-components';
-import { Link } from 'react-router-dom';
-
-import {
-  divInputStyles,
-  errorMessageStyles,
-  formButtonStyles,
-  formInputStyles,
-  formLabelStyles,
-} from '../../../../shared/ui/styles/form-styles';
-import {
-  iconButtonStyles,
-  secondaryButtonStyles,
-} from '../../../../shared/ui/styles/button-styles';
 
 export const Page = styled.main`
   ${({ theme }) => css`

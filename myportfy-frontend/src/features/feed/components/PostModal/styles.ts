@@ -139,7 +139,7 @@ export const UserDiv = styled.div`
 `;
 
 export const AuthorImage = styled.img`
-  ${({ theme }) => css`
+  ${() => css`
     height: 4.8rem;
     width: 4.8rem;
     flex-shrink: 0;
@@ -162,7 +162,7 @@ export const TopDiv = styled.div`
 `;
 
 export const PostTopDiv = styled.div`
-  ${({ theme }) => css`
+  ${() => css`
     position: relative;
     display: flex;
     flex-direction: column;

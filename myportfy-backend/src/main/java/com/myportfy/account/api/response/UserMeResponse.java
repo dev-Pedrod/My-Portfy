@@ -16,8 +16,10 @@ import lombok.Setter;
  * Dados da conta do usuário logado (GET/PUT /users/me), para as telas de
  * Perfil e Configurações. Inclui e-mail e status de confirmação, que o
  * UserResponse público não expõe. birthDate em yyyy-MM-dd (formato do
- * input type=date). O texto livre do gênero "Outro" (#589) não volta
- * nesta resposta (#926): nenhuma tela o lê — ele entra só no cadastro.
+ * input type=date). O texto livre do gênero "Outro" (#589) volta nesta
+ * resposta (#1128): a tela de edição do perfil o lê para preencher o
+ * campo e o edita — na #926 ele foi omitido porque nenhuma tela o lia.
+ * Nas respostas públicas (perfil, projeções de autor) ele segue ausente.
  */
 @Getter
 @Setter
@@ -36,6 +38,14 @@ public class UserMeResponse {
     private LocalDate birthDate;
 
     private Gender gender;
+
+    /**
+     * Texto livre do gênero "Outro" (#589): só existe com
+     * {@code gender = OTHER} e só neste DTO da própria conta — a tela
+     * de edição do perfil o lê e o edita (#1128). Projeções públicas
+     * nunca o carregam.
+     */
+    private String genderDescription;
 
     private Boolean emailConfirmed;
 
@@ -81,6 +91,7 @@ public class UserMeResponse {
             String profilePictureURL,
             LocalDate birthDate,
             Gender gender,
+            String genderDescription,
             Boolean isEmailEnabled,
             Boolean showInteractions,
             String biography,
@@ -95,6 +106,7 @@ public class UserMeResponse {
         this.profilePictureURL = profilePictureURL;
         this.birthDate = birthDate;
         this.gender = gender;
+        this.genderDescription = genderDescription;
         this.emailConfirmed = Boolean.TRUE.equals(isEmailEnabled);
         this.showInteractions = !Boolean.FALSE.equals(showInteractions);
         this.biography = biography;
@@ -115,6 +127,7 @@ public class UserMeResponse {
         dto.setProfilePictureURL(user.getProfilePictureURL());
         dto.setBirthDate(user.getBirthDate());
         dto.setGender(user.getGender());
+        dto.setGenderDescription(user.getGenderDescription());
         dto.setEmailConfirmed(Boolean.TRUE.equals(user.getIsEmailEnabled()));
         dto.setShowInteractions(user.isShowInteractions());
         dto.setViewCountVisibility(

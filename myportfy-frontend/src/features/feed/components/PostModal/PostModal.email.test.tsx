@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resendConfirmationEmail } from '../../../auth/api/auth';
 import { getCategories } from '../../api/categories';
-import { createPost, updatePost } from '../../api/posts';
+import { createPost } from '../../api/posts';
 import { apiError, authValue, renderModal } from './PostModal.test-utils';
 
 vi.mock('../../api/categories', () => ({

@@ -64,7 +64,6 @@ import {
   ViewVisibilityPanel,
   type ViewVisibilityValue,
 } from '../ViewVisibility';
-import { TextComponent } from '../../../../shared/ui/TextComponent';
 import { useDialogFocus } from '../../../../shared/ui/useDialogFocus';
 import { DropOverlay } from '../../../../shared/ui/FileDrop';
 import {

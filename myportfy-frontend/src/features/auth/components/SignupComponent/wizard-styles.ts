@@ -32,7 +32,7 @@ export const StepSlide = styled.div`
 `;
 
 export const StepsBar = styled.ol`
-  ${({ theme }) => css`
+  ${() => css`
     display: flex;
     align-items: flex-start;
     list-style: none;

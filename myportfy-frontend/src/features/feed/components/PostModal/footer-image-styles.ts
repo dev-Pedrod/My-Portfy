@@ -1,18 +1,13 @@
 import styled, { css } from 'styled-components';
 
 // components
-import {
-  chipButtonStyles,
-  iconButtonStyles,
-  primaryButtonStyles,
-  secondaryButtonStyles,
-} from '../../../../shared/ui/styles/button-styles';
+import { primaryButtonStyles } from '../../../../shared/ui/styles/button-styles';
 
 // icons
 import { BsCardImage } from 'react-icons/bs';
 
 export const Footer = styled.div`
-  ${({ theme }) => css`
+  ${() => css`
     align-items: center;
     display: flex;
     flex-wrap: wrap;
@@ -47,7 +42,7 @@ export const AddImageBtn = styled.button`
 `;
 
 export const AddImageInput = styled.input`
-  ${({ theme }) => css`
+  ${() => css`
     cursor: pointer;
     inset: 0;
     height: 100%;
@@ -58,7 +53,7 @@ export const AddImageInput = styled.input`
 `;
 
 export const AddImage = styled(BsCardImage)`
-  ${({ theme }) => css`
+  ${() => css`
     height: 2rem;
     width: 2rem;
   `}

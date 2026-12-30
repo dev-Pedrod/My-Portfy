@@ -1,24 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Link,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
-import { timeDifference } from '../../../../shared/lib/time-difference';
 import { queryKeys } from '../../../../shared/api/query-keys';
 import { getApiStatus } from '../../../../shared/api/api-error';
 import { ErrorState } from '../../../../shared/ui/ErrorState';
 import { EmailConfirmationNotice } from '../../../auth/components/EmailConfirmationNotice';
-import { Post as PostComponent } from '../../../feed/components/PostComponent';
-import { TopCommentPreview } from '../../../engagement/components/TopCommentPreview';
 import { Navbar } from '../../../../routes/layout/Navbar';
 import { Sidebar } from '../../../../routes/layout/Sidebar';
-import { AuthorMenu } from '../../components/AuthorMenu';
-import { FollowButton } from '../../components/FollowButton';
 import { FollowListDialog } from '../../components/FollowListDialog';
 import {
   useProfileActivity,

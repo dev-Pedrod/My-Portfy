@@ -43,7 +43,7 @@ export const DivArrow = styled.div`
 `;
 
 export const DivWrap = styled.div`
-  ${({ theme }) => css`
+  ${() => css`
     background: inherit;
     border-radius: 0.6rem;
     height: 100%;

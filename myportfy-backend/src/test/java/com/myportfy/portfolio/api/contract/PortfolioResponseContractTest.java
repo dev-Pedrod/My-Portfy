@@ -25,8 +25,9 @@ import org.springframework.test.web.servlet.MvcResult;
  * Contratos de forma do portfólio (#927): o editor e a página
  * pública compartilham o mesmo DTO e o mesmo contrato — a fixture
  * salva o tema completo e seções com itens (incl. uma de publicações
- * com post destacado) e afirma a forma nas duas leituras. Preset e
- * upload de foto têm contratos próprios. Ver {@link ResponseContract}.
+ * com post destacado) e afirma a forma nas duas leituras. Preset,
+ * lista de presets e upload de foto têm contratos próprios. Ver
+ * {@link ResponseContract}.
  */
 class PortfolioResponseContractTest extends IntegrationTestSupport {
 
@@ -127,6 +128,27 @@ class PortfolioResponseContractTest extends IntegrationTestSupport {
                 .andReturn();
 
         ResponseContract.assertShape("portfolio-preset", result);
+    }
+
+    // Contrato da lista de presets (#1135): a leitura tinha consumidor
+    // no front (getMyPresets) mas só a resposta do POST era afirmada,
+    // sem guarda sobre a forma da lista.
+    @Test
+    void listaDePresets() throws Exception {
+        LoginResult dona = registerConfirmAndLogin("c927dona", "c927dona@example.com");
+        mockMvc.perform(post("/templates/me/presets")
+                        .cookie(dona.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Meu preset\",\"section\":{\"type\":\"PROJECTS\","
+                                + "\"title\":\"Projetos\",\"visible\":true,"
+                                + "\"items\":[{\"title\":\"Item do preset\"}]}}"))
+                .andExpect(status().isCreated());
+
+        MvcResult result = mockMvc.perform(get("/templates/me/presets").cookie(dona.cookie()))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        ResponseContract.assertShape("portfolio-preset-list", result);
     }
 
     @Test

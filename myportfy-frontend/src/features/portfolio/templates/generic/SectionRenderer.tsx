@@ -4,7 +4,7 @@ import type {
   ReactNode,
 } from 'react';
 import type { Location } from 'react-router-dom';
-import { FaBolt, FaCamera, FaCheck, FaComment, FaPlus } from 'react-icons/fa';
+import { FaBolt, FaCheck, FaComment, FaPlus } from 'react-icons/fa';
 
 import customization from '../../../../assets/images/customization.svg';
 import personalData from '../../../../assets/images/personal-data.svg';

@@ -5,16 +5,14 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.myportfy.account.application.UserService;
-import com.myportfy.authentication.application.CurrentUserProvider;
-import com.myportfy.authentication.application.UserPrincipal;
+import com.myportfy.account.application.ConfirmedUser;
+import com.myportfy.account.domain.User;
 import com.myportfy.media.application.ImageStorageService;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.URI;
-import java.util.Set;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -31,15 +29,15 @@ class PortfolioUploadsTest {
     }
 
     private PortfolioUploads uploadsCapturando(ArgumentCaptor<InputStream> captor) {
-        UserService userService = mock(UserService.class);
-        CurrentUserProvider currentUser = mock(CurrentUserProvider.class);
-        when(currentUser.principal()).thenReturn(new UserPrincipal(1L, "dono", Set.of()));
-        when(currentUser.id()).thenReturn(1L);
+        // Dono com e-mail confirmado: a trava de escrita (#1120)
+        // libera e o upload segue para o storage.
+        ConfirmedUser confirmedUser = mock(ConfirmedUser.class);
+        when(confirmedUser.require()).thenReturn(mock(User.class));
         ImageStorageService storage = mock(ImageStorageService.class);
         when(storage.uploadFile(captor.capture(), anyString(), anyString()))
                 .thenAnswer(invocation ->
                         URI.create("https://res.cloudinary.com/demo/image/upload/v1/myportfy/PORTFOLIO-x.png"));
-        return new PortfolioUploads(userService, currentUser, storage);
+        return new PortfolioUploads(confirmedUser, storage);
     }
 
     @Test
