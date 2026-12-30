@@ -173,7 +173,9 @@ test.describe('busca e notificações', () => {
   // "Mais antigos" inverte a ordem das postagens, "Somente com
   // foto" some com o post sem foto e "Somente com portfólio"
   // some com o usuário sem portfólio. Tudo no servidor: a tela
-  // refaz a busca a cada chip.
+  // refaz a busca a cada filtro aplicado. #1160: os controles
+  // moram na folha que o botão Filtros abre e só valem depois
+  // do Aplicar; o filtro aplicado aparece como chip removível.
   test('busca filtra por foto e portfólio e ordena por data', async ({
     page,
   }) => {
@@ -206,13 +208,23 @@ test.describe('busca e notificações', () => {
       (await antigo.boundingBox())?.y ?? 0,
     );
 
-    await page.getByRole('button', { name: 'Mais antigos' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Filtros da busca' });
+    await page.getByRole('button', { name: /^filtros/i }).click();
+    await sheet.getByRole('button', { name: 'Mais antigos' }).click();
+    await sheet.getByRole('button', { name: 'Aplicar' }).click();
+    await expect(sheet).toBeHidden();
     await expect
       .poll(async () => (await antigo.boundingBox())?.y ?? 0)
       .toBeLessThan((await novo.boundingBox())?.y ?? 0);
+    // O filtro aplicado vira chip removível na linha de filtros.
+    await expect(
+      page.getByRole('button', { name: 'Remover filtro Mais antigos' }),
+    ).toBeVisible();
 
     // "Somente com foto": o post antigo (sem foto) some da seção.
-    await page.getByRole('button', { name: 'Somente com foto' }).click();
+    await page.getByRole('button', { name: /^filtros/i }).click();
+    await sheet.getByRole('switch', { name: 'Somente com foto' }).click();
+    await sheet.getByRole('button', { name: 'Aplicar' }).click();
     await expect(antigo).toHaveCount(0);
     await expect(novo).toBeVisible();
 
@@ -223,9 +235,92 @@ test.describe('busca e notificações', () => {
     await expect(users.getByText(`@${author.username}`)).toBeVisible();
     await expect(users.getByText(`@${semPortfolio.username}`)).toBeVisible();
 
-    await page.getByRole('button', { name: 'Somente com portfólio' }).click();
+    await page.getByRole('button', { name: /^filtros/i }).click();
+    await sheet.getByRole('switch', { name: 'Somente com portfólio' }).click();
+    await sheet.getByRole('button', { name: 'Aplicar' }).click();
     await expect(users.getByText(`@${semPortfolio.username}`)).toHaveCount(0);
     await expect(users.getByText(`@${author.username}`)).toBeVisible();
+  });
+
+  // #1160: no redesenho da busca, o texto do campo nunca corre
+  // para baixo dos botões internos: x e lupa ficam dentro da
+  // pílula, na ponta direita, depois do fim do texto, e o que
+  // não cabe corta com reticências de verdade (text-overflow),
+  // nunca com a letra cortada no meio. Na navbar, o placeholder
+  // é a frase completa e a lupa-botão fica ancorada na ponta
+  // direita com margem pequena da borda do campo.
+  test('busca redesenhada: texto corta com reticências antes dos botões @smoke', async ({
+    page,
+  }) => {
+    const user = await createConfirmedUser('buscageo');
+    await applySession(page, user);
+    await page.goto('/busca');
+
+    const main = page.getByRole('main');
+    const input = main.getByRole('searchbox', {
+      name: 'Buscar usuários, postagens e portfólios',
+    });
+    await input.fill('termo bem comprido '.repeat(12).trim());
+    const overflow = await input.evaluate((el) => {
+      const field = el as HTMLInputElement;
+      return {
+        scrollWidth: field.scrollWidth,
+        clientWidth: field.clientWidth,
+        textOverflow: getComputedStyle(field).textOverflow,
+      };
+    });
+    expect(overflow.textOverflow).toBe('ellipsis');
+    expect(overflow.scrollWidth).toBeGreaterThan(overflow.clientWidth);
+
+    const formBox = await main.getByRole('search').boundingBox();
+    const inputBox = await input.boundingBox();
+    const clearBox = await main
+      .getByRole('button', { name: 'Limpar busca' })
+      .boundingBox();
+    const searchButtonBox = await main
+      .getByRole('button', { name: 'Buscar' })
+      .boundingBox();
+    expect(formBox).not.toBeNull();
+    expect(inputBox).not.toBeNull();
+    expect(clearBox).not.toBeNull();
+    expect(searchButtonBox).not.toBeNull();
+    // Ordem na pílula: texto, x, lupa — cada um depois do outro,
+    // sem sobreposição, e a lupa termina dentro do campo.
+    expect(clearBox!.x).toBeGreaterThanOrEqual(
+      inputBox!.x + inputBox!.width - 1,
+    );
+    expect(searchButtonBox!.x).toBeGreaterThanOrEqual(
+      clearBox!.x + clearBox!.width - 1,
+    );
+    expect(searchButtonBox!.x + searchButtonBox!.width).toBeLessThanOrEqual(
+      formBox!.x + formBox!.width,
+    );
+
+    // Navbar: frase completa no placeholder e lupa-botão na
+    // ponta direita, com margem pequena e uniforme da borda.
+    const banner = page.getByRole('banner');
+    const navInput = banner.getByRole('searchbox', {
+      name: /buscar usuários, postagens e portfólios/i,
+    });
+    await expect(navInput).toHaveAttribute(
+      'placeholder',
+      'Buscar usuários, postagens e portfólios',
+    );
+    const navFormBox = await banner.getByRole('search').boundingBox();
+    const navButtonBox = await banner
+      .getByRole('button', { name: 'Buscar' })
+      .boundingBox();
+    expect(navFormBox).not.toBeNull();
+    expect(navButtonBox).not.toBeNull();
+    const rightGap =
+      navFormBox!.x +
+      navFormBox!.width -
+      (navButtonBox!.x + navButtonBox!.width);
+    expect(rightGap).toBeGreaterThanOrEqual(3);
+    expect(rightGap).toBeLessThanOrEqual(10);
+    // O botão é menor que a altura do campo: não encosta nem
+    // em cima nem embaixo.
+    expect(navButtonBox!.height).toBeLessThan(navFormBox!.height);
   });
 
   // Regressão da #187 — coberto por este teste (auditoria #734).
