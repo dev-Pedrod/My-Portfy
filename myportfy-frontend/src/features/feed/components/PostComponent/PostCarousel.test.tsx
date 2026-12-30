@@ -85,7 +85,7 @@ describe('PostCarousel (#560)', () => {
     );
   });
 
-  it('bolinhas: no feed ficam dentro da moldura (sobre a foto); no detalhe, fora e depois dela (#1037)', () => {
+  it('bolinhas: no feed e no detalhe ficam dentro da moldura, sobre a foto (#1148)', () => {
     const feed = renderCover();
     const feedCover = feed.container.querySelector('div')!;
     expect(
@@ -93,14 +93,14 @@ describe('PostCarousel (#560)', () => {
     ).toBe(true);
     feed.unmount();
 
+    // Regressão da #1148: no detalhe, as bolinhas desciam para
+    // abaixo da foto, fora da moldura (#1037); a decisão do João
+    // de 2026-12-29 as quer dentro da foto, no estilo do feed,
+    // em todos os lugares.
     const detail = renderCover(true);
     const detailCover = detail.container.querySelector('div')!;
     const dot = screen.getByRole('button', { name: 'Foto 1' });
-    expect(detailCover.contains(dot)).toBe(false);
-    expect(
-      detailCover.compareDocumentPosition(dot) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(detailCover.contains(dot)).toBe(true);
   });
 
   it('não aplica o recorte salvo de nenhuma foto (#709)', async () => {

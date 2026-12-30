@@ -60,9 +60,34 @@ class SearchIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.posts.content[0].title").value("Guia de React"))
                 .andExpect(jsonPath("$.posts.content[0].content").value("Hooks na pratica"))
                 .andExpect(jsonPath("$.posts.content[0].description").doesNotExist())
-                .andExpect(jsonPath("$.posts.content[0].categories[0]").value("Tecnologia"))
+                .andExpect(jsonPath("$.posts.content[0].categories[0].name").value("Tecnologia"))
                 .andExpect(jsonPath("$.portfolios.content[0].username").value("buscadora"))
                 .andExpect(jsonPath("$.portfolios.content[0].headline").value("Especialista React"));
+    }
+
+    // #1141: a postagem da busca é o PostResponse do feed (a tela
+    // monta o mesmo componente): autor aninhado, estado de reação
+    // e de favorito de quem busca, galeria e contadores — e os
+    // campos achatados do DTO antigo não existem mais.
+    @Test
+    void postDaBuscaTemAMesmaFormaDoFeed() throws Exception {
+        mockMvc.perform(get("/search")
+                        .param("q", "react")
+                        .param("type", "posts")
+                        .cookie(login.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.posts.content[0].author.username").value("buscadora"))
+                .andExpect(jsonPath("$.posts.content[0].author.publicId").exists())
+                .andExpect(jsonPath("$.posts.content[0].createdAt").exists())
+                .andExpect(jsonPath("$.posts.content[0].images").isArray())
+                .andExpect(jsonPath("$.posts.content[0].reactionSummary").isArray())
+                .andExpect(jsonPath("$.posts.content[0].reactedByMe").value(false))
+                .andExpect(jsonPath("$.posts.content[0].favoritedByMe").value(false))
+                .andExpect(jsonPath("$.posts.content[0].hidden").value(false))
+                .andExpect(jsonPath("$.posts.content[0].authorUsername").doesNotExist())
+                .andExpect(jsonPath("$.posts.content[0].authorFullName").doesNotExist())
+                .andExpect(
+                        jsonPath("$.posts.content[0].authorProfilePictureURL").doesNotExist());
     }
 
     @Test

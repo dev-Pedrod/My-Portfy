@@ -16,6 +16,15 @@
   portfólio dele continua acessível direto pelo link.
 - Ranking: correspondência exata, prefixo, parcial; postagens
   desempatam por recência. Somente dados públicos são projetados.
+- Postagens viajam no `PostResponse` do feed (#1141): a busca só
+  escolhe e ordena os ids da página (a JPQL de correspondência) e
+  a renderização é a projeção compartilhada do feed
+  (`FeedPostProjection.projectByIds`, API pública do content
+  sobre a mesma projeção do feed, do detalhe e dos salvos, sem
+  a coluna de "seguido por mim", que a busca não exibe), para
+  a tela montar exatamente o componente de post do feed. O DTO simplificado próprio da busca
+  (`PostResult`) foi removido; usuários e portfólios seguem com
+  os DTOs próprios da busca.
 - Índices trigram (pg_trgm) nas colunas consultadas: migration V8.
 - Aquecimento do cache de planos na subida (#1106): as JPQL de
   postagens e portfólios são executadas uma vez cada, em sequência,
