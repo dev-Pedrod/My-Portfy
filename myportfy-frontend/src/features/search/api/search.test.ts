@@ -15,9 +15,9 @@ describe('searchSection', () => {
     getMock.mockResolvedValue({
       data: {
         query: 'react',
-        users: { content: [], page: 0, size: 10, hasNext: false },
-        posts: { content: [], page: 0, size: 10, hasNext: false },
-        portfolios: { content: [], page: 0, size: 10, hasNext: false },
+        users: { content: [], page: 0, size: 5, hasNext: false },
+        posts: { content: [], page: 0, size: 5, hasNext: false },
+        portfolios: { content: [], page: 0, size: 5, hasNext: false },
       },
     } as never);
   });
@@ -26,10 +26,10 @@ describe('searchSection', () => {
     const page = await searchSection('react', 'users', 2);
 
     expect(getMock).toHaveBeenCalledWith('/search', {
-      params: { q: 'react', type: 'users', page: 2, size: 10 },
+      params: { q: 'react', type: 'users', page: 2, size: 5 },
       signal: undefined,
     });
-    expect(page).toEqual({ content: [], page: 0, size: 10, hasNext: false });
+    expect(page).toEqual({ content: [], page: 0, size: 5, hasNext: false });
   });
 
   // #839: o signal do React Query atravessa até a chamada HTTP —
@@ -40,7 +40,7 @@ describe('searchSection', () => {
     await searchSection('react', 'posts', 0, controller.signal);
 
     expect(getMock).toHaveBeenCalledWith('/search', {
-      params: { q: 'react', type: 'posts', page: 0, size: 10 },
+      params: { q: 'react', type: 'posts', page: 0, size: 5 },
       signal: controller.signal,
     });
   });
