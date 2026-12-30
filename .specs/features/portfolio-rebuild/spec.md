@@ -1,6 +1,6 @@
 # Portfolio Rebuild Specification
 
-**Approved**: pending - presented to João with Q1, Q2 and Q3 in Assumptions & Open Questions
+**Approved**: yes - João approved this spec on 2026-12-30; Q1, Q2 and Q3 answered the same day (Answers, Q-E to Q-G), Q4 answered earlier that day (Answers, Q-D)
 
 ## Problem Statement
 
@@ -50,15 +50,15 @@ The portfolio was never modeled as a portfolio. It grew out of the first version
 
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
-| Q1: the initial catalog set | Seed the four identities the home showcase already names (Essencial, Criativo, Profissional, Personalizável), rebuilt as full documents | They are the only template identities the product has ever shown; the catalog table turns growing the set into a seed change, not code | n |
-| Q2: the portfolio category filter of the search work in flight | This rebuild absorbs it (CUT-05); the search issue keeps only its post and user filters | On the old model the category does not exist; building it there is throwaway work removed weeks later by the cutover | n |
-| Q3: document payload caps | 256 KB serialized and 300 components per document (DOC-03) | A guardrail for the 512 MB API and for public page weight, far above anything the current flat model can hold | n |
+| Q1: the initial catalog set | Seed the four identities the home showcase already names (Essencial, Criativo, Profissional, Personalizável), rebuilt as full documents | They are the only template identities the product has ever shown; the catalog table turns growing the set into a seed change, not code. João's decision on 2026-12-30 (Answers, Q-E): yes to the recommended default | y |
+| Q2: the portfolio category filter of the search work in flight | This rebuild absorbs it (CUT-05); the search issue keeps only its post and user filters | On the old model the category does not exist; building it there is throwaway work removed weeks later by the cutover. João's decision on 2026-12-30 (Answers, Q-F): yes to the recommended default | y |
+| Q3: document payload caps | 256 KB serialized and 300 components per document (DOC-03) | A guardrail for the 512 MB API and for public page weight, far above anything the current flat model can hold. João's decision on 2026-12-30 (Answers, Q-G): yes to the recommended default | y |
 | Q4: the home page template showcase for signed-out visitors | It stays on the home page as it is, fed by the real catalog; later it moves to a dedicated template library page with a rendered preview of each template | João's decision on 2026-12-30 (Answers, Q-D): the showcase keeps its place on the home in this version; the library page is a later step, recorded here and not a criterion of this feature | y |
 | Portfolio visibility | No visibility flag of its own; a portfolio is reachable while its owner's account is active and answers not found while the account is disabled | Exactly today's behavior in the public reader; no criterion needs a new flag | y - settled by the codebase |
 | Portfolios per user | Exactly one; `owner_id` is unique in `portfolio` | Today's model and every surface assume one; nothing in the rebuild asks for more | y - settled by the codebase |
 | Migration numbering | Versions are assigned in slice order, continuing from the last applied version (V68 when this spec was written) | Flyway applies in version order; this spec fixes each migration's content and order, the numbers follow at build time | y - settled by the codebase |
 
-**Open questions:** Q1 (initial catalog set), Q2 (the search category filter), Q3 (document payload caps) - each asked with its recommendation in the table above. Q4 (the home showcase) was answered by João on 2026-12-30 and is recorded in Answers as Q-D. None blocks the schema slice; Q1 blocks only the seed's content.
+**Open questions:** none. Q1 (initial catalog set), Q2 (the search category filter) and Q3 (document payload caps) were answered by João on 2026-12-30, each with the recommended default, and are recorded in Answers as Q-E, Q-F and Q-G. Q4 (the home showcase) was answered by João earlier on 2026-12-30 and is recorded in Answers as Q-D. None blocks the schema slice; Q1 fixed the seed's content.
 
 ## Answers
 
@@ -66,6 +66,9 @@ The portfolio was never modeled as a portfolio. It grew out of the first version
 - Q-B The rebuild covers the tables, the layouts, everything: "recriar as tabelas, os layouts, tudo, entende?" - criteria DOC-01, RND-01, EDT-01, CUT-02
 - Q-C Use JSONB in the parts that are documents: "talvez ja refazer usando jsonb em algumas partes" - criteria DOC-01, DATA-01; AD-001 in `.specs/STATE.md`
 - Q-D The home showcase stays as it is, and later moves to a template library page with a preview of each template: "quero que ela continue como está. posteriormente vamos enviar para uma pagina de bibliotecas de templates, com pré visualização de cada template" - Q4 in Assumptions (confirmed); the library page is a later step outside this feature's criteria
+- Q-E The initial catalog is seeded with the four current templates (Essencial, Criativo, Profissional, Personalizável) as full documents: "sim para tudo" (João, 2026-12-30, answering Q1 to Q3 together, each with its recommended default) - Q1 in Assumptions (confirmed); criteria DATA-02, CAT-01
+- Q-F This rebuild absorbs the portfolio category filter of the search work (#1144), matched on the category of the portfolio's origin template in the catalog: "sim para tudo" - Q2 in Assumptions (confirmed); criterion CUT-05
+- Q-G The document caps are 256 KB serialized and 300 components per document: "sim para tudo" - Q3 in Assumptions (confirmed); criterion DOC-03
 
 ## User Stories
 
@@ -81,7 +84,7 @@ The portfolio was never modeled as a portfolio. It grew out of the first version
 2. **DOC-02** WHEN a document is saved THEN the system SHALL validate it against the current document version (known component types only, the required properties of each type within their bounds, sections in a single ordered list, rich text sanitized in the current rich-text format, every URL property restricted to http, https or an in-page anchor) and SHALL reject an invalid document with status 422 and the stable error code PORTFOLIO_DOCUMENT_INVALID, persisting nothing
 3. **DOC-03** IF a submitted document exceeds 256 KB serialized or 300 components THEN the system SHALL reject the save with status 422 and the stable error code PORTFOLIO_DOCUMENT_TOO_LARGE, persisting nothing
 4. **DATA-01** The system SHALL keep identity and relations in relational columns: `portfolio` (id, public_id unique, owner_id unique referencing `_user`, template_id referencing `portfolio_template`, document, created_at, updated_at, disabled_at) and `portfolio_template` (id, public_id unique, name, category, description, document, sort_order, system_default)
-5. **DATA-02** WHEN the schema migration runs THEN the system SHALL seed `portfolio_template` with the initial catalog set as documents, exactly one of them marked system_default
+5. **DATA-02** WHEN the schema migration runs THEN the system SHALL seed `portfolio_template` with the initial catalog set decided in Q1 (Essencial, Criativo, Profissional, Personalizável), each as a full document, exactly one of them marked system_default
 
 **Independent Test**: Save a document through the persistence layer and read it back equal as a parsed document (JSONB normalizes the stored bytes, so equality is of the document, not of the text); submit one document with an unknown component type and one over the cap and watch both rejected with nothing stored.
 

@@ -1,6 +1,6 @@
 # Portfolio Rebuild Tasks
 
-**Approved**: pending - presented to João with the spec
+**Approved**: yes - João approved the spec and these tasks on 2026-12-30. No slice starts until he gives the word in the Portfólios do Zero chat
 **Slice gate**: `(cd myportfy-backend && JWT_SECRET=<segredo-longo> ./mvnw test -Dtest="com.myportfy.portfolio.**") && (cd myportfy-frontend && npx vitest run src/features/portfolio)`
 **Run backend**: `cd myportfy-backend && JWT_SECRET=<segredo-longo> ./mvnw test -Dtest="com.myportfy.portfolio.**" -Dsurefire.useFile=false && grep -rhoE 'name="[A-Z]+-[0-9]+[^"]*"' target/surefire-reports/TEST-*.xml | sort -u`
 **Run frontend**: `cd myportfy-frontend && npx vitest run src/features/portfolio --reporter=verbose`
@@ -11,7 +11,7 @@ Slices land as separate issues in this order, one at a time, in the serial queue
 
 ## Slices
 
-- [ ] **S1** Schema and document core: the first migration creates `portfolio_template` and `portfolio` and seeds the catalog; `PortfolioDocument` parses, validates and serializes the document - DOC-01, DOC-02, DOC-03, DATA-01, DATA-02
+- [ ] **S1** Schema and document core: the first migration creates `portfolio_template` and `portfolio` and seeds the catalog with the four templates decided in Q1 (Essencial, Criativo, Profissional, Personalizável) as full documents; `PortfolioDocument` parses, validates and serializes the document - DOC-01, DOC-02, DOC-03, DATA-01, DATA-02
   Where: the next Flyway migration under `myportfy-backend/src/main/resources/db/migration/`, `portfolio/domain/PortfolioDocument.java` and the registry beside it, the new entities and repositories under `portfolio/domain/` and `portfolio/infrastructure/`
 - [ ] **S2** Template catalog API: list, detail with the document, and apply in one transaction - CAT-01, CAT-02, CAT-03, CAT-04
   Where: `portfolio/api/controller/PortfolioController.java`, `portfolio/application/TemplateCatalog.java` and `ApplyTemplate.java`, contract files for the three responses

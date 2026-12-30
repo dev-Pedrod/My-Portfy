@@ -45,10 +45,10 @@
 ## Handoff
 
 - **Feature**: portfolio-rebuild / `.specs/features/portfolio-rebuild`
-- **Phase / Slice**: Specify + Design + Tasks drafted; awaiting João's approval of spec.md and tasks.md
+- **Phase / Slice**: Specify + Design + Tasks complete; João approved spec.md and tasks.md on 2026-12-30. Execute has not started: the slices wait for his word in the Portfólios do Zero chat
 - **Completed**: none
 - **In-progress**: none
-- **Next step**: João answers Q1, Q2 and Q3 in spec.md and approves the spec and the tasks; Execute starts at S1
+- **Next step**: Execute starts at S1 when João gives the word in the Portfólios do Zero chat. Q1, Q2 and Q3 were answered by him on 2026-12-30, each with the recommended default (spec.md, Answers Q-E to Q-G); Q4 was answered earlier that day (Answers, Q-D)
 - **Blockers**: none
 - **Uncommitted files**: none
 - **Branch**: `spec/portfolio-rebuild`
