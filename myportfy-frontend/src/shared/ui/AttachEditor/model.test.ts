@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DEFAULT_EDIT,
+  applyColorMatrix,
   clampEdit,
   composeFilter,
   cropRectInPhoto,
   effectiveRatio,
+  filterMatrixFromCss,
   isEdited,
   windowAspect,
   type AttachEdit,
@@ -71,5 +73,45 @@ describe('AttachEditor model (#1041)', () => {
     expect(zoomed.height).toBe(450);
     expect(zoomed.x).toBe(400);
     expect(zoomed.y).toBe(225);
+  });
+
+  it('filterMatrixFromCss: texto vazio é null; função fora do editor é erro', () => {
+    expect(filterMatrixFromCss('')).toBeNull();
+    expect(filterMatrixFromCss('   ')).toBeNull();
+    expect(() => filterMatrixFromCss('invert(1)')).toThrow(
+      'unsupported-filter-function: invert',
+    );
+  });
+
+  it('applyColorMatrix: P&B iguala os canais pela luminância da especificação', () => {
+    const matrix = filterMatrixFromCss('grayscale(1)');
+    expect(matrix).not.toBeNull();
+    const data = new Uint8ClampedArray([200, 100, 50, 255, 30, 60, 90, 128]);
+    applyColorMatrix(data, matrix!);
+    // 0.2126*200 + 0.7152*100 + 0.0722*50 = 117.65; idem 55.79 no 2º pixel.
+    expect(Array.from(data)).toEqual([118, 118, 118, 255, 56, 56, 56, 128]);
+  });
+
+  it('applyColorMatrix: brightness(0.5) corta os canais pela metade', () => {
+    const data = new Uint8ClampedArray([200, 100, 50, 255]);
+    applyColorMatrix(data, filterMatrixFromCss('brightness(0.5)')!);
+    expect(Array.from(data)).toEqual([100, 50, 25, 255]);
+  });
+
+  it('applyColorMatrix: a lista compõe na ordem do CSS (preset, depois ajustes)', () => {
+    const css = composeFilter(edit({ filter: 'bw', brightness: -50 }));
+    const data = new Uint8ClampedArray([200, 100, 50, 255]);
+    applyColorMatrix(data, filterMatrixFromCss(css)!);
+    // Luminância 117.65 primeiro; brightness(0.5) depois: 58.8.
+    expect(Array.from(data)).toEqual([59, 59, 59, 255]);
+  });
+
+  it('applyColorMatrix: saturate(1) e contrast(1) são identidade', () => {
+    const data = new Uint8ClampedArray([12, 200, 99, 255]);
+    applyColorMatrix(
+      data,
+      filterMatrixFromCss('saturate(1) contrast(1) brightness(1)')!,
+    );
+    expect(Array.from(data)).toEqual([12, 200, 99, 255]);
   });
 });
