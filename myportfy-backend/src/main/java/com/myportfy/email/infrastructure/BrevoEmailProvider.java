@@ -78,7 +78,10 @@ public class BrevoEmailProvider implements EmailProvider {
         if (message.hasTemplate()) {
             try {
                 post(payload(message, true));
-                log.info("Email sent via Brevo template {} to: {}", message.templateId(), message.to());
+                log.info(
+                        "Email sent via Brevo template {} to: {}",
+                        message.templateId(),
+                        EmailAddressMask.mask(message.to()));
                 return;
             } catch (RestClientResponseException e) {
                 // Template ausente/inválido/desativado no painel: a API
@@ -88,22 +91,22 @@ public class BrevoEmailProvider implements EmailProvider {
                         "Brevo template {} rejected (status {}), " + "falling back to code HTML for {}",
                         message.templateId(),
                         e.getStatusCode(),
-                        message.to());
+                        EmailAddressMask.mask(message.to()));
             }
         }
         try {
             post(payload(message, false));
-            log.info("Email sent via Brevo to: {}", message.to());
+            log.info("Email sent via Brevo to: {}", EmailAddressMask.mask(message.to()));
         } catch (RestClientResponseException e) {
             // Sem segredos no log: só status e corpo de erro da API.
             log.error(
                     "Brevo API rejected email to {}: status {} body {}",
-                    message.to(),
+                    EmailAddressMask.mask(message.to()),
                     e.getStatusCode(),
                     e.getResponseBodyAsString());
             throw e;
         } catch (Exception e) {
-            log.error("Failed to send email via Brevo to {}", message.to(), e);
+            log.error("Failed to send email via Brevo to {}", EmailAddressMask.mask(message.to()), e);
             throw e;
         }
     }
