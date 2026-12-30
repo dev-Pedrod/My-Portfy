@@ -96,17 +96,34 @@ async function openPost(page: Page, id: string) {
 
 /** A foto é a maior imagem do diálogo (o avatar é pequeno). */
 async function largestImage(scope: Locator) {
-  const images = scope.locator('img');
-  const count = await images.count();
-  let best: Locator | null = null;
-  let bestArea = 0;
-  for (let i = 0; i < count; i++) {
-    const box = await images.nth(i).boundingBox();
-    if (box && box.width * box.height > bestArea) {
-      bestArea = box.width * box.height;
-      best = images.nth(i);
+  const scan = async (): Promise<{
+    best: Locator | null;
+    bestArea: number;
+  }> => {
+    const images = scope.locator('img');
+    const count = await images.count();
+    let best: Locator | null = null;
+    let bestArea = 0;
+    for (let i = 0; i < count; i++) {
+      const box = await images.nth(i).boundingBox();
+      if (box && box.width * box.height > bestArea) {
+        bestArea = box.width * box.height;
+        best = images.nth(i);
+      }
     }
-  }
+    return { best, bestArea };
+  };
+  // O diálogo de link direto abre com o esqueleto (sem o post
+  // pronto): a foto só entra no DOM quando a busca do detalhe
+  // resolve. A varredura sem espera não achava imagem nenhuma
+  // nesse intervalo — no desktop era corrida (passava no retry),
+  // no projeto mobile era falha certa. Espera a maior imagem
+  // passar de um avatar (42x42) antes de medir: quem entra é a
+  // foto, já montada no palco/moldura.
+  await expect
+    .poll(async () => (await scan()).bestArea, { timeout: 20_000 })
+    .toBeGreaterThan(10_000);
+  const { best } = await scan();
   if (!best) throw new Error('nenhuma imagem no diálogo');
   return best;
 }
@@ -138,12 +155,20 @@ test.describe('post aberto em duas colunas no PC (#1109)', () => {
     // moldura do palco.
     const tallUrl = await imageUrlOf(author, tallId);
     const wideUrl = await imageUrlOf(author, wideId);
+    // O casamento é pelo CAMINHO da foto (o identificador dela
+    // no armazenamento), não pela URL inteira: a exibição pede a
+    // foto por variantes derivadas da mesma base (larguras do
+    // srcSet, parâmetros de entrega), e quem identifica a foto é
+    // o caminho — é ele que tem que receber os bytes certos,
+    // qualquer que seja a variante pedida.
+    const tallPath = new URL(tallUrl).pathname;
+    const widePath = new URL(wideUrl).pathname;
     await page.route(
-      (url) => url.href === tallUrl,
+      (url) => url.pathname === tallPath,
       (route) => route.fulfill({ contentType: 'image/png', body: tallPng }),
     );
     await page.route(
-      (url) => url.href === wideUrl,
+      (url) => url.pathname === widePath,
       (route) => route.fulfill({ contentType: 'image/png', body: widePng }),
     );
     await applySession(page, author);
