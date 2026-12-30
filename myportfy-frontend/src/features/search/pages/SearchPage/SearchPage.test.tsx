@@ -19,17 +19,28 @@ import {
 } from '../../../engagement/reactions/queue';
 import type { Post } from '../../../feed/types/post';
 import { searchSection } from '../../api/search';
-import type {
-  PortfolioResult,
-  SearchPage as SearchPageData,
-  SearchSectionType,
-  UserResult,
+import {
+  DEFAULT_SEARCH_FILTERS,
+  type PortfolioResult,
+  type SearchFilters,
+  type SearchPage as SearchPageData,
+  type SearchSectionType,
+  type UserResult,
 } from '../../types/search';
 import { SearchPage } from '.';
 
 vi.mock('../../api/search', () => ({ searchSection: vi.fn() }));
 vi.mock('../../../../routes/layout/Navbar', () => ({ Navbar: () => null }));
 vi.mock('../../../../routes/layout/Sidebar', () => ({ Sidebar: () => null }));
+
+// #1144: a barra de filtros lê as categorias das postagens pela
+// mesma chamada do feed.
+vi.mock('../../../feed/api/categories', () => ({
+  getCategories: vi.fn(async () => [
+    { id: 7, name: 'Tecnologia', posts: [] },
+    { id: 9, name: 'Design', posts: [] },
+  ]),
+}));
 
 // O componente de post do feed (#1141) lê estas APIs quando a
 // seção de postagens monta: mesmos mocks do teste dele.
@@ -64,6 +75,7 @@ const searchSectionMock = searchSection as unknown as Mock<
     q: string,
     type: SearchSectionType,
     page: number,
+    filters: SearchFilters,
     signal?: AbortSignal,
   ) => Promise<SectionResult>
 >;
@@ -181,18 +193,21 @@ describe('SearchPage', () => {
       'react',
       'users',
       0,
+      DEFAULT_SEARCH_FILTERS,
       expect.any(AbortSignal),
     );
     expect(searchSectionMock).toHaveBeenCalledWith(
       'react',
       'posts',
       0,
+      DEFAULT_SEARCH_FILTERS,
       expect.any(AbortSignal),
     );
     expect(searchSectionMock).toHaveBeenCalledWith(
       'react',
       'portfolios',
       0,
+      DEFAULT_SEARCH_FILTERS,
       expect.any(AbortSignal),
     );
     const requestedTypes: string[] = searchSectionMock.mock.calls.map(
@@ -309,6 +324,7 @@ describe('SearchPage', () => {
       'react',
       'users',
       1,
+      DEFAULT_SEARCH_FILTERS,
       expect.any(AbortSignal),
     );
     expect(callsFor('posts').every(([, , page]) => page === 0)).toBe(true);
@@ -417,5 +433,143 @@ describe('SearchPage', () => {
     searchSectionMock.mockResolvedValue(emptyPage);
     renderSearch('/busca?q=xyz');
     expect(await screen.findByText(/Nenhum resultado/)).toBeInTheDocument();
+  });
+
+  // #1144: ordenar por data refaz as buscas das seções visíveis
+  // com o sort novo, da primeira página.
+  it('ordenar por "Mais recentes" refaz a busca com sort newest (#1144)', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react');
+    expect(await screen.findByText('React Dev')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mais recentes' }));
+
+    await waitFor(() =>
+      expect(searchSectionMock).toHaveBeenCalledWith(
+        'react',
+        'users',
+        0,
+        { ...DEFAULT_SEARCH_FILTERS, sort: 'newest' },
+        expect.any(AbortSignal),
+      ),
+    );
+    expect(searchSectionMock).toHaveBeenCalledWith(
+      'react',
+      'posts',
+      0,
+      { ...DEFAULT_SEARCH_FILTERS, sort: 'newest' },
+      expect.any(AbortSignal),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Mais recentes' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  // #1144: o chip de categoria filtra as postagens pela categoria
+  // escolhida; as outras seções não recebem o filtro como se fosse
+  // delas (quem ignora é o servidor, a chamada leva o mesmo objeto).
+  it('chip de categoria refaz a busca das postagens com a categoria (#1144)', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react&type=posts');
+    expect(await screen.findByText('Guia de React')).toBeInTheDocument();
+
+    const group = screen.getByRole('group', {
+      name: 'Categoria das postagens',
+    });
+    fireEvent.click(within(group).getByRole('button', { name: 'Tecnologia' }));
+
+    await waitFor(() =>
+      expect(searchSectionMock).toHaveBeenCalledWith(
+        'react',
+        'posts',
+        0,
+        { ...DEFAULT_SEARCH_FILTERS, categoryId: 7 },
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+
+  // #1144: os interruptores de foto e de usuários viram os
+  // parâmetros deles na chamada da própria seção.
+  it('interruptores "Somente com foto" e de usuários ativam os filtros (#1144)', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react');
+    expect(await screen.findByText('React Dev')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Somente com foto' }));
+    await waitFor(() =>
+      expect(searchSectionMock).toHaveBeenCalledWith(
+        'react',
+        'posts',
+        0,
+        { ...DEFAULT_SEARCH_FILTERS, hasPhoto: true },
+        expect.any(AbortSignal),
+      ),
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Somente com portfólio' }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Somente quem não sigo' }),
+    );
+    await waitFor(() =>
+      expect(searchSectionMock).toHaveBeenCalledWith(
+        'react',
+        'users',
+        0,
+        {
+          ...DEFAULT_SEARCH_FILTERS,
+          hasPhoto: true,
+          onlyWithPortfolio: true,
+          onlyNotFollowing: true,
+        },
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+
+  // #1144: filtro na URL já nasce aplicado (busca compartilhável).
+  it('filtros da URL já nascem aplicados (#1144)', async () => {
+    mockAllSections();
+    renderSearch(
+      '/busca?q=react&type=users&sort=oldest&onlyWithPortfolio=true',
+    );
+    expect(await screen.findByText('React Dev')).toBeInTheDocument();
+    expect(searchSectionMock).toHaveBeenCalledWith(
+      'react',
+      'users',
+      0,
+      { ...DEFAULT_SEARCH_FILTERS, sort: 'oldest', onlyWithPortfolio: true },
+      expect.any(AbortSignal),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Mais antigos' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('button', { name: 'Somente com portfólio' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  // #1144: a aba de portfólios não oferece filtro de categoria —
+  // o modelo atual não guarda categoria de portfólio e a tela não
+  // promete o que o servidor não tem.
+  it('aba de portfólios não oferece categoria nem foto (#1144)', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react&type=portfolios');
+    expect(await screen.findByText('Especialista React')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('group', { name: 'Categoria das postagens' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Somente com foto' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Somente com portfólio' }),
+    ).not.toBeInTheDocument();
+    // A ordenação por data, que o servidor tem, aparece.
+    expect(
+      screen.getByRole('button', { name: 'Mais recentes' }),
+    ).toBeInTheDocument();
   });
 });

@@ -2,6 +2,7 @@ package com.myportfy.search.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -9,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.myportfy.search.api.request.SearchFilters;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
@@ -55,8 +57,8 @@ class SearchQueryWarmUpTest {
         long missesAntes = statistics.getQueryPlanCacheMissCount();
         long hitsAntes = statistics.getQueryPlanCacheHitCount();
 
-        repository.searchPosts("warmup", 0, 1, -1L);
-        repository.searchPortfolios("warmup", 0, 1, -1L);
+        repository.searchPosts("warmup", 0, 1, -1L, SearchFilters.defaults());
+        repository.searchPortfolios("warmup", 0, 1, -1L, SearchFilters.defaults());
 
         assertThat(statistics.getQueryPlanCacheMissCount())
                 .as("nenhum parse novo: as duas JPQL foram parseadas no aquecimento da subida")
@@ -69,12 +71,12 @@ class SearchQueryWarmUpTest {
     @Test
     void falhaNumaSecaoNaoImpedeAOutraNemDerrubaAChamada() {
         SearchRepository failing = mock(SearchRepository.class);
-        when(failing.searchPosts(anyString(), anyInt(), anyInt(), anyLong()))
+        when(failing.searchPosts(anyString(), anyInt(), anyInt(), anyLong(), any()))
                 .thenThrow(new IllegalStateException("banco fora do ar"));
         SearchQueryWarmUp warmUp = new SearchQueryWarmUp(failing);
 
         assertThatCode(warmUp::warmUp).doesNotThrowAnyException();
 
-        verify(failing).searchPortfolios(anyString(), anyInt(), anyInt(), anyLong());
+        verify(failing).searchPortfolios(anyString(), anyInt(), anyInt(), anyLong(), any());
     }
 }

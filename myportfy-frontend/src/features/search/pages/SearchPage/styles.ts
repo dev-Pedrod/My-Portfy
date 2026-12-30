@@ -81,6 +81,45 @@ export const Tab = styled.button<{ $active?: boolean }>`
   `}
 `;
 
+export const Filters = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  margin-bottom: 2.4rem;
+`;
+
+export const FilterRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+`;
+
+export const FilterLabel = styled.span`
+  ${({ theme }) => css`
+    font-family: ${theme.font.family.heading};
+    color: ${theme.colors.navy};
+    font-weight: 700;
+    font-size: 1.4rem;
+    margin-right: 0.4rem;
+  `}
+`;
+
+export const FilterChip = styled.button<{ $active?: boolean }>`
+  ${({ theme, $active }) => css`
+    height: ${theme.controls.small};
+    padding: 0 1.4rem;
+    border-radius: ${theme.radii.pill};
+    border: 0.1rem solid
+      ${$active ? theme.colors.mintDark : theme.colors.border};
+    background: ${$active ? theme.colors.mint : theme.colors.surface};
+    color: ${theme.colors.navy};
+    font-weight: ${$active ? 700 : 500};
+    font-size: 1.4rem;
+    cursor: pointer;
+  `}
+`;
+
 export const Section = styled.section`
   margin-bottom: 3.2rem;
   h2 {

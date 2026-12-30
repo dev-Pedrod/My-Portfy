@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.myportfy.search.api.request.SearchFilters;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import jakarta.persistence.Tuple;
@@ -50,7 +51,7 @@ class SearchRepositoryQueryTimeoutTest {
         when(em.createNativeQuery(anyString(), eq(Tuple.class))).thenReturn(query);
         when(query.getResultList()).thenReturn(List.of());
 
-        repository.searchUsers("maria", 0, 10, 7L);
+        repository.searchUsers("maria", 0, 10, 7L, SearchFilters.defaults());
 
         verify(query).setHint(TIMEOUT_HINT, SearchRepository.QUERY_TIMEOUT_MS);
     }
@@ -69,7 +70,7 @@ class SearchRepositoryQueryTimeoutTest {
         Tuple row = postRow();
         when(postsQuery.getResultList()).thenReturn(List.of(row));
 
-        repository.searchPosts("maria", 0, 10, 7L);
+        repository.searchPosts("maria", 0, 10, 7L, SearchFilters.defaults());
 
         verify(postsQuery).setHint(TIMEOUT_HINT, SearchRepository.QUERY_TIMEOUT_MS);
     }
@@ -81,7 +82,7 @@ class SearchRepositoryQueryTimeoutTest {
         when(em.createQuery(anyString(), eq(Tuple.class))).thenReturn(query);
         when(query.getResultList()).thenReturn(List.of());
 
-        repository.searchPortfolios("maria", 0, 10, 7L);
+        repository.searchPortfolios("maria", 0, 10, 7L, SearchFilters.defaults());
 
         verify(query).setHint(TIMEOUT_HINT, SearchRepository.QUERY_TIMEOUT_MS);
     }

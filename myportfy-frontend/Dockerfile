@@ -18,10 +18,20 @@ RUN npm run build
 FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
 WORKDIR /app
 ENV NODE_ENV=production
-COPY package.json ./
-# node_modules inteiro: o preview carrega o vite.config.ts (proxy /api).
-COPY --from=build /app/node_modules ./node_modules
+COPY package.json package-lock.json ./
+# Runtime enxuto e sem root (#1122): só as dependências de produção
+# (o vite é uma delas, porque é ele quem serve o preview); testes,
+# Playwright e typecheck ficam fora da imagem. O cache do npm sai na
+# mesma camada, senão ele pesa a imagem final.
+RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
-COPY vite.config.ts ./
+# O preview do container usa o vite.preview.config.ts: o vite.config.ts
+# importa pacotes de desenvolvimento (plugin do React, vitest), que
+# não existem nesta imagem.
+COPY vite.api-proxy.ts vite.preview.config.ts ./
+# O preview grava o config compilado em node_modules/.vite-temp, e o
+# processo roda como o usuário node: a árvore inteira é dele.
+RUN chown -R node:node /app
+USER node
 EXPOSE 3000
-CMD ["npx", "vite", "preview", "--host", "0.0.0.0", "--port", "3000"]
+CMD ["npx", "vite", "preview", "--config", "vite.preview.config.ts", "--host", "0.0.0.0", "--port", "3000"]

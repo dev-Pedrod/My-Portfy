@@ -11,6 +11,34 @@ export type SearchType = 'all' | 'users' | 'posts' | 'portfolios';
 /** Um tipo por vez: a tela busca e pagina cada seção separada (#837). */
 export type SearchSectionType = 'users' | 'posts' | 'portfolios';
 
+/** Ordenação da busca (#1144): relevância é o padrão das três seções. */
+export type SearchSort = 'relevance' | 'newest' | 'oldest';
+
+/**
+ * Filtros da busca (#1144): cada seção consome os que lhe dizem
+ * respeito (categoria e foto são das postagens; portfólio e não
+ * seguidos, dos usuários; a ordenação vale para as três) e o
+ * servidor aplica tudo dentro das consultas, sobre o resultado
+ * inteiro. Portfólios não têm filtro de categoria: o modelo atual
+ * não guarda categoria de portfólio, então a tela não oferece o
+ * que o servidor não tem.
+ */
+export type SearchFilters = {
+  sort: SearchSort;
+  categoryId: number | null;
+  hasPhoto: boolean;
+  onlyWithPortfolio: boolean;
+  onlyNotFollowing: boolean;
+};
+
+export const DEFAULT_SEARCH_FILTERS: SearchFilters = {
+  sort: 'relevance',
+  categoryId: null,
+  hasPhoto: false,
+  onlyWithPortfolio: false,
+  onlyNotFollowing: false,
+};
+
 export type SearchPage<T> = {
   content: T[];
   page: number;

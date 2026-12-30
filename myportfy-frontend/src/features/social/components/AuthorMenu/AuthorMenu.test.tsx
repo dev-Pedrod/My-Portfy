@@ -147,16 +147,11 @@ describe('AuthorMenu (bloquear/silenciar)', () => {
     expect(unblockUser).toHaveBeenCalledWith('joao');
   });
 
-  it('variante plain (#1107): botão sem círculo e itens em peso normal', async () => {
-    renderWithProviders(
-      <>
-        {seedAuth(authValue)}
-        <ToastProvider>
-          <AuthorMenu username="joao" displayName="João" plain />
-        </ToastProvider>
-      </>,
-      '/joao',
-    );
+  it('estilo único (#1140): botão sem círculo, itens em peso normal e menu para baixo', async () => {
+    // Uso padrão, o mesmo dos cards de busca: sem nenhuma variante,
+    // o botão já nasce sem o círculo (regressão da #1140: a busca
+    // renderizava o botão dentro de um círculo com borda).
+    renderMenu();
 
     const button = screen.getByRole('button', { name: 'Opções de João' });
     const buttonRules = regrasGeradas(button);
@@ -169,22 +164,8 @@ describe('AuthorMenu (bloquear/silenciar)', () => {
       name: 'Silenciar João',
     });
     expect(regrasGeradas(item)).toContain('font-weight:400');
-    // O menu da variante abre para baixo do botão, não para cima.
+    // O menu abre para baixo do botão em todos os usos.
     expect(regrasGeradas(menu)).toContain('top:calc(100% + 0.8rem)');
-  });
-
-  it('sem a variante, o botão mantém o círculo e os itens o semibold', async () => {
-    renderMenu();
-
-    const button = screen.getByRole('button', { name: 'Opções de João' });
-    expect(regrasGeradas(button)).not.toContain('background:transparent');
-
-    await userEvent.click(button);
-    const menu = screen.getByRole('menu', { name: 'Opções de João' });
-    const item = within(menu).getByRole('menuitem', {
-      name: 'Silenciar João',
-    });
-    expect(regrasGeradas(item)).toContain('font-weight:600');
   });
 
   it('não aparece para o próprio usuário', () => {
