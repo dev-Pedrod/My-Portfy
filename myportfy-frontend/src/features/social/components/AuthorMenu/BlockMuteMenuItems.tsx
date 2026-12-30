@@ -20,7 +20,6 @@ export const BlockMuteMenuItems = ({
   blockedByMe,
   onChanged,
   onCloseMenu,
-  plain,
 }: AuthorMenuProps & { onCloseMenu?: () => void }) => {
   const { muted, blocked, mute, unmute, block, unblock, isPending } =
     useBlockMute(username, Boolean(mutedByMe), Boolean(blockedByMe));
@@ -55,7 +54,6 @@ export const BlockMuteMenuItems = ({
         <Styled.MenuItem
           type="button"
           role="menuitem"
-          $plain={plain}
           disabled={isPending}
           aria-label={`Dessilenciar ${label}`}
           onClick={(event) => {
@@ -70,7 +68,6 @@ export const BlockMuteMenuItems = ({
         <Styled.MenuItem
           type="button"
           role="menuitem"
-          $plain={plain}
           disabled={isPending}
           aria-label={`Silenciar ${label}`}
           onClick={(event) => {
@@ -86,7 +83,6 @@ export const BlockMuteMenuItems = ({
         <Styled.MenuItem
           type="button"
           role="menuitem"
-          $plain={plain}
           disabled={isPending}
           aria-label={`Desbloquear ${label}`}
           onClick={(event) => {
@@ -101,7 +97,6 @@ export const BlockMuteMenuItems = ({
         <Styled.MenuItem
           type="button"
           role="menuitem"
-          $plain={plain}
           disabled={isPending}
           aria-label={`Bloquear ${label}`}
           onClick={(event) => {
