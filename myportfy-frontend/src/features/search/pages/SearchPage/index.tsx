@@ -12,11 +12,15 @@ import { Sidebar } from '../../../../routes/layout/Sidebar';
 import { PostSkeleton, UserRowSkeleton } from '../../../../shared/ui/Skeleton';
 import { useAvatarResolver } from '../../../../shared/ui/useAvatarResolver';
 import { ProfileLink } from '../../../../shared/ui/ProfileLink';
+import { useCategories } from '../../../feed/hooks/useFeed';
 import { useSearchSection } from '../../hooks/useSearch';
 import {
+  DEFAULT_SEARCH_FILTERS,
   MIN_SEARCH_TERM_LENGTH,
   type PortfolioResult,
+  type SearchFilters,
   type SearchSectionType,
+  type SearchSort,
   type SearchType,
   type UserResult,
 } from '../../types/search';
@@ -42,6 +46,39 @@ type ReportStatus = (section: SearchSectionType, status: SectionStatus) => void;
 
 function parseType(value: string | null): SearchType {
   return TABS.some((tab) => tab.id === value) ? (value as SearchType) : 'all';
+}
+
+const SORT_OPTIONS: Array<{ id: SearchSort; label: string }> = [
+  { id: 'relevance', label: 'Relevância' },
+  { id: 'newest', label: 'Mais recentes' },
+  { id: 'oldest', label: 'Mais antigos' },
+];
+
+function parseSort(value: string | null): SearchSort {
+  return SORT_OPTIONS.some((option) => option.id === value)
+    ? (value as SearchSort)
+    : 'relevance';
+}
+
+function parseCategoryId(value: string | null): number | null {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+/**
+ * Filtros vivem na URL junto do termo e do tipo (#1144): a busca
+ * filtrada é compartilhável e o histórico do navegador volta para
+ * ela. Parâmetro ausente ou inválido é o padrão (relevância, sem
+ * filtro), o mesmo que o servidor assume.
+ */
+function parseFilters(params: URLSearchParams): SearchFilters {
+  return {
+    sort: parseSort(params.get('sort')),
+    categoryId: parseCategoryId(params.get('categoryId')),
+    hasPhoto: params.get('hasPhoto') === 'true',
+    onlyWithPortfolio: params.get('onlyWithPortfolio') === 'true',
+    onlyNotFollowing: params.get('onlyNotFollowing') === 'true',
+  };
 }
 
 /**
@@ -108,8 +145,121 @@ function SectionShell({
   );
 }
 
-function UsersSection({ q, onStatus }: { q: string; onStatus: ReportStatus }) {
-  const query = useSearchSection(q, 'users');
+/**
+ * Barra de filtros da busca (#1144): a ordenação vale para todas
+ * as seções visíveis e cada seção mostra só os filtros dela —
+ * categoria e foto nas postagens, portfólio e não seguidos nos
+ * usuários. Portfólios não têm filtro de categoria porque o modelo
+ * atual não guarda categoria de portfólio: a tela não oferece o
+ * que o servidor não tem. Nada é filtrado localmente; cada chip
+ * muda a URL e a busca inteira refaz no servidor.
+ */
+function FilterBar({
+  type,
+  filters,
+  onChange,
+}: {
+  type: SearchType;
+  filters: SearchFilters;
+  onChange: (next: Partial<SearchFilters>) => void;
+}) {
+  const categories = useCategories();
+  const showUsers = type === 'all' || type === 'users';
+  const showPosts = type === 'all' || type === 'posts';
+
+  return (
+    <Styled.Filters>
+      <Styled.FilterRow role="group" aria-label="Ordenar resultados">
+        <Styled.FilterLabel>Ordenar</Styled.FilterLabel>
+        {SORT_OPTIONS.map((option) => (
+          <Styled.FilterChip
+            key={option.id}
+            type="button"
+            aria-pressed={filters.sort === option.id}
+            $active={filters.sort === option.id}
+            onClick={() => onChange({ sort: option.id })}
+          >
+            {option.label}
+          </Styled.FilterChip>
+        ))}
+      </Styled.FilterRow>
+
+      {showPosts && categories.data && (
+        <Styled.FilterRow role="group" aria-label="Categoria das postagens">
+          <Styled.FilterLabel>Categoria</Styled.FilterLabel>
+          <Styled.FilterChip
+            type="button"
+            aria-pressed={filters.categoryId === null}
+            $active={filters.categoryId === null}
+            onClick={() => onChange({ categoryId: null })}
+          >
+            Todas
+          </Styled.FilterChip>
+          {categories.data.map((category) => (
+            <Styled.FilterChip
+              key={category.id}
+              type="button"
+              aria-pressed={filters.categoryId === category.id}
+              $active={filters.categoryId === category.id}
+              onClick={() => onChange({ categoryId: category.id })}
+            >
+              {category.name}
+            </Styled.FilterChip>
+          ))}
+        </Styled.FilterRow>
+      )}
+
+      {showPosts && (
+        <Styled.FilterRow>
+          <Styled.FilterChip
+            type="button"
+            aria-pressed={filters.hasPhoto}
+            $active={filters.hasPhoto}
+            onClick={() => onChange({ hasPhoto: !filters.hasPhoto })}
+          >
+            Somente com foto
+          </Styled.FilterChip>
+        </Styled.FilterRow>
+      )}
+
+      {showUsers && (
+        <Styled.FilterRow>
+          <Styled.FilterChip
+            type="button"
+            aria-pressed={filters.onlyWithPortfolio}
+            $active={filters.onlyWithPortfolio}
+            onClick={() =>
+              onChange({ onlyWithPortfolio: !filters.onlyWithPortfolio })
+            }
+          >
+            Somente com portfólio
+          </Styled.FilterChip>
+          <Styled.FilterChip
+            type="button"
+            aria-pressed={filters.onlyNotFollowing}
+            $active={filters.onlyNotFollowing}
+            onClick={() =>
+              onChange({ onlyNotFollowing: !filters.onlyNotFollowing })
+            }
+          >
+            Somente quem não sigo
+          </Styled.FilterChip>
+        </Styled.FilterRow>
+      )}
+    </Styled.Filters>
+  );
+}
+
+function UsersSection({
+  q,
+  filters,
+  onStatus,
+}: {
+  q: string;
+  filters: SearchFilters;
+  onStatus: ReportStatus;
+}) {
+  const query = useSearchSection(q, 'users', filters);
   const items = query.data?.pages.flatMap((page) => page.content) ?? [];
   const status: SectionStatus = query.isPending
     ? 'loading'
@@ -142,12 +292,14 @@ function UsersSection({ q, onStatus }: { q: string; onStatus: ReportStatus }) {
 
 function PortfoliosSection({
   q,
+  filters,
   onStatus,
 }: {
   q: string;
+  filters: SearchFilters;
   onStatus: ReportStatus;
 }) {
-  const query = useSearchSection(q, 'portfolios');
+  const query = useSearchSection(q, 'portfolios', filters);
   const items = query.data?.pages.flatMap((page) => page.content) ?? [];
   const status: SectionStatus = query.isPending
     ? 'loading'
@@ -184,8 +336,16 @@ function PortfoliosSection({
  * se comportam como no feed, sem cartão simplificado paralelo.
  * Editar/excluir um post pela seção recarrega a própria seção.
  */
-function PostsSection({ q, onStatus }: { q: string; onStatus: ReportStatus }) {
-  const query = useSearchSection(q, 'posts');
+function PostsSection({
+  q,
+  filters,
+  onStatus,
+}: {
+  q: string;
+  filters: SearchFilters;
+  onStatus: ReportStatus;
+}) {
+  const query = useSearchSection(q, 'posts', filters);
   const items = query.data?.pages.flatMap((page) => page.content) ?? [];
   const status: SectionStatus = query.isPending
     ? 'loading'
@@ -297,7 +457,15 @@ function PortfolioCard({ portfolio }: { portfolio: PortfolioResult }) {
  * as seções visíveis terminaram vazias — erro de uma seção é dela e
  * não vira vazio das outras.
  */
-function SearchResults({ q, type }: { q: string; type: SearchType }) {
+function SearchResults({
+  q,
+  type,
+  filters,
+}: {
+  q: string;
+  type: SearchType;
+  filters: SearchFilters;
+}) {
   const [statuses, setStatuses] = useState<
     Partial<Record<SearchSectionType, SectionStatus>>
   >({});
@@ -321,28 +489,29 @@ function SearchResults({ q, type }: { q: string; type: SearchType }) {
   return (
     <>
       {visible.includes('users') && (
-        <UsersSection q={q} onStatus={reportStatus} />
+        <UsersSection q={q} filters={filters} onStatus={reportStatus} />
       )}
       {visible.includes('portfolios') && (
-        <PortfoliosSection q={q} onStatus={reportStatus} />
+        <PortfoliosSection q={q} filters={filters} onStatus={reportStatus} />
       )}
       {visible.includes('posts') && (
-        <PostsSection q={q} onStatus={reportStatus} />
+        <PostsSection q={q} filters={filters} onStatus={reportStatus} />
       )}
     </>
   );
 }
 
 /**
- * Tela de busca global: o termo e o tipo vivem na URL
- * (/busca?q=&type=), então o resultado é compartilhável e o
- * histórico do navegador funciona. A busca é feita no servidor,
+ * Tela de busca global: o termo, o tipo e os filtros vivem na URL
+ * (/busca?q=&type=&sort=...), então o resultado é compartilhável e
+ * o histórico do navegador funciona. A busca é feita no servidor,
  * uma chamada por tipo em paralelo (#837).
  */
 export const SearchPage = () => {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const type = parseType(params.get('type'));
+  const filters = parseFilters(params);
   const [draft, setDraft] = useState(q);
   const [dropdown, setDropdown] = useState(false);
   const [sidebar, setSidebar] = useState(false);
@@ -352,13 +521,32 @@ export const SearchPage = () => {
     document.title = q ? `Busca: ${q} | MyPortfy` : 'Busca | MyPortfy';
   }, [q]);
 
-  const update = (next: Partial<{ q: string; type: SearchType }>) => {
-    const merged = { q, type, ...next };
+  const update = (
+    next: Partial<{ q: string; type: SearchType; filters: SearchFilters }>,
+  ) => {
+    const merged = { q, type, filters, ...next };
     const search = new URLSearchParams();
     if (merged.q) search.set('q', merged.q);
     if (merged.type !== 'all') search.set('type', merged.type);
+    // Só o que foge do padrão ocupa a URL (#1144).
+    if (merged.filters.sort !== DEFAULT_SEARCH_FILTERS.sort) {
+      search.set('sort', merged.filters.sort);
+    }
+    if (merged.filters.categoryId !== null) {
+      search.set('categoryId', String(merged.filters.categoryId));
+    }
+    if (merged.filters.hasPhoto) search.set('hasPhoto', 'true');
+    if (merged.filters.onlyWithPortfolio) {
+      search.set('onlyWithPortfolio', 'true');
+    }
+    if (merged.filters.onlyNotFollowing) {
+      search.set('onlyNotFollowing', 'true');
+    }
     setParams(search);
   };
+
+  const updateFilters = (next: Partial<SearchFilters>) =>
+    update({ filters: { ...filters, ...next } });
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -410,7 +598,15 @@ export const SearchPage = () => {
             Digite pelo menos {MIN_SEARCH_TERM_LENGTH} letras para buscar.
           </Styled.Message>
         ) : (
-          <SearchResults key={`${q}|${type}`} q={q} type={type} />
+          <>
+            <FilterBar type={type} filters={filters} onChange={updateFilters} />
+            <SearchResults
+              key={`${q}|${type}|${JSON.stringify(filters)}`}
+              q={q}
+              type={type}
+              filters={filters}
+            />
+          </>
         )}
       </Styled.Main>
     </>

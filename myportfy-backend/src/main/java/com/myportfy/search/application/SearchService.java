@@ -1,6 +1,7 @@
 package com.myportfy.search.application;
 
 import com.myportfy.authentication.application.CurrentUserProvider;
+import com.myportfy.search.api.request.SearchFilters;
 import com.myportfy.search.api.response.SearchPage;
 import com.myportfy.search.api.response.SearchResponse;
 import com.myportfy.search.infrastructure.SearchRepository;
@@ -40,7 +41,7 @@ public class SearchService {
         this.currentUser = currentUser;
     }
 
-    public SearchResponse search(String rawQuery, Type type, int page, int size) {
+    public SearchResponse search(String rawQuery, Type type, int page, int size, SearchFilters filters) {
         String query = rawQuery == null ? "" : rawQuery.trim();
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), 50);
@@ -48,16 +49,17 @@ public class SearchService {
             return new SearchResponse(
                     SearchPage.empty(safePage), SearchPage.empty(safePage), SearchPage.empty(safePage));
         }
+        SearchFilters active = filters == null ? SearchFilters.defaults() : filters;
         long viewerId = currentUser.id() == null ? -1L : currentUser.id();
         return new SearchResponse(
                 type == Type.ALL || type == Type.USERS
-                        ? repository.searchUsers(query, safePage, safeSize, viewerId)
+                        ? repository.searchUsers(query, safePage, safeSize, viewerId, active)
                         : SearchPage.empty(safePage),
                 type == Type.ALL || type == Type.POSTS
-                        ? repository.searchPosts(query, safePage, safeSize, viewerId)
+                        ? repository.searchPosts(query, safePage, safeSize, viewerId, active)
                         : SearchPage.empty(safePage),
                 type == Type.ALL || type == Type.PORTFOLIOS
-                        ? repository.searchPortfolios(query, safePage, safeSize, viewerId)
+                        ? repository.searchPortfolios(query, safePage, safeSize, viewerId, active)
                         : SearchPage.empty(safePage));
     }
 }

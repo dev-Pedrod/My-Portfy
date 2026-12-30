@@ -1,5 +1,6 @@
 package com.myportfy.search.infrastructure;
 
+import com.myportfy.search.api.request.SearchFilters;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -46,8 +47,15 @@ public class SearchQueryWarmUp {
 
     @PostConstruct
     void warmUp() {
-        warmUpSection("postagens", () -> searchRepository.searchPosts(WARM_UP_TERM, 0, 1, NO_VIEWER));
-        warmUpSection("portfólios", () -> searchRepository.searchPortfolios(WARM_UP_TERM, 0, 1, NO_VIEWER));
+        // Sem filtros (#1144): aquece as JPQL do caminho padrão; as
+        // variantes de filtro/ordenação são um conjunto fechado e
+        // pequeno de textos, parseados uma vez cada no primeiro uso.
+        warmUpSection(
+                "postagens",
+                () -> searchRepository.searchPosts(WARM_UP_TERM, 0, 1, NO_VIEWER, SearchFilters.defaults()));
+        warmUpSection(
+                "portfólios",
+                () -> searchRepository.searchPortfolios(WARM_UP_TERM, 0, 1, NO_VIEWER, SearchFilters.defaults()));
         log.info("Busca aquecida na subida: cache de planos das JPQL de postagens e portfólios pronto.");
     }
 

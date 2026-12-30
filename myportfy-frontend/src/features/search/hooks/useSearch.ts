@@ -3,7 +3,9 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { queryKeys } from '../../../shared/api/query-keys';
 import { searchSection } from '../api/search';
 import {
+  DEFAULT_SEARCH_FILTERS,
   MIN_SEARCH_TERM_LENGTH,
+  type SearchFilters,
   type SearchSectionType,
 } from '../types/search';
 
@@ -16,15 +18,20 @@ import {
  * Abaixo do termo mínimo nenhuma chamada sai (#839), e o `signal`
  * da queryFn atravessa até o axios: trocar o termo cancela a busca
  * anterior em voo em vez de deixá-la terminar órfã no servidor.
+ *
+ * Os filtros (#1144) entram na chave da query: trocar filtro é
+ * outra busca, com a paginação recomeçando da primeira página —
+ * nunca uma mistura de páginas filtradas e não filtradas.
  */
 export function useSearchSection<T extends SearchSectionType>(
   q: string,
   type: T,
+  filters: SearchFilters = DEFAULT_SEARCH_FILTERS,
 ) {
   return useInfiniteQuery({
-    queryKey: queryKeys.search(q, type),
+    queryKey: [...queryKeys.search(q, type), filters],
     queryFn: ({ pageParam, signal }) =>
-      searchSection(q, type, pageParam, signal),
+      searchSection(q, type, pageParam, filters, signal),
     initialPageParam: 0,
     getNextPageParam: (lastPage) =>
       lastPage.hasNext ? lastPage.page + 1 : undefined,
