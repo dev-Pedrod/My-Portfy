@@ -130,13 +130,22 @@ describe('post cover frame hug on all screens (proposta 2026-12-28)', () => {
  * Detalhe com foto alta (#1149): quando o teto de 85vh segura a
  * altura, a caixa da foto encolhe pela proporção — na galeria, a
  * moldura (Cover com aspect-ratio inline + max-height); na foto
- * única, o próprio elemento da imagem (replaced, com max-height).
- * Sem margem automática, a caixa encolhida ficava colada na
- * esquerda e o fundo da página aparecia numa faixa só, à direita
- * da foto (print do João no celular). O remate é o da moldura do
- * corte (#1014, detailCropFrameStyle): margem inline automática —
- * zero em largura cheia, centra a caixa quando ela encolhe, com
- * faixas iguais dos dois lados.
+ * única, o elemento da imagem, que ganha a largura do abraço pelo
+ * estilo inline quando a foto é medida (detailPhotoStyle). Sem
+ * centrar, a caixa encolhida ficava colada na esquerda e o fundo
+ * da página aparecia numa faixa só, à direita da foto (print do
+ * João no celular). O remate é o da moldura do corte (#1014,
+ * detailCropFrameStyle): largura DEFINIDA a partir da proporção
+ * (min(100%, 85vh × proporção)) + margem inline automática — zero
+ * em largura cheia, centra a caixa quando ela encolhe, com faixas
+ * iguais dos dois lados. A margem SOZINHA não resolve na galeria:
+ * a moldura é item do flex em coluna do artigo, margem automática
+ * no eixo cruzado troca o esticar por largura ajustada ao
+ * conteúdo, que se resolve pelo tamanho intrínseco das fotos — a
+ * moldura desabava enquanto a foto não carregava (a E2E provou:
+ * caixa de poucos px e a maior imagem do diálogo virando o
+ * avatar). Com a largura definida, o tamanho da moldura não
+ * depende da foto ter carregado.
  */
 describe('detalhe: foto centrada quando o teto de 85vh encolhe a caixa (#1149)', () => {
   const coverBlock = postCardStyles.slice(
@@ -164,6 +173,11 @@ describe('detalhe: foto centrada quando o teto de 85vh encolhe a caixa (#1149)',
     );
     expect(detailGalleryBlock).toContain('max-height: 85vh');
     expect(detailGalleryBlock).toContain('margin-inline: auto');
+    // A largura é definida a partir da proporção da moldura
+    // ($detailRatio): é ela que impede a moldura de depender do
+    // tamanho intrínseco da foto (desabava sem a foto carregada).
+    expect(detailGalleryBlock).toContain('width: min(100%,');
+    expect(detailGalleryBlock).toContain('$detailRatio');
     // Só no celular: no desktop a moldura clássica tem margens
     // laterais próprias (2rem) que a margem automática zeraria.
     expect(detailGalleryBlock).toContain('@media (max-width: 820px)');

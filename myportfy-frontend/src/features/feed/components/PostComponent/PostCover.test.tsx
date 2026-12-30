@@ -137,6 +137,26 @@ describe('PostCover', () => {
     );
   });
 
+  it('no detalhe sem corte, medida a foto alta a caixa abraça a proporção sob o teto e centra (#1149)', () => {
+    const { container } = renderWithProviders(
+      <PostCover post={postComRecorte} isDetail onOpen={vi.fn()} />,
+    );
+
+    // Sem a medida da foto, a caixa segue em largura cheia (CSS):
+    // não há largura certa para dar antes de conhecer a proporção.
+    const before = container.querySelector('img');
+    expect(before?.style.width).toBe('');
+
+    // Medida a foto alta (450x1000, proporção 0.45): a caixa assume
+    // a largura que a proporção pede sob o teto de 85vh
+    // (85 * 0.45 = 38.25vh) e a margem inline automática a centra
+    // na moldura — o remate da moldura do corte (#1014).
+    loadWithSize(before!, 450, 1000);
+    const after = container.querySelector('img');
+    expect(after?.style.width).toBe('min(100%, 38.25vh)');
+    expect(after?.style.marginInline).toBe('auto');
+  });
+
   // Post embutido (#1065): dentro de um cartão com respiro
   // (interações do perfil), no celular a moldura NÃO é full-bleed
   // — ela ganha a margem da coluna do texto (1.6rem, a do
