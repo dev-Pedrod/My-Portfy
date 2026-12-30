@@ -114,7 +114,7 @@ class ModerationPortfolioCacheIntegrationTest extends IntegrationTestSupport {
         return result.getResponse().getContentAsString();
     }
 
-    private long reportAndOpenCase(String postId) throws Exception {
+    private String reportAndOpenCase(String postId) throws Exception {
         mockMvc.perform(post("/reports")
                         .cookie(reporter.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -125,8 +125,8 @@ class ModerationPortfolioCacheIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andReturn();
         String json = cases.getResponse().getContentAsString();
-        int start = json.indexOf("\"id\":") + 5;
-        return Long.parseLong(json.substring(start, json.indexOf(',', start)).trim());
+        int start = json.indexOf("\"publicId\":\"") + 12;
+        return json.substring(start, json.indexOf('"', start));
     }
 
     private void warmPortfolioCache() throws Exception {
@@ -138,15 +138,15 @@ class ModerationPortfolioCacheIntegrationTest extends IntegrationTestSupport {
     @Test
     void ocultarERestaurarPostInvalidaCachePublicoDoPortfolio() throws Exception {
         String postId = createPost();
-        long caseId = reportAndOpenCase(postId);
+        String casePublicId = reportAndOpenCase(postId);
 
         warmPortfolioCache();
-        mockMvc.perform(post("/moderation/cases/" + caseId + "/hide").cookie(admin.cookie()))
+        mockMvc.perform(post("/moderation/cases/" + casePublicId + "/hide").cookie(admin.cookie()))
                 .andExpect(status().isNoContent());
         assertThat(store).doesNotContainKey(PORTFOLIO_KEY);
 
         warmPortfolioCache();
-        mockMvc.perform(post("/moderation/cases/" + caseId + "/restore").cookie(admin.cookie()))
+        mockMvc.perform(post("/moderation/cases/" + casePublicId + "/restore").cookie(admin.cookie()))
                 .andExpect(status().isNoContent());
         assertThat(store).doesNotContainKey(PORTFOLIO_KEY);
     }

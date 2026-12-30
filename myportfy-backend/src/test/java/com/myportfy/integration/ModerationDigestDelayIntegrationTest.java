@@ -51,8 +51,8 @@ class ModerationDigestDelayIntegrationTest extends IntegrationTestSupport {
 
         String postId = createPost(author);
         reportPost(reporter, postId);
-        long caseId = onlyCaseId(admin);
-        mockMvc.perform(post("/moderation/cases/" + caseId + "/hide")
+        String casePublicId = onlyCasePublicId(admin);
+        mockMvc.perform(post("/moderation/cases/" + casePublicId + "/hide")
                         .cookie(admin.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"grave\"}"))
@@ -87,13 +87,13 @@ class ModerationDigestDelayIntegrationTest extends IntegrationTestSupport {
         assertThat(result.getResponse().getStatus()).isEqualTo(204);
     }
 
-    private long onlyCaseId(LoginResult admin) throws Exception {
+    private String onlyCasePublicId(LoginResult admin) throws Exception {
         MvcResult result = mockMvc.perform(get("/moderation/cases").cookie(admin.cookie()))
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode items =
                 json.readTree(result.getResponse().getContentAsString()).get("items");
         assertThat(items.size()).isEqualTo(1);
-        return items.get(0).get("id").asLong();
+        return items.get(0).get("publicId").asText();
     }
 }

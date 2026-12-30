@@ -55,6 +55,12 @@
   mais comum, componentes, SLA por faixa (extremo ou score ≥ 50: 4h;
   ≥ 25: 24h; ≥ 10: 72h; senão 7 dias) e ações descartar, ocultar,
   remover (post some; comentário soft-delete), restaurar e histórico.
+  Caso endereçado pelo publicId (#1117, V67): as rotas
+  `/moderation/cases/{publicId}/...` respondem 404 para id
+  sequencial ou publicId desconhecido, e as respostas da fila e do
+  histórico não carregam nenhum id sequencial — o caso sai pelo
+  próprio `publicId` e o alvo pelo `targetPublicId` dele; o id
+  interno só vive no cursor opaco da paginação.
   Remover comentário sincroniza a contribuição do autor no post
   como a exclusão normal (#842): decrementa o `comment_count` e
   ressincroniza a escada (flag `commented` e delta no
