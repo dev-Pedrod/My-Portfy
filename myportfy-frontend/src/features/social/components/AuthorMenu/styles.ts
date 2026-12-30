@@ -5,69 +5,44 @@ export const Wrap = styled.span`
   display: inline-flex;
 `;
 
-export const MenuButton = styled.button<{ $plain?: boolean }>`
-  ${({ theme, $plain }) => css`
+/* Estilo único do botão (#1140): só os três pontos, sem círculo
+   nem fundo ao redor — o border-radius fica para o fundo suave do
+   hover/foco desenhar um círculo discreto. */
+export const MenuButton = styled.button`
+  ${({ theme }) => css`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 4rem;
-    height: 4rem;
+    width: 3.2rem;
+    height: 3.2rem;
     border-radius: 50%;
-    border: 0.15rem solid ${theme.colors.border};
-    background: ${theme.colors.surface};
+    border: none;
+    background: transparent;
     color: ${theme.colors.navy};
     font-size: 1.8rem;
     cursor: pointer;
-    transition:
-      background 0.15s ease,
-      border-color 0.15s ease;
+    transition: background 0.15s ease;
 
     &:hover,
     &:focus-visible {
       background: ${theme.colors.mintSoft};
-      border-color: ${theme.colors.mintStrong};
     }
 
     &:focus-visible {
       outline: 0.3rem solid ${theme.colors.focusRing};
       outline-offset: 0.2rem;
     }
-
-    /* Variante do cabeçalho do perfil (#1107): só os três pontos,
-       sem círculo nem fundo ao redor do botão. */
-    ${
-      $plain &&
-      css`
-        width: 3.2rem;
-        height: 3.2rem;
-        border: none;
-        background: transparent;
-
-        &:hover,
-        &:focus-visible {
-          background: ${theme.colors.mintSoft};
-          border-color: transparent;
-        }
-      `
-    }
   `}
 `;
 
-export const Menu = styled.div<{ $plain?: boolean }>`
-  ${({ theme, $plain }) => css`
+export const Menu = styled.div`
+  ${({ theme }) => css`
     position: absolute;
     right: 0;
-    /* Na variante do perfil o botão mora no topo do cartão:
-       o menu abre para baixo dele (#1107). */
-    ${
-      $plain
-        ? css`
-            top: calc(100% + 0.8rem);
-          `
-        : css`
-            bottom: calc(100% + 0.8rem);
-          `
-    }
+    /* O menu abre sempre para baixo do botão (#1140): no cabeçalho
+       do perfil o botão mora no topo do cartão e, nos cards de
+       busca, abrir para baixo é o desenho único. */
+    top: calc(100% + 0.8rem);
     z-index: 80;
     min-width: 24rem;
     padding: 0.6rem;
@@ -78,8 +53,8 @@ export const Menu = styled.div<{ $plain?: boolean }>`
   `}
 `;
 
-export const MenuItem = styled.button<{ $plain?: boolean }>`
-  ${({ theme, $plain }) => css`
+export const MenuItem = styled.button`
+  ${({ theme }) => css`
     display: flex;
     align-items: center;
     gap: 1rem;
@@ -92,10 +67,8 @@ export const MenuItem = styled.button<{ $plain?: boolean }>`
     color: ${theme.colors.navy};
     font-family: ${theme.font.family.body};
     font-size: 1.45rem;
-    /* Na variante do perfil os itens vão em peso normal (#1107). */
-    font-weight: ${
-      $plain ? theme.font.weight.normal : theme.font.weight.semibold
-    };
+    /* Itens em peso normal, parte do estilo único (#1140). */
+    font-weight: ${theme.font.weight.normal};
     text-align: left;
     cursor: pointer;
 

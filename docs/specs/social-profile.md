@@ -86,8 +86,8 @@
   própria linha e o menu do autor (três pontos) vai para o canto
   superior direito do cartão, sem o círculo ao redor do botão,
   com o menu abrindo para baixo e os itens em peso normal
-  (variante `plain` do `AuthorMenu`; nos cards de busca e
-  portfólio o menu segue com círculo e itens em semibold).
+  (estilo único do `AuthorMenu` desde a #1140: o mesmo desenho
+  vale nos cards de busca e portfólio, sem variante com círculo).
 - Biografia (#1045): `PUT /users/me` aceita `biography` de até
   255 caracteres (coluna alargada pela V64; era 160). No Editar
   perfil o campo é textarea com a guarda das quebras no front:
