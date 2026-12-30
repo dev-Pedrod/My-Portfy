@@ -32,6 +32,14 @@ import org.junit.jupiter.api.Test;
  * heap desceu para 224m (cobre o pior caso provado da conversão) e
  * a soma dos tetos fica em 432MB: a guarda agora também exige folga
  * de pelo menos 64MB para stacks de thread e memória nativa.
+ *
+ * <p>Revisão final de 30/12/2026 (#1106): o experimento local com a
+ * aplicação real mediu o heap comprometido preso no teto (224MB
+ * comprometidos com ~99MB usados) porque o MaxHeapFreeRatio padrão
+ * de 70% nunca dispara a devolução no SerialGC. Com
+ * MinHeapFreeRatio=15 e MaxHeapFreeRatio=40 e o heap inicial em
+ * 96MB, o comprometido assentou em ~140MB (RSS ~29MB menor). A
+ * guarda passa a exigir as duas flags de devolução e o Xms de 96m.
  */
 class DockerfileMemoryLimitsTest {
 
@@ -61,5 +69,17 @@ class DockerfileMemoryLimitsTest {
         assertThat(512 - sum)
                 .as("folga para stacks de thread e memória nativa (morte pela soma, 30/12/2026)")
                 .isGreaterThanOrEqualTo(64);
+    }
+
+    @Test
+    void heapDevolveMemoriaParadaComFreeRatio() throws IOException {
+        String dockerfile = Files.readString(Path.of("Dockerfile"));
+        assertThat(flagMb(dockerfile, "-Xms"))
+                .as("heap inicial baixo: quem devolve memória não precisa nascer no teto")
+                .isEqualTo(96);
+        assertThat(dockerfile)
+                .as("sem MaxHeapFreeRatio baixo o SerialGC nunca encolhe o comprometido (#1106)")
+                .contains("-XX:MinHeapFreeRatio=15")
+                .contains("-XX:MaxHeapFreeRatio=40");
     }
 }

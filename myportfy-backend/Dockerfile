@@ -33,5 +33,16 @@ EXPOSE 8080
 # apertos NOVOS desta revisão, justificados pelo uso direto
 # medido em ~4 MiB (Grafana, 30/12/2026); nenhum dos dois rodava
 # no ar antes. SerialGC evita threads de GC disputando CPU.
-ENV JAVA_TOOL_OPTIONS="-Xms128m -Xmx224m -XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=32m -XX:MaxDirectMemorySize=16m -XX:+ExitOnOutOfMemoryError -Dio.netty.allocator.numDirectArenas=1 -Dio.netty.allocator.numHeapArenas=1"
+# Revisão final da #1106 (30/12/2026, experimento local com a
+# aplicação real): o heap COMPROMETIDO ficava preso no teto com os
+# padrões do SerialGC (comprometido em 224m com ~99 MB usados),
+# porque a razão de espaço livre de 70% nunca disparava a
+# devolução; -XX:MinHeapFreeRatio=15 e -XX:MaxHeapFreeRatio=40,
+# com -Xms96m, fizeram o comprometido assentar em ~140 MB no
+# experimento (RSS ~29 MB menor). E o assassino das mortes sob
+# rajada era outro: o parse ANTLR frio e concorrente das JPQL
+# grandes da busca retinha ~166 MB vivos e estourava o heap —
+# corrigido no código (aquecimento sequencial na subida,
+# SearchQueryWarmUp), não em flag.
+ENV JAVA_TOOL_OPTIONS="-Xms96m -Xmx224m -XX:+UseSerialGC -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=32m -XX:MaxDirectMemorySize=16m -XX:+ExitOnOutOfMemoryError -Dio.netty.allocator.numDirectArenas=1 -Dio.netty.allocator.numHeapArenas=1 -XX:MinHeapFreeRatio=15 -XX:MaxHeapFreeRatio=40"
 ENTRYPOINT ["java", "-jar", "app.jar"]
