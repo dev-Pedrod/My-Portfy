@@ -20,6 +20,11 @@ import {
  * enquadre da #1037 continua valendo no detalhe clássico, que é
  * o do celular; os casos de desktop abaixo conferem o modal
  * novo e o caso das bolinhas confere os três lugares.
+ *
+ * Emenda da #1108 (só o celular): a top bar é colada no topo e
+ * nas laterais da tela, sem padding, com 46px de altura total e
+ * a divisória fina logo abaixo — o caso de celular confere essa
+ * geometria pela caixa da barra.
  */
 
 async function addPhoto(user: E2eUser, postId: string, name: string) {
@@ -46,6 +51,27 @@ async function openPost(page: Page, id: string) {
   const dialog = page.getByRole('dialog', { name: /publicação/i });
   await expect(dialog).toBeVisible();
   return dialog;
+}
+
+/**
+ * Caixa da top bar do celular (#1108): a barra é o avô do botão
+ * Voltar (botão → bloco lateral → barra). Devolve também a
+ * espessura da divisória (a borda de baixo da própria barra).
+ */
+async function topBarBox(dialog: Locator) {
+  const back = dialog.getByRole('button', { name: 'Voltar' });
+  return back.evaluate((el) => {
+    const bar = el.parentElement?.parentElement;
+    if (!bar) return null;
+    const r = bar.getBoundingClientRect();
+    return {
+      x: r.x,
+      y: r.y,
+      width: r.width,
+      height: r.height,
+      borderBottomWidth: getComputedStyle(bar).borderBottomWidth,
+    };
+  });
 }
 
 /** A foto do carrossel é a maior imagem do contêiner (o avatar é pequeno). */
@@ -83,6 +109,30 @@ test.describe('post aberto — top bar e bolinhas (#1037)', () => {
     await expect(
       dialog.getByRole('button', { name: 'Fechar publicação' }),
     ).toBeHidden();
+
+    // Geometria da emenda #1108: a barra é colada no topo e nas
+    // laterais do diálogo (que no celular é a tela inteira), sem
+    // padding, com 46px de altura total e a divisória fina de
+    // 1px logo abaixo dela, encostada no conteúdo.
+    const dialogBox = await dialog.boundingBox();
+    const bar = await topBarBox(dialog);
+    if (!dialogBox || !bar) {
+      throw new Error('diálogo ou barra do celular sem caixa');
+    }
+    expect(Math.abs(bar.y - dialogBox.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(bar.x - dialogBox.x)).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(bar.x + bar.width - (dialogBox.x + dialogBox.width)),
+    ).toBeLessThanOrEqual(1);
+    expect(Math.round(bar.height)).toBe(46);
+    expect(bar.borderBottomWidth).toBe('1px');
+    const article = dialog.locator('article').first();
+    await expect(article).toBeVisible();
+    const articleBox = await article.boundingBox();
+    if (!articleBox) {
+      throw new Error('conteúdo do post sem caixa');
+    }
+    expect(articleBox.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
 
     await dialog.getByRole('button', { name: 'Voltar' }).click();
     await expect(dialog).toBeHidden();

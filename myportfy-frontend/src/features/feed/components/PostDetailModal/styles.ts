@@ -70,11 +70,14 @@ export const TopBar = styled.div`
     display: flex;
     align-items: center;
     gap: 0.8rem;
-    /* Medidas do protótipo de referência (decisão de João:
-       barra idêntica): padding 10px × 14px, altura total 61px
-       com a divisória. Fundo e divisória pelos tokens do
-       produto, para a barra acompanhar o tema escuro. */
-    padding: 1rem 1.4rem;
+    /* Emenda da #1108 (decisão de João, 2026-12-29): a barra é
+       colada no topo e nas laterais da tela, SEM padding — o
+       respiro de 10px × 14px do protótipo da #1037 fazia a barra
+       parecer flutuando dentro do diálogo. Com o botão Voltar de
+       4.5rem e a divisória de 1px, a altura total é 46px. Fundo e
+       divisória pelos tokens do produto, para a barra acompanhar
+       o tema escuro. */
+    padding: 0;
     background: ${theme.colors.surface};
     border-bottom: 0.1rem solid ${theme.colors.border};
 
@@ -140,8 +143,10 @@ export const BackButton = styled.button`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 4rem;
-    height: 4rem;
+    /* 4.5rem: o maior alvo de toque que cabe na barra de 46px
+       da #1108 (acima do mínimo de 44px do mobile). */
+    width: 4.5rem;
+    height: 4.5rem;
     flex-shrink: 0;
     border: 0;
     border-radius: 50%;

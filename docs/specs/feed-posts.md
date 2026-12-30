@@ -492,7 +492,8 @@ corte continua valendo.
 ## Post aberto em duas colunas no PC (#1109)
 
 Acima de 820px, o post aberto muda de forma; **até 820px nada
-muda** (vale o detalhe de sempre, com a top bar da #1037):
+muda** (vale o detalhe de sempre, com a top bar da #1037; a
+emenda da #1108 dessa barra está na seção seguinte a esta):
 
 - Post **com foto** abre num modal de **tamanho fixo** (118rem ×
   86rem, limitado pela viewport), o mesmo para foto alta, larga
@@ -526,6 +527,22 @@ muda** (vale o detalhe de sempre, com a top bar da #1037):
   **feed, na posição do post** (a FeedPage rola até ele via
   `scrollToPostId`), sem abrir detalhe. No celular, post sem
   foto abre como sempre.
+
+## Top bar do post aberto no celular (#1037, emenda #1108)
+
+No celular (até 820px), o post aberto tem a barra superior da
+#1037: seta de voltar no bloco de 64px à esquerda, título
+"Publicação" centrado em Montserrat peso 400, bloco direito
+vazio para equilibrar, e a divisória fina logo abaixo da
+barra. Pela emenda da #1108 (João, 2026-12-29), a barra é
+**colada no topo e nas laterais da tela, sem padding** (o
+respiro do protótipo da #1037 fazia a barra parecer flutuando
+dentro do diálogo) e ficou **mais baixa: 46px de altura
+total**, somando o botão Voltar de 45px (o maior alvo de toque
+que cabe na barra, acima do mínimo de 44px) e o 1px da
+divisória. A barra acompanha a rolagem (sticky) e o detalhe
+rola como sempre. No PC a barra não existe: vale o modal da
+#1109, com o X na coluna de conversa.
 
 ## Edição com locking otimista e regime de contadores (#665)
 
