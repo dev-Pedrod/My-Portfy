@@ -3,6 +3,7 @@ package com.myportfy.content.application;
 import static com.myportfy.account.domain.Role.ADMIN;
 import static java.time.LocalDateTime.now;
 
+import com.myportfy.account.application.ConfirmedUser;
 import com.myportfy.account.application.UserService;
 import com.myportfy.account.domain.User;
 import com.myportfy.authentication.application.CurrentUserProvider;
@@ -60,6 +61,7 @@ public class PublishPost {
     private final PostResponses responses;
     private final PostCacheEviction cacheEviction;
     private final PostMentionNotifier mentionNotifier;
+    private final ConfirmedUser confirmedUser;
 
     public PublishPost(
             PostRepository postRepository,
@@ -72,7 +74,8 @@ public class PublishPost {
             UserActivityService activities,
             PostResponses responses,
             PostCacheEviction cacheEviction,
-            PostMentionNotifier mentionNotifier) {
+            PostMentionNotifier mentionNotifier,
+            ConfirmedUser confirmedUser) {
         this.postRepository = postRepository;
         this.userService = userService;
         this.categoryService = categoryService;
@@ -84,6 +87,7 @@ public class PublishPost {
         this.responses = responses;
         this.cacheEviction = cacheEviction;
         this.mentionNotifier = mentionNotifier;
+        this.confirmedUser = confirmedUser;
     }
 
     @Transactional
@@ -115,6 +119,9 @@ public class PublishPost {
 
     @Transactional
     public PostResponse update(Post object, Set<Long> categoriesId, boolean viewCountVisibilityOverridePresent) {
+        // Editar é escrita (#1120): a mesma trava da criação —
+        // sem e-mail confirmado, 403 EMAIL_NOT_CONFIRMED.
+        confirmedUser.require();
         Post updateObject = findById(object.getId());
         LocalDateTime createAt = updateObject.getCreatedAt();
 
@@ -188,6 +195,9 @@ public class PublishPost {
 
     @Transactional
     public void delete(Long id) {
+        // Apagar é escrita (#1120): sem e-mail confirmado, 403
+        // EMAIL_NOT_CONFIRMED, como nas demais escritas.
+        confirmedUser.require();
         Post post = findById(id);
         UserPrincipal user = currentUser.principal();
         PostVisibility.requireNotHiddenFromStranger(post, user.getId(), user.hasRole(ADMIN));

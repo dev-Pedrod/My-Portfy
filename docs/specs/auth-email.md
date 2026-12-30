@@ -296,7 +296,10 @@
   A **escrita** segue exigindo confirmação (403
   `EMAIL_NOT_CONFIRMED`): postar, comentar, reagir, seguir,
   salvar, denunciar, foto de perfil e edição de perfil; a exceção
-  é a própria troca de e-mail. No front, o estado bloqueante da
+  é a própria troca de e-mail. A #1120 fechou as escritas que
+  escapavam da régua: editar e apagar post, remover a imagem
+  legada do post e o portfólio inteiro (salvar o conteúdo,
+  uploads de foto e logo, criar e apagar presets). No front, o estado bloqueante da
   #1052 virou um aviso amigável por cima do conteúdo (destino do
   link, dica de spam, Reenviar e-mail e Trocar e-mail).
 - Cadastro em etapas no front (#586): 3 etapas nomeadas (Sobre
