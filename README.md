@@ -68,6 +68,7 @@ Pré-requisitos, variáveis de ambiente, perfis, testes e deploy estão no **[gu
 - [E2E](docs/e2e.md) — a stack e as suítes Playwright
 - [Observabilidade](docs/observability/README.md) — métricas, traces e alertas no Grafana Cloud
 - [Especificações](docs/specs/) — SDD por feature
+- [Como contribuir](CONTRIBUTING.md): fluxo de contribuição, labels de status e portões de qualidade
 
 ---
 Por [dev-Pedrod](https://github.com/dev-Pedrod) · [LinkedIn](https://www.linkedin.com/in/pedrooliveiradev/)
