@@ -228,7 +228,7 @@ export const Item = styled.div<{ $read: boolean }>`
     }
   `}
 `;
-export const ItemText = styled.span`
+export const ItemText = styled.div`
   ${({ theme }) => css`
     font-size: 1.4rem;
     line-height: 1.45;

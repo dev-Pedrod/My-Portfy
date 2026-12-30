@@ -231,8 +231,11 @@ export const NotificationBell = ({
               onClick={() => void openNotification(notification)}
             >
               {notificationSuffix(notification)}
-              <small>{timeDifference(notification.createdAt)}</small>
             </Styled.ItemAction>
+            {/* O tempo é bloco irmão da frase, nunca filho do botão
+                inline da ação: bloco dentro de inline quebrava a
+                frase na renderização (#1155). */}
+            <small>{timeDifference(notification.createdAt)}</small>
           </Styled.ItemText>
         </Styled.Item>
       ))}
