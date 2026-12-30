@@ -87,17 +87,17 @@ public class ResendEmailProvider implements EmailProvider {
                     .body(payload)
                     .retrieve()
                     .toBodilessEntity();
-            log.info("Email sent via Resend to: {}", to);
+            log.info("Email sent via Resend to: {}", EmailAddressMask.mask(to));
         } catch (RestClientResponseException e) {
             // Sem segredos no log: so status e corpo de erro da API.
             log.error(
                     "Resend API rejected email to {}: status {} body {}",
-                    to,
+                    EmailAddressMask.mask(to),
                     e.getStatusCode(),
                     e.getResponseBodyAsString());
             throw e;
         } catch (Exception e) {
-            log.error("Failed to send email via Resend to {}", to, e);
+            log.error("Failed to send email via Resend to {}", EmailAddressMask.mask(to), e);
             throw e;
         }
     }

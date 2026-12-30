@@ -69,6 +69,6 @@ public class SmtpEmailProvider implements EmailProvider {
         mail.setSubject(message.subject());
         mail.setText(message.html(), true);
         emailSender.send(mimeMessage);
-        log.info("Email sent via SMTP to: {}", message.to());
+        log.info("Email sent via SMTP to: {}", EmailAddressMask.mask(message.to()));
     }
 }
