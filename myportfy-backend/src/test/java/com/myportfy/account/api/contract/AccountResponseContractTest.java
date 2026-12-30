@@ -28,7 +28,8 @@ import org.springframework.test.web.servlet.MvcResult;
  * completa, o autor enxuto devolvido a terceiros, disponibilidade de
  * username, sugestões de menção e os mapas de cadastro/foto. As
  * fixtures preenchem os campos condicionais ({@code NON_NULL}) —
- * foto, biografia, nascimento — para o conjunto de chaves ser o real.
+ * foto, biografia, nascimento, texto do gênero "Outro" (#1128) —
+ * para o conjunto de chaves ser o real.
  * Ver {@link ResponseContract}.
  */
 class AccountResponseContractTest extends IntegrationTestSupport {
@@ -48,7 +49,8 @@ class AccountResponseContractTest extends IntegrationTestSupport {
                         .cookie(eu.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fullName\":\"Maria Silva\",\"birthDate\":\"2000-05-10\","
-                                + "\"gender\":\"FEMALE\",\"biography\":\"Bio da conta\","
+                                + "\"gender\":\"OTHER\",\"genderDescription\":\"não-binárie\","
+                                + "\"biography\":\"Bio da conta\","
                                 + "\"viewCountVisibility\":\"PUBLIC\"}"))
                 .andExpect(status().isOk());
         // Troca de e-mail pendente (#1057): o /users/me ganha

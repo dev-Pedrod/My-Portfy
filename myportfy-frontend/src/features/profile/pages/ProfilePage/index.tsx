@@ -27,8 +27,10 @@ import * as Styled from '../../components/account/styles';
 
 import {
   emailConfirmationStatus,
+  isOtherGender,
   nextBiographyValue,
   normalizeGender,
+  validateGenderDescription,
   type ProfileErrors,
   type ProfileForm,
 } from './profile-form';
@@ -46,6 +48,7 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
     fullName: '',
     birthDate: '',
     gender: '',
+    genderDescription: '',
     username: '',
     email: '',
     biography: '',
@@ -61,6 +64,7 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
       fullName: me.fullName ?? '',
       birthDate: me.birthDate ? me.birthDate.slice(0, 10) : '',
       gender: normalizeGender(me.gender),
+      genderDescription: me.genderDescription ?? '',
       username: me.username ?? '',
       email: me.email ?? '',
       biography: me.biography ?? '',
@@ -131,6 +135,10 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
     if (fullNameError) validation.fullName = fullNameError;
     const birthDateError = validateBirthDate(form.birthDate);
     if (birthDateError) validation.birthDate = birthDateError;
+    const genderDescriptionError = validateGenderDescription(form);
+    if (genderDescriptionError) {
+      validation.genderDescription = genderDescriptionError;
+    }
     setErrors(validation);
     if (Object.keys(validation).length > 0) {
       return;
@@ -142,6 +150,13 @@ export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
         fullName: form.fullName.trim(),
         ...(form.birthDate ? { birthDate: form.birthDate } : {}),
         ...(form.gender ? { gender: form.gender } : {}),
+        // O texto livre só acompanha o gênero "Outro" (#589):
+        // fora dele o campo nem aparece e o back limpa o gravado
+        // ao trocar o gênero. Vazio com "Outro" também vai, para
+        // apagar o texto que estava gravado.
+        ...(isOtherGender(form.gender)
+          ? { genderDescription: form.genderDescription.trim() }
+          : {}),
         username: form.username.trim(),
         biography: form.biography.trim(),
         // O e-mail não vai mais no PUT (#1057): a troca é o fluxo

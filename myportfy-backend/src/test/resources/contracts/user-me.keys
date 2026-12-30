@@ -9,6 +9,7 @@ $.emailChangeStep
 $.emailConfirmed
 $.fullName
 $.gender
+$.genderDescription
 $.pendingEmail
 $.profilePictureURL
 $.publicId

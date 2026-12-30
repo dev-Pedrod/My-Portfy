@@ -245,6 +245,9 @@ class ResponseMinimizationIntegrationTest extends IntegrationTestSupport {
         MvcResult me = mockMvc.perform(get("/users/me").cookie(eu.cookie()))
                 .andExpect(status().isOk())
                 .andReturn();
+        // Desde a #1128 o /users/me devolve genderDescription quando
+        // a conta tem o texto salvo (a edição de perfil o lê); esta
+        // conta não tem texto nenhum, então o NON_NULL omite o campo.
         assertThat(body(me).has("genderDescription")).isFalse();
         assertThat(body(me).has("gender")).isTrue();
 

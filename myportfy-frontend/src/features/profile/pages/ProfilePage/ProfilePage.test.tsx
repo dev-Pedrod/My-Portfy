@@ -14,7 +14,7 @@ import {
   uploadProfilePicture,
 } from '../../api/user';
 import { renderWithProviders, seedAuth } from '../../../../test/render';
-import type { User } from '../../../../shared/types/user';
+import { Gender, type User } from '../../../../shared/types/user';
 import { ProfilePage } from '.';
 
 vi.mock('../../api/user', () => ({
@@ -205,6 +205,125 @@ describe('ProfilePage', () => {
     // Acima de 255 caracteres: não entra.
     fireEvent.change(bio, { target: { value: 'a'.repeat(256) } });
     expect(bio.value).toBe(valida);
+  });
+
+  // Regressão #1128: o cadastro mostra o texto livre ao escolher
+  // "Outro" (#589), mas a edição do perfil nunca renderizava o
+  // campo — quem tinha gênero Outro não via nem editava a própria
+  // descrição. Sem a correção o campo não existe na tela e estes
+  // testes falham ao procurá-lo pelo rótulo.
+  it('gênero Outro gravado abre a edição com o texto livre preenchido (#1128)', async () => {
+    // A API devolve o nome do enum em maiúsculas, como no select.
+    const outro: User = {
+      ...me,
+      gender: 'OTHER' as Gender,
+      genderDescription: 'Não-binário',
+    };
+    getCurrentUserMock.mockResolvedValue(outro);
+    updateCurrentUserMock.mockResolvedValue(outro);
+    renderProfile();
+
+    const description = await screen.findByLabelText(
+      /como você se identifica/i,
+    );
+    expect(description).toHaveValue('Não-binário');
+
+    await userEvent.click(
+      screen.getByRole('button', { name: /salvar alterações/i }),
+    );
+    expect(updateCurrentUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        gender: 'OTHER',
+        genderDescription: 'Não-binário',
+      }),
+    );
+  });
+
+  it('selecionar Outro mostra o texto livre e salvar o envia junto (#1128)', async () => {
+    updateCurrentUserMock.mockResolvedValue({
+      ...me,
+      gender: 'OTHER' as Gender,
+      genderDescription: 'Agênero',
+    });
+    renderProfile();
+    await screen.findByDisplayValue('João Pedro');
+
+    expect(
+      screen.queryByLabelText(/como você se identifica/i),
+    ).not.toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText(/gênero/i), 'OTHER');
+    const description = await screen.findByLabelText(
+      /como você se identifica/i,
+    );
+    await userEvent.type(description, 'Agênero');
+    await userEvent.click(
+      screen.getByRole('button', { name: /salvar alterações/i }),
+    );
+
+    expect(updateCurrentUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        gender: 'OTHER',
+        genderDescription: 'Agênero',
+      }),
+    );
+  });
+
+  it('trocar de Outro para outro gênero esconde o texto livre e não o envia (#1128)', async () => {
+    const outro: User = {
+      ...me,
+      gender: 'OTHER' as Gender,
+      genderDescription: 'Não-binário',
+    };
+    getCurrentUserMock.mockResolvedValue(outro);
+    updateCurrentUserMock.mockResolvedValue({
+      ...outro,
+      gender: 'FEMALE' as Gender,
+      genderDescription: undefined,
+    });
+    renderProfile();
+
+    expect(
+      await screen.findByLabelText(/como você se identifica/i),
+    ).toHaveValue('Não-binário');
+
+    await userEvent.selectOptions(screen.getByLabelText(/gênero/i), 'FEMALE');
+    expect(
+      screen.queryByLabelText(/como você se identifica/i),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: /salvar alterações/i }),
+    );
+    const calls = updateCurrentUserMock.mock.calls;
+    const payload = calls[calls.length - 1][0];
+    expect(payload).toMatchObject({ gender: 'FEMALE' });
+    expect(payload).not.toHaveProperty('genderDescription');
+  });
+
+  it('texto livre acima de 60 caracteres barra o envio com o erro do cadastro (#1128)', async () => {
+    const outro: User = {
+      ...me,
+      gender: 'OTHER' as Gender,
+      genderDescription: '',
+    };
+    getCurrentUserMock.mockResolvedValue(outro);
+    renderProfile();
+
+    const description = await screen.findByLabelText(
+      /como você se identifica/i,
+    );
+    // fireEvent.change monta o valor de uma vez, passando do
+    // maxLength que só limita a digitação tecla a tecla.
+    fireEvent.change(description, { target: { value: 'a'.repeat(61) } });
+    await userEvent.click(
+      screen.getByRole('button', { name: /salvar alterações/i }),
+    );
+
+    expect(updateCurrentUserMock).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText('A descrição deve ter no máximo 60 caracteres.'),
+    ).toBeInTheDocument();
   });
 
   it('reenvia o e-mail de confirmação', async () => {

@@ -12,9 +12,11 @@ import org.springframework.http.MediaType;
 
 /**
  * Texto livre do gênero "Outro" (#589): grava no cadastro e na edição
- * de perfil e some ao trocar o gênero para MALE/FEMALE. Desde a #926
- * ele não volta em resposta nenhuma: nenhuma tela o lê de volta — a
- * gravação é conferida no dado persistido.
+ * de perfil e some ao trocar o gênero para MALE/FEMALE. Desde a #1128
+ * ele volta na resposta da própria conta (GET/PUT /users/me), porque
+ * a tela de edição do perfil o lê para preencher o campo; na #926 ele
+ * tinha sido omitido de todas as respostas por falta de consumidor.
+ * Nas respostas públicas ele segue ausente.
  */
 class GenderDescriptionIntegrationTest extends IntegrationTestSupport {
 
@@ -43,14 +45,15 @@ class GenderDescriptionIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    void cadastroComOutroGravaOTextoMasNaoDevolveNaPropriaConta() throws Exception {
+    void cadastroComOutroGravaOTextoEDevolveNaPropriaConta() throws Exception {
         LoginResult user = registerConfirmAndLogin("livre", "livre@example.com", "OTHER", "  não-binárie  ");
 
         mockMvc.perform(get("/users/me").cookie(user.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.gender").value("OTHER"))
-                // #926: o texto não volta na resposta.
-                .andExpect(jsonPath("$.genderDescription").doesNotExist());
+                // #1128: a edição de perfil lê o texto da própria
+                // conta, então ele volta aparado nesta resposta.
+                .andExpect(jsonPath("$.genderDescription").value("não-binárie"));
 
         // Gravado aparado, conferido no dado persistido.
         entityManager.flush();
@@ -81,8 +84,8 @@ class GenderDescriptionIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(editText))
                 .andExpect(status().isOk())
-                // #926: a edição aceita o texto, mas a resposta não o devolve.
-                .andExpect(jsonPath("$.genderDescription").doesNotExist());
+                // #1128: a resposta da edição devolve o texto salvo.
+                .andExpect(jsonPath("$.genderDescription").value("gênero fluido"));
         entityManager.flush();
         entityManager.clear();
         assertThat(userRepository.findByUsernameIgnoreCase("troca").getGenderDescription())
@@ -103,6 +106,46 @@ class GenderDescriptionIntegrationTest extends IntegrationTestSupport {
         entityManager.clear();
         assertThat(userRepository.findByUsernameIgnoreCase("troca").getGenderDescription())
                 .isNull();
+    }
+
+    @Test
+    void edicaoComOutroDevolveOTextoNoGetETrocarParaMaleLimpa() throws Exception {
+        LoginResult user = registerConfirmAndLogin("idaevolta", "idaevolta@example.com", "OTHER", null);
+
+        // Regressão da #1128: a edição salvava o texto, mas o GET
+        // /users/me não o devolvia e a tela recarregava o campo vazio.
+        String edit =
+                """
+                {"fullName": "Maria Silva", "gender": "OTHER", "genderDescription": "pangênero"}
+                """;
+        mockMvc.perform(put("/users/me")
+                        .cookie(user.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(edit))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.genderDescription").value("pangênero"));
+
+        mockMvc.perform(get("/users/me").cookie(user.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.gender").value("OTHER"))
+                .andExpect(jsonPath("$.genderDescription").value("pangênero"));
+
+        // Trocar para MALE limpa o texto: o GET volta sem o campo.
+        String switchToMale = """
+                {"fullName": "Maria Silva", "gender": "MALE"}
+                """;
+        mockMvc.perform(put("/users/me")
+                        .cookie(user.cookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(switchToMale))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.gender").value("MALE"))
+                .andExpect(jsonPath("$.genderDescription").doesNotExist());
+
+        mockMvc.perform(get("/users/me").cookie(user.cookie()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.gender").value("MALE"))
+                .andExpect(jsonPath("$.genderDescription").doesNotExist());
     }
 
     @Test
