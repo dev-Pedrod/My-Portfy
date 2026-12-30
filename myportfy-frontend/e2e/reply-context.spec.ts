@@ -65,10 +65,18 @@ test.describe('linha de contexto da resposta (#651)', () => {
 
     await applySession(page, visitor);
     await page.goto(`/post/${postId}`);
+    // Escopo no diálogo da publicação (#1161): o feed continua
+    // montado atrás do modal e o cartão do mesmo post exibe, na
+    // prévia do comentário em destaque, um botão "Responder (N)"
+    // com o mesmo nome acessível do controle do fio. Sem o escopo,
+    // o .first() resolvia para esse botão de trás, coberto pelo
+    // modal: visível, mas sem receber o clique, que repetia até
+    // estourar o tempo do teste.
+    const postDialog = page.getByRole('dialog', { name: /publicação/i });
     // Espera o fio montar: os comentários chegam pela API e o
     // controle "Responder (N)" só existe depois que a raiz renderiza.
     // Clicar nele também expande o fio (#730).
-    const threadToggle = page
+    const threadToggle = postDialog
       .getByRole('button', {
         name: /^Responder/,
       })

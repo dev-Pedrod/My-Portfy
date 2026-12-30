@@ -52,14 +52,20 @@ export const Navbar = ({
           </Styled.Brand>
 
           <Styled.SearchBox as="form" onSubmit={submitSearch} role="search">
-            <FaSearch aria-hidden="true" />
             <input
               type="search"
-              placeholder="Buscar usuários, postagens..."
+              placeholder="Buscar usuários, postagens e portfólios"
               aria-label="Buscar usuários, postagens e portfólios"
               value={searchDraft}
               onChange={(event) => setSearchDraft(event.target.value)}
             />
+            <Styled.SearchSubmitButton
+              type="submit"
+              aria-label="Buscar"
+              title="Buscar"
+            >
+              <FaSearch aria-hidden="true" />
+            </Styled.SearchSubmitButton>
           </Styled.SearchBox>
 
           <Styled.NavMenu aria-label="Principal">

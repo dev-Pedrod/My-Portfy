@@ -77,13 +77,23 @@
   2026-12-28 — a busca reteve conexões do pool (10) por 30s+,
   o health check entrou em timeout e a instância reiniciou.
 - Front: tela `/busca?q=&type=` (termo, tipo e filtros na URL)
-  com abas Tudo, Usuários, Postagens e Portfólios. A barra de
-  filtros (#1144) mostra a ordenação para todas as seções
-  visíveis e só os filtros da seção (categoria e "Somente com
-  foto" nas postagens; "Somente com portfólio" e "Somente quem
-  não sigo" nos usuários; portfólios sem filtro de categoria,
-  pelo motivo acima); cada chip muda a URL e refaz a busca no
-  servidor, com a paginação recomeçando da primeira página
+  com abas Tudo, Usuários, Postagens e Portfólios. No redesenho
+  (#1160, só apresentação) a tela não tem título nem subtítulo:
+  o campo é uma pílula com o x de limpar e o botão de lupa
+  (círculo cinza, como o botão de enviar do comentário) dentro
+  da ponta direita, e as abas viraram abas sublinhadas numa
+  linha só. Os filtros (#1144) moram na folha que o botão
+  Filtros abre (folha de baixo no celular, painel central no
+  desktop; o selo do botão conta os ativos): a ordenação vale
+  para todas as seções visíveis e cada seção mostra só os
+  filtros dela (categoria e "Somente com foto" nas postagens;
+  "Somente com portfólio" e "Somente quem não sigo" nos
+  usuários; portfólios sem filtro de categoria, pelo motivo
+  acima). A folha edita uma cópia local e só aplica no botão
+  Aplicar ("Limpar filtros" zera a cópia; fechar descarta);
+  filtro aplicado aparece como chip removível na linha de
+  filtros e cada mudança aplicada muda a URL e refaz a busca
+  no servidor, com a paginação recomeçando da primeira página
   (os filtros entram na chave da query). Parâmetro fora do padrão
   é o único que ocupa a URL. Na aba Tudo o front dispara
   **três chamadas por tipo em paralelo** (`type=users|posts|portfolios`,
@@ -91,7 +101,10 @@
   quando a sua chamada volta, com skeleton, erro e tentar-de-novo
   próprios, em ordem fixa, e pagina com "ver mais" sem recarregar as
   outras. O `type=all` segue no servidor para outros consumidores.
-  A busca da navbar leva para essa tela; nada é filtrado localmente.
+  A busca da navbar leva para essa tela, com a lupa como botão
+  na ponta direita do campo e o placeholder completo ("Buscar
+  usuários, postagens e portfólios") também no desktop; nada é
+  filtrado localmente.
   O front espelha o termo mínimo: com menos de 3 letras a tela
   mostra a ajuda "Digite pelo menos 3 letras para buscar." e
   nenhuma chamada sai (#839). O `AbortSignal` do React Query é
