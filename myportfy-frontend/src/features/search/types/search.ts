@@ -1,3 +1,5 @@
+import type { Post } from '../../feed/types/post';
+
 /**
  * Termo mínimo da busca: abaixo de 3 caracteres nenhuma chamada sai
  * da tela — é a mesma regra do servidor (#839).
@@ -28,19 +30,6 @@ export type UserResult = {
   blockedByMe?: boolean;
 };
 
-export type PostResult = {
-  /** Identificador público do post (#569): único id do post na busca. */
-  publicId: string;
-  title: string;
-  content?: string | null;
-  authorUsername: string;
-  authorFullName?: string | null;
-  authorProfilePictureURL?: string | null;
-  categories: string[];
-  reactionCount: number;
-  commentCount: number;
-};
-
 export type PortfolioResult = {
   publicId: string;
   username: string;
@@ -52,6 +41,11 @@ export type PortfolioResult = {
 
 export type SearchResponse = {
   users: SearchPage<UserResult>;
-  posts: SearchPage<PostResult>;
+  /**
+   * Postagem da busca é o post do feed (#1141): a seção monta o
+   * mesmo PostComponent, então a forma é a do feed, sem tipo
+   * paralelo simplificado.
+   */
+  posts: SearchPage<Post>;
   portfolios: SearchPage<PortfolioResult>;
 };

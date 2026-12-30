@@ -1,12 +1,26 @@
-import { fireEvent, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from 'vitest';
 
 import { renderWithProviders, seedAuth } from '../../../../test/render';
+import { ToastProvider } from '../../../../shared/ui/toast';
 import type { AuthState } from '../../../auth/store';
+import {
+  getPendingReaction,
+  resetReactionQueue,
+} from '../../../engagement/reactions/queue';
+import type { Post } from '../../../feed/types/post';
 import { searchSection } from '../../api/search';
 import type {
   PortfolioResult,
-  PostResult,
   SearchPage as SearchPageData,
   SearchSectionType,
   UserResult,
@@ -17,9 +31,32 @@ vi.mock('../../api/search', () => ({ searchSection: vi.fn() }));
 vi.mock('../../../../routes/layout/Navbar', () => ({ Navbar: () => null }));
 vi.mock('../../../../routes/layout/Sidebar', () => ({ Sidebar: () => null }));
 
+// O componente de post do feed (#1141) lê estas APIs quando a
+// seção de postagens monta: mesmos mocks do teste dele.
+vi.mock('../../../engagement/api/interactions', () => ({
+  getPostReactions: vi.fn(),
+  getComments: vi.fn(async () => ({ items: [], nextCursor: null })),
+  getReplies: vi.fn(),
+  createComment: vi.fn(),
+  updateComment: vi.fn(),
+  deleteComment: vi.fn(),
+}));
+
+vi.mock('../../../feed/api/posts', () => ({
+  getPostById: vi.fn(),
+  deletePost: vi.fn(),
+  updatePost: vi.fn(),
+}));
+
+const navigateMock = vi.fn();
+vi.mock('react-router-dom', async (importOriginal) => {
+  const original = await importOriginal<typeof import('react-router-dom')>();
+  return { ...original, useNavigate: () => navigateMock };
+});
+
 type SectionResult =
   | SearchPageData<UserResult>
-  | SearchPageData<PostResult>
+  | SearchPageData<Post>
   | SearchPageData<PortfolioResult>;
 
 const searchSectionMock = searchSection as unknown as Mock<
@@ -61,11 +98,18 @@ const portfolioResult: PortfolioResult = {
   headline: 'Especialista React',
 };
 
-const postResult: PostResult = {
+// #1141: o item de postagem é o post do feed, na forma que o
+// PostComponent consome (autor aninhado, categorias por nome).
+const postResult: Post = {
   publicId: 'post-4',
   title: 'Guia de React',
-  authorUsername: 'maria',
-  categories: ['Tecnologia'],
+  content: 'Hooks na pratica',
+  author: {
+    publicId: 'user-2',
+    username: 'maria',
+    fullName: 'Maria',
+  } as Post['author'],
+  categories: [{ name: 'Tecnologia' }] as Post['categories'],
   reactionCount: 2,
   commentCount: 1,
 };
@@ -90,10 +134,26 @@ function renderSearch(path: string) {
   return renderWithProviders(
     <>
       {seedAuth(authValue)}
-      <SearchPage />
+      <ToastProvider>
+        <SearchPage />
+      </ToastProvider>
     </>,
     path,
   );
+}
+
+/** Fixa a viewport do useMobileViewport (#1109): narrow = celular. */
+function stubViewport(narrow: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: narrow,
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(() => false),
+  }));
 }
 
 function callsFor(type: SearchSectionType) {
@@ -101,7 +161,15 @@ function callsFor(type: SearchSectionType) {
 }
 
 describe('SearchPage', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    resetReactionQueue();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   // #837: a tela não faz mais a chamada única type=all.
   it('dispara uma chamada por tipo em paralelo e nunca pede type=all', async () => {
@@ -138,9 +206,18 @@ describe('SearchPage', () => {
     renderSearch('/busca?q=react');
     expect(await screen.findByText('React Dev')).toBeInTheDocument();
     expect(screen.getByText('Especialista React')).toBeInTheDocument();
+    // #1141: a postagem é o componente do feed, com a barra de
+    // interações dele (reagir e comentários), não um link simples.
+    const postsRegion = screen.getByRole('region', { name: 'Postagens' });
+    expect(within(postsRegion).getByText('Guia de React')).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Abrir publicação Guia de React' }),
-    ).toHaveAttribute('href', '/post/post-4');
+      within(postsRegion).getByRole('button', { name: 'Comentários, 1' }),
+    ).toBeInTheDocument();
+    expect(
+      within(postsRegion).getByRole('button', {
+        name: /Reagir à publicação/,
+      }),
+    ).toBeInTheDocument();
   });
 
   // #837: cada seção pinta quando a sua chamada volta.
@@ -154,9 +231,7 @@ describe('SearchPage', () => {
     renderSearch('/busca?q=react');
 
     expect(await screen.findByText('React Dev')).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: 'Abrir publicação Guia de React' }),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Guia de React')).toBeInTheDocument();
     const portfoliosRegion = screen.getByRole('region', {
       name: 'Portfólios',
     });
@@ -186,9 +261,7 @@ describe('SearchPage', () => {
     renderSearch('/busca?q=react');
 
     expect(await screen.findByText('React Dev')).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: 'Abrir publicação Guia de React' }),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Guia de React')).toBeInTheDocument();
     const portfoliosRegion = screen.getByRole('region', {
       name: 'Portfólios',
     });
@@ -251,7 +324,9 @@ describe('SearchPage', () => {
     expect(callsFor('portfolios')).toHaveLength(0);
   });
 
-  it('postagem sem título gera link abrindo a publicação', async () => {
+  // #1141: postagem sem título no componente do feed mostra o
+  // texto como corpo (não há link de título do cartão antigo).
+  it('postagem sem título mostra o texto e o autor do feed', async () => {
     searchSectionMock.mockImplementation(async (_q, type) => {
       if (type === 'posts') {
         return pageWith([
@@ -259,9 +334,12 @@ describe('SearchPage', () => {
             publicId: 'post-7',
             title: '',
             content: 'carro',
-            authorUsername: 'maria',
-            authorFullName: 'Maria',
-            categories: ['Geral'],
+            author: {
+              publicId: 'user-2',
+              username: 'maria',
+              fullName: 'Maria',
+            } as Post['author'],
+            categories: [{ name: 'Geral' }] as Post['categories'],
             reactionCount: 1,
             commentCount: 0,
           },
@@ -270,15 +348,49 @@ describe('SearchPage', () => {
       return emptyPage;
     });
     renderSearch('/busca?q=carro&type=posts');
+    expect(await screen.findByText('carro')).toBeInTheDocument();
     expect(
-      await screen.findByRole('link', { name: 'Abrir publicação carro' }),
-    ).toHaveAttribute('href', '/post/post-7');
-    expect(screen.getByRole('link', { name: 'Maria' })).toHaveAttribute(
-      'href',
-      '/u/maria',
-    );
+      screen.getByRole('link', { name: 'Ver perfil de Maria' }),
+    ).toHaveAttribute('href', '/u/maria');
     // Sem foto da publicação: só o avatar do autor aparece como imagem.
     expect(document.querySelectorAll('img')).toHaveLength(1);
+  });
+
+  // #1141: reagir a partir da busca usa a mesma fila de reações
+  // do feed (clique direto no botão curte com coração).
+  it('reagir a partir da busca enfileira a reação como no feed', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react&type=posts');
+    const postsRegion = screen.getByRole('region', { name: 'Postagens' });
+    await userEvent.click(
+      await within(postsRegion).findByRole('button', {
+        name: /Reagir à publicação/,
+      }),
+    );
+    await waitFor(() =>
+      expect(getPendingReaction({ kind: 'POST', id: 'post-4' })?.desired).toBe(
+        '❤️',
+      ),
+    );
+  });
+
+  // #1141: abrir a publicação a partir da busca navega como no
+  // feed (no celular, o título abre o detalhe com fundo).
+  it('abrir a publicação a partir da busca navega como no feed', async () => {
+    stubViewport(true);
+    mockAllSections();
+    renderSearch('/busca?q=react&type=posts');
+    navigateMock.mockClear();
+    const postsRegion = screen.getByRole('region', { name: 'Postagens' });
+    await userEvent.click(
+      await within(postsRegion).findByRole('button', {
+        name: 'Guia de React',
+      }),
+    );
+    expect(navigateMock).toHaveBeenCalledWith(
+      '/post/post-4',
+      expect.objectContaining({ state: expect.anything() }),
+    );
   });
 
   // #839: o mínimo é 3 caracteres — abaixo disso a tela mostra a

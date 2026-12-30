@@ -5,7 +5,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { Navbar } from '../../../../routes/layout/Navbar';
 import { Sidebar } from '../../../../routes/layout/Sidebar';
@@ -16,13 +16,13 @@ import { useSearchSection } from '../../hooks/useSearch';
 import {
   MIN_SEARCH_TERM_LENGTH,
   type PortfolioResult,
-  type PostResult,
   type SearchSectionType,
   type SearchType,
   type UserResult,
 } from '../../types/search';
 import { richTextPlainText } from '../../../../shared/rich-text/rich-text';
 import { AuthorMenu, FollowButton } from '../../../social';
+import { Post } from '../../../feed/components/PostComponent';
 import * as Styled from './styles';
 
 const TABS: Array<{ id: SearchType; label: string }> = [
@@ -178,15 +178,13 @@ function PortfoliosSection({
   );
 }
 
-function PostsSection({
-  q,
-  location,
-  onStatus,
-}: {
-  q: string;
-  location: ReturnType<typeof useLocation>;
-  onStatus: ReportStatus;
-}) {
+/**
+ * Postagens da busca com o MESMO componente do feed (#1141):
+ * foto, reações, comentários, favorito e abertura do detalhe
+ * se comportam como no feed, sem cartão simplificado paralelo.
+ * Editar/excluir um post pela seção recarrega a própria seção.
+ */
+function PostsSection({ q, onStatus }: { q: string; onStatus: ReportStatus }) {
   const query = useSearchSection(q, 'posts');
   const items = query.data?.pages.flatMap((page) => page.content) ?? [];
   const status: SectionStatus = query.isPending
@@ -212,7 +210,11 @@ function PostsSection({
       onLoadMore={() => void query.fetchNextPage()}
     >
       {items.map((post) => (
-        <PostCard key={post.publicId} post={post} location={location} />
+        <Post
+          key={post.publicId}
+          props={post}
+          toggleUpdated={() => void query.refetch()}
+        />
       ))}
     </SectionShell>
   );
@@ -289,73 +291,13 @@ function PortfolioCard({ portfolio }: { portfolio: PortfolioResult }) {
   );
 }
 
-function PostCard({
-  post,
-  location,
-}: {
-  post: PostResult;
-  location: ReturnType<typeof useLocation>;
-}) {
-  const avatarUrl = useAvatarResolver();
-  const excerpt = richTextPlainText(post.content);
-  // Post sem título: o link precisa de texto visível,
-  // senão o card não tem como ser aberto.
-  const heading = post.title?.trim() || excerpt || 'Publicação sem título';
-  return (
-    <Styled.PostCard>
-      <ProfileLink
-        username={post.authorUsername}
-        ariaLabel={`Ver perfil de ${post.authorFullName || post.authorUsername}`}
-      >
-        <img
-          src={avatarUrl({
-            profilePictureURL: post.authorProfilePictureURL,
-          })}
-          alt=""
-        />
-      </ProfileLink>
-      <div>
-        <h3>
-          <Link
-            to={`/post/${post.publicId}`}
-            state={{ background: location }}
-            aria-label={`Abrir publicação ${heading}`}
-          >
-            {heading}
-          </Link>
-        </h3>
-        <p>
-          por{' '}
-          <Styled.AuthorLink to={`/u/${post.authorUsername}`}>
-            {post.authorFullName || post.authorUsername}
-          </Styled.AuthorLink>
-        </p>
-        {excerpt && excerpt !== heading && <p>{excerpt}</p>}
-        <Styled.Meta>
-          {post.categories.join(' · ')}
-          {post.categories.length > 0 ? ' · ' : ''}
-          {post.reactionCount} reações · {post.commentCount} comentários
-        </Styled.Meta>
-      </div>
-    </Styled.PostCard>
-  );
-}
-
 /**
  * Seções visíveis da busca, cada uma com a sua chamada em paralelo
  * (#837). A mensagem de "nenhum resultado" só aparece quando todas
  * as seções visíveis terminaram vazias — erro de uma seção é dela e
  * não vira vazio das outras.
  */
-function SearchResults({
-  q,
-  type,
-  location,
-}: {
-  q: string;
-  type: SearchType;
-  location: ReturnType<typeof useLocation>;
-}) {
+function SearchResults({ q, type }: { q: string; type: SearchType }) {
   const [statuses, setStatuses] = useState<
     Partial<Record<SearchSectionType, SectionStatus>>
   >({});
@@ -385,7 +327,7 @@ function SearchResults({
         <PortfoliosSection q={q} onStatus={reportStatus} />
       )}
       {visible.includes('posts') && (
-        <PostsSection q={q} location={location} onStatus={reportStatus} />
+        <PostsSection q={q} onStatus={reportStatus} />
       )}
     </>
   );
@@ -399,7 +341,6 @@ function SearchResults({
  */
 export const SearchPage = () => {
   const [params, setParams] = useSearchParams();
-  const location = useLocation();
   const q = params.get('q') ?? '';
   const type = parseType(params.get('type'));
   const [draft, setDraft] = useState(q);
@@ -469,12 +410,7 @@ export const SearchPage = () => {
             Digite pelo menos {MIN_SEARCH_TERM_LENGTH} letras para buscar.
           </Styled.Message>
         ) : (
-          <SearchResults
-            key={`${q}|${type}`}
-            q={q}
-            type={type}
-            location={location}
-          />
+          <SearchResults key={`${q}|${type}`} q={q} type={type} />
         )}
       </Styled.Main>
     </>
