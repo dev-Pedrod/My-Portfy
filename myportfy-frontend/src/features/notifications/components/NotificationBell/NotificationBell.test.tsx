@@ -80,12 +80,67 @@ describe('NotificationBell', () => {
     expect(markRead).toHaveBeenCalled();
   });
 
+  // A ação da frase é um span com role="button" (#1155): sem o
+  // botão nativo, a ativação por teclado é do componente — Enter
+  // e espaço abrem a notificação como o clique.
+  it('teclado: Enter na ação da frase abre a notificação (#1155)', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<NotificationBell />} />
+        <Route path="/post/:id" element={<LocationProbe />} />
+      </Routes>,
+    );
+
+    await user.click(
+      await screen.findByRole('button', { name: /Notificações/ }),
+    );
+    const action = await screen.findByRole('button', {
+      name: /comentou na sua publicação/,
+    });
+    action.focus();
+    await user.keyboard('{Enter}');
+
+    expect(
+      await screen.findByText('/post/post-public-12?comment=comment-public-34'),
+    ).toBeInTheDocument();
+    expect(markRead).toHaveBeenCalled();
+  });
+
+  it('teclado: espaço na ação da frase abre a notificação (#1155)', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<NotificationBell />} />
+        <Route path="/post/:id" element={<LocationProbe />} />
+      </Routes>,
+    );
+
+    await user.click(
+      await screen.findByRole('button', { name: /Notificações/ }),
+    );
+    const action = await screen.findByRole('button', {
+      name: /comentou na sua publicação/,
+    });
+    action.focus();
+    await user.keyboard(' ');
+
+    expect(
+      await screen.findByText('/post/post-public-12?comment=comment-public-34'),
+    ).toBeInTheDocument();
+    expect(markRead).toHaveBeenCalled();
+  });
+
   // Regressão da #1155: o tempo morava num <small> de bloco dentro
   // do botão inline da ação, aninhamento que o navegador quebrava
   // na renderização — na notificação de seguir, curta, o sufixo
   // ficava sozinho numa linha e o nome colava no tempo ("FysHá 15
-  // horas"). Nome e sufixo formam uma frase só, na mesma caixa de
-  // texto, e o tempo é um bloco próprio, fora do botão.
+  // horas"). E o botão nativo também não fragmenta com o texto:
+  // caixa atômica, com nome comprido ele caía inteiro para a linha
+  // de baixo e o sufixo ficava sozinho nela de novo (a jornada E2E
+  // mediu uma linha inteira de distância do nome). Nome e sufixo
+  // formam uma frase só, na mesma caixa de texto, e o tempo é um
+  // bloco próprio, fora da ação.
   function expectItemTextStructure(action: HTMLElement, username: string) {
     const nameLink = screen.getByRole('link', {
       name: `Ver perfil de @${username}`,
@@ -93,8 +148,11 @@ describe('NotificationBell', () => {
     const time = nameLink.parentElement?.querySelector('small');
     expect(time).not.toBeNull();
     expect(time).toHaveTextContent('Agora mesmo');
-    // O tempo não mora dentro do botão da ação: é bloco irmão,
-    // depois da frase, nunca colado no nome.
+    // A ação é um span com role="button", nunca um <button> nativo:
+    // o nativo é a caixa atômica que não quebra com a frase.
+    expect(action.tagName).not.toBe('BUTTON');
+    // O tempo não mora dentro da ação: é bloco irmão, depois da
+    // frase, nunca colado no nome.
     expect(action.contains(time as Node)).toBe(false);
     expect(time?.closest('button')).toBeNull();
     expect(
