@@ -83,13 +83,18 @@ export const SuccessMessage = styled.p`
   `}
 `;
 
+/**
+ * Largura cheia em qualquer viewport (#1105): com
+ * `justify-self: start` a largura seguia o rótulo, e o rótulo do
+ * envio ("Enviando...", "Alterando...", "Salvando...") é mais
+ * curto que o de repouso, então o botão encolhia no meio do envio
+ * ao lado do botão irmão, que já ocupa a largura cheia da grade.
+ * Largura cheia sempre: é o comportamento que o mobile (≤480px)
+ * já tinha e a geometria fica idêntica nos dois estados.
+ */
 export const PrimaryButton = styled.button`
   ${formButtonStyles}
-  justify-self: start;
-
-  @media (max-width: 480px) {
-    width: 100%;
-  }
+  width: 100%;
 `;
 
 export const SecondaryButton = styled.button`
