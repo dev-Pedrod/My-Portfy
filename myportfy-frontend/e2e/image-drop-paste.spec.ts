@@ -1,6 +1,11 @@
 import { test, expect } from '@playwright/test';
 
-import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
+import {
+  addPhotoToPost,
+  applySession,
+  createConfirmedUser,
+  createPostViaApi,
+} from './helpers';
 
 /**
  * Jornada da #638: colar (Ctrl+V) e soltar imagem anexam pelo mesmo
@@ -57,6 +62,10 @@ test.describe('arrastar e colar imagem (#638)', () => {
       title,
       content: 'Post para receber comentário com foto solta.',
     });
+    // Com foto para a página do post abrir também no PC (#1109:
+    // post sem foto não abre no desktop e o composer de
+    // comentário nem apareceria).
+    await addPhotoToPost(author, postId);
     await applySession(page, author);
     await page.goto(`/post/${postId}`);
     const campo = page.getByLabel('Novo comentário');
@@ -96,6 +105,8 @@ test.describe('arrastar e colar imagem (#638)', () => {
       title,
       content: 'Post para receber comentário com GIF do teclado.',
     });
+    // Com foto, pelo mesmo motivo do teste do drop acima (#1109).
+    await addPhotoToPost(author, postId);
     await applySession(page, author);
     await page.goto(`/post/${postId}`);
     const campo = page.getByLabel('Novo comentário');

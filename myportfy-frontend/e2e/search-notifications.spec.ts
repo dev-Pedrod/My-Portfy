@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import {
   API_URL,
+  addPhotoToPost,
   applySession,
   createConfirmedUser,
   createPostViaApi,
@@ -127,6 +128,10 @@ test.describe('busca e notificações', () => {
       title,
       content: 'Publicação que recebe comentário de outra pessoa.',
     });
+    // Com foto para o detalhe (e o deep link da notificação)
+    // abrir também no PC (#1109: post sem foto não abre no
+    // desktop; o link cairia no feed, sem o comentário).
+    await addPhotoToPost(author, id);
     // O link real da interface usa o identificador público (UUID).
     const detail = await fetch(`${API_URL}/posts/${id}`, {
       headers: { Cookie: author.cookieHeader },
@@ -187,6 +192,8 @@ test.describe('busca e notificações', () => {
       title,
       content: 'Publicação que recebe resposta em comentário.',
     });
+    // Com foto, pelo mesmo motivo do teste acima (#1109).
+    await addPhotoToPost(author, id);
     const detail = await fetch(`${API_URL}/posts/${id}`, {
       headers: { Cookie: author.cookieHeader },
     });

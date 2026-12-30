@@ -1,6 +1,11 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
-import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
+import {
+  addPhotoToPost,
+  applySession,
+  createConfirmedUser,
+  createPostViaApi,
+} from './helpers';
 
 // Regressão da #841: trocar de página herdava a rolagem da página
 // anterior (a página nova abria no meio, com o cabeçalho cortado).
@@ -261,11 +266,14 @@ test.describe('rolagem na troca de página (#841)', () => {
     for (let index = 1; index <= 8; index += 1) {
       const title = `Post do modal ${index} de ${author.username}`;
       if (index === 5) middleTitle = title;
-      await createPostViaApi(author, {
+      const postId = await createPostViaApi(author, {
         title,
         content:
           'Conteúdo para encher o feed da jornada do modal que preserva a rolagem.',
       });
+      // O post que a jornada abre ganha foto: sem foto ele não
+      // abre no PC (#1109) e o modal nem existiria no desktop.
+      if (index === 5) await addPhotoToPost(author, postId);
     }
     await applySession(page, author);
     await page.goto('/feed');

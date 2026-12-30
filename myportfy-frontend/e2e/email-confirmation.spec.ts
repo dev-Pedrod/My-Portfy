@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 import {
   PASSWORD,
+  addPhotoToPost,
   applySession,
   confirmationLinkFromMailpit,
   createConfirmedUser,
@@ -255,6 +256,10 @@ test.describe('aviso de e-mail não confirmado no clique (#1068)', () => {
       title: `Reação barrada ${author.username}`,
       content: 'Publicação para a jornada da reação sem confirmação.',
     });
+    // Com foto para o detalhe abrir também no PC (#1109: post sem
+    // foto não abre no desktop, e a reação desta jornada é no
+    // post aberto).
+    await addPhotoToPost(author, postId);
     const user = await createUnconfirmedUser('reageaviso');
     await applySession(page, user);
 

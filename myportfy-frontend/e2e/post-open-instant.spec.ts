@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
+import {
+  addPhotoToPost,
+  applySession,
+  createConfirmedUser,
+  createPostViaApi,
+} from './helpers';
 
 /**
  * Jornada da abertura instantânea do post (#858): quem já está com o
@@ -22,6 +27,9 @@ test.describe('abertura instantânea do post', () => {
       title,
       content: 'Conteúdo que já estava no feed.',
     });
+    // Com foto para o clique abrir o detalhe também no PC
+    // (#1109: post sem foto não abre no desktop).
+    await addPhotoToPost(author, postId);
 
     let releaseDetail!: () => void;
     const detailGate = new Promise<void>((resolve) => {
@@ -65,6 +73,9 @@ test.describe('abertura instantânea do post', () => {
       title,
       content: 'Conteúdo do link direto.',
     });
+    // Com foto: sem foto, no PC o link direto cai no feed (#1109)
+    // assim que o detalhe responde, e o modal não assentaria.
+    await addPhotoToPost(author, postId);
 
     let releaseDetail!: () => void;
     const detailGate = new Promise<void>((resolve) => {
