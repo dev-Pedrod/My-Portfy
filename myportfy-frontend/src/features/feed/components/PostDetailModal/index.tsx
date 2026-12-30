@@ -11,6 +11,7 @@ import { FiChevronLeft, FiX } from 'react-icons/fi';
 import { getApiStatus } from '../../../../shared/api/api-error';
 import { PostSkeleton } from '../../../../shared/ui/Skeleton';
 import { useDialogFocus } from '../../../../shared/ui/useDialogFocus';
+import { useMobileViewport } from '../../../../shared/ui/useMobileViewport';
 import { useVisualViewportBox } from '../../../../shared/ui/useVisualViewportBox';
 import { useInvalidateFeed } from '../../hooks/useFeed';
 import { usePostDetail } from '../../hooks/usePostDetail';
@@ -38,6 +39,15 @@ export const PostDetailModal = () => {
   // seed e cai no skeleton regional do post (#636, #858).
   const seed = (location.state as { post?: PostType } | null)?.post;
   const { data: post, error, isError } = usePostDetail(postId, seed);
+  // Layout do detalhe (#1109): até 820px, o post aberto é o de
+  // sempre; no PC, post COM foto abre no modal de duas colunas e
+  // post SEM foto não abre — o link direto cai no feed, na posição
+  // do post (o clique nas listas nem navega, ver PostComponent).
+  const isNarrowViewport = useMobileViewport('(max-width: 820px)');
+  const hasMedia = post
+    ? (post.images?.length ?? 0) > 0 || Boolean(post.imageURL)
+    : false;
+  const wide = Boolean(post) && hasMedia && !isNarrowViewport;
   // #904: com o post do seed pintado, a falha transitória da busca em
   // segundo plano (rede/5xx) não troca a tela pelo erro; mas o 404
   // prova que a publicação não existe mais (removida entre a lista e
@@ -72,6 +82,20 @@ export const PostDetailModal = () => {
     };
   }, []);
 
+  // #1109: no PC, o detalhe de post sem foto não existe — com o
+  // post carregado e sem mídia, a rota troca para o feed, que
+  // rola até a posição do post (state.scrollToPostId, lido pela
+  // FeedPage). O 404 continua mostrando a mensagem de erro.
+  useEffect(() => {
+    if (isNarrowViewport || !post || hasMedia || detailNotFound) return;
+    navigate('/feed', {
+      replace: true,
+      state: { scrollToPostId: post.publicId ?? postId },
+    });
+  }, [isNarrowViewport, post, hasMedia, detailNotFound, navigate, postId]);
+
+  const wideLayout = wide && !showError;
+
   return createPortal(
     <Styled.Overlay
       role="presentation"
@@ -89,6 +113,7 @@ export const PostDetailModal = () => {
         role="dialog"
         aria-modal="true"
         aria-label="Publicação"
+        $wide={wideLayout}
       >
         <Styled.TopBar>
           <Styled.BarSide>
@@ -119,7 +144,7 @@ export const PostDetailModal = () => {
           <Post
             props={post}
             toggleUpdated={toggleUpdated}
-            variant="detail"
+            variant={wideLayout ? 'detailWide' : 'detail'}
             highlightCommentId={highlightCommentId}
           />
         ) : (

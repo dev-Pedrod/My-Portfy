@@ -23,6 +23,13 @@ import { Post as PostComponent } from '../PostComponent';
 type VirtualPostListProps = {
   posts: Post[];
   toggleUpdated: () => void;
+  /**
+   * Post para rolar até montar (#1109: link direto de post sem
+   * foto no PC cai no feed, na posição do post). Consumido uma
+   * vez, quando o post aparece na lista carregada.
+   */
+  scrollToPostId?: string | null;
+  onScrollToHandled?: () => void;
 };
 
 const ESTIMATED_POST_HEIGHT = 560;
@@ -31,6 +38,8 @@ const OVERSCAN_POSTS = 3;
 export function VirtualPostList({
   posts,
   toggleUpdated,
+  scrollToPostId,
+  onScrollToHandled,
 }: VirtualPostListProps) {
   const listRef = useRef<HTMLDivElement | null>(null);
   // A margem de rolagem é a distância do topo do documento até a
@@ -71,6 +80,17 @@ export function VirtualPostList({
     scrollMargin,
     getItemKey: (index) => posts[index]?.publicId ?? index,
   });
+
+  // #1109: rola até o post do link direto quando ele aparece na
+  // lista carregada; se ainda não carregou, o efeito roda de novo
+  // a cada página nova. Consumido uma única vez.
+  useEffect(() => {
+    if (!scrollToPostId) return;
+    const index = posts.findIndex((post) => post.publicId === scrollToPostId);
+    if (index < 0) return;
+    virtualizer.scrollToIndex(index, { align: 'start' });
+    onScrollToHandled?.();
+  }, [scrollToPostId, posts, virtualizer, onScrollToHandled]);
 
   return (
     <div ref={listRef}>

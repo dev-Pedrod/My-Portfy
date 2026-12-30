@@ -15,8 +15,8 @@ export const Overlay = styled.div`
   }
 `;
 
-export const Dialog = styled.div`
-  ${({ theme }) => css`
+export const Dialog = styled.div<{ $wide?: boolean }>`
+  ${({ theme, $wide }) => css`
     position: relative;
     width: min(72rem, 100%);
     max-height: calc(100dvh - 4.8rem);
@@ -31,6 +31,25 @@ export const Dialog = styled.div`
       height: 100%;
       max-height: 100%;
       border-radius: 0;
+    }
+
+    ${
+      $wide &&
+      css`
+        /* Post aberto em duas colunas no PC (#1109): modal de
+         tamanho FIXO — o mesmo para foto alta, larga ou quadrada,
+         e de um post para o outro. Nada rola aqui dentro: quem
+         rola é a lista de comentários da coluna. Só acima de
+         821px; no celular o diálogo é o de sempre. */
+        @media (min-width: 821px) {
+          display: flex;
+          flex-direction: column;
+          width: min(118rem, 100%);
+          height: min(86rem, calc(100dvh - 4.8rem));
+          max-height: calc(100dvh - 4.8rem);
+          overflow: hidden;
+        }
+      `
     }
   `}
 `;

@@ -39,6 +39,13 @@ type Props = {
   onCountChange?: (delta: number) => void;
   /** Publicação aberta: o composer principal fica ancorado no rodapé. */
   stickyComposer?: boolean;
+  /**
+   * Coluna da conversa do post aberto no PC (#1109): só a lista de
+   * comentários rola (com barra fina visível) e o composer fica
+   * ancorado no rodapé da coluna. Só o detalhe em duas colunas usa;
+   * no celular e no feed o layout é o de sempre.
+   */
+  columnLayout?: boolean;
 };
 
 export const PostComments = ({
@@ -46,6 +53,7 @@ export const PostComments = ({
   onCountChange,
   highlightCommentId,
   stickyComposer,
+  columnLayout,
 }: Props) => {
   const { user } = useAuth();
   const emailUnconfirmed = useEmailUnconfirmed();
@@ -532,8 +540,8 @@ export const PostComments = ({
     </Styled.ComposerBar>
   ) : null;
 
-  return (
-    <Styled.Section aria-label="Comentários" ref={sectionRef}>
+  const dialogs = (
+    <>
       {reportCommentId !== null && (
         <ReportDialog
           targetType="COMMENT"
@@ -551,23 +559,34 @@ export const PostComments = ({
           tone="danger"
         />
       )}
-      <Styled.Actions role="group" aria-label="Ordenar comentários">
-        <Styled.Ghost
-          type="button"
-          aria-pressed={sort === 'recent'}
-          onClick={() => setSort('recent')}
-        >
-          Mais recentes
-        </Styled.Ghost>
-        <Styled.Ghost
-          type="button"
-          aria-pressed={sort === 'relevant'}
-          onClick={() => setSort('relevant')}
-        >
-          Mais relevantes
-        </Styled.Ghost>
-      </Styled.Actions>
-      {!stickyComposer && composer}
+    </>
+  );
+
+  const sortActions = (
+    <Styled.Actions
+      role="group"
+      aria-label="Ordenar comentários"
+      $column={columnLayout}
+    >
+      <Styled.Ghost
+        type="button"
+        aria-pressed={sort === 'recent'}
+        onClick={() => setSort('recent')}
+      >
+        Mais recentes
+      </Styled.Ghost>
+      <Styled.Ghost
+        type="button"
+        aria-pressed={sort === 'relevant'}
+        onClick={() => setSort('relevant')}
+      >
+        Mais relevantes
+      </Styled.Ghost>
+    </Styled.Actions>
+  );
+
+  const listItems = (
+    <>
       {!user && (
         <Styled.Message>
           <Link to="/signin">Entre</Link> para comentar.
@@ -639,24 +658,52 @@ export const PostComments = ({
           Ver mais comentários
         </Styled.Ghost>
       )}
+    </>
+  );
+
+  const attachEditorNode = attachEditor && (
+    <AttachEditor
+      photos={[
+        {
+          key: 'anexo',
+          url: attachEditor.url,
+          isGif: attachEditor.file.type === 'image/gif',
+          isPng: attachEditor.file.type === 'image/png',
+        },
+      ]}
+      initialIndex={0}
+      onDone={doneAttachEditor}
+      onClose={closeAttachEditor}
+    />
+  );
+
+  // Coluna do post aberto no PC (#1109): a seção não rola; só a
+  // lista de comentários rola (CommentsScroll, com a barra fina) e
+  // o composer fica ancorado no rodapé da coluna.
+  if (columnLayout) {
+    return (
+      <Styled.ColumnRoot>
+        <Styled.Section aria-label="Comentários" ref={sectionRef} $column>
+          {dialogs}
+          {sortActions}
+          <Styled.CommentsScroll>{listItems}</Styled.CommentsScroll>
+        </Styled.Section>
+        {composer && <Styled.ColumnComposer>{composer}</Styled.ColumnComposer>}
+        {attachEditorNode}
+      </Styled.ColumnRoot>
+    );
+  }
+
+  return (
+    <Styled.Section aria-label="Comentários" ref={sectionRef}>
+      {dialogs}
+      {sortActions}
+      {!stickyComposer && composer}
+      {listItems}
       {stickyComposer && composer && (
         <Styled.StickyComposer>{composer}</Styled.StickyComposer>
       )}
-      {attachEditor && (
-        <AttachEditor
-          photos={[
-            {
-              key: 'anexo',
-              url: attachEditor.url,
-              isGif: attachEditor.file.type === 'image/gif',
-              isPng: attachEditor.file.type === 'image/png',
-            },
-          ]}
-          initialIndex={0}
-          onDone={doneAttachEditor}
-          onClose={closeAttachEditor}
-        />
-      )}
+      {attachEditorNode}
     </Styled.Section>
   );
 };

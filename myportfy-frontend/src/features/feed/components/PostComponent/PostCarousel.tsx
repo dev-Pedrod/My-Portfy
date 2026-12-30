@@ -1,12 +1,15 @@
 import {
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
   type SyntheticEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+
 import {
   cloudinaryVariant,
   imageSrcSet,
@@ -91,6 +94,13 @@ type PostCarouselProps = {
   onOpen: () => void;
   /** Selo renderizado dentro da moldura (#737), no canto da foto. */
   badge?: ReactNode;
+  /**
+   * Palco do post aberto no PC (#1109): a moldura ocupa o palco
+   * inteiro e cada foto entra inteira, abraçada pela StageHug —
+   * contador, bolinhas (no estilo do feed), setas de contorno e o
+   * selo moram sobre a foto. Só o detalhe em duas colunas usa.
+   */
+  stage?: boolean;
 };
 
 /**
@@ -129,7 +139,9 @@ export const PostCarousel = ({
   isEmbedded,
   onOpen,
   badge,
+  stage,
 }: PostCarouselProps) => {
+  const inStage = Boolean(stage);
   const [index, setIndex] = useState(0);
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -296,8 +308,11 @@ export const PostCarousel = ({
   // fluxo da tela, como o João aprovou no protótipo do recorte
   // único. No feed, seguem sobre a imagem, como hoje. A renderização
   // é a mesma; o que muda é o lugar (dentro/fora da moldura).
+  // No palco do PC (#1109) elas voltam para DENTRO da foto, no
+  // estilo do feed — renderizadas na StageHug da foto atual.
+  const dotsBelow = isDetail && !inStage;
   const dots = count > 1 && (
-    <Carousel.Dots $below={isDetail}>
+    <Carousel.Dots $below={dotsBelow}>
       {images.map((image, i) => (
         <Carousel.Dot
           key={image.publicId ?? i}
@@ -305,7 +320,7 @@ export const PostCarousel = ({
           aria-label={`Foto ${i + 1}`}
           aria-current={i === current ? 'true' : undefined}
           $active={i === current}
-          $below={isDetail}
+          $below={dotsBelow}
           onClick={() => goTo(i)}
           onPointerDown={(event) => event.stopPropagation()}
         >
@@ -315,21 +330,69 @@ export const PostCarousel = ({
     </Carousel.Dots>
   );
 
+  // Controles sobre a foto no palco (#1109): contador de posição,
+  // bolinhas do feed, selo de visualizações e as setas de contorno
+  // nas bordas — tudo dentro da StageHug da foto atual, abraçando
+  // a imagem e não o palco.
+  const stageOverlays = (
+    <>
+      {count > 1 && (
+        <Carousel.PositionBadge aria-hidden="true">
+          {current + 1}/{count}
+        </Carousel.PositionBadge>
+      )}
+      {dots}
+      {badge}
+      {count > 1 && current > 0 && (
+        <Carousel.StageArrow
+          type="button"
+          $side="left"
+          aria-label="Foto anterior"
+          onClick={(event) => {
+            event.stopPropagation();
+            goTo(current - 1);
+          }}
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          <FiChevronLeft aria-hidden="true" size={30} strokeWidth={2.4} />
+        </Carousel.StageArrow>
+      )}
+      {count > 1 && current < count - 1 && (
+        <Carousel.StageArrow
+          type="button"
+          $side="right"
+          aria-label="Próxima foto"
+          onClick={(event) => {
+            event.stopPropagation();
+            goTo(current + 1);
+          }}
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          <FiChevronRight aria-hidden="true" size={30} strokeWidth={2.4} />
+        </Carousel.StageArrow>
+      )}
+    </>
+  );
+
   return (
     <>
       <Styled.Cover
         $detail={isDetail}
         $embedded={isEmbedded}
         $gallery
+        $stage={inStage}
         $frameRatio={feedFrameRatio ?? undefined}
         $frameAll={hugFrameRatio != null}
         style={
-          isDetail ? { aspectRatio: detailFrameRatio ?? 4 / 3 } : undefined
+          isDetail && !inStage
+            ? { aspectRatio: detailFrameRatio ?? 4 / 3 }
+            : undefined
         }
       >
         <Carousel.Viewport
           ref={viewportRef}
           $clickable={canOpen}
+          $stage={inStage}
           role={canOpen ? 'button' : undefined}
           tabIndex={canOpen ? 0 : undefined}
           aria-label={
@@ -349,7 +412,7 @@ export const PostCarousel = ({
               transform: `translateX(calc(${-current * 100}% + ${dragOffset}px))`,
             }}
           >
-            {images.map((image) => {
+            {images.map((image, slideIndex) => {
               const quality = isDetail ? 'best' : 'good';
               const widths = isDetail
                 ? [800, 1200, 1600, 2048, 3200]
@@ -380,6 +443,33 @@ export const PostCarousel = ({
                     : { ...previous, [image.publicId]: ratio },
                 );
               };
+              if (inStage) {
+                // Palco (#1109): a foto entra inteira na StageHug
+                // (sem o corte do detalhe clássico, que é do layout
+                // de uma coluna) e os controles moram na foto atual.
+                const hugRatio =
+                  ratios[image.publicId] ?? ratios[images[0].publicId] ?? 4 / 3;
+                return (
+                  <Carousel.Slide key={image.publicId}>
+                    <Carousel.StageHug
+                      style={{ '--stage-ratio': hugRatio } as CSSProperties}
+                    >
+                      <Carousel.SlideImageCover
+                        $detail
+                        src={src}
+                        srcSet={srcSet}
+                        sizes={sizes}
+                        loading="eager"
+                        decoding="async"
+                        alt=""
+                        draggable={false}
+                        onLoad={handleLoad}
+                      />
+                      {slideIndex === current && stageOverlays}
+                    </Carousel.StageHug>
+                  </Carousel.Slide>
+                );
+              }
               return (
                 <Carousel.Slide key={image.publicId}>
                   {slideCrop ? (
@@ -425,14 +515,14 @@ export const PostCarousel = ({
           </Carousel.Track>
         </Carousel.Viewport>
         {!isDetail && dots}
-        {count > 1 && (
+        {!inStage && count > 1 && (
           <Carousel.PositionBadge aria-hidden="true">
             {current + 1}/{count}
           </Carousel.PositionBadge>
         )}
-        {badge}
+        {!inStage && badge}
       </Styled.Cover>
-      {isDetail && dots}
+      {isDetail && !inStage && dots}
     </>
   );
 };

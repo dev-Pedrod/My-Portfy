@@ -57,6 +57,24 @@ export const FeedPage = () => {
       navigate(location.pathname, { replace: true, state: null });
     }
   }, [location, navigate]);
+
+  // Link direto de post sem foto no PC (#1109): o detalhe não
+  // abre; a rota cai aqui com o id do post e o feed rola até ele.
+  const [scrollTargetPostId, setScrollTargetPostId] = useState<string | null>(
+    null,
+  );
+  useEffect(() => {
+    const target = (location.state as { scrollToPostId?: string } | null)
+      ?.scrollToPostId;
+    if (target) {
+      setScrollTargetPostId(target);
+      navigate(location.pathname + location.search, {
+        replace: true,
+        state: null,
+      });
+    }
+  }, [location, navigate]);
+
   const categoryFilter = searchParams.get('category') ?? undefined;
   // Escopo na URL (/feed?scope=following); sem parâmetro, vale a
   // preferência lembrada de quem está logado. Anônimo em Seguindo
@@ -286,6 +304,8 @@ export const FeedPage = () => {
               <VirtualPostList
                 posts={visiblePosts}
                 toggleUpdated={toggleUpdated}
+                scrollToPostId={scrollTargetPostId}
+                onScrollToHandled={() => setScrollTargetPostId(null)}
               />
             </ImpressionsProvider>
             <div ref={sentinelRef} />

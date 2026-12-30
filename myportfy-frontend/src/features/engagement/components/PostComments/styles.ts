@@ -14,8 +14,8 @@ export const Spinner = styled(AiOutlineLoading3Quarters)`
   }
 `;
 
-export const Section = styled.section`
-  ${({ theme }) => css`
+export const Section = styled.section<{ $column?: boolean }>`
+  ${({ theme, $column }) => css`
     border-top: 0.1rem solid ${theme.colors.border};
     padding: 1.6rem 2rem 2rem;
     display: flex;
@@ -27,6 +27,82 @@ export const Section = styled.section`
     @media (max-width: 820px) {
       padding: 1.6rem 1.6rem 2rem;
     }
+
+    ${
+      $column &&
+      css`
+        /* Coluna do post aberto no PC (#1109): a seção ocupa o resto
+         da coluna e NÃO rola — quem rola é a lista de comentários
+         (CommentsScroll); a divisória (border-top) fica fixa no
+         topo da área de rolagem e o respiro lateral passa para os
+         filhos, para a barra de rolagem encostar na borda. */
+        flex: 1;
+        min-height: 0;
+        padding: 1.6rem 0 0;
+        gap: 0;
+      `
+    }
+  `}
+`;
+
+/**
+ * Raiz da seção na coluna do post aberto no PC (#1109): empilha a
+ * seção rolável e o composer ancorado no rodapé da coluna.
+ */
+export const ColumnRoot = styled.div`
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+`;
+
+/**
+ * Área que rola na coluna (#1109): só a lista de comentários, com
+ * barra de rolagem fina VISÍVEL ao lado (pedido do João nesta
+ * issue, substituindo o "sem barra" da #1108 no PC).
+ */
+export const CommentsScroll = styled.div`
+  ${({ theme }) => css`
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.2rem 2rem 2rem;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(
+        in srgb,
+        ${theme.colors.textMuted} 45%,
+        transparent
+      )
+      transparent;
+
+    &::-webkit-scrollbar {
+      width: 0.8rem;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: color-mix(
+        in srgb,
+        ${theme.colors.textMuted} 45%,
+        transparent
+      );
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  `}
+`;
+
+/** Composer ancorado no rodapé da coluna do post aberto no PC (#1109). */
+export const ColumnComposer = styled.div`
+  ${({ theme }) => css`
+    flex: none;
+    padding: 1.2rem 2rem 1.6rem;
+    background: ${theme.colors.surface};
   `}
 `;
 export const ComposerBar = styled.form`
@@ -362,8 +438,8 @@ export const Body = styled.p`
     word-break: break-word;
   `}
 `;
-export const Actions = styled.div`
-  ${({ theme }) => css`
+export const Actions = styled.div<{ $column?: boolean }>`
+  ${({ theme, $column }) => css`
     display: flex;
     gap: 0.4rem;
     flex-wrap: nowrap;
@@ -372,6 +448,18 @@ export const Actions = styled.div`
     min-width: 0;
     @media ${theme.media.lteMedium} {
       gap: 0.2rem;
+    }
+    ${
+      $column &&
+      css`
+        /* Ordenação no topo da coluna do post aberto no PC (#1109):
+         fixa (fora da área que rola), com o respiro lateral da
+         seção, que no modo coluna mora nos filhos. */
+        flex: none;
+        margin-top: 0;
+        margin-bottom: 1.2rem;
+        padding: 0 2rem;
+      `
     }
   `}
 `;
