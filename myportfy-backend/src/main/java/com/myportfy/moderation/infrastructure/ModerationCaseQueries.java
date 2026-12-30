@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Repository;
 
 /** Fila de casos e log em projeção keyset, sem N+1. */
@@ -25,8 +26,14 @@ public class ModerationCaseQueries {
      */
     public List<ModerationCaseResponse> queue(
             double cursorScore, Instant cursorFirst, long cursorId, int limit, Instant now, boolean resolvedHidden) {
-        String sql = "select mc.id as case_id, mc.target_type as target_type,"
-                + " mc.target_id as target_id,"
+        String sql = "select mc.id as case_id, mc.public_id as public_id,"
+                + " mc.target_type as target_type,"
+                + " case when mc.target_type = 'POST'"
+                + " then (select p.public_id from _post p"
+                + " where p.id = mc.target_id)"
+                + " else (select c.public_id from post_comments c"
+                + " where c.id = mc.target_id)"
+                + " end as target_public_id,"
                 + " au.username as author_username,"
                 + " mc.risk_score as risk_score, mc.score_components as score_components,"
                 + " mc.distinct_reporters as distinct_reporters,"
@@ -84,8 +91,9 @@ public class ModerationCaseQueries {
         Instant sla = row.get("sla_due_at") == null ? null : ModerationInstants.toInstant(row.get("sla_due_at"));
         return new ModerationCaseResponse(
                 ((Number) row.get("case_id")).longValue(),
+                toUuid(row.get("public_id")),
                 (String) row.get("target_type"),
-                ((Number) row.get("target_id")).longValue(),
+                row.get("target_public_id") == null ? null : toUuid(row.get("target_public_id")),
                 (String) row.get("author_username"),
                 ((Number) row.get("risk_score")).doubleValue(),
                 (String) row.get("score_components"),
@@ -137,8 +145,7 @@ public class ModerationCaseQueries {
     public List<ModerationLogResponse> caseLog(long caseId) {
         @SuppressWarnings("unchecked")
         List<Tuple> rows = em.createNativeQuery(
-                        "select id as log_id,"
-                                + " action as action, reason as reason,"
+                        "select action as action, reason as reason,"
                                 + " created_at as created_at"
                                 + " from moderation_log where case_id = :caseId"
                                 + " order by created_at asc, id asc",
@@ -147,10 +154,30 @@ public class ModerationCaseQueries {
                 .getResultList();
         return rows.stream()
                 .map(row -> new ModerationLogResponse(
-                        ((Number) row.get("log_id")).longValue(),
                         (String) row.get("action"),
                         (String) row.get("reason"),
                         ModerationInstants.toInstant(row.get("created_at"))))
                 .toList();
+    }
+
+    /** Resolve o publicId do caso para o id interno, sem vazar existência. */
+    public Optional<Long> caseIdByPublicId(UUID publicId) {
+        @SuppressWarnings("unchecked")
+        List<Object> rows = em.createNativeQuery("select id from moderation_case where public_id = :publicId")
+                .setParameter("publicId", publicId)
+                .getResultList();
+        return rows.isEmpty() ? Optional.empty() : Optional.of(((Number) rows.get(0)).longValue());
+    }
+
+    private static UUID toUuid(Object value) {
+        if (value instanceof UUID uuid) {
+            return uuid;
+        }
+        if (value instanceof byte[] bytes && bytes.length == 16) {
+            // H2 devolve a coluna UUID como bytes; o Postgres, como UUID.
+            java.nio.ByteBuffer buffer = java.nio.ByteBuffer.wrap(bytes);
+            return new UUID(buffer.getLong(), buffer.getLong());
+        }
+        return UUID.fromString(String.valueOf(value));
     }
 }

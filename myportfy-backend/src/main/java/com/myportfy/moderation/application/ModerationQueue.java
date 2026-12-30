@@ -67,8 +67,8 @@ public class ModerationQueue {
     }
 
     @Transactional(readOnly = true)
-    public List<ModerationLogResponse> caseLog(long caseId) {
+    public List<ModerationLogResponse> caseLog(String caseRef) {
         requireAdmin();
-        return caseQueries.caseLog(caseId);
+        return caseQueries.caseLog(ModerationCaseRef.resolve(caseQueries, caseRef));
     }
 }

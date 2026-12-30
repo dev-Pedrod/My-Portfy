@@ -5,9 +5,11 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -27,6 +29,20 @@ public class ModerationCase {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    // Identificador público (#1117): é o endereço do caso nas
+    // rotas da fila de moderação; o id sequencial interno nunca
+    // sai. A escrita é por SQL nativo (insertCase gera o UUID);
+    // o @PrePersist cobre o schema de teste via JPA.
+    @Column(name = "public_id", nullable = false, unique = true)
+    private UUID publicId;
+
+    @PrePersist
+    void assignPublicId() {
+        if (publicId == null) {
+            publicId = UUID.randomUUID();
+        }
+    }
 
     @Column(name = "target_type", nullable = false, length = 16)
     private String targetType;

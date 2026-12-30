@@ -34,22 +34,22 @@ public class ModerationService {
         return reportContent.myReports();
     }
 
-    public void dismiss(long caseId, String reason) {
-        cases.dismiss(caseId, reason);
+    public void dismiss(String caseRef, String reason) {
+        cases.dismiss(caseRef, reason);
     }
 
     /** Ocultar: some das listagens e do link direto para terceiros. */
-    public void hide(long caseId, String reason) {
-        cases.hide(caseId, reason);
+    public void hide(String caseRef, String reason) {
+        cases.hide(caseRef, reason);
     }
 
     /** Remover: apaga o conteúdo (post some; comentário soft-delete). */
-    public void remove(long caseId, String reason) {
-        cases.remove(caseId, reason);
+    public void remove(String caseRef, String reason) {
+        cases.remove(caseRef, reason);
     }
 
     /** Restaurar conteúdo ocultado e fechar o caso como descartado. */
-    public void restore(long caseId, String reason) {
-        cases.restore(caseId, reason);
+    public void restore(String caseRef, String reason) {
+        cases.restore(caseRef, reason);
     }
 }

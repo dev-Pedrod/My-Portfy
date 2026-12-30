@@ -37,10 +37,10 @@ function componentsText(raw?: string | null): string | null {
   }
 }
 
-const CaseLog = ({ caseId }: { caseId: number }) => {
+const CaseLog = ({ casePublicId }: { casePublicId: string }) => {
   const query = useQuery({
-    queryKey: ['moderation-log', caseId],
-    queryFn: () => getModerationLog(caseId),
+    queryKey: ['moderation-log', casePublicId],
+    queryFn: () => getModerationLog(casePublicId),
   });
   if (query.isLoading)
     return <Styled.Meta>Carregando histórico...</Styled.Meta>;
@@ -49,8 +49,8 @@ const CaseLog = ({ caseId }: { caseId: number }) => {
   }
   return (
     <Styled.LogList aria-label="Histórico do caso">
-      {query.data.map((entry) => (
-        <li key={entry.id}>
+      {query.data.map((entry, index) => (
+        <li key={`${entry.createdAt}-${entry.action}-${index}`}>
           {entry.action} · {timeDifference(entry.createdAt)}
           {entry.reason ? ` · ${entry.reason}` : ''}
         </li>
@@ -67,7 +67,7 @@ const CaseLog = ({ caseId }: { caseId: number }) => {
 export const ModerationPage = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const [openLog, setOpenLog] = useState<number | null>(null);
+  const [openLog, setOpenLog] = useState<string | null>(null);
   const [dropdown, setDropdown] = useState(false);
   const [sidebar, setSidebar] = useState(false);
 
@@ -92,8 +92,8 @@ export const ModerationPage = () => {
   });
 
   const action = useMutation({
-    mutationFn: (data: { caseId: number; action: ModerationAction }) =>
-      moderationAction(data.caseId, data.action),
+    mutationFn: (data: { casePublicId: string; action: ModerationAction }) =>
+      moderationAction(data.casePublicId, data.action),
     onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: ['moderation-queue'] });
       void queryClient.invalidateQueries({ queryKey: ['moderation-hidden'] });
@@ -120,12 +120,13 @@ export const ModerationPage = () => {
   const cases = queue.data?.pages.flatMap((page) => page.items) ?? [];
 
   const renderCase = (item: ModerationCase, resolvedHidden = false) => (
-    <Styled.CaseCard key={item.id} aria-label={`Caso ${item.id}`}>
+    <Styled.CaseCard key={item.publicId} aria-label={`Caso ${item.publicId}`}>
       <Styled.CaseHeader>
         <Styled.Risk>Risco {item.riskScore.toFixed(1)}</Styled.Risk>
         <Styled.Meta>
-          {item.targetType === 'POST' ? 'Publicação' : 'Comentário'} #
-          {item.targetId} de @{item.targetAuthorUsername ?? 'desconhecido'}
+          {item.targetType === 'POST' ? 'Publicação' : 'Comentário'}
+          {item.targetPublicId ? ` ${item.targetPublicId}` : ''} de @
+          {item.targetAuthorUsername ?? 'desconhecido'}
         </Styled.Meta>
         <Styled.Badge>{reasonLabel(item.mostCommonReason)}</Styled.Badge>
         <Styled.Meta>
@@ -152,7 +153,7 @@ export const ModerationPage = () => {
             type="button"
             disabled={action.isPending}
             onClick={() =>
-              action.mutate({ caseId: item.id, action: 'dismiss' })
+              action.mutate({ casePublicId: item.publicId, action: 'dismiss' })
             }
           >
             Descartar
@@ -163,7 +164,7 @@ export const ModerationPage = () => {
             type="button"
             disabled={action.isPending}
             onClick={() =>
-              action.mutate({ caseId: item.id, action: 'restore' })
+              action.mutate({ casePublicId: item.publicId, action: 'restore' })
             }
           >
             Restaurar
@@ -172,7 +173,9 @@ export const ModerationPage = () => {
           <Styled.ActionButton
             type="button"
             disabled={action.isPending}
-            onClick={() => action.mutate({ caseId: item.id, action: 'hide' })}
+            onClick={() =>
+              action.mutate({ casePublicId: item.publicId, action: 'hide' })
+            }
           >
             Ocultar
           </Styled.ActionButton>
@@ -182,20 +185,24 @@ export const ModerationPage = () => {
             type="button"
             $danger
             disabled={action.isPending}
-            onClick={() => action.mutate({ caseId: item.id, action: 'remove' })}
+            onClick={() =>
+              action.mutate({ casePublicId: item.publicId, action: 'remove' })
+            }
           >
             Remover
           </Styled.ActionButton>
         )}
         <Styled.ActionButton
           type="button"
-          aria-expanded={openLog === item.id}
-          onClick={() => setOpenLog(openLog === item.id ? null : item.id)}
+          aria-expanded={openLog === item.publicId}
+          onClick={() =>
+            setOpenLog(openLog === item.publicId ? null : item.publicId)
+          }
         >
           Histórico
         </Styled.ActionButton>
       </Styled.Actions>
-      {openLog === item.id && <CaseLog caseId={item.id} />}
+      {openLog === item.publicId && <CaseLog casePublicId={item.publicId} />}
     </Styled.CaseCard>
   );
 
