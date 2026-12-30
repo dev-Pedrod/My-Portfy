@@ -98,7 +98,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /** Conta do logado em 1 projecao, sem carregar a entidade inteira. */
     @Query("select new com.myportfy.account.api.response.UserMeResponse(u.publicId, u.username, "
-            + "u.fullName, u.email, u.profilePictureURL, u.birthDate, u.gender, "
+            + "u.fullName, u.email, u.profilePictureURL, u.birthDate, u.gender, u.genderDescription, "
             + "u.isEmailEnabled, u.showInteractions, u.biography, u.version, u.viewCountVisibility, u.createdAt, "
             + "u.pendingEmail) from _user u where u.id = :id")
     java.util.Optional<UserMeResponse> findMeById(@Param("id") Long id);
