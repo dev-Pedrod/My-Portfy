@@ -78,14 +78,15 @@ class ModerationResponseContractTest extends IntegrationTestSupport {
     @Test
     void logDoCaso() throws Exception {
         Cena cena = cenaComDenuncia();
-        long caseId = fila(cena.admin()).get("items").get(0).get("id").asLong();
-        mockMvc.perform(post("/moderation/cases/" + caseId + "/dismiss")
+        String casePublicId =
+                fila(cena.admin()).get("items").get(0).get("publicId").asText();
+        mockMvc.perform(post("/moderation/cases/" + casePublicId + "/dismiss")
                         .cookie(cena.admin().cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"Sem violacao\"}"))
                 .andExpect(status().isNoContent());
 
-        MvcResult result = mockMvc.perform(get("/moderation/cases/" + caseId + "/log")
+        MvcResult result = mockMvc.perform(get("/moderation/cases/" + casePublicId + "/log")
                         .cookie(cena.admin().cookie()))
                 .andExpect(status().isOk())
                 .andReturn();

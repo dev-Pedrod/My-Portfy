@@ -118,10 +118,10 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         return json.readTree(result.getResponse().getContentAsString());
     }
 
-    private long onlyCaseId() throws Exception {
+    private String onlyCasePublicId() throws Exception {
         JsonNode items = queue().get("items");
         assertThat(items.size()).isEqualTo(1);
-        return items.get(0).get("id").asLong();
+        return items.get(0).get("publicId").asText();
     }
 
     @Test
@@ -185,8 +185,8 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     @Test
     void ocultarSomeParaTerceirosAutorVeComAvisoENotificado() throws Exception {
         reportOk(reporter, "POST", postId, "VIOLENCE");
-        long caseId = onlyCaseId();
-        mockMvc.perform(post("/moderation/cases/" + caseId + "/hide")
+        String casePublicId = onlyCasePublicId();
+        mockMvc.perform(post("/moderation/cases/" + casePublicId + "/hide")
                         .cookie(admin.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"grave\"}"))
@@ -209,10 +209,10 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                 .andExpect(content().string(containsString("MODERATION")))
                 .andExpect(content().string(not(containsString("modreporter"))));
         // Caso resolvido não aceita outra ação.
-        mockMvc.perform(post("/moderation/cases/" + caseId + "/dismiss").cookie(admin.cookie()))
+        mockMvc.perform(post("/moderation/cases/" + casePublicId + "/dismiss").cookie(admin.cookie()))
                 .andExpect(status().isConflict());
         // Log registra a ação e o motivo.
-        mockMvc.perform(get("/moderation/cases/" + caseId + "/log").cookie(admin.cookie()))
+        mockMvc.perform(get("/moderation/cases/" + casePublicId + "/log").cookie(admin.cookie()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("HIDE")))
                 .andExpect(content().string(containsString("grave")));
@@ -221,8 +221,8 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     @Test
     void descartarFechaSemOcultarEConfiancaCai() throws Exception {
         reportOk(reporter, "POST", postId, "OTHER");
-        long caseId = onlyCaseId();
-        mockMvc.perform(post("/moderation/cases/" + caseId + "/dismiss").cookie(admin.cookie()))
+        String casePublicId = onlyCasePublicId();
+        mockMvc.perform(post("/moderation/cases/" + casePublicId + "/dismiss").cookie(admin.cookie()))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/posts/" + postId))
                 .andExpect(status().isOk())
@@ -239,8 +239,8 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     @Test
     void removerApagaPostENotificaAutor() throws Exception {
         reportOk(reporter, "POST", postId, "SEXUAL");
-        long caseId = onlyCaseId();
-        mockMvc.perform(post("/moderation/cases/" + caseId + "/remove").cookie(admin.cookie()))
+        String casePublicId = onlyCasePublicId();
+        mockMvc.perform(post("/moderation/cases/" + casePublicId + "/remove").cookie(admin.cookie()))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/posts/" + postId).cookie(author.cookie())).andExpect(status().isNotFound());
         mockMvc.perform(get("/notifications").cookie(author.cookie()))
@@ -309,8 +309,8 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                 .get("publicId")
                 .asText();
         reportCommentOk(author, commentId, "HATE");
-        long caseId = onlyCaseId();
-        mockMvc.perform(post("/moderation/cases/" + caseId + "/hide").cookie(admin.cookie()))
+        String casePublicId = onlyCasePublicId();
+        mockMvc.perform(post("/moderation/cases/" + casePublicId + "/hide").cookie(admin.cookie()))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/posts/" + postId + "/comments").cookie(author.cookie()))
                 .andExpect(content().string(not(containsString("comentario alvo"))));
@@ -335,7 +335,8 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     }
 
     private void hideOnlyCase() throws Exception {
-        mockMvc.perform(post("/moderation/cases/" + onlyCaseId() + "/hide").cookie(admin.cookie()))
+        mockMvc.perform(post("/moderation/cases/" + onlyCasePublicId() + "/hide")
+                        .cookie(admin.cookie()))
                 .andExpect(status().isNoContent());
         // O hide é update nativo em massa: limpa o contexto para as próximas
         // requisições do teste enxergarem o hidden_at (idem simulateAutoHide).
@@ -450,16 +451,16 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         reactToCommentViaBatch(reporter, commentId, "\u26A1").andExpect(status().isOk());
     }
 
-    private void simulateAutoHide(long caseId) {
+    private void simulateAutoHide(String casePublicId) {
         entityManager
                 .createNativeQuery("update _post set hidden_at = :when where public_id = :id")
                 .setParameter("when", Instant.now())
                 .setParameter("id", java.util.UUID.fromString(postId))
                 .executeUpdate();
         entityManager
-                .createNativeQuery("update moderation_case set auto_hidden_at = :when" + " where id = :id")
+                .createNativeQuery("update moderation_case set auto_hidden_at = :when" + " where public_id = :id")
                 .setParameter("when", Instant.now())
-                .setParameter("id", caseId)
+                .setParameter("id", java.util.UUID.fromString(casePublicId))
                 .executeUpdate();
         entityManager.flush();
         entityManager.clear();
@@ -477,11 +478,11 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     @Test
     void descartarAutoOcultadoRestauraConteudo() throws Exception {
         reportOk(reporter, "POST", postId, "VIOLENCE");
-        long caseId = onlyCaseId();
-        simulateAutoHide(caseId);
+        String casePublicId = onlyCasePublicId();
+        simulateAutoHide(casePublicId);
         mockMvc.perform(get("/posts/" + postId)).andExpect(status().isNotFound());
 
-        mockMvc.perform(post("/moderation/cases/" + caseId + "/dismiss").cookie(admin.cookie()))
+        mockMvc.perform(post("/moderation/cases/" + casePublicId + "/dismiss").cookie(admin.cookie()))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/posts/" + postId))
@@ -501,7 +502,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     @Test
     void retirarDenunciaAutoOcultadaRestauraConteudo() throws Exception {
         reportOk(reporter, "POST", postId, "VIOLENCE");
-        simulateAutoHide(onlyCaseId());
+        simulateAutoHide(onlyCasePublicId());
         mockMvc.perform(delete("/reports/" + reportPublicId(reporter)).cookie(reporter.cookie()))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/posts/" + postId))
@@ -514,8 +515,8 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
     @Test
     void restaurarAposHideManualPeloCasoResolvido() throws Exception {
         reportOk(reporter, "POST", postId, "VIOLENCE");
-        long caseId = onlyCaseId();
-        mockMvc.perform(post("/moderation/cases/" + caseId + "/hide").cookie(admin.cookie()))
+        String casePublicId = onlyCasePublicId();
+        mockMvc.perform(post("/moderation/cases/" + casePublicId + "/hide").cookie(admin.cookie()))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/posts/" + postId)).andExpect(status().isNotFound());
 
@@ -523,14 +524,14 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         assertThat(queue().get("items").size()).isZero();
         JsonNode hiddenItems = hiddenQueue().get("items");
         assertThat(hiddenItems.size()).isEqualTo(1);
-        assertThat(hiddenItems.get(0).get("id").asLong()).isEqualTo(caseId);
+        assertThat(hiddenItems.get(0).get("publicId").asText()).isEqualTo(casePublicId);
         assertThat(hiddenItems.get(0).get("targetHidden").asBoolean()).isTrue();
         assertThat(hiddenItems.get(0).get("mostCommonReason").asText()).isEqualTo("VIOLENCE");
         // Consulta de ocultos também é só admin.
         mockMvc.perform(get("/moderation/cases").param("hidden", "true").cookie(reporter.cookie()))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/moderation/cases/" + caseId + "/restore")
+        mockMvc.perform(post("/moderation/cases/" + casePublicId + "/restore")
                         .cookie(admin.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"ocultado por engano\"}"))
@@ -540,11 +541,11 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hidden").value(false));
         assertThat(hiddenQueue().get("items").size()).isZero();
-        mockMvc.perform(get("/moderation/cases/" + caseId + "/log").cookie(admin.cookie()))
+        mockMvc.perform(get("/moderation/cases/" + casePublicId + "/log").cookie(admin.cookie()))
                 .andExpect(content().string(containsString("HIDE")))
                 .andExpect(content().string(containsString("RESTORE")));
         // Restaurar de novo, já visível e resolvido: 409.
-        mockMvc.perform(post("/moderation/cases/" + caseId + "/restore").cookie(admin.cookie()))
+        mockMvc.perform(post("/moderation/cases/" + casePublicId + "/restore").cookie(admin.cookie()))
                 .andExpect(status().isConflict());
     }
 
@@ -591,8 +592,8 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         assertThat(item.get("shadowWouldHide").asBoolean()).isTrue();
         assertThat(item.get("targetHidden").asBoolean()).isFalse();
         mockMvc.perform(get("/posts/" + postId)).andExpect(status().isOk());
-        long caseId = item.get("id").asLong();
-        mockMvc.perform(get("/moderation/cases/" + caseId + "/log").cookie(admin.cookie()))
+        String casePublicId = item.get("publicId").asText();
+        mockMvc.perform(get("/moderation/cases/" + casePublicId + "/log").cookie(admin.cookie()))
                 .andExpect(content().string(containsString("SHADOW_WOULD_HIDE")));
 
         // Simula auto-ocultação antiga: manutenção restaura em 24h.
@@ -602,9 +603,9 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
                 .setParameter("id", java.util.UUID.fromString(postId))
                 .executeUpdate();
         entityManager
-                .createNativeQuery("update moderation_case set auto_hidden_at = :when" + " where id = :id")
+                .createNativeQuery("update moderation_case set auto_hidden_at = :when" + " where public_id = :id")
                 .setParameter("when", Instant.now().minusSeconds(25 * 3600))
-                .setParameter("id", caseId)
+                .setParameter("id", java.util.UUID.fromString(casePublicId))
                 .executeUpdate();
         entityManager.flush();
         entityManager.clear();
@@ -613,7 +614,7 @@ class ModerationIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/posts/" + postId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hidden").value(false));
-        mockMvc.perform(get("/moderation/cases/" + caseId + "/log").cookie(admin.cookie()))
+        mockMvc.perform(get("/moderation/cases/" + casePublicId + "/log").cookie(admin.cookie()))
                 .andExpect(content().string(containsString("AUTO_RESTORE_24H")));
     }
 

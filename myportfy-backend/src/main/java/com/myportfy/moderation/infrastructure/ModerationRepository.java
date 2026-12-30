@@ -129,13 +129,14 @@ public class ModerationRepository {
         em.createNativeQuery("insert into moderation_case (target_type, target_id,"
                         + " target_author_id, status, risk_score,"
                         + " distinct_reporters, first_reported_at,"
-                        + " last_reported_at, shadow_would_hide)"
+                        + " last_reported_at, shadow_would_hide, public_id)"
                         + " values (:type, :target, :author, 'OPEN',"
-                        + " 0, 0, :now, :now, false)")
+                        + " 0, 0, :now, :now, false, :publicId)")
                 .setParameter("type", targetType)
                 .setParameter("target", targetId)
                 .setParameter("author", authorId)
                 .setParameter("now", now)
+                .setParameter("publicId", UUID.randomUUID())
                 .executeUpdate();
         return openCaseId(targetType, targetId).orElseThrow();
     }

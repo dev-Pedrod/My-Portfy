@@ -52,8 +52,9 @@ public class ModerationCases {
     // As ações não devolvem o caso (#926): a fila descartava o corpo
     // e refazia a leitura — resposta vazia, sem a query final.
     @Transactional
-    public void dismiss(long caseId, String reason) {
+    public void dismiss(String caseRef, String reason) {
         long adminId = requireAdmin();
+        long caseId = ModerationCaseRef.resolve(caseQueries, caseRef);
         ModerationCaseData current = openCase(caseId);
         Instant now = Instant.now();
         if (current.targetHidden()) {
@@ -71,8 +72,9 @@ public class ModerationCases {
 
     /** Ocultar: some das listagens e do link direto para terceiros. */
     @Transactional
-    public void hide(long caseId, String reason) {
+    public void hide(String caseRef, String reason) {
         long adminId = requireAdmin();
+        long caseId = ModerationCaseRef.resolve(caseQueries, caseRef);
         ModerationCaseData current = openCase(caseId);
         Instant now = Instant.now();
         scoreQueries.hideTarget(current.targetType(), current.targetId(), now);
@@ -85,8 +87,9 @@ public class ModerationCases {
 
     /** Remover: apaga o conteúdo (post some; comentário soft-delete). */
     @Transactional
-    public void remove(long caseId, String reason) {
+    public void remove(String caseRef, String reason) {
         long adminId = requireAdmin();
+        long caseId = ModerationCaseRef.resolve(caseQueries, caseRef);
         ModerationCaseData current = openCase(caseId);
         Instant now = Instant.now();
         notifier.removeTarget(current);
@@ -105,8 +108,9 @@ public class ModerationCases {
      * ocultos. Resolvido sem alvo oculto continua 409.
      */
     @Transactional
-    public void restore(long caseId, String reason) {
+    public void restore(String caseRef, String reason) {
         long adminId = requireAdmin();
+        long caseId = ModerationCaseRef.resolve(caseQueries, caseRef);
         ModerationCaseData current = caseQueries
                 .caseDataById(caseId)
                 .orElseThrow(() -> InteractionException.notFound("CASE_NOT_FOUND", "Caso não encontrado."));

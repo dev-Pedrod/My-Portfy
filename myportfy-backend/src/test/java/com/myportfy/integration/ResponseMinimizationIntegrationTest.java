@@ -336,8 +336,8 @@ class ResponseMinimizationIntegrationTest extends IntegrationTestSupport {
                         "reach",
                         "priorActionedCases"));
 
-        long caseId = caso.get("id").asLong();
-        MvcResult acao = mockMvc.perform(post("/moderation/cases/" + caseId + "/dismiss")
+        String casePublicId = caso.get("publicId").asText();
+        MvcResult acao = mockMvc.perform(post("/moderation/cases/" + casePublicId + "/dismiss")
                         .cookie(admin.cookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reason\":\"sem merito\"}"))

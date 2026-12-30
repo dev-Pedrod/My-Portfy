@@ -66,7 +66,7 @@ public class ModerationController {
     }
 
     @GetMapping("/moderation/cases/{id}/log")
-    public ResponseEntity<List<ModerationLogResponse>> caseLog(@PathVariable long id) {
+    public ResponseEntity<List<ModerationLogResponse>> caseLog(@PathVariable String id) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noCache().cachePrivate())
                 .body(queue.caseLog(id));
@@ -75,28 +75,28 @@ public class ModerationController {
     /** Ações sobre o caso: 204 sem corpo, como a criação da denúncia (#926). */
     @PostMapping("/moderation/cases/{id}/dismiss")
     public ResponseEntity<Void> dismiss(
-            @PathVariable long id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
+            @PathVariable String id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
         moderation.dismiss(id, request == null ? null : request.reason());
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/moderation/cases/{id}/hide")
     public ResponseEntity<Void> hide(
-            @PathVariable long id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
+            @PathVariable String id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
         moderation.hide(id, request == null ? null : request.reason());
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/moderation/cases/{id}/remove")
     public ResponseEntity<Void> remove(
-            @PathVariable long id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
+            @PathVariable String id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
         moderation.remove(id, request == null ? null : request.reason());
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/moderation/cases/{id}/restore")
     public ResponseEntity<Void> restore(
-            @PathVariable long id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
+            @PathVariable String id, @Valid @RequestBody(required = false) ModerationActionRequest request) {
         moderation.restore(id, request == null ? null : request.reason());
         return ResponseEntity.noContent().build();
     }
