@@ -6,8 +6,8 @@ $.items[]
 $.items[].autoHiddenAt
 $.items[].distinctReporters
 $.items[].firstReportedAt
-$.items[].id
 $.items[].mostCommonReason
+$.items[].publicId
 $.items[].riskScore
 $.items[].scoreComponents
 $.items[].shadowWouldHide
@@ -15,6 +15,6 @@ $.items[].slaOverdue
 $.items[].snapshot
 $.items[].targetAuthorUsername
 $.items[].targetHidden
-$.items[].targetId
+$.items[].targetPublicId
 $.items[].targetType
 $.nextCursor
