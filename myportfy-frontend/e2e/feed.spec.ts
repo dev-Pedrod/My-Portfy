@@ -1656,38 +1656,150 @@ test.describe('carrossel: arrasto parcial troca, arrasto curto volta (#845)', ()
   }
 
   /**
-   * Arrasta horizontalmente sobre a caixa dada, da fração
-   * `fromRatio` até `toRatio` da largura. No modo lento o gesto
-   * leva ~600ms no mesmo deslocamento — a velocidade final fica
-   * muito abaixo da de um flick.
+   * Um passo do gesto sintético: em que fração da largura o
+   * ponteiro está e em que instante (ms) ele chega lá. Os
+   * instantes são constantes do teste, carimbadas em cada
+   * evento: a decisão do carrossel lê distância e velocidade
+   * final dos carimbos (#845), então o relógio real não pode
+   * participar. Com page.mouse, a entrega dos eventos sob a
+   * carga do CI comprimia ou espalhava os tempos e o mesmo
+   * gesto saía ora como flick, ora como arrasto lento (#1152).
    */
-  async function dragAcross(
-    page: Page,
-    box: { x: number; y: number; width: number; height: number },
-    fromRatio: number,
-    toRatio: number,
-    slow = false,
+  type DragStep = { ratio: number; atMs: number };
+
+  type DragBox = { x: number; y: number; width: number; height: number };
+
+  type DragSpan = { fromRatio: number; toRatio: number };
+
+  /**
+   * Despacha o gesto inteiro (pressionar, mover, soltar e o
+   * clique que o navegador dispara ao soltar) diretamente no
+   * elemento do carrossel, de uma vez: nenhum evento espera o
+   * relógio. O carimbo controlado entra como propriedade do
+   * evento porque o Chromium ignora o timeStamp passado ao
+   * construtor de PointerEvent.
+   */
+  async function dispatchDrag(
+    target: Locator,
+    box: DragBox,
+    steps: DragStep[],
   ) {
     const y = box.y + box.height / 2;
-    await page.mouse.move(box.x + box.width * fromRatio, y);
-    await page.mouse.down();
-    if (slow) {
-      const steps = 6;
-      for (let i = 1; i <= steps; i++) {
-        const ratio = fromRatio + ((toRatio - fromRatio) * i) / steps;
-        await page.mouse.move(box.x + box.width * ratio, y);
-        await page.waitForTimeout(90);
+    const events = steps.map((step, index) => ({
+      type:
+        index === 0
+          ? 'pointerdown'
+          : index === steps.length - 1
+            ? 'pointerup'
+            : 'pointermove',
+      x: box.x + box.width * step.ratio,
+      y,
+      atMs: step.atMs,
+    }));
+    await target.evaluate((element, gesture) => {
+      for (const item of gesture) {
+        const event = new PointerEvent(item.type, {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          pointerId: 7,
+          pointerType: 'mouse',
+          isPrimary: true,
+          button: item.type === 'pointermove' ? -1 : 0,
+          buttons: item.type === 'pointerup' ? 0 : 1,
+          clientX: item.x,
+          clientY: item.y,
+        });
+        Object.defineProperty(event, 'timeStamp', { value: item.atMs });
+        element.dispatchEvent(event);
       }
-    } else {
-      await page.mouse.move(box.x + box.width * toRatio, y, { steps: 10 });
+      const last = gesture[gesture.length - 1];
+      element.dispatchEvent(
+        new MouseEvent('click', {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          clientX: last.x,
+          clientY: last.y,
+        }),
+      );
+    }, events);
+  }
+
+  /** Passos igualmente espaçados entre as duas frações, com a soltura um passo depois do último movimento. */
+  function dragSteps(
+    span: DragSpan,
+    timing: { moves: number; stepMs: number; baseMs: number },
+  ): DragStep[] {
+    const steps: DragStep[] = [{ ratio: span.fromRatio, atMs: timing.baseMs }];
+    for (let i = 1; i <= timing.moves; i++) {
+      steps.push({
+        ratio:
+          span.fromRatio + ((span.toRatio - span.fromRatio) * i) / timing.moves,
+        atMs: timing.baseMs + i * timing.stepMs,
+      });
     }
-    await page.mouse.up();
+    steps.push({
+      ratio: span.toRatio,
+      atMs: timing.baseMs + (timing.moves + 1) * timing.stepMs,
+    });
+    return steps;
+  }
+
+  /**
+   * Arrasto que troca de foto pela distância: o deslocamento
+   * passa do limiar de 25% da largura (#845), o que já basta
+   * para trocar; a velocidade do trecho final tem o mesmo
+   * sinal do deslocamento, então as duas regras do componente
+   * nunca discordam e o resultado não depende dela.
+   */
+  async function swipeAcross(target: Locator, box: DragBox, span: DragSpan) {
+    await dispatchDrag(
+      target,
+      box,
+      dragSteps(span, { moves: 4, stepMs: 50, baseMs: 10_000 }),
+    );
+  }
+
+  /**
+   * Arrasto curto e lento que NÃO troca: ~10% da largura em
+   * passos de 100ms, com a soltura 100ms depois do último
+   * movimento e na mesma posição — a velocidade final que o
+   * componente mede é exatamente 0 e a distância fica abaixo
+   * do limiar (#845).
+   */
+  async function slowDragAcross(target: Locator, box: DragBox, span: DragSpan) {
+    await dispatchDrag(
+      target,
+      box,
+      dragSteps(span, { moves: 5, stepMs: 100, baseMs: 20_000 }),
+    );
+  }
+
+  /**
+   * Flick: ~18% da largura em 32ms, com soltura aos 40ms. A
+   * distância fica abaixo do limiar, mas a velocidade final
+   * (o deslocamento inteiro sobre 40ms) passa com folga dos
+   * 0,5 px/ms do componente em qualquer moldura real (#845).
+   */
+  async function flickAcross(target: Locator, box: DragBox, span: DragSpan) {
+    await dispatchDrag(target, box, [
+      { ratio: span.fromRatio, atMs: 30_000 },
+      {
+        ratio: span.fromRatio + (span.toRatio - span.fromRatio) / 2,
+        atMs: 30_016,
+      },
+      { ratio: span.toRatio, atMs: 30_032 },
+      { ratio: span.toRatio, atMs: 30_040 },
+    ]);
+  }
+
+  function coverTarget(scope: Locator) {
+    return scope.getByRole('button', { name: /abrir publicação/i });
   }
 
   async function coverBox(scope: Locator) {
-    const box = await scope
-      .getByRole('button', { name: /abrir publicação/i })
-      .boundingBox();
+    const box = await coverTarget(scope).boundingBox();
     if (!box) throw new Error('capa do post sem caixa para arrastar');
     return box;
   }
@@ -1699,11 +1811,12 @@ test.describe('carrossel: arrasto parcial troca, arrasto curto volta (#845)', ()
     await card.scrollIntoViewIfNeeded();
     await activeDot(card, 1);
     await expect(card.getByText('1/3')).toBeVisible();
+    const target = coverTarget(card);
     const box = await coverBox(card);
 
     // ~30% da largura para a esquerda: passa para a foto 2, com o
     // selo acompanhando — sem abrir o post.
-    await dragAcross(page, box, 0.85, 0.55);
+    await swipeAcross(target, box, { fromRatio: 0.85, toRatio: 0.55 });
     await activeDot(card, 2);
     await expect(card.getByText('2/3')).toBeVisible();
     await expect(page.getByRole('dialog', { name: /publicação/i })).toHaveCount(
@@ -1714,9 +1827,10 @@ test.describe('carrossel: arrasto parcial troca, arrasto curto volta (#845)', ()
     await card.getByRole('button', { name: /^foto 1$/i }).click();
     await activeDot(card, 1);
 
-    // ~10% da largura, devagar (~600ms): abaixo do limiar e sem
-    // velocidade de flick — a foto atual fica.
-    await dragAcross(page, box, 0.55, 0.45, true);
+    // ~10% da largura, devagar (passos de 100ms e velocidade
+    // final zero): abaixo do limiar e sem velocidade de flick —
+    // a foto atual fica.
+    await slowDragAcross(target, box, { fromRatio: 0.55, toRatio: 0.45 });
     await activeDot(card, 1);
     await expect(card.getByText('1/3')).toBeVisible();
 
@@ -1727,12 +1841,13 @@ test.describe('carrossel: arrasto parcial troca, arrasto curto volta (#845)', ()
     await activeDot(detail, 1);
     // A foto do carrossel (não o avatar do autor): as URLs do stub
     // de imagens do stack E2E carregam o marcador e2e-images.
-    const detailBox = await detail
-      .locator('img[src*="e2e-images"]')
-      .first()
-      .boundingBox();
+    const detailPhoto = detail.locator('img[src*="e2e-images"]').first();
+    const detailBox = await detailPhoto.boundingBox();
     if (!detailBox) throw new Error('foto do detalhe sem caixa para arrastar');
-    await dragAcross(page, detailBox, 0.85, 0.55);
+    await swipeAcross(detailPhoto, detailBox, {
+      fromRatio: 0.85,
+      toRatio: 0.55,
+    });
     await activeDot(detail, 2);
     await expect(detail.getByText('2/3')).toBeVisible();
   });
@@ -1743,13 +1858,12 @@ test.describe('carrossel: arrasto parcial troca, arrasto curto volta (#845)', ()
     await activeDot(card, 1);
     const box = await coverBox(card);
 
-    // ~18% da largura em dois movimentos imediatos: distância
-    // abaixo do limiar, velocidade final alta — o flick troca.
-    const y = box.y + box.height / 2;
-    await page.mouse.move(box.x + box.width * 0.62, y);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width * 0.44, y, { steps: 2 });
-    await page.mouse.up();
+    // ~18% da largura em 40ms: distância abaixo do limiar,
+    // velocidade final alta — o flick troca.
+    await flickAcross(coverTarget(card), box, {
+      fromRatio: 0.62,
+      toRatio: 0.44,
+    });
 
     await activeDot(card, 2);
     await expect(card.getByText('2/3')).toBeVisible();

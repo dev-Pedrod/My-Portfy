@@ -1,7 +1,8 @@
 package com.myportfy.search.infrastructure;
 
+import com.myportfy.content.api.projection.FeedPostProjection;
+import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.search.api.response.PortfolioResult;
-import com.myportfy.search.api.response.PostResult;
 import com.myportfy.search.api.response.SearchPage;
 import com.myportfy.search.api.response.UserResult;
 import com.myportfy.social.infrastructure.BlockMuteSql;
@@ -9,7 +10,6 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
 import jakarta.persistence.Tuple;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,6 +66,13 @@ public class SearchRepository {
 
     @PersistenceContext
     private EntityManager em;
+
+    /** Projeção de posts do feed, pela API pública do content (#1141). */
+    private final FeedPostProjection feedPostProjection;
+
+    public SearchRepository(FeedPostProjection feedPostProjection) {
+        this.feedPostProjection = feedPostProjection;
+    }
 
     private static String escapeLike(String term) {
         return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
@@ -166,7 +173,18 @@ public class SearchRepository {
                 + " and ub.blockedId = :viewer))";
     }
 
-    public SearchPage<PostResult> searchPosts(String query, int page, int size, long viewerId) {
+    /**
+     * Postagens em duas etapas, como manda a regra de paginação:
+     * a JPQL da busca escolhe só os ids da página (casamento,
+     * visibilidade e ranking são dela) e a renderização de cada
+     * post é a projeção ÚNICA do feed (#1141), pedida pela API
+     * pública do content ({@link FeedPostProjection}) — a tela da
+     * busca monta o mesmo componente do feed, então a resposta é
+     * o mesmo {@code PostResponse}, sem projeção paralela para
+     * divergir. Statements por busca de postagens: ids (1) +
+     * projeção (1) + galerias em lote (1).
+     */
+    public SearchPage<PostResponse> searchPosts(String query, int page, int size, long viewerId) {
         Map<String, Object> p = params(query);
         p.put("viewer", viewerId);
         p.put("now", java.time.Instant.now());
@@ -179,13 +197,7 @@ public class SearchRepository {
         @SuppressWarnings("unchecked")
         List<Tuple> rows = bind(
                         em.createQuery(
-                                "select post.id as post_id, post.publicId as post_public_id, post.title as post_title,"
-                                        + " post.content as post_content,"
-                                        + " author.username as author_username,"
-                                        + " author.fullName as author_full_name,"
-                                        + " author.profilePictureURL as author_profile_pictureurl,"
-                                        + " post.reactionCount as post_reaction_count,"
-                                        + " post.commentCount as post_comment_count" + where
+                                "select post.id as post_id" + where
                                         + " order by case when lower(post.title) = :exact then 0"
                                         + " when lower(post.title) like :prefix escape '\\' then 1 else 2 end,"
                                         + " post.createdAt desc",
@@ -195,38 +207,11 @@ public class SearchRepository {
                         size)
                 .getResultList();
 
-        Map<Long, List<String>> categories = categoriesOf(
-                rows.stream().limit(size).map(r -> (Long) r.get("post_id")).toList());
-        List<PostResult> content = rows.stream()
-                .map(r -> new PostResult(
-                        (java.util.UUID) r.get("post_public_id"),
-                        (String) r.get("post_title"),
-                        (String) r.get("post_content"),
-                        (String) r.get("author_username"),
-                        (String) r.get("author_full_name"),
-                        (String) r.get("author_profile_pictureurl"),
-                        categories.getOrDefault((Long) r.get("post_id"), List.of()),
-                        ((Number) r.get("post_reaction_count")).intValue(),
-                        ((Number) r.get("post_comment_count")).intValue()))
-                .toList();
-        return page(content, page, size);
-    }
-
-    private Map<Long, List<String>> categoriesOf(List<Long> postIds) {
-        Map<Long, List<String>> map = new HashMap<>();
-        if (postIds.isEmpty()) return map;
-        @SuppressWarnings("unchecked")
-        List<Tuple> rows = em.createQuery(
-                        "select post.id as post_id, c.name as category_name"
-                                + " from _post post join post.categories c"
-                                + " where post.id in :ids order by c.name",
-                        Tuple.class)
-                .setHint("jakarta.persistence.query.timeout", QUERY_TIMEOUT_MS)
-                .setParameter("ids", postIds)
-                .getResultList();
-        rows.forEach(r -> map.computeIfAbsent((Long) r.get("post_id"), k -> new ArrayList<>())
-                .add((String) r.get("category_name")));
-        return map;
+        boolean hasNext = rows.size() > size;
+        List<Long> pageIds =
+                rows.stream().limit(size).map(r -> (Long) r.get("post_id")).toList();
+        List<PostResponse> content = feedPostProjection.projectByIds(pageIds, viewerId);
+        return new SearchPage<>(content, page, hasNext);
     }
 
     public SearchPage<PortfolioResult> searchPortfolios(String query, int page, int size, long viewerId) {
