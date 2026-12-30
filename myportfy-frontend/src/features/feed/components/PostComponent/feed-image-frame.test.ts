@@ -7,6 +7,7 @@ import {
   detailCropFrameStyle,
   detailCropImageStyle,
   detailCropOf,
+  detailPhotoStyle,
   feedFrameStyle,
   hasFeedFrame,
   imageFrameOf,
@@ -322,5 +323,24 @@ describe('estilos do post aberto cortado (#1014)', () => {
     expect(style.height).toBe('250%');
     expect(style.left).toBe('-50%');
     expect(style.top).toBe('-25%');
+  });
+});
+
+describe('estilo da foto única do post aberto (#1149)', () => {
+  it('foto alta: a caixa assume a largura da proporção sob o teto e centra', () => {
+    // 450x1000 (proporção 0.45): sob o teto de 85vh, a largura é
+    // 85 * 0.45 = 38.25vh — menor que a largura cheia, e a margem
+    // inline automática reparte o que sobra dos dois lados.
+    const style = detailPhotoStyle(0.45);
+    expect(style.width).toBe('min(100%, 38.25vh)');
+    expect(style.marginInline).toBe('auto');
+  });
+
+  it('foto que cabe sob o teto: a largura cheia vence e nada muda', () => {
+    // Paisagem 2:1: 85 * 2 = 170vh passa da largura cheia, então o
+    // min() devolve os 100% de hoje.
+    const style = detailPhotoStyle(2);
+    expect(style.width).toBe('min(100%, 170vh)');
+    expect(style.marginInline).toBe('auto');
   });
 });

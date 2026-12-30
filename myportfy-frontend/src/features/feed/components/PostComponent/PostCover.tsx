@@ -19,6 +19,7 @@ import {
   detailCropFrameStyle,
   detailCropImageStyle,
   detailCropOf,
+  detailPhotoStyle,
   feedFrameStyle,
   hasFeedFrame,
   resolveFeedFrame,
@@ -193,7 +194,15 @@ export const PostCover = ({
           $embedded={isEmbedded}
           $fit={isDetail ? undefined : fit}
           $frameRatio={frameRatio ?? undefined}
-          style={feedAdjusted ? feedFrameStyle(feedFrame) : undefined}
+          style={
+            feedAdjusted
+              ? feedFrameStyle(feedFrame)
+              : isDetail && measuredRatio !== null
+                ? // Medida a foto, a caixa abraça a proporção sob o
+                  // teto e centra na moldura (#1149, detailPhotoStyle).
+                  detailPhotoStyle(measuredRatio)
+                : undefined
+          }
           src={src}
           srcSet={srcSet}
           sizes={sizes}
