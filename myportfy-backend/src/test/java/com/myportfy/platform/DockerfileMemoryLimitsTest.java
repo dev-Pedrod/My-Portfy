@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
  * comprometidas: heap usado em ~100MiB (comprometido 216MiB),
  * non-heap comprometido de 179MiB, 46 a 48 threads vivas, sem
  * OutOfMemoryError do Java e sem nenhum teto atingido; os tetos
- * somavam 480MB e sobravam ~32MB para stacks e memória nativa. O
+ * somavam 496MB e sobravam ~16MB para stacks e memória nativa. O
  * heap desceu para 224m (cobre o pior caso provado da conversão) e
  * a soma dos tetos fica em 432MB: a guarda agora também exige folga
  * de pelo menos 64MB para stacks de thread e memória nativa.
