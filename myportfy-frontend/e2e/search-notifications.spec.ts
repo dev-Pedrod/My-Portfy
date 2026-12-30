@@ -169,6 +169,65 @@ test.describe('busca e notificações', () => {
     ).toBeVisible();
   });
 
+  // #1144: filtros e ordenação por data da busca — ordenar por
+  // "Mais antigos" inverte a ordem das postagens, "Somente com
+  // foto" some com o post sem foto e "Somente com portfólio"
+  // some com o usuário sem portfólio. Tudo no servidor: a tela
+  // refaz a busca a cada chip.
+  test('busca filtra por foto e portfólio e ordena por data', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('buscafiltro');
+    const semPortfolio = await createConfirmedUser('buscafiltro');
+    const visitor = await createConfirmedUser('buscavisita');
+    const term = `filtro${author.username}`;
+    await createPostViaApi(author, {
+      title: `Filtro ${term} antigo`,
+      content: `Postagem antiga do filtro ${term}`,
+    });
+    const novoId = await createPostViaApi(author, {
+      title: `Filtro ${term} novo`,
+      content: `Postagem nova do filtro ${term}`,
+    });
+    await addPhotoToPost(author, novoId);
+    // Só o autor tem portfólio; o outro usuário de mesmo nome não.
+    await ensurePortfolioViaApi(author);
+    await applySession(page, visitor);
+
+    // Postagens: no padrão (relevância) o mais novo vem primeiro;
+    // em "Mais antigos" a ordem inverte.
+    await page.goto(`/busca?q=${encodeURIComponent(term)}&type=posts`);
+    const posts = page.getByRole('region', { name: /postagens/i });
+    const antigo = posts.getByText(`Filtro ${term} antigo`);
+    const novo = posts.getByText(`Filtro ${term} novo`);
+    await expect(novo).toBeVisible();
+    await expect(antigo).toBeVisible();
+    expect((await novo.boundingBox())?.y).toBeLessThan(
+      (await antigo.boundingBox())?.y ?? 0,
+    );
+
+    await page.getByRole('button', { name: 'Mais antigos' }).click();
+    await expect
+      .poll(async () => (await antigo.boundingBox())?.y ?? 0)
+      .toBeLessThan((await novo.boundingBox())?.y ?? 0);
+
+    // "Somente com foto": o post antigo (sem foto) some da seção.
+    await page.getByRole('button', { name: 'Somente com foto' }).click();
+    await expect(antigo).toHaveCount(0);
+    await expect(novo).toBeVisible();
+
+    // Usuários de mesmo nome: "Somente com portfólio" deixa só o
+    // autor, que tem portfólio.
+    await page.goto(`/busca?q=buscafiltro&type=users`);
+    const users = page.getByRole('region', { name: /usuários/i });
+    await expect(users.getByText(`@${author.username}`)).toBeVisible();
+    await expect(users.getByText(`@${semPortfolio.username}`)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Somente com portfólio' }).click();
+    await expect(users.getByText(`@${semPortfolio.username}`)).toHaveCount(0);
+    await expect(users.getByText(`@${author.username}`)).toBeVisible();
+  });
+
   // Regressão da #187 — coberto por este teste (auditoria #734).
   test('notificação de comentário abre o post pelo deep link @smoke', async ({
     page,

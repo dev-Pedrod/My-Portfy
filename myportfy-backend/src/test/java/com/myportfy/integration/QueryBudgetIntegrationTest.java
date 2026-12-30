@@ -320,6 +320,30 @@ class QueryBudgetIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void buscaGlobalComFiltrosNoMaximoCincoQueries() throws Exception {
+        // #1144: filtros e ordenação por data entram DENTRO das
+        // consultas de cada seção (fragmentos de WHERE/ORDER BY
+        // sobre os joins que já existiam) — nenhum statement a
+        // mais, nenhum N+1: o teto segue 5 com tudo ligado.
+        long categoryId = categoryRepository.findAll().stream()
+                .filter(c -> c.getName().equals("BudgetCat"))
+                .findFirst()
+                .orElseThrow()
+                .getId();
+        budget(
+                "busca-filtrada",
+                5,
+                get("/search")
+                        .param("q", "budget")
+                        .param("sort", "newest")
+                        .param("categoryId", String.valueOf(categoryId))
+                        .param("hasPhoto", "true")
+                        .param("onlyWithPortfolio", "true")
+                        .param("onlyNotFollowing", "true")
+                        .cookie(viewer.cookie()));
+    }
+
+    @Test
     void portfolioPublicoDuasQueries() throws Exception {
         budget("portfolio-publico", 2, get("/templates/by-username/budgetauthor9"));
     }

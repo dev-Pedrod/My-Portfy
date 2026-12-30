@@ -2,6 +2,7 @@ package com.myportfy.search.infrastructure;
 
 import com.myportfy.content.api.projection.FeedPostProjection;
 import com.myportfy.content.api.response.PostResponse;
+import com.myportfy.search.api.request.SearchFilters;
 import com.myportfy.search.api.response.PortfolioResult;
 import com.myportfy.search.api.response.SearchPage;
 import com.myportfy.search.api.response.UserResult;
@@ -113,10 +114,35 @@ public class SearchRepository {
      * Usuários em SQL nativo para o LEFT JOIN de user_follow trazer
      * followedByMe na mesma query (botão Seguir na busca, sem N+1).
      * Só colunas públicas; usuário desativado não aparece.
+     *
+     * <p>Filtros da #1144 sobre os joins que a query já faz, sem
+     * statement novo: "somente com portfólio" é o template ativo
+     * existir (o LEFT JOIN já ignora o desativado na cláusula ON) e
+     * "somente quem não sigo" é o join de follow não casar. A
+     * ordenação por data troca o ORDER BY inteiro; o conjunto de
+     * textos possíveis é fechado (3 ordenações × fragmentos fixos),
+     * então o cache de planos da #1106 continua com poucas JPQL/SQL
+     * para aquecer.
      */
-    public SearchPage<UserResult> searchUsers(String query, int page, int size, long viewerId) {
+    public SearchPage<UserResult> searchUsers(String query, int page, int size, long viewerId, SearchFilters filters) {
         Map<String, Object> p = params(query);
         p.put("viewer", viewerId);
+        String filterSql = "";
+        if (filters.onlyWithPortfolio()) {
+            filterSql += " and t.id is not null";
+        }
+        if (filters.onlyNotFollowing()) {
+            filterSql += " and mf.follower_id is null";
+        }
+        String orderSql =
+                switch (filters.sort()) {
+                    case NEWEST -> " order by u.created_at desc, u.username";
+                    case OLDEST -> " order by u.created_at asc, u.username";
+                    case RELEVANCE -> " order by case when lower(u.username) = :exact then 0"
+                            + " when lower(u.username) like :prefix escape '\\' then 1"
+                            + " when lower(u.full_name) like :prefix escape '\\' then 2"
+                            + " else 3 end, u.username";
+                };
         @SuppressWarnings("unchecked")
         List<Tuple> rows = bind(
                         em.createNativeQuery(
@@ -138,10 +164,8 @@ public class SearchRepository {
                                         + " and " + BlockMuteSql.authorVisible("u.id", ":viewer")
                                         + " and (lower(u.username) like :contains escape '\\'"
                                         + " or lower(u.full_name) like :contains escape '\\')"
-                                        + " order by case when lower(u.username) = :exact then 0"
-                                        + " when lower(u.username) like :prefix escape '\\' then 1"
-                                        + " when lower(u.full_name) like :prefix escape '\\' then 2"
-                                        + " else 3 end, u.username",
+                                        + filterSql
+                                        + orderSql,
                                 Tuple.class),
                         p,
                         page,
@@ -184,7 +208,8 @@ public class SearchRepository {
      * divergir. Statements por busca de postagens: ids (1) +
      * projeção (1) + galerias em lote (1).
      */
-    public SearchPage<PostResponse> searchPosts(String query, int page, int size, long viewerId) {
+    public SearchPage<PostResponse> searchPosts(
+            String query, int page, int size, long viewerId, SearchFilters filters) {
         Map<String, Object> p = params(query);
         p.put("viewer", viewerId);
         p.put("now", java.time.Instant.now());
@@ -194,17 +219,30 @@ public class SearchRepository {
                 + " or exists (select c from post.categories c where lower(c.name) like :contains escape '\\'))"
                 + " and post.hiddenAt is null"
                 + visibleJpql("author.id");
+        // Filtros da #1144 dentro da JPQL dos ids: valem para o
+        // resultado inteiro, não só para a página carregada, e a
+        // projeção do feed segue recebendo só os ids já filtrados.
+        // Categoria é a associação que a postagem já tem; "com
+        // foto" é a capa desnormalizada (ImageURL), a mesma que a
+        // projeção exibe — post com galeria sempre tem capa.
+        if (filters.categoryId() != null) {
+            where += " and exists (select c from post.categories c where c.id = :categoryId)";
+            p.put("categoryId", filters.categoryId());
+        }
+        if (filters.hasPhoto()) {
+            where += " and post.ImageURL is not null";
+        }
+        String orderBy =
+                switch (filters.sort()) {
+                    case NEWEST -> " order by post.createdAt desc, post.id desc";
+                    case OLDEST -> " order by post.createdAt asc, post.id asc";
+                    case RELEVANCE -> " order by case when lower(post.title) = :exact then 0"
+                            + " when lower(post.title) like :prefix escape '\\' then 1 else 2 end,"
+                            + " post.createdAt desc";
+                };
         @SuppressWarnings("unchecked")
         List<Tuple> rows = bind(
-                        em.createQuery(
-                                "select post.id as post_id" + where
-                                        + " order by case when lower(post.title) = :exact then 0"
-                                        + " when lower(post.title) like :prefix escape '\\' then 1 else 2 end,"
-                                        + " post.createdAt desc",
-                                Tuple.class),
-                        p,
-                        page,
-                        size)
+                        em.createQuery("select post.id as post_id" + where + orderBy, Tuple.class), p, page, size)
                 .getResultList();
 
         boolean hasNext = rows.size() > size;
@@ -214,10 +252,23 @@ public class SearchRepository {
         return new SearchPage<>(content, page, hasNext);
     }
 
-    public SearchPage<PortfolioResult> searchPortfolios(String query, int page, int size, long viewerId) {
+    public SearchPage<PortfolioResult> searchPortfolios(
+            String query, int page, int size, long viewerId, SearchFilters filters) {
         Map<String, Object> p = params(query);
         p.put("viewer", viewerId);
         p.put("now", java.time.Instant.now());
+        // Sem filtro de categoria (#1144): o portfólio atual não
+        // guarda categoria — a vitrine da home é cor e fontes no
+        // front, sem persistência. Só a ordenação por data entra.
+        String orderBy =
+                switch (filters.sort()) {
+                    case NEWEST -> " order by t.createdAt desc, owner.username";
+                    case OLDEST -> " order by t.createdAt asc, owner.username";
+                    case RELEVANCE -> " order by case when lower(owner.username) = :exact then 0"
+                            + " when lower(owner.username) like :prefix escape '\\' then 1"
+                            + " when lower(t.displayName) like :prefix escape '\\' then 2 else 3 end,"
+                            + " owner.username";
+                };
         String where = " from _template t join t.owner owner"
                 + " where (lower(owner.username) like :contains escape '\\'"
                 + " or lower(t.displayName) like :contains escape '\\'"
@@ -237,10 +288,7 @@ public class SearchRepository {
                         em.createQuery(
                                 "select t.publicId as template_public_id, owner.username as owner_username,"
                                         + " t.displayName as display_name, t.headline as headline,"
-                                        + " t.bio as bio, t.photoUrl as photo_url" + where
-                                        + " order by case when lower(owner.username) = :exact then 0"
-                                        + " when lower(owner.username) like :prefix escape '\\' then 1"
-                                        + " when lower(t.displayName) like :prefix escape '\\' then 2 else 3 end, owner.username",
+                                        + " t.bio as bio, t.photoUrl as photo_url" + where + orderBy,
                                 Tuple.class),
                         p,
                         page,

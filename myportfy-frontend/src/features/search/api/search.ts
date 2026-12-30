@@ -1,5 +1,10 @@
 import { api } from '../../../shared/api/client';
-import type { SearchResponse, SearchSectionType } from '../types/search';
+import {
+  DEFAULT_SEARCH_FILTERS,
+  type SearchFilters,
+  type SearchResponse,
+  type SearchSectionType,
+} from '../types/search';
 
 /**
  * Busca um tipo por vez no servidor. A tela dispara as três seções
@@ -13,15 +18,26 @@ import type { SearchResponse, SearchSectionType } from '../types/search';
  *
  * Cada página traz 5 itens por seção (#1142); o "ver mais" da tela
  * busca a página seguinte da mesma seção.
+ *
+ * Filtros e ordenação (#1144) só viram parâmetro quando fogem do
+ * padrão: sem filtro, a chamada é idêntica à de antes, e o servidor
+ * aplica o que vier dentro das consultas de cada seção.
  */
 export async function searchSection<T extends SearchSectionType>(
   q: string,
   type: T,
   page: number,
+  filters: SearchFilters = DEFAULT_SEARCH_FILTERS,
   signal?: AbortSignal,
 ): Promise<SearchResponse[T]> {
+  const params: Record<string, string | number> = { q, type, page, size: 5 };
+  if (filters.sort !== 'relevance') params.sort = filters.sort;
+  if (filters.categoryId !== null) params.categoryId = filters.categoryId;
+  if (filters.hasPhoto) params.hasPhoto = 'true';
+  if (filters.onlyWithPortfolio) params.onlyWithPortfolio = 'true';
+  if (filters.onlyNotFollowing) params.onlyNotFollowing = 'true';
   const response = await api.get<SearchResponse>('/search', {
-    params: { q, type, page, size: 5 },
+    params,
     signal,
   });
   return response.data[type];
