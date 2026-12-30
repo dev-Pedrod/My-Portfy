@@ -121,6 +121,54 @@ test.describe('busca e notificações', () => {
     await expect(posts.getByText(`Lote ${term} p11`)).toBeVisible();
   });
 
+  // #1141: a postagem da busca é o componente do feed, não um
+  // cartão simplificado: a foto aparece na seção, reagir e abrir
+  // comentários funcionam na própria busca e abrir a publicação
+  // mostra o mesmo detalhe do feed.
+  test('busca mostra a postagem com o componente do feed: reagir, comentar e abrir', async ({
+    page,
+  }) => {
+    const author = await createConfirmedUser('buscafeed');
+    const visitor = await createConfirmedUser('buscavisita');
+    const term = `feed${author.username}`;
+    const id = await createPostViaApi(author, {
+      title: `Componente ${term}`,
+      content: `Postagem renderizada pelo componente do feed ${term}`,
+    });
+    // Com foto: a moldura da foto aparece na busca (o cartão
+    // antigo não tinha foto) e o post abre também no PC (#1109).
+    await addPhotoToPost(author, id);
+    await applySession(page, visitor);
+
+    await page.goto(`/busca?q=${encodeURIComponent(term)}&type=posts`);
+    const posts = page.getByRole('region', { name: /postagens/i });
+    await expect(posts.getByText(`Componente ${term}`)).toBeVisible();
+    // Avatar do autor + foto da publicação: o cartão antigo só
+    // tinha o avatar.
+    await expect(posts.locator('img')).toHaveCount(2);
+
+    // Reagir a partir da busca, como no feed.
+    const react = posts.getByRole('button', {
+      name: /reagir à publicação/i,
+    });
+    await react.click();
+    await expect(react).toHaveAttribute('aria-pressed', 'true');
+    await expect(react).toHaveAttribute('aria-label', /remover reação/i);
+
+    // Abrir os comentários a partir da busca mostra o campo de
+    // comentar do próprio cartão.
+    await posts.getByRole('button', { name: /comentários/i }).click();
+    await expect(posts.getByLabel(/novo comentário/i)).toBeVisible();
+
+    // Abrir a publicação a partir da busca abre o detalhe.
+    await posts.getByText(`Componente ${term}`).click();
+    const dialog = page.getByRole('dialog', { name: /publicação/i });
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByText(`Postagem renderizada pelo componente do feed ${term}`),
+    ).toBeVisible();
+  });
+
   // Regressão da #187 — coberto por este teste (auditoria #734).
   test('notificação de comentário abre o post pelo deep link @smoke', async ({
     page,
