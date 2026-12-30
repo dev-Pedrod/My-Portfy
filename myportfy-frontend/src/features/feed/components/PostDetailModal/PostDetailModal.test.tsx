@@ -2,9 +2,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { ThemeProvider } from 'styled-components';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders, seedAuth } from '../../../../test/render';
 import { queryKeys } from '../../../../shared/api/query-keys';
@@ -53,8 +53,27 @@ const post = {
   commentCount: 1,
 };
 
+/**
+ * Fixa a largura da viewport para o useMobileViewport: os testes
+ * clássicos deste arquivo cobrem o modal de uma coluna (celular,
+ * ≤820px); o bloco do PC (#1109) fixa o desktop.
+ */
+function stubViewport(narrow: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: narrow,
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(() => false),
+  }));
+}
+
 describe('PostDetailModal', () => {
   beforeEach(() => {
+    stubViewport(true);
     vi.mocked(getPostById).mockResolvedValue(post as never);
     seedAuth({
       user: {
@@ -273,5 +292,100 @@ describe('PostDetailModal', () => {
 
     resolveDetail(post as never);
     expect(await screen.findByText('Meu projeto')).toBeInTheDocument();
+  });
+});
+
+// #1109: no PC (>820px) o detalhe muda — post com foto abre no
+// modal de duas colunas e post sem foto nem abre (a rota cai no
+// feed, na posição do post). No celular, nada muda (bloco acima).
+describe('PostDetailModal no PC (#1109)', () => {
+  beforeEach(() => {
+    stubViewport(false);
+    seedAuth({
+      user: {
+        publicId: 'user-9',
+        username: 'leitor',
+        fullName: 'Leitor',
+      } as never,
+      authenticated: true,
+      loading: false,
+      login: vi.fn(async () => undefined),
+      logout: vi.fn(async () => undefined),
+      setUser: vi.fn(),
+      restore: vi.fn(),
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function FeedProbe() {
+    const location = useLocation();
+    const target = (location.state as { scrollToPostId?: string } | null)
+      ?.scrollToPostId;
+    return <p>Feed destino: {target ?? 'nenhum'}</p>;
+  }
+
+  function renderDesktop(seedPost: typeof post) {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider theme={theme}>
+          <MemoryRouter
+            initialEntries={[
+              {
+                pathname: `/post/${seedPost.publicId}`,
+                state: { post: seedPost },
+              },
+            ]}
+          >
+            <Routes>
+              <Route path="/feed" element={<FeedProbe />} />
+              <Route path="/post/:id" element={<PostDetailModal />} />
+            </Routes>
+          </MemoryRouter>
+        </ThemeProvider>
+      </QueryClientProvider>,
+    );
+  }
+
+  it('post sem foto não abre: a rota cai no feed com o id do post', async () => {
+    vi.mocked(getPostById).mockResolvedValue(post as never);
+    renderDesktop(post);
+
+    expect(await screen.findByText('Feed destino: post-7')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('post com foto abre em duas colunas: a foto vem antes do autor no DOM', async () => {
+    const imagedPost = {
+      ...post,
+      publicId: 'post-9',
+      imageURL: 'https://exemplo.com/foto.jpg',
+      images: [{ publicId: 'img-1', url: 'https://exemplo.com/foto.jpg' }],
+    };
+    vi.mocked(getPostById).mockResolvedValue(imagedPost as never);
+    renderDesktop(imagedPost);
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByText(/Feed destino/)).not.toBeInTheDocument();
+    // No layout clássico o cabeçalho do autor vem antes da foto;
+    // em duas colunas o palco (foto) é o primeiro bloco e o autor
+    // mora na coluna, depois dela.
+    const coverImg = [...document.querySelectorAll('img')].find((img) =>
+      (img.getAttribute('src') ?? '').includes('foto.jpg'),
+    );
+    expect(coverImg).toBeDefined();
+    const authorName = screen.getByText('João');
+    expect(
+      coverImg!.compareDocumentPosition(authorName) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

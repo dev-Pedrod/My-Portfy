@@ -178,6 +178,17 @@ describe('detalhe da publicação por deep link', () => {
       reactionCount: 1,
       reactedByMe: false,
       commentCount: 1,
+      // Com foto: o deep link abre o modal em qualquer viewport.
+      // Sem foto, no PC ele cai no feed (#1109) — esse desvio é
+      // coberto nos testes do PostDetailModal e na jornada E2E.
+      imageURL: 'https://exemplo.com/foto.png',
+      images: [
+        {
+          publicId: 'img-1',
+          url: 'https://exemplo.com/foto.png',
+          position: 0,
+        },
+      ],
     } as never);
   });
 

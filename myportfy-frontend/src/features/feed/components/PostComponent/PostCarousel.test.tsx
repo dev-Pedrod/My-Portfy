@@ -446,3 +446,49 @@ describe('swipeDirection (#845)', () => {
     expect(swipeDirection(900, 3, width)).toBe(-1);
   });
 });
+
+describe('PostCarousel no palco do PC (#1109)', () => {
+  function renderStage() {
+    return renderWithProviders(
+      <PostCover post={postComTresFotos} isDetail onOpen={vi.fn()} stage />,
+    );
+  }
+
+  it('bolinhas e contador voltam para dentro da foto, no estilo do feed', () => {
+    const { container } = renderStage();
+    const cover = container.querySelector('div')!;
+    expect(cover.contains(screen.getByRole('button', { name: 'Foto 1' }))).toBe(
+      true,
+    );
+    expect(cover.contains(screen.getByText('1/3'))).toBe(true);
+    expectActiveDot(1);
+  });
+
+  it('setas nas bordas da foto trocam a foto, sem abrir o post', async () => {
+    const onOpen = vi.fn();
+    renderWithProviders(
+      <PostCover post={postComTresFotos} isDetail onOpen={onOpen} stage />,
+    );
+
+    // Na primeira foto, só a seta de avançar existe.
+    expect(
+      screen.queryByRole('button', { name: 'Foto anterior' }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Próxima foto' }));
+    expectActiveDot(2);
+    expect(screen.getByText('2/3')).toBeInTheDocument();
+    expect(onOpen).not.toHaveBeenCalled();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Foto anterior' }),
+    );
+    expectActiveDot(1);
+  });
+
+  it('no detalhe clássico não há setas: só arrasto e teclado', () => {
+    renderCover(true);
+    expect(
+      screen.queryByRole('button', { name: /foto anterior|próxima foto/i }),
+    ).not.toBeInTheDocument();
+  });
+});

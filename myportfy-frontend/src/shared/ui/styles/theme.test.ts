@@ -62,9 +62,13 @@ describe('dark feed surfaces (#934)', () => {
 
   it('feed cover paints the uncovered band with surface', () => {
     expect(postCardStyles).toContain('background: ${theme.colors.surface}');
-    expect(postCardStyles).not.toContain(
-      'background: ${theme.colors.background}',
-    );
+    // A asserção é sobre o bloco do Cover: o palco do post aberto
+    // em duas colunas (#1109), no mesmo arquivo, usa o fundo da
+    // página de propósito — ele é o palco da foto, não a faixa
+    // descoberta da capa do feed.
+    const coverBlock =
+      postCardStyles.match(/export const Cover[\s\S]*?`;/m)?.[0] ?? '';
+    expect(coverBlock).not.toContain('background: ${theme.colors.background}');
   });
 });
 
