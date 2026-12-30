@@ -2,7 +2,6 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { resendConfirmationEmail } from '../../../auth/api/auth';
 import { getCategories } from '../../api/categories';
 import { createPost, updatePost } from '../../api/posts';
 import { ToastProvider } from '../../../../shared/ui/toast';

@@ -355,7 +355,7 @@ export const DetailCropImage = styled.img`
 `;
 
 export const PostContent = styled.div`
-  ${({ theme }) => css`
+  ${() => css`
     padding: 1.2rem 2rem 0;
 
     @media (max-width: 820px) {
@@ -403,7 +403,7 @@ export const ShowMore = styled.button`
 `;
 
 export const BottomDiv = styled.div<{ $wide?: boolean }>`
-  ${({ theme, $wide }) => css`
+  ${({ $wide }) => css`
     display: flex;
     flex-wrap: wrap;
     align-items: center;

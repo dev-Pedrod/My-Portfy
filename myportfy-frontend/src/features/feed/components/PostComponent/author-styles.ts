@@ -14,7 +14,7 @@ export const AuthorRow = styled.div`
 `;
 
 export const AuthorImage = styled.img`
-  ${({ theme }) => css`
+  ${() => css`
     width: 4.2rem;
     height: 4.2rem;
     border-radius: 50%;

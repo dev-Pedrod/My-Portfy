@@ -2,7 +2,7 @@ import { iconButtonStyles } from '../../../../shared/ui/styles/button-styles';
 import styled, { css } from 'styled-components';
 import { Link as LinkR } from 'react-router-dom';
 import { IoMailOutline } from 'react-icons/io5';
-import { IoMdPerson, IoMdCalendar } from 'react-icons/io';
+import { IoMdPerson } from 'react-icons/io';
 import { GiPerson } from 'react-icons/gi';
 import { FaLock, FaLockOpen } from 'react-icons/fa';
 

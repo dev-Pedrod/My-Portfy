@@ -10,6 +10,9 @@ import type { SearchResponse, SearchSectionType } from '../types/search';
  * O `signal` é o do React Query repassado ao axios (#839): trocar o
  * termo ou sair da tela cancela a requisição em voo no cliente, em
  * vez de a chamada órfã terminar no servidor sem ninguém esperar.
+ *
+ * Cada página traz 5 itens por seção (#1142); o "ver mais" da tela
+ * busca a página seguinte da mesma seção.
  */
 export async function searchSection<T extends SearchSectionType>(
   q: string,
@@ -18,7 +21,7 @@ export async function searchSection<T extends SearchSectionType>(
   signal?: AbortSignal,
 ): Promise<SearchResponse[T]> {
   const response = await api.get<SearchResponse>('/search', {
-    params: { q, type, page, size: 10 },
+    params: { q, type, page, size: 5 },
     signal,
   });
   return response.data[type];

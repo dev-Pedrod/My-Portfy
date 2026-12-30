@@ -1,11 +1,9 @@
 package com.myportfy.portfolio.application;
 
-import com.myportfy.account.application.UserService;
-import com.myportfy.authentication.application.CurrentUserProvider;
+import com.myportfy.account.application.ConfirmedUser;
 import com.myportfy.media.application.ImageConversion;
 import com.myportfy.media.application.ImageStorageService;
 import com.myportfy.media.application.ImageUploadValidation;
-import com.myportfy.shared.domain.AuthorizationException;
 import java.io.ByteArrayInputStream;
 import java.util.Locale;
 import java.util.UUID;
@@ -25,22 +23,12 @@ public class PortfolioUploads {
      */
     private static final int PHOTO_MAX_WIDTH = 1600;
 
-    private final UserService userService;
-    private final CurrentUserProvider currentUser;
+    private final ConfirmedUser confirmedUser;
     private final ImageStorageService imageStorageService;
 
-    public PortfolioUploads(
-            UserService userService, CurrentUserProvider currentUser, ImageStorageService imageStorageService) {
-        this.userService = userService;
-        this.currentUser = currentUser;
+    public PortfolioUploads(ConfirmedUser confirmedUser, ImageStorageService imageStorageService) {
+        this.confirmedUser = confirmedUser;
         this.imageStorageService = imageStorageService;
-    }
-
-    private void requireAuthenticated() {
-        if (currentUser.principal() == null) {
-            throw new AuthorizationException("Usuário não autenticado.");
-        }
-        userService.findById(currentUser.id());
     }
 
     /**
@@ -54,7 +42,9 @@ public class PortfolioUploads {
      * troca a foto pública.
      */
     public String uploadPhoto(MultipartFile file) {
-        requireAuthenticated();
+        // Upload é escrita (#1120): sem e-mail confirmado, 403
+        // EMAIL_NOT_CONFIRMED, como nas demais escritas.
+        confirmedUser.require();
         byte[] validated = ImageUploadValidation.validateImageUpload(file);
         String contentType = file.getContentType().toLowerCase(Locale.ROOT);
         String extension =
@@ -80,7 +70,9 @@ public class PortfolioUploads {
      * troca a logo pública; salvar invalida o cache do público.
      */
     public String uploadLogo(MultipartFile file) {
-        requireAuthenticated();
+        // Upload é escrita (#1120): sem e-mail confirmado, 403
+        // EMAIL_NOT_CONFIRMED, como nas demais escritas.
+        confirmedUser.require();
         ImageUploadValidation.LogoUpload logo = ImageUploadValidation.validateLogoUpload(file);
         // Logo raster guardada também respeita o teto de 12 MP (#1106);
         // SVG é vetor, fora da redução.

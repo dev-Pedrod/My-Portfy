@@ -1,10 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Link,
-  useLocation,
-  useNavigate,
-  useSearchParams,
-} from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { ErrorState } from '../../../../shared/ui/ErrorState';
 import { PostSkeleton } from '../../../../shared/ui/Skeleton';
@@ -22,10 +17,7 @@ import {
   type FeedSort,
 } from '../../hooks/useFeed';
 import { getAllPosts } from '../../api/posts';
-import { FollowButton } from '../../../social';
 import { useQuery } from '@tanstack/react-query';
-import { resolveAvatarUrl } from '../../../../shared/lib/avatar';
-import { ProfileLink } from '../../../../shared/ui/ProfileLink';
 import { useMobileViewport } from '../../../../shared/ui/useMobileViewport';
 import * as Styled from './styles';
 import { EmptyFollowing } from './EmptyFollowing';
@@ -125,7 +117,6 @@ export const FeedPage = () => {
     data,
     isPending: loading,
     isError,
-    error,
     refetch,
     hasNextPage,
     fetchNextPage,

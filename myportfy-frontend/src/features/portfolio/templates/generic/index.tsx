@@ -37,7 +37,6 @@ import {
 import { BrandLogo } from '../../../../shared/ui/BrandLogo';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
 import { theme as appTheme } from '../../../../shared/ui/styles/theme';
-import { Loading } from '../../../../shared/ui/Loading';
 import { PromptDialog } from '../../../../shared/ui/PromptDialog';
 import { PortfolioSkeleton } from '../../../../shared/ui/Skeleton';
 import { useToast } from '../../../../shared/ui/toast';
@@ -85,10 +84,7 @@ import type {
   PortfolioSection,
   SectionType,
 } from '../../types';
-import {
-  getApiErrorMessage,
-  getApiFieldErrors,
-} from '../../../../shared/api/api-error';
+import { getApiErrorMessage } from '../../../../shared/api/api-error';
 import {
   PALETTE_PRESETS,
   PORTFOLIO_FONTS,
@@ -99,7 +95,6 @@ import {
 } from '../../theme';
 import {
   PORTFOLIO_LIMITS,
-  hasPortfolioFieldErrors,
   isHttpUrl,
   safeHttpUrl,
   validatePortfolioFields,

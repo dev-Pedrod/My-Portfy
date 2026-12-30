@@ -102,7 +102,7 @@ describe('GenericTemplate (público) — isolamento do tema do app (#936)', () =
     const lightCss = generatedCss();
     light.unmount();
 
-    const dark = renderPublicWithStoredMode('dark');
+    renderPublicWithStoredMode('dark');
     await screen.findByText('Maria Silva');
     const darkCss = generatedCss();
 

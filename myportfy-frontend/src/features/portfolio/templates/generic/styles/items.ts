@@ -43,7 +43,7 @@ export const ItemCards = styled.ul`
 `;
 
 export const ItemActions = styled.span`
-  ${({ theme }) => css`
+  ${() => css`
     display: inline-flex;
     align-items: center;
     gap: 0.2rem;

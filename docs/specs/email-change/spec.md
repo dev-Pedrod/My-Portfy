@@ -89,7 +89,8 @@ tocados — o vínculo é com a conta, não com o e-mail.
 - **Tokens**: tabela de tokens existente, finalidades novas
   `EMAIL_CHANGE_RELEASE` e `EMAIL_CHANGE_CONFIRMATION` (token
   de um fluxo não vale em outro), uso único, validade de 1
-  hora. Links públicos:
+  hora. Só o hash SHA-256 do token vai ao banco (#1119); o
+  valor cru só existe no link. Links públicos:
   `GET /users/email-change/release?token=` e
   `GET /users/email-change/confirm?token=` — quem autentica é
   o token, como na confirmação e na reativação. Ao concluir,

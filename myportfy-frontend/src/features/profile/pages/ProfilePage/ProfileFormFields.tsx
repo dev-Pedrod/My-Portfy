@@ -4,6 +4,8 @@ import { todayISODate } from '../../../../shared/lib/validation';
 import * as Styled from '../../components/account/styles';
 import {
   BIOGRAPHY_MAX_LENGTH,
+  GENDER_DESCRIPTION_MAX_LENGTH,
+  isOtherGender,
   type ProfileErrors,
   type ProfileForm,
 } from './profile-form';
@@ -129,6 +131,35 @@ export const ProfileFormFields = ({
       </Styled.FormSelect>
     </Styled.DivInput>
     <Styled.ErrorMessage>{errors.gender}</Styled.ErrorMessage>
+
+    {isOtherGender(form.gender) && (
+      <>
+        <Styled.FormLabel htmlFor="genderDescription">
+          Como você se identifica?
+        </Styled.FormLabel>
+        <Styled.DivInput $hasError={Boolean(errors.genderDescription)}>
+          <Styled.FormInput
+            id="genderDescription"
+            name="genderDescription"
+            type="text"
+            maxLength={GENDER_DESCRIPTION_MAX_LENGTH}
+            placeholder="Escreva em poucas palavras"
+            value={form.genderDescription}
+            aria-invalid={Boolean(errors.genderDescription) || undefined}
+            aria-describedby={
+              errors.genderDescription ? 'genderDescription-error' : undefined
+            }
+            onChange={onChange}
+          />
+        </Styled.DivInput>
+        <Styled.ErrorMessage
+          id="genderDescription-error"
+          role={errors.genderDescription ? 'alert' : undefined}
+        >
+          {errors.genderDescription}
+        </Styled.ErrorMessage>
+      </>
+    )}
 
     <Styled.PrimaryButton
       type="submit"
