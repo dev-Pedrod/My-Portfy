@@ -228,7 +228,7 @@ export const Item = styled.div<{ $read: boolean }>`
     }
   `}
 `;
-export const ItemText = styled.span`
+export const ItemText = styled.div`
   ${({ theme }) => css`
     font-size: 1.4rem;
     line-height: 1.45;
@@ -248,7 +248,16 @@ export const Message = styled.p`
   `}
 `;
 
-export const ItemAction = styled.button`
+/**
+ * Ação da frase como span (o index aplica role="button" e a
+ * ativação por teclado): um <button> nativo não fragmenta com o
+ * texto — o Chromium computa o display inline dele para
+ * inline-block, uma caixa atômica que, não cabendo no resto da
+ * linha, cai inteira para a linha de baixo e deixa o sufixo
+ * sozinho nela (#1155). Como span inline, o sufixo flui e quebra
+ * junto da frase, palavra por palavra.
+ */
+export const ItemAction = styled.span`
   ${({ theme }) => css`
     display: inline;
     padding: 0;
