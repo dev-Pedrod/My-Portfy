@@ -46,7 +46,7 @@ export const Navbar = ({
     <>
       <Styled.Nav $chrome={chrome}>
         <Styled.NavbarContainer>
-          <Styled.Brand to="/feed" aria-label="MyPortfy — Comunidade">
+          <Styled.Brand to="/feed" aria-label="MyPortfy: Comunidade">
             <BrandLogo className="brand-full" />
             <BrandLogoMark className="brand-mark" />
           </Styled.Brand>

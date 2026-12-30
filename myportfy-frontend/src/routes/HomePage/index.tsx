@@ -45,7 +45,7 @@ export const HomePage = () => {
               <Styled.Subtext>
                 Crie um portfólio bonito em minutos, sem escrever código.
                 Escolha um template, deixe com a sua cara e compartilhe a sua
-                história com o mundo — de graça.
+                história com o mundo, de graça.
               </Styled.Subtext>
               <Styled.CtaRow>
                 <Styled.PrimaryCta to={user ? '/editor' : '/signup'}>

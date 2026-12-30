@@ -32,6 +32,19 @@ const authValue: AuthState = {
   restore: vi.fn(),
 };
 
+/** Regras de CSS geradas (styled-components) das classes do elemento. */
+function regrasGeradas(element: Element): string {
+  const estilos = [...document.querySelectorAll('style')]
+    .map((style) => style.textContent ?? '')
+    .join('\n');
+  return [...element.classList]
+    .flatMap(
+      (classe) =>
+        estilos.match(new RegExp(`\\.${classe}[^{]*\\{[^}]*\\}`, 'g')) ?? [],
+    )
+    .join('\n');
+}
+
 function renderMenu(mutedByMe = false, blockedByMe = false) {
   return renderWithProviders(
     <>
@@ -132,6 +145,46 @@ describe('AuthorMenu (bloquear/silenciar)', () => {
       within(reopened).getByRole('menuitem', { name: 'Desbloquear João' }),
     );
     expect(unblockUser).toHaveBeenCalledWith('joao');
+  });
+
+  it('variante plain (#1107): botão sem círculo e itens em peso normal', async () => {
+    renderWithProviders(
+      <>
+        {seedAuth(authValue)}
+        <ToastProvider>
+          <AuthorMenu username="joao" displayName="João" plain />
+        </ToastProvider>
+      </>,
+      '/joao',
+    );
+
+    const button = screen.getByRole('button', { name: 'Opções de João' });
+    const buttonRules = regrasGeradas(button);
+    expect(buttonRules).toContain('border:none');
+    expect(buttonRules).toContain('background:transparent');
+
+    await userEvent.click(button);
+    const menu = screen.getByRole('menu', { name: 'Opções de João' });
+    const item = within(menu).getByRole('menuitem', {
+      name: 'Silenciar João',
+    });
+    expect(regrasGeradas(item)).toContain('font-weight:400');
+    // O menu da variante abre para baixo do botão, não para cima.
+    expect(regrasGeradas(menu)).toContain('top:calc(100% + 0.8rem)');
+  });
+
+  it('sem a variante, o botão mantém o círculo e os itens o semibold', async () => {
+    renderMenu();
+
+    const button = screen.getByRole('button', { name: 'Opções de João' });
+    expect(regrasGeradas(button)).not.toContain('background:transparent');
+
+    await userEvent.click(button);
+    const menu = screen.getByRole('menu', { name: 'Opções de João' });
+    const item = within(menu).getByRole('menuitem', {
+      name: 'Silenciar João',
+    });
+    expect(regrasGeradas(item)).toContain('font-weight:600');
   });
 
   it('não aparece para o próprio usuário', () => {
