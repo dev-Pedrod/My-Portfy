@@ -259,3 +259,55 @@ test.describe('cabeçalho do perfil e bio (#1045)', () => {
     expect(followBox!.x - headerBox!.x).toBeLessThan(32);
   });
 });
+
+test.describe('edição do perfil: gênero Outro (#1128)', () => {
+  // Regressão #1128: o cadastro mostra o texto livre ao escolher
+  // "Outro" (#589), mas a edição do perfil nunca renderizava o
+  // campo; selecionar "Outro" no select não mostrava nada.
+  test('selecionar Outro mostra o texto livre, salvar persiste e trocar de gênero esconde @smoke', async ({
+    page,
+  }) => {
+    const me = await createConfirmedUser('outro');
+    await applySession(page, me);
+    await page.goto(`/u/${me.username}`);
+    await expect(page.getByRole('heading', { name: me.fullName })).toBeVisible({
+      timeout: 20_000,
+    });
+
+    await page.getByRole('tab', { name: 'Editar perfil' }).click();
+    const genderField = page.getByLabel('Gênero');
+    await expect(genderField).toBeVisible();
+    const descriptionField = page.getByLabel('Como você se identifica?');
+    await expect(descriptionField).toHaveCount(0);
+
+    // Outro selecionado: o texto livre aparece logo abaixo.
+    await genderField.selectOption('OTHER');
+    await expect(descriptionField).toBeVisible();
+    await descriptionField.fill('Não-binário');
+    await page.getByRole('button', { name: 'Salvar alterações' }).click();
+    await expect(page.getByText('Perfil atualizado com sucesso!')).toBeVisible({
+      timeout: 20_000,
+    });
+
+    // Round-trip: recarregar e reabrir a edição traz o texto
+    // gravado de volta no campo.
+    await page.reload();
+    await page.getByRole('tab', { name: 'Editar perfil' }).click();
+    await expect(page.getByLabel('Como você se identifica?')).toHaveValue(
+      'Não-binário',
+    );
+
+    // Trocar para outro gênero esconde o campo; salvar e recarregar
+    // mantém o campo fora da tela (o back limpa o texto gravado).
+    await page.getByLabel('Gênero').selectOption('FEMALE');
+    await expect(page.getByLabel('Como você se identifica?')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Salvar alterações' }).click();
+    await expect(page.getByText('Perfil atualizado com sucesso!')).toBeVisible({
+      timeout: 20_000,
+    });
+    await page.reload();
+    await page.getByRole('tab', { name: 'Editar perfil' }).click();
+    await expect(page.getByLabel('Gênero')).toHaveValue('FEMALE');
+    await expect(page.getByLabel('Como você se identifica?')).toHaveCount(0);
+  });
+});
