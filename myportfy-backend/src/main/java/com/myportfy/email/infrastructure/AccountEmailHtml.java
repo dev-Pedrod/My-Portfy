@@ -1,74 +1,101 @@
 package com.myportfy.email.infrastructure;
 
-/** Templates HTML dos e-mails de conta (confirmação, senha, reativação). */
+import static com.myportfy.email.infrastructure.EmailHtmlTemplate.fallbackLink;
+import static com.myportfy.email.infrastructure.EmailHtmlTemplate.greeting;
+import static com.myportfy.email.infrastructure.EmailHtmlTemplate.note;
+import static com.myportfy.email.infrastructure.EmailHtmlTemplate.paragraph;
+
+/**
+ * Corpos dos e-mails de conta (confirmação, senha, reativação, troca
+ * de e-mail e exclusão) sobre a casca única do {@link EmailHtmlTemplate}
+ * (#1058). Os textos e prazos são os de sempre: o link de ação virou
+ * o botão da casca e o endereço puro segue como reserva abaixo dele.
+ */
 public final class AccountEmailHtml {
 
     private AccountEmailHtml() {}
 
-    public static String buildEmailConfirmAccount(String name, String link) {
+    public static String buildEmailConfirmAccount(String frontBaseUrl, String name, String link) {
         return EmailHtmlTemplate.page(
+                frontBaseUrl,
                 "Confirme sua conta",
-                " "
-                        + name
-                        + ",</p><p style=\"Margin:0 0 20px 0;font-size:19px;line-height:25px;color:#0b0c0c\"> Por favor, cl"
-                        + "ique no link abaixo para confirmar sua conta: </p><blockquote style=\"Margin:0 0 20px 0;border-l"
-                        + "eft:10px solid #b1b4b6;padding:15px 0 0.1px 15px;font-size:19px;line-height:25px\"><p style=\"Ma"
-                        + "rgin:0 0 20px 0;font-size:19px;line-height:25px;color:#0b0c0c\"> <a href=\""
-                        + link
-                        + "\">Confirme Agora</a> </p></blockquote>\n O link expira em 20 minutos. <p>Vejo você em breve");
+                "",
+                greeting(name) + paragraph("Por favor, clique no botão abaixo para confirmar sua conta:"),
+                new EmailHtmlTemplate.Action("Confirme Agora", link),
+                fallbackLink("O link expira em 20 minutos.", link) + note("Vejo você em breve"),
+                "Você recebeu este e-mail porque uma conta foi criada no My-Portfy com este endereço.");
     }
 
-    public static String buildEmailResetPassword(String name, String link) {
+    public static String buildEmailResetPassword(String frontBaseUrl, String name, String link) {
         return EmailHtmlTemplate.page(
+                frontBaseUrl,
                 "Recupere sua conta",
-                " "
-                        + name
-                        + ",</p>            <p style=\"Margin:0 0 20px 0;font-size:19px;line-height:25px;color:#0b0c0c\"> C"
-                        + "lique no link abaixo para definir uma nova senha </p>            <blockquote style=\"Margin:0 0 "
-                        + "20px 0;border-left:10px solid #b1b4b6;padding:15px 0 0.1px 15px;font-size:19px;line-height:25px"
-                        + "\"><p style=\"Margin:0 0 20px 0;font-size:19px;line-height:25px;color:#0b0c0c\"> <a href=\""
-                        + link
-                        + "\">Definir nova senha</a> </p></blockquote>\n Seu link expira em 10 minutos.            <p>Esper"
-                        + "o ter te ajudado");
+                "",
+                greeting(name) + paragraph("Clique no botão abaixo para definir uma nova senha"),
+                new EmailHtmlTemplate.Action("Definir nova senha", link),
+                fallbackLink("Seu link expira em 10 minutos.", link) + note("Espero ter te ajudado"),
+                "Você recebeu este e-mail porque pediram uma nova senha para a sua conta no My-Portfy.");
     }
 
-    public static String buildEmailReactivateAccount(String name, String link) {
+    public static String buildEmailReactivateAccount(String frontBaseUrl, String name, String link) {
         return EmailHtmlTemplate.page(
+                frontBaseUrl,
                 "Reative sua conta",
-                " "
-                        + name
-                        + ",</p><p style=\"Margin:0 0 20px 0;font-size:19px;line-height:25px;color:#0b0c0c\"> Sentimos sua falta! Clique no link abaixo para reativar sua conta: </p><blockquote style=\"Margin:0 0 20px 0;border-left:10px solid #b1b4b6;padding:15px 0 0.1px 15px;font-size:19px;line-height:25px\"><p style=\"Margin:0 0 20px 0;font-size:19px;line-height:25px;color:#0b0c0c\"> <a href=\""
-                        + link
-                        + "\">Reativar minha conta</a> </p></blockquote>\n O link expira em 1 hora. Se ele expirar, peca outro na tela de reativacao. Voce tem 30 dias a partir da exclusao para voltar. <p>Ate ja");
+                "",
+                greeting(name) + paragraph("Sentimos sua falta! Clique no botão abaixo para reativar sua conta:"),
+                new EmailHtmlTemplate.Action("Reativar minha conta", link),
+                fallbackLink("O link expira em 1 hora.", link)
+                        + note("Se ele expirar, peça outro na tela de reativação. "
+                                + "Você tem 30 dias a partir da exclusão para voltar.")
+                        + note("Até já"),
+                "Você recebeu este e-mail porque pediu a reativação da sua conta no My-Portfy.");
     }
 
-    public static String buildEmailChangeRelease(String name, String link) {
+    public static String buildEmailChangeRelease(String frontBaseUrl, String name, String link) {
         return EmailHtmlTemplate.page(
+                frontBaseUrl,
                 "Libere a troca de e-mail",
-                " "
-                        + name
-                        + ",</p><p style=\"Margin:0 0 20px 0;font-size:19px;line-height:25px;color:#0b0c0c\"> Você pediu para trocar o e-mail da sua conta. Clique no link abaixo para liberar a troca: depois da liberação, o link de confirmação vai para o novo e-mail. </p><blockquote style=\"Margin:0 0 20px 0;border-left:10px solid #b1b4b6;padding:15px 0 0.1px 15px;font-size:19px;line-height:25px\"><p style=\"Margin:0 0 20px 0;font-size:19px;line-height:25px;color:#0b0c0c\"> <a href=\""
-                        + link
-                        + "\">Liberar a troca</a> </p></blockquote>\n O link expira em 1 hora. Se você não pediu a troca, é só ignorar este e-mail: nada muda sem a liberação. <p>Até já");
+                "",
+                greeting(name)
+                        + paragraph("Você pediu para trocar o e-mail da sua conta. Clique no botão abaixo "
+                                + "para liberar a troca: depois da liberação, o link de confirmação "
+                                + "vai para o novo e-mail."),
+                new EmailHtmlTemplate.Action("Liberar a troca", link),
+                fallbackLink("O link expira em 1 hora.", link)
+                        + note("Se você não pediu a troca, é só ignorar este e-mail: nada muda sem a liberação.")
+                        + note("Até já"),
+                "Você recebeu este e-mail porque pediram a troca de e-mail da sua conta no My-Portfy.");
     }
 
-    public static String buildEmailChangeConfirmation(String name, String link) {
+    public static String buildEmailChangeConfirmation(String frontBaseUrl, String name, String link) {
         return EmailHtmlTemplate.page(
+                frontBaseUrl,
                 "Confirme seu novo e-mail",
-                " "
-                        + name
-                        + ",</p><p style=\"Margin:0 0 20px 0;font-size:19px;line-height:25px;color:#0b0c0c\"> Clique no link abaixo para confirmar o novo e-mail da sua conta: a troca só vale depois deste clique. </p><blockquote style=\"Margin:0 0 20px 0;border-left:10px solid #b1b4b6;padding:15px 0 0.1px 15px;font-size:19px;line-height:25px\"><p style=\"Margin:0 0 20px 0;font-size:19px;line-height:25px;color:#0b0c0c\"> <a href=\""
-                        + link
-                        + "\">Confirmar novo e-mail</a> </p></blockquote>\n O link expira em 1 hora. Se você não pediu a troca, é só ignorar este e-mail. <p>Até já");
+                "",
+                greeting(name)
+                        + paragraph("Clique no botão abaixo para confirmar o novo e-mail da sua conta: "
+                                + "a troca só vale depois deste clique."),
+                new EmailHtmlTemplate.Action("Confirmar novo e-mail", link),
+                fallbackLink("O link expira em 1 hora.", link)
+                        + note("Se você não pediu a troca, é só ignorar este e-mail.")
+                        + note("Até já"),
+                "Você recebeu este e-mail porque pediram a troca de e-mail da sua conta no My-Portfy.");
     }
 
-    public static String buildEmailAccountDeleted(String name, String link) {
+    public static String buildEmailAccountDeleted(String frontBaseUrl, String name, String link) {
         return EmailHtmlTemplate.page(
-                "Sua conta foi excluida",
-                " "
-                        + name
-                        + ",</p><p style=\"Margin:0 0 20px 0;font-size:19px;line-height:25px;color:#0b0c0c\"> Sua conta foi excluida e suas publicacoes foram apagadas. Se foi sem querer, voce tem 30 dias para voltar: e so pedir o link de reativacao na tela abaixo. Depois desse prazo, a exclusao e definitiva e seu @ e seu e-mail voltam a ficar disponiveis. </p><blockquote style=\"Margin:0 0 20px 0;border-left:10px solid #b1b4b6;padding:15px 0 0.1px 15px;font-size:19px;line-height:25px\"><p style=\"Margin:0 0 20px 0;font-size:19px;line-height:25px;color:#0b0c0c\"> <a href=\""
-                        + link
-                        + "\">Reativar minha conta</a> </p></blockquote>\n <p>Obrigado por ter feito parte");
+                frontBaseUrl,
+                "Sua conta foi excluída",
+                "",
+                greeting(name)
+                        + paragraph("Sua conta foi excluída e suas publicações foram apagadas. "
+                                + "Se foi sem querer, você tem 30 dias para voltar: "
+                                + "é só pedir o link de reativação pelo botão abaixo."),
+                new EmailHtmlTemplate.Action("Reativar minha conta", link),
+                fallbackLink(null, link)
+                        + note("Depois desse prazo, a exclusão é definitiva e seu @ e seu e-mail "
+                                + "voltam a ficar disponíveis.")
+                        + note("Obrigado por ter feito parte"),
+                "Você recebeu este e-mail porque sua conta no My-Portfy foi excluída.");
     }
 }

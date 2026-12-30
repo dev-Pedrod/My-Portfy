@@ -511,8 +511,29 @@ feed.
   projeção/coluna de sempre. É o mesmo regime dos contadores da
   #621 (`view_count`/`engagement_score`).
 
+## Prévia do texto do post no card (#1064)
+
+- No card (feed, salvos, perfil), o texto do post aparece cortado
+  numa prévia de **3 linhas**; no detalhe, sempre inteiro.
+- O botão **Ver mais** só aparece quando o corte esconde texto de
+  verdade: o texto é candidato com **60+ caracteres** de texto
+  puro, mas quem decide é a medida do bloco cortado
+  (`scrollHeight > clientHeight`). Texto que cabe nas 3 linhas —
+  comum no computador, de coluna larga — aparece inteiro, sem
+  botão, mesmo passando de 99 caracteres (a regra antiga era só
+  a contagem, com corte de 4 linhas). Expandido, o botão vira
+  **Ocultar** e recolhe de volta à prévia.
+
 ## Interação: reações e comentários
 
+- Barra de ações do post (#1066): reações e comentários ficam à
+  esquerda; Salvar, Denunciar e, no post do próprio autor, as ações
+  dele (visibilidade do contador, editar e excluir) ficam no grupo
+  da direita (`RightActions`, `margin-left: auto` sobre a linha com
+  `flex: 1`), colados no canto direito do cartão. Todo botão da
+  barra tem tooltip (`title`): Reagir/Remover reação, Ver quem
+  reagiu, Comentários, Salvar/Remover dos salvos, Denunciar
+  publicação e as ações do autor.
 - Reações: desde a #855 a reação é **qualquer emoji** — o banco
   guarda o próprio grafema canonizado (validação e canonização no
   `ReactionEmoji`, migration V58; o desenho completo está em
@@ -713,6 +734,15 @@ feed.
   comentários — raízes, respostas, prévia do feed e resposta da
   escrita. O original fica preservado no provedor; comentário antigo
   é coberto sem migração. URL fora do Cloudinary não é transformada.
+- Imagem de post é entregue na medida da superfície (#1093,
+  `media.application.ImageDelivery`, mesmo mecanismo da #640): no
+  feed e nas listas (salvos, posts do perfil, meus posts e resposta
+  da escrita) a derivada tem teto de 1200px de largura
+  (`c_limit,w_1200`); no post aberto, 2048px (`c_limit,w_2048`) —
+  galeria e capa denormalizada (`imageURL`) sempre na mesma medida
+  da superfície. GIF fica fora de qualquer derivada (animação) e
+  URL fora do Cloudinary volta intacta (com o S3 ativo, entrega o
+  original). O original fica preservado no provedor.
 
 ## Favoritar e salvos
 
@@ -730,7 +760,9 @@ feed.
   cascade; autor bloqueado some da lista.
 - Front: marcador no card e no modal, otimista com rollback;
   anônimo vai ao login. Tela `/salvos` paginada por scroll com
-  estado vazio.
+  estado vazio: ilustração unDraw "Wishlist" conforme o tema
+  (par claro/dark), o texto "Nenhum post salvo ainda..." e o
+  link sublinhado "Explorar o feed" para `/feed` (#1084).
 
 ## Feedback das interações: sem toast (#790)
 

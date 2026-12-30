@@ -25,6 +25,7 @@ import {
 type PostCoverProps = {
   post: PostType;
   isDetail: boolean;
+  isEmbedded?: boolean;
   onOpen: () => void;
   /** Selo renderizado dentro da moldura (#737), no canto da foto. */
   badge?: ReactNode;
@@ -34,6 +35,7 @@ type PostCoverProps = {
 export const PostCover = ({
   post,
   isDetail,
+  isEmbedded,
   onOpen,
   badge,
 }: PostCoverProps) => {
@@ -58,6 +60,7 @@ export const PostCover = ({
         post={post}
         images={gallery}
         isDetail={isDetail}
+        isEmbedded={isEmbedded}
         onOpen={onOpen}
         badge={badge}
       />
@@ -110,6 +113,7 @@ export const PostCover = ({
   return (
     <Styled.Cover
       $detail={isDetail}
+      $embedded={isEmbedded}
       $frameRatio={frameRatio ?? undefined}
       {...(!isDetail && post.publicId !== undefined
         ? {
@@ -149,6 +153,7 @@ export const PostCover = ({
       ) : (
         <Styled.PostImage
           $detail={isDetail}
+          $embedded={isEmbedded}
           $fit={isDetail ? undefined : fit}
           $frameRatio={frameRatio ?? undefined}
           style={feedAdjusted ? feedFrameStyle(feedFrame) : undefined}

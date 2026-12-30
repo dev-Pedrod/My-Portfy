@@ -22,3 +22,16 @@ desfazer tudo tira o post da lista. Seguir continua um item por
 pessoa. A paginação conta posts, não ações. A gravação em
 `user_activity` não muda (uma linha por ação) e o layout da tela
 também não: só muda o que a API entrega.
+
+## Adendo #1065 — foto do post embutido alinhada no celular
+
+No celular, o post embutido na lista de interações usa a variante
+`embedded` do `PostComponent` (só a `ActivityList` a usa): a
+moldura da foto NÃO é full-bleed — ela ocupa a coluna do texto
+inteira (a margem de 1.6rem do `PostContent` no celular, com o
+raio de 1.2rem) e assume o formato da foto, como no detalhe;
+retrato extremo (fora do abraço da #1040) segue no quadrado com
+recorte. A foto preenche a moldura de ponta a ponta. No PC e em
+todas as outras superfícies (feed, salvos, detalhe) a exibição é
+exatamente a de antes: a variante só muda o ramo de celular do
+post embutido.

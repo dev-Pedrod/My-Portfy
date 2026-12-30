@@ -2,6 +2,7 @@ package com.myportfy.social.infrastructure;
 
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.content.infrastructure.FeedQueryRepository;
+import com.myportfy.media.application.ImageDelivery;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Tuple;
@@ -195,7 +196,7 @@ public class UserProfileRepository {
                         rows, FeedQueryRepository::toResponse, FeedQueryRepository::addCategory)
                 .values());
         // Galerias da página em 1 query em lote (#559), como no feed.
-        FeedQueryRepository.attachImages(em, items);
+        FeedQueryRepository.attachImages(em, items, ImageDelivery.Surface.FEED);
         return new PostList(true, items);
     }
 

@@ -137,6 +137,49 @@ describe('PostCover', () => {
     );
   });
 
+  // Post embutido (#1065): dentro de um cartão com respiro
+  // (interações do perfil), no celular a moldura NÃO é full-bleed
+  // — ela ganha a margem da coluna do texto (1.6rem, a do
+  // PostContent) e mantém o raio. A regra mora no CSS gerado
+  // pelo styled-components; o teste lê as regras da classe da
+  // moldura renderizada.
+  function regrasDaMoldura(cover: Element): string {
+    const estilos = [...document.querySelectorAll('style')]
+      .map((style) => style.textContent ?? '')
+      .join('\n');
+    return [...cover.classList]
+      .flatMap(
+        (classe) =>
+          estilos.match(new RegExp(`\\.${classe}[^{]*\\{[^}]*\\}`, 'g')) ?? [],
+      )
+      .join('\n');
+  }
+
+  it('embutida, a moldura ganha a margem da coluna do texto (#1065)', () => {
+    const { container } = renderWithProviders(
+      <PostCover
+        post={postComRecorte}
+        isDetail={false}
+        isEmbedded
+        onOpen={vi.fn()}
+      />,
+    );
+
+    const cover = container.querySelector('img')?.parentElement;
+    expect(cover).not.toBeNull();
+    expect(regrasDaMoldura(cover!)).toContain('margin:1.6rem 1.6rem 0');
+  });
+
+  it('sem embutir (feed), a moldura não ganha a margem da coluna (#1065)', () => {
+    const { container } = renderWithProviders(
+      <PostCover post={postComRecorte} isDetail={false} onOpen={vi.fn()} />,
+    );
+
+    const cover = container.querySelector('img')?.parentElement;
+    expect(cover).not.toBeNull();
+    expect(regrasDaMoldura(cover!)).not.toContain('margin:1.6rem 1.6rem');
+  });
+
   it('post sem imagem não renderiza capa', () => {
     const { container } = renderWithProviders(
       <PostCover

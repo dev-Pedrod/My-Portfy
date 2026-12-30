@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { FaRegComment } from 'react-icons/fa';
 import { FiEdit2, FiEye, FiEyeOff, FiFlag, FiTrash2 } from 'react-icons/fi';
@@ -41,7 +47,10 @@ type PostProps = {
   props: PostType;
   toggleUpdated: () => void;
   /** "detail" = dentro do modal: texto completo e comentários abertos. */
-  variant?: 'card' | 'detail';
+  variant?: 'card' | 'detail' | 'embedded';
+  /** "embedded" = dentro de um cartão com respiro (ex.: interações
+   * do perfil): a foto NÃO vai de borda a borda no celular — ela
+   * alinha com a coluna do texto. */
   highlightCommentId?: string;
   /** Comentário mais relevante pré-carregado (feed). */
   topComment?: PostComment | null;
@@ -57,6 +66,7 @@ export const Post = ({
   const location = useLocation();
   const navigate = useNavigate();
   const isDetail = variant === 'detail';
+  const isEmbedded = variant === 'embedded';
   // Abre o modal sobre a tela atual: a URL vira /post/:id
   // (compartilhável) e o fundo continua montado, preservando a rolagem.
   // O post já carregado vai junto no estado: o modal abre com ele na
@@ -87,9 +97,34 @@ export const Post = ({
   const [error, setError] = useState<string | null>(null);
   const [showDelete, setShowDelete] = useState(false);
   const [showUpdate, setShowUpdate] = useState(false);
-  const [showMore, setShowMore] = useState(
-    isDetail || richTextPlainText(props.content).length < 100,
-  );
+  const contentLength = richTextPlainText(props.content).length;
+  const [showMore, setShowMore] = useState(isDetail || contentLength < 60);
+  // "Ver mais" só existe quando o corte ESCONDE texto de verdade
+  // (#1064): o candidato é o tamanho (60+ caracteres), mas quem
+  // decide é a medida do bloco cortado — texto que cabe nas 3
+  // linhas da prévia (comum no computador, de coluna larga) aparece
+  // inteiro, sem botão. O bloco fica sempre cortado enquanto
+  // recolhido para a medida continuar válida ao redimensionar.
+  const textRef = useRef<HTMLDivElement>(null);
+  const [textOverflows, setTextOverflows] = useState(false);
+  const canCollapse = !isDetail && contentLength >= 60;
+  useLayoutEffect(() => {
+    if (showMore || !canCollapse) return;
+    const el = textRef.current;
+    if (!el) return;
+    const measure = () => {
+      // Sem layout de verdade (testes unitários), vale a regra dos
+      // caracteres: o botão aparece como no comportamento anterior.
+      if (el.scrollHeight === 0) {
+        setTextOverflows(true);
+        return;
+      }
+      setTextOverflows(el.scrollHeight > el.clientHeight + 1);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [showMore, canCollapse, props.content]);
   const [commentCount, setCommentCount] = useState(props.commentCount ?? 0);
   const [showComments, setShowComments] = useState(isDetail);
   const [isDeleted, setDeleted] = useState(false);
@@ -297,12 +332,13 @@ export const Post = ({
 
           <Styled.Texts as="div">
             <div
+              ref={textRef}
               style={
                 showMore
                   ? undefined
                   : {
                       display: '-webkit-box',
-                      WebkitLineClamp: 4,
+                      WebkitLineClamp: 3,
                       WebkitBoxOrient: 'vertical',
                       overflow: 'hidden',
                     }
@@ -313,7 +349,7 @@ export const Post = ({
                 categories={props.categories?.map((c) => c.name)}
               />
             </div>
-            {richTextPlainText(props.content).length > 99 && (
+            {canCollapse && (showMore || textOverflows) && (
               <Styled.ShowMore
                 type="button"
                 onClick={() => setShowMore((value) => !value)}
@@ -327,6 +363,7 @@ export const Post = ({
         <PostCover
           post={props}
           isDetail={isDetail}
+          isEmbedded={isEmbedded}
           onOpen={openDetail}
           badge={viewBadge}
         />
@@ -349,13 +386,14 @@ export const Post = ({
               type="button"
               aria-expanded={showComments}
               aria-label={`Comentários, ${commentCount}`}
+              title="Comentários"
               onClick={() => setShowComments((value) => !value)}
             >
               <FaRegComment aria-hidden="true" size={18} />
               {commentCount > 0 && <Styled.Count>{commentCount}</Styled.Count>}
             </Styled.CommentButton>
             {props.publicId !== undefined && (
-              <>
+              <Styled.RightActions>
                 <FavoriteButton
                   postId={props.publicId}
                   favoritedByMe={props.favoritedByMe}
@@ -420,7 +458,7 @@ export const Post = ({
                     </Styled.IconAction>
                   </>
                 )}
-              </>
+              </Styled.RightActions>
             )}
           </Styled.MetaRow>
         </Styled.BottomDiv>

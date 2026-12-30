@@ -60,10 +60,13 @@
   pendentes ficam intactas; religando, o que estiver vencido e não
   lido volta a ser elegível. E-mails essenciais (confirmação de
   conta, recuperação de senha) não usam o digest e não passam por
-  esse liga/desliga. O e-mail usa a identidade
-  menta/navy, cada item leva ao post/comentário
-  (`/post/:id?comment=<id>`) e o botão principal abre
-  `/feed?notifications=1` já com o dropdown de notificações aberto.
+  esse liga/desliga. O e-mail usa a casca visual do site (#1058) e
+  mostra só a notificação mais recente, com deep link ao
+  post/comentário (`/post/:id?comment=<id>`); as demais são
+  agrupadas no cartão "E mais N notificações" e o cabeçalho traz o
+  sino com o badge do total de não lidas. Sino, botão principal e
+  "Ver todas" abrem `/feed?notifications=1`, já com o dropdown de
+  notificações aberto.
   Com `BREVO_NOTIFICATION_TEMPLATE_ID`, o template editável do Brevo
   substitui o HTML do código (fallback automático se rejeitado);
   variáveis em `docs/specs/providers.md`.

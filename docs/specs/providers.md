@@ -39,12 +39,14 @@ Detalhe de implementação em `docs/architecture.md`.
 - **Template Brevo do digest de notificações**: com
   `BREVO_NOTIFICATION_TEMPLATE_ID` (id do template editável no painel
   do Brevo), o envio usa `templateId` + `params`
-  (`recipientName`, `notificationCount`, `notifications[]` com
-  `text`/`url`, `notificationsUrl`, `deepLink`) e editar o template
-  no painel reflete no próximo e-mail, sem deploy. Sem a env, ou se
-  a API rejeitar o template (ausente/inválido), o envio cai para o
-  HTML menta/navy do código (`EmailHtml.buildNotificationDigest`),
-  com o mesmo conteúdo e deep links.
+  (`recipientName`, `unreadCount` com o total de não lidas,
+  `otherCount` com a contagem das agrupadas, `latestNotification`
+  com `text`/`url` da mais recente, `notificationsUrl`, `deepLink`)
+  e editar o template no painel reflete no próximo e-mail, sem
+  deploy. Sem a env, ou se a API rejeitar o template
+  (ausente/inválido), o envio cai para o HTML do código
+  (`NotificationDigestHtml.buildNotificationDigest`), com o mesmo
+  conteúdo e deep links.
 - Provedor novo = uma classe `@Component` implementando a interface
   + envs declaradas (`application.properties`, `render.yaml`,
   README) + teste. Nenhum `if` novo em service/controller.

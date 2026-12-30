@@ -222,6 +222,17 @@
   API; os links da troca seguem o mesmo padrão
   (`/confirmar-troca-email/<token>` e
   `/confirmar-novo-email/<token>`).
+- Casca visual dos e-mails (#1058): todos os e-mails (conta e
+  resumo de notificações) usam o `EmailHtmlTemplate` com a cara do
+  site: cartão branco de até 600px sobre fundo `#EEF3F1`, logo em
+  PNG hospedada no front (`/email/logo.png`, porque cliente de
+  e-mail não renderiza SVG), linha verde-menta, título em
+  Montserrat, botão de ação verde-menta com o link puro de reserva
+  abaixo e rodapé claro igual ao do site (marca M em
+  `/email/logo-m.png` + © à esquerda, Termos · Privacidade à
+  direita), com a linha miúda fora do cartão explicando o motivo
+  do envio. Textos sem travessão e com a acentuação corrigida; a
+  parte `text/plain` do envio não muda.
 - Bulkhead de hashes: no máximo `RATE_LIMIT_HASH_PERMITS` (padrão
   4) BCrypt simultâneos entre login, cadastro e troca/reset de
   senha; excedente recebe 503 `SERVICE_BUSY` + `Retry-After` na
@@ -313,6 +324,21 @@
   usa o componente compartilhado `shared/ui/ErrorState`
   (ilustração unDraw "Server down" nos dois temas, mensagem e
   "Tentar novamente" ligado no `refetch` da query).
+- Páginas de retorno de link de e-mail (#1101): o `TokenLanding`
+  (confirmar conta, liberar troca e confirmar novo e-mail) mostra
+  a ilustração do e-mail também dentro do cartão no celular
+  (≤820px; no computador ela fica na coluna de boas-vindas, que
+  acompanha o estado: "Quase lá" / "Tudo certo!" / "Não deu
+  certo"). A ação principal é o botão primário (menta, largura
+  cheia, texto `onMint` com especificidade acima da regra de
+  links do `ReactivateContainer`); no erro, o destino principal
+  vira o botão e "Voltar para entrar" é link de texto na cor do
+  texto da página. Textos de uma linha: sucesso "Sua conta está
+  pronta para usar." / "Enviamos a confirmação para o e-mail
+  novo." / "Seu login já usa o e-mail novo."; erro das três "O
+  link expirou ou já foi usado." O `Split` do `AuthLayout` tem
+  respiro de 2,4rem acima do cartão também no celular (todas as
+  telas de auth).
 - E-mail sai pelo provedor plug-and-play (ver providers.md);
   remetente de teste (onboarding@resend.dev) só entrega ao dono da
   conta — produção usa Brevo com sender verificado.
