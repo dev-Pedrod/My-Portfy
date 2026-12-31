@@ -174,10 +174,13 @@ public class UserController {
 
     /**
      * 201 com Location do novo usuário e corpo
-     * {@code {"emailConfirmationSent": bool}}: false quando o e-mail de
-     * confirmação falhou ou o provedor não entrega a qualquer
-     * destinatário (ex.: remetente de teste do Resend) — a conta é
-     * criada mesmo assim e o front avisa em vez de prometer o e-mail.
+     * {@code {"emailConfirmationSent": bool}}: false quando o despacho
+     * do e-mail de confirmação falha ou o provedor não entrega a
+     * qualquer destinatário (ex.: remetente de teste do Resend) — a
+     * conta é criada mesmo assim e o front avisa em vez de prometer
+     * o e-mail. O envio em si é assíncrono (#1188): a resposta não
+     * espera o provedor, e uma falha dele depois do despacho só
+     * aparece em log, com o reenvio à disposição do usuário.
      */
     @PostMapping
     public ResponseEntity<Map<String, Boolean>> createUser(

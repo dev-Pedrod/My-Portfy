@@ -137,18 +137,26 @@ function visibleArea() {
   };
 }
 
-/** Posição (nó + offset) do índice no texto do editor, na mesma contagem de textBeforeCaret. */
+/**
+ * Posição (nó + offset) do caractere no índice do texto do editor, na
+ * mesma contagem de textBeforeCaret. Quando o índice cai exatamente no
+ * fim de um nó de texto e há outro depois (marcação no início de uma
+ * linha nova, depois de <br> ou de um bloco), vale o nó seguinte: o fim
+ * do nó anterior fica no fim da linha de cima e mediria a linha errada.
+ */
 function domPositionAt(root: HTMLElement, index: number) {
   let remaining = index;
   let result: { node: Node; offset: number } | null = null;
+  const lastText: { node: Text | null } = { node: null };
   const walk = (node: Node): boolean => {
     for (const child of Array.from(node.childNodes)) {
       if (child.nodeType === Node.TEXT_NODE) {
         const length = child.textContent?.length ?? 0;
-        if (remaining <= length) {
+        if (remaining < length) {
           result = { node: child, offset: remaining };
           return true;
         }
+        if (length > 0) lastText.node = child as Text;
         remaining -= length;
       } else if ((child as HTMLElement).tagName === 'BR') {
         // <br> não entra no texto de textBeforeCaret: não conta índice.
@@ -160,7 +168,11 @@ function domPositionAt(root: HTMLElement, index: number) {
     return false;
   };
   walk(root);
-  return result ?? { node: root, offset: root.childNodes.length };
+  if (result) return result;
+  // Índice no fim do último texto: mede esse nó, sem caractere depois.
+  if (lastText.node)
+    return { node: lastText.node, offset: lastText.node.length };
+  return { node: root, offset: root.childNodes.length };
 }
 
 /** Retângulo do caractere na posição dada; null quando o navegador não mede. */

@@ -19,7 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Cadastro honesto: 201 sempre que a conta é criada, com
- * emailConfirmationSent dizendo se o e-mail saiu de verdade; sem foto
+ * emailConfirmationSent dizendo se o envio foi despachado para um
+ * provedor que entrega a qualquer destinatário (#1188: o envio em
+ * si é assíncrono e a resposta não espera o provedor); sem foto
  * padrão fixa e com gender exposto no DTO público.
  */
 class RegistrationEmailHonestyIntegrationTest extends IntegrationTestSupport {
@@ -39,9 +41,12 @@ class RegistrationEmailHonestyIntegrationTest extends IntegrationTestSupport {
 
     // Os três testes de POST /users rodam NOT_SUPPORTED: o listener de
     // confirmação é AFTER_COMMIT com fallback sem transação (P1 da
-    // rodada 2) e a flag emailConfirmationSent só reflete o envio real
+    // rodada 2) e a flag emailConfirmationSent só reflete o despacho
     // sem a transação de teste aberta — em produção o cadastro por
     // senha não tem transação ambiente. Limpeza manual no finally.
+    // Aqui o EmailService é mock: a chamada é síncrona no teste e o
+    // @Async do bean real não entra — o comportamento assíncrono de
+    // verdade é coberto pelo AsyncRegistrationEmailIntegrationTest.
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void cadastroComEmailEntregavelRetornaTrueSemFotoPadrao() throws Exception {
@@ -64,9 +69,14 @@ class RegistrationEmailHonestyIntegrationTest extends IntegrationTestSupport {
         }
     }
 
+    // A exceção simulada acontece no ponto de despacho (em produção
+    // seria, ex., o pool recusar a tarefa): nem ela derruba o cadastro
+    // nem marca como enviado o que não foi despachado. A falha do
+    // provedor depois do despacho, na thread do pool, só gera log e
+    // não muda esta resposta — ver AsyncRegistrationEmailIntegrationTest.
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    void falhaDeEmailMantem201ComFalseEUsuarioSalvo() throws Exception {
+    void falhaNoDespachoDoEmailMantem201ComFalseEUsuarioSalvo() throws Exception {
         try {
             doThrow(new RuntimeException("provedor fora do ar"))
                     .when(emailService)
