@@ -233,6 +233,7 @@ commit/push):
 | Criar módulo/classe/dependência ou mover código entre módulos | `architecture-standards` (ler antes de criar)        |
 | Provedor externo novo, rodar testes, screenshots, deploy      | `add-provider`, `run-tests`, `screenshots`, `deploy` |
 | Especificar/planejar feature nova (SDD)                       | `tlc-spec-driven`                                    |
+| Implementar uma issue do backlog de ponta a ponta             | `implement-issue`                                    |
 
 ## Performance de persistência (obrigatório)
 

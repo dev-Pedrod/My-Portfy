@@ -102,9 +102,7 @@ export const Editable = styled.div<{ $rows?: number }>`
   }
   .tag-chip {
     color: ${({ theme }) => theme.colors.mintDark};
-    background: ${({ theme }) => theme.colors.mintHighlight};
-    border-radius: 6px;
-    padding: 0 4px;
+    background: transparent;
     font-weight: 600;
     white-space: nowrap;
   }

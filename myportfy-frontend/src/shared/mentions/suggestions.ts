@@ -77,8 +77,8 @@ export function useTagSuggestions(providers?: TagProviders) {
     requestRef.current += 1;
   };
 
-  const update = (textBeforeCaret: string) => {
-    const next = providers ? triggerBeforeCaret(textBeforeCaret) : null;
+  const updateFromTrigger = (found: ReturnType<typeof triggerBeforeCaret>) => {
+    const next = providers ? found : null;
     setTrigger(next);
     setActiveIndex(0);
     cancelPending();
@@ -98,13 +98,12 @@ export function useTagSuggestions(providers?: TagProviders) {
     setItems([]);
     setLoading(true);
     const request = requestRef.current;
-    const fetchUsers = providers.fetchUsers ?? fetchUserSuggestions;
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
-      void fetchUsers(next.query)
-        .then((found) => {
+      void (providers.fetchUsers ?? fetchUserSuggestions)(next.query)
+        .then((foundUsers) => {
           if (requestRef.current === request) {
-            setItems(found);
+            setItems(foundUsers);
             setLoading(false);
           }
         })
@@ -115,6 +114,10 @@ export function useTagSuggestions(providers?: TagProviders) {
           }
         });
     }, 300);
+  };
+
+  const update = (textBeforeCaret: string) => {
+    updateFromTrigger(triggerBeforeCaret(textBeforeCaret));
   };
 
   const close = () => {
@@ -128,8 +131,14 @@ export function useTagSuggestions(providers?: TagProviders) {
   const handleKey = (
     key: string,
     pick: (item: TagSuggestion) => void,
+    options?: { shiftKey?: boolean },
   ): boolean => {
     if (!trigger || items.length === 0) return false;
+    // Shift+Enter quebra a linha: fecha a lista e deixa o editor agir.
+    if (key === 'Enter' && options?.shiftKey) {
+      close();
+      return false;
+    }
     if (key === 'ArrowDown') {
       setActiveIndex((current) => (current + 1) % items.length);
       return true;
@@ -157,5 +166,14 @@ export function useTagSuggestions(providers?: TagProviders) {
     [],
   );
 
-  return { items, activeIndex, trigger, loading, update, close, handleKey };
+  return {
+    items,
+    activeIndex,
+    trigger,
+    loading,
+    update,
+    updateFromTrigger,
+    close,
+    handleKey,
+  };
 }

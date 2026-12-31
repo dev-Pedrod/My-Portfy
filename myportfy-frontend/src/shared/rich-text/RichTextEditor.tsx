@@ -2,12 +2,19 @@ import { useEffect, useId, useRef } from 'react';
 
 import {
   SuggestionList,
+  triggerBeforeCaret,
   useTagSuggestions,
   type TagProviders,
   type TagSuggestion,
 } from '../mentions';
 import { imageFilesFrom } from '../ui/FileDrop/useFileDrop';
-import { decorateTags, positionAt, textBeforeCaret } from './editor-dom';
+import {
+  characterPositionAt,
+  decorateTags,
+  positionAt,
+  textBeforeCaret,
+  textBeforeCaretWithBreaks,
+} from './editor-dom';
 import { CharCounter, Editable, Wrap } from './editor-styles';
 import { EditorToolbar } from './EditorToolbar';
 import {
@@ -48,6 +55,20 @@ type Props = {
  * navegador (Ctrl/Cmd+B/I/U) funcionam; botões são alcançáveis por
  * teclado e toque sem roubar a seleção.
  */
+/**
+ * Gatilho de # e @ antes do cursor, contando a quebra de linha como
+ * separador (#1186). O índice devolvido fica na contagem de
+ * textBeforeCaret, sem as quebras, que é a usada para achar o caractere.
+ */
+function triggerBeforeCaretInEditor(editable: HTMLElement) {
+  const result = textBeforeCaretWithBreaks(editable);
+  if (result === null) return null;
+  const trigger = triggerBeforeCaret(result.text);
+  if (!trigger) return null;
+  const shift = result.breaks.filter((at) => at < trigger.start).length;
+  return { ...trigger, start: trigger.start - shift };
+}
+
 export default function RichTextEditor({
   value,
   onChange,
@@ -119,7 +140,7 @@ export default function RichTextEditor({
       if (!known) return;
     }
     const tagStart = before.length - tag.length - 1;
-    const start = positionAt(editable, tagStart);
+    const start = characterPositionAt(editable, tagStart);
     const end = positionAt(editable, tagStart + tag.length);
     if (!start || !end) return;
     if (start.node.parentElement?.closest('.tag-chip')) return;
@@ -201,9 +222,7 @@ export default function RichTextEditor({
     onChange(stored);
     linkifyCompletedUrl();
     decorateCompletedTag();
-    const before = textBeforeCaret(editable);
-    if (before !== null) suggestions.update(before);
-    else suggestions.close();
+    suggestions.updateFromTrigger(triggerBeforeCaretInEditor(editable));
   };
 
   const pickSuggestion = (item: TagSuggestion) => {
@@ -213,7 +232,7 @@ export default function RichTextEditor({
     if (!editable || !selection?.anchorNode || !trigger) return;
     const before = textBeforeCaret(editable);
     if (before === null) return;
-    const start = positionAt(editable, trigger.start);
+    const start = characterPositionAt(editable, trigger.start);
     const end = positionAt(editable, before.length);
     if (!start || !end) return;
     const range = document.createRange();
@@ -224,7 +243,7 @@ export default function RichTextEditor({
     chip.className = 'tag-chip';
     chip.contentEditable = 'false';
     chip.textContent = item.insert.trim();
-    const space = document.createTextNode(' ');
+    const space = document.createTextNode('\u00a0');
     range.insertNode(space);
     range.insertNode(chip);
     range.setStartAfter(space);
@@ -272,13 +291,18 @@ export default function RichTextEditor({
         data-placeholder={placeholder ?? ''}
         onInput={emit}
         onClick={() => {
-          const before = editableRef.current
-            ? textBeforeCaret(editableRef.current)
-            : null;
-          if (before !== null) suggestions.update(before);
+          suggestions.updateFromTrigger(
+            editableRef.current
+              ? triggerBeforeCaretInEditor(editableRef.current)
+              : null,
+          );
         }}
         onKeyDown={(event) => {
-          if (suggestions.handleKey(event.key, pickSuggestion)) {
+          if (
+            suggestions.handleKey(event.key, pickSuggestion, {
+              shiftKey: event.shiftKey,
+            })
+          ) {
             event.preventDefault();
           }
         }}
