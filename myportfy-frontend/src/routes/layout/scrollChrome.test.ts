@@ -3,8 +3,10 @@ import type { RefObject } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  holdScrollChrome,
   resetScrollChrome,
   useScrollChrome,
+  useScrollChromeHold,
   useScrollChromeSource,
 } from './scrollChrome';
 
@@ -221,6 +223,97 @@ describe('useScrollChromeSource (#1156)', () => {
     source.unmount();
     expect(result.current).toBe(1);
     scrollTo(428);
+    expect(result.current).toBe(0);
+  });
+});
+
+describe('trava das barras ao responder (#1156, decisão de 2026-12-31)', () => {
+  beforeEach(() => {
+    resetScrollChrome();
+    stubMobile(true);
+    setWindowYSilently(0);
+  });
+
+  it('travar esconde as barras na hora, sem rolagem nenhuma', () => {
+    const { result } = renderHook(() => useScrollChrome());
+    expect(result.current).toBe(0);
+    act(() => {
+      holdScrollChrome();
+    });
+    expect(result.current).toBe(1);
+  });
+
+  it('com a trava, nem rolar para cima nem voltar ao topo traz o menu de volta', () => {
+    const { result } = renderHook(() => useScrollChrome());
+    let release!: () => void;
+    act(() => {
+      release = holdScrollChrome();
+    });
+    scrollTo(200);
+    expect(result.current).toBe(1);
+    scrollTo(128);
+    expect(result.current).toBe(1);
+    scrollTo(0);
+    expect(result.current).toBe(1);
+    act(() => {
+      release();
+    });
+  });
+
+  it('ao soltar, a rolagem feita durante a trava não é cobrada e a régua volta a valer', () => {
+    const { result } = renderHook(() => useScrollChrome());
+    let release!: () => void;
+    act(() => {
+      release = holdScrollChrome();
+    });
+    scrollTo(200);
+    scrollTo(128);
+    act(() => {
+      release();
+    });
+    expect(result.current).toBe(1);
+    scrollTo(56);
+    expect(result.current).toBe(0);
+  });
+
+  it('duas travas: soltar uma mantém escondido, soltar a segunda libera', () => {
+    const { result } = renderHook(() => useScrollChrome());
+    let releaseFirst!: () => void;
+    let releaseSecond!: () => void;
+    act(() => {
+      releaseFirst = holdScrollChrome();
+      releaseSecond = holdScrollChrome();
+    });
+    act(() => {
+      releaseFirst();
+    });
+    scrollTo(200);
+    scrollTo(0);
+    expect(result.current).toBe(1);
+    act(() => {
+      releaseSecond();
+    });
+    scrollTo(200);
+    expect(result.current).toBe(1);
+    scrollTo(128);
+    expect(result.current).toBe(0);
+  });
+
+  it('o gancho segura enquanto ativo e solta ao desativar', () => {
+    const { result } = renderHook(() => useScrollChrome());
+    const hook = renderHook(
+      ({ active }: { active: boolean }) => useScrollChromeHold(active),
+      { initialProps: { active: false } },
+    );
+    expect(result.current).toBe(0);
+    hook.rerender({ active: true });
+    expect(result.current).toBe(1);
+    scrollTo(200);
+    scrollTo(0);
+    expect(result.current).toBe(1);
+    hook.rerender({ active: false });
+    scrollTo(200);
+    scrollTo(128);
     expect(result.current).toBe(0);
   });
 });

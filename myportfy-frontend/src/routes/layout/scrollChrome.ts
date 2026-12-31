@@ -30,6 +30,7 @@ type ScrollSource = {
 };
 
 let progress = 0;
+let holds = 0;
 let listening = false;
 let mobileQuery: MediaQueryList | null = null;
 const listeners = new Set<() => void>();
@@ -55,7 +56,9 @@ function applyScroll(source: ScrollSource) {
   const delta = y - source.lastY;
   source.lastY = y;
   let next = progress;
-  if (!isMobile() || y <= 0) {
+  if (holds > 0) {
+    next = 1;
+  } else if (!isMobile() || y <= 0) {
     next = 0;
   } else if (delta !== 0) {
     next = Math.min(1, Math.max(0, progress + delta / CHROME_HIDE_DISTANCE));
@@ -71,7 +74,7 @@ function onWindowScroll() {
 }
 
 function onMobileChange() {
-  if (!isMobile() && progress !== 0) {
+  if (!isMobile() && holds === 0 && progress !== 0) {
     progress = 0;
     emit();
   }
@@ -154,9 +157,50 @@ export function useScrollChromeSource(
   }, [ref]);
 }
 
+/**
+ * Segura as barras escondidas enquanto a trava estiver ativa
+ * (#1156, decisão do João de 2026-12-31): respondendo a um tópico
+ * no post aberto no celular, o menu inferior NÃO volta por cima do
+ * campo de resposta, nem rolando para cima nem voltando ao topo.
+ * Sem a trava, vale a régua normal da rolagem. Travar força o
+ * progresso a 1 na hora; soltar a última trava ressincroniza as
+ * fontes (a rolagem feita durante a trava não vira deslocamento a
+ * cobrar) e a régua volta a valer do ponto em que está.
+ */
+export function holdScrollChrome(): () => void {
+  holds += 1;
+  if (progress !== 1) {
+    progress = 1;
+    emit();
+  }
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    holds -= 1;
+    if (holds === 0) {
+      if (typeof window !== 'undefined') {
+        windowSource.lastY = window.scrollY;
+      }
+      elementSources.forEach((source) => {
+        source.lastY = source.read();
+      });
+    }
+  };
+}
+
+/** Mantém as barras escondidas enquanto `active` for verdade. */
+export function useScrollChromeHold(active: boolean): void {
+  useEffect(() => {
+    if (!active) return;
+    return holdScrollChrome();
+  }, [active]);
+}
+
 /** Zera o estado do módulo (testes). */
 export function resetScrollChrome(): void {
   progress = 0;
+  holds = 0;
   windowSource.lastY = 0;
   elementSources.forEach((source) => {
     source.lastY = source.read();
