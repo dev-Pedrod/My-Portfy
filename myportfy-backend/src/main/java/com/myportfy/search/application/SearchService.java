@@ -14,6 +14,13 @@ import org.springframework.stereotype.Service;
  * busca curta é justamente a que mais varre (#839). Tamanho de
  * página limitado. Somente dados públicos são projetados.
  *
+ * <p>Exceção da #1196: sem termo (ou com termo curto), o filtro de
+ * categoria sozinho lista as postagens da categoria — é a chegada
+ * do clique numa hashtag do post, que abre a busca já filtrada.
+ * A exceção é só das postagens e só com categoria: usuários e
+ * portfólios continuam exigindo o termo mínimo, e filtro nenhum
+ * além da categoria destrava a listagem sem termo.
+ *
  * <p>Sem {@code @Transactional} aqui (#1002): a transação readOnly
  * é por método do {@link SearchRepository}, para a conexão do pool
  * ficar presa só durante as consultas de cada seção — os métodos
@@ -45,20 +52,24 @@ public class SearchService {
         String query = rawQuery == null ? "" : rawQuery.trim();
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), 50);
-        if (query.length() < MIN_QUERY_LENGTH) {
+        SearchFilters active = filters == null ? SearchFilters.defaults() : filters;
+        boolean termSearchable = query.length() >= MIN_QUERY_LENGTH;
+        // #1196: a categoria sozinha sustenta a listagem de
+        // postagens sem termo; o restante segue a regra do #839.
+        boolean postsByCategoryOnly = !termSearchable && active.categoryId() != null;
+        if (!termSearchable && !postsByCategoryOnly) {
             return new SearchResponse(
                     SearchPage.empty(safePage), SearchPage.empty(safePage), SearchPage.empty(safePage));
         }
-        SearchFilters active = filters == null ? SearchFilters.defaults() : filters;
         long viewerId = currentUser.id() == null ? -1L : currentUser.id();
         return new SearchResponse(
-                type == Type.ALL || type == Type.USERS
+                termSearchable && (type == Type.ALL || type == Type.USERS)
                         ? repository.searchUsers(query, safePage, safeSize, viewerId, active)
                         : SearchPage.empty(safePage),
-                type == Type.ALL || type == Type.POSTS
+                (type == Type.ALL || type == Type.POSTS) && (termSearchable || postsByCategoryOnly)
                         ? repository.searchPosts(query, safePage, safeSize, viewerId, active)
                         : SearchPage.empty(safePage),
-                type == Type.ALL || type == Type.PORTFOLIOS
+                termSearchable && (type == Type.ALL || type == Type.PORTFOLIOS)
                         ? repository.searchPortfolios(query, safePage, safeSize, viewerId, active)
                         : SearchPage.empty(safePage));
     }

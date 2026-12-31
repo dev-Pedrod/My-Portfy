@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
+import type { FetchStatus } from '@tanstack/react-query';
 import { FiCheck, FiSearch, FiSliders, FiX } from 'react-icons/fi';
 
 import { Navbar } from '../../../../routes/layout/Navbar';
@@ -44,6 +45,29 @@ const TABS: Array<{ id: SearchType; label: string }> = [
 const SECTION_ORDER: SearchSectionType[] = ['users', 'portfolios', 'posts'];
 
 type SectionStatus = 'loading' | 'error' | 'empty' | 'filled';
+
+/**
+ * Estado de uma seção a partir da sua query: pendente buscando é
+ * carregando; pendente parada (fetchStatus idle) é a query
+ * desabilitada, que vale vazia (é a seção fora da exceção sem
+ * termo da #1196); erro sem dado é erro da seção; com dado, é o
+ * conteúdo que manda.
+ */
+function sectionStatus(
+  query: {
+    isPending: boolean;
+    fetchStatus: FetchStatus;
+    isError: boolean;
+    data: unknown;
+  },
+  itemCount: number,
+): SectionStatus {
+  if (query.isPending) {
+    return query.fetchStatus === 'idle' ? 'empty' : 'loading';
+  }
+  if (query.isError && !query.data) return 'error';
+  return itemCount === 0 ? 'empty' : 'filled';
+}
 
 type ReportStatus = (section: SearchSectionType, status: SectionStatus) => void;
 
@@ -457,13 +481,7 @@ function UsersSection({
 }) {
   const query = useSearchSection(q, 'users', filters);
   const items = query.data?.pages.flatMap((page) => page.content) ?? [];
-  const status: SectionStatus = query.isPending
-    ? 'loading'
-    : query.isError && !query.data
-      ? 'error'
-      : items.length === 0
-        ? 'empty'
-        : 'filled';
+  const status = sectionStatus(query, items.length);
 
   useEffect(() => {
     onStatus('users', status);
@@ -497,13 +515,7 @@ function PortfoliosSection({
 }) {
   const query = useSearchSection(q, 'portfolios', filters);
   const items = query.data?.pages.flatMap((page) => page.content) ?? [];
-  const status: SectionStatus = query.isPending
-    ? 'loading'
-    : query.isError && !query.data
-      ? 'error'
-      : items.length === 0
-        ? 'empty'
-        : 'filled';
+  const status = sectionStatus(query, items.length);
 
   useEffect(() => {
     onStatus('portfolios', status);
@@ -543,13 +555,7 @@ function PostsSection({
 }) {
   const query = useSearchSection(q, 'posts', filters);
   const items = query.data?.pages.flatMap((page) => page.content) ?? [];
-  const status: SectionStatus = query.isPending
-    ? 'loading'
-    : query.isError && !query.data
-      ? 'error'
-      : items.length === 0
-        ? 'empty'
-        : 'filled';
+  const status = sectionStatus(query, items.length);
 
   useEffect(() => {
     onStatus('posts', status);
@@ -675,9 +681,13 @@ function SearchResults({
   const allEmpty = visible.every((section) => statuses[section] === 'empty');
 
   if (allEmpty) {
+    // Sem termo (chegada por filtro, #1196), a mensagem fala dos
+    // filtros: citar o termo vazio não diria nada a quem chegou.
     return (
       <Styled.Message>
-        Nenhum resultado para “{q}”. Tente outro termo.
+        {q.trim()
+          ? `Nenhum resultado para “${q}”. Tente outro termo.`
+          : 'Nenhum resultado para os filtros selecionados.'}
       </Styled.Message>
     );
   }
@@ -799,7 +809,8 @@ export const SearchPage = () => {
           ))}
         </Styled.Tabs>
 
-        {q.trim().length < MIN_SEARCH_TERM_LENGTH ? (
+        {q.trim().length < MIN_SEARCH_TERM_LENGTH &&
+        filters.categoryId === null ? (
           <Styled.Message>
             Digite pelo menos {MIN_SEARCH_TERM_LENGTH} letras para buscar.
           </Styled.Message>

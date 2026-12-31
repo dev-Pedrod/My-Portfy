@@ -293,10 +293,7 @@ export const Post = ({
                 }
           }
         >
-          <RichText
-            value={props.content}
-            categories={props.categories?.map((c) => c.name)}
-          />
+          <RichText value={props.content} categories={props.categories} />
         </div>
         {canCollapse && (showMore || textOverflows) && (
           <Styled.ShowMore

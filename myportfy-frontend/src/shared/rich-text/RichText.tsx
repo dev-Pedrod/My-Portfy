@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 import styled from 'styled-components';
 
 import { richTextToHtml } from './rich-text';
-import { linkifyHtml } from '../mentions/LinkifiedText';
+import { linkifyHtml, type LinkifyCategory } from '../mentions/LinkifiedText';
 
 const Container = styled.div`
   overflow-wrap: anywhere;
@@ -56,11 +56,15 @@ export const RichText = memo(function RichText({
 }: {
   value: string | null | undefined;
   className?: string;
-  /** Categorias do post: #hashtag conhecida vira link de filtro. */
-  categories?: string[];
+  /**
+   * Categorias do post (#1196): com a lista, #hashtag vira link
+   * para a busca (filtrada pela categoria que casa, ou pelo
+   * termo). Sem a lista, hashtag continua texto puro.
+   */
+  categories?: LinkifyCategory[];
 }) {
   const html = useMemo(
-    () => (value ? linkifyHtml(richTextToHtml(value), categories ?? []) : ''),
+    () => (value ? linkifyHtml(richTextToHtml(value), categories) : ''),
     [value, categories],
   );
   if (!value) return null;

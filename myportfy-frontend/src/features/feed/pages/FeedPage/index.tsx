@@ -50,7 +50,7 @@ export const FeedPage = () => {
     }
   }, [location, navigate]);
 
-  const categoryFilter = searchParams.get('category') ?? undefined;
+
   // Escopo na URL (/feed?scope=following); sem parâmetro, vale a
   // preferência lembrada de quem está logado. Anônimo em Seguindo
   // vai ao login.
@@ -104,13 +104,7 @@ export const FeedPage = () => {
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
-  } = useFeed(
-    '',
-    categoryFilter,
-    scope,
-    scope === 'general' || Boolean(user),
-    sort,
-  );
+  } = useFeed('', scope, scope === 'general' || Boolean(user), sort);
   // Scroll infinito igual ao das notificações e dos Salvos: a
   // sentinela no fim da lista busca a próxima página sozinha; o
   // botão "Carregar mais" fica como reserva.
@@ -230,14 +224,6 @@ export const FeedPage = () => {
               onSelectSort={selectSort}
             />
 
-            {categoryFilter && (
-              <Styled.FeedMessage>
-                Filtrando por #{categoryFilter}{' '}
-                <button type="button" onClick={() => setSearchParams({})}>
-                  Limpar filtro
-                </button>
-              </Styled.FeedMessage>
-            )}
             <PostInputComponent
               showForm={showForm}
               toggle={() => setShowForm((value) => !value)}
@@ -264,15 +250,6 @@ export const FeedPage = () => {
               scope === 'following' && (
                 <EmptyFollowing suggestedAuthors={cardAuthors} />
               )}
-            {!isError &&
-              page !== undefined &&
-              page.content.length > 0 &&
-              visiblePosts.length === 0 && (
-                <Styled.FeedMessage>
-                  Nenhuma publicação encontrada para esse filtro.
-                </Styled.FeedMessage>
-              )}
-
             {loading && <PostSkeleton count={3} />}
             <ImpressionsProvider>
               <VirtualPostList

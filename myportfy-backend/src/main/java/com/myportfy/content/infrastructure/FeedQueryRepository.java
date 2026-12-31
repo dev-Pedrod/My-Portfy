@@ -240,7 +240,8 @@ public class FeedQueryRepository {
         if (rows.isEmpty()) return Optional.empty();
         PostResponse dto = PostProjection.toResponse(rows.get(0));
         for (Tuple row : rows) {
-            PostProjection.addCategory(dto, row);
+            // Detalhe: categoria só com o nome; o id é das listas (#1196).
+            PostProjection.addCategoryNameOnly(dto, row);
         }
         attachImages(em, List.of(dto), ImageDelivery.Surface.DETAIL);
         return Optional.of(dto);
