@@ -70,8 +70,10 @@ export const EditorHeader = ({
             ) : (
               <FiEyeOff aria-hidden="true" size={18} />
             )}
-            <span>{viewLabel}</span>
             <FiChevronDown aria-hidden="true" size={16} />
+            <Styled.ViewChipTip aria-hidden="true">
+              Contador de visualizações: {viewLabel}
+            </Styled.ViewChipTip>
           </Styled.ViewChip>
         </Styled.AuthorRow>
 

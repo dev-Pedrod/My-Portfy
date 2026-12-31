@@ -70,8 +70,9 @@ const filterCssOf = (id: FilterId): string =>
 
 /**
  * Filtro CSS completo da edição (preset + ajustes finos). A
- * prévia usa na folha de estilo e a queima usa o MESMO texto no
- * ctx.filter do canvas — o que se vê é o que sai no arquivo.
+ * prévia usa na folha de estilo e a queima converte o MESMO
+ * texto na matriz de cor equivalente (filterMatrixFromCss):
+ * o que se vê é o que sai no arquivo, em qualquer navegador.
  */
 export function composeFilter(edit: AttachEdit): string {
   const parts: string[] = [];
@@ -85,6 +86,261 @@ export function composeFilter(edit: AttachEdit): string {
     );
   }
   return parts.join(' ');
+}
+
+/**
+ * Matriz de cor 4x5 (linhas R, G, B, A; colunas r, g, b, a e o
+ * deslocamento, este em 0..255) equivalente a um filtro CSS,
+ * nas definições da especificação de efeitos de filtro: cada
+ * função vira uma matriz afim sobre os canais e a lista se
+ * compõe na ordem em que aparece. É a forma de aplicar o
+ * filtro pixel a pixel (applyColorMatrix) sem depender do
+ * ctx.filter do canvas, que o Safari não implementa: lá a
+ * atribuição é ignorada em silêncio e a foto saía sem o
+ * filtro (#1167).
+ */
+export type ColorMatrix = number[];
+
+const IDENTITY_MATRIX: ColorMatrix = [
+  1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0,
+];
+
+/** Matriz composta: aplica `second` primeiro e `first` depois. */
+function multiplyMatrices(
+  first: ColorMatrix,
+  second: ColorMatrix,
+): ColorMatrix {
+  const out = new Array<number>(20).fill(0);
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 5; col++) {
+      let sum = col === 4 ? first[row * 5 + 4] : 0;
+      for (let k = 0; k < 4; k++) {
+        sum += first[row * 5 + k] * second[k * 5 + col];
+      }
+      out[row * 5 + col] = sum;
+    }
+  }
+  return out;
+}
+
+function brightnessMatrix(amount: number): ColorMatrix {
+  return [
+    amount,
+    0,
+    0,
+    0,
+    0,
+    0,
+    amount,
+    0,
+    0,
+    0,
+    0,
+    0,
+    amount,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+  ];
+}
+
+function contrastMatrix(amount: number): ColorMatrix {
+  const offset = 127.5 * (1 - amount);
+  return [
+    amount,
+    0,
+    0,
+    0,
+    offset,
+    0,
+    amount,
+    0,
+    0,
+    offset,
+    0,
+    0,
+    amount,
+    0,
+    offset,
+    0,
+    0,
+    0,
+    1,
+    0,
+  ];
+}
+
+function saturateMatrix(amount: number): ColorMatrix {
+  const s = amount;
+  return [
+    0.213 + 0.787 * s,
+    0.715 - 0.715 * s,
+    0.072 - 0.072 * s,
+    0,
+    0,
+    0.213 - 0.213 * s,
+    0.715 + 0.285 * s,
+    0.072 - 0.072 * s,
+    0,
+    0,
+    0.213 - 0.213 * s,
+    0.715 - 0.715 * s,
+    0.072 + 0.928 * s,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+  ];
+}
+
+/** Interpola a identidade com a matriz cheia pelo fator (0 a 1). */
+function blendWithIdentity(full: ColorMatrix, amount: number): ColorMatrix {
+  return full.map(
+    (value, index) =>
+      IDENTITY_MATRIX[index] + (value - IDENTITY_MATRIX[index]) * amount,
+  );
+}
+
+function grayscaleMatrix(amount: number): ColorMatrix {
+  const luminance = [0.2126, 0.7152, 0.0722];
+  return blendWithIdentity(
+    [...luminance, 0, 0, ...luminance, 0, 0, ...luminance, 0, 0, 0, 0, 0, 1, 0],
+    amount,
+  );
+}
+
+function sepiaMatrix(amount: number): ColorMatrix {
+  return blendWithIdentity(
+    [
+      0.393, 0.769, 0.189, 0, 0, 0.349, 0.686, 0.168, 0, 0, 0.272, 0.534, 0.131,
+      0, 0, 0, 0, 0, 1, 0,
+    ],
+    amount,
+  );
+}
+
+function hueRotateMatrix(degrees: number): ColorMatrix {
+  const radians = (degrees * Math.PI) / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  return [
+    0.213 + cos * 0.787 - sin * 0.213,
+    0.715 - cos * 0.715 - sin * 0.715,
+    0.072 - cos * 0.072 + sin * 0.928,
+    0,
+    0,
+    0.213 - cos * 0.213 + sin * 0.143,
+    0.715 + cos * 0.285 + sin * 0.14,
+    0.072 - cos * 0.072 - sin * 0.283,
+    0,
+    0,
+    0.213 - cos * 0.213 - sin * 0.787,
+    0.715 - cos * 0.715 + sin * 0.715,
+    0.072 + cos * 0.928 + sin * 0.072,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+  ];
+}
+
+const FILTER_FUNCTION_PATTERN = /([a-z-]+)\((-?[\d.]+)(deg)?\)/g;
+
+function matrixForFunction(name: string, value: number): ColorMatrix {
+  switch (name) {
+    case 'brightness':
+      return brightnessMatrix(value);
+    case 'contrast':
+      return contrastMatrix(value);
+    case 'saturate':
+      return saturateMatrix(value);
+    case 'grayscale':
+      return grayscaleMatrix(value);
+    case 'sepia':
+      return sepiaMatrix(value);
+    case 'hue-rotate':
+      return hueRotateMatrix(value);
+    default:
+      throw new Error(`unsupported-filter-function: ${name}`);
+  }
+}
+
+/**
+ * Converte o texto de um filtro CSS (o de composeFilter) na
+ * matriz de cor equivalente. Texto vazio devolve null (sem
+ * filtro); função fora do conjunto que o editor emite lança
+ * erro, para a queima falhar em vez de gravar a foto sem o
+ * efeito.
+ */
+export function filterMatrixFromCss(css: string): ColorMatrix | null {
+  const trimmed = css.trim();
+  if (!trimmed) return null;
+  let composed = IDENTITY_MATRIX;
+  let matched = false;
+  for (const match of trimmed.matchAll(FILTER_FUNCTION_PATTERN)) {
+    matched = true;
+    composed = multiplyMatrices(
+      matrixForFunction(match[1], Number(match[2])),
+      composed,
+    );
+  }
+  if (!matched) throw new Error(`unsupported-filter: ${css}`);
+  return composed;
+}
+
+/**
+ * Aplica a matriz aos pixels (RGBA em linha, alfa intacto),
+ * com tabelas de contribuição por canal para o passe único
+ * ficar barato mesmo em foto de celular: 9 consultas e somas
+ * por pixel, sem divisão nem função por canal.
+ */
+export function applyColorMatrix(
+  data: Uint8ClampedArray,
+  matrix: ColorMatrix,
+): void {
+  const tables: Float32Array[] = [];
+  for (let outChannel = 0; outChannel < 3; outChannel++) {
+    for (let inChannel = 0; inChannel < 3; inChannel++) {
+      const coefficient = matrix[outChannel * 5 + inChannel];
+      const table = new Float32Array(256);
+      for (let value = 0; value < 256; value++) {
+        table[value] = coefficient * value;
+      }
+      tables.push(table);
+    }
+  }
+  const [
+    rFromR,
+    rFromG,
+    rFromB,
+    gFromR,
+    gFromG,
+    gFromB,
+    bFromR,
+    bFromG,
+    bFromB,
+  ] = tables;
+  const rOffset = matrix[4];
+  const gOffset = matrix[9];
+  const bOffset = matrix[14];
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    data[i] = rFromR[r] + rFromG[g] + rFromB[b] + rOffset;
+    data[i + 1] = gFromR[r] + gFromG[g] + gFromB[b] + gOffset;
+    data[i + 2] = bFromR[r] + bFromG[g] + bFromB[b] + bOffset;
+  }
 }
 
 /** Proporção efetiva (largura/altura) depois da rotação. */
