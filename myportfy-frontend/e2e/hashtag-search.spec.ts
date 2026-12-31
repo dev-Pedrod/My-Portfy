@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { applySession, createConfirmedUser, createPostViaApi } from './helpers';
+import {
+  applySession,
+  createConfirmedUser,
+  createPostViaApi,
+  getCategoryIdViaApi,
+} from './helpers';
 
 /**
  * Jornada da #1196: clicar na hashtag de um post abre a tela de
@@ -18,15 +23,24 @@ test.describe('hashtag leva à pesquisa filtrada (#1196)', () => {
   }) => {
     const author = await createConfirmedUser('autor');
 
+    // Os posts nascem COM a categoria, como os de verdade: quem
+    // publica escolhendo a hashtag no composer anexa a categoria
+    // ao post, e é dela que o clique na hashtag monta o filtro.
+    // Hashtag solta no texto, sem categoria, abriria a busca pelo
+    // termo, não a filtrada.
+    const designId = await getCategoryIdViaApi(author, 'Design');
+    const tecnologiaId = await getCategoryIdViaApi(author, 'Tecnologia');
     const otherTitle = `Post de design ${author.username}`;
     await createPostViaApi(author, {
       title: otherTitle,
       content: 'Conteúdo da outra categoria. #Design',
+      categoriesId: [designId],
     });
     const title = `Post da hashtag ${author.username}`;
     await createPostViaApi(author, {
       title,
       content: 'Conteúdo com a hashtag da jornada. #Tecnologia',
+      categoriesId: [tecnologiaId],
     });
 
     await applySession(page, author);
