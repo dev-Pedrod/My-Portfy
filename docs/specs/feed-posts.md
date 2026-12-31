@@ -217,8 +217,13 @@
   e sem traço de divisão — e o rodapé (Foto/Publicar) também
   perde o traço. O controle de visibilidade do contador (#853)
   vira um **chip compacto na linha do autor** (olhinho do estado
-  efetivo + estado do post + setinha), abrindo o mesmo painel de
-  três estados. **Contadores de caracteres** no canto dos campos:
+  efetivo + setinha, sem o texto do estado), abrindo o mesmo painel de
+  três estados. O estado atual fica no nome acessível
+  (`Contador de visualizações: <opção>`) e num tooltip no mesmo
+  balão claro do contador do post, exibido no hover e no foco por
+  teclado; o chip mantém alvo de toque de pelo menos 44px. Vale
+  para criar e editar publicação, no celular e no computador.
+  **Contadores de caracteres** no canto dos campos:
   `n/50` no canto inferior direito do título, sobre a divisória,
   e `n/1500` sobreposto no canto inferior direito do texto, sem
   margem extra. Publicar **totalmente vazio é barrado no front**
@@ -1000,8 +1005,8 @@ visualizações)))` (o piso de 25 impede post novo de nascer
   contador. O override cru (`viewCountVisibilityOverride`) só
   sai para o autor, que é quem o edita: ele controla por post no
   olhinho da linha de ações (painel de três estados com
-  aplicação imediata pelo PUT do post) e no editor (linha
-  "Contador de visualizações", salva junto do post) (#853).
+  aplicação imediata pelo PUT do post) e no editor (chip só com
+  ícone e seta na linha do autor, salva junto do post) (#853).
   Nunca existe lista de quem viu.
 - Escrita do override (#852): `POST /posts` e `PUT /posts/{id}`
   aceitam `viewCountVisibilityOverride` (`PUBLIC`/`ONLY_AUTHOR`).
