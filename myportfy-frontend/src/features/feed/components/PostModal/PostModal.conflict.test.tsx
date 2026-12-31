@@ -114,6 +114,65 @@ describe('PostModal - conflito de edição (#665)', () => {
     await waitFor(() => expect(toggle).toHaveBeenCalled());
   });
 
+  it('cartão sem versão (o feed não a carrega) não marca conflito falso quando o detalhe chega no meio da digitação (#1193)', async () => {
+    const toggle = vi.fn();
+    // O cartão do feed não traz a versão: a API só a devolve no
+    // detalhe do autor e na resposta do update (#665). O post é o
+    // recém-criado do relato: versão 0 no detalhe.
+    let resolveDetail: ((value: unknown) => void) | undefined;
+    vi.mocked(getPostById).mockReset();
+    vi.mocked(getPostById).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveDetail = resolve;
+        }) as never,
+    );
+    vi.mocked(updatePost).mockReset();
+    vi.mocked(updatePost).mockResolvedValue({
+      status: 200,
+      data: { ...basePost, version: 1 },
+    } as never);
+    renderWithProviders(
+      <>
+        {seedAuth(authValue)}
+        <ToastProvider>
+          <PostModal toggle={toggle} isUpdate postProps={basePost as never} />
+        </ToastProvider>
+      </>,
+      '/feed',
+    );
+
+    const content = await screen.findByLabelText(/conteúdo da publicação/i);
+    await userEvent.clear(content);
+    await userEvent.type(content, 'Texto digitado por mim');
+
+    // O detalhe fresco chega no meio da digitação com a versão
+    // real do post. Sem versão de partida, ele É a partida: nada
+    // de aviso de conflito. A espera dá tempo de o efeito do
+    // detalhe rodar: sem a correção, o aviso aparece nela.
+    await act(async () => {
+      resolveDetail?.({ ...basePost, version: 0 });
+    });
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 300);
+      });
+    });
+
+    expect(
+      screen.queryByText(/foi alterada em outro lugar/i),
+    ).not.toBeInTheDocument();
+    expect(content).toHaveTextContent('Texto digitado por mim');
+
+    // Salvar usa a versão do detalhe (0), não fica sem locking.
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(updatePost).toHaveBeenCalledWith(
+      'post-7',
+      expect.objectContaining({ version: 0 }),
+    );
+    await waitFor(() => expect(toggle).toHaveBeenCalled());
+  });
+
   it('detalhe tardio com versão maior que a do cartão avisa o conflito sem apagar a digitação (#1029)', async () => {
     const toggle = vi.fn();
     // O detalhe fresco fica pendente: o autor digita antes de ele

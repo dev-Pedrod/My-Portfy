@@ -23,6 +23,21 @@ function renderField(onPasteFiles?: (files: File[]) => void) {
   return { campo: screen.getByLabelText('Novo comentário'), onValueChange };
 }
 
+describe('MentionTextarea fonte do campo (#1203)', () => {
+  it('o campo editável tem 16px (1.6rem), o limiar que desliga o zoom automático do Safari iOS ao focar', () => {
+    const { campo } = renderField();
+    // A base global do app é 62.5% (1rem = 10px), então 1.6rem é
+    // 16px na tela; o jsdom usa a base padrão de 16px, por isso a
+    // comparação é contra 1.6rem da raiz do documento de teste.
+    const rootPx = parseFloat(
+      getComputedStyle(document.documentElement).fontSize,
+    );
+    expect(parseFloat(getComputedStyle(campo).fontSize)).toBeCloseTo(
+      1.6 * rootPx,
+    );
+  });
+});
+
 describe('MentionTextarea inserção com arquivo (#968)', () => {
   it('arquivo da inserção vai para o callback de anexo e não entra como texto', () => {
     const onPasteFiles = vi.fn();

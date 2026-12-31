@@ -581,7 +581,8 @@ describe('SearchPage', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Aplicar' }));
 
     // O mesmo objeto de filtros vai para todas as seções visíveis;
-    // quem ignora o filtro que não é dela é o servidor (#1144).
+    // quem separa o que sai em cada chamada é a camada de API
+    // (#1197), e o servidor aplica dentro da consulta da seção.
     const applied = {
       ...DEFAULT_SEARCH_FILTERS,
       hasPhoto: true,
@@ -640,6 +641,50 @@ describe('SearchPage', () => {
     expect(
       within(sheet).getByRole('switch', { name: 'Somente com portfólio' }),
     ).toHaveAttribute('aria-checked', 'true');
+  });
+
+  // #1197: o diálogo separa os filtros por seção, com o nome da
+  // seção no grupo, e os gerais à parte: na aba Tudo aparecem os
+  // três grupos; na aba de postagens, o grupo de usuários some.
+  it('diálogo agrupa os filtros por seção, com os gerais à parte (#1197)', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react');
+    expect(await screen.findByText('React Dev')).toBeInTheDocument();
+
+    const sheet = openFilterSheet();
+    expect(within(sheet).getByText('Gerais')).toBeInTheDocument();
+    expect(within(sheet).getByText('Postagens')).toBeInTheDocument();
+    expect(within(sheet).getByText('Usuários')).toBeInTheDocument();
+    // A ordenação mora nos Gerais: é o grupo da lista de ordenação.
+    const sortGroup = within(sheet).getByRole('group', {
+      name: 'Ordenar resultados',
+    });
+    expect(
+      within(sortGroup).getByRole('button', { name: 'Relevância' }),
+    ).toBeInTheDocument();
+  });
+
+  // #1197: na aba de postagens, o grupo de usuários não aparece.
+  it('diálogo na aba de postagens não mostra o grupo de usuários (#1197)', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react&type=posts');
+    expect(await screen.findByText('Guia de React')).toBeInTheDocument();
+
+    const sheet = openFilterSheet();
+    expect(within(sheet).getByText('Gerais')).toBeInTheDocument();
+    expect(within(sheet).getByText('Postagens')).toBeInTheDocument();
+    expect(within(sheet).queryByText('Usuários')).not.toBeInTheDocument();
+  });
+
+  // #1197: com filtro de postagem aplicado na aba Tudo, as seções
+  // de usuários e portfólios continuam mostrando os resultados
+  // delas: filtro de uma seção não esconde as outras.
+  it('filtro de postagem na aba Tudo não esconde usuários nem portfólios (#1197)', async () => {
+    mockAllSections();
+    renderSearch('/busca?q=react&categoryId=7');
+    expect(await screen.findByText('React Dev')).toBeInTheDocument();
+    expect(screen.getByText('Guia de React')).toBeInTheDocument();
+    expect(screen.getByText('Especialista React')).toBeInTheDocument();
   });
 
   // #1144: a aba de portfólios não oferece filtro de categoria —

@@ -63,9 +63,9 @@ describe('searchSection', () => {
     });
   });
 
-  // #1144: cada filtro ativo vira o seu parâmetro, e a ordenação
-  // por data sai como sort.
-  it('filtros ativos viram parâmetros da busca (#1144)', async () => {
+  // #1144 + #1197: cada filtro ativo vira parâmetro só na chamada
+  // da sua seção; a ordenação (geral) vai nas três.
+  it('nas postagens saem os filtros de postagem e o geral, sem os de usuários (#1197)', async () => {
     const filters: SearchFilters = {
       sort: 'oldest',
       categoryId: 42,
@@ -85,8 +85,54 @@ describe('searchSection', () => {
         sort: 'oldest',
         categoryId: 42,
         hasPhoto: 'true',
+      },
+      signal: undefined,
+    });
+  });
+
+  it('nas usuários saem os filtros de usuários e o geral, sem os de postagem (#1197)', async () => {
+    const filters: SearchFilters = {
+      sort: 'newest',
+      categoryId: 42,
+      hasPhoto: true,
+      onlyWithPortfolio: true,
+      onlyNotFollowing: true,
+    };
+
+    await searchSection('react', 'users', 0, filters);
+
+    expect(getMock).toHaveBeenCalledWith('/search', {
+      params: {
+        q: 'react',
+        type: 'users',
+        page: 0,
+        size: 5,
+        sort: 'newest',
         onlyWithPortfolio: 'true',
         onlyNotFollowing: 'true',
+      },
+      signal: undefined,
+    });
+  });
+
+  it('nos portfólios só sai o filtro geral (#1197)', async () => {
+    const filters: SearchFilters = {
+      sort: 'newest',
+      categoryId: 42,
+      hasPhoto: true,
+      onlyWithPortfolio: true,
+      onlyNotFollowing: true,
+    };
+
+    await searchSection('react', 'portfolios', 0, filters);
+
+    expect(getMock).toHaveBeenCalledWith('/search', {
+      params: {
+        q: 'react',
+        type: 'portfolios',
+        page: 0,
+        size: 5,
+        sort: 'newest',
       },
       signal: undefined,
     });
