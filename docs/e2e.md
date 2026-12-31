@@ -17,11 +17,18 @@ portão de merge.
 | `backend`  | Back em `http://localhost:8080`, perfis `dev,e2e`                                                 |
 | `db`       | Postgres 16 em tmpfs (sem volume: derrubou, sumiu)                                                |
 | `mailpit`  | Stub SMTP + caixa de entrada em `http://localhost:8025`                                           |
+| `turnstile-stub` | Dublê local do siteverify do Turnstile (`e2e-stubs/turnstile`), só na rede do compose        |
 
-Provedores externos não gastam cota real: e-mail vai para o Mailpit
-e imagem usa o `E2eImageStorageProvider` (perfil `e2e`, URL local
-determinística). Limites de abuso (rate limit/cotas) sobem só neste
-ambiente, porque a suíte cria dezenas de contas do mesmo IP.
+Provedores externos não gastam cota real: e-mail vai para o Mailpit,
+imagem usa o `E2eImageStorageProvider` (perfil `e2e`, URL local
+determinística) e a verificação anti-robô vai para o dublê local do
+siteverify: o back aponta `TURNSTILE_SITEVERIFY_URL` para o
+`turnstile-stub`, que confere a secret de teste oficial e aprova
+qualquer token com ela, como o siteverify real faz com essa secret.
+Sem o dublê, cada cadastro e recuperação da suíte pagava uma chamada
+HTTPS real e síncrona à Cloudflare. Limites de abuso (rate
+limit/cotas) sobem só neste ambiente, porque a suíte cria dezenas de
+contas do mesmo IP.
 
 ## Rodar local
 
