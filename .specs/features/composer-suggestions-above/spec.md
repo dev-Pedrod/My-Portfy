@@ -2,6 +2,8 @@
 
 **Approved**: 2026-12-31 - user: "implemente"
 
+**Approved**: 2026-12-31 - user: "Aprovo as listas e o balão colados ao ponto da marcação, pode abrir o PR com auto-merge."
+
 Issue: #1179
 
 ## Problem Statement
@@ -62,6 +64,7 @@ None - a busca de usuários usa a API do próprio produto (`GET /users/suggestio
   - Q3: "manter a lista abaixo nos comentários" - criteria SUG-13
   - Q4: "aceitar que a lista cubra o cabeçalho do modal e a linha do título enquanto aberta" - criteria SUG-03
 - Ajuste após a implementação, sobre o print desktop-criar-usuario-acima.png: "veja que o popup esta sendo exibido bem longe do de onde esta sendo a marcacao de vdd.." - criteria SUG-01, SUG-02, SUG-03, SUG-04, SUG-05, SUG-06, SUG-11, SUG-16
+- Aprovação dos prints finais, com as listas e o balão colados ao ponto da marcação, para abrir o PR: "Aprovo as listas e o balão colados ao ponto da marcação, pode abrir o PR com auto-merge." - criteria SUG-01, SUG-02, SUG-03, SUG-04, SUG-06, SUG-16
 
 ## User Stories
 
