@@ -464,6 +464,52 @@ test.describe('post aberto em duas colunas no PC (#1109)', () => {
     await expect(page.getByText(title, { exact: true })).toBeInViewport();
   });
 
+  test('link direto de post sem foto no PC não mostra o diálogo em carregamento (#1183) @smoke', async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP);
+    const author = await createConfirmedUser('autor');
+    const title = `Link direto sem carregamento falso ${author.username}`;
+    const postId = await createPostViaApi(author, {
+      title,
+      content: 'Post sem foto: o link direto cai no feed sem a tela falsa.',
+    });
+
+    // Comporta do detalhe (padrão da #858): segura a resposta do
+    // GET para provar o que a tela mostra ENQUANTO ela não volta.
+    // Antes da #1183, o diálogo "Publicação" abria em
+    // "Carregando…" por toda a busca e só então caía no feed.
+    let releaseDetail!: () => void;
+    const detailGate = new Promise<void>((resolve) => {
+      releaseDetail = resolve;
+    });
+    let markDetailInFlight!: () => void;
+    const detailInFlight = new Promise<void>((resolve) => {
+      markDetailInFlight = resolve;
+    });
+    await page.route(`**/posts/${postId}`, async (route) => {
+      markDetailInFlight();
+      await detailGate;
+      await route.continue();
+    });
+
+    await applySession(page, author);
+    await page.goto(`/post/${postId}`);
+    await detailInFlight;
+
+    // Detalhe em voo e nenhum diálogo na tela: o fundo (feed)
+    // fica como está.
+    const dialog = page.getByRole('dialog', { name: /publicação/i });
+    await expect(dialog).toHaveCount(0);
+
+    releaseDetail();
+    // Resolvido sem foto: cai no feed, na posição do post, e o
+    // diálogo nunca existiu.
+    await expect(page).toHaveURL(/\/feed/);
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText(title, { exact: true })).toBeInViewport();
+  });
+
   test('celular: o post aberto é o de hoje, com e sem foto (#1109 não toca) @smoke', async ({
     page,
   }) => {
