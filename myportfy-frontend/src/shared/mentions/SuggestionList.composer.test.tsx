@@ -124,7 +124,7 @@ afterEach(() => {
 });
 
 describe('#1179 sugestões do composer acima da marcação', () => {
-  it('SUG-01 SUG-03 SUG-16 #1179 a lista de categorias abre acima da marcação, em portal fora dele', () => {
+  it('SUG-01 SUG-03 SUG-14 SUG-16 #1179 a lista de categorias abre acima da marcação, em portal fora dele', () => {
     placeEditor(400, 560);
     const editor = renderComposer();
     typeInEditor(editor, '#');
@@ -172,6 +172,24 @@ describe('#1179 sugestões do composer acima da marcação', () => {
     expect(list.dataset.side).toBe('below');
     expect(list.style.top).toBe('74px');
     expect(list.style.bottom).toBe('');
+  });
+
+  it('SUG-11 #1179 a lista acompanha a marcação quando a página rola', () => {
+    placeEditor(400, 560);
+    const editor = renderComposer();
+    typeInEditor(editor, '#');
+
+    const list = screen.getByRole('listbox', { name: 'Sugestões' });
+    expect(list.style.bottom).toBe(window.innerHeight - caret.top + 4 + 'px');
+
+    // A rolagem sobe a marcação 100px; a lista precisa subir junto.
+    placeEditor(300, 460);
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(list.dataset.side).toBe('above');
+    expect(list.style.bottom).toBe(window.innerHeight - caret.top + 4 + 'px');
+    expect(list.style.left).toBe(caret.left + 'px');
   });
 
   it('SUG-06 SUG-07 #1179 mostra o balão Carregando acima da marcação enquanto busca usuários e troca pela lista', async () => {

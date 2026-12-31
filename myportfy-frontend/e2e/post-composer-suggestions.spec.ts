@@ -186,7 +186,7 @@ async function checkSuggestions(page: Page, dialog: Locator, prefix: string) {
 }
 
 test.describe('sugestões de # e @ acima da marcação no composer', () => {
-  test('SUG-01 SUG-02 SUG-03 SUG-04 SUG-06 SUG-07 SUG-09 SUG-12 SUG-16 #1179 criar publicação: listas acima da marcação e balão Carregando @smoke', async ({
+  test('SUG-01 SUG-02 SUG-03 SUG-04 SUG-06 SUG-07 SUG-09 SUG-12 SUG-15 SUG-16 #1179 criar publicação: listas acima da marcação e balão Carregando @smoke', async ({
     page,
   }, testInfo) => {
     test.setTimeout(120_000);
@@ -200,7 +200,7 @@ test.describe('sugestões de # e @ acima da marcação no composer', () => {
     await checkSuggestions(page, composer, '');
   });
 
-  test('SUG-01 SUG-02 SUG-04 SUG-06 #1179 editar publicação: listas acima da marcação e balão Carregando @smoke', async ({
+  test('SUG-01 SUG-02 SUG-04 SUG-06 SUG-15 #1179 editar publicação: listas acima da marcação e balão Carregando @smoke', async ({
     page,
   }, testInfo) => {
     test.setTimeout(120_000);
