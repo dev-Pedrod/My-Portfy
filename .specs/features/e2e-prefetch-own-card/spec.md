@@ -1,6 +1,8 @@
 # E2E Post Prefetch Own Card Specification
 
-Scope: Small (one E2E spec file, one slice). Design and tasks skipped. Bug #1182: `e2e/post-prefetch.spec.ts:15` fails intermittently on the `mobile-chromium` Playwright project in CI and blocks unrelated PRs (#1172, #1180, #1189).
+**Approved**: 2026-12-31 - user: "Aprovo a spec da #1182, que corrige só o teste post-prefetch para mirar o card do próprio post, sem mudar o app."
+
+Scope: Small (the E2E spec and its helpers file, one slice). Design and tasks skipped. Bug #1182: `e2e/post-prefetch.spec.ts:15` fails intermittently on the `mobile-chromium` Playwright project in CI and blocks unrelated PRs (#1172, #1180, #1189).
 
 ## Problem Statement
 
@@ -48,6 +50,7 @@ None - test-only change; no third party involved.
 | --- | --- | --- | --- |
 | Where the defect is | The test, not the app | CI traces show the mobile hover prefetching the first card, which belonged to another worker's test | y - settled by the CI evidence |
 | How the regression is made deterministic | The test itself publishes a newer post from a second author after its own post, so its card is never the first one | Reproduces the concurrent-publish race in every run; with the old `.first()` locator the test fails every time | y - settled by the evidence |
+| Isolation from the shared feed | The journey reads the Seguindo feed (`/feed?scope=following`) of a visitor who follows only its two authors, set up with a `followViaApi` helper over the same `POST /users/follows/batch` the screen sends | In a local run with 4 workers next to `profile-interactions-frame` and `post-text-clamp`, the burst of posts pushed the test's card out of the rendered window of the Geral feed, so a title locator alone was not enough | y - settled by the evidence |
 | Gesture on mobile | Keep `hover()` in both projects | It is the gesture the journey describes, and the CI trace shows it triggers the prefetch on the mobile project | y - settled by the codebase |
 
 **Open questions:** none.
@@ -80,6 +83,7 @@ None - test-only change; no third party involved.
 - Run 52948180619 job 163936566642 and run 52901399789 job 163781510929 - logs, page snapshots and traces of the mobile failures
 - `myportfy-frontend/e2e/post-prefetch.spec.ts` - the journey
 - `myportfy-frontend/src/features/feed/hooks/usePostIntentPrefetch.ts` - `pointerenter` with 75ms dwell and `touchstart`
+- `myportfy-frontend/e2e/helpers.ts` - API setup helpers; `/users/me` returns the `publicId` the follow batch takes
 - `myportfy-frontend/playwright.config.ts` - `desktop-chromium` and `mobile-chromium` (Pixel 7) projects
 
 ---
