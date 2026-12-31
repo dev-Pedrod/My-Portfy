@@ -9,10 +9,10 @@ import org.springframework.stereotype.Component;
 /**
  * Reage aos passos da troca de e-mail (#1057) enviando o e-mail
  * da etapa: a liberação ao endereço atual (Modelo B) e a
- * confirmação ao novo. Síncrono de propósito, como o listener
- * do cadastro: o envio faz parte do passo — se o provedor
- * falhar, a exceção sobe e a transação do passo desfaz, sem
- * troca pendente órfã do link que a destrava.
+ * confirmação ao novo. Síncrono de propósito, diferente do
+ * cadastro (#1188): aqui o envio faz parte do passo — se o
+ * provedor falhar, a exceção sobe e a transação do passo desfaz,
+ * sem troca pendente órfã do link que a destrava.
  */
 @Component
 public class EmailChangeEmailListener {
