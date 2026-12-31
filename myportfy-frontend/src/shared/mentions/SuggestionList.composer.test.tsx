@@ -106,6 +106,46 @@ function placeEditor(
   );
 }
 
+/**
+ * Retângulos diferentes para o fim de um nó de texto (posição colapsada
+ * depois do último caractere) e para o caractere da marcação.
+ */
+function mockMarkerRects(
+  endOfNode: { left: number; top: number; bottom: number },
+  marker: { left: number; top: number; bottom: number },
+) {
+  const toRect = (box: { left: number; top: number; bottom: number }) =>
+    ({
+      left: box.left,
+      right: box.left + 8,
+      top: box.top,
+      bottom: box.bottom,
+      width: 8,
+      height: box.bottom - box.top,
+      x: box.left,
+      y: box.top,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  const pick = function (this: Range) {
+    const node = this.startContainer;
+    const atEnd =
+      this.collapsed &&
+      node.nodeType === Node.TEXT_NODE &&
+      this.startOffset === (node.textContent?.length ?? 0);
+    return toRect(atEnd ? endOfNode : marker);
+  };
+  Object.defineProperty(Range.prototype, 'getBoundingClientRect', {
+    configurable: true,
+    value: pick,
+  });
+  Object.defineProperty(Range.prototype, 'getClientRects', {
+    configurable: true,
+    value: function (this: Range) {
+      return [pick.call(this)];
+    },
+  });
+}
+
 function renderComposer(fetchUsers = vi.fn(async () => users)) {
   renderWithTheme(
     <RichTextEditor
@@ -138,6 +178,51 @@ describe('#1179 sugestões do composer acima da marcação', () => {
     expect(list.style.bottom).toBe(window.innerHeight - caret.top + 4 + 'px');
     expect(list.style.left).toBe(caret.left + 'px');
     expect(list.style.top).toBe('');
+  });
+
+  it.each([
+    ['Enter', '<div>#</div>'],
+    ['Shift+Enter', '<br>#'],
+  ])(
+    'SUG-17 #1179 com o # no início da segunda linha depois de %s, a lista fica acima dessa linha e alinhada ao #',
+    (_key, secondLine) => {
+      placeEditor(400, 560);
+      // Fim da primeira linha e início da segunda têm retângulos diferentes.
+      mockMarkerRects(
+        { left: 320, top: 440, bottom: 460 },
+        { left: 150, top: 464, bottom: 484 },
+      );
+      const editor = renderComposer();
+      editor.innerHTML = 'Olá pessoal&nbsp;' + secondLine;
+      const line = editor.lastChild!;
+      const text = (line.nodeType === Node.TEXT_NODE ? line : line.firstChild)!;
+      const selection = window.getSelection()!;
+      const range = document.createRange();
+      range.setStart(text, 1);
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      fireEvent.input(editor);
+
+      const list = screen.getByRole('listbox', { name: 'Sugestões' });
+      expect(list.dataset.side).toBe('above');
+      expect(list.style.bottom).toBe(window.innerHeight - 464 + 4 + 'px');
+      expect(list.style.left).toBe('150px');
+    },
+  );
+
+  it('SUG-17 #1179 com o # no início da primeira linha, a lista fica acima dessa linha e alinhada ao #', () => {
+    placeEditor(400, 560);
+    mockMarkerRects(
+      { left: 320, top: 440, bottom: 460 },
+      { left: 150, top: 440, bottom: 460 },
+    );
+    const editor = renderComposer();
+    typeInEditor(editor, '#');
+
+    const list = screen.getByRole('listbox', { name: 'Sugestões' });
+    expect(list.style.bottom).toBe(window.innerHeight - 440 + 4 + 'px');
+    expect(list.style.left).toBe('150px');
   });
 
   it('SUG-02 #1179 a lista de usuários abre acima da marcação', async () => {
