@@ -87,9 +87,26 @@ async function addComment(user: E2eUser, postId: string, content: string) {
   }
 }
 
+/**
+ * Escopo do post aberto. No PC é o diálogo do detalhe (#1109);
+ * no celular (até 820px) o post aberto é uma PÁGINA (#1156):
+ * não há papel de diálogo e quem contém o detalhe é a casca da
+ * página — a div direta do body que abriga a barra "Publicação"
+ * (o botão Voltar mora nela desde a primeira pintura).
+ */
+function detailScope(page: Page): Locator {
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width <= 820) {
+    return page.locator('body > div:not(#root)', {
+      has: page.getByRole('button', { name: 'Voltar' }),
+    });
+  }
+  return page.getByRole('dialog', { name: /publicação/i });
+}
+
 async function openPost(page: Page, id: string) {
   await page.goto(`/post/${id}`);
-  const dialog = page.getByRole('dialog', { name: /publicação/i });
+  const dialog = detailScope(page);
   await expect(dialog).toBeVisible();
   return dialog;
 }
@@ -480,26 +497,28 @@ test.describe('post aberto em duas colunas no PC (#1109)', () => {
     });
     await applySession(page, author);
 
-    // Com foto: top bar da #1037 e diálogo de largura cheia.
-    const photoDialog = await openPost(page, photoId);
+    // Com foto: top bar da #1037 e o detalhe em largura cheia —
+    // desde a #1156, a página do post (a casca) no lugar do
+    // diálogo de largura cheia.
+    const photoScope = await openPost(page, photoId);
     await expect(
-      photoDialog.getByRole('button', { name: 'Voltar' }),
+      photoScope.getByRole('button', { name: 'Voltar' }),
     ).toBeVisible();
     await expect(
-      photoDialog.getByText('Publicação', { exact: true }),
+      photoScope.getByText('Publicação', { exact: true }),
     ).toBeVisible();
-    const photoBox = await photoDialog.boundingBox();
+    const photoBox = await photoScope.boundingBox();
     expect(Math.abs(photoBox!.width - MOBILE.width)).toBeLessThanOrEqual(1);
-    await photoDialog.getByRole('button', { name: 'Voltar' }).click();
-    await expect(photoDialog).toBeHidden();
+    await photoScope.getByRole('button', { name: 'Voltar' }).click();
+    await expect(photoScope).toBeHidden();
 
     // Sem foto: no celular, abre normalmente (a regra é só do PC).
-    const textDialog = await openPost(page, textId);
+    const textScope = await openPost(page, textId);
     await expect(
-      textDialog.getByText(`Celular só texto ${author.username}`),
+      textScope.getByText(`Celular só texto ${author.username}`),
     ).toBeVisible();
     await expect(
-      textDialog.getByRole('button', { name: 'Voltar' }),
+      textScope.getByRole('button', { name: 'Voltar' }),
     ).toBeVisible();
   });
 });
