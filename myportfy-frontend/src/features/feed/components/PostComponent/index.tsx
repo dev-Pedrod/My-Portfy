@@ -16,7 +16,6 @@ import {
 import type { Post as PostType } from '../../types/post';
 import { getApiErrorMessage } from '../../../../shared/api/api-error';
 import { ConfirmAction } from '../../../../shared/ui/ConfirmAction';
-import { useMobileViewport } from '../../../../shared/ui/useMobileViewport';
 import { PostModal } from '../PostModal';
 import { FavoriteButton } from '../FavoriteButton';
 import { ReportDialog } from '../../../moderation';
@@ -64,9 +63,6 @@ export const Post = ({
   const isWideDetail = variant === 'detailWide';
   const isDetail = variant === 'detail' || isWideDetail;
   const isEmbedded = variant === 'embedded';
-  // Corte do post aberto em duas colunas (#1109): até 820px vale o
-  // layout de sempre; acima, o detalhe com foto é o palco + coluna.
-  const isNarrowViewport = useMobileViewport('(max-width: 820px)');
   const hasMedia = (props.images?.length ?? 0) > 0 || Boolean(props.imageURL);
   // Abre o modal sobre a tela atual: a URL vira /post/:id
   // (compartilhável) e o fundo continua montado, preservando a rolagem.
@@ -74,9 +70,9 @@ export const Post = ({
   // hora, sem esperar a busca do detalhe (que corre em segundo plano).
   const openDetail = () => {
     if (isDetail || props.publicId === undefined) return;
-    // No PC, post sem imagem não abre (#1109): ele é lido e
-    // comentado no próprio feed. No celular, abre como sempre.
-    if (!isNarrowViewport && !hasMedia) return;
+    // Todo post abre (#1216): com foto, no PC, é o palco de duas
+    // colunas (#1109); sem foto, a coluna única de sempre, nos
+    // dois tamanhos de tela.
     navigate(`/post/${props.publicId}`, {
       state: { background: location, post: props },
     });
@@ -273,10 +269,9 @@ export const Post = ({
   const contentNode = (
     <Styled.PostContent>
       {props.title &&
-        (isDetail || (!isNarrowViewport && !hasMedia) ? (
-          // No detalhe o título é texto; no PC sem imagem (#1109)
-          // também: nada abre, então nada de botão nem de cursor
-          // de mãozinha sobre o título.
+        (isDetail ? (
+          // No detalhe o título é texto; no cartão, é o botão que
+          // abre o post (#1216: sem foto também abre).
           <Styled.H2>{props.title}</Styled.H2>
         ) : (
           <Styled.TitleButton type="button" onClick={openDetail}>

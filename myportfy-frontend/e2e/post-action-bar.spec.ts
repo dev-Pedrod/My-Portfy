@@ -106,8 +106,8 @@ test.describe('barra de ações do post (#1066)', () => {
       title,
       content: 'Conteúdo da jornada da barra de ações.',
     });
-    // Com foto para o post aberto existir também no PC (#1109:
-    // post sem foto não abre no desktop).
+    // Com foto: a jornada é no post aberto com foto (no PC, o
+    // modal de duas colunas da #1109).
     await addPhotoToPost(author, postId);
 
     await applySession(page, visitor);

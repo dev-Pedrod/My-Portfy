@@ -229,7 +229,7 @@ test.describe('#1187 lista de @ dos comentários', () => {
     );
     await page.setViewportSize({ width: 1440, height: 900 });
     const author = await createConfirmedUser('cmlflip');
-    // Post sem foto abre no feed no computador; com foto, abre o modal.
+    // Com foto, abre o modal de duas colunas; sem foto, a coluna única (#1216).
     const id = await createPostViaApi(author, {
       title: 'Rodape ' + author.username,
       content: 'Publicação aberta com o campo de comentário no rodapé.',

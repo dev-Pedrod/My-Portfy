@@ -313,8 +313,9 @@ describe('Post (abrir detalhe)', () => {
   });
 
   it('clicar no título navega para /post/:publicId com fundo', async () => {
-    // No celular o post sem foto abre como sempre (#1109 só muda
-    // o PC); sem o stub, o jsdom cai no comportamento de desktop.
+    // No celular o post sem foto abre como sempre; sem o stub, o
+    // jsdom cai no comportamento de desktop (que também abre,
+    // #1216).
     stubViewport(true);
     const user = userEvent.setup();
     navigateMock.mockClear();
@@ -326,17 +327,15 @@ describe('Post (abrir detalhe)', () => {
     );
   });
 
-  it('no PC, post sem foto não abre: o título não é botão e nada navega (#1109)', async () => {
+  it('no PC, post sem foto também abre pelo título (#1216)', async () => {
     stubViewport(false);
+    const user = userEvent.setup();
     navigateMock.mockClear();
     renderPost(null);
-    expect(screen.getByText('Meu projeto')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Meu projeto' }),
-    ).not.toBeInTheDocument();
-    expect(navigateMock).not.toHaveBeenCalledWith(
+    await user.click(screen.getByRole('button', { name: 'Meu projeto' }));
+    expect(navigateMock).toHaveBeenCalledWith(
       '/post/pub-uuid-7',
-      expect.anything(),
+      expect.objectContaining({ state: expect.anything() }),
     );
   });
 

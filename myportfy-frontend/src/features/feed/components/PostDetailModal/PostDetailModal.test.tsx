@@ -296,14 +296,13 @@ describe('PostDetailModal', () => {
 });
 
 // #1183: no PC, a abertura sem seed (link direto, notificação)
-// segurava o diálogo em "Carregando…" por toda a busca do detalhe
-// e só então caía no feed quando o post era só texto: a tela de
-// carregamento era falsa, porque o diálogo nunca ia assentar. A
-// abertura sem seed agora segura o diálogo até o detalhe
-// resolver: o fundo fica como está, post sem foto cai direto no
-// feed (#1109) sem o diálogo ter aparecido, e post com foto (ou o
-// erro) abre o diálogo já com o desfecho. Com seed e no celular,
-// nada muda (blocos acima).
+// segurava o diálogo em "Carregando…" por toda a busca do detalhe:
+// a tela de carregamento era falsa, porque o diálogo nunca ia
+// assentar. A abertura sem seed agora segura o diálogo até o
+// detalhe resolver: o fundo fica como está e o diálogo abre já
+// com o desfecho (post de texto em coluna única, #1216; post com
+// foto em duas colunas; ou o erro). Com seed e no celular, nada
+// muda (blocos acima).
 describe('PostDetailModal no PC por link direto (#1183)', () => {
   beforeEach(() => {
     stubViewport(false);
@@ -366,7 +365,7 @@ describe('PostDetailModal no PC por link direto (#1183)', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('detalhe sem foto cai no feed com scrollToPostId sem o diálogo ter sido renderizado (#1183)', async () => {
+  it('detalhe sem foto abre o diálogo em coluna única, sem cair no feed (#1216)', async () => {
     let resolveDetail: (value: never) => void = () => {};
     vi.mocked(getPostById).mockReturnValue(
       new Promise((resolve) => {
@@ -380,8 +379,9 @@ describe('PostDetailModal no PC por link direto (#1183)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     resolveDetail(post as never);
-    expect(await screen.findByText('Feed destino: post-7')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(await screen.findByText('Meu projeto')).toBeInTheDocument();
+    expect(screen.queryByText(/Feed destino/)).not.toBeInTheDocument();
   });
 
   it('detalhe com foto abre o diálogo já resolvido (#1183)', async () => {
@@ -409,9 +409,9 @@ describe('PostDetailModal no PC por link direto (#1183)', () => {
   });
 });
 
-// #1109: no PC (>820px) o detalhe muda — post com foto abre no
-// modal de duas colunas e post sem foto nem abre (a rota cai no
-// feed, na posição do post). No celular, nada muda (bloco acima).
+// No PC (>820px): post com foto abre no modal de duas colunas
+// (#1109) e post sem foto abre na coluna única de sempre (#1216).
+// No celular, nada muda (bloco acima).
 describe('PostDetailModal no PC (#1109)', () => {
   beforeEach(() => {
     stubViewport(false);
@@ -469,12 +469,18 @@ describe('PostDetailModal no PC (#1109)', () => {
     );
   }
 
-  it('post sem foto não abre: a rota cai no feed com o id do post', async () => {
+  it('post sem foto abre em coluna única: o diálogo mostra o post, sem cair no feed (#1216)', async () => {
     vi.mocked(getPostById).mockResolvedValue(post as never);
     renderDesktop(post);
 
-    expect(await screen.findByText('Feed destino: post-7')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(await screen.findByText('Meu projeto')).toBeInTheDocument();
+    expect(screen.queryByText(/Feed destino/)).not.toBeInTheDocument();
+    // Coluna única: nenhuma foto de palco no diálogo.
+    const coverImg = [...document.querySelectorAll('img')].find((img) =>
+      (img.getAttribute('src') ?? '').includes('foto.jpg'),
+    );
+    expect(coverImg).toBeUndefined();
   });
 
   it('post com foto abre em duas colunas: a foto vem antes do autor no DOM', async () => {
