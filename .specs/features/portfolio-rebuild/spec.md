@@ -225,7 +225,7 @@ The portfolio was never modeled as a portfolio. It grew out of the first version
 **Acceptance Criteria**:
 
 1. **EDT-08** WHERE a component carries a free position in the document, WHEN a user drags it in the editor THEN the system SHALL store the exact pixel position in the document, the renderer SHALL honor it at desktop widths, and at phone widths the renderer SHALL fall back to the flow layout
-2. **EDT-09** WHERE a component carries an animation in the document the renderer SHALL play the named animation when the component enters the viewport, and SHALL render the component statically when the visitor prefers reduced motion
+2. **EDT-09** WHERE a section or a component carries an animation in the document the renderer SHALL play the named animation when it enters the viewport (a section's animation is the transition felt between sections as the page scrolls), and SHALL render it statically when the visitor prefers reduced motion
 
 **Independent Test**: Drag a component to a free position, save, reload the public page at desktop width and find it at the stored position; narrow to phone width and find it back in the flow.
 

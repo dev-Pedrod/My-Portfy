@@ -151,13 +151,14 @@ graph TD
 
 ### Editor (frontend)
 
-- **Purpose**: The editing surface: canvas (the renderer in edit mode), the three libraries, and the click-to-open component panel. The layout follows the reference model João named on 2026-12-30 (the FlamePages builder, studied in Sources, with the My-Portfy identity in place of theirs): three zones. A top bar carries the portfolio name, the save state, the device switch (desktop, tablet, phone) with zoom, undo and redo, Preview and the save/publish action. A left rail switches between Add (the libraries), Layers (the document's section and component tree, for finding and selecting), Appearance (the theme: ready palettes that recolor the whole page, the page colors by hex, and the curated typography list) and Page. The right side shows the properties of the clicked element only, with a breadcrumb (Page, Section, Component) and device tabs: the phone tab edits only the phone layout overrides of that element, never its content (EDT-07).
+- **Purpose**: The editing surface: canvas (the renderer in edit mode), the three libraries, and the click-to-open component panel. The layout follows the reference model João named on 2026-12-30 (the FlamePages builder, studied in Sources, with the My-Portfy identity in place of theirs): three zones. A top bar carries the portfolio name, the save state, the device switch (desktop, tablet, phone) with zoom, undo and redo, Preview and the save/publish action. A single left panel, switched by a tab header at its own top, carries Add (the libraries), Layers (the document's section and component tree, for finding and selecting), Appearance (the theme: ready palettes that recolor the whole page, the page colors by hex, and the curated typography list) and Page; there is no separate icon rail (João removed the rail from the proposal on 2026-12-30: the panel's own tabs replace it). Clicking the navbar in the canvas opens the navbar's panel: the variant library for the current placement, the logo, the links (add, remove, reorder, point at a section) and the call to action; choosing a variant changes only the navbar configuration and keeps the logo, links and call to action (EDT-03). The right side shows the properties of the clicked element only, with a breadcrumb (Page, Section, Component) and device tabs: the phone tab edits only the phone layout overrides of that element, never its content (EDT-07). The clicked section's or component's panel also carries its animation group (kind, duration, delay), the control surface of EDT-09.
 - **Location**: `myportfy-frontend/src/features/portfolio/editor/`
 - **Interfaces**:
   - `TemplateLibrary` - catalog list with live previews (EDT-02)
   - `NavbarLibrary` - variants across placements (EDT-03)
+  - `NavbarPanel` - the navbar's own panel, opened by clicking the navbar: variant, placement, logo, links and call to action (EDT-03, EDT-05)
   - `SectionLibrary` - section types grouped by topic (EDT-04), plus "my blocks": sections the user saved as reusable blocks of their own
-  - `ComponentPanel` - the one open panel, for the clicked component only (EDT-05), with the breadcrumb and the appearance/phone tabs of the reference layout
+  - `ComponentPanel` - the one open panel, for the clicked component only (EDT-05), with the breadcrumb, the appearance/phone tabs of the reference layout and the animation group (EDT-09)
   - `AppearancePanel` - the document theme as palettes, page colors and typography (the theme half of DOC-01)
   - `LayersPanel` - the document tree for navigation and selection; it opens the clicked element's panel, it is not a second properties surface
   - `usePortfolioDocument` - the working copy, dirty state, the draft autosave, the Publish action and the version history with restore (EDT-06, OWN-02, OWN-11, OWN-12)
@@ -298,6 +299,7 @@ One shape for `portfolio.document`, `portfolio.draft_document`, `portfolio_versi
         "alignment": "left",            // left | center | right
         "phone": { "alignment": "center" }   // optional; phone is the only per-width override in v1
       },
+      "animation": null,                // or { "kind": "fade-up", "durationMs": 600, "delayMs": 0 } (EDT-09)
       "components": []
     }
   ]
@@ -349,11 +351,11 @@ A component:
 | posts | postIds | array of UUID | only in featured mode | up to 24 post publicIds |
 | posts | limit | integer | no | 1 to 24; default 6 |
 
-Every component also carries the common fields of the component shape above: `id` (required, unique in the document), `position` (optional; when present {mode: free, x 0 to 10000, y 0 to 10000, widthPx 40 to 4000, zIndex 0 to 100}) and `animation` (optional; when present {kind: a registry value, durationMs 0 to 5000, delayMs 0 to 5000}).
+Every component also carries the common fields of the component shape above: `id` (required, unique in the document), `position` (optional; when present {mode: free, x 0 to 10000, y 0 to 10000, widthPx 40 to 4000, zIndex 0 to 100}) and `animation` (optional; when present {kind: a registry value, durationMs 0 to 5000, delayMs 0 to 5000}). A section carries the same optional `animation` object with the same bounds; the renderer plays it when the section enters the viewport, which is the transition felt between sections as the page scrolls (EDT-09, raised by João on 2026-12-30 together with the scroll animations).
 
 **Section shape.** Every section: `id` (required, unique in the document), `type` (required, a registry value), `title` (optional, up to 120 chars), `visible` (required boolean), `layout` (optional; `alignment` left, center or right; `layout.phone` the same fields, phone only), `components` (required array, up to 100 per section; the document holds at most 60 sections and 300 components in total, DOC-03). Only `presentation` defines `props`, all optional except where the renderer needs a fallback: `displayName` (up to 255 chars), `headline` (up to 255 chars), `bio` (rich text, sanitized on save), `photoUrl` (http or https), `photoAlt` (up to 80 chars), `photoCrop` ({zoom 0.5 to 4, x 0 to 100, y 0 to 100}).
 
-**Navbar shape.** `placement` (required: top, bottom, left or right), `variant` (required registry value: standard; expanding on side placements), `visible` (required boolean), `logo` (required object: `kind` text, image or text-and-image; `text` up to 80 chars, required when kind includes text; `imageUrl` http or https, required when kind includes image; `imageAlt` up to 80 chars; `heightPx` 16 to 120; `alignment` left, center or right), `links` (array of up to 12 {label 1 to 40 chars, sectionId of a section in the same document}), `cta` (optional; {label 1 to 40 chars, href http, https or in-page anchor}).
+**Navbar shape.** `placement` (required: top, bottom, left or right), `variant` (required registry value: standard, centered, minimal or floating on the top placement; standard on the bottom placement; standard or expanding on side placements), `visible` (required boolean), `logo` (required object: `kind` text, image or text-and-image; `text` up to 80 chars, required when kind includes text; `imageUrl` http or https, required when kind includes image; `imageAlt` up to 80 chars; `heightPx` 16 to 120; `alignment` left, center or right), `links` (array of up to 12 {label 1 to 40 chars, sectionId of a section in the same document}), `cta` (optional; {label 1 to 40 chars, href http, https or in-page anchor}).
 
 **Theme shape.** All fields required except where a default is named: the seven colors are CSS hex colors; `headingFont` and `bodyFont` must pass `AllowedPortfolioFont`; `containerWidth` boxed or wide; `sectionSpacing` compact, normal or wide; `borderRadius` square, rounded or pill; `buttonStyle` solid or outline.
 
