@@ -29,6 +29,27 @@ describe('ViewCount', () => {
     expect(screen.getByText('128')).toBeInTheDocument();
   });
 
+  // Regressão: o balão era centralizado na âncora e as âncoras
+  // moram na borda direita (selo no canto da moldura, linha
+  // própria à direita), então ele vazava e era cortado pela
+  // moldura/tela no desktop e no celular. Ele ancora na borda
+  // direita da âncora e cresce para a esquerda.
+  it('o balão ancora na borda direita da âncora, sem centralizar (inline e selo)', () => {
+    renderWithProviders(<ViewCount count={5} />);
+    const tip = screen.getByText('Visualizações');
+    expect(getComputedStyle(tip).right).toBe('0px');
+    expect(getComputedStyle(tip).left).toBe('auto');
+    expect(getComputedStyle(tip).transform).not.toContain('translateX');
+  });
+
+  it('o balão do selo sobre a foto também ancora na borda direita', () => {
+    renderWithProviders(<ViewCount count={5} variant="badge" />);
+    const tip = screen.getByText('Visualizações');
+    expect(getComputedStyle(tip).right).toBe('0px');
+    expect(getComputedStyle(tip).left).toBe('auto');
+    expect(getComputedStyle(tip).transform).not.toContain('translateX');
+  });
+
   it('mostra o tooltip no hover e esconde ao sair', () => {
     renderWithProviders(<ViewCount count={5} />);
     const tip = screen.getByText('Visualizações');

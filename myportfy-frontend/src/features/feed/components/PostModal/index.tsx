@@ -231,10 +231,20 @@ export const PostModal = ({
     if (appliedDetailFor.current === postProps.publicId) return;
     appliedDetailFor.current = postProps.publicId;
     if (userEditedRef.current) {
-      if (detail.version !== initialVersionRef.current) {
+      // Sem versão de partida não há divergência a apontar: o
+      // cartão do feed não carrega a versão (a API só a devolve no
+      // detalhe do autor e na resposta do update, #665), então o
+      // primeiro detalhe fresco É a versão de partida (#1193).
+      // Comparar com undefined marcava conflito falso em todo post
+      // editado antes de o detalhe chegar.
+      if (
+        initialVersionRef.current !== undefined &&
+        detail.version !== initialVersionRef.current
+      ) {
         setEditConflict(true);
       }
       setEditVersion(detail.version);
+      initialVersionRef.current = detail.version;
       return;
     }
     setPost(detail);
@@ -243,6 +253,7 @@ export const PostModal = ({
     setHasLegacyCover(initial.some((image) => image.origin === 'legacy'));
     setSelectedIndex(0);
     setEditVersion(detail.version);
+    initialVersionRef.current = detail.version;
   }, [postDetail.data, isUpdate, postProps?.publicId]);
 
   function onChange(
