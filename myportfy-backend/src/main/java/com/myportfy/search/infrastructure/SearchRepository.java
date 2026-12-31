@@ -6,6 +6,7 @@ import com.myportfy.search.api.request.SearchFilters;
 import com.myportfy.search.api.response.PortfolioResult;
 import com.myportfy.search.api.response.SearchPage;
 import com.myportfy.search.api.response.UserResult;
+import com.myportfy.shared.text.AccentFold;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;

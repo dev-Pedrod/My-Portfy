@@ -20,8 +20,11 @@ import {
  * busca a página seguinte da mesma seção.
  *
  * Filtros e ordenação (#1144) só viram parâmetro quando fogem do
- * padrão: sem filtro, a chamada é idêntica à de antes, e o servidor
- * aplica o que vier dentro das consultas de cada seção.
+ * padrão: sem filtro, a chamada é idêntica à de antes. E cada
+ * filtro só sai na chamada da seção a que pertence (#1197): a
+ * ordenação é geral e vai nas três; categoria e foto, só nas
+ * postagens; portfólio e não seguidos, só nos usuários. Filtro de
+ * uma seção não viaja para as outras.
  */
 export async function searchSection<T extends SearchSectionType>(
   q: string,
@@ -32,10 +35,14 @@ export async function searchSection<T extends SearchSectionType>(
 ): Promise<SearchResponse[T]> {
   const params: Record<string, string | number> = { q, type, page, size: 5 };
   if (filters.sort !== 'relevance') params.sort = filters.sort;
-  if (filters.categoryId !== null) params.categoryId = filters.categoryId;
-  if (filters.hasPhoto) params.hasPhoto = 'true';
-  if (filters.onlyWithPortfolio) params.onlyWithPortfolio = 'true';
-  if (filters.onlyNotFollowing) params.onlyNotFollowing = 'true';
+  if (type === 'posts') {
+    if (filters.categoryId !== null) params.categoryId = filters.categoryId;
+    if (filters.hasPhoto) params.hasPhoto = 'true';
+  }
+  if (type === 'users') {
+    if (filters.onlyWithPortfolio) params.onlyWithPortfolio = 'true';
+    if (filters.onlyNotFollowing) params.onlyNotFollowing = 'true';
+  }
   const response = await api.get<SearchResponse>('/search', {
     params,
     signal,

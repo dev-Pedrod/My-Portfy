@@ -276,10 +276,11 @@ function FilterControls({
  * Folha de filtros: no celular sobe de baixo, no desktop é um
  * painel central. Edita uma cópia local dos filtros e só aplica
  * no botão Aplicar; fechar (x, fundo ou Esc) descarta a cópia.
- * Cada grupo só aparece quando vale para a aba ativa: categoria e
- * foto são das postagens, portfólio e não seguidos dos usuários, e
- * a ordenação vale para todas. Portfólios não têm filtro de
- * categoria porque o modelo atual não guarda categoria de
+ * Os grupos levam o nome da seção a que filtram (#1197): Gerais
+ * (a ordenação, que vale para todas), Postagens (categoria e
+ * foto) e Usuários (portfólio e não seguidos); cada grupo só
+ * aparece quando vale para a aba ativa. Portfólios não têm
+ * grupo próprio porque o modelo atual não guarda filtro de
  * portfólio: a tela não oferece o que o servidor não tem (#1144).
  */
 function FilterSheet({
@@ -321,8 +322,12 @@ function FilterSheet({
         </Styled.SheetHeader>
 
         <Styled.SheetBody>
+          {/* #1197: o diálogo separa o que é geral (vale para todas
+              as seções) do que é de cada seção, com o nome da seção
+              no grupo: filtro de postagem não se apresenta como se
+              filtrasse usuários e portfólios. */}
           <Styled.SheetSection>
-            <Styled.SheetSectionLabel>Ordenar</Styled.SheetSectionLabel>
+            <Styled.SheetSectionLabel>Gerais</Styled.SheetSectionLabel>
             <Styled.OptionList role="group" aria-label="Ordenar resultados">
               {SORT_OPTIONS.map((option) => (
                 <Styled.OptionRow
@@ -341,86 +346,82 @@ function FilterSheet({
             </Styled.OptionList>
           </Styled.SheetSection>
 
-          {showPosts && categories.data && (
+          {showPosts && (
             <Styled.SheetSection>
-              <Styled.SheetSectionLabel>Categoria</Styled.SheetSectionLabel>
-              <Styled.ChipGrid
-                role="group"
-                aria-label="Categoria das postagens"
-              >
-                <Styled.FilterChip
-                  type="button"
-                  aria-pressed={draft.categoryId === null}
-                  $active={draft.categoryId === null}
-                  onClick={() => patch({ categoryId: null })}
+              <Styled.SheetSectionLabel>Postagens</Styled.SheetSectionLabel>
+              {categories.data && (
+                <Styled.ChipGrid
+                  role="group"
+                  aria-label="Categoria das postagens"
                 >
-                  Todas
-                </Styled.FilterChip>
-                {categories.data.map((category) => (
                   <Styled.FilterChip
-                    key={category.id}
                     type="button"
-                    aria-pressed={draft.categoryId === category.id}
-                    $active={draft.categoryId === category.id}
-                    onClick={() => patch({ categoryId: category.id })}
+                    aria-pressed={draft.categoryId === null}
+                    $active={draft.categoryId === null}
+                    onClick={() => patch({ categoryId: null })}
                   >
-                    {category.name}
+                    Todas
                   </Styled.FilterChip>
-                ))}
-              </Styled.ChipGrid>
+                  {categories.data.map((category) => (
+                    <Styled.FilterChip
+                      key={category.id}
+                      type="button"
+                      aria-pressed={draft.categoryId === category.id}
+                      $active={draft.categoryId === category.id}
+                      onClick={() => patch({ categoryId: category.id })}
+                    >
+                      {category.name}
+                    </Styled.FilterChip>
+                  ))}
+                </Styled.ChipGrid>
+              )}
+              <Styled.SwitchRow>
+                <span>Somente com foto</span>
+                <Styled.Switch
+                  type="button"
+                  role="switch"
+                  aria-checked={draft.hasPhoto}
+                  aria-label="Somente com foto"
+                  $on={draft.hasPhoto}
+                  onClick={() => patch({ hasPhoto: !draft.hasPhoto })}
+                />
+              </Styled.SwitchRow>
             </Styled.SheetSection>
           )}
 
-          {(showPosts || showUsers) && (
+          {showUsers && (
             <Styled.SheetSection>
-              <Styled.SheetSectionLabel>Refinar</Styled.SheetSectionLabel>
-              {showPosts && (
-                <Styled.SwitchRow>
-                  <span>Somente com foto</span>
-                  <Styled.Switch
-                    type="button"
-                    role="switch"
-                    aria-checked={draft.hasPhoto}
-                    aria-label="Somente com foto"
-                    $on={draft.hasPhoto}
-                    onClick={() => patch({ hasPhoto: !draft.hasPhoto })}
-                  />
-                </Styled.SwitchRow>
-              )}
-              {showUsers && (
-                <>
-                  <Styled.SwitchRow>
-                    <span>Somente com portfólio</span>
-                    <Styled.Switch
-                      type="button"
-                      role="switch"
-                      aria-checked={draft.onlyWithPortfolio}
-                      aria-label="Somente com portfólio"
-                      $on={draft.onlyWithPortfolio}
-                      onClick={() =>
-                        patch({
-                          onlyWithPortfolio: !draft.onlyWithPortfolio,
-                        })
-                      }
-                    />
-                  </Styled.SwitchRow>
-                  <Styled.SwitchRow>
-                    <span>Somente quem não sigo</span>
-                    <Styled.Switch
-                      type="button"
-                      role="switch"
-                      aria-checked={draft.onlyNotFollowing}
-                      aria-label="Somente quem não sigo"
-                      $on={draft.onlyNotFollowing}
-                      onClick={() =>
-                        patch({
-                          onlyNotFollowing: !draft.onlyNotFollowing,
-                        })
-                      }
-                    />
-                  </Styled.SwitchRow>
-                </>
-              )}
+              <Styled.SheetSectionLabel>Usuários</Styled.SheetSectionLabel>
+              <Styled.SwitchRow>
+                <span>Somente com portfólio</span>
+                <Styled.Switch
+                  type="button"
+                  role="switch"
+                  aria-checked={draft.onlyWithPortfolio}
+                  aria-label="Somente com portfólio"
+                  $on={draft.onlyWithPortfolio}
+                  onClick={() =>
+                    patch({
+                      onlyWithPortfolio: !draft.onlyWithPortfolio,
+                    })
+                  }
+                />
+              </Styled.SwitchRow>
+              <Styled.SwitchRow>
+                <span>Somente quem não sigo</span>
+                <Styled.Switch
+                  type="button"
+                  role="switch"
+                  aria-checked={draft.onlyNotFollowing}
+                  aria-label="Somente quem não sigo"
+                  $on={draft.onlyNotFollowing}
+                  onClick={() =>
+                    patch({
+                      onlyNotFollowing: !draft.onlyNotFollowing,
+                    })
+                  }
+                />
+              </Styled.SwitchRow>
             </Styled.SheetSection>
           )}
         </Styled.SheetBody>

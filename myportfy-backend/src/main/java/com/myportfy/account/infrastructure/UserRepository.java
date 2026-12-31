@@ -40,8 +40,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     // Sugestao de mencao nao oferece silenciado/bloqueado de quem digita.
     @Query("select new com.myportfy.account.api.response.UserSuggestionResponse(u.publicId, u.username, "
             + "u.fullName) from _user u "
-            + "where u.disabledAt is null and (lower(u.username) like lower(concat(:q, '%')) "
-            + "or lower(u.fullName) like lower(concat('%', :q, '%'))) "
+            + "where u.disabledAt is null and (accent_fold(u.username) like concat(:q, '%') "
+            + "or accent_fold(u.fullName) like concat('%', :q, '%')) "
             + "and not exists (select 1 from UserMute um where um.muterId = :viewer "
             + "and um.mutedId = u.id and (um.expiresAt is null or um.expiresAt > :now)) "
             + "and not exists (select 1 from UserBlock ub where "

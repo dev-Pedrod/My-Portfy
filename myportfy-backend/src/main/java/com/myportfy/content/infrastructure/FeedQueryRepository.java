@@ -4,6 +4,7 @@ import com.myportfy.content.api.response.PostImageResponse;
 import com.myportfy.content.api.response.PostResponse;
 import com.myportfy.engagement.api.response.ReactionSummary;
 import com.myportfy.media.application.ImageDelivery;
+import com.myportfy.shared.text.AccentFold;
 import com.myportfy.social.infrastructure.BlockMuteSql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -183,8 +184,8 @@ public class FeedQueryRepository {
                     + " and uf.following_id = p.user_id))");
         }
         if (searchPattern != null) {
-            inner.append(" and (lower(p.title) like :pattern escape '\\'"
-                    + " or lower(p.content) like :pattern escape '\\')");
+            inner.append(" and (" + AccentFold.sql("p.title") + " like :pattern escape '\\'" + " or "
+                    + AccentFold.sql("p.content") + " like :pattern escape '\\')");
         }
         if (categoryId != null || categoryName != null) {
             inner.append(" and exists (select 1 from _post_categories pc"
