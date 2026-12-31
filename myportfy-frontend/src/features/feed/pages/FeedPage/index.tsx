@@ -50,7 +50,6 @@ export const FeedPage = () => {
     }
   }, [location, navigate]);
 
-
   // Escopo na URL (/feed?scope=following); sem parâmetro, vale a
   // preferência lembrada de quem está logado. Anônimo em Seguindo
   // vai ao login.
