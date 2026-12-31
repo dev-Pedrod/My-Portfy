@@ -67,20 +67,29 @@ async function advance() {
   await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
 }
 
-async function fillStep2(email = 'joao@example.com', username = 'joao.pedro') {
+async function fillAccount(
+  email = 'joao@example.com',
+  username = 'joao.pedro',
+) {
   await userEvent.type(screen.getByLabelText(/e-mail/i), email);
   await userEvent.type(screen.getByLabelText(/nome de usuário/i), username);
 }
 
-async function fillStep3(password = 'Senha@123') {
+async function fillPassword(password = 'Senha@123') {
   await userEvent.type(screen.getByLabelText(/^senha/i), password);
   await userEvent.type(screen.getByLabelText(/confirme a senha/i), password);
 }
 
-async function walkToStep3() {
+/** Etapa de avatar (#1166) pelo caminho do Pular: mantém o padrão. */
+async function skipAvatarStep() {
+  await userEvent.click(screen.getByRole('button', { name: 'Pular' }));
+}
+
+async function walkToPassword() {
   await fillStep1();
   await advance();
-  await fillStep2();
+  await skipAvatarStep();
+  await fillAccount();
   await advance();
 }
 
@@ -98,16 +107,19 @@ describe('Signup em etapas (#586)', () => {
     authConfigMock.mockResolvedValue({ captchaRequired: false });
   });
 
-  it('começa na etapa 1 com o indicador e o cartão de perfil ao vivo', async () => {
+  it('começa na etapa 1 só com ícones no indicador, sem contador nem cartão de perfil (#1166)', async () => {
     renderSignup();
-    expect(screen.getByText('Etapa 1 de 3')).toBeInTheDocument();
-    expect(screen.getByText('Sobre você')).toBeInTheDocument();
-    await userEvent.type(
-      screen.getByLabelText(/nome completo/i),
-      'Maria Clara',
-    );
-    expect(screen.getByText('Maria Clara')).toBeInTheDocument();
-    expect(screen.getByText('Novo por aqui')).toBeInTheDocument();
+    // O texto "Etapa X de 4", os rótulos das etapas e o cartão de
+    // prévia do perfil saíram do wizard; o indicador guarda os
+    // nomes das 4 etapas só nos rótulos acessíveis.
+    expect(screen.queryByText(/etapa \d de \d/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Novo por aqui')).not.toBeInTheDocument();
+    const indicator = screen.getByLabelText('Progresso do cadastro');
+    expect(indicator.querySelectorAll('[aria-label]')).toHaveLength(4);
+    expect(
+      screen.getByLabelText('Sobre você').getAttribute('aria-current'),
+    ).toBe('step');
+    expect(screen.getByLabelText(/nome completo/i)).toBeInTheDocument();
   });
 
   it('etapa 1 sem nome não avança e mostra o erro no campo', async () => {
@@ -116,7 +128,7 @@ describe('Signup em etapas (#586)', () => {
     expect(
       await screen.findByText(/informe seu nome completo/i),
     ).toBeInTheDocument();
-    expect(screen.getByText('Etapa 1 de 3')).toBeInTheDocument();
+    expect(screen.getByLabelText(/nome completo/i)).toBeInTheDocument();
   });
 
   it('gênero Outro expande o texto livre e ele vai no envio', async () => {
@@ -132,9 +144,10 @@ describe('Signup em etapas (#586)', () => {
       'não-binárie',
     );
     await advance();
-    await fillStep2();
+    await skipAvatarStep();
+    await fillAccount();
     await advance();
-    await fillStep3();
+    await fillPassword();
     await userEvent.click(
       screen.getByRole('button', { name: 'Criar minha conta' }),
     );
@@ -159,7 +172,7 @@ describe('Signup em etapas (#586)', () => {
       await screen.findByText(/14 de março de 1998, anotado!/i),
     ).toBeInTheDocument();
     await advance();
-    expect(screen.getByText('Etapa 2 de 3')).toBeInTheDocument();
+    expect(screen.getByText('Escolha seu avatar')).toBeInTheDocument();
   });
 
   it('nascimento parcial não avança', async () => {
@@ -170,27 +183,29 @@ describe('Signup em etapas (#586)', () => {
     expect(
       await screen.findByText(/complete a data de nascimento/i),
     ).toBeInTheDocument();
-    expect(screen.getByText('Etapa 1 de 3')).toBeInTheDocument();
+    expect(screen.getByLabelText(/nome completo/i)).toBeInTheDocument();
   });
 
-  it('etapa 2 valida e-mail e usuário e mostra a prévia do portfólio', async () => {
+  it('etapa da conta valida e-mail e usuário sem avançar', async () => {
     renderSignup();
     await fillStep1();
     await advance();
-    await fillStep2('nao-e-email', 'qa test!');
+    await skipAvatarStep();
+    await fillAccount('nao-e-email', 'qa test!');
     await advance();
     expect(await screen.findByText(/e-mail válido/i)).toBeInTheDocument();
     expect(
       screen.getByText(/somente letras, números e ._- entre as letras/i),
     ).toBeInTheDocument();
-    expect(screen.getByText('Etapa 2 de 3')).toBeInTheDocument();
+    expect(screen.getByLabelText(/e-mail/i)).toBeInTheDocument();
   });
 
-  it('etapa 2 mostra o @ livre e bloqueia com o @ em uso', async () => {
+  it('etapa da conta mostra o @ livre e bloqueia com o @ em uso', async () => {
     renderSignup();
     await fillStep1();
     await advance();
-    await fillStep2();
+    await skipAvatarStep();
+    await fillAccount();
     expect(
       await screen.findByText(/@joao.pedro está livre/i),
     ).toBeInTheDocument();
@@ -209,52 +224,56 @@ describe('Signup em etapas (#586)', () => {
     );
     expect(await screen.findByText(/já está em uso/i)).toBeInTheDocument();
     await advance();
-    expect(screen.getByText('Etapa 2 de 3')).toBeInTheDocument();
+    expect(screen.getByLabelText(/e-mail/i)).toBeInTheDocument();
   });
 
   // Fronteira do mínimo de 3 caracteres (#944): nome de 2 caracteres
   // mostra a mensagem nova e não avança; o de 3 avança.
-  it('etapa 2 bloqueia username de 2 caracteres e aceita o de 3 (#944)', async () => {
+  it('etapa da conta bloqueia username de 2 caracteres e aceita o de 3 (#944)', async () => {
     renderSignup();
     await fillStep1();
     await advance();
-    await fillStep2('joao@example.com', 'ab');
+    await skipAvatarStep();
+    await fillAccount('joao@example.com', 'ab');
     await advance();
     expect(
       await screen.findByText(/entre 3 e 16 caracteres/i),
     ).toBeInTheDocument();
-    expect(screen.getByText('Etapa 2 de 3')).toBeInTheDocument();
+    expect(screen.getByLabelText(/e-mail/i)).toBeInTheDocument();
     expect(availabilityMock).not.toHaveBeenCalledWith('ab');
 
     await userEvent.type(screen.getByLabelText(/nome de usuário/i), 'c');
     await advance();
-    expect(screen.getByText('Etapa 3 de 3')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^senha/i)).toBeInTheDocument();
   });
 
   it('voltar não apaga o que foi digitado', async () => {
     renderSignup();
     await fillStep1('Ana Beatriz');
     await advance();
-    await fillStep2();
+    await skipAvatarStep();
+    await fillAccount();
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar' }));
     await userEvent.click(screen.getByRole('button', { name: 'Voltar' }));
     expect(screen.getByLabelText(/nome completo/i)).toHaveValue('Ana Beatriz');
     await advance();
+    await skipAvatarStep();
     expect(screen.getByLabelText(/e-mail/i)).toHaveValue('joao@example.com');
     expect(screen.getByLabelText(/nome de usuário/i)).toHaveValue('joao.pedro');
   });
 
-  it('etapa 3 mostra o resumo, a força e o cadeado fechado com senha forte', async () => {
+  it('etapa da senha mostra o resumo, a força e o cadeado fechado com senha forte', async () => {
     renderSignup();
-    await walkToStep3();
+    await walkToPassword();
     expect(screen.getByLabelText('Resumo dos seus dados')).toBeInTheDocument();
-    await fillStep3();
+    await fillPassword();
     expect(await screen.findByText('Senha forte!')).toBeInTheDocument();
   });
 
   // Regressão da #55 — coberto por este teste (auditoria #734).
-  it('etapa 3 com senhas diferentes não envia ao servidor', async () => {
+  it('etapa da senha com senhas diferentes não envia ao servidor', async () => {
     renderSignup();
-    await walkToStep3();
+    await walkToPassword();
     await userEvent.type(screen.getByLabelText(/^senha/i), 'Senha@123');
     await userEvent.type(
       screen.getByLabelText(/confirme a senha/i),
@@ -269,9 +288,9 @@ describe('Signup em etapas (#586)', () => {
     expect(createUserMock).not.toHaveBeenCalled();
   });
 
-  it('mostra e oculta a senha na etapa 3', async () => {
+  it('mostra e oculta a senha na etapa da senha', async () => {
     renderSignup();
-    await walkToStep3();
+    await walkToPassword();
     const password = screen.getByLabelText(/^senha/i);
     expect(password).toHaveAttribute('type', 'password');
     await userEvent.click(
@@ -286,8 +305,8 @@ describe('Signup em etapas (#586)', () => {
       data: { emailConfirmationSent: true },
     } as never);
     const { login } = renderSignup();
-    await walkToStep3();
-    await fillStep3();
+    await walkToPassword();
+    await fillPassword();
     await userEvent.click(
       screen.getByRole('button', { name: 'Criar minha conta' }),
     );
@@ -304,12 +323,14 @@ describe('Signup em etapas (#586)', () => {
       data: { emailConfirmationSent: true },
     } as never);
     const { container } = renderSignup();
-    // Nas etapas do formulário as abas Entrar/Cadastrar estão lá.
+    // O seletor Entrar/Cadastrar saiu do cadastro (#1166): ele
+    // não aparece em etapa nenhuma, nem no formulário nem no
+    // sucesso.
     expect(
       container.querySelector('[aria-label="Entrar ou cadastrar"]'),
-    ).not.toBeNull();
-    await walkToStep3();
-    await fillStep3();
+    ).toBeNull();
+    await walkToPassword();
+    await fillPassword();
     await userEvent.click(
       screen.getByRole('button', { name: 'Criar minha conta' }),
     );
@@ -339,8 +360,8 @@ describe('Signup em etapas (#586)', () => {
       data: { emailConfirmationSent: false },
     } as never);
     const { login } = renderSignup();
-    await walkToStep3();
-    await fillStep3();
+    await walkToPassword();
+    await fillPassword();
     await userEvent.click(
       screen.getByRole('button', { name: 'Criar minha conta' }),
     );
@@ -351,7 +372,7 @@ describe('Signup em etapas (#586)', () => {
     expect(login).toHaveBeenCalledWith('joao.pedro', 'Senha@123', '/profile');
   });
 
-  it('erro 422 do servidor no usuário volta para a etapa 2 com o erro', async () => {
+  it('erro 422 do servidor no usuário volta para a etapa da conta com o erro', async () => {
     const headers = new AxiosHeaders();
     createUserMock.mockRejectedValue(
       new AxiosError('erro', '422', undefined, undefined, {
@@ -367,15 +388,15 @@ describe('Signup em etapas (#586)', () => {
       }),
     );
     renderSignup();
-    await walkToStep3();
-    await fillStep3();
+    await walkToPassword();
+    await fillPassword();
     await userEvent.click(
       screen.getByRole('button', { name: 'Criar minha conta' }),
     );
     expect(
       await screen.findByText(/nome de usuário já existe/i),
     ).toBeInTheDocument();
-    expect(screen.getByText('Etapa 2 de 3')).toBeInTheDocument();
+    expect(screen.getByLabelText(/e-mail/i)).toBeInTheDocument();
   });
 
   it('mostra os botões sociais na etapa 1 quando há provedor (#580)', async () => {
@@ -447,9 +468,10 @@ describe('Signup em etapas (#586)', () => {
 
     await fillStep1();
     await advance();
-    await fillStep2();
+    await skipAvatarStep();
+    await fillAccount();
     await advance();
-    await fillStep3();
+    await fillPassword();
     await userEvent.click(
       screen.getByRole('button', { name: 'Criar minha conta' }),
     );
@@ -467,6 +489,89 @@ describe('Signup em etapas (#586)', () => {
       screen.queryByRole('link', { name: /continuar com/i }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/ou preencha abaixo/i)).not.toBeInTheDocument();
+  });
+
+  describe('etapa de avatar (#1166)', () => {
+    beforeEach(() => {
+      createUserMock.mockResolvedValue({
+        status: 201,
+        data: { emailConfirmationSent: true },
+      } as never);
+    });
+
+    async function walkFromAvatarStep() {
+      await fillAccount();
+      await advance();
+      await fillPassword();
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Criar minha conta' }),
+      );
+      expect(await screen.findByText('Conta criada!')).toBeInTheDocument();
+    }
+
+    it('escolher um avatar da galeria envia a escolha no cadastro', async () => {
+      renderSignup();
+      await fillStep1();
+      await advance();
+      expect(screen.getByText('Escolha seu avatar')).toBeInTheDocument();
+      // Créditos da licença do pacote, no rodapé da biblioteca.
+      expect(
+        screen.getByText('Avatares: Personas by Draftbit'),
+      ).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('radio', { name: 'Avatar 1' }));
+      await advance();
+      await walkFromAvatarStep();
+      expect(createUserMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          avatarChoice: '{"kind":"PERSONA","id":"f1"}',
+        }),
+        undefined,
+      );
+    });
+
+    it('pular mantém o padrão e o cadastro não envia escolha', async () => {
+      renderSignup();
+      await fillStep1();
+      await advance();
+      await skipAvatarStep();
+      await walkFromAvatarStep();
+      const sent = createUserMock.mock.calls[0]?.[0] as unknown as Record<
+        string,
+        unknown
+      >;
+      expect(sent).not.toHaveProperty('avatarChoice');
+    });
+
+    it('montar um avatar envia os parâmetros do montador', async () => {
+      renderSignup();
+      await fillStep1();
+      await advance();
+      await userEvent.click(
+        screen.getByRole('button', { name: /montar meu avatar/i }),
+      );
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Cabelo: próximo' }),
+      );
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Usar este avatar' }),
+      );
+      await advance();
+      await walkFromAvatarStep();
+      const sent = createUserMock.mock.calls[0]?.[0] as unknown as {
+        avatarChoice?: string;
+      };
+      expect(JSON.parse(sent.avatarChoice ?? '')).toEqual({
+        kind: 'CUSTOM',
+        skinColor: 'E4A070',
+        hair: 'Long',
+        hairColor: '362C47',
+        eyes: 'Open',
+        mouth: 'Smile',
+        facialHair: 'None',
+        body: 'Hoodie',
+        bodyColor: '54D7C7',
+      });
+    });
   });
 
   describe('desafio anti-robô (#880)', () => {
@@ -508,8 +613,8 @@ describe('Signup em etapas (#586)', () => {
         data: { emailConfirmationSent: true },
       } as never);
       renderSignup();
-      await walkToStep3();
-      await fillStep3();
+      await walkToPassword();
+      await fillPassword();
 
       await waitFor(() => expect(renderWidget).toHaveBeenCalled());
       const submit = screen.getByRole('button', {
@@ -537,8 +642,8 @@ describe('Signup em etapas (#586)', () => {
         data: { emailConfirmationSent: true },
       } as never);
       renderSignup();
-      await walkToStep3();
-      await fillStep3();
+      await walkToPassword();
+      await fillPassword();
 
       const submit = screen.getByRole('button', {
         name: 'Criar minha conta',
@@ -561,8 +666,8 @@ describe('Signup em etapas (#586)', () => {
         data: { emailConfirmationSent: true },
       } as never);
       renderSignup();
-      await walkToStep3();
-      await fillStep3();
+      await walkToPassword();
+      await fillPassword();
 
       expect(
         await screen.findByText(/proteção anti-robô está ativa no servidor/i),
@@ -580,8 +685,8 @@ describe('Signup em etapas (#586)', () => {
         data: { emailConfirmationSent: true },
       } as never);
       renderSignup();
-      await walkToStep3();
-      await fillStep3();
+      await walkToPassword();
+      await fillPassword();
 
       expect(
         await screen.findByText(/não foi possível carregar a configuração/i),
@@ -611,8 +716,8 @@ describe('Signup em etapas (#586)', () => {
         }),
       );
       renderSignup();
-      await walkToStep3();
-      await fillStep3();
+      await walkToPassword();
+      await fillPassword();
       await waitFor(() => expect(renderWidget).toHaveBeenCalled());
       act(() => widgetOptions().callback('token-recusado'));
       await userEvent.click(

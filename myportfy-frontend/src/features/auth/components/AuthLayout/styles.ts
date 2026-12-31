@@ -7,7 +7,7 @@ export const Page = styled.main`
     background:
       radial-gradient(
         70rem 46rem at 12% 0%,
-        ${theme.colors.pageWash} 0%,
+        ${theme.colors.pageWash}99 0%,
         transparent 55%
       ),
       ${theme.colors.background};
@@ -190,7 +190,8 @@ export const Tab = styled(Link)<{ $active?: boolean }>`
 /**
  * Manchas menta orgânicas e desfocadas atrás do cartão (#586):
  * blur forte sobre formas arredondadas irregulares, sem nada
- * dentro do cartão.
+ * dentro do cartão. Opacidades bem baixas, quase um véu: as
+ * manchas fortes distraíam da tela (João, 2026-12-30).
  */
 export const Blobs = styled.div`
   ${({ theme }) => css`
@@ -205,7 +206,7 @@ export const Blobs = styled.div`
       border-radius: 46% 54% 52% 48% / 44% 46% 54% 56%;
       background: ${theme.colors.blob};
       filter: blur(6rem);
-      opacity: 0.55;
+      opacity: 0.2;
     }
 
     .blob-a {
@@ -221,7 +222,7 @@ export const Blobs = styled.div`
       bottom: -6rem;
       left: 4%;
       background: ${theme.colors.blobStrong};
-      opacity: 0.35;
+      opacity: 0.12;
     }
 
     .blob-c {
@@ -229,7 +230,7 @@ export const Blobs = styled.div`
       height: 18rem;
       top: 42%;
       right: -4rem;
-      opacity: 0.4;
+      opacity: 0.15;
     }
   `}
 `;
