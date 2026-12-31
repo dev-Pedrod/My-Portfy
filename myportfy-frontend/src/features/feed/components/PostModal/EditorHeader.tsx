@@ -1,6 +1,6 @@
 import type { ChangeEvent } from 'react';
 import { FaTimes } from 'react-icons/fa';
-import { FiChevronDown, FiEye, FiEyeOff } from 'react-icons/fi';
+import { FiEye, FiEyeOff } from 'react-icons/fi';
 
 import type { User } from '../../../../shared/types/user';
 import { useAvatarResolver } from '../../../../shared/ui/useAvatarResolver';
@@ -70,7 +70,6 @@ export const EditorHeader = ({
             ) : (
               <FiEyeOff aria-hidden="true" size={18} />
             )}
-            <FiChevronDown aria-hidden="true" size={16} />
             <Styled.ViewChipTip aria-hidden="true">
               Contador de visualizações: {viewLabel}
             </Styled.ViewChipTip>
