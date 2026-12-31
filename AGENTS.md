@@ -234,6 +234,7 @@ commit/push):
 | Provedor externo novo, rodar testes, screenshots, deploy      | `add-provider`, `run-tests`, `screenshots`, `deploy` |
 | Especificar/planejar feature nova (SDD)                       | `tlc-spec-driven`                                    |
 | Implementar uma issue do backlog de ponta a ponta             | `implement-issue`                                    |
+| Revisão de fechamento do backlog (rodada completa)            | `closing-review`                                     |
 
 ## Performance de persistência (obrigatório)
 
