@@ -19,7 +19,9 @@ const Field = styled.div<{ $bare?: boolean }>`
   width: 100%;
   box-sizing: border-box;
   font: inherit;
-  font-size: 1.45rem;
+  /* 16px é o limiar do Safari iOS: campo editável abaixo disso
+     ganha zoom automático ao focar (#1203). Não baixar. */
+  font-size: 1.6rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   cursor: text;

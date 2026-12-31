@@ -4,6 +4,7 @@ import com.myportfy.account.api.response.AuthorResponse;
 import com.myportfy.account.api.response.UserSuggestionResponse;
 import com.myportfy.account.infrastructure.UserRepository;
 import com.myportfy.authentication.application.CurrentUserProvider;
+import com.myportfy.shared.text.AccentFold;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -27,7 +28,10 @@ public class SearchUsers {
 
     @Transactional(readOnly = true)
     public List<UserSuggestionResponse> suggestions(String q) {
-        String term = sanitize(q);
+        // Sem acento dos dois lados (#1200): o termo vai dobrado em
+        // Java e a coluna pela função accent_fold da consulta, como
+        // na busca global (#1195).
+        String term = AccentFold.foldTerm(sanitize(q));
         long viewerId = currentUser.id() == null ? -1L : currentUser.id();
         return userRepository.findSuggestions(term, viewerId, Instant.now(), PageRequest.of(0, 8));
     }

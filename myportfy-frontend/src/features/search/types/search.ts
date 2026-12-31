@@ -17,11 +17,13 @@ export type SearchSort = 'relevance' | 'newest' | 'oldest';
 /**
  * Filtros da busca (#1144): cada seção consome os que lhe dizem
  * respeito (categoria e foto são das postagens; portfólio e não
- * seguidos, dos usuários; a ordenação vale para as três) e o
- * servidor aplica tudo dentro das consultas, sobre o resultado
- * inteiro. Portfólios não têm filtro de categoria: o modelo atual
- * não guarda categoria de portfólio, então a tela não oferece o
- * que o servidor não tem.
+ * seguidos, dos usuários; a ordenação é o filtro geral, vale para
+ * as três) e o servidor aplica tudo dentro das consultas, sobre o
+ * resultado inteiro. Desde a #1197 o cliente também só envia cada
+ * filtro na chamada da sua seção, e o diálogo agrupa por seção.
+ * Portfólios não têm filtro próprio: o modelo atual não guarda
+ * categoria de portfólio, então a tela não oferece o que o
+ * servidor não tem.
  */
 export type SearchFilters = {
   sort: SearchSort;
